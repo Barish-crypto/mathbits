@@ -30,3 +30,17 @@ Dữ liệu thử được lưu trong cơ sở dữ liệu cục bộ, không đ
 - Báo cáo 390 × 844 hiển thị hai cột chỉ số, bảng có vùng cuộn riêng, không tràn ngang toàn trang.
 - Migration mới chỉ thêm bảng shifts/waits và chỉ mục. Migrations cũ giữ nguyên.
 - Dữ liệu test chỉ nằm trong cơ sở dữ liệu cục bộ; không đưa lên dữ liệu sản xuất.
+
+## Phiên bản Seller Score / Smart Hotspot
+
+- Giữ kiến trúc React/Vinext và D1 SQLite. Migration 0003 chỉ thêm seller_visits/index; test SQLite áp dụng trên database có danh bạ, ca, chờ xác nhận mọi dòng cũ giữ nguyên, FK/cascade hoạt động.
+- 41 test tự động đạt: bộ cũ và scoring, frequency theo ngày, confidence, decay, percentile cá nhân/đồng hạng, thiếu dữ liệu, weekday/giờ Việt Nam, activity, khung nổi bật, clustering, khoảng cách, cache, thống kê ngày, validation/privacy và migration.
+- 47 nhóm nghiệm thu API đạt: 10 danh bạ + 8 GPS + 15 ca + 14 seller. Có kiểm tra retry/concurrency không tăng lượt trùng, null khác 0, sửa shop giữ lịch sử, xóa lượt cập nhật tổng, origin và dữ liệu khách bị từ chối, bảo toàn dữ liệu cũ.
+- TypeScript và build Worker đạt trước triển khai. Theme modal/dropdown vẫn đạt.
+- UI local: 2 shop thử gần nhau thành một hotspot; mở lý do và shop bên trong; chi tiết có tổng, confidence và các biểu đồ 7/30 ngày. Tìm seller lọc đúng.
+- UI lưu một chuyến 3 kiện, chờ 3 phút, 2 đơn ghép, 45000đ, 5 km, 30 phút, Hải Châu, đơn xấu; database ghi đúng toàn bộ và tăng tổng lên 17 lượt/83 kiện/35 phút/1 đơn xấu.
+- UI lưu lần gặp đầu chỉ với số kiện mặc định, mọi trường tùy chọn trống: lưu thành công, confidence tăng ngay từ 0% lên 20%, hiện Chưa đủ dữ liệu. Clock được cập nhật khi có dữ liệu mới để visit vừa lưu không bị xem là tương lai đến slot tiếp theo.
+- Trung bình có trọng số được tính với giá trị mốc để các giá trị bằng đúng ngưỡng 5 kiện/3 phút giữ nguyên. Percentile đồng hạng có tolerance; hai lỗi số thực đều có test chống hồi quy.
+- Viewport 390×844: trang không tràn ngang; biểu mẫu có scrollWidth bằng clientWidth 356px, nền opaque và opacity 1. Năm tab vẫn dùng được.
+- Tổng tiền/km/giờ/đơn/sau xăng lấy từ ca đã kết thúc, dữ liệu chuyến hiển thị riêng có số mẫu, tránh cộng trùng. Khu giao không bị dùng để đặt tên nơi chờ.
+- Dữ liệu và ảnh nghiệm thu chỉ ở local, fixture mới được dọn; không đưa dữ liệu thử lên sản xuất. GPS phần cứng/quyền thật trên điện thoại của Sinh chưa kiểm tra; test Geolocation giả lập và luồng lỗi đã đạt. WebMCP bổ sung giữ nguyên trạng thái nghiệm thu đã nêu ở bản trước.
