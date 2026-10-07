@@ -34,8 +34,9 @@ export class SellerScoringService {
   static score(visits, personalHistory=visits, now=Date.now()) {
     const rows=validHistory(visits,now), recent=validHistory(rows,now,30);
     const activeDays=new Set(recent.map(v=>vietnamTime(v.timestamp).date)).size;
-    const packages=weightedMean(rows,'packageCount',now), waiting=weightedMean(rows,'waitingMinutes',now);
-    let total=0, grouped=0;for(const v of rows){const w=decay(v.timestamp,now);total+=w;if(v.groupedOrderCount>=2)grouped+=w;}
+    const details=rows.filter(v=>v.detailsRecorded!==0);
+    const packages=weightedMean(details,'packageCount',now), waiting=weightedMean(rows,'waitingMinutes',now);
+    let total=0, grouped=0;for(const v of details){const w=decay(v.timestamp,now);total+=w;if(v.groupedOrderCount>=2)grouped+=w;}
     const groupRate=total?grouped/total:null;
     const components={frequency:frequencyScore(activeDays),consistency:consistencyScore(rows,now),packages:packageScore(packages),wait:waitScore(waiting),profit:profitScore(rows,personalHistory,now),grouping:groupingScore(groupRate)};
     const raw=components.frequency*.25+components.consistency*.20+components.packages*.15+components.wait*.15+components.profit*.15+components.grouping*.10;

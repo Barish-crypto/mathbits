@@ -1,5 +1,14 @@
 # Nghiệm thu phiên bản 1
 
+## Nâng cấp màn hình tác chiến — 08/10/2026
+
+- 55 unit test và 58 nhóm nghiệm thu API đạt: giữ dữ liệu cũ, Quick Mode/GPS gần và mới, chống trùng, bổ sung giữ ID/thời gian/GPS, Radar 0/30/60, clustering, confidence, lịch sử đề xuất và privacy.
+- TypeScript noEmit và build Cloudflare Worker đạt.
+- Mobile 390×844 và 360×800: không tràn ngang, nút Home/Quick/Radar/navigation >=48px. Luồng UI thêm seller, ghi 2 kiện/chờ 5 phút/2 đơn ghép, bổ sung 45000đ/5km/30 phút; giữ nguyên 9 lượt và cập nhật lịch sử, Score, Home, Radar, báo cáo.
+- Migration 0004 giữ points có GPS, seller_visits, shifts, waits đã có dữ liệu; thêm metadata và bảng lịch sử đề xuất.
+- Fixtures mới chỉ ở local, đã dọn. GPS phần cứng/quyền trên Samsung A33 chưa kiểm tra; Geolocation và điều kiện proximity/freshness có test giả lập.
+- Chi tiết files, database, thuật toán và giới hạn: [RADAR-UPGRADE.md](RADAR-UPGRADE.md).
+
 Ngày: 07/10/2026.
 
 - 6 test tự động đạt: xác thực dữ liệu, tìm kiếm không dấu và bộ lọc, kiểm tra tệp sao lưu, liên kết gọi/chỉ đường, fallback ngoại tuyến, manifest và biểu tượng PWA.

@@ -1,5 +1,9 @@
 # Sổ tay Shipper
 
+## Bản nâng cấp Radar và Quick Mode
+
+Home có tối đa 3 điểm đứng, Radar bây giờ/+30/+60, onboarding theo dữ liệu và nút ghi nhận nổi. Có thể ghi +1 ở shop gần khi GPS mới, rồi bổ sung số liệu trong cùng lượt. Báo cáo thêm hiệu quả cụm lấy hàng và lịch sử đề xuất có ích. Chi tiết kiến trúc, migration, thuật toán, files và nghiệm thu: [RADAR-UPGRADE.md](RADAR-UPGRADE.md).
+
 Website cá nhân cho Sinh lưu shop và điểm giao nhận thuộc ShopeeFood, SPX, Shopee, Delivery hoặc dịch vụ khác.
 
 ## Chức năng
@@ -43,7 +47,7 @@ Trong biểu mẫu thêm/sửa điểm, bấm **Lấy vị trí hiện tại** k
 
 - **Điểm đứng** mở đầu ứng dụng: tối đa 3 cụm shop, điểm đề xuất, khung nổi bật, seller bên trong và lý do. Không tạo điểm đứng giả khi chưa có dữ liệu. **GPS của tôi** lấy vị trí một lần để ưu tiên nhẹ cụm gần; khoảng cách là đường thẳng đến shop mốc.
 - **Seller** giữ toàn bộ điểm hiện có, xếp theo điểm đã điều chỉnh. Bấm tên xem tổng, điểm thành phần, lần gặp và biểu đồ giờ/thứ/ngày với bộ lọc 7/30 ngày.
-- **Ghi nhận seller** chỉ bắt buộc số kiện (mặc định 1); phút chờ, tiền, km, phút chuyến, khu giao và đánh dấu ngon/xấu là tùy chọn. Chờ trống khác chờ 0 phút. Có đơn ghép nghĩa là >=2 đơn. Dấu ngon/xấu là thống kê riêng, không tự thay đổi công thức điểm. Nhập sai: xóa ghi nhận rồi nhập lại.
+- **Ghi nhận seller** chỉ bắt buộc số kiện (mặc định 1); phút chờ, tiền, km, phút chuyến, khu giao và đánh dấu ngon/xấu là tùy chọn. Chờ trống khác chờ 0 phút. Có đơn ghép nghĩa là >=2 đơn. Dấu ngon/xấu là thống kê riêng, không tự thay đổi công thức điểm. Nhập sai số liệu: bấm Bổ sung trong lịch sử; chọn sai shop thì xóa rồi nhập lại.
 - Giờ/thứ tự ghi theo Việt Nam. GPS lần gặp tự lấy nếu đã cấp quyền; nếu chưa thì chỉ hỏi khi bấm GPS. Không chặn lưu khi chưa có GPS. GPS lần gặp không sửa GPS shop vì tài xế có thể đang ở nơi khác. Lưu GPS shop ở Danh bạ để tham gia hotspot. Không theo dõi GPS nền.
 - Xuất lịch sử thành JSON (chưa hỗ trợ nhập lại lịch sử), không xuất điện thoại. Số liên hệ shop cũ vẫn ở Danh bạ. Lịch sử từ chối trường ngoài danh sách; không lưu điện thoại hoặc danh tính khách.
 - Xóa shop sẽ xóa lịch sử seller của shop đó; các ca và tên shop trong lịch sử chờ được giữ. Hộp xác nhận giải thích điều này.

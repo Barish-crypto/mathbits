@@ -9,5 +9,12 @@ export const sellerVisits=sqliteTable('seller_visits',{
  timestamp:text('timestamp').notNull(),dayOfWeek:integer('day_of_week').notNull(),hour:integer('hour').notNull(),
  packageCount:integer('package_count').notNull(),waitingMinutes:real('waiting_minutes'),deliveryArea:text('delivery_area').notNull().default(''),
  distanceKm:real('distance_km'),earning:integer('earning'),durationMinutes:real('duration_minutes'),groupedOrderCount:integer('grouped_order_count').notNull().default(1),
- quality:text('quality').notNull().default('normal'),latitude:real('latitude'),longitude:real('longitude')
+ quality:text('quality').notNull().default('normal'),latitude:real('latitude'),longitude:real('longitude'),detailsRecorded:integer('details_recorded').notNull().default(1),gpsAccuracy:real('gps_accuracy'),gpsTimestamp:text('gps_timestamp')
 },table=>[index('seller_visits_seller_time').on(table.sellerId,table.timestamp),index('seller_visits_time').on(table.timestamp)]);
+import {primaryKey} from 'drizzle-orm/sqlite-core';
+export const hotspotRecommendations=sqliteTable('hotspot_recommendations',{
+ id:text('id').primaryKey(),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),score:real('score').notNull(),createdAt:text('created_at').notNull(),expiresAt:text('expires_at').notNull(),windowStart:integer('window_start').notNull()
+},t=>[uniqueIndex('recommendation_window').on(t.hotspotKey,t.windowStart),index('recommendation_created_at').on(t.createdAt)]);
+export const recommendationSellers=sqliteTable('hotspot_recommendation_sellers',{
+ recommendationId:text('recommendation_id').notNull().references(()=>hotspotRecommendations.id,{onDelete:'cascade'}),sellerId:text('seller_id').notNull()
+},t=>[primaryKey({columns:[t.recommendationId,t.sellerId]}),index('recommendation_seller').on(t.sellerId)]);
