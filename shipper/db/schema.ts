@@ -18,3 +18,6 @@ export const hotspotRecommendations=sqliteTable('hotspot_recommendations',{
 export const recommendationSellers=sqliteTable('hotspot_recommendation_sellers',{
  recommendationId:text('recommendation_id').notNull().references(()=>hotspotRecommendations.id,{onDelete:'cascade'}),sellerId:text('seller_id').notNull()
 },t=>[primaryKey({columns:[t.recommendationId,t.sellerId]}),index('recommendation_seller').on(t.sellerId)]);
+export const standingSessions=sqliteTable('standing_sessions',{
+ id:text('id').primaryKey(),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),sellerIds:text('seller_ids').notNull(),status:text('status').notNull().default('active'),startedAt:text('started_at').notNull(),endedAt:text('ended_at'),income:integer('income'),fuel:integer('fuel'),km:real('km'),orders:integer('orders'),dayOfWeek:integer('day_of_week').notNull(),slot:integer('slot').notNull()
+},t=>[uniqueIndex('one_active_standing').on(t.status).where(sql`${t.status} = 'active'`),index('standing_context').on(t.dayOfWeek,t.slot,t.startedAt)]);

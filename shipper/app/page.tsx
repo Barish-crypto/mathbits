@@ -9,6 +9,7 @@ import ShiftJournal from '@/components/shift-journal';
 import SellerDashboard, {SellerProvider} from '@/components/seller-dashboard';
 import TacticalHome,{type HomeAction} from '@/components/tactical-home';
 import QuickVisit from '@/components/quick-visit';
+import {StandingCapture} from '@/components/standing-journal';
 import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {getCurrentCoordinates} from '@/lib/gps.mjs';
 type Point={id:string;name:string;address:string;phone:string;notes:string;service:string;latitude?:number|null;longitude?:number|null};
@@ -43,5 +44,5 @@ function Directory({intent}:{intent:{kind:'add'|'gps';token:number}|null}){
 export default function Home(){
  const [tab,setTab]=useState('hotspots'),[intent,setIntent]=useState<{kind:'add'|'gps';token:number}|null>(null);
  function action(kind:HomeAction){if(kind==='add'||kind==='gps'){setIntent({kind,token:Date.now()});setTab('directory');}else setTab(kind);}
- return <SellerProvider><Tabs value={tab} onValueChange={setTab}><nav className="journal-nav" aria-label="Chức năng"><TabsList><TabsTrigger value="hotspots">Điểm đứng</TabsTrigger><TabsTrigger value="sellers">Seller</TabsTrigger><TabsTrigger value="directory">Danh bạ</TabsTrigger><TabsTrigger value="journal">Ca chạy</TabsTrigger><TabsTrigger value="reports">Báo cáo</TabsTrigger></TabsList></nav><TabsContent value="hotspots"><TacticalHome onAction={action}/></TabsContent><TabsContent value="sellers"><SellerDashboard mode="sellers"/></TabsContent><TabsContent value="directory"><Directory intent={intent}/></TabsContent><TabsContent value="journal"><ShiftJournal mode="journal"/></TabsContent><TabsContent value="reports"><ShiftJournal mode="reports"/></TabsContent></Tabs><QuickVisit onAddSeller={()=>action('add')}/></SellerProvider>;
+ return <SellerProvider><Tabs value={tab} onValueChange={setTab}><nav className="journal-nav" aria-label="Chức năng"><TabsList><TabsTrigger value="hotspots">Điểm đứng</TabsTrigger><TabsTrigger value="sellers">Seller</TabsTrigger><TabsTrigger value="directory">Danh bạ</TabsTrigger><TabsTrigger value="journal">Ca chạy</TabsTrigger><TabsTrigger value="reports">Báo cáo</TabsTrigger></TabsList></nav><TabsContent value="hotspots"><TacticalHome onAction={action}/></TabsContent><TabsContent value="sellers"><SellerDashboard mode="sellers"/></TabsContent><TabsContent value="directory"><Directory intent={intent}/></TabsContent><TabsContent value="journal"><ShiftJournal mode="journal"/></TabsContent><TabsContent value="reports"><ShiftJournal mode="reports"/></TabsContent></Tabs><QuickVisit onAddSeller={()=>action('add')}/><StandingCapture/></SellerProvider>;
 }

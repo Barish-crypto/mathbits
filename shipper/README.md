@@ -1,5 +1,7 @@
 # Sổ tay Shipper
 
+Học thứ/ngày/giờ của seller và đối chiếu hiệu quả điểm đứng sau xăng qua nhật ký lần thử: [SELLER-LEARNING.md](SELLER-LEARNING.md). Dùng “Bắt đầu đo một điểm” ở Home, kết thúc rồi nhập tiền/xăng; xem so sánh cùng thứ/giờ trong Báo cáo. Lần thử là thống kê riêng, không cộng trùng vào tổng ca.
+
 ## Bản nâng cấp Radar và Quick Mode
 
 Home có tối đa 3 điểm đứng, Radar bây giờ/+30/+60, onboarding theo dữ liệu và nút ghi nhận nổi. Có thể ghi +1 ở shop gần khi GPS mới, rồi bổ sung số liệu trong cùng lượt. Báo cáo thêm hiệu quả cụm lấy hàng và lịch sử đề xuất có ích. Chi tiết kiến trúc, migration, thuật toán, files và nghiệm thu: [RADAR-UPGRADE.md](RADAR-UPGRADE.md).

@@ -1,5 +1,11 @@
 # Nghiệm thu phiên bản 1
 
+## Học seller và đo điểm đứng — 08/10/2026
+
+65 unit test, 69 nhóm API, TypeScript noEmit và build Worker đạt. Hồ sơ thứ/giờ và dự báo theo ngày dùng số ngày hỗ trợ riêng biệt; so thu nhập sau xăng có đối chứng cùng thứ/giờ/độ dài, coverage và ngưỡng mẫu. Migration 0005 chỉ thêm nhật ký lần thử, test bảo toàn dữ liệu cũ.
+
+Mobile 390×844/360×800 không tràn ngang. Luồng bắt đầu → đổi tab → kết thúc → nhập tiền/xăng → D1 → báo cáo đạt; một mẫu không được kết luận tăng thu nhập. Fixture mới chỉ ở local, đã dọn. Chi tiết files/thuật toán/giới hạn: [SELLER-LEARNING.md](SELLER-LEARNING.md).
+
 ## Nâng cấp màn hình tác chiến — 08/10/2026
 
 - 55 unit test và 58 nhóm nghiệm thu API đạt: giữ dữ liệu cũ, Quick Mode/GPS gần và mới, chống trùng, bổ sung giữ ID/thời gian/GPS, Radar 0/30/60, clustering, confidence, lịch sử đề xuất và privacy.

@@ -1,0 +1,7 @@
+"use client";
+import {useMemo} from 'react';
+import {SellerBehaviorService} from '@/lib/services/SellerBehaviorService.mjs';
+export default function SellerBehavior({visits,now}:{visits:any[];now:number}){
+ const model=useMemo(()=>SellerBehaviorService.profile(visits,now),[visits,Math.floor(now/300000)]);
+ return <section className="seller-behavior"><h3>App học gì về seller này?</h3><p>{model.days} ngày có ghi nhận trong 60 ngày · {model.support}. Lặp nhiều đơn trong một ngày không tăng số ngày hỗ trợ.</p>{model.patterns.length?<div className="behavior-patterns">{model.patterns.slice(0,4).map((p:any)=><div key={p.dayOfWeek+'|'+p.slot}><b>{p.weekday} · {p.window}</b><span>{p.days} ngày đã gặp</span></div>)}</div>:<p>Ghi thêm vài lần lấy hàng để học thứ và giờ quen thuộc.</p>}<h3>Dự báo theo ngày sắp tới</h3>{model.forecast.length?<div className="behavior-forecast">{model.forecast.map((f:any)=><div key={f.date}><b>{f.weekday} · {f.date.slice(8,10)}/{f.date.slice(5,7)} · {f.window}</b><span>{f.insufficient?'Chưa đủ dữ liệu theo thứ/giờ':Math.round(f.probability*100)+'% khả năng hoạt động'} · {f.matchingDays} ngày hỗ trợ</span></div>)}</div>:<p>Chưa có khung được lịch sử hỗ trợ trong những ngày tới.</p>}<p className="quick-footnote">Dự báo từ những lần bạn đã ghi, dữ liệu mới được ưu tiên. Không có ghi nhận không có nghĩa seller nghỉ. Chưa tính lịch nghỉ lễ hoặc thuật toán Shopee/SPX.</p></section>;
+}
