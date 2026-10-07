@@ -21,3 +21,12 @@ Dữ liệu thử được lưu trong cơ sở dữ liệu cục bộ, không đ
 - Migration bổ sung hai cột nullable, giữ nguyên điểm cũ. Sao lưu cũ vẫn nhập được.
 - Test thiết bị dùng vị trí giả lập qua API Geolocation chuẩn. Chưa kiểm tra độ chính xác GPS phần cứng hoặc cấp quyền thực tế trên điện thoại của Sinh.
 - Kiểm tra hồi quy nền biểu mẫu/menu: test tái hiện thiếu CSS nền trên build cũ; sau khi ánh xạ theme, test build và kiểm tra giao diện đạt.
+## Phiên bản nhật ký ca
+
+- 9 test mới kiểm tra phép tính 400–500k/12 giờ/100k xăng, bình quân theo tổng giờ, trường hợp lỗ/0 km/0 thu nhập, xác thực giờ/km/tiền/đơn, múi giờ Việt Nam, nhóm khu vực và chờ quán trùng tên.
+- 15 nhóm nghiệm thu API mới đạt: ca duy nhất, bắt đầu đồng thời, lưu/đọc, ghi chờ, dữ liệu sai, kết thúc, sửa, giữ tên shop khi xóa shop, xóa ca kéo theo chờ và giữ nguyên danh bạ.
+- Giao diện đã chạy đầy đủ: bắt đầu ca 08:00, ghi 15 phút chờ, kết thúc 20:00 với 400000đ thu nhập/100000đ xăng/200 km/25 đơn. Báo cáo hiển thị 300000đ sau xăng và 25000đ/giờ.
+- Đã sửa và nghiệm thu điều khiển datetime-local giữ đúng giờ người dùng nhập trước khi lưu.
+- Báo cáo 390 × 844 hiển thị hai cột chỉ số, bảng có vùng cuộn riêng, không tràn ngang toàn trang.
+- Migration mới chỉ thêm bảng shifts/waits và chỉ mục. Migrations cũ giữ nguyên.
+- Dữ liệu test chỉ nằm trong cơ sở dữ liệu cục bộ; không đưa lên dữ liệu sản xuất.

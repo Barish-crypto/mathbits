@@ -5,10 +5,12 @@ import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@
 import {AlertDialog,AlertDialogContent,AlertDialogHeader,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel,AlertDialogAction} from '@/components/ui/alert-dialog';
 import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
 import {SERVICES,filterPoints,validatePoint,parseBackup,mapUrl,phoneUrl} from '@/lib/points.mjs';
+import ShiftJournal from '@/components/shift-journal';
+import {Tabs,TabsList,TabsTrigger,TabsContent} from '@/components/ui/tabs';
 import {getCurrentCoordinates} from '@/lib/gps.mjs';
 type Point={id:string;name:string;address:string;phone:string;notes:string;service:string;latitude?:number|null;longitude?:number|null};
 const blank={name:'',address:'',phone:'',notes:'',service:'ShopeeFood',latitude:null as number|null,longitude:null as number|null};
-export default function Home(){
+function Directory(){
  const [points,setPoints]=useState<Point[]>([]),[query,setQuery]=useState(''),[service,setService]=useState('Tất cả'),[loading,setLoading]=useState(true),[offline,setOffline]=useState(false),[message,setMessage]=useState(''),[open,setOpen]=useState(false),[editing,setEditing]=useState<string|null>(null),[form,setForm]=useState(blank),[busy,setBusy]=useState(false),[remove,setRemove]=useState<Point|null>(null),[restore,setRestore]=useState<any[]|null>(null),[formError,setFormError]=useState('');
  const file=useRef<HTMLInputElement>(null);
  const [gpsBusy,setGpsBusy]=useState(false),[gpsMessage,setGpsMessage]=useState('');
@@ -32,3 +34,5 @@ export default function Home(){
  <AlertDialog open={!!remove} onOpenChange={v=>{if(!v&&!busy)setRemove(null);}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Xóa {remove?.name}?</AlertDialogTitle><AlertDialogDescription>Điểm này sẽ bị xóa khỏi danh bạ. Bạn có thể sao lưu trước khi xóa.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Giữ lại</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e=>{e.preventDefault();void deletePoint();}}>Xóa điểm</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog>
  <AlertDialog open={!!restore} onOpenChange={v=>{if(!v&&!busy)setRestore(null);}}><AlertDialogContent><AlertDialogHeader><AlertDialogTitle>Khôi phục {restore?.length} điểm?</AlertDialogTitle><AlertDialogDescription>Các điểm trong tệp sẽ được thêm vào danh bạ hiện tại. Điểm đang có được giữ nguyên. Nhập lại cùng tệp sẽ tạo bản trùng.</AlertDialogDescription></AlertDialogHeader><AlertDialogFooter><AlertDialogCancel disabled={busy}>Hủy</AlertDialogCancel><AlertDialogAction disabled={busy} onClick={e=>{e.preventDefault();void importBackup();}}>Thêm vào danh bạ</AlertDialogAction></AlertDialogFooter></AlertDialogContent></AlertDialog></main>;
 }
+
+export default function Home(){return <Tabs defaultValue="directory"><nav className="journal-nav" aria-label="Chức năng"><TabsList><TabsTrigger value="directory">Danh bạ</TabsTrigger><TabsTrigger value="journal">Ca chạy</TabsTrigger><TabsTrigger value="reports">Báo cáo</TabsTrigger></TabsList></nav><TabsContent value="directory"><Directory/></TabsContent><TabsContent value="journal"><ShiftJournal mode="journal"/></TabsContent><TabsContent value="reports"><ShiftJournal mode="reports"/></TabsContent></Tabs>;}
