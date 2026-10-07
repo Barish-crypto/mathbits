@@ -11,3 +11,12 @@ Ngày: 07/10/2026.
 - Cài PWA lên thiết bị thật và thử mất sóng thực tế cần kiểm tra thêm trên điện thoại của người dùng; logic fallback đã có test tự động đạt.
 
 Dữ liệu thử được lưu trong cơ sở dữ liệu cục bộ, không đưa lên dữ liệu sản xuất.
+
+## Phiên bản GPS
+
+- 13 test tự động đạt, gồm lấy GPS chính xác, lỗi quyền/hết thời gian chờ/không có định vị, kiểm tra biên tọa độ, chỉ đường bằng GPS, sao lưu và chỉ đường trong trang ngoại tuyến.
+- 10 nhóm nghiệm thu cũ và 8 nhóm nghiệm thu GPS đạt trên cơ sở dữ liệu cục bộ.
+- TypeScript và build được kiểm tra trước khi triển khai.
+- Đã xác nhận biểu mẫu hiển thị nút GPS và hướng dẫn chỉ lấy vị trí khi đứng tại shop.
+- Migration bổ sung hai cột nullable, giữ nguyên điểm cũ. Sao lưu cũ vẫn nhập được.
+- Test thiết bị dùng vị trí giả lập qua API Geolocation chuẩn. Chưa kiểm tra độ chính xác GPS phần cứng hoặc cấp quyền thực tế trên điện thoại của Sinh.

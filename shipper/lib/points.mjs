@@ -6,9 +6,15 @@ export function validatePoint(value){
  if(!point.name || !point.address)throw new Error('Vui lòng nhập tên điểm và địa chỉ.');
  if(point.phone && !/^\+?[0-9\s().-]{7,25}$/.test(point.phone))throw new Error('Số điện thoại không hợp lệ.');
  if(!SERVICES.includes(value.service))throw new Error('Dịch vụ không hợp lệ.');
- return {...point,service:value.service};
+ return {...point,service:value.service,...validateCoordinates(value.latitude,value.longitude)};
 }
 export function filterPoints(points,query,service){const term=normalize(query.trim());return points.filter(p=>(service==='Tất cả'||p.service===service)&&normalize([p.name,p.address,p.phone,p.notes].join(' ')).includes(term));}
-export function mapUrl(address){return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(address);}
+export function validateCoordinates(latitude,longitude){
+ if(latitude==null && longitude==null)return {latitude:null,longitude:null};
+ if(typeof latitude!=='number'||typeof longitude!=='number'||!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180)throw new Error('Tọa độ GPS không hợp lệ.');
+ return {latitude,longitude};
+}
+/** @param {string} address @param {number|null} [latitude] @param {number|null} [longitude] */
+export function mapUrl(address,latitude=null,longitude=null){const coordinates=validateCoordinates(latitude,longitude);const destination=coordinates.latitude===null?address:`${coordinates.latitude},${coordinates.longitude}`;return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination);}
 export function phoneUrl(phone){return 'tel:'+phone.replace(/[^+0-9]/g,'');}
 export function parseBackup(value){if(!value||value.version!==1||!Array.isArray(value.points)||value.points.length>500)throw new Error('Tệp sao lưu không hợp lệ (tối đa 500 điểm).');return value.points.map(validatePoint);}

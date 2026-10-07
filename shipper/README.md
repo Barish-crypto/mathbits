@@ -22,3 +22,9 @@ Website cá nhân cho Sinh lưu shop và điểm giao nhận thuộc ShopeeFood,
 Chưa có dữ liệu shop thật. Tệp sao lưu chứa thông tin danh bạ; giữ tệp ở nơi riêng tư. Dữ liệu ngoại tuyến chỉ là bản đọc gần nhất, không thay thế bản lưu trên máy chủ.
 
 Mở website bằng trình duyệt điện thoại và chọn thêm vào màn hình chính khi trình duyệt hỗ trợ. Lần đầu cần mạng và mở website để chuẩn bị trang ngoại tuyến.
+
+## GPS
+
+Trong biểu mẫu thêm/sửa điểm, bấm **Lấy vị trí hiện tại** khi đang đứng tại shop. Cho phép trình duyệt truy cập vị trí, kiểm tra tọa độ và sai số, sau đó bấm **Lưu điểm**. Tọa độ chỉ được gửi lên danh bạ khi lưu; hệ thống không theo dõi vị trí liên tục. Có thể bấm **Bỏ GPS** để quay về chỉ đường bằng địa chỉ. GPS không tự chuyển tọa độ thành địa chỉ, nên vẫn cần nhập địa chỉ.
+
+`node tests/gps-acceptance.mjs` nghiệm thu migration không mất dữ liệu, lưu/cập nhật/bỏ tọa độ, từ chối tọa độ sai và nhập sao lưu GPS hoặc sao lưu cũ.
