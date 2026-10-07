@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {SERVICES,validatePoint,filterPoints,parseBackup,mapUrl,phoneUrl} from '../lib/points.mjs';
+const point={name:'  Quán Đặng  ',address:'  12 Nguyễn Huệ, TP.HCM ',phone:'090 123 4567',notes:'Cổng sau',service:'ShopeeFood'};
+test('validates required fields and trims values',()=>{assert.equal(validatePoint(point).name,'Quán Đặng');for(const x of [{...point,name:''},{...point,address:''},{...point,service:'invalid'},{...point,phone:'javascript:alert(1)'},{...point,notes:1},{...point,name:'a'.repeat(121)}])assert.throws(()=>validatePoint(x));});
+test('search ignores Vietnamese accents and combines service filter',()=>{const points=[validatePoint(point),validatePoint({...point,name:'Kho SPX',service:'SPX'})];assert.equal(filterPoints(points,'quan dang','Tất cả').length,1);assert.equal(filterPoints(points,'nguyen hue','SPX')[0].name,'Kho SPX');assert.equal(filterPoints(points,'missing','Tất cả').length,0);assert.equal(filterPoints(points,'','Tất cả').length,2);});
+test('backup validates every record before import and caps size',()=>{assert.equal(parseBackup({version:1,points:[point]}).length,1);assert.throws(()=>parseBackup({version:2,points:[point]}));assert.throws(()=>parseBackup({version:1,points:[point,{...point,address:''}]}));assert.throws(()=>parseBackup({version:1,points:Array(501).fill(point)}));});
+test('navigation links encode address and sanitize phone',()=>{assert.equal(new URL(mapUrl('12 Đặng & A')).searchParams.get('destination'),'12 Đặng & A');assert.equal(phoneUrl('+84 (90) 123-4567'),'tel:+84901234567');assert.equal(SERVICES.length,5);});
