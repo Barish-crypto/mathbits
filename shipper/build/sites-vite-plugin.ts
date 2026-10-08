@@ -40,6 +40,18 @@ export function sites({ mockAuth = true } = {}): Plugin {
       command = config.command;
     },
     configureServer(server) {
+      // Vinext emits a stylesheet link in development. Vite otherwise serves
+      // that URL as a JS CSS module, which the browser cannot apply as CSS.
+      server.middlewares.use((request, _response, next) => {
+        if ((request.headers['sec-fetch-dest'] === 'style' || String(request.headers.accept).includes('text/css')) && request.url) {
+          const cssUrl = new URL(request.url, 'http://localhost');
+          if (cssUrl.pathname.endsWith('.css') && !cssUrl.searchParams.has('direct')) {
+            cssUrl.searchParams.set('direct', '');
+            request.url = cssUrl.pathname + cssUrl.search;
+          }
+        }
+        next();
+      });
       if (!mockAuth) return;
       const secure = Boolean(server.config.server.https);
 
@@ -105,8 +117,8 @@ export function sites({ mockAuth = true } = {}): Plugin {
         const signIn = url.pathname === "/signin-with-chatgpt";
         const signOut = url.pathname === "/signout-with-chatgpt";
         if (!signIn && !signOut) {
-          if (signInCookies.length === 1 && signInCookies[0] === "1") {
-            setHeader(request, "oai-authenticated-user-id", localUserId);
+          if (signInCookies.length === 1 && (signInCookies[0] === "1" || (process.env.SITES_LOCAL_TEST_AUTH === "1" && /^[ABCR]$/.test(signInCookies[0])))) {
+            setHeader(request, "oai-authenticated-user-id", signInCookies[0] === "1" ? localUserId : `local_test_${signInCookies[0]}`);
             setHeader(request, "oai-authenticated-user-email", localEmail);
             setHeader(
               request,

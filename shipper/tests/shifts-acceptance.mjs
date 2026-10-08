@@ -1,3 +1,4 @@
+const authenticatedFetch=globalThis.fetch;globalThis.fetch=(url,options={})=>authenticatedFetch(url,{...options,headers:{Cookie:'__sites_local_auth=1',...options.headers}});
 import assert from 'node:assert/strict';
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:5173';const ids=[];let pointId;let checks=0;
 async function call(method,path,data,origin=base){const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json',origin},body:data?JSON.stringify(data):undefined});const raw=await r.text();let body;try{body=JSON.parse(raw);}catch{body={error:raw};}return {status:r.status,data:body};}

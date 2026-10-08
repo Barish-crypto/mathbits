@@ -3,7 +3,7 @@ import { SellerScoringService } from './SellerScoringService.mjs';
 import { ActivityPredictionService } from './ActivityPredictionService.mjs';
 import { HotspotService } from './HotspotService.mjs';
 export class AnalyticsCache {
-  key=null; result=null; computations=0; scoreKey=null; scoreComputations=0;
+  key=null; /** @type {any} */ result=null; computations=0; scoreKey=null; scoreComputations=0;
   /** @type {any[]} */
   scored=[];
   get(data,revision,now=Date.now()) {

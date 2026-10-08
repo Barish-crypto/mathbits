@@ -1,3 +1,4 @@
+const authenticatedFetch=globalThis.fetch;globalThis.fetch=(url,options={})=>authenticatedFetch(url,{...options,headers:{Cookie:'__sites_local_auth=1',...options.headers}});
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {SellerVisitService} from '../lib/services/SellerVisitService.mjs';

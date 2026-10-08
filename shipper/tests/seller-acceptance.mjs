@@ -1,3 +1,4 @@
+const authenticatedFetch=globalThis.fetch;globalThis.fetch=(url,options={})=>authenticatedFetch(url,{...options,headers:{Cookie:'__sites_local_auth=1',...options.headers}});
 import assert from 'node:assert/strict';
 import {AnalyticsCache} from '../lib/services/AnalyticsCache.mjs';
 const base=process.env.TEST_BASE_URL||'http://127.0.0.1:5173';let checks=0;const ids=[];

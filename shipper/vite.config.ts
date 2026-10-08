@@ -69,6 +69,7 @@ export default defineConfig(async ({ command }) => {
         inspectorPort: false,
         config: {
           ...localBindingConfig,
+          ...(command === "serve" ? {vars:{LEGACY_OWNER_SUB:"local_seedy",COMMUNITY_HOTSPOT_ENABLED:"true",PRIVATE_API_RATE_LIMIT:"5000"}} : {}),
           ...(command === "serve"
             ? {
                 services: [
