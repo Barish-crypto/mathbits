@@ -23,9 +23,9 @@ export class ActivityPredictionService {
     // Weekday opportunities, including dates with no recorded visit. Absence of a record is not proof a shop was closed.
     for(let offset=0;offset<60;offset++){const date=new Date(new Date(now).getTime()-offset*DAY),dt=vietnamTime(date);if(dt.date<firstDate||dt.date>today||dt.dayOfWeek!==t.dayOfWeek)continue;const w=Math.exp(-offset/30);opportunities+=w;hits+=(observed.get(dt.date)||0)*w;}
     const estimate=(hits+.25)/(opportunities+1);
-    const reliability=Math.min(1,rows.length/7);
+    const reliability=Math.min(1,new Set(rows.map(v=>vietnamTime(v.timestamp).date)).size/7);
     const probability=Math.min(insufficient?.39:1,Math.max(0,estimate*reliability));
     const matching=rows.filter(v=>vietnamTime(v.timestamp).dayOfWeek===t.dayOfWeek);
-    return {probability,label:insufficient?'Chưa đủ dữ liệu':activityLabel(probability),insufficient,window:strongWindow(matching.length?matching:rows,now),matchingDays:observed.size};
+    return {probability,label:rows.length<4?'Chưa đủ dữ liệu':activityLabel(probability),insufficient,window:strongWindow(matching,now),matchingDays:observed.size,weekdayContribution:hits,opportunities,timeContribution:opportunities?hits/opportunities:0,reliability};
   }
 }

@@ -21,11 +21,12 @@ export class HotspotService {
       const quality=100*(1-Math.exp(-raw/150)),baseScore=eligible?quality:Math.min(quality,39);
       const km=driver&&hasCoordinates(driver)?distanceKm(driver,anchor):null;
       const score=Math.min(100,baseScore*distanceMultiplier(km));
+      const confidence=raw?contributions.reduce((a,c)=>a+c.value*c.seller.score.confidence,0)/raw:0;
       const window=anchor.activity.window;
       const t=vietnamTime(now),minute=t.hour*60+t.minute;
       const within=window&&[minute-1440,minute,minute+1440].some(m=>m>=window.from&&m<=window.to);
       const predictedUntil=eligible&&anchor.activity.probability>=.6&&within?clock(window.to):null;
-      return {id:members.map(s=>s.id).sort().join('|'),name:`Quanh ${anchor.name}`,address:anchor.address,latitude:anchor.latitude,longitude:anchor.longitude,members,activeCount:active.length,strongCount:strong.length,recentCount:recent.length,eligible,raw,baseScore,score,distanceKm:km,level:!eligible?'Chưa đủ dữ liệu':score>=60?'Cao':score>=40?'Trung bình':'Thấp',window:window?`${clock(window.from)}–${clock(window.to)}`:null,predictedUntil,explanations:[`${active.length} seller thường hoạt động giờ này`,`${strong.length} seller có điểm đã điều chỉnh > 80`,`${recent.length} seller xuất hiện trong 14 ngày gần đây`,window?`Khung nổi bật của ${anchor.name}: ${window.label}`:'Chưa đủ lịch sử để xác định khung tốt']};
+      return {id:members.map(s=>s.id).sort().join('|'),name:`Quanh ${anchor.name}`,address:anchor.address,latitude:anchor.latitude,longitude:anchor.longitude,members,activeCount:active.length,strongCount:strong.length,recentCount:recent.length,eligible,confidence,raw,baseScore,score,distanceMultiplier:distanceMultiplier(km),distanceKm:km,level:!eligible?'Chưa đủ dữ liệu':score>=60?'Cao':score>=40?'Trung bình':'Thấp',window:window?`${clock(window.from)}–${clock(window.to)}`:null,predictedUntil,explanations:[`${active.length} seller thường hoạt động giờ này`,`${strong.length} seller có điểm đã điều chỉnh > 80`,`${recent.length} seller xuất hiện trong 14 ngày gần đây`,window?`Khung nổi bật của ${anchor.name}: ${window.label}`:'Chưa đủ lịch sử để xác định khung tốt']};
     }).filter(h=>h.raw>0).sort((a,b)=>b.score-a.score||a.id.localeCompare(b.id));
   }
 }

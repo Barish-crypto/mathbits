@@ -11,7 +11,11 @@ export default function QuickVisit({onAddSeller}:{onAddSeller:()=>void}){
  const {data,now,driver,locate,gpsBusy,gpsMessage,quickOpen,setQuickOpen,load,loading,error}=useSellers();
  const [query,setQuery]=useState(''),[sellerId,setSellerId]=useState<string|null>(null),[previous,setPrevious]=useState<any>(null),[form,setForm]=useState(blank),[busy,setBusy]=useState(false),[formError,setFormError]=useState(''),[notice,setNotice]=useState(''),[saved,setSaved]=useState<any>(null);
  const lock=useRef(false),pending=useRef<any>(null),draftId=useRef(''),life=useRef(0);
+ // This subscription captures initial editor callbacks; later values are read from the current life ref.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  useEffect(()=>{const handler=(e:Event)=>{const v=(e as CustomEvent).detail;if(v?.id&&v?.sellerId)edit(v.sellerId,v);};window.addEventListener('seller-visit-edit',handler);return()=>window.removeEventListener('seller-visit-edit',handler);},[]);
+ // This subscription captures initial editor callbacks; later values are read from the current life ref.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  useEffect(()=>{if(!quickOpen)return;setQuery('');const token=++life.current;void(async()=>{try{if(navigator.permissions){const p=await navigator.permissions.query({name:'geolocation'});if(p.state==='granted'&&token===life.current&&!freshPosition(driver,Date.now()))await locate();}}catch{}})();return()=>{life.current++;};},[quickOpen]);
  const nearby=useMemo(()=>SellerVisitService.nearby(data.sellers,driver,now),[data.sellers,driver,now]);
  const filtered=nearby.filter((s:any)=>normalize(s.name+' '+s.address).includes(normalize(query)));

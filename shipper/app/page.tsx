@@ -16,7 +16,7 @@ type Point={id:string;name:string;address:string;phone:string;notes:string;servi
 const blank={name:'',address:'',phone:'',notes:'',service:'ShopeeFood',latitude:null as number|null,longitude:null as number|null};
 function Directory({intent}:{intent:{kind:'add'|'gps';token:number}|null}){
  const [missingGps,setMissingGps]=useState(false);
- useEffect(()=>{if(intent?.kind==='add')edit();if(intent?.kind==='gps'){setMissingGps(true);setQuery('');setService('Tất cả');}},[intent?.token]);
+ useEffect(()=>{if(intent?.kind==='add')edit();if(intent?.kind==='gps'){setMissingGps(true);setQuery('');setService('Tất cả');}},[intent?.token,intent?.kind]);
  const [points,setPoints]=useState<Point[]>([]),[query,setQuery]=useState(''),[service,setService]=useState('Tất cả'),[loading,setLoading]=useState(true),[offline,setOffline]=useState(false),[message,setMessage]=useState(''),[open,setOpen]=useState(false),[editing,setEditing]=useState<string|null>(null),[form,setForm]=useState(blank),[busy,setBusy]=useState(false),[remove,setRemove]=useState<Point|null>(null),[restore,setRestore]=useState<any[]|null>(null),[formError,setFormError]=useState('');
  const file=useRef<HTMLInputElement>(null);
  const [gpsBusy,setGpsBusy]=useState(false),[gpsMessage,setGpsMessage]=useState('');

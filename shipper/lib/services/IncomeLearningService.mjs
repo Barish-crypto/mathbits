@@ -1,6 +1,6 @@
 import {vietnamTime} from './time.mjs';
 import {behaviorSlot,behaviorSlotLabel,weekdayLabel} from './SellerBehaviorService.mjs';
-export function sessionMetrics(s){const minutes=(Date.parse(s.endedAt)-Date.parse(s.startedAt))/60000;if(s.status!=='completed'||!Number.isFinite(minutes)||minutes<1||minutes>1440||typeof s.income!=='number'||!Number.isFinite(s.income)||s.income<0||typeof s.fuel!=='number'||!Number.isFinite(s.fuel)||s.fuel<0)return null;return {minutes,hours:minutes/60,net:s.income-s.fuel,netPerHour:(s.income-s.fuel)/minutes*60};}
+export function sessionMetrics(s){const minutes=(Date.parse(s.endedAt)-Date.parse(s.startedAt))/60000;if(s.status!=='completed'||!Number.isFinite(minutes)||minutes<1||minutes>1440||typeof s.income!=='number'||!Number.isFinite(s.income)||s.income<0||typeof s.fuel!=='number'||!Number.isFinite(s.fuel)||s.fuel<0)return null;return {minutes,hours:minutes/60,net:s.income-s.fuel,netPerHour:(s.income-s.fuel)/minutes*60,ordersPerHour:typeof s.orders==='number'&&s.orders>=0?s.orders/minutes*60:null,netPerKm:typeof s.km==='number'&&s.km>0?(s.income-s.fuel)/s.km:null};}
 export function durationBand(hours){return hours<1?0:hours<=2?1:hours<=4?2:3;}
 const durationLabel=b=>['dưới 1h','1–2h','2–4h','trên 4h'][b];
 export class IncomeLearningService {

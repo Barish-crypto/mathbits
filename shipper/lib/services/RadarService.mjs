@@ -28,7 +28,8 @@ export class RadarService {
       const [a,b,c]=maps.map(m=>m.get(id)),anchor=a||b||c;
       const currentScore=a?.score??0,score30=b?.score??0,score60=c?.score??0;
       const starting=(b?.members||[]).filter(s=>s.activity.probability>=.4&&(a?.members.find(p=>p.id===s.id)?.activity.probability??0)<.4);
-      return {id,name:anchor.name,currentScore,score30,score60,trend30:trendFor(currentScore,score30),trend60:trendFor(currentScore,score60),startingCount:starting.length,window30:b?.window??null,current:a,future30:b,future60:c};
+      const confidence=anchor.confidence;
+      return {confidence,trendReliable:confidence>=.6,id,name:anchor.name,currentScore,score30,score60,trend30:trendFor(currentScore,score30),trend60:trendFor(currentScore,score60),startingCount:starting.length,window30:b?.window??null,current:a,future30:b,future60:c};
     }).sort((a,b)=>b.score30-a.score30||a.id.localeCompare(b.id));
     return {asOf:now,current,in30,in60,rows};
   }

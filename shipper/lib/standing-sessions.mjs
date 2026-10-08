@@ -1,10 +1,11 @@
 import {vietnamTime} from './services/time.mjs';
 import {behaviorSlot} from './services/SellerBehaviorService.mjs';
 export function validateSessionStart(v,now=Date.now(),allowReplay=false){
- if(!v||typeof v!=='object'||Object.keys(v).some(k=>!['id','name','sellerIds','startedAt'].includes(k)))throw new Error('Chỉ lưu thông tin điểm đứng; không lưu dữ liệu khách.');
+ if(!v||typeof v!=='object'||Object.keys(v).some(k=>!['id','name','sellerIds','startedAt','recommendationId'].includes(k)))throw new Error('Chỉ lưu thông tin điểm đứng; không lưu dữ liệu khách.');
  if(typeof v.id!=='string'||!v.id.trim()||v.id.length>100||typeof v.name!=='string'||!v.name.trim()||v.name.length>200||!Array.isArray(v.sellerIds)||!v.sellerIds.length||v.sellerIds.length>500||v.sellerIds.some(id=>typeof id!=='string'||!id||id.length>100))throw new Error('Điểm thử không hợp lệ.');
  const stamp=Date.parse(v.startedAt);if(typeof v.startedAt!=='string'||!/(Z|[+-]\d{2}:\d{2})$/.test(v.startedAt)||!Number.isFinite(stamp)||stamp>now+60000||!allowReplay&&stamp<now-60000)throw new Error('Hãy bắt đầu đo ngay khi quyết định thử điểm.');
- const sellerIds=[...new Set(v.sellerIds)].sort(),startedAt=new Date(stamp).toISOString(),t=vietnamTime(startedAt);return {id:v.id,name:v.name.trim(),sellerIds,hotspotKey:sellerIds.join('|'),startedAt,dayOfWeek:t.dayOfWeek,slot:behaviorSlot(t.hour)};
+ if(v.recommendationId!=null&&(typeof v.recommendationId!=='string'||!v.recommendationId||v.recommendationId.length>100))throw new Error('Mã đề xuất không hợp lệ.');
+ const sellerIds=[...new Set(v.sellerIds)].sort(),startedAt=new Date(stamp).toISOString(),t=vietnamTime(startedAt);return {recommendationId:v.recommendationId??null,id:v.id,name:v.name.trim(),sellerIds,hotspotKey:sellerIds.join('|'),startedAt,dayOfWeek:t.dayOfWeek,slot:behaviorSlot(t.hour)};
 }
 export function validateSessionEnd(v,session,now=Date.now()){
  if(!v||typeof v!=='object'||Object.keys(v).some(k=>!['endedAt','income','fuel','km','orders'].includes(k)))throw new Error('Số liệu kết thúc không hợp lệ.');

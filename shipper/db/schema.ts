@@ -13,11 +13,11 @@ export const sellerVisits=sqliteTable('seller_visits',{
 },table=>[index('seller_visits_seller_time').on(table.sellerId,table.timestamp),index('seller_visits_time').on(table.timestamp)]);
 import {primaryKey} from 'drizzle-orm/sqlite-core';
 export const hotspotRecommendations=sqliteTable('hotspot_recommendations',{
- id:text('id').primaryKey(),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),score:real('score').notNull(),createdAt:text('created_at').notNull(),expiresAt:text('expires_at').notNull(),windowStart:integer('window_start').notNull()
+ id:text('id').primaryKey(),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),score:real('score').notNull(),predicted30:real('predicted_30'),predicted60:real('predicted_60'),confidence:real('confidence'),createdAt:text('created_at').notNull(),expiresAt:text('expires_at').notNull(),windowStart:integer('window_start').notNull()
 },t=>[uniqueIndex('recommendation_window').on(t.hotspotKey,t.windowStart),index('recommendation_created_at').on(t.createdAt)]);
 export const recommendationSellers=sqliteTable('hotspot_recommendation_sellers',{
  recommendationId:text('recommendation_id').notNull().references(()=>hotspotRecommendations.id,{onDelete:'cascade'}),sellerId:text('seller_id').notNull()
 },t=>[primaryKey({columns:[t.recommendationId,t.sellerId]}),index('recommendation_seller').on(t.sellerId)]);
 export const standingSessions=sqliteTable('standing_sessions',{
- id:text('id').primaryKey(),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),sellerIds:text('seller_ids').notNull(),status:text('status').notNull().default('active'),startedAt:text('started_at').notNull(),endedAt:text('ended_at'),income:integer('income'),fuel:integer('fuel'),km:real('km'),orders:integer('orders'),dayOfWeek:integer('day_of_week').notNull(),slot:integer('slot').notNull()
+ id:text('id').primaryKey(),recommendationId:text('recommendation_id').references(()=>hotspotRecommendations.id,{onDelete:'set null'}),hotspotKey:text('hotspot_key').notNull(),name:text('name').notNull(),sellerIds:text('seller_ids').notNull(),status:text('status').notNull().default('active'),startedAt:text('started_at').notNull(),endedAt:text('ended_at'),income:integer('income'),fuel:integer('fuel'),km:real('km'),orders:integer('orders'),dayOfWeek:integer('day_of_week').notNull(),slot:integer('slot').notNull()
 },t=>[uniqueIndex('one_active_standing').on(t.status).where(sql`${t.status} = 'active'`),index('standing_context').on(t.dayOfWeek,t.slot,t.startedAt)]);

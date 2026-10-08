@@ -1,6 +1,6 @@
 import {hasCoordinates,distanceKm} from './HotspotService.mjs';
 import {validateVisit} from '../seller-visits.mjs';
-function payload(value,now){const {dayOfWeek,hour,...result}=validateVisit(value,now);return result;}
+function payload(value,now){const result=validateVisit(value,now);delete result.dayOfWeek;delete result.hour;return result;}
 export const QUICK_RADIUS_KM=.25;
 export const WAIT_PRESETS=[{label:'0–3',minutes:3},{label:'4–5',minutes:5},{label:'6–10',minutes:10},{label:'>10',minutes:15}];
 export function freshPosition(position,now=Date.now()) {

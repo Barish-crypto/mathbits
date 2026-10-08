@@ -3,9 +3,10 @@ export function recommendationKey(sellerIds){return [...sellerIds].sort().join('
 export function validateRecommendations(value) {
   if(!Array.isArray(value)||value.length>3)throw new Error('Tối đa 3 đề xuất mỗi lần.');
   return value.map(v=>{
-    if(v&&Object.keys(v).some(k=>!['name','score','sellerIds'].includes(k)))throw new Error('Chỉ lưu tên cụm, điểm và mã seller; không lưu GPS tài xế hoặc dữ liệu khách.');
+    if(v&&Object.keys(v).some(k=>!['name','score','sellerIds','predicted30','predicted60','confidence'].includes(k)))throw new Error('Chỉ lưu tên cụm, điểm và mã seller; không lưu GPS tài xế hoặc dữ liệu khách.');
     if(!v||typeof v.name!=='string'||!v.name.trim()||v.name.length>200||typeof v.score!=='number'||!Number.isFinite(v.score)||v.score<0||v.score>100||!Array.isArray(v.sellerIds)||!v.sellerIds.length||v.sellerIds.length>500||v.sellerIds.some(id=>typeof id!=='string'||!id||id.length>100))throw new Error('Đề xuất không hợp lệ.');
-    const sellerIds=[...new Set(v.sellerIds)];return {name:v.name.trim(),score:v.score,sellerIds,hotspotKey:recommendationKey(sellerIds)};
+    for(const field of ['predicted30','predicted60','confidence'])if(v[field]!=null&&(typeof v[field]!=='number'||!Number.isFinite(v[field])||v[field]<0||v[field]>(field==='confidence'?1:100)))throw new Error('Điểm dự báo không hợp lệ.');
+    const sellerIds=[...new Set(v.sellerIds)];return {name:v.name.trim(),score:v.score,predicted30:v.predicted30??null,predicted60:v.predicted60??null,confidence:v.confidence??null,sellerIds,hotspotKey:recommendationKey(sellerIds)};
   });
 }
 export class RecommendationService {
