@@ -18,3 +18,6 @@ export function validateCoordinates(latitude,longitude){
 export function mapUrl(address,latitude=null,longitude=null){const coordinates=validateCoordinates(latitude,longitude);const destination=coordinates.latitude===null?address:`${coordinates.latitude},${coordinates.longitude}`;return 'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(destination);}
 export function phoneUrl(phone){return 'tel:'+phone.replace(/[^+0-9]/g,'');}
 export function parseBackup(value){if(!value||value.version!==1||!Array.isArray(value.points)||value.points.length>500)throw new Error('Tệp sao lưu không hợp lệ (tối đa 500 điểm).');return value.points.map(validatePoint);}
+
+// Directory disclosure requires an explicit nonblank search, including tool callers.
+export function searchDirectory(points,query,service){return query.trim()?filterPoints(points,query,service):[];}
