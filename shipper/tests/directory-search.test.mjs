@@ -11,3 +11,9 @@ test('directory hides all saved sellers until a nonblank search and after cleari
  assert.deepEqual(searchDirectory(points,'','Tất cả'),[]);
  assert.equal(points.length,2);
 });
+
+test('typing updates matches immediately for each letter without a submit step',()=>{
+ assert.deepEqual(searchDirectory(points,'c','Tất cả').map(p=>p.id),['1','2']);
+ for(const query of ['co','com','com t','com tam'])assert.deepEqual(searchDirectory(points,query,'Tất cả').map(p=>p.id),['1']);
+ assert.deepEqual(searchDirectory(points,'bun','Tất cả').map(p=>p.id),['2']);
+});
