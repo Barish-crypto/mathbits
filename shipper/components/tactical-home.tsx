@@ -1,4 +1,5 @@
 "use client";
+import {privateFetch as fetch} from "@/lib/offline-client";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Bike,Flame,LocateFixed,Info,Timer,Wallet} from 'lucide-react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -15,12 +16,13 @@ const money=(n:number)=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:0})
 const decimal=(n:number)=>new Intl.NumberFormat('vi-VN',{maximumFractionDigits:1}).format(n);
 export type HomeAction='add'|'gps'|'sellers'|'journal';
 export default function TacticalHome({onAction}:{onAction:(action:HomeAction)=>void}){
- const {recommendationError,recommendations,sessions,data,analytics,shifts,now,revision,loading,error,load,driver,locate,gpsBusy,gpsMessage,setQuickOpen,loadRecommendations,setRecommendationError,shiftError}=useSellers();
+ const {intelligence,recommendationError,recommendations,sessions,data,analytics,shifts,now,revision,loading,error,load,driver,locate,gpsBusy,gpsMessage,setQuickOpen,loadRecommendations,setRecommendationError,shiftError}=useSellers();
  const cache=useRef(new RadarCache()),recorded=useRef('');
  const [info,setInfo]=useState(false),[selected,setSelected]=useState<any>(null),[horizon,setHorizon]=useState(30);
- const radar=useMemo(()=>cache.current.get(analytics.sellers,data.visits,revision,now,driver)!,[analytics,data.visits,revision,now,driver]);
+ const localRadar=useMemo(()=>cache.current.get(analytics.sellers,data.visits,revision,now,driver)!,[analytics,data.visits,revision,now,driver]);
+ const radar=intelligence?.radar||localRadar;
  const state=homeState(data.sellers,data.visits,radar.current),time=vietnamTime(now),stamp=vietnamTime(radar.asOf);
- const incomeEvidence=useMemo(()=>new Map(IncomeLearningService.compare(sessions.filter((s:any)=>{const t=vietnamTime(s.startedAt);return t.dayOfWeek===time.dayOfWeek&&behaviorSlot(t.hour)===behaviorSlot(time.hour);}),60,now).map((r:any)=>[r.key,r])),[sessions,time.dayOfWeek,time.hour,now]);
+ const incomeEvidence=useMemo(()=>new Map<string,any>((intelligence?.contextualEffectiveness||IncomeLearningService.compare(sessions.filter((s:any)=>{const t=vietnamTime(s.startedAt);return t.dayOfWeek===time.dayOfWeek&&behaviorSlot(t.hour)===behaviorSlot(time.hour);}),60,now)).map((r:any)=>[r.key,r])),[intelligence,sessions,time.dayOfWeek,time.hour,now]);
  const daily=useMemo(()=>StatisticsService.daily(data.visits,data.sellers,shifts,now),[data,shifts,now]);
  const current=useMemo(()=>radar.current.slice(0,3),[radar]),radarRows=[...radar.rows].sort((a:any,b:any)=>(horizon===60?b.score60:horizon===30?b.score30:b.currentScore)-(horizon===60?a.score60:horizon===30?a.score30:a.currentScore)).slice(0,3);
  const warning=radarRows.find((r:any)=>r.trendReliable&&(horizon===60?r.trend60:r.trend30).delta>=10);

@@ -1,4 +1,5 @@
 "use client";
+import {privateFetch as fetch,offlineOwner} from "@/lib/offline-client";
 import {createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {AnalyticsCache} from '@/lib/services/AnalyticsCache.mjs';
 import {getCurrentCoordinates} from '@/lib/gps.mjs';
@@ -7,6 +8,7 @@ export function useSellers(){return useContext(SellerContext);}
 export function SellerProvider({children}:{children:React.ReactNode}){
  const [data,setData]=useState<any>({sellers:[],visits:[]}),[shifts,setShifts]=useState<any[]>([]),[recommendations,setRecommendations]=useState<any[]>([]),[revision,setRevision]=useState(0),[now,setNow]=useState(0),[loading,setLoading]=useState(true),[error,setError]=useState(''),[shiftError,setShiftError]=useState(''),[recommendationError,setRecommendationError]=useState('');
  const [sessions,setSessions]=useState<any[]>([]),[sessionError,setSessionError]=useState('');
+ const [intelligence,setIntelligence]=useState<any>(null);
  const [driver,setDriver]=useState<any>(null),[gpsBusy,setGpsBusy]=useState(false),[gpsMessage,setGpsMessage]=useState(''),[quickOpen,setQuickOpen]=useState(false);
  const cache=useRef(new AnalyticsCache()),signature=useRef(''),generation=useRef(0),gpsGeneration=useRef(0),alive=useRef(true);
  async function loadSessions(){try{const r=await fetch('/api/standing-sessions',{cache:'no-store'}),body:any=await r.json();if(!r.ok)throw new Error(body.error);if(alive.current){setNow(Date.now());setSessions(body.sessions);setSessionError('');}}catch(e){if(alive.current)setSessionError((e as Error).message);}}
@@ -17,6 +19,9 @@ export function SellerProvider({children}:{children:React.ReactNode}){
  // eslint-disable-next-line react-hooks/exhaustive-deps
  useEffect(()=>{alive.current=true;setNow(Date.now());void load();const refresh=()=>{void load();},tick=()=>setNow(Date.now()),visible=()=>{if(document.visibilityState==='visible'){tick();refresh();}};const timer=setInterval(tick,60000);window.addEventListener('standing-data-changed',loadSessions);window.addEventListener('seller-data-changed',refresh);window.addEventListener('journal-data-changed',refresh);window.addEventListener('online',refresh);document.addEventListener('visibilitychange',visible);return()=>{alive.current=false;generation.current++;gpsGeneration.current++;clearInterval(timer);window.removeEventListener('standing-data-changed',loadSessions);window.removeEventListener('seller-data-changed',refresh);window.removeEventListener('journal-data-changed',refresh);window.removeEventListener('online',refresh);document.removeEventListener('visibilitychange',visible);};},[]);
 
- const analytics=useMemo(()=>cache.current.get(data,revision,now),[data,revision,now]);
- return <SellerContext.Provider value={{sessions,sessionError,loadSessions,data,shifts,now,revision,analytics,loading,error,shiftError,recommendations,recommendationError,setRecommendationError,loadRecommendations,load,driver,setDriver,locate,gpsBusy,gpsMessage,quickOpen,setQuickOpen}}>{children}</SellerContext.Provider>;
+ const intelligenceSlot=Math.floor(now/300000);
+ useEffect(()=>{setIntelligence(null);let active=true;void globalThis.fetch('/api/me/intelligence',{method:'POST',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({expectedAccountId:offlineOwner(),driver:driver?{latitude:driver.latitude,longitude:driver.longitude}:null})}).then(async r=>{if(r.ok&&r.headers.get('X-Shipper-Offline')!=='1'){const value=await r.json();if(active)setIntelligence(value);}else if(active)setIntelligence(null);}).catch(()=>{if(active)setIntelligence(null);});return()=>{active=false;};},[revision,driver,intelligenceSlot,sessions]);
+ const fallback=useMemo(()=>cache.current.get(data,revision,now),[data,revision,now]);
+ const analytics=intelligence?.analytics||fallback;
+ return <SellerContext.Provider value={{intelligence,sessions,sessionError,loadSessions,data,shifts,now,revision,analytics,loading,error,shiftError,recommendations,recommendationError,setRecommendationError,loadRecommendations,load,driver,setDriver,locate,gpsBusy,gpsMessage,quickOpen,setQuickOpen}}>{children}</SellerContext.Provider>;
 }

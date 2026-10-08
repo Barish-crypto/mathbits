@@ -1,6 +1,6 @@
 import { sqliteTable, text, real } from 'drizzle-orm/sqlite-core';
 import {integer,uniqueIndex,index} from 'drizzle-orm/sqlite-core';
-export const profiles=sqliteTable('profiles',{id:text('id').primaryKey(),displayName:text('display_name').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),contribute:integer('contribute_to_aggregate').notNull().default(0),migrationCompletedAt:text('migration_completed_at')});
+export const profiles=sqliteTable('profiles',{id:text('id').primaryKey(),displayName:text('display_name').notNull(),createdAt:text('created_at').notNull(),updatedAt:text('updated_at').notNull(),contribute:integer('contribute_to_aggregate').notNull().default(0),migrationCompletedAt:text('migration_completed_at'),cacheKey:text('cache_key'),legacyKeypair:text('legacy_keypair')});
 const privateFields=()=>({ownerId:text('owner_id').references(()=>profiles.id,{onDelete:'cascade'}),deletedAt:text('deleted_at'),rowVersion:integer('row_version').notNull().default(0)});
 export const points = sqliteTable('points', {syncCreatedAt:text('created_at'),...privateFields(),id:text('id').primaryKey(),name:text('name').notNull(),address:text('address').notNull(),phone:text('phone').notNull().default(''),notes:text('notes').notNull().default(''),service:text('service').notNull(),updatedAt:text('updated_at').notNull(),latitude:real('latitude'),longitude:real('longitude')},t=>[index('points_owner_updated').on(t.ownerId,t.updatedAt)]);
 import {sql} from 'drizzle-orm';

@@ -57,6 +57,13 @@
       "when": 1791426474917,
       "tag": "0007_hard_apocalypse",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "6",
+      "when": 1791429338911,
+      "tag": "0008_great_thunderbolt_ross",
+      "breakpoints": true
     }
   ]
 }

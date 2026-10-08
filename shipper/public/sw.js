@@ -1,4 +1,7 @@
-const CACHE='shipper-shell-v2';
-self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(CACHE).then(c=>c.addAll(['/offline.html','/icon.svg'])));});
-self.addEventListener('activate',e=>{e.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))]));});
-self.addEventListener('fetch',e=>{if(e.request.mode==='navigate'){e.respondWith(fetch(e.request).catch(()=>caches.match('/offline.html')));}});
+const CACHE='shipper-shell-v3';
+self.addEventListener('install',event=>{self.skipWaiting();event.waitUntil((async()=>{const cache=await caches.open(CACHE);await cache.addAll(['/offline.html','/icon.svg']);try{const response=await fetch('/');if(response.ok){await cache.put('/',response.clone());const html=await response.text(),assets=[...html.matchAll(/(?:src|href)="([^" ]+\.(?:js|css)(?:\?[^" ]*)?)"/g)].map(m=>m[1]).filter(p=>p.startsWith('/')&&!p.startsWith('//'));await Promise.allSettled(assets.map(p=>cache.add(p)));}}catch{}})());});
+self.addEventListener('activate',event=>{event.waitUntil(Promise.all([self.clients.claim(),caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k))))]));});
+self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);if(url.origin!==self.location.origin||url.pathname.startsWith('/api/')||url.pathname.includes('chatgpt'))return;
+if(request.mode==='navigate'&&url.pathname==='/'){event.respondWith(fetch(request).then(async response=>{if(response.ok)(await caches.open(CACHE)).put('/',response.clone());return response;}).catch(async()=>await caches.match('/')||await caches.match('/offline.html')));return;}
+if(/\.(?:js|css|woff2?|svg|png)$/.test(url.pathname))event.respondWith(caches.match(request).then(cached=>cached||fetch(request).then(async response=>{if(response.ok)(await caches.open(CACHE)).put(request,response.clone());return response;})));
+});

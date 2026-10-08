@@ -1,4 +1,5 @@
 "use client";
+import {privateFetch as fetch} from "@/lib/offline-client";
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,LocateFixed,Search} from 'lucide-react';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription} from '@/components/ui/dialog';
