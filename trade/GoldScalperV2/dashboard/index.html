@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GOLD SCALPER</title>
+<style>
+  :root {
+    --bg: #14120f;
+    --card: #1e1b16;
+    --line: #343026;
+    --text: #f4efe6;
+    --muted: #9c9284;
+    --gold: #e0b15a;
+    --buy: #8fceb0;
+    --sell: #e08b7a;
+    --wait: #e0b15a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.45 "Segoe UI", sans-serif;
+  }
+  main { max-width: 1080px; margin: 0 auto; padding: 28px 20px 48px; }
+  header { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+  h1 { font-size: 13px; letter-spacing: 0.16em; font-weight: 650; margin: 0; color: var(--gold); }
+  .sub { color: var(--muted); margin-top: 6px; }
+  .status {
+    font-size: 40px;
+    font-weight: 650;
+    letter-spacing: -0.03em;
+    margin: 22px 0 8px;
+  }
+  .reason { font-size: 18px; color: var(--text); margin: 0 0 22px; }
+  .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 14px; }
+  section {
+    background: var(--card);
+    border: 1px solid var(--line);
+    padding: 16px 18px;
+  }
+  h2 { margin: 0 0 12px; font-size: 13px; letter-spacing: 0.08em; color: var(--muted); font-weight: 650; }
+  .side-sell { color: var(--sell); }
+  .side-buy { color: var(--buy); }
+  .price { font-size: 28px; font-weight: 650; margin: 0; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 18px; margin: 14px 0 0; }
+  dt { color: var(--muted); font-size: 13px; }
+  dd { margin: 2px 0 0; font-variant-numeric: tabular-nums; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  li { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+  li:first-child { border-top: 0; }
+  .now { color: var(--gold); }
+  .done { color: var(--buy); }
+  .idle { color: var(--muted); }
+  .log { margin-top: 14px; }
+  .log li { font-size: 14px; }
+  .time { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pill {
+    border: 1px solid var(--line);
+    color: var(--muted);
+    padding: 6px 10px;
+    font-size: 13px;
+  }
+  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .status { font-size: 32px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>GOLD SCALPER</h1>
+      <div class="sub" id="meta">Đang đọc log...</div>
+    </div>
+    <div class="pill" id="clock"></div>
+  </header>
+  <div class="status" id="status">...</div>
+  <p class="reason" id="reason"></p>
+  <div class="grid">
+    <section>
+      <h2>LỆNH GẦN NHẤT</h2>
+      <div id="order"></div>
+    </section>
+    <section>
+      <h2>CÁC CỬA VÀO LỆNH</h2>
+      <ol id="gates"></ol>
+    </section>
+  </div>
+  <section class="log">
+    <h2>NHẬT KÝ</h2>
+    <ol id="events"></ol>
+  </section>
+</main>
+<script>
+const GATES = ["risk", "session", "market", "trend", "sweep", "entry", "order"];
+const GATE_NAME = {
+  risk: "Rủi ro trong ngày",
+  session: "Giờ và tin",
+  market: "Spread và biến động",
+  trend: "Xu hướng H1 + M5",
+  sweep: "Quét thanh khoản M5",
+  entry: "BOS, retest, nến xác nhận",
+  order: "Gửi lệnh"
+};
+
+function money(n) { return Number(n).toFixed(2); }
+function signed(n) {
+  const value = Number(n);
+  return (value > 0 ? "+" : "") + value.toFixed(2);
+}
+
+function outcomeRow(order) {
+  if (order.state === "closed") {
+    const value = order.result == null ? "—" : signed(order.result) + " USD";
+    return `<div><dt>Kết quả lệnh</dt><dd>${value}</dd></div>`;
+  }
+  if (order.sl_result == null) {
+    return `<div><dt>Lỗ nếu chạm SL</dt><dd>—</dd></div>`;
+  }
+  const n = Number(order.sl_result);
+  const label = n > 0 ? "Lời nếu chạm SL" : "Lỗ nếu chạm SL";
+  return `<div><dt>${label}</dt><dd>${Math.abs(n).toFixed(2)} USD</dd></div>`;
+}
+
+function orderHtml(data) {
+  const order = data.position || data.last_order;
+  if (!order) return "<p class='sub'>Chưa có lệnh trong phiên này.</p>";
+  const side = order.side || "";
+  const state = data.position ? "Đang mở" : (order.state === "closed" ? "Đã đóng" : "Chờ khớp");
+  const close = order.state === "closed" && order.close_price != null
+    ? `<div><dt>Giá đóng</dt><dd>${money(order.close_price)}</dd></div>`
+    : "";
+  return `
+    <p class="price side-${side.toLowerCase()}">${side} ${money(order.volume)} ${data.symbol}</p>
+    <p class="sub">${state}</p>
+    <dl>
+      <div><dt>Giá vào</dt><dd>${money(order.entry)}</dd></div>
+      ${close}
+      <div><dt>Cắt lỗ</dt><dd>${money(order.sl)}</dd></div>
+      <div><dt>Chốt lời</dt><dd>${money(order.tp)}</dd></div>
+      ${outcomeRow(order)}
+      <div><dt>Lời đã chốt hôm nay</dt><dd>${signed(data.risk.daily_pnl)} USD</dd></div>
+      <div><dt>Mục tiêu tắt EA</dt><dd>${money(data.risk.target)} USD</dd></div>
+    </dl>`;
+}
+
+function gatesHtml(blocker, status) {
+  const current = blocker ? blocker.gate : null;
+  const currentIndex = current ? GATES.indexOf(current) : GATES.length;
+  return GATES.map((id, index) => {
+    let cls = "idle";
+    let mark = "Chưa tới";
+    if (status === "open" || status === "stopped") {
+      cls = "done";
+      mark = status === "open" ? "Qua" : "—";
+    } else if (index < currentIndex) {
+      cls = "done";
+      mark = "Qua";
+    } else if (index === currentIndex) {
+      cls = "now";
+      mark = "Đang chặn";
+    }
+    return `<li><span>${GATE_NAME[id]}</span><span class="${cls}">${mark}</span></li>`;
+  }).join("");
+}
+
+async function tick() {
+  const data = await (await fetch("/api/status")).json();
+  document.getElementById("meta").textContent =
+    `${data.symbol} ${data.timeframe} · ${data.terminal_running ? "MetaTrader đang chạy" : "MetaTrader tắt"}`;
+  document.getElementById("clock").textContent = "Cập nhật " + data.updated_at;
+  document.getElementById("status").textContent = data.status_label;
+  document.getElementById("reason").textContent = data.blocker ? data.blocker.text : "";
+  document.getElementById("order").innerHTML = orderHtml(data);
+  document.getElementById("gates").innerHTML = gatesHtml(data.blocker, data.status);
+  document.getElementById("events").innerHTML = data.events.slice().reverse().map(event =>
+    `<li><span>${event.text}</span><span class="time">${event.time.slice(11)}</span></li>`
+  ).join("");
+}
+
+tick();
+setInterval(tick, 2000);
+</script>
+</body>
+</html>
