@@ -62,7 +62,16 @@
     padding: 6px 10px;
     font-size: 13px;
   }
-  @media (max-width: 800px) { .grid { grid-template-columns: 1fr; } .status { font-size: 32px; } }
+  .frames { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 0 0 14px; }
+  .frame { background: var(--card); border: 1px solid var(--line); padding: 12px 14px; }
+  .frame b { display: block; font-size: 18px; margin-top: 4px; }
+  .dir-up { color: var(--buy); }
+  .dir-down { color: var(--sell); }
+  .dir-flat { color: var(--muted); }
+  @media (max-width: 800px) {
+    .grid, .frames { grid-template-columns: 1fr 1fr; }
+    .status { font-size: 32px; }
+  }
 </style>
 </head>
 <body>
@@ -76,6 +85,7 @@
   </header>
   <div class="status" id="status">...</div>
   <p class="reason" id="reason"></p>
+  <div class="frames" id="frames"></div>
   <div class="grid">
     <section>
       <h2>LỆNH GẦN NHẤT</h2>
@@ -87,21 +97,29 @@
     </section>
   </div>
   <section class="log">
+    <h2>CÁC LỆNH HÔM NAY</h2>
+    <ol id="day"></ol>
+  </section>
+  <section class="log">
     <h2>NHẬT KÝ</h2>
     <ol id="events"></ol>
   </section>
 </main>
 <script>
-const GATES = ["risk", "session", "market", "trend", "sweep", "entry", "order"];
+const GATES = ["risk", "session", "market", "higher", "cooldown", "m5", "sweep", "entry", "order"];
 const GATE_NAME = {
   risk: "Rủi ro trong ngày",
   session: "Giờ và tin",
-  market: "Spread và biến động",
-  trend: "Xu hướng H1 + M5",
-  sweep: "Quét thanh khoản M5",
-  entry: "BOS, retest, nến xác nhận",
+  market: "Giá và biến động",
+  higher: "Ngày, 60, 45 và 30 phút",
+  cooldown: "Nghỉ sau lệnh lỗ",
+  m5: "Khung 5 phút",
+  sweep: "Nhịp quét trên 5 phút",
+  entry: "Nến 1 phút",
   order: "Gửi lệnh"
 };
+const FRAME_NAME = { d1: "Ngày", h1: "60 phút", m45: "45 phút", m30: "30 phút" };
+const DIR_NAME = { UP: "Đang lên", DOWN: "Đang xuống", FLAT: "Chưa rõ" };
 
 function money(n) { return Number(n).toFixed(2); }
 function signed(n) {
@@ -135,13 +153,39 @@ function orderHtml(data) {
     <p class="sub">${state}</p>
     <dl>
       <div><dt>Giá vào</dt><dd>${money(order.entry)}</dd></div>
+      ${order.price == null ? "" : `<div><dt>Giá hiện tại</dt><dd>${money(order.price)}</dd></div>`}
+      ${order.floating == null ? "" : `<div><dt>Lời đang mở</dt><dd>${signed(order.floating)} USD</dd></div>`}
       ${close}
-      <div><dt>Cắt lỗ</dt><dd>${money(order.sl)}</dd></div>
-      <div><dt>Chốt lời</dt><dd>${money(order.tp)}</dd></div>
+      <div><dt>Cắt lỗ</dt><dd>${order.sl == null ? "—" : money(order.sl)}</dd></div>
+      <div><dt>Chốt lời</dt><dd>${order.tp == null ? "—" : money(order.tp)}</dd></div>
       ${outcomeRow(order)}
       <div><dt>Lời đã chốt hôm nay</dt><dd>${signed(data.risk.daily_pnl)} USD</dd></div>
-      <div><dt>Mục tiêu tắt EA</dt><dd>${money(data.risk.target)} USD</dd></div>
+      <div><dt>Số dư</dt><dd>${data.balance == null ? "—" : money(data.balance) + " USD"}</dd></div>
+      <div><dt>Vốn đang có</dt><dd>${data.equity == null ? "—" : money(data.equity) + " USD"}</dd></div>
+      <div><dt>Số lệnh</dt><dd>${data.risk.trades}</dd></div>
+      <div><dt>Lỗ liên tiếp</dt><dd>${data.risk.consec}</dd></div>
+      <div><dt>Mức nghỉ trong ngày</dt><dd>${data.risk.money_halt === false ? "Đang tắt để thử" : money(data.risk.target) + " USD"}</dd></div>
     </dl>`;
+}
+
+function framesHtml(frames) {
+  const keys = ["d1", "h1", "m45", "m30"];
+  return keys.map(key => {
+    const dir = frames && frames[key];
+    if (!dir) {
+      return `<div class="frame"><span class="sub">${FRAME_NAME[key]}</span><b class="dir-flat">Chưa đọc</b></div>`;
+    }
+    const cls = dir === "UP" ? "dir-up" : (dir === "DOWN" ? "dir-down" : "dir-flat");
+    return `<div class="frame"><span class="sub">${FRAME_NAME[key]}</span><b class="${cls}">${DIR_NAME[dir] || "Chưa rõ"}</b></div>`;
+  }).join("");
+}
+
+function dayHtml(trades) {
+  if (!trades || !trades.length) return "<li><span>Chưa có lệnh đã đóng hôm nay.</span></li>";
+  return trades.slice().reverse().map(trade => {
+    const cls = Number(trade.result) < 0 ? "side-sell" : "side-buy";
+    return `<li><span>${trade.side} ${money(trade.entry)} → ${money(trade.close_price)}</span><span class="${cls}">${signed(trade.result)} USD</span></li>`;
+  }).join("");
 }
 
 function gatesHtml(blocker, status) {
@@ -166,12 +210,16 @@ function gatesHtml(blocker, status) {
 
 async function tick() {
   const data = await (await fetch("/api/status")).json();
-  document.getElementById("meta").textContent =
-    `${data.symbol} ${data.timeframe} · ${data.terminal_running ? "MetaTrader đang chạy" : "MetaTrader tắt"}`;
+  const book = data.balance == null ? "" : ` · số dư ${money(data.balance)} · vốn ${money(data.equity)}`;
+  const quote = data.bid == null ? "" : ` · giá ${money(data.bid)}`;
+  const link = data.runtime_connected ? "đang đọc số trên MetaTrader" : (data.terminal_running ? "MetaTrader đang chạy" : "MetaTrader tắt");
+  document.getElementById("meta").textContent = `${data.symbol} ${data.timeframe}${book}${quote} · ${link}`;
   document.getElementById("clock").textContent = "Cập nhật " + data.updated_at;
   document.getElementById("status").textContent = data.status_label;
   document.getElementById("reason").textContent = data.blocker ? data.blocker.text : "";
+  document.getElementById("frames").innerHTML = framesHtml(data.frames);
   document.getElementById("order").innerHTML = orderHtml(data);
+  document.getElementById("day").innerHTML = dayHtml(data.day_trades);
   document.getElementById("gates").innerHTML = gatesHtml(data.blocker, data.status);
   document.getElementById("events").innerHTML = data.events.slice().reverse().map(event =>
     `<li><span>${event.text}</span><span class="time">${event.time.slice(11)}</span></li>`
