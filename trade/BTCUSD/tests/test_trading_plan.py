@@ -61,6 +61,13 @@ class TradingPlanTest(unittest.TestCase):
                 self.assertIn(phrase, text)
         self.assertIn("Không martingale.", text)
         self.assertIn("Không grid.", text)
+        self.assertIn(
+            "P(x) = a_n x^n + a_{n-1} x^{n-1} + ... + a_1 x + a_0",
+            text,
+        )
+        self.assertIn("huong=long bac=2 do_doc_pct=0.260 rmse_pct=0.000", text)
+        self.assertIn("0,20%", text)
+        self.assertIn("0,25%", text)
 
     def test_worked_example_matches_risk_math(self):
         """BTC 100.000, stop 0,40%, risk 1 USDT → 0,0025 BTC, TP cộng dồn 2,25 USDT."""

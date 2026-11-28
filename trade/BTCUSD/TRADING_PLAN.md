@@ -88,7 +88,54 @@ Chọn một chiều trước 20:00 và giữ cả cửa sổ:
 
 - **Tăng:** nến H1 đóng cửa trên EMA20, và đáy H1 gần nhất cao hơn đáy H1 trước (HH/HL).
 - **Giảm:** nến H1 đóng cửa dưới EMA20, và đỉnh H1 gần nhất thấp hơn đỉnh H1 trước (LH/LL).
-- **Đứng ngoài:** EMA20 H1 nằm ngang và giá cắt lên cắt xuống EMA20. Cả ngày không có lệnh.
+- **Đứng ngoài:** EMA20 H1 nằm ngang và giá cắt lên cắt xuống EMA20, hoặc bộ lọc bậc n trả `dung_ngoai`. Cả ngày không có lệnh.
+
+### Bộ lọc phương trình bậc n
+
+Fit đa thức trên **7 nến H1 đóng cửa** gần nhất, cũ đến mới. x = 0 là nến cũ nhất, x = 6 là nến vừa đóng.
+
+```text
+P(x) = a_n x^n + a_{n-1} x^{n-1} + ... + a_1 x + a_0
+```
+
+Hệ số a_0…a_n làm tổng bình phương (giá đóng − P(x)) nhỏ nhất.
+
+Chọn bậc khi đặt lệnh:
+
+- Thử **n = 2**.
+- RMSE lớn hơn **0,20%** giá đóng cuối thì hạ **n = 1** và fit lại trên cùng 7 nến.
+- Bậc dùng để vào lệnh dừng ở 2. Bậc cao hơn bẻ cong ngoài mẫu 7 nến.
+
+RMSE là căn của trung bình (giá đóng − P(x))², chia cho giá đóng cuối.
+
+Độ dốc tại nến cuối:
+
+```text
+P'(x) = n*a_n*x^(n-1) + ... + 2*a_2*x + a_1
+do_doc = P'(6) / P(6)
+```
+
+Cổng hướng, cộng với EMA20 và cấu trúc ở trên:
+
+- Long khi `do_doc` ≥ **+0,15%** mỗi nến.
+- Short khi `do_doc` ≤ **−0,15%** mỗi nến.
+- `|do_doc|` dưới 0,15%, hoặc |giá đóng cuối − P(6)| / giá đóng cuối lớn hơn **0,25%**: đứng ngoài.
+
+Qty, stop, TP1, TP2 và trần ngày giữ nguyên công thức rủi ro. Thoát lệnh tại 1,5R và 3R. Nghiệm của P(x) không phải giá thoát.
+
+Lệnh tại thư mục BTCUSD, 7 giá đóng H1 từ cũ đến mới:
+
+```text
+python polynomial_bias.py 99000 99095 99220 99375 99560 99775 100020
+```
+
+Bảy giá này nằm trên P(x) = 99000 + 80x + 15x². Kết quả:
+
+```text
+huong=long bac=2 do_doc_pct=0.260 rmse_pct=0.000
+```
+
+P'(6) = 260 USDT mỗi nến, khoảng **0,260%** của P(6) = 100.020. Câu hướng là “chỉ long”. Khối lượng vẫn tính từ rủi ro 1 USDT và stop thật, không lấy từ đa thức.
 
 ### Vào lệnh M15
 
@@ -120,7 +167,7 @@ Ngày +10 USDT với rủi ro 1 USDT cần vài lệnh thắng liên tiếp và 
 
 ## Nhịp ngày (UTC+7)
 
-- **19:30–20:00:** đánh dấu hướng H1, đỉnh/đáy ngày trước, biên phiên Á. Viết một câu: “chỉ long”, “chỉ short”, hoặc “đứng ngoài”.
+- **19:30–20:00:** đánh dấu hướng H1, đỉnh/đáy ngày trước, biên phiên Á. Chạy bộ lọc bậc n trên 7 giá đóng H1. Viết một câu trùng kết quả lệnh: “chỉ long”, “chỉ short”, hoặc “đứng ngoài”.
 - **20:00–23:30:** cửa sổ vào lệnh. Tối đa 2 lệnh mới.
 - **Sau 23:30:** không mở lệnh mới. Lệnh đang mở chỉ được siết stop hoặc đóng.
 - Trước **19:30** và sau **00:30:** không vào lệnh mới.
@@ -139,6 +186,8 @@ Một dòng cho mỗi lệnh:
 | R | Kết quả theo R, sau phí |
 | Phí | USDT |
 | Đúng setup | Có hoặc không, chấm theo checklist, tách khỏi thắng/thua |
+| Bậc n | 1 hoặc 2, lấy từ dòng `bac=` |
+| Độ dốc | `do_doc_pct` của 7 nến H1 |
 
 Sau **20 lệnh** mới đánh giá hệ thống:
 
@@ -153,7 +202,7 @@ Tất cả mục dưới đây phải là “có” thì mới được đặt l
 2. Hôm nay chưa chạm **−3 USDT**, chưa chạm **+6 USDT**, và chưa có đủ **2 lệnh mới**.
 3. Equity > **80 USDT**. Nếu equity ≤ 90 thì `risk_USDT` đang là **0,5**.
 4. Đã viết một câu hướng H1: chỉ long, chỉ short, hoặc đứng ngoài. Lệnh này cùng câu đó.
-5. H1 thỏa EMA20 và cấu trúc HH/HL hoặc LH/LL. EMA20 không nằm ngang.
+5. H1 thỏa EMA20 và cấu trúc HH/HL hoặc LH/LL. Phương trình bậc n trên cùng 7 nến cho cùng hướng, độ dốc mỗi nến từ 0,15% trở lên, độ lệch giá đóng cuối so với P(6) tối đa 0,25%.
 6. M15 có hồi về EMA20 hoặc về mức vừa phá, kèm pin bar hoặc engulfing đóng theo hướng.
 7. Limit đặt tại giữa vùng từ chối. Giá chưa chạy quá **0,15%** khỏi vùng.
 8. Stop ngoài râu nến + **0,05%**, và cách entry **0,25%–0,60%**.
