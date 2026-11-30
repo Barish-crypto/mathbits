@@ -46,7 +46,8 @@ public:
       return StringFormat("retcode=%u", (uint)m_last_result.retcode);
    }
 
-   double ResultPrice() const { return m_last_result.price; }
+   double ResultPrice()  const { return m_last_result.price; }
+   double ResultVolume() const { return m_last_result.volume; }
 
 private:
    bool Send(MqlTradeRequest &req)
@@ -101,6 +102,29 @@ public:
       req.deviation = m_deviation;
       req.magic    = m_magic;
       req.comment  = comment;
+      req.type_time = ORDER_TIME_GTC;
+      SetTypeFillingBySymbol(symbol);
+      req.type_filling = m_filling;
+      return (Send(req) && IsRetcodeSuccess((uint)m_last_result.retcode));
+   }
+
+   bool PositionClose(ulong position)
+   {
+      if(!PositionSelectByTicket(position)) return false;
+      string symbol = PositionGetString(POSITION_SYMBOL);
+      long type = PositionGetInteger(POSITION_TYPE);
+      MqlTradeRequest req;
+      ZeroMemory(req);
+      req.action   = TRADE_ACTION_DEAL;
+      req.position = position;
+      req.symbol   = symbol;
+      req.volume   = PositionGetDouble(POSITION_VOLUME);
+      req.type     = (type == POSITION_TYPE_BUY) ? ORDER_TYPE_SELL : ORDER_TYPE_BUY;
+      req.price    = (type == POSITION_TYPE_BUY)
+                     ? SymbolInfoDouble(symbol, SYMBOL_BID)
+                     : SymbolInfoDouble(symbol, SYMBOL_ASK);
+      req.deviation = m_deviation;
+      req.magic    = m_magic;
       req.type_time = ORDER_TIME_GTC;
       SetTypeFillingBySymbol(symbol);
       req.type_filling = m_filling;

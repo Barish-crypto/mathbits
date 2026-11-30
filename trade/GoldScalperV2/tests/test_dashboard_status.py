@@ -90,6 +90,131 @@ def test_unready_setup_score_is_named_in_vietnamese():
     assert state["events"][-1]["text"] == "Máy học đang ghi lệnh đã đóng, chưa đủ 80 lệnh để chấm"
 
 
+def test_v6_rules_are_named_in_vietnamese():
+    text = (
+        "XX\t0\t02:25:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:25:00] [INFO] === GOLD SCALPER V3 started ===\n"
+        "XX\t0\t02:25:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:25:00] [SKIP] Pullback is too shallow\n"
+        "XX\t0\t02:25:00.200\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:25:00] [INFO] Move stalled. Stop tightened ticket=1\n"
+        "XX\t0\t02:25:00.300\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:25:00] [INFO] Setup score is recording. Later trades have not proved the skips yet. Have 100.\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-3]["text"] == "Nhịp hồi còn nông, chưa vào"
+    assert state["events"][-2]["text"] == "Hai nến không đi tiếp, đã kéo cắt lỗ để chốt"
+    assert state["events"][-1]["text"] == "Máy học đã có lệnh sau, nhưng chưa chứng minh lệnh bỏ là lệnh lỗ"
+
+
+def test_v3_pullback_wait_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t02:20:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:20:00] [INFO] === GOLD SCALPER V3 started ===\n"
+        "XX\t0\t02:20:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.28 02:20:00] [SKIP] Waiting for a one-minute pullback\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Đang chờ một nến 1 phút hồi lại rồi mới vào"
+
+
+def test_flex_target_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t02:05:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 21:05:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t02:05:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 21:05:00] [SKIP] Price has not pulled back after the last exit\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Chưa vào lại vì giá chưa hồi sau lệnh vừa đóng"
+
+
+def test_risk_cap_skip_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t15:40:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.30 10:40:00] [INFO] === GOLD SCALPER V6 started ===\n"
+        "XX\t0\t15:40:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.30 10:40:00] [INFO] EA initialized. Risk 0.50 percent, cap 1.00 percent. Day stop 2.00 percent. Week stop 5.00 percent. Magic 2026112702.\n"
+        "XX\t0\t15:40:00.200\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.30 10:40:00] [SKIP] Min volume loss 4.6400 USD exceeds budget 0.4730 USD - NO TRADE\n"
+        "XX\t0\t15:40:00.300\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.30 10:40:00] [WARN] Weekly loss limit hit: -5.10 USD\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-3]["text"] == "EA đã bật. Rủi ro 0,5% mỗi lệnh, trần 1%. Nghỉ khi lỗ 2% trong ngày hoặc 5% trong tuần"
+    assert state["events"][-2]["text"] == "Lot nhỏ nhất lỗ quá mức cho phép, bỏ lệnh"
+    assert state["events"][-1]["text"] == "Lỗ trong tuần đã chạm 5% vốn, nghỉ"
+
+
+def test_one_order_and_tight_stop_are_named_in_vietnamese():
+    text = (
+        "XX\t0\t01:55:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 20:55:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t01:55:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 20:55:00] [INFO] Stop on the minimum lot is cut to 1.50 USD.\n"
+        "XX\t0\t01:55:00.200\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 20:55:00] [INFO] One order only. No adds.\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-2]["text"] == "Cắt lỗ một lệnh 0.01 tối đa 1,50 USD"
+    assert state["events"][-1]["text"] == "Chỉ một lệnh, không nhồi"
+
+
+def test_dca_cap_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t22:05:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:05:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t22:05:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:05:00] [INFO] DCA on. Up to 20 adds, each 1.0 ATR against the last fill.\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Đã bật nhồi lệnh, tối đa 20 lần, chỉ nhồi phía ngày khi còn cách cắt lỗ"
+
+
+def test_dca_add_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t22:05:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:05:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t22:05:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:05:00] [TRADE] DCA SELL add=1/3 price=3644.00 sl=3647.16 vol=0.0100\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Nhồi thêm một lệnh bán cùng khối lượng"
+
+
+def test_pullback_buy_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t00:50:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 19:50:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t00:50:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 19:50:00] [INFO] Entry side: BUY scalp because 45m, 30m and M5 are up\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Mua một lệnh nhỏ vì 45 phút, 30 phút và 5 phút đang lên"
+
+
+def test_both_sides_are_named_in_vietnamese():
+    text = (
+        "XX\t0\t22:15:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:15:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t22:15:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 17:15:00] [INFO] Entry sides: SELL because day and 60m agree down, BUY because 45m and 30m agree up\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Bán theo ngày và 60 phút, đồng thời mua theo 45 phút và 30 phút"
+
+
+def test_buy_after_a_sell_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t21:55:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 16:55:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t21:55:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 16:55:00] [INFO] Entry side: BUY because the last trade was a sell\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Mua, đổi chiều sau lệnh bán"
+
+
 def test_day_and_hour_split_is_named_in_vietnamese():
     text = (
         "XX\t0\t18:20:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
@@ -113,6 +238,42 @@ def test_testing_session_shows_the_money_caps_are_off():
     assert state["risk"]["money_halt"] is False
     assert state["events"][-1]["text"] == "EA đã bật. Đang thử, chưa nghỉ khi lời hoặc lỗ chạm 10 USD"
     assert state["magic"] == 2026112702
+
+
+def test_trade_count_cap_off_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t20:30:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:30:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t20:30:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:30:00] [INFO] Daily trade count cap is off for testing.\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Đang thử, không giới hạn số lệnh trong ngày"
+
+
+def test_loss_streak_rest_off_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t20:40:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:40:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t20:40:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:40:00] [INFO] Consecutive loss rest is off for testing.\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-1]["text"] == "Đang thử, lỗ liên tiếp cũng không nghỉ"
+
+
+def test_stop_percent_is_named_in_vietnamese():
+    text = (
+        "XX\t0\t20:50:00.000\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:50:00] [INFO] === GOLD SCALPER V2 started ===\n"
+        "XX\t0\t20:50:00.100\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:50:00] [INFO] Stop stays within 10 percent of the entry price.\n"
+        "XX\t0\t20:50:00.200\tGOLD_SCALPER_V2 (XAUUSD,M1)\t"
+        "[2026.11.27 15:50:00] [SKIP] Stop is farther than 10 percent of the entry price\n"
+    )
+    state = summarize(parse_events(text))
+    assert state["events"][-2]["text"] == "Cắt lỗ không quá 10% giá vào"
+    assert state["blocker"]["text"] == "Cắt lỗ xa hơn 10% giá vào"
 
 
 def test_open_position_hides_the_blocker():
@@ -225,8 +386,21 @@ if __name__ == "__main__":
     test_halt_after_four_losses_is_named_in_vietnamese()
     test_new_session_ignores_the_finished_demo_day()
     test_unready_setup_score_is_named_in_vietnamese()
+    test_v6_rules_are_named_in_vietnamese()
+    test_risk_cap_skip_is_named_in_vietnamese()
+    test_v3_pullback_wait_is_named_in_vietnamese()
+    test_flex_target_is_named_in_vietnamese()
+    test_one_order_and_tight_stop_are_named_in_vietnamese()
+    test_dca_cap_is_named_in_vietnamese()
+    test_dca_add_is_named_in_vietnamese()
+    test_pullback_buy_is_named_in_vietnamese()
+    test_both_sides_are_named_in_vietnamese()
+    test_buy_after_a_sell_is_named_in_vietnamese()
     test_day_and_hour_split_is_named_in_vietnamese()
     test_testing_session_shows_the_money_caps_are_off()
+    test_trade_count_cap_off_is_named_in_vietnamese()
+    test_loss_streak_rest_off_is_named_in_vietnamese()
+    test_stop_percent_is_named_in_vietnamese()
     test_open_position_hides_the_blocker()
     test_runtime_open_position_replaces_the_log()
     test_runtime_flat_account_clears_a_stale_open_log()

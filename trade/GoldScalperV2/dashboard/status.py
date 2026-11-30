@@ -68,7 +68,11 @@ def parse_events(text: str):
         return []
     start = 0
     for i, event in enumerate(events):
-        if "GOLD SCALPER V2 started" in event["msg"]:
+        if (
+            "GOLD SCALPER V2 started" in event["msg"]
+            or "GOLD SCALPER V3 started" in event["msg"]
+            or "GOLD SCALPER V6 started" in event["msg"]
+        ):
             start = i
     return events[start:]
 
@@ -83,9 +87,9 @@ def _gate_for(message: str):
         return "session"
     if "spread" in text or "tick volume" in text or "atr " in text:
         return "market"
-    if "do not agree" in text or "trend conflict" in text or "higher frame" in text:
+    if "do not agree" in text or "trend conflict" in text or "higher frame" in text or "frame pair" in text:
         return "higher"
-    if "m5 has not joined" in text:
+    if "m5 has not joined" in text or "pullback" in text:
         return "m5"
     if "sweep" in text or "liquidity sweep" in text:
         return "sweep"
@@ -103,7 +107,9 @@ def _label(message: str) -> str:
         "Multi-timeframe trend conflict or neutral": "H1 và M5 không cùng hướng",
         "Day, 60m, 45m and 30m do not agree": "Ngày, 60 phút, 45 phút và 30 phút chưa cùng hướng",
         "Day and 60m do not agree": "Ngày và 60 phút chưa cùng hướng",
+        "No frame pair agrees": "Chưa có cặp khung nào cùng hướng",
         "M5 has not joined the higher timeframes": "Khung 5 phút chưa đi cùng các khung lớn",
+        "Waiting for M5 to finish the pullback": "Đang chờ khung 5 phút kết thúc nhịp hồi",
         "No M5 liquidity sweep detected": "Chưa có nến M5 quét thanh khoản",
         "Sweep direction conflicts with trend": "Hướng quét ngược xu hướng",
         "M1 BOS not confirmed": "Đang chờ nến 1 phút phá mức cũ",
@@ -116,6 +122,7 @@ def _label(message: str) -> str:
         "Max consecutive losses reached": "Đủ số lệnh lỗ liên tiếp, nghỉ đến hết ngày",
         "Max trades per day reached": "Đủ số lệnh trong ngày, nghỉ đến hết ngày",
         "ATR stop does not fit inside the per-trade loss cap": "Cắt lỗ rộng hơn mức cho phép của một lệnh",
+        "Stop is farther than 10 percent of the entry price": "Cắt lỗ xa hơn 10% giá vào",
         "Setup score is too weak": "Điểm các lệnh đã đóng còn thấp, bỏ lệnh này",
         "Waiting for the demo server": "Đang chờ máy chủ demo kết nối lại",
     }
@@ -135,16 +142,106 @@ def _label(message: str) -> str:
         return "Đã đọc thông số hợp đồng vàng"
     if message.startswith("Daily loss limit"):
         return "Lỗ trong ngày đã chạm mức nghỉ"
+    if message.startswith("Weekly loss limit"):
+        return "Lỗ trong tuần đã chạm 5% vốn, nghỉ"
+    if message.startswith("Min volume loss"):
+        return "Lot nhỏ nhất lỗ quá mức cho phép, bỏ lệnh"
+    if message.startswith("Minimum lot is refused"):
+        return "Lot nhỏ nhất mà lỗ quá trần rủi ro thì bỏ. Không kéo cắt lỗ để ép vào"
     if message.startswith("Higher frames:"):
         return "Đã đọc hướng ngày, 60 phút, 45 phút và 30 phút"
     if message.startswith("EA initialized") and "caps are off" in message:
         return "EA đã bật. Đang thử, chưa nghỉ khi lời hoặc lỗ chạm 10 USD"
+    if message.startswith("EA initialized. Risk"):
+        return "EA đã bật. Rủi ro 0,5% mỗi lệnh, trần 1%. Nghỉ khi lỗ 2% trong ngày hoặc 5% trong tuần"
     if message.startswith("EA initialized"):
         return "EA đã bật, nghỉ khi lời đã chốt trong ngày đạt mục tiêu"
     if message.startswith("New trading day"):
         return "Sang ngày mới, đếm lại rủi ro"
-    if message.startswith("Setup score off"):
+    if message.startswith("Daily trade count cap is off"):
+        return "Đang thử, không giới hạn số lệnh trong ngày"
+    if message.startswith("Consecutive loss rest is off"):
+        return "Đang thử, lỗ liên tiếp cũng không nghỉ"
+    if message.startswith("Stop stays within"):
+        return "Cắt lỗ không quá 10% giá vào"
+    if message.startswith("Stop on the minimum lot is cut"):
+        return "Cắt lỗ một lệnh 0.01 tối đa 1,50 USD"
+    if message.startswith("Stop cut from"):
+        return "Đã kéo cắt lỗ lại cho khớp 1,50 USD"
+    if message.startswith("One order only"):
+        return "Chỉ một lệnh, không nhồi"
+    if message.startswith("Take profit follows"):
+        return "Chốt đi theo giá, luôn cách một đoạn bằng mức cắt lỗ"
+    if message.startswith("A profit of twice the spread"):
+        return "Lời hơn hai lần spread thì đóng, không chờ mức chốt xa"
+    if message.startswith("A profit is locked"):
+        return "Có lời thì khóa và để chạy tiếp. Cùng chiều phải chờ giá hồi"
+    if message.startswith("Banked ticket="):
+        return "Đã chốt vì lệnh đang có lời"
+    if "has not pulled back" in message:
+        return "Chưa vào lại vì giá chưa hồi sau lệnh vừa đóng"
+    if message.startswith("Waiting for a one-minute pullback"):
+        return "Đang chờ một nến 1 phút hồi lại rồi mới vào"
+    if message.startswith("Pullback is too shallow"):
+        return "Nhịp hồi còn nông, chưa vào"
+    if message.startswith("Pullback is deeper than the stop"):
+        return "Nhịp hồi đã sâu hơn cắt lỗ, bỏ lệnh"
+    if message.startswith("Move stalled"):
+        return "Hai nến không đi tiếp, đã kéo cắt lỗ để chốt"
+    if message.startswith("V3. One order"):
+        return "Bản 3. Một lệnh, vào khi nến 1 phút vừa hồi. Có lời thì khóa và để chạy"
+    if message.startswith("V6. A pullback"):
+        return "Bản 6. Hồi đủ nửa cắt lỗ mới vào. Hai nến đứng thì chốt. Học máy chỉ chặn khi đã chứng minh"
+    if message.startswith("TP flexed"):
+        return "Đã đẩy mức chốt theo giá"
+    if message.startswith("Closed ticket="):
+        return "Đóng lệnh vì giá đã qua mức cắt lỗ 1,50 USD"
+    if message == "Entry side: BUY because 45m and 30m agree up":
+        return "Mua vì 45 phút và 30 phút đang lên"
+    if message == "Entry side: SELL because 45m and 30m agree down":
+        return "Bán vì 45 phút và 30 phút đang xuống"
+    if message == "Entry side: BUY because day and 60m agree up":
+        return "Mua vì ngày và 60 phút đang lên"
+    if message == "Entry side: SELL because day and 60m agree down":
+        return "Bán vì ngày và 60 phút đang xuống"
+    if message == "Entry side: BUY because the last trade was a sell":
+        return "Mua, đổi chiều sau lệnh bán"
+    if message == "Entry side: SELL because the last trade was a buy":
+        return "Bán, đổi chiều sau lệnh mua"
+    if message == "Entry sides: SELL because day and 60m agree down, BUY because 45m and 30m agree up":
+        return "Bán theo ngày và 60 phút, đồng thời mua theo 45 phút và 30 phút"
+    if message == "Entry sides: BUY because day and 60m agree up, SELL because 45m and 30m agree down":
+        return "Mua theo ngày và 60 phút, đồng thời bán theo 45 phút và 30 phút"
+    if message.startswith("Buy and sell can both stay open"):
+        return "Hai cặp khung trái chiều thì mua và bán cùng lúc"
+    if message.startswith("One side at a time"):
+        return "Mỗi lúc một phía. Giữ phía của ngày. Nhịp hồi chỉ một lệnh nhỏ khi khung 5 phút đồng ý"
+    if message == "Entry side: BUY because day, 60m and M5 agree":
+        return "Mua vì ngày, 60 phút và 5 phút cùng lên"
+    if message == "Entry side: SELL because day, 60m and M5 agree":
+        return "Bán vì ngày, 60 phút và 5 phút cùng xuống"
+    if message == "Entry side: BUY because the pullback finished and M5 turned up":
+        return "Mua vì nhịp hồi đã xong và khung 5 phút quay lên"
+    if message == "Entry side: SELL because the pullback finished and M5 turned down":
+        return "Bán vì nhịp hồi đã xong và khung 5 phút quay xuống"
+    if message == "Entry side: BUY scalp because 45m, 30m and M5 are up":
+        return "Mua một lệnh nhỏ vì 45 phút, 30 phút và 5 phút đang lên"
+    if message == "Entry side: SELL scalp because 45m, 30m and M5 are down":
+        return "Bán một lệnh nhỏ vì 45 phút, 30 phút và 5 phút đang xuống"
+    if message.startswith("DCA on"):
+        return "Đã bật nhồi lệnh, tối đa 20 lần, chỉ nhồi phía ngày khi còn cách cắt lỗ"
+    if message.startswith("DCA BUY"):
+        return "Nhồi thêm một lệnh mua cùng khối lượng"
+    if message.startswith("DCA SELL"):
+        return "Nhồi thêm một lệnh bán cùng khối lượng"
+    if message.startswith("Setup score off until 80"):
         return "Máy học đang ghi lệnh đã đóng, chưa đủ 80 lệnh để chấm"
+    if message.startswith("Setup score off"):
+        return "Máy học đang ghi lệnh đã đóng, cần 100 lệnh rồi mới được xét"
+    if message.startswith("Setup score is recording"):
+        return "Máy học đã có lệnh sau, nhưng chưa chứng minh lệnh bỏ là lệnh lỗ"
+    if message.startswith("Setup score ready. Later"):
+        return "Máy học được chặn lệnh vì các lệnh bỏ sau đó lỗ nhiều hơn lời"
     if message.startswith("Setup score ready"):
         return "Máy học đã đủ lệnh đã đóng và bắt đầu chấm mẫu yếu"
     return message
