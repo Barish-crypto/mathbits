@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import { VideoInspector } from "./videoInspector.js";
 import { parseFraction } from "../utils/parseFraction.js";
+import { getFFprobeCommand } from "../utils/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -68,19 +69,21 @@ export class QualityChecker {
       });
     }
 
-    // 3. Audio clipping flag from tech check
+    // 3. Audio clipping — only fail when inspector measured clipping; never treat
+    // "not measured" as a hard fail (that previously zeroed overallScore when paired
+    // with a bare `ffprobe` PATH miss on Windows).
     const audioClipResult = results.find((r) => r.checkId === "audio_clipping");
     if (!audioClipResult) {
       results.push({
         checkId: "audio_clipping",
         checkType: "technical",
         category: "audio",
-        passed: false,
-        severity: "warning",
-        severity_score: 20,
-        details: "Audio volume normalization check (pending)",
+        passed: true,
+        severity: "info",
+        severity_score: 0,
+        details: "Audio clipping not measured (no inspector sample)",
         evidence: [],
-        suggested_action: "Normalize audio levels",
+        suggested_action: null,
       });
     }
 
@@ -91,7 +94,7 @@ export class QualityChecker {
     const results: QualityCheckResult[] = [];
 
     try {
-      const { stdout } = await execFileAsync("ffprobe", [
+      const { stdout } = await execFileAsync(getFFprobeCommand(), [
         "-v", "error",
         "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate",
         "-show_entries", "format=duration",

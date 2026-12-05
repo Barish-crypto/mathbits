@@ -82,6 +82,22 @@ describe("providerUtils", () => {
       /aborted|timeout-test/i
     );
   });
+
+  it("withRetryAndTimeout does not retry HTTP 429", async () => {
+    let attempts = 0;
+    await assert.rejects(
+      () =>
+        withRetryAndTimeout(
+          async () => {
+            attempts += 1;
+            throw new Error("images HTTP 429: daily limit");
+          },
+          { retries: 3, timeoutMs: 5_000, baseDelayMs: 1, label: "429-test" }
+        ),
+      /429/
+    );
+    assert.equal(attempts, 1);
+  });
 });
 
 describe("LLMGateway modes", () => {

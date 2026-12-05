@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { parseFraction } from "../utils/parseFraction.js";
+import { getFFprobeCommand } from "../utils/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -37,7 +38,7 @@ export class VideoInspector {
     }
 
     try {
-      const { stdout } = await execFileAsync("ffprobe", [
+      const { stdout } = await execFileAsync(getFFprobeCommand(), [
         "-v", "error",
         "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate",
         "-show_entries", "format=duration",

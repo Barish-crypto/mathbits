@@ -11,7 +11,12 @@ import {
   type CostMode,
   PaidServiceRejectedError,
 } from "./costPolicy.js";
-import { isUsableSecret } from "./providerUtils.js";
+import {
+  isUsableSecret,
+  isRateLimitedError,
+  cooldownMsForProviderError,
+  redactSecrets,
+} from "./providerUtils.js";
 import { QuotaStore, quotaStore } from "./quotaStore.js";
 import { ollamaHealth, ollamaChat } from "./adapters/ollamaAdapter.js";
 import { pollinationsHealth, pollinationsGenerateImage } from "./adapters/pollinationsAdapter.js";
@@ -26,7 +31,6 @@ import {
 } from "./adapters/freeLlmApiAdapter.js";
 import { ffmpegHealth, ffmpegMakeStill, ffmpegMakeTone } from "./adapters/localFfmpegAssets.js";
 import { logger } from "../utils/logger.js";
-import { redactSecrets } from "./providerUtils.js";
 
 export interface ProviderStatusView {
   id: string;
@@ -225,24 +229,39 @@ export class ProviderManager {
     return { script: fallback, provider: "local_template", model: "template-v1" };
   }
 
+  /**
+   * Free image chain under free_only: FreeLLM/NovAI → Pollinations → FFmpeg still.
+   * On 429/402/quota: no paid fallback; long cooldown on the failing provider; continue.
+   */
   async generateSceneImage(
     prompt: string,
     outPath: string
   ): Promise<{ localPath: string; provider: string }> {
+    // Never include paid OpenAI ImageProvider here — free_only must stay $0.
     const order = ["freellmapi", "pollinations", "ffmpeg_local"];
     let lastErr: unknown;
     for (const id of order) {
       try {
         const entry = PROVIDER_CATALOG.find((p) => p.id === id)!;
         assertCostAllowed(id, entry.costTier, this.costMode);
-        if (this.quotas.isInCooldown(id, "image") || this.quotas.isExhausted(id, "image")) continue;
+        if (this.quotas.isInCooldown(id, "image") || this.quotas.isExhausted(id, "image")) {
+          logger.info("image provider skipped (cooldown/exhausted)", { id });
+          continue;
+        }
         const status = await this.healthCheck(id);
-        if (status !== "ready" && id !== "ffmpeg_local") continue;
+        // Always allow ffmpeg_local as last-resort still even if health probe flaky
+        if (status !== "ready" && id !== "ffmpeg_local") {
+          logger.info("image provider skipped (not ready)", { id, status });
+          continue;
+        }
 
         if (id === "freellmapi" && isFreeLlmConfigured()) {
           const r = await freeLlmImageGenerate(prompt, outPath);
           this.quotas.recordSuccess(id, "image");
           return { localPath: r.localPath, provider: id };
+        }
+        if (id === "freellmapi") {
+          continue; // configured=false — try next free provider
         }
         if (id === "pollinations") {
           const r = await pollinationsGenerateImage(prompt, outPath);
@@ -256,7 +275,15 @@ export class ProviderManager {
         }
       } catch (e) {
         lastErr = e;
-        this.quotas.recordFailure(id, "image", e instanceof Error ? e.message : String(e), 60_000);
+        const msg = e instanceof Error ? e.message : String(e);
+        const cool = cooldownMsForProviderError(e, 60_000);
+        this.quotas.recordFailure(id, "image", msg, cool);
+        logger.warn("image provider failed, trying next free fallback", {
+          id,
+          rateLimited: isRateLimitedError(e),
+          cooldownMs: cool,
+          error: msg.slice(0, 200),
+        });
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error("All image providers failed");

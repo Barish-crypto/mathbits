@@ -58,6 +58,24 @@ export async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Detect HTTP 429 / quota / payment-wall style failures (do not retry; fall through). */
+export function isRateLimitedError(error: unknown): boolean {
+  const msg = error instanceof Error ? error.message : String(error);
+  return /(?:\b429\b|\b402\b|rate.?limit|quota|daily.?limit|exhausted|too many requests|payment.?required)/i.test(
+    msg
+  );
+}
+
+/** Cooldown after rate-limit: rest of local day (capped), else short default. */
+export function cooldownMsForProviderError(error: unknown, defaultMs = 60_000): number {
+  if (!isRateLimitedError(error)) return defaultMs;
+  const now = new Date();
+  const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  const untilMidnight = Math.max(endOfDay - now.getTime(), 60_000);
+  // Cap at 12h so overnight batch can retry next morning without waiting a full day skew
+  return Math.min(untilMidnight, 12 * 60 * 60 * 1000);
+}
+
 /** Redact secret-looking values for logs/status (never print full keys). */
 export function redactSecrets<T extends Record<string, unknown>>(obj: T): T {
   const out: Record<string, unknown> = { ...obj };
@@ -107,6 +125,8 @@ export async function withRetryAndTimeout<T>(
       const msg = e instanceof Error ? e.message : String(e);
       const aborted = e instanceof Error && e.name === "AbortError";
       logger.warn(`${label} failed`, { attempt: attempt + 1, aborted, error: msg });
+      // Rate limits / payment walls will not recover on immediate retry — fall through to next provider.
+      if (isRateLimitedError(e)) break;
       if (attempt < retries) {
         await sleep(baseDelayMs * Math.pow(2, attempt));
       }
