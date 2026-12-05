@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.21.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.22.
 
 ## Hồ sơ rủi ro
 
@@ -37,7 +37,7 @@ spread=0.15000 ... 0.23000
 
 ## Guard được áp dụng
 
-Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Khung mặc định 07–15 broker còn bị loại thêm các giờ `11,12,14` qua `InpSkipHours` — đây là lọc chặt hơn, chỉ chặn entry, không nới rộng phiên. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.25` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 3 USD của lệnh đơn.
+Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Khung mặc định 07–15 broker còn bị loại thêm các giờ `11,12,14` qua `InpSkipHours` — đây là lọc chặt hơn, chỉ chặn entry, không nới rộng phiên. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 3 USD của lệnh đơn.
 
 ## Backtest
 
@@ -65,7 +65,7 @@ Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**,
 
 | Profile | Giao dịch | Lợi nhuận ròng | Profit factor | Max DD | Nhận xét |
 |---|---:|---:|---:|---:|---|
-| `GSV2_100.set` | 22 lệnh / 44 deals | +34.65 | 3.95 | 5.76% | Win 77,27%; lỗ lớn nhất -2,94 USD; chuỗi 2 lỗ -4,96 USD |
+| `GSV2_100.set` | 22 lệnh / 44 deals | +38.73 | 4.30 | 5.62% | Win 77,27%; lỗ lớn nhất -2,94 USD; chuỗi 2 lỗ -4,96 USD |
 | `GSV2_BASKET.set` | 120 basket / 240 deals | +5.55 | 1.30 | 15.25% | Win 95,83%; lỗ tb -3,72 USD; chuỗi 5 lỗ -18,60 USD |
 
 Bản v6.13 ở cùng dữ liệu từng có safe −8,78 USD (PF 0,92, DD 14,91%) và basket −7,90 USD (PF 0,91, DD 50%, chuỗi 10 lỗ −92,10 USD); báo cáo cũ được giữ thành `GSV2_safe_v6.13.htm` và `GSV2_basket_v6.13.htm`. Việc bắt pullback và giảm basket xuống 5 lệnh/stop 15% chuyển cả hai sang lãi ròng mà **không đổi cap 3 USD, stop ATR hay guard**. v6.15 nâng target basket từ 15% lên 20% chi phí spread (vẫn trong kho validate 0,10–0,20): basket +4,70 → +5,55 USD, PF 1,25 → 1,30; báo cáo được giữ thành `GSV2_safe_v6.15.htm` và `GSV2_basket_v6.15.htm`. v6.16 chỉ siết khung giờ `InpEndHour` 20 → 15 (7–15 giờ broker): nhóm deal safe cho thấy 11–12h âm −13,00 USD và 18–19h âm −3,99 USD, trong khi 07–09h cộng +19,61 USD. Cùng dữ liệu, safe 41 → 38 lệnh, +7,30 → +19,32 USD, PF 1,16 → 1,56, DD 9,26% → 7,75%, win 56,10% → 63,16%; basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì mọi basket vào lúc 07h. Đây chỉ là lọc giờ chặt hơn: không đổi vốn, cap 3 USD, stop ATR, daily/weekly halt, DD, profit pause, margin check hay guard nào. Blocker tiếp theo là độ bền mẫu ngoài khoảng backtest và việc basket stop 15% số dư (15 USD) lớn hơn daily loss 9 USD — đã thử hạ về 9% nhưng backtest cho −17,85 USD, nên cần xác nhận riêng. Muốn đổi cap cũng cần xác nhận riêng.
@@ -79,6 +79,8 @@ v6.19 đặt `InpAllowCounterTrend=false` và `InpTrailStepR=0.25` trong EA, ba 
 v6.20 đổi `InpBOSLookback` 10 → 8 trong EA, ba preset và cấu hình tester (chỉnh cấu trúc entry M1). Mười một biến thể cùng dữ liệu 1:500 được thử: giảm basket 5→4/3/2 lệnh (kể cả stop 10%) cho net −14,00 / −11,37 / −8,72 USD với DD tới 24%, retest tolerance 10, BOS 12, retest lookback 5 và body 0,30 đều kém hơn baseline; trail 0,35R cho +28,25 USD nhưng làm OOS giảm. BOS 8 được chọn: safe 23 lệnh, +31,77 USD, PF 3,26, DD 6,82%, OOS 11–12 giữ nguyên +0,64 USD/2 lệnh; basket giữ +5,55 USD/PF 1,30/DD 15,25% vì nhánh basket không dùng BOS. Báo cáo v6.19 được giữ thành `GSV2_safe_v6.19.htm` và `GSV2_basket_v6.19.htm`. Đây chỉ là chỉnh entry: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS chỉ 2 lệnh và basket stop 15% số dư (tới 18,60 USD ở số dư 124 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
 
 v6.21 đổi `InpBOSLookback` 8 → 7 trong EA, ba preset và cấu hình tester (chỉ chỉnh cấu trúc entry M1). Mười hai biến thể cùng dữ liệu 1:500 được thử, nhưng chỉ BOS 7 có báo cáo tester hợp lệ trong phiên này (các phiên còn lại bị terminal chạy khác chiếm dụng nên không dùng làm bằng chứng). BOS 7 cho safe 22 lệnh, +34,65 USD, PF 3,95, DD 5,76%, win 77,27%, lỗ lớn nhất −2,94 USD, chuỗi 2 lỗ −4,96 USD; OOS 11–12 giữ nguyên +0,64 USD/2 lệnh. Basket không dùng BOS nên giữ +5,55 USD/PF 1,30/DD 15,25%. Báo cáo v6.20 được giữ thành `GSV2_safe_v6.20.htm` và `GSV2_basket_v6.20.htm`. Đây chỉ là chỉnh entry: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS chỉ 2 lệnh và basket stop 15% số dư (tới 18,60 USD ở số dư 124 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
+v6.22 đổi `InpTrailStepR` 0,25 → 0,05 trong EA, ba preset và cấu hình tester (chỉ siết bước trail sau khi đã có lãi). Chín cấu hình trail cùng dữ liệu 1:500 được thử: 0,05 cho +38,73 USD/PF 4,30/DD 5,62%, 0,08 +38,52 USD/PF 4,28, 0,10 +37,86 USD/PF 4,22, 0,12 +37,13 USD, 0,15 +36,61 USD, 0,18 +37,05 USD, 0,30 +36,48 USD; 0,20 làm net tụt về +33,48 USD. Verify lại bằng cấu hình tester chính thức xác nhận baseline 0,25 là +34,65 USD/PF 3,95/DD 5,76%, còn 0,05 là +38,73 USD/PF 4,30/DD 5,62% với cùng 22 lệnh, win 77,27%, lỗ lớn nhất −2,94 USD, chuỗi 2 lỗ −4,96 USD, OOS 11.11 +3,16 USD thay vì +2,70 USD. Basket không đi qua nhánh trailing nên giữ +5,55 USD/PF 1,30/DD 15,25%. Báo cáo v6.21 được giữ thành `GSV2_safe_v6.21.htm` và `GSV2_basket_v6.21.htm`. Đây chỉ là siết trail: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS quá ít lệnh và basket stop 15% số dư (tới 18,60 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
 
 ## Kiểm tra
 

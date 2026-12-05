@@ -55,7 +55,8 @@ class GoldBatTest(unittest.TestCase):
     def test_countertrend_and_trailing_are_tightened(self):
         self.assertEqual(self.text.count("InpAllowCounterTrend=false"), 3)
         self.assertEqual(self.text.count("InpAllowCounterTrend=true"), 0)
-        self.assertEqual(self.text.count("InpTrailStepR=0.25"), 3)
+        self.assertEqual(self.text.count("InpTrailStepR=0.05"), 3)
+        self.assertEqual(self.text.count("InpTrailStepR=0.25"), 0)
         self.assertEqual(self.text.count("InpTrailStepR=0.5"), 0)
 
     def test_session_window_is_tightened(self):

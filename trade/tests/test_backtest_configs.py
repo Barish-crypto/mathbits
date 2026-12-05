@@ -56,7 +56,8 @@ class BacktestConfigTest(unittest.TestCase):
             text = read_config(filename)
             self.assertIn("InpAllowCounterTrend=false", text)
             self.assertNotIn("InpAllowCounterTrend=true", text)
-            self.assertIn("InpTrailStepR=0.25", text)
+            self.assertIn("InpTrailStepR=0.05", text)
+            self.assertNotIn("InpTrailStepR=0.25", text)
             self.assertNotIn("InpTrailStepR=0.5", text)
 
     def test_configs_use_the_seven_bar_bos(self):

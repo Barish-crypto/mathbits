@@ -119,7 +119,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStepR=0.25
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStepR=0.05
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpLogFile=GOLD_SCALPER_V2.log
@@ -192,7 +192,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStepR=0.25
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStepR=0.05
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpLogFile=GOLD_SCALPER_V2.log
@@ -263,7 +263,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStepR=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStepR=0.05
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpLogFile=GOLD_SCALPER_V2.log

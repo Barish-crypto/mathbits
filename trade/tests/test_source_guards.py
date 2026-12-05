@@ -27,9 +27,9 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_21(self):
-        self.assertIn('#property version   "6.21"', self.src)
-        self.assertNotIn('#property version   "6.20"', self.src)
+    def test_version_is_6_22(self):
+        self.assertIn('#property version   "6.22"', self.src)
+        self.assertNotIn('#property version   "6.21"', self.src)
 
     def test_bos_lookback_is_seven(self):
         self.assertIn("InpBOSLookback        = 7", self.src)
@@ -40,7 +40,8 @@ class SourceGuardTest(unittest.TestCase):
         self.assertNotIn("InpAllowCounterTrend  = true", self.src)
 
     def test_trailing_step_is_tighter(self):
-        self.assertIn("InpTrailStepR         = 0.25", self.src)
+        self.assertIn("InpTrailStepR         = 0.05", self.src)
+        self.assertNotIn("InpTrailStepR         = 0.25", self.src)
         self.assertNotIn("InpTrailStepR         = 0.5", self.src)
 
     def test_session_ends_at_15(self):

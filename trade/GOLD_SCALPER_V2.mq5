@@ -12,7 +12,7 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.21"
+#property version   "6.22"
 #property description "V6.21: guarded single-order and basket modes; 07-15 session minus 11-12-14, 7-bar M1 BOS, pullback entries, no counter-trend scalp, 0.25R trail, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
@@ -109,7 +109,7 @@ input double  InpBERtriggerR        = 1.0;      // Trigger BE at N x initial R
 input double  InpBEBufferPoints     = 10;       // BE buffer in points
 input bool    InpTrailingEnabled    = true;     // Conditional trailing stop
 input double  InpTrailStartR        = 1.0;      // Start trailing at N x initial R
-input double  InpTrailStepR         = 0.25;     // Tighter trail step in R multiples
+input double  InpTrailStepR         = 0.05;     // Tighter trail step in R multiples
 
 input long    InpMagic              = 2026112702; // Magic number. New value starts a fresh demo day.
 input string  InpComment            = "GSV2";    // Order comment
