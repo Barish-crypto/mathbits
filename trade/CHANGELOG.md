@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.15 — 2026-12-05
+
+- Nâng `InpBasketProfitOverCost` từ 0.15 lên 0.20 trong EA và cả ba preset (vẫn nằm trong kho validate 0,10–0,20). Đây là thay đổi TP của basket opt-in, không đụng cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check hay guard nào.
+- Thử nghiệm cùng dữ liệu, 1:500 cho thấy các phương án khác đều tệ hơn: tắt Livermore +1 lệnh/+0,48 USD; fixed 2R TP +4,06 USD/PF 1,09; spread 30pt −2,15 USD; basket stop 9% −17,85 USD; basket 3 lệnh/9% −8,49 USD; ATR min/max siết giữ nguyên +7,30 USD. Chỉ target 20% cải thiện basket mà không tăng rủi ro ẩn.
+- Backtest lại bản chính thức: safe giữ +7,30 USD, PF 1,16, DD 9,26%; basket 120 basket, net +5,55 USD, PF 1,30, DD 15,25%, win 95,83%, lỗ tb −3,72 USD, chuỗi 5 lỗ −18,60 USD. Báo cáo basket v6.14 lưu riêng thành `GSV2_basket_v6.14.htm`.
+- 36 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: độ bền ngoài mẫu và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cần xác nhận riêng.
+
 ## v6.14 — 2026-12-05
 
 - Đổi `InpFastEntry` mặc định và trong cả ba preset thành `false`: entry phải có pullback M1 sau BOS/retest/xác nhận (`MeasuredPullback` 0,5R–1R), không còn mua/bán ngay trên nến BOS.

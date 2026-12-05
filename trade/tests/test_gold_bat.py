@@ -45,6 +45,8 @@ class GoldBatTest(unittest.TestCase):
         self.assertNotIn("InpBasketOrders=10", self.text)
         self.assertIn("InpBasketLossPercent=15.0", self.text)
         self.assertNotIn("InpBasketLossPercent=50.0", self.text)
+        self.assertIn("InpBasketProfitOverCost=0.20", self.text)
+        self.assertNotIn("InpBasketProfitOverCost=0.15", self.text)
 
     def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)

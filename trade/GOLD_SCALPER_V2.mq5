@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.14"
-#property description "V6.14: guarded single-order and basket modes; pullback-confirmed entries, smaller basket."
+#property version   "6.15"
+#property description "V6.15: guarded single-order and basket modes; pullback entries, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -129,7 +129,7 @@ input bool   InpBasketEnabled        = false;   // Opt-in basket; safe single-or
 input int    InpBasketOrders         = 5;       // Orders in the basket. Hard maximum is 10
 input double InpBasketLot            = 0.01;    // Lot of each order. Refused if the symbol minimum is larger
 input double InpBasketLossPercent    = 15.0;    // Close the basket at this loss, percent of balance
-input double InpBasketProfitOverCost = 0.15;    // Take profit at this fraction above the spread cost (0.10 to 0.20)
+input double InpBasketProfitOverCost = 0.20;    // Take profit at this fraction above the spread cost (0.10 to 0.20)
 
 //--- Global helpers --------------------------------------------------
 double NormalizePriceValue(double price)
@@ -3201,7 +3201,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.14 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.15 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

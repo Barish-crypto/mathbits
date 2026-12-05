@@ -63,7 +63,7 @@ echo   ok
 echo   News file has no live events. Entries stay blocked until a real calendar is loaded.
 
 echo [4/5] writing presets...
-> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.14 - 100 USD account - SAFE profile
+> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.15 - 100 USD account - SAFE profile
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 3 USD cap. DCA and fallback off.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Daily profit number is a pause ceiling, not an order to trade.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News file has no live events. Entries stay blocked until a real calendar is loaded.
@@ -134,8 +134,8 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLossPercent=15.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.15
-> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.14 - 100 USD account - BASKET profile
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.20
+> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.15 - 100 USD account - BASKET profile
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; Fully guarded: risk halt, spread, ATR, session hours and news.
@@ -206,8 +206,8 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLossPercent=15.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketProfitOverCost=0.15
-> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.14 - DEMO ONLY - SMOKE profile
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketProfitOverCost=0.20
+> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.15 - DEMO ONLY - SMOKE profile
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Same guards as SAFE, except news guard is OFF for a short demo check.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Do not use this preset for live trading.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=3.0
@@ -277,7 +277,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLossPercent=15.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketProfitOverCost=0.15
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketProfitOverCost=0.20
 echo   ok   (using %PRESET%)
 
 echo [5/5] launching MetaTrader...

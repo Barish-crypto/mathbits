@@ -1,4 +1,4 @@
-"""Basket of 5 x 0.01. Stop is 15% of balance. Target is 15% above the spread."""
+"""Basket of 5 x 0.01. Stop is 15% of balance. Target is 20% above the spread."""
 import unittest
 
 ORDERS = 5
@@ -6,7 +6,7 @@ LOT = 0.01
 CONTRACT_OZ = 100.0
 BALANCE = 100.0
 LOSS_PERCENT = 15.0
-OVER_COST = 0.15
+OVER_COST = 0.20
 SPREAD = 0.30
 
 
@@ -31,8 +31,8 @@ class BasketTest(unittest.TestCase):
         self.assertAlmostEqual(loss_money, 15.0)
         self.assertAlmostEqual(sl_dist, 3.0)
         self.assertAlmostEqual(fee, 1.5)
-        self.assertAlmostEqual(target, 1.725)
-        self.assertAlmostEqual(tp_dist, 0.345)
+        self.assertAlmostEqual(target, 1.800)
+        self.assertAlmostEqual(tp_dist, 0.360)
         self.assertLess(tp_dist, sl_dist)
 
     def test_lot_below_symbol_minimum_is_refused(self):
@@ -53,9 +53,9 @@ class BasketTest(unittest.TestCase):
         self.assertIsNone(entry(False, True))
         self.assertIsNone(entry(None, True))
 
-    def test_target_is_fifteen_percent_above_the_spread(self):
+    def test_target_is_twenty_percent_above_the_spread(self):
         _, _, fee, target, tp_dist = plan()
-        self.assertAlmostEqual(target / fee, 1.15)
+        self.assertAlmostEqual(target / fee, 1.20)
         self.assertAlmostEqual(tp_dist, SPREAD * (1.0 + OVER_COST))
 
 

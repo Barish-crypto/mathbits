@@ -27,9 +27,9 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_14(self):
-        self.assertIn('#property version   "6.14"', self.src)
-        self.assertNotIn('#property version   "6.13"', self.src)
+    def test_version_is_6_15(self):
+        self.assertIn('#property version   "6.15"', self.src)
+        self.assertNotIn('#property version   "6.14"', self.src)
 
     def test_pullback_entry_is_the_default(self):
         self.assertIn("InpFastEntry          = false", self.src)
@@ -43,6 +43,11 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("InpRiskPercent        = 3.0", self.src)
         self.assertIn("InpMaxLossPerTradeUSD = 3.0", self.src)
         self.assertIn("InpRiskPercent > 3.0", self.src)
+
+    def test_basket_target_is_twenty_percent_over_cost(self):
+        self.assertIn("InpBasketProfitOverCost = 0.20", self.src)
+        self.assertNotIn("InpBasketProfitOverCost = 0.15", self.src)
+        self.assertIn("InpBasketProfitOverCost > 0.20", self.src)
 
     def test_basket_default_is_opt_in(self):
         self.assertIn("InpBasketEnabled        = false", self.src)
