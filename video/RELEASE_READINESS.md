@@ -2,6 +2,7 @@
 
 **Updated:** 2026-12-06 ~02:45 Asia/Saigon (UTC+7)  
 **Branch:** `cursor/release-readiness-p0-009c` (local; **not pushed**)  
+**Local commit:** `9186e7d`  
 **Base confirmed:** `ae70d09` on `cursor/nightly-hardening-bb13`
 
 ## Verdict

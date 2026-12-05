@@ -4,6 +4,7 @@ Updated: 2026-12-06 02:45 Asia/Saigon (UTC+7)
 
 **Session:** VP-12 Release readiness P0 loop  
 **Branch:** `cursor/release-readiness-p0-009c` (from `ae70d09`) — **not pushed**  
+**Local commit:** `9186e7d`  
 **Verdict:** **READY FOR LOCAL USE** (see `RELEASE_READINESS.md`)
 
 ## Doc links
