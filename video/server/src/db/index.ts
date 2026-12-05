@@ -24,6 +24,12 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
 
   const db = new DatabaseSync(normalizedPath);
   db.exec("PRAGMA foreign_keys = ON;");
+  try {
+    db.exec("PRAGMA busy_timeout = 8000;");
+    db.exec("PRAGMA journal_mode = WAL;");
+  } catch {
+    // ignore pragma failures on exotic builds
+  }
 
   // Run schema
   const schemaPath = path.resolve(__dirname, "schema.sql");

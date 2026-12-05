@@ -300,4 +300,23 @@ export class WorkflowEngine {
   }
 }
 
-export const workflowEngine = new WorkflowEngine();
+let _workflowEngine: WorkflowEngine | undefined;
+export function getWorkflowEngine(dbPath?: string): WorkflowEngine {
+  if (dbPath) return new WorkflowEngine(dbPath);
+  if (!_workflowEngine) _workflowEngine = new WorkflowEngine();
+  return _workflowEngine;
+}
+/** @deprecated prefer getWorkflowEngine() — kept for existing imports */
+export const workflowEngine = {
+  createWorkflow: (...args: Parameters<WorkflowEngine["createWorkflow"]>) =>
+    getWorkflowEngine().createWorkflow(...args),
+  getWorkflow: (...args: Parameters<WorkflowEngine["getWorkflow"]>) =>
+    getWorkflowEngine().getWorkflow(...args),
+  updateStage: (...args: Parameters<WorkflowEngine["updateStage"]>) =>
+    getWorkflowEngine().updateStage(...args),
+  pause: (...args: Parameters<WorkflowEngine["pause"]>) => getWorkflowEngine().pause(...args),
+  resume: (...args: Parameters<WorkflowEngine["resume"]>) => getWorkflowEngine().resume(...args),
+  cancel: (...args: Parameters<WorkflowEngine["cancel"]>) => getWorkflowEngine().cancel(...args),
+  executePipeline: (...args: Parameters<WorkflowEngine["executePipeline"]>) =>
+    getWorkflowEngine().executePipeline(...args),
+};

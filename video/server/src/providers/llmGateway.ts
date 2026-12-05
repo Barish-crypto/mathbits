@@ -56,7 +56,7 @@ export class LLMGateway {
   constructor() {
     this.mode = resolveProviderMode("LLM_PROVIDER");
     this.loadProviders();
-    const preferred = (process.env.LLM_FALLBACK_ORDER || "freellmapi,openai,gemini")
+    const preferred = (process.env.LLM_FALLBACK_ORDER || "freellmapi,ollama,openai,gemini")
       .split(",")
       .map((s) => s.trim().toLowerCase())
       .filter(Boolean);
@@ -64,9 +64,13 @@ export class LLMGateway {
   }
 
   private loadProviders() {
+    const costMode = (process.env.COST_MODE || "free_only").trim().toLowerCase();
+    const allowPaid = costMode === "allow_paid";
+    const allowTrial = costMode === "allow_trial" || allowPaid;
+
     const openaiKey = process.env.OPENAI_API_KEY;
     const openaiUrl = process.env.OPENAI_BASE_URL || "https://api.openai.com/v1";
-    if (isUsableSecret(openaiKey)) {
+    if (allowPaid && isUsableSecret(openaiKey)) {
       this.providers.set("openai", {
         baseUrl: openaiUrl,
         apiKey: openaiKey!,
@@ -75,7 +79,7 @@ export class LLMGateway {
     }
 
     const geminiKey = process.env.GEMINI_API_KEY;
-    if (isUsableSecret(geminiKey)) {
+    if (allowTrial && isUsableSecret(geminiKey)) {
       this.providers.set("gemini", {
         baseUrl: process.env.GEMINI_BASE_URL || "https://generativelanguage.googleapis.com/v1beta/openai",
         apiKey: geminiKey!,
@@ -83,15 +87,24 @@ export class LLMGateway {
       });
     }
 
+    // FreeLLMAPI is a self-hosted OpenAI-compatible gateway (NOT freellmapi.com lander).
     const freeLlmKey = process.env.FREELLM_API_KEY;
-    const freeLlmUrl = process.env.FREELLM_BASE_URL || "https://freellmapi.com/v1";
+    const freeLlmUrl = process.env.FREELLM_BASE_URL || "http://127.0.0.1:31415/v1";
     if (isUsableSecret(freeLlmKey)) {
       this.providers.set("freellmapi", {
         baseUrl: freeLlmUrl.replace(/\/$/, ""),
         apiKey: freeLlmKey!,
-        defaultModel: process.env.FREELLM_MODEL || "gpt-4o-mini",
+        defaultModel: process.env.FREELLM_MODEL || "auto",
       });
     }
+
+    // Ollama uses a non-OpenAI chat path — marked configured; chat() routes specially.
+    const ollamaUrl = process.env.OLLAMA_BASE_URL || "http://127.0.0.1:11434";
+    this.providers.set("ollama", {
+      baseUrl: ollamaUrl.replace(/\/$/, ""),
+      apiKey: "local",
+      defaultModel: process.env.OLLAMA_MODEL || "qwen3.5:4b",
+    });
   }
 
   getMode(): ProviderMode {
@@ -125,6 +138,36 @@ export class LLMGateway {
     model: string | undefined,
     signal: AbortSignal
   ): Promise<LLMResponse> {
+    if (provider === "ollama") {
+      const response = await fetch(`${config.baseUrl}/api/chat`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: model || config.defaultModel,
+          messages,
+          stream: false,
+        }),
+        signal,
+      });
+      if (!response.ok) {
+        const error = await response.text();
+        throw new Error(`API Error (${provider}): ${response.status} ${error}`);
+      }
+      const data = (await response.json()) as {
+        message?: { content?: string };
+        model?: string;
+      };
+      const content = data.message?.content;
+      if (!content) throw new Error(`API Error (${provider}): empty completion content`);
+      return {
+        content,
+        tokensUsed: 0,
+        model: data.model || model || config.defaultModel,
+        provider,
+        mode: "real",
+      };
+    }
+
     const response = await fetch(`${config.baseUrl}/chat/completions`, {
       method: "POST",
       headers: {

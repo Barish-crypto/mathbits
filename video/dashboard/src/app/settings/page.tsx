@@ -2,13 +2,14 @@
 
 import { useState, useEffect } from "react";
 
-interface Provider {
+interface ProviderRow {
   id: string;
   name: string;
   type: string;
   base_url: string;
   is_active: number;
   created_at: string;
+  has_api_key?: number;
 }
 
 interface BudgetPolicy {
@@ -21,12 +22,38 @@ interface BudgetPolicy {
   created_at: string;
 }
 
+interface StatusProvider {
+  id: string;
+  name: string;
+  capabilities: string[];
+  costTier: string;
+  status: string;
+  keyConfigured: boolean;
+  keyFingerprint: string | null;
+  remainingQuotaHint: string | null;
+  lastSuccessAt: string | null;
+  lastError: string | null;
+  allowedUnderCostMode: boolean;
+  onboarding?: string;
+}
+
+interface StatusBoard {
+  costMode: string;
+  daily: { produced: number; target: number; spentCents: number; paused: boolean };
+  providers: StatusProvider[];
+}
+
 export default function SettingsPage() {
-  const [providers, setProviders] = useState<Provider[]>([]);
+  const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [budgets, setBudgets] = useState<BudgetPolicy[]>([]);
+  const [board, setBoard] = useState<StatusBoard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<"providers" | "budgets" | "system">("providers");
+  const [activeTab, setActiveTab] = useState<"free" | "providers" | "budgets" | "system">("free");
+  const [keyProvider, setKeyProvider] = useState("freellmapi");
+  const [keyValue, setKeyValue] = useState("");
+  const [keyBaseUrl, setKeyBaseUrl] = useState("http://127.0.0.1:3040/v1");
+  const [keyMsg, setKeyMsg] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -34,15 +61,17 @@ export default function SettingsPage() {
 
   const fetchData = async () => {
     try {
-      const [providersRes, budgetsRes] = await Promise.all([
+      const [providersRes, budgetsRes, statusRes] = await Promise.all([
         fetch("/api/settings/providers"),
         fetch("/api/settings/budgets"),
+        fetch("/api/providers/status"),
       ]);
       if (!providersRes.ok) throw new Error("Failed to fetch providers");
       if (!budgetsRes.ok) throw new Error("Failed to fetch budgets");
       const [providersData, budgetsData] = await Promise.all([providersRes.json(), budgetsRes.json()]);
       setProviders(providersData);
       setBudgets(budgetsData);
+      if (statusRes.ok) setBoard(await statusRes.json());
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -50,8 +79,25 @@ export default function SettingsPage() {
     }
   };
 
-  const formatCurrency = (cents: number) => {
-    return "$" + (cents / 100).toFixed(2);
+  const submitKey = async () => {
+    setKeyMsg("");
+    const res = await fetch("/api/providers/keys", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        providerId: keyProvider,
+        apiKey: keyValue,
+        baseUrl: keyBaseUrl || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      setKeyMsg(data.error || `HTTP ${res.status}`);
+      return;
+    }
+    setKeyValue("");
+    setKeyMsg(`Saved fingerprint ${data.keyFingerprint}`);
+    await fetchData();
   };
 
   return (
@@ -61,37 +107,155 @@ export default function SettingsPage() {
       {error && <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">{error}</div>}
 
       <div className="mb-6 border-b border-gray-700">
-        <nav className="flex gap-4" role="tablist">
-          <button
-            onClick={() => setActiveTab("providers")}
-            className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === "providers" ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
-            role="tab"
-            aria-selected={activeTab === "providers"}
-          >
-            AI Providers
-          </button>
-          <button
-            onClick={() => setActiveTab("budgets")}
-            className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === "budgets" ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
-            role="tab"
-            aria-selected={activeTab === "budgets"}
-          >
-            Budget Policies
-          </button>
-          <button
-            onClick={() => setActiveTab("system")}
-            className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === "system" ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
-            role="tab"
-            aria-selected={activeTab === "system"}
-          >
-            System
-          </button>
+        <nav className="flex gap-4 flex-wrap" role="tablist">
+          {(
+            [
+              ["free", "Free Providers"],
+              ["providers", "DB Providers"],
+              ["budgets", "Budget Policies"],
+              ["system", "System"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === id ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
+              role="tab"
+              aria-selected={activeTab === id}
+            >
+              {label}
+            </button>
+          ))}
         </nav>
       </div>
 
+      {activeTab === "free" && (
+        <section className="space-y-6">
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h2 className="text-xl font-bold mb-2">$0 Free production board</h2>
+            {board ? (
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-sm">
+                <div className="bg-gray-700 rounded p-3">
+                  <div className="text-gray-400">Cost mode</div>
+                  <div className="font-bold">{board.costMode}</div>
+                </div>
+                <div className="bg-gray-700 rounded p-3">
+                  <div className="text-gray-400">Daily output</div>
+                  <div className="font-bold">
+                    {board.daily.produced}/{board.daily.target}
+                  </div>
+                </div>
+                <div className="bg-gray-700 rounded p-3">
+                  <div className="text-gray-400">Spending</div>
+                  <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
+                </div>
+                <div className="bg-gray-700 rounded p-3">
+                  <div className="text-gray-400">Paused</div>
+                  <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
+                </div>
+              </div>
+            ) : (
+              <p className="text-gray-400 mb-4">Status board unavailable</p>
+            )}
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-gray-700">
+                    <th className="pb-2">Provider</th>
+                    <th className="pb-2">Caps</th>
+                    <th className="pb-2">Tier</th>
+                    <th className="pb-2">Status</th>
+                    <th className="pb-2">Key</th>
+                    <th className="pb-2">Quota left</th>
+                    <th className="pb-2">Last OK / error</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(board?.providers || []).map((p) => (
+                    <tr key={p.id} className="border-b border-gray-800 align-top">
+                      <td className="py-2 font-medium">{p.name}</td>
+                      <td className="py-2 text-gray-400">{p.capabilities.join(", ")}</td>
+                      <td className="py-2">{p.costTier}</td>
+                      <td className="py-2">
+                        <span
+                          className={`px-2 py-1 rounded text-xs ${
+                            p.status === "ready"
+                              ? "bg-green-700"
+                              : p.status === "needs_key" || p.status === "needs_registration"
+                                ? "bg-yellow-700"
+                                : "bg-gray-600"
+                          }`}
+                        >
+                          {p.status}
+                        </span>
+                      </td>
+                      <td className="py-2 font-mono text-xs">
+                        {p.keyFingerprint || (p.keyConfigured ? "n/a" : "missing")}
+                      </td>
+                      <td className="py-2">{p.remainingQuotaHint ?? "—"}</td>
+                      <td className="py-2 text-xs text-gray-400">
+                        {p.lastSuccessAt || "—"}
+                        {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h2 className="text-xl font-bold mb-4">Secure key setup</h2>
+            <p className="text-gray-400 text-sm mb-4">
+              Paste a key once. Dashboard never shows the full secret again — only a fingerprint. Paid providers are rejected while cost mode is free_only.
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm mb-1">Provider</label>
+                <select
+                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                  value={keyProvider}
+                  onChange={(e) => setKeyProvider(e.target.value)}
+                >
+                  <option value="freellmapi">FreeLLMAPI</option>
+                  <option value="gemini">Gemini (trial — needs COST_MODE=allow_trial)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-sm mb-1">Base URL</label>
+                <input
+                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                  value={keyBaseUrl}
+                  onChange={(e) => setKeyBaseUrl(e.target.value)}
+                />
+              </div>
+              <div className="md:col-span-2">
+                <label className="block text-sm mb-1">API key</label>
+                <input
+                  type="password"
+                  autoComplete="off"
+                  className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                  value={keyValue}
+                  onChange={(e) => setKeyValue(e.target.value)}
+                  placeholder="Will not be displayed again"
+                />
+              </div>
+            </div>
+            <button
+              onClick={submitKey}
+              className="mt-4 bg-blue-600 hover:bg-blue-700 rounded-lg px-5 py-2 font-medium"
+            >
+              Save encrypted key
+            </button>
+            {keyMsg ? <p className="mt-3 text-sm text-gray-300">{keyMsg}</p> : null}
+          </div>
+        </section>
+      )}
+
       {activeTab === "providers" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">AI Providers</h2>
+          <h2 className="text-xl font-bold mb-4">AI Providers (DB rows)</h2>
           {loading ? (
             <div className="text-center py-8 text-gray-400">Loading...</div>
           ) : (
@@ -103,8 +267,8 @@ export default function SettingsPage() {
                     <th className="pb-3 font-medium">Name</th>
                     <th className="pb-3 font-medium">Type</th>
                     <th className="pb-3 font-medium">Base URL</th>
+                    <th className="pb-3 font-medium">Key</th>
                     <th className="pb-3 font-medium">Status</th>
-                    <th className="pb-3 font-medium">Created</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -114,12 +278,12 @@ export default function SettingsPage() {
                       <td className="py-3 font-medium">{p.name}</td>
                       <td className="py-3 capitalize">{p.type}</td>
                       <td className="py-3 text-sm text-gray-400">{p.base_url}</td>
+                      <td className="py-3">{p.has_api_key ? "set" : "—"}</td>
                       <td className="py-3">
                         <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${p.is_active ? "bg-green-600" : "bg-gray-600"}`}>
                           {p.is_active ? "Active" : "Inactive"}
                         </span>
                       </td>
-                      <td className="py-3 text-sm text-gray-400">{new Date(p.created_at).toLocaleString()}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -132,6 +296,7 @@ export default function SettingsPage() {
       {activeTab === "budgets" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
           <h2 className="text-xl font-bold mb-4">Budget Policies</h2>
+          <p className="text-sm text-gray-400 mb-4">Free production enforces spentCents=0 regardless of these rows.</p>
           {loading ? (
             <div className="text-center py-8 text-gray-400">Loading...</div>
           ) : (
@@ -139,29 +304,17 @@ export default function SettingsPage() {
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-gray-700">
-                    <th className="pb-3 font-medium">ID</th>
-                    <th className="pb-3 font-medium">Scope</th>
                     <th className="pb-3 font-medium">Name</th>
                     <th className="pb-3 font-medium">Limit</th>
-                    <th className="pb-3 font-medium">Warning Threshold</th>
                     <th className="pb-3 font-medium">Status</th>
-                    <th className="pb-3 font-medium">Created</th>
                   </tr>
                 </thead>
                 <tbody>
                   {budgets.map((b) => (
                     <tr key={b.id} className="border-b border-gray-800">
-                      <td className="py-3 font-mono text-sm">{b.id}</td>
-                      <td className="py-3 capitalize">{b.scope}</td>
                       <td className="py-3">{b.name || "—"}</td>
                       <td className="py-3">${(b.limit_cents / 100).toFixed(2)}</td>
-                      <td className="py-3">{(b.warning_threshold * 100).toFixed(0)}%</td>
-                      <td className="py-3">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${b.is_active ? "bg-green-600" : "bg-gray-600"}`}>
-                          {b.is_active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                      <td className="py-3 text-sm text-gray-400">{new Date(b.created_at).toLocaleString()}</td>
+                      <td className="py-3">{b.is_active ? "Active" : "Inactive"}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -173,59 +326,8 @@ export default function SettingsPage() {
 
       {activeTab === "system" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">System Controls</h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="bg-gray-700 rounded-lg p-6">
-              <h3 className="font-bold mb-4">Emergency Stop</h3>
-              <p className="text-gray-400 mb-4">Halt all video production immediately.</p>
-              <button className="bg-red-600 hover:bg-red-700 rounded-lg px-6 py-3 font-medium w-full">
-                Emergency Stop
-              </button>
-            </div>
-            <div className="bg-gray-700 rounded-lg p-6">
-              <h3 className="font-bold mb-4">Pause All Production</h3>
-              <p className="text-gray-400 mb-4">Pause all active workflows. Can be resumed later.</p>
-              <button className="bg-yellow-600 hover:bg-yellow-700 rounded-lg px-6 py-3 font-medium w-full">
-                Pause All
-              </button>
-            </div>
-            <div className="bg-gray-700 rounded-lg p-6">
-              <h3 className="font-bold mb-4">Resume Production</h3>
-              <p className="text-gray-400 mb-4">Resume all paused workflows.</p>
-              <button className="bg-green-600 hover:bg-green-700 rounded-lg px-6 py-3 font-medium w-full">
-                Resume All
-              </button>
-            </div>
-          </div>
-
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-gray-700 rounded-lg p-6">
-              <h3 className="font-bold mb-4">Concurrency Limits</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Max Concurrent Render Jobs</label>
-                  <input type="number" defaultValue="2" className="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Max Concurrent Workflows</label>
-                  <input type="number" defaultValue="5" className="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2" />
-                </div>
-              </div>
-            </div>
-            <div className="bg-gray-700 rounded-lg p-6">
-              <h3 className="font-bold mb-4">Cost Limits</h3>
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1">Daily Budget (USD)</label>
-                  <input type="number" defaultValue="50" className="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1">Per Video Budget (USD)</label>
-                  <input type="number" defaultValue="5" className="w-full bg-gray-600 border border-gray-500 rounded-lg px-4 py-2" />
-                </div>
-              </div>
-            </div>
-          </div>
+          <h2 className="text-xl font-bold mb-4">System</h2>
+          <p className="text-gray-400">COST_MODE defaults to free_only. Daily target defaults to 20 videos. Spending must remain $0.</p>
         </section>
       )}
     </main>

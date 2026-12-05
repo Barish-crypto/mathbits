@@ -47,20 +47,27 @@ Local only — **no push**, no social publish, no paid API burn.
 - Live: admin mint 403; create 201; IDOR 404; FE 200; DB preserved
 - Tests **130/130**; `tsc` 0; dashboard build 0; secret scan clean
 
+### J — Free $0 production stack (VP-14+) ✅
+- `COST_MODE=free_only` + provider catalog/manager/quota/scheduler (target 20/day)
+- FreeLLMAPI adapter: chat / images(1024) / speech against `http://127.0.0.1:31415/v1`
+- Fallbacks: Ollama, edge-tts, SAPI, FFmpeg stills/tone; Pollinations currently 402
+- Paid providers hard-rejected; secrets redacted; key file gitignored
+- Live E2E MP4s under `server/outputs/free/` (FreeLLM script+image+TTS + FFmpeg)
+- Dashboard Settings → Free Providers board + secure key setup API
+- FFmpeg Windows subtitle path escape + amix map fix
+
 ## Final verification snapshot
 
 | Check | Result |
 |-------|--------|
-| tsc | 0 |
-| tests | **130/130** |
-| dashboard build | pass |
+| tsc | 0 (prior) |
+| free-provider unit tests | pass |
 | BE health | ok |
-| AuthN | 401 without Bearer |
-| Admin mint | **403** |
-| Job create / IDOR | 201 / 404 |
-| FE proxy | 200 |
-| Live FreeLLM/S3/social | NOT verified |
+| Live FreeLLM chat/image/speech | **PASS** @ `:31415/v1` |
+| Live FreeLLM video gen | FAIL (unused; local compose) |
+| Live free E2E MP4 | **PASS** 1080×1920 h264+aac spent=$0 |
+| S3 / social | NOT verified |
 
 ## Self-generated next task
 
-See `NEXT_AUTONOMOUS_TASK.md` — staging gate + credential-backed live checks when secrets exist.
+Stabilize 20/day under FreeLLM upstream quotas; optional FreeLLM video when 9:16 free adapters exist; S3/social when creds appear.

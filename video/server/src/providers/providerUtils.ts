@@ -58,6 +58,31 @@ export async function sleep(ms: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Redact secret-looking values for logs/status (never print full keys). */
+export function redactSecrets<T extends Record<string, unknown>>(obj: T): T {
+  const out: Record<string, unknown> = { ...obj };
+  for (const [k, v] of Object.entries(out)) {
+    if (typeof v !== "string") continue;
+    const key = k.toLowerCase();
+    if (
+      key.includes("key") ||
+      key.includes("secret") ||
+      key.includes("token") ||
+      key.includes("password")
+    ) {
+      const s = v.trim();
+      if (!s) {
+        out[k] = "";
+      } else if (s.length <= 8) {
+        out[k] = "****";
+      } else {
+        out[k] = `${s.slice(0, 4)}…${s.slice(-4)} (len=${s.length})`;
+      }
+    }
+  }
+  return out as T;
+}
+
 export async function withRetryAndTimeout<T>(
   fn: (signal: AbortSignal) => Promise<T>,
   options: RetryOptions = {}

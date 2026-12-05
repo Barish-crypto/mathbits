@@ -61,23 +61,28 @@ export class FFmpegRenderer {
         "-map", "0:v",
       ];
 
-      let audioFilter = "";
-      if (audio.voiceoverPath && fs.existsSync(audio.voiceoverPath)) {
+      const hasVoice = !!(audio.voiceoverPath && fs.existsSync(audio.voiceoverPath));
+      const hasMusic = !!(audio.musicPath && fs.existsSync(audio.musicPath));
+      if (hasVoice && hasMusic) {
+        // Mix voice + bed; prefer voice duration when longer
+        finalArgs.push(
+          "-filter_complex",
+          "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2,volume=1.0[aout]",
+          "-map",
+          "[aout]"
+        );
+      } else if (hasVoice) {
         finalArgs.push("-map", "1:a");
-      }
-      if (audio.musicPath && fs.existsSync(audio.musicPath)) {
-        finalArgs.push("-map", "2:a");
-        audioFilter = `[1:a][2:a]amix=inputs=2:duration=first:dropout_transition=2,volume=1.0[aout]`;
-      }
-
-      if (audioFilter) {
-        finalArgs.push("-filter_complex", audioFilter, "-map", "[aout]");
+      } else if (hasMusic) {
+        finalArgs.push("-map", "1:a");
       }
 
       if (subtitles.length > 0) {
         const srtPath = path.join(tempDir, "subs.srt");
         this.writeSrt(subtitles, srtPath);
-        finalArgs.push("-vf", `subtitles=${srtPath}`);
+        // Windows drive letters contain ':'; ffmpeg subtitles filter treats ':' as option sep
+        const escaped = srtPath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
+        finalArgs.push("-vf", `subtitles='${escaped}'`);
       }
 
       finalArgs.push(

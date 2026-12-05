@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { getDb } from "../db/index.js";
-import { workflowEngine } from "../workflows/engine.js";
+import { getWorkflowEngine } from "../workflows/engine.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
 import { AnalyticsService } from "../analytics/analyticsService.js";
@@ -275,7 +275,7 @@ export class ApiRouter {
             )
             .get(id) as { id: string; owner_id: string } | undefined;
           if (link && canAccessResource(user, link.owner_id) === "allow") {
-            const state = await workflowEngine.getWorkflow(id);
+            const state = await getWorkflowEngine().getWorkflow(id);
             if (state) {
               res.json(state);
               return;
@@ -528,6 +528,131 @@ export class ApiRouter {
           )
           .all();
         res.json(rows);
+        return;
+      }
+
+      // Free-provider status board (capabilities, quota hints, $0 cost mode)
+      if (path === "/api/providers/status" && method === "GET") {
+        const { providerManager } = await import("../providers/providerManager.js");
+        const board = await providerManager.getStatusBoard();
+        res.json(board);
+        return;
+      }
+
+      if (path === "/api/providers/catalog" && method === "GET") {
+        const { PROVIDER_CATALOG } = await import("../providers/providerCatalog.js");
+        const { resolveCostMode, isCostTierAllowed } = await import("../providers/costPolicy.js");
+        const mode = resolveCostMode();
+        res.json({
+          costMode: mode,
+          providers: PROVIDER_CATALOG.map((p) => ({
+            ...p,
+            allowedUnderCostMode: isCostTierAllowed(p.costTier, mode),
+          })),
+        });
+        return;
+      }
+
+      // Secure key setup — accepts plaintext once, stores encrypted, returns fingerprint only
+      if (path === "/api/providers/keys" && method === "POST") {
+        const providerId = String(req.body?.providerId || "").trim();
+        const apiKey = String(req.body?.apiKey || "").trim();
+        const baseUrl = req.body?.baseUrl ? String(req.body.baseUrl).trim() : undefined;
+        if (!providerId || !apiKey) {
+          res.status(400).json({ error: "providerId and apiKey required" });
+          return;
+        }
+        const { getCatalogEntry } = await import("../providers/providerCatalog.js");
+        const { assertCostAllowed } = await import("../providers/costPolicy.js");
+        const { isUsableSecret } = await import("../providers/providerUtils.js");
+        const entry = getCatalogEntry(providerId);
+        if (!entry) {
+          res.status(404).json({ error: "Unknown provider" });
+          return;
+        }
+        try {
+          assertCostAllowed(providerId, entry.costTier);
+        } catch (e) {
+          res.status(403).json({ error: e instanceof Error ? e.message : String(e) });
+          return;
+        }
+        if (!isUsableSecret(apiKey)) {
+          res.status(400).json({ error: "apiKey looks like a placeholder" });
+          return;
+        }
+        const { encryptSecret } = await import("../security/tokenCrypto.js");
+        let encrypted: string;
+        try {
+          encrypted = encryptSecret(apiKey);
+        } catch (e) {
+          res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+          return;
+        }
+        this.db
+          .prepare(
+            `INSERT INTO ai_providers (id, name, type, base_url, api_key_encrypted, is_active)
+             VALUES (?, ?, ?, ?, ?, 1)
+             ON CONFLICT(id) DO UPDATE SET
+               api_key_encrypted = excluded.api_key_encrypted,
+               base_url = COALESCE(excluded.base_url, ai_providers.base_url),
+               updated_at = CURRENT_TIMESTAMP`
+          )
+          .run(
+            providerId,
+            entry.name,
+            entry.capabilities[0] || "llm",
+            baseUrl || entry.defaultBaseUrl,
+            encrypted
+          );
+        // Apply to current process env for immediate use (never log full key)
+        if (entry.keyEnv) process.env[entry.keyEnv] = apiKey;
+        if (baseUrl && entry.baseUrlEnv) process.env[entry.baseUrlEnv] = baseUrl;
+        const fp =
+          apiKey.length <= 8 ? "****" : `${apiKey.slice(0, 4)}…${apiKey.slice(-4)}`;
+        logger.info("Provider key configured", { providerId, fingerprint: fp });
+        res.status(201).json({
+          providerId,
+          keyFingerprint: fp,
+          persisted: true,
+          note: "Also set the env var in your process manager for restarts. Full key never returned.",
+        });
+        return;
+      }
+
+      if (path === "/api/scheduler/daily" && method === "GET") {
+        const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+        const plan = await dailyQuotaScheduler.plan();
+        res.json(plan);
+        return;
+      }
+
+      if (path === "/api/pipeline/free-produce" && method === "POST") {
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic required" });
+          return;
+        }
+        const language = String(req.body?.language || "vi");
+        const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
+        const pipeline = new FreeProductionPipeline();
+        const owner = user?.id || "free-pipeline";
+        try {
+          const result = await pipeline.produce({
+            topic,
+            language,
+            userId: owner,
+            styleHint: req.body?.styleHint,
+            sceneCount: req.body?.sceneCount,
+          });
+          res.status(201).json(result);
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (/paused|target reached|Missing ready/i.test(msg)) {
+            res.status(409).json({ error: msg });
+            return;
+          }
+          throw e;
+        }
         return;
       }
 

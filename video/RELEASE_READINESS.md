@@ -1,16 +1,16 @@
 # AI Reel Factory — Release Readiness
 
-**Updated:** 2026-12-06 ~02:45 Asia/Saigon (UTC+7)  
+**Updated:** 2026-12-06 ~03:24 Asia/Saigon (UTC+7)  
 **Branch:** `cursor/release-readiness-p0-009c` (local; **not pushed**)  
-**Local commit:** `9186e7d`  
 **Base confirmed:** `ae70d09` on `cursor/nightly-hardening-bb13`
 
 ## Verdict
 
-# READY FOR LOCAL USE
+# READY FOR LOCAL FREE PRODUCTION ($0)
 
-Not **READY FOR STAGING** until production credentials exist and demo mint is disabled on the exposed host.  
-Not production-attested.
+Live FreeLLMAPI at `http://127.0.0.1:31415/v1` verified for chat/images/speech.  
+Vertical MP4s produced via free pipeline (FreeLLM + FFmpeg).  
+Not **READY FOR STAGING** until demo mint disabled on exposed hosts + social/S3 creds.
 
 ## Stop-criteria checklist
 
@@ -22,23 +22,24 @@ Not production-attested.
 | Dashboard build | ✅ `next build` 0 |
 | Working tree after commit | ✅ (intended clean of intentional changes) |
 | Docs match code | ✅ NIGHTLY_* / SECURITY / MULTI_TENANT / PROJECT_STATUS / this file / NEXT_AUTONOMOUS_TASK |
-| External blockers documented | ✅ credentials / live FreeLLM / S3 / social |
+| External blockers documented | ✅ FreeLLM live; S3 / social still external |
+| COST_MODE=free_only hard $0 | ✅ paid providers rejected |
+| Live free E2E MP4 | ✅ FreeLLM script/image/TTS + FFmpeg compose |
 
-## Evidence (this session)
+## Evidence (free-production session)
 
-- Live BE `:3000` health 200; security headers `nosniff` / CORS `http://127.0.0.1:3001`
-- `POST /api/auth/token` with `role=admin` → **403** (unless `DEMO_AUTH_ALLOW_ADMIN=true`)
-- Job create → **201** with owner = JWT `sub`; cross-tenant GET → **404**
-- FE `:3001` home + `/api/jobs` → **200** (left running)
-- DB preserved (`reel_factory.db` ~360KB; not deleted)
-- Secret scan: no live keys in source (fixture `sk-live-real-looking-key` in unit test only); `.env` absent; `.nightly_api_token` gitignored
+- FreeLLMAPI `127.0.0.1:31415/v1`: models/chat/images(1024)/speech **PASS**; videos/generations **FAIL** (not used for 9:16)
+- Key stored gitignored (`server/data/.freellm_api_key`); never committed; fingerprint only in logs
+- Live videos: `server/outputs/free/job-free-1796502092546/final.mp4`, `.../job-free-1796502138745/final.mp4` (1080×1920 h264+aac, spentCents=0)
+- Provider manager + daily scheduler (target 20) + Settings “Free Providers” board
+- Pollinations anonymous currently **402** — fallback ffmpeg/FreeLLM images
 
 ## Remaining blockers (external / ops — not safely fakeable)
 
-1. Real LLM / image / voice / video / S3 / social OAuth credentials
-2. Live FreeLLM / SigV4 S3 / social publish verification
-3. Set `DEMO_AUTH_ENABLED=false` (and keep `DEMO_AUTH_ALLOW_ADMIN` unset) before any network exposure
-4. Distributed rate limit / Postgres HA (optional for multi-instance)
+1. FreeLLM `/v1/videos/generations` not usable for vertical shorts yet (compose locally)
+2. SigV4 S3 / social OAuth credentials still absent
+3. Set `DEMO_AUTH_ENABLED=false` before any network exposure
+4. 20/day depends on FreeLLM upstream free quotas — scheduler pauses when exhausted
 
 ## Rules honored
 

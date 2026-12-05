@@ -103,19 +103,22 @@ describe("LLMGateway modes", () => {
     );
   });
 
-  it("real mode throws when credentials missing", async () => {
+  it("real mode throws when freellmapi credentials missing", async () => {
     await withEnv(
       {
         LLM_PROVIDER: "real",
         PROVIDER_MODE: "real",
+        COST_MODE: "free_only",
         FREELLM_API_KEY: "your_key_here",
-        FREELLM_BASE_URL: "https://freellmapi.com/v1",
+        FREELLM_BASE_URL: "http://127.0.0.1:3040/v1",
         OPENAI_API_KEY: undefined,
         GEMINI_API_KEY: undefined,
       },
       async () => {
         const gw = new LLMGateway();
-        assert.equal(gw.isConfigured(), false);
+        // ollama is always registered as local free fallback
+        assert.equal(gw.isConfigured("ollama"), true);
+        assert.equal(gw.isConfigured("freellmapi"), false);
         await assert.rejects(
           () => gw.chat("freellmapi", [{ role: "user", content: "hi" }]),
           (err: unknown) => {
@@ -127,18 +130,20 @@ describe("LLMGateway modes", () => {
     );
   });
 
-  it("loads freellmapi when key is usable", async () => {
+  it("loads freellmapi when key is usable (plus ollama)", async () => {
     await withEnv(
       {
         LLM_PROVIDER: "real",
+        COST_MODE: "free_only",
         FREELLM_API_KEY: "freellm-test-key-abc123",
-        FREELLM_BASE_URL: "https://freellmapi.com/v1",
+        FREELLM_BASE_URL: "http://127.0.0.1:3040/v1",
         OPENAI_API_KEY: undefined,
         GEMINI_API_KEY: undefined,
       },
       () => {
         const gw = new LLMGateway();
-        assert.deepEqual(gw.listConfiguredProviders(), ["freellmapi"]);
+        assert.ok(gw.listConfiguredProviders().includes("freellmapi"));
+        assert.ok(gw.listConfiguredProviders().includes("ollama"));
         assert.equal(gw.isConfigured("freellmapi"), true);
       }
     );
