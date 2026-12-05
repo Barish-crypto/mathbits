@@ -27,13 +27,13 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_20(self):
-        self.assertIn('#property version   "6.20"', self.src)
-        self.assertNotIn('#property version   "6.19"', self.src)
+    def test_version_is_6_21(self):
+        self.assertIn('#property version   "6.21"', self.src)
+        self.assertNotIn('#property version   "6.20"', self.src)
 
-    def test_bos_lookback_is_eight(self):
-        self.assertIn("InpBOSLookback        = 8", self.src)
-        self.assertNotIn("InpBOSLookback        = 10", self.src)
+    def test_bos_lookback_is_seven(self):
+        self.assertIn("InpBOSLookback        = 7", self.src)
+        self.assertNotIn("InpBOSLookback        = 8", self.src)
 
     def test_countertrend_scalp_is_off(self):
         self.assertIn("InpAllowCounterTrend  = false", self.src)

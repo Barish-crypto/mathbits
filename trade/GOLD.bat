@@ -91,7 +91,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpEMASlow=200
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpATRPeriod=14
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpATRMultiplier=1.5
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBOSLookback=8
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBOSLookback=7
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRetestLookback=6
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRetestTolerancePts=15
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpConfirmBodyMin=0.25
@@ -164,7 +164,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpEMASlow=200
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpATRPeriod=14
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpATRMultiplier=1.5
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBOSLookback=8
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBOSLookback=7
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRetestLookback=6
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRetestTolerancePts=15
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpConfirmBodyMin=0.25
@@ -236,7 +236,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEMASlow=200
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpATRPeriod=14
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpATRMultiplier=1.5
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBOSLookback=8
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBOSLookback=7
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestLookback=6
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestTolerancePts=15
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpConfirmBodyMin=0.25

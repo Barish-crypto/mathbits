@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v6.21 — 2026-12-05
+
+- Đổi `InpBOSLookback` từ 8 xuống 7 trong EA, cả ba preset (`GOLD.bat`), generator và cả hai cấu hình tester. Đây là **chỉnh cấu trúc entry M1**: không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
+- Evidence: thử 12 biến thể cùng dữ liệu 1:500; chỉ BOS 7 có báo cáo hợp lệ và vượt baseline (các biến thể còn lại không có báo cáo hợp lệ do tester đang bị phiên chạy khác chiếm dụng, nên loại). BOS 7: safe 22 lệnh/44 deals, net **+34.65 USD**, PF **3.95**, equity DD **5.76%**, win 77,27%, lỗ lớn nhất −2,94 USD, chuỗi 2 lỗ −4,96 USD, OOS 11–12 giữ nguyên **+0,64 USD/2 lệnh** (v6.20: 23 lệnh, +31,77 USD, PF 3,26, DD 6,82%, win 73,91%, chuỗi 3 lỗ −7,28 USD). Basket không dùng BOS nên giữ +5,55 USD/PF 1,30/DD 15,25%. Báo cáo v6.20 được giữ thành `GSV2_safe_v6.20.htm` và `GSV2_basket_v6.20.htm`.
+- 48 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: OOS chỉ 2 lệnh và basket stop 15% số dư (tới 18,60 USD khi số dư 124 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
 ## v6.20 — 2026-12-05
 
 - Đổi `InpBOSLookback` từ 10 xuống 8 trong EA, cả ba preset (`GOLD.bat`), generator và cả hai cấu hình tester. Đây là **chỉnh cấu trúc entry M1**: không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).

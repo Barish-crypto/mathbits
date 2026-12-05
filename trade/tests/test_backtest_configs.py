@@ -59,11 +59,11 @@ class BacktestConfigTest(unittest.TestCase):
             self.assertIn("InpTrailStepR=0.25", text)
             self.assertNotIn("InpTrailStepR=0.5", text)
 
-    def test_configs_use_the_eight_bar_bos(self):
+    def test_configs_use_the_seven_bar_bos(self):
         for filename in CONFIGS:
             text = read_config(filename)
-            self.assertIn("InpBOSLookback=8", text)
-            self.assertNotIn("InpBOSLookback=10", text)
+            self.assertIn("InpBOSLookback=7", text)
+            self.assertNotIn("InpBOSLookback=8", text)
 
     def test_each_config_has_its_own_log(self):
         safe = read_config("GOLD_SCALPER_V2.XAUUSD.M1.safe.ini")
