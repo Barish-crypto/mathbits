@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.17"
-#property description "V6.17: guarded single-order and basket modes; 07-15 session minus 11-12, pullback entries, 20% basket target over spread."
+#property version   "6.18"
+#property description "V6.18: guarded single-order and basket modes; 07-15 session minus 11-12-14, pullback entries, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -99,7 +99,7 @@ input double  InpMaxATRPoints       = 600;      // Maximum ATR in points (avoid 
 input bool    InpTradeWeekdaysOnly  = true;     // No weekend trading
 input int     InpStartHour          = 7;        // Trading session start hour (broker time)
 input int     InpEndHour            = 15;       // Trading session end hour (broker time)
-input string  InpSkipHours          = "11,12";  // Additional excluded hours (broker time, comma separated)
+input string  InpSkipHours          = "11,12,14";  // Additional excluded hours (broker time, comma separated)
 input bool    InpNewsGuardEnabled   = true;     // Enable news blackout from CSV
 input int     InpNewsBlackoutMin    = 30;       // Minutes before/after news event
 input string  InpNewsFile           = "news_blackout.csv";
@@ -3218,7 +3218,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.17 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.18 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

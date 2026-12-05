@@ -47,7 +47,8 @@ class BacktestConfigTest(unittest.TestCase):
             text = read_config(filename)
             self.assertIn("InpStartHour=7", text)
             self.assertIn("InpEndHour=15", text)
-            self.assertIn("InpSkipHours=11,12", text)
+            self.assertIn("InpSkipHours=11,12,14", text)
+            self.assertNotIn("InpSkipHours=11,12\r\n", text)
             self.assertNotIn("InpEndHour=20", text)
 
     def test_each_config_has_its_own_log(self):

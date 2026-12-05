@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.18 — 2026-12-05
+
+- Thêm giờ `14` vào `InpSkipHours` (`11,12,14`) trong EA, cả ba preset và cấu hình tester. Đây là **siết lọc giờ**, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD 15%, profit pause 30, margin check, basket opt-in hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
+- Evidence: deal v6.17 cho thấy entry 14h âm −1,59 USD/5 lệnh và 13h âm −1,72 USD/3 lệnh. Thử 16 cấu hình cùng dữ liệu 1:500: bỏ 13h cho net +22,91 USD/PF 2,55 nhưng OOS 11–12 âm −2,20 USD; bỏ 14h cho net +21,94 USD/PF 2,32/DD 5,73% và OOS +0,08 USD/2 lệnh (từ −4,26 USD/3 lệnh); bỏ 13+14h cho +21,52 USD/PF 2,70 nhưng OOS 0 lệnh. Body 0,40 (+3,58 USD), BOS 15 (+12,49 USD), spread 30 (+8,68 USD), trailing 1,5R (+20,34 USD) và swing 30 (+21,67 USD nhưng OOS âm) đều không được chọn.
+- Backtest chính thức cùng dữ liệu 2026.08.01–2026.12.01, 1:500: safe 21 lệnh/42 deals, net +21,94 USD, PF 2,32, DD 5,73%, win 66,67%, lỗ lớn nhất −2,98 USD; basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì mọi basket vào lúc 07h. Báo cáo v6.17 lưu riêng thành `GSV2_safe_v6.17.htm` và `GSV2_basket_v6.17.htm`.
+- 41 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: OOS chỉ 2 lệnh và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cần xác nhận riêng.
+
 ## v6.17 — 2026-12-05
 
 - Thêm `InpSkipHours` (mặc định `""`, preset gán `11,12`): loại bỏ entry ở 2 giờ broker còn lại có nhóm deal thua lỗ. Đây là **siết lọc giờ**, không nới khung, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check, basket opt-in hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).

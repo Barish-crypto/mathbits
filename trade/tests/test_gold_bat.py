@@ -54,7 +54,8 @@ class GoldBatTest(unittest.TestCase):
         self.assertNotIn("InpEndHour=20", self.text)
 
     def test_every_preset_skips_the_losing_hour_cluster(self):
-        self.assertEqual(self.text.count("InpSkipHours=11,12"), 3)
+        self.assertEqual(self.text.count("InpSkipHours=11,12,14"), 3)
+        self.assertEqual(self.text.count("InpSkipHours=11,12\r\n"), 0)
 
     def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)

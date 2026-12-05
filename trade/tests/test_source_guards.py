@@ -27,9 +27,9 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_17(self):
-        self.assertIn('#property version   "6.17"', self.src)
-        self.assertNotIn('#property version   "6.16"', self.src)
+    def test_version_is_6_18(self):
+        self.assertIn('#property version   "6.18"', self.src)
+        self.assertNotIn('#property version   "6.17"', self.src)
 
     def test_session_ends_at_15(self):
         self.assertIn("InpStartHour          = 7", self.src)
@@ -37,7 +37,8 @@ class SourceGuardTest(unittest.TestCase):
         self.assertNotIn("InpEndHour            = 20", self.src)
 
     def test_session_skips_the_losing_hour_cluster(self):
-        self.assertIn('InpSkipHours          = "11,12"', self.src)
+        self.assertIn('InpSkipHours          = "11,12,14"', self.src)
+        self.assertNotIn('InpSkipHours          = "11,12"', self.src)
         body = self.src[self.src.index("bool TimeFilterOK"):self.src.index("// The score learns")]
         self.assertIn("StringSplit(InpSkipHours, ',', excluded)", body)
         self.assertIn("Inside an excluded hour", body)
