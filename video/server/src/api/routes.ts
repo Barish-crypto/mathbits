@@ -15,6 +15,7 @@ import {
   resolveOwnerId,
   scopedUserFilter,
 } from "../security/ownership.js";
+import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface ApiRequest {
@@ -70,11 +71,15 @@ export class ApiRouter {
         return;
       }
 
-      // Mint local JWT (demo / dashboard bootstrap) — gated by DEMO_AUTH_ENABLED (default true)
+      // Mint local JWT (demo / dashboard bootstrap).
+      // Production (NODE_ENV=production | PRODUCTION=true): demo mint OFF unless DEMO_AUTH_ENABLED=true.
+      // Local/dev: ON unless DEMO_AUTH_ENABLED=false.
       if (path === "/api/auth/token" && method === "POST") {
-        const demoEnabled = (process.env.DEMO_AUTH_ENABLED || "true").toLowerCase() !== "false";
-        if (!demoEnabled) {
-          res.status(403).json({ error: "Demo token minting disabled (DEMO_AUTH_ENABLED=false)" });
+        if (!isDemoAuthEnabled()) {
+          const reason = isProductionEnv()
+            ? "Demo token minting disabled in production (set DEMO_AUTH_ENABLED=true only for explicit break-glass)"
+            : "Demo token minting disabled (DEMO_AUTH_ENABLED=false)";
+          res.status(403).json({ error: reason });
           return;
         }
         if (!isUsableJwtSecret(process.env.JWT_SECRET)) {

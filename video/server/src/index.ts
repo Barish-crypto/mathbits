@@ -6,7 +6,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
-import { auditSecrets } from "./security/secrets.js";
+import { auditSecrets, isDemoAuthEnabled, isProductionEnv } from "./security/secrets.js";
 
 /** Resolve CORS origin: unset → loopback dashboard; explicit * allowed but audited. */
 function resolveCorsOrigin(): string {
@@ -78,7 +78,7 @@ async function main() {
 
   if (AUTH_REQUIRED && !isUsableJwtSecret(process.env.JWT_SECRET)) {
     logger.error("AUTH_REQUIRED=true but JWT_SECRET is missing/placeholder — mutating API will return 503 until configured");
-  } else if (AUTH_REQUIRED) {
+  } else if (AUTH_REQUIRED && isDemoAuthEnabled()) {
     try {
       const secret = resolveJwtSecret();
       const bootstrap = signJwt(
@@ -96,6 +96,10 @@ async function main() {
         error: e instanceof Error ? e.message : String(e),
       });
     }
+  } else if (AUTH_REQUIRED && isProductionEnv()) {
+    logger.info("AuthN enabled (JWT HS256). Demo mint/bootstrap skipped (production-safe default).", {
+      hint: "Provide real JWTs; DEMO_AUTH_ENABLED defaults false when NODE_ENV=production or PRODUCTION=true",
+    });
   }
 
   logger.info("AI Reel Factory server starting...", {

@@ -10,7 +10,13 @@ import {
   resolveOwnerId,
   scopedUserFilter,
 } from "./ownership.js";
-import { auditSecrets, isUsableEncryptionKey, looksLikePlaceholder } from "./secrets.js";
+import {
+  auditSecrets,
+  isDemoAuthEnabled,
+  isProductionEnv,
+  isUsableEncryptionKey,
+  looksLikePlaceholder,
+} from "./secrets.js";
 import type { AuthUser } from "./authMiddleware.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/authz_two_user_test.db");
@@ -99,6 +105,48 @@ describe("secrets audit", () => {
     assert.ok(audit.warnings.every((w) => !w.includes("change_this")));
     assert.ok(audit.warnings.some((w) => w.includes("DEMO_AUTH_ALLOW_ADMIN")));
   });
+
+  it("isProductionEnv and isDemoAuthEnabled defaults", () => {
+    assert.equal(isProductionEnv({} as NodeJS.ProcessEnv), false);
+    assert.equal(isProductionEnv({ NODE_ENV: "production" } as NodeJS.ProcessEnv), true);
+    assert.equal(isProductionEnv({ PRODUCTION: "true" } as NodeJS.ProcessEnv), true);
+    assert.equal(isProductionEnv({ PRODUCTION: "1" } as NodeJS.ProcessEnv), true);
+    assert.equal(isProductionEnv({ NODE_ENV: "development" } as NodeJS.ProcessEnv), false);
+
+    // Local/dev default ON
+    assert.equal(isDemoAuthEnabled({} as NodeJS.ProcessEnv), true);
+    assert.equal(isDemoAuthEnabled({ NODE_ENV: "development" } as NodeJS.ProcessEnv), true);
+    // Production default OFF
+    assert.equal(
+      isDemoAuthEnabled({ NODE_ENV: "production" } as NodeJS.ProcessEnv),
+      false
+    );
+    assert.equal(isDemoAuthEnabled({ PRODUCTION: "true" } as NodeJS.ProcessEnv), false);
+    // Explicit wins in both modes
+    assert.equal(
+      isDemoAuthEnabled({
+        NODE_ENV: "production",
+        DEMO_AUTH_ENABLED: "true",
+      } as NodeJS.ProcessEnv),
+      true
+    );
+    assert.equal(
+      isDemoAuthEnabled({ DEMO_AUTH_ENABLED: "false" } as NodeJS.ProcessEnv),
+      false
+    );
+  });
+
+  it("auditSecrets warns when demo mint explicitly on in production", () => {
+    const audit = auditSecrets({
+      AUTH_REQUIRED: "true",
+      JWT_SECRET: "local-test-jwt-secret-ai-reel-2026",
+      ENCRYPTION_KEY: "a".repeat(64),
+      NODE_ENV: "production",
+      DEMO_AUTH_ENABLED: "true",
+    } as NodeJS.ProcessEnv);
+    assert.equal(audit.demoAuthEnabled, true);
+    assert.ok(audit.warnings.some((w) => /explicitly true in production/i.test(w)));
+  });
 });
 
 describe("demo token mint privilege guard", () => {
@@ -178,6 +226,92 @@ describe("demo token mint privilege guard", () => {
     assert.equal(out.statusCode, 201);
     assert.equal((out.payload as { user: { role: string } }).user.role, "admin");
     delete process.env.DEMO_AUTH_ALLOW_ADMIN;
+  });
+});
+
+describe("demo mint production-safe gate", () => {
+  let router: ApiRouter;
+  let previousDbPath: string | undefined;
+  let previousJwt: string | undefined;
+  let previousDemo: string | undefined;
+  let previousNodeEnv: string | undefined;
+  let previousProduction: string | undefined;
+  const prodMintDb = path.resolve("C:/Project/video/server/data/demo_mint_prod_gate_test.db");
+
+  before(() => {
+    previousDbPath = process.env.DATABASE_PATH;
+    previousJwt = process.env.JWT_SECRET;
+    previousDemo = process.env.DEMO_AUTH_ENABLED;
+    previousNodeEnv = process.env.NODE_ENV;
+    previousProduction = process.env.PRODUCTION;
+    process.env.DATABASE_PATH = prodMintDb;
+    process.env.JWT_SECRET = "local-test-jwt-secret-ai-reel-2026";
+    closeDb();
+    if (fs.existsSync(prodMintDb)) fs.unlinkSync(prodMintDb);
+    getDb(prodMintDb);
+    router = new ApiRouter(prodMintDb);
+  });
+
+  after(() => {
+    closeDb(prodMintDb);
+    if (previousDbPath === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = previousDbPath;
+    if (previousJwt === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousJwt;
+    if (previousDemo === undefined) delete process.env.DEMO_AUTH_ENABLED;
+    else process.env.DEMO_AUTH_ENABLED = previousDemo;
+    if (previousNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = previousNodeEnv;
+    if (previousProduction === undefined) delete process.env.PRODUCTION;
+    else process.env.PRODUCTION = previousProduction;
+    if (fs.existsSync(prodMintDb)) fs.unlinkSync(prodMintDb);
+  });
+
+  it("production default blocks mint with 403", async () => {
+    delete process.env.DEMO_AUTH_ENABLED;
+    process.env.NODE_ENV = "production";
+    delete process.env.PRODUCTION;
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "prod-user", role: "owner" },
+    });
+    assert.equal(out.statusCode, 403);
+    assert.match(String((out.payload as { error?: string }).error || ""), /production/i);
+  });
+
+  it("PRODUCTION=true also blocks mint unless explicitly enabled", async () => {
+    delete process.env.DEMO_AUTH_ENABLED;
+    delete process.env.NODE_ENV;
+    process.env.PRODUCTION = "true";
+    const blocked = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "flag-user", role: "owner" },
+    });
+    assert.equal(blocked.statusCode, 403);
+
+    process.env.DEMO_AUTH_ENABLED = "true";
+    const allowed = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "flag-user-ok", role: "owner" },
+    });
+    assert.equal(allowed.statusCode, 201);
+    assert.equal((allowed.payload as { user: { role: string } }).user.role, "owner");
+  });
+
+  it("local/dev default still mints owner", async () => {
+    delete process.env.DEMO_AUTH_ENABLED;
+    delete process.env.NODE_ENV;
+    delete process.env.PRODUCTION;
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "local-user", role: "owner" },
+    });
+    assert.equal(out.statusCode, 201);
+    assert.equal((out.payload as { user: { role: string } }).user.role, "owner");
   });
 });
 

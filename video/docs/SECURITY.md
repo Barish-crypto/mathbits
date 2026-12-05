@@ -1,6 +1,6 @@
 # AI Reel Factory — Security
 
-Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 ~03:45 Asia/Saigon (UTC+7)
 
 ## Secrets
 
@@ -12,7 +12,10 @@ Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
 
 - Boot runs `auditSecrets()` — warnings only, **no secret values** in logs.
 - If `ENCRYPTION_KEY` is unset but `JWT_SECRET` is usable, OAuth wrap derives from JWT (local fallback — set a dedicated key before exposure).
-- Demo mint: `DEMO_AUTH_ENABLED=true` by default — **set false** before any network exposure.
+- Demo mint (`POST /api/auth/token`):
+  - **Local/dev:** enabled by default (owner/viewer OK for dashboard bootstrap).
+  - **Production:** `NODE_ENV=production` or `PRODUCTION=true` → **default off** (mint → **403**) unless `DEMO_AUTH_ENABLED=true` explicitly.
+  - Explicit `DEMO_AUTH_ENABLED=false` always disables; `=true` always enables (audited when on in production).
 - Demo mint **cannot** issue `role=admin` unless `DEMO_AUTH_ALLOW_ADMIN=true` (local break-glass; audited).
 - Default mint email is `{userId}@local.demo` (avoids `users.email` UNIQUE collisions).
 - `GET /api/settings/providers` never returns `api_key_encrypted` — only `has_api_key`.

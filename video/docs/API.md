@@ -13,7 +13,7 @@ Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` 
 `AUTH_REQUIRED` defaults to **true**. All `/api/*` routes require `Authorization: Bearer <HS256 JWT>` except:
 
 - `GET /health`
-- `POST /api/auth/token` (demo mint; disable with `DEMO_AUTH_ENABLED=false`)
+- `POST /api/auth/token` (demo mint; off by default in production — see SECURITY.md)
 - `GET /oauth/callback` and `GET /api/oauth/callback`
 
 ### Multi-tenant AuthZ
@@ -27,7 +27,7 @@ JWT `sub` is the tenant owner id. Non-admin callers:
 
 ### `POST /api/auth/token`
 
-Mint a local demo JWT (requires usable `JWT_SECRET`). Disable with `DEMO_AUTH_ENABLED=false`.
+Mint a local demo JWT (requires usable `JWT_SECRET`). Local/dev: on by default. Production (`NODE_ENV=production` / `PRODUCTION=true`): **403** unless `DEMO_AUTH_ENABLED=true`. Explicit `DEMO_AUTH_ENABLED=false` always disables.
 
 ```json
 { "userId": "user-1", "email": "user-1@local.demo", "role": "owner" }

@@ -1,7 +1,7 @@
 # AI Reel Factory — Release Readiness
 
-**Updated:** 2026-12-06 ~03:24 Asia/Saigon (UTC+7)  
-**Branch:** `cursor/release-readiness-p0-009c` (local; **not pushed**)  
+**Updated:** 2026-12-06 ~03:45 Asia/Saigon (UTC+7)  
+**Branch:** `cursor/demo-auth-production-2eb4` (local; **not pushed**; includes QC/image fallback)  
 **Base confirmed:** `ae70d09` on `cursor/nightly-hardening-bb13`
 
 ## Verdict
@@ -10,14 +10,14 @@
 
 Live FreeLLMAPI at `http://127.0.0.1:31415/v1` verified for chat/images/speech.  
 Vertical MP4s produced via free pipeline (FreeLLM + FFmpeg).  
-Not **READY FOR STAGING** until demo mint disabled on exposed hosts + social/S3 creds.
+Not **READY FOR STAGING** until social/S3 creds land. Demo mint is **production-safe by default** (`NODE_ENV=production` / `PRODUCTION=true` → mint 403 unless `DEMO_AUTH_ENABLED=true`).
 
 ## Stop-criteria checklist
 
 | Criterion | Status |
 |-----------|--------|
 | No remaining safely actionable Critical/High | ✅ (this session closed P0 admin-mint + High email/FK create + High analytics/providers leaks) |
-| Tests pass | ✅ **130/130** |
+| Tests pass | ✅ (see latest `npm test`; includes DEMO_AUTH prod gate) |
 | Typecheck | ✅ `tsc --noEmit` 0 |
 | Dashboard build | ✅ `next build` 0 |
 | Working tree after commit | ✅ (intended clean of intentional changes) |
@@ -38,7 +38,7 @@ Not **READY FOR STAGING** until demo mint disabled on exposed hosts + social/S3 
 
 1. FreeLLM `/v1/videos/generations` not usable for vertical shorts yet (compose locally)
 2. SigV4 S3 / social OAuth credentials still absent
-3. Set `DEMO_AUTH_ENABLED=false` before any network exposure
+3. Prefer `NODE_ENV=production` (or `PRODUCTION=true`) on exposed hosts — demo mint defaults **off**; keep `DEMO_AUTH_ALLOW_ADMIN` unset
 4. 20/day depends on FreeLLM upstream free quotas — scheduler pauses when exhausted
 
 ## Rules honored
