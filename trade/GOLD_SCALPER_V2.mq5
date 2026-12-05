@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.18"
-#property description "V6.18: guarded single-order and basket modes; 07-15 session minus 11-12-14, pullback entries, 20% basket target over spread."
+#property version   "6.19"
+#property description "V6.19: guarded single-order and basket modes; 07-15 session minus 11-12-14, pullback entries, no counter-trend scalp, 0.25R trail, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -85,7 +85,7 @@ input double  InpConfirmBodyMin     = 0.25;     // Confirmation body as a fracti
 input ENUM_FRAME_MODE InpFrameMode  = FRAME_SWING_M5; // Which timeframes must agree before an entry is planned
 input bool    InpSweepRequired      = true;     // Require a real M5 liquidity sweep before the M1 setup
 input bool    InpRetestRequired     = true;     // Require the M1 retest of the sweep level
-input bool    InpAllowCounterTrend  = true;    // DEMO toggle: allow the M5 sweep direction against higher frames
+input bool    InpAllowCounterTrend  = false;   // Off: never take the M5 sweep against aligned higher frames
 input bool    InpFibEnabled         = true;    // DEMO toggle: allow Fibonacci retracement levels as setup levels
 input int     InpFibLookback        = 50;       // Completed M5 bars for the Fibonacci swing
 input bool    InpFastEntry          = false;   // Default off: require the M1 pullback after BOS/retest/confirmation
@@ -109,7 +109,7 @@ input double  InpBERtriggerR        = 1.0;      // Trigger BE at N x initial R
 input double  InpBEBufferPoints     = 10;       // BE buffer in points
 input bool    InpTrailingEnabled    = true;     // Conditional trailing stop
 input double  InpTrailStartR        = 1.0;      // Start trailing at N x initial R
-input double  InpTrailStepR         = 0.5;      // Trail step in R multiples
+input double  InpTrailStepR         = 0.25;     // Tighter trail step in R multiples
 
 input long    InpMagic              = 2026112702; // Magic number. New value starts a fresh demo day.
 input string  InpComment            = "GSV2";    // Order comment

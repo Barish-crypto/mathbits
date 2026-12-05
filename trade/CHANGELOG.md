@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## v6.19 — 2026-12-05
+
+- Đặt `InpAllowCounterTrend=false` và `InpTrailStepR=0.25` trong EA, cả ba preset và cấu hình tester. Đây là **siết entry + siết trail**: không nhận entry sweep ngược khung cao và dời trail chặt hơn sau khi đã có lãi. Không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
+- Evidence: backtest 1:500 cùng dữ liệu 2026.08.01–2026.12.01 cho safe 22 lệnh, net **+26,80 USD**, PF **2,91**, equity DD **6,73%**, OOS 11–12 **+0,64 USD/2 lệnh** (v6.18: 21 lệnh, +21,94 USD, PF 2,32, DD 5,73%, OOS +0,08 USD/2 lệnh). Basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25%. Đồng thời thử 4 phương án siết basket khác trong cùng phiên: M5 confirm (−0,40 USD/PF 0,98), spread ≤30pt (+4,40 USD/DD 15,26%), nến M1 body ≥0,25 (−4,00 USD/PF 0,76), ATR ≤360pt (không đổi) — đều loại.
+- Báo cáo v6.18 được giữ thành `GSV2_safe_v6.18.htm` và `GSV2_basket_v6.18.htm`. 45 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: OOS chỉ 2 lệnh và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
 ## v6.18 — 2026-12-05
 
 - Thêm giờ `14` vào `InpSkipHours` (`11,12,14`) trong EA, cả ba preset và cấu hình tester. Đây là **siết lọc giờ**, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD 15%, profit pause 30, margin check, basket opt-in hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).

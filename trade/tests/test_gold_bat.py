@@ -48,6 +48,12 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("InpBasketProfitOverCost=0.20", self.text)
         self.assertNotIn("InpBasketProfitOverCost=0.15", self.text)
 
+    def test_countertrend_and_trailing_are_tightened(self):
+        self.assertEqual(self.text.count("InpAllowCounterTrend=false"), 3)
+        self.assertEqual(self.text.count("InpAllowCounterTrend=true"), 0)
+        self.assertEqual(self.text.count("InpTrailStepR=0.25"), 3)
+        self.assertEqual(self.text.count("InpTrailStepR=0.5"), 0)
+
     def test_session_window_is_tightened(self):
         self.assertIn("InpStartHour=7", self.text)
         self.assertIn("InpEndHour=15", self.text)

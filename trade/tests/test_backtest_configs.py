@@ -51,6 +51,14 @@ class BacktestConfigTest(unittest.TestCase):
             self.assertNotIn("InpSkipHours=11,12\r\n", text)
             self.assertNotIn("InpEndHour=20", text)
 
+    def test_configs_disable_countertrend_and_tighten_trail(self):
+        for filename in CONFIGS:
+            text = read_config(filename)
+            self.assertIn("InpAllowCounterTrend=false", text)
+            self.assertNotIn("InpAllowCounterTrend=true", text)
+            self.assertIn("InpTrailStepR=0.25", text)
+            self.assertNotIn("InpTrailStepR=0.5", text)
+
     def test_each_config_has_its_own_log(self):
         safe = read_config("GOLD_SCALPER_V2.XAUUSD.M1.safe.ini")
         basket = read_config("GOLD_SCALPER_V2.XAUUSD.M1.basket.ini")

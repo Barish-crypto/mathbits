@@ -98,7 +98,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFrameMode=1
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpSweepRequired=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRetestRequired=true
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpAllowCounterTrend=true
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpAllowCounterTrend=false
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFibEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFibLookback=50
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFastEntry=false
@@ -119,7 +119,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStepR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTrailStepR=0.25
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpLogFile=GOLD_SCALPER_V2.log
@@ -171,7 +171,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFrameMode=1
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpSweepRequired=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRetestRequired=true
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpAllowCounterTrend=true
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpAllowCounterTrend=false
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFibEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFibLookback=50
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFastEntry=false
@@ -192,7 +192,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStepR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTrailStepR=0.25
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpLogFile=GOLD_SCALPER_V2.log
@@ -243,7 +243,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFrameMode=1
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSweepRequired=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestRequired=true
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpAllowCounterTrend=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpAllowCounterTrend=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFibEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFibLookback=50
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFastEntry=false
@@ -263,7 +263,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBEBufferPoints=10
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailingEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStartR=1.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStepR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStepR=0.25
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMagic=2026112702
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpComment=GSV2
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpLogFile=GOLD_SCALPER_V2.log
