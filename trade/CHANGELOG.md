@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.14 — 2026-12-05
+
+- Đổi `InpFastEntry` mặc định và trong cả ba preset thành `false`: entry phải có pullback M1 sau BOS/retest/xác nhận (`MeasuredPullback` 0,5R–1R), không còn mua/bán ngay trên nến BOS.
+- Giảm basket opt-in từ 10 xuống 5 lệnh 0,01 lot và stop từ 50% xuống 15% số dư; vẫn opt-in, vẫn kiểm tra margin, cap 3 USD của lệnh đơn không đổi.
+- Backtest lại cùng dữ liệu 2026.08.01–2026.12.01, 1:500: safe 41 lệnh, net +7,30 USD, PF 1,16, DD 9,26%, win 56,10%, chuỗi 3 lỗ -7,09 USD; basket 120 basket, net +4,70 USD, PF 1,25, DD 15,26%, win 95,83%, chuỗi 5 lỗ -18,45 USD. Báo cáo v6.13 được lưu riêng để so sánh.
+- Thêm static test cho entry mặc định và basket exposure; 35 unittest pass; MetaEditor compile 0 errors, 0 warnings.
+
 ## v6.13 — 2026-12-05
 
 - Tách hồ sơ rủi ro thành ba preset:

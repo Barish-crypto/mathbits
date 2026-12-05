@@ -1,4 +1,4 @@
-"""GOLD.bat is the single launcher and it keeps the 0.25 USD risk cap."""
+"""GOLD.bat is the single launcher and it keeps the 3 USD risk cap."""
 import os
 import unittest
 
@@ -37,6 +37,14 @@ class GoldBatTest(unittest.TestCase):
         self.assertNotIn("InpFixedLot=0.02", self.text)
         self.assertIn("InpNewsGuardEnabled=true", self.text)
         self.assertIn("InpNewsGuardEnabled=false", self.text)
+
+    def test_entry_and_basket_exposure_are_reduced(self):
+        self.assertIn("InpFastEntry=false", self.text)
+        self.assertNotIn("InpFastEntry=true", self.text)
+        self.assertIn("InpBasketOrders=5", self.text)
+        self.assertNotIn("InpBasketOrders=10", self.text)
+        self.assertIn("InpBasketLossPercent=15.0", self.text)
+        self.assertNotIn("InpBasketLossPercent=50.0", self.text)
 
     def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)

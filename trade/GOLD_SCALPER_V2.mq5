@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.13"
-#property description "V6.13: guarded single-order and basket modes; safe single-order preset by default."
+#property version   "6.14"
+#property description "V6.14: guarded single-order and basket modes; pullback-confirmed entries, smaller basket."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -88,7 +88,7 @@ input bool    InpRetestRequired     = true;     // Require the M1 retest of the 
 input bool    InpAllowCounterTrend  = true;    // DEMO toggle: allow the M5 sweep direction against higher frames
 input bool    InpFibEnabled         = true;    // DEMO toggle: allow Fibonacci retracement levels as setup levels
 input int     InpFibLookback        = 50;       // Completed M5 bars for the Fibonacci swing
-input bool    InpFastEntry          = true;    // DEMO toggle: enter on M1 BOS, skip retest/confirmation/pullback
+input bool    InpFastEntry          = false;   // Default off: require the M1 pullback after BOS/retest/confirmation
 input bool    InpLivermoreMode      = true;    // DEMO toggle: M1 pivot breakout in the higher-frame direction
 
 input double  InpMaxSpreadPoints    = 50;       // Max allowed spread in points
@@ -124,11 +124,11 @@ input double  InpMaxPriceJumpPct    = 2.0;      // One-tick price jump that trig
 input int     InpRetryMaxAttempts   = 3;        // Bounded retries per recoverable operation
 input int     InpSafeModeRecoverSec = 60;       // Minimum verified clean time before auto-exit
 
-input group "=== One basket: 10 orders ==="
+input group "=== One basket: 5 orders ==="
 input bool   InpBasketEnabled        = false;   // Opt-in basket; safe single-order mode by default
-input int    InpBasketOrders         = 10;      // Orders in the basket. Hard maximum is 10
+input int    InpBasketOrders         = 5;       // Orders in the basket. Hard maximum is 10
 input double InpBasketLot            = 0.01;    // Lot of each order. Refused if the symbol minimum is larger
-input double InpBasketLossPercent    = 50.0;    // Close the basket at this loss, percent of balance
+input double InpBasketLossPercent    = 15.0;    // Close the basket at this loss, percent of balance
 input double InpBasketProfitOverCost = 0.15;    // Take profit at this fraction above the spread cost (0.10 to 0.20)
 
 //--- Global helpers --------------------------------------------------
@@ -3201,7 +3201,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.13 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.14 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

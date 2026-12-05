@@ -27,9 +27,17 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_13(self):
-        self.assertIn('#property version   "6.13"', self.src)
-        self.assertNotIn('#property version   "6.12"', self.src)
+    def test_version_is_6_14(self):
+        self.assertIn('#property version   "6.14"', self.src)
+        self.assertNotIn('#property version   "6.13"', self.src)
+
+    def test_pullback_entry_is_the_default(self):
+        self.assertIn("InpFastEntry          = false", self.src)
+        self.assertIn("MeasuredPullback(want_buy, stop_dist)", self.src)
+
+    def test_basket_exposure_is_reduced(self):
+        self.assertIn("InpBasketOrders         = 5", self.src)
+        self.assertIn("InpBasketLossPercent    = 15.0", self.src)
 
     def test_active_cap_is_three_usd(self):
         self.assertIn("InpRiskPercent        = 3.0", self.src)

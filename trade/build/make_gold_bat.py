@@ -1,7 +1,7 @@
 """Write GOLD.bat. One double-click compiles, installs and launches the scalper.
 
-Two presets are emitted. GSV2_100.set is the safe single-order default.
-GSV2_BASKET.set opts into the 10 x 0.01 basket with a 50 percent stop.
+Three presets are emitted. GSV2_100.set is the safe single-order default.
+GSV2_BASKET.set opts into the 5 x 0.01 basket with a 15 percent stop.
 Passing a preset name as the first argument selects it.
 """
 import os
@@ -46,7 +46,7 @@ COMMON = [
     "InpAllowCounterTrend=true",
     "InpFibEnabled=true",
     "InpFibLookback=50",
-    "InpFastEntry=true",
+    "InpFastEntry=false",
     "InpLivermoreMode=true",
     "InpMaxSpreadPoints=50",
     "InpMinTickVolume=30",
@@ -78,38 +78,38 @@ COMMON = [
 ]
 
 SAFE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.13 - 100 USD account - SAFE profile",
+    "; GOLD_SCALPER_V2 v6.14 - 100 USD account - SAFE profile",
     "; Single order. 3 USD cap. DCA and fallback off.",
     "; Daily profit number is a pause ceiling, not an order to trade.",
     "; News file has no live events. Entries stay blocked until a real calendar is loaded.",
 ]
 
 BASKET_HEADER = [
-    "; GOLD_SCALPER_V2 v6.13 - 100 USD account - BASKET profile",
-    "; 10 orders of 0.01 lot. Basket stop is 50 percent of balance.",
+    "; GOLD_SCALPER_V2 v6.14 - 100 USD account - BASKET profile",
+    "; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.",
     "; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
 SMOKE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.13 - DEMO ONLY - SMOKE profile",
+    "; GOLD_SCALPER_V2 v6.14 - DEMO ONLY - SMOKE profile",
     "; Same guards as SAFE, except news guard is OFF for a short demo check.",
     "; Do not use this preset for live trading.",
 ]
 
 SAFE_PRESET = SAFE_HEADER + COMMON + [
     "InpBasketEnabled=false",
-    "InpBasketOrders=10",
+    "InpBasketOrders=5",
     "InpBasketLot=0.01",
-    "InpBasketLossPercent=50.0",
+    "InpBasketLossPercent=15.0",
     "InpBasketProfitOverCost=0.15",
 ]
 
 BASKET_PRESET = BASKET_HEADER + COMMON + [
     "InpBasketEnabled=true",
-    "InpBasketOrders=10",
+    "InpBasketOrders=5",
     "InpBasketLot=0.01",
-    "InpBasketLossPercent=50.0",
+    "InpBasketLossPercent=15.0",
     "InpBasketProfitOverCost=0.15",
 ]
 
@@ -119,9 +119,9 @@ SMOKE_PRESET = SMOKE_HEADER + [
 ] + [
     "InpNewsGuardEnabled=false",
     "InpBasketEnabled=false",
-    "InpBasketOrders=10",
+    "InpBasketOrders=5",
     "InpBasketLot=0.01",
-    "InpBasketLossPercent=50.0",
+    "InpBasketLossPercent=15.0",
     "InpBasketProfitOverCost=0.15",
 ]
 
