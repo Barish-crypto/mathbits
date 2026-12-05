@@ -9,6 +9,12 @@ import { logger } from "../utils/logger.js";
 import { withTransaction } from "../db/transaction.js";
 import { validateCreateVideoJob, validateCreateRenderJob, validatePublishVideo } from "../utils/validation.js";
 import { resolveJwtSecret, signJwt, isUsableJwtSecret } from "../security/jwt.js";
+import type { AuthUser } from "../security/authMiddleware.js";
+import {
+  canAccessResource,
+  resolveOwnerId,
+  scopedUserFilter,
+} from "../security/ownership.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface ApiRequest {
@@ -17,6 +23,8 @@ export interface ApiRequest {
   body?: any;
   params?: Record<string, string>;
   query?: Record<string, string>;
+  /** Populated by AuthN gate when AUTH_REQUIRED=true */
+  user?: AuthUser;
 }
 
 export interface ApiResponse {
@@ -36,9 +44,23 @@ export class ApiRouter {
     this.db = getDb(dbPath || process.env.DATABASE_PATH || "./data/reel_factory.db");
   }
 
+  private getVideoJobOwner(videoJobId: string): string | null {
+    const row = this.db
+      .prepare("SELECT user_id FROM video_jobs WHERE id = ?")
+      .get(videoJobId) as { user_id: string } | undefined;
+    return row?.user_id ?? null;
+  }
+
+  private assertVideoJobAccess(user: AuthUser | undefined, videoJobId: string): boolean {
+    const owner = this.getVideoJobOwner(videoJobId);
+    if (!owner) return false;
+    return canAccessResource(user, owner) === "allow";
+  }
+
   async handle(req: ApiRequest, res: ApiResponse): Promise<void> {
     const path = req.path;
     const method = req.method;
+    const user = req.user;
 
     try {
       // Health check
@@ -83,48 +105,67 @@ export class ApiRouter {
         return;
       }
 
-      // Dashboard live stats (M6)
+      // Dashboard live stats — scoped to JWT subject unless admin / open mode
       if (path === "/api/stats" && method === "GET") {
-        const total = (this.db.prepare("SELECT COUNT(*) AS c FROM video_jobs").get() as { c: number }).c;
+        const scope = scopedUserFilter(user);
+        const whereUser = scope.admin ? "" : " WHERE user_id = ?";
+        const params = scope.admin ? [] : [scope.userId!];
+        const total = (
+          this.db.prepare(`SELECT COUNT(*) AS c FROM video_jobs${whereUser}`).get(...params) as {
+            c: number;
+          }
+        ).c;
         const inProgress = (
           this.db
             .prepare(
-              "SELECT COUNT(*) AS c FROM video_jobs WHERE status IN ('created','queued','processing','running','in_progress')"
+              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('created','queued','processing','running','in_progress')`
             )
-            .get() as { c: number }
+            .get(...params) as { c: number }
         ).c;
         const completed = (
           this.db
-            .prepare("SELECT COUNT(*) AS c FROM video_jobs WHERE status IN ('completed','published','done')")
-            .get() as { c: number }
+            .prepare(
+              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('completed','published','done')`
+            )
+            .get(...params) as { c: number }
         ).c;
         const failed = (
-          this.db.prepare("SELECT COUNT(*) AS c FROM video_jobs WHERE status IN ('failed','error','cancelled')").get() as {
-            c: number;
-          }
+          this.db
+            .prepare(
+              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('failed','error','cancelled')`
+            )
+            .get(...params) as { c: number }
         ).c;
         res.json({ totalVideos: total, inProgress, completed, failed });
         return;
       }
 
-      // Video jobs - LIST
+      // Video jobs - LIST (tenant scoped)
       if (path === "/api/jobs" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const scope = scopedUserFilter(user);
+        if (scope.admin) {
+          res.json(this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC").all());
+        } else {
+          res.json(
+            this.db
+              .prepare("SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC")
+              .all(scope.userId!)
+          );
+        }
         return;
       }
 
-      // Video jobs - CREATE
+      // Video jobs - CREATE (owner from JWT; body.userId ignored for non-admin)
       if (path === "/api/jobs" && method === "POST") {
         try {
           const input = validateCreateVideoJob(req.body || {});
           const jobId = `job-${Date.now()}`;
-          const userId = input.userId || "user-1";
+          const userId = resolveOwnerId(user, input.userId);
 
           withTransaction((db) => {
             db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
               userId,
-              `demo-${userId}@example.com`,
+              user?.email || `demo-${userId}@example.com`,
               `Demo User ${userId}`
             );
 
@@ -133,20 +174,53 @@ export class ApiRouter {
             ).run(jobId, userId, input.topic, "created", input.mode || "faceless", input.language || "en");
           });
           logger.info("Video job created", { jobId, topic: input.topic, userId });
-          res.status(201).json({ jobId, status: "created" });
+          res.status(201).json({ jobId, status: "created", userId });
         } catch (e) {
           res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
         }
         return;
       }
 
-      // Video job - GET by ID
+      // Render retry — POST /api/render-jobs/:id/retry (before generic GET by id)
+      if (path.startsWith("/api/render-jobs/") && path.endsWith("/retry") && method === "POST") {
+        const parts = path.split("/");
+        const id = parts[3];
+        if (!id) {
+          res.status(400).json({ error: "Missing render job id" });
+          return;
+        }
+        const row = this.db
+          .prepare(
+            `SELECT rj.id, rj.status, vj.user_id AS owner_id
+             FROM render_jobs rj
+             LEFT JOIN video_jobs vj ON vj.id = rj.video_job_id
+             WHERE rj.id = ?`
+          )
+          .get(id) as { id: string; status: string; owner_id?: string } | undefined;
+        if (!row || canAccessResource(user, row.owner_id) === "deny") {
+          res.status(404).json({ error: "Render job not found" });
+          return;
+        }
+        const ok = await this.renderManager.retryJob(id);
+        if (!ok) {
+          res.status(409).json({
+            error: "Retry refused — job must be failed/cancelled with recoverable config_json",
+            status: row.status,
+          });
+          return;
+        }
+        res.json({ jobId: id, status: "queued", retried: true });
+        return;
+      }
+
+      // Video job - GET by ID (404 on IDOR)
       if (path.startsWith("/api/jobs/") && method === "GET") {
         const id = path.split("/").pop();
         if (id) {
-          const stmt = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?");
-          const job = stmt.get(id);
-          if (job) {
+          const job = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?").get(id) as
+            | { user_id: string }
+            | undefined;
+          if (job && canAccessResource(user, job.user_id) === "allow") {
             res.json(job);
             return;
           }
@@ -155,31 +229,58 @@ export class ApiRouter {
         return;
       }
 
-      // Workflows
+      // Workflows — gated via parent video_job owner
       if (path.startsWith("/api/workflows/") && method === "GET") {
         const id = path.split("/").pop();
         if (id) {
-          const state = await workflowEngine.getWorkflow(id);
-          if (state) {
-            res.json(state);
-            return;
+          const link = this.db
+            .prepare(
+              `SELECT w.id, vj.user_id AS owner_id
+               FROM workflows w
+               JOIN video_jobs vj ON vj.id = w.video_job_id
+               WHERE w.id = ?`
+            )
+            .get(id) as { id: string; owner_id: string } | undefined;
+          if (link && canAccessResource(user, link.owner_id) === "allow") {
+            const state = await workflowEngine.getWorkflow(id);
+            if (state) {
+              res.json(state);
+              return;
+            }
           }
         }
         res.status(404).json({ error: "Workflow not found" });
         return;
       }
 
-      // Render jobs - LIST
+      // Render jobs - LIST (tenant scoped via video_jobs)
       if (path === "/api/render-jobs" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM render_jobs ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const scope = scopedUserFilter(user);
+        if (scope.admin) {
+          res.json(this.db.prepare("SELECT * FROM render_jobs ORDER BY created_at DESC").all());
+        } else {
+          res.json(
+            this.db
+              .prepare(
+                `SELECT rj.* FROM render_jobs rj
+                 JOIN video_jobs vj ON vj.id = rj.video_job_id
+                 WHERE vj.user_id = ?
+                 ORDER BY rj.created_at DESC`
+              )
+              .all(scope.userId!)
+          );
+        }
         return;
       }
 
-      // Render jobs - CREATE
+      // Render jobs - CREATE (must own parent video job)
       if (path === "/api/render-jobs" && method === "POST") {
         try {
           const input = validateCreateRenderJob(req.body || {});
+          if (!this.assertVideoJobAccess(user, input.videoJobId)) {
+            res.status(404).json({ error: "Video job not found" });
+            return;
+          }
           const jobId = await this.renderManager.createJob(input.videoJobId, {
             width: input.width ?? 1080,
             height: input.height ?? 1920,
@@ -197,9 +298,9 @@ export class ApiRouter {
         return;
       }
 
-      // Social accounts
+      // Social accounts — filter persisted rows by tenant
       if (path === "/api/social-accounts" && method === "GET") {
-        const accounts = await this.publisher.listSocialAccounts();
+        const accounts = await this.publisher.listSocialAccounts(user?.id, user?.role === "admin");
         res.json(accounts);
         return;
       }
@@ -247,11 +348,12 @@ export class ApiRouter {
             res.status(400).json({ error: "platform and code are required" });
             return;
           }
+          const ownerId = resolveOwnerId(user, body.userId);
           const account = await this.publisher.connectAccount(
             body.platform as SocialPlatform,
             body.code,
             body.redirectUri,
-            body.userId || "user-1"
+            ownerId
           );
           res.status(201).json(account);
         } catch (e) {
@@ -276,24 +378,54 @@ export class ApiRouter {
         return;
       }
 
-      // QA runs - LIST
+      // QA runs - LIST (tenant scoped)
       if (path === "/api/qa-runs" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const scope = scopedUserFilter(user);
+        if (scope.admin) {
+          res.json(this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC").all());
+        } else {
+          res.json(
+            this.db
+              .prepare(
+                `SELECT q.* FROM qa_runs q
+                 JOIN video_jobs vj ON vj.id = q.video_job_id
+                 WHERE vj.user_id = ?
+                 ORDER BY q.created_at DESC`
+              )
+              .all(scope.userId!)
+          );
+        }
         return;
       }
 
-      // Publishing jobs - LIST
+      // Publishing jobs - LIST (tenant scoped)
       if (path === "/api/publishing-jobs" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const scope = scopedUserFilter(user);
+        if (scope.admin) {
+          res.json(this.db.prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC").all());
+        } else {
+          res.json(
+            this.db
+              .prepare(
+                `SELECT pj.* FROM publishing_jobs pj
+                 JOIN video_jobs vj ON vj.id = pj.video_job_id
+                 WHERE vj.user_id = ?
+                 ORDER BY pj.created_at DESC`
+              )
+              .all(scope.userId!)
+          );
+        }
         return;
       }
 
-      // Publish video
+      // Publish video — require owning the video job; FK-safe insert
       if (path === "/api/publish" && method === "POST") {
         try {
           const input = validatePublishVideo(req.body || {});
+          if (!this.assertVideoJobAccess(user, input.videoJobId)) {
+            res.status(404).json({ error: "Video job not found" });
+            return;
+          }
           const job = await this.publisher.createPublishingJob(input.videoJobId, input.platform);
           const result = await this.publisher.publishVideo(job, {
             title: input.title,
@@ -319,9 +451,16 @@ export class ApiRouter {
         return;
       }
 
-      // Analytics recommendations
+      // Analytics recommendations — AuthZ when authenticated; open debug allows unknown ids
       if (path === "/api/analytics/recommendations" && method === "GET") {
         const videoJobId = req.query?.videoJobId || "";
+        if (videoJobId && user) {
+          const owner = this.getVideoJobOwner(videoJobId);
+          if (!owner || canAccessResource(user, owner) === "deny") {
+            res.status(404).json({ error: "Video job not found" });
+            return;
+          }
+        }
         const recs = await this.analytics.generateGrowthRecommendations(videoJobId);
         res.json({ recommendations: recs });
         return;

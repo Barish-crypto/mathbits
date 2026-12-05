@@ -1,10 +1,27 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { TikTokOAuthAdapter } from "./tiktok.js";
 import { InstagramOAuthAdapter } from "./instagram.js";
 import { YouTubeOAuthAdapter } from "./youtube.js";
 import { getAllOAuthAdapters, getPublishMode } from "./index.js";
 import { Publisher } from "../publisher.js";
+import { closeDb, getDb } from "../../db/index.js";
+
+function ensureVideoJob(id: string): void {
+  const dbPath = path.resolve("C:/Project/video/server/data/oauth_authz_fk_test.db");
+  process.env.DATABASE_PATH = dbPath;
+  closeDb();
+  const db = getDb(dbPath);
+  db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
+    "user-1",
+    "demo@example.com",
+    "Demo"
+  );
+  db.prepare(
+    "INSERT OR IGNORE INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
+  ).run(id, "user-1", "oauth fk topic", "created", "faceless", "en");
+}
 
 function withEnv(vars: Record<string, string | undefined>, fn: () => void | Promise<void>) {
   const previous: Record<string, string | undefined> = {};
@@ -90,6 +107,7 @@ describe("OAuth adapters activation", () => {
 
   it("publish without credentials returns activationRequired (no fake success)", async () => {
     await withEnv(PLACEHOLDER_ENV, async () => {
+      ensureVideoJob("video-job-m10");
       const publisher = new Publisher();
       assert.equal(getPublishMode(), "real");
 

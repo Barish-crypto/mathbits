@@ -97,7 +97,10 @@ Without these, API returns `success: false` + `activationRequired` (never fakes 
 
 - [ ] `.env` not committed; `.env.example` placeholders only
 - [ ] HTTPS termination in front of Node for non-local
-- [ ] Restrict CORS in production (currently open for local)
+- [ ] Set `CORS_ORIGIN` to your real dashboard origin (unset defaults to `http://127.0.0.1:3001`; avoid `*` on public networks)
+- [ ] Confirm multi-tenant AuthZ: non-admin JWT cannot list other users' jobs
+- [ ] Set strong `ENCRYPTION_KEY` (64-hex) separate from `JWT_SECRET`
+- [ ] Set `DEMO_AUTH_ENABLED=false` before any network exposure
 - [ ] Encrypt OAuth tokens at rest before multi-user prod
 - [ ] Wire auth + rate limit middleware into the HTTP router for internet exposure
 - [ ] Backup SQLite / migrate to Postgres for HA

@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-06 ~02:35 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 ~02:40 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -13,14 +13,17 @@ Updated: 2026-12-06 ~02:35 Asia/Saigon (UTC+7)
 
 - **Windows**: Supported; use absolute `DATABASE_PATH`. FFmpeg via winget user-scope is auto-discovered.
 - **Docker**: Compose/Dockerfile present; treat as optional — validate secrets/volumes before prod.
-- **Auth**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
+- **AuthN**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
+- **AuthZ**: Multi-tenant scoping by JWT `sub` on jobs / render / qa / publishing / stats / social accounts. Cross-tenant → **404**. Role `admin` bypasses tenant filter. Open mode (`AUTH_REQUIRED=false`) remains global for local debug.
+- **Secrets**: Startup `auditSecrets()` warns on placeholder JWT/ENCRYPTION, `DEMO_AUTH_ENABLED`, explicit `CORS_ORIGIN=*`. Prefer 64-hex `ENCRYPTION_KEY`. Never commit `.env`.
+- **CORS / headers**: Default origin `http://127.0.0.1:3001` when unset; security headers always on. Wildcard only if explicitly set.
 - **Rate limit**: In-memory / single-process (`RATE_LIMIT_ENABLED=true` default).
 
 ## Frontend
 
-- **Dashboard**: Next.js 14 with 8+ pages; API routes proxy to backend `:3000` with Bearer when configured.
+- **Dashboard**: Next.js 14 with 8+ pages; API routes proxy to backend `:3000` with Bearer when configured. Rendering page supports **Retry** for failed/cancelled jobs.
 - **Legacy client**: Vite app still present; not the primary UI.
-- Home dashboard stats are **live** from `GET /api/stats` (no longer placeholders).
+- Home dashboard stats are **live** from `GET /api/stats` (tenant-scoped when AuthN on).
 
 ## Pipeline completeness
 
@@ -29,13 +32,13 @@ Updated: 2026-12-06 ~02:35 Asia/Saigon (UTC+7)
 
 ## Testing / performance
 
-- Automated suite: **112** tests.
+- Automated suite: **124** tests (includes 2-user AuthZ / IDOR + secrets audit).
 - Light local load scripts may exist under nightly notes — “100 videos/day” remains an architectural target.
 - Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised without secrets.
 
 ## Remaining production blockers
 
 1. Real credentials for LLM / image / voice / video / S3 / social apps
-2. Multi-user AuthZ (per-user job isolation) still thin — JWT identifies user but list endpoints are not yet scoped
-3. Distributed rate limit / HA (Postgres/Redis) not enabled
-4. YouTube binary resumable upload completion
+2. Distributed rate limit / HA (Postgres/Redis) not enabled
+3. YouTube binary resumable upload completion
+4. Live FreeLLM / S3 / social verification still outstanding on this machine

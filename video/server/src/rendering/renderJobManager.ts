@@ -59,6 +59,12 @@ export class RenderJobManager {
   }
 
   async createJob(videoJobId: string, config: Omit<RenderJobConfig, "jobId">): Promise<string> {
+    const parent = this.db.prepare("SELECT id FROM video_jobs WHERE id = ?").get(videoJobId) as
+      | { id: string }
+      | undefined;
+    if (!parent) {
+      throw new Error(`video_job not found: ${videoJobId}`);
+    }
     const id = randomUUID();
     const fullConfig: RenderJobConfig = { ...config, jobId: id };
     const stmt = this.db.prepare(

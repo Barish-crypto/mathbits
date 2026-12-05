@@ -181,13 +181,17 @@ export class Publisher {
     };
   }
 
-  async listSocialAccounts(): Promise<SocialAccount[]> {
+  async listSocialAccounts(userId?: string, asAdmin = false): Promise<SocialAccount[]> {
     const byPlatform = new Map<SocialPlatform, SocialAccount>();
 
     try {
-      const rows = this.db()
-        .prepare("SELECT * FROM social_accounts ORDER BY updated_at DESC")
-        .all() as Array<{
+      const rows = (
+        userId && !asAdmin
+          ? this.db()
+              .prepare("SELECT * FROM social_accounts WHERE user_id = ? ORDER BY updated_at DESC")
+              .all(userId)
+          : this.db().prepare("SELECT * FROM social_accounts ORDER BY updated_at DESC").all()
+      ) as Array<{
         id: string;
         user_id: string;
         platform: SocialPlatform;
@@ -213,6 +217,7 @@ export class Publisher {
     }
 
     for (const [id, account] of this.memoryAccounts) {
+      if (userId && !asAdmin && account.userId !== userId) continue;
       if (!byPlatform.has(account.platform)) {
         byPlatform.set(account.platform, account);
       }
@@ -345,6 +350,13 @@ export class Publisher {
   }
 
   async createPublishingJob(videoJobId: string, platform: SocialPlatform): Promise<PublishJob> {
+    // Enforce FK: parent video_jobs row must exist before INSERT (avoids orphan warn + memory-only path)
+    const parent = this.db()
+      .prepare("SELECT id FROM video_jobs WHERE id = ?")
+      .get(videoJobId) as { id: string } | undefined;
+    if (!parent) {
+      throw new Error(`video_job not found: ${videoJobId}`);
+    }
     const job: PublishJob = {
       id: randomUUID(),
       videoJobId,

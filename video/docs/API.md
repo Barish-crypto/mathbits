@@ -2,7 +2,9 @@
 
 Base URL (local): `http://127.0.0.1:3000`
 
-All JSON responses use `Content-Type: application/json`. CORS is open (`*`) for local development.
+All JSON responses use `Content-Type: application/json`.
+
+**CORS:** unset `CORS_ORIGIN` → `http://127.0.0.1:3001` (dashboard). Explicit `*` is allowed but audited as a warning. Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`, `Permissions-Policy`) are always applied.
 
 Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` → backend via `BACKEND_URL`, forwarding `Authorization: Bearer …` from `BACKEND_API_TOKEN` when set.
 
@@ -13,6 +15,15 @@ Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` 
 - `GET /health`
 - `POST /api/auth/token` (demo mint; disable with `DEMO_AUTH_ENABLED=false`)
 - `GET /oauth/callback` and `GET /api/oauth/callback`
+
+### Multi-tenant AuthZ
+
+JWT `sub` is the tenant owner id. Non-admin callers:
+
+- **Create** jobs/accounts with owner = JWT `sub` (body `userId` spoof ignored)
+- **List/get** only own `video_jobs` (+ render/qa/publishing joined through parent job)
+- Cross-tenant access returns **404** (no existence leak)
+- Role `admin` may list/mutate across tenants
 
 ### `POST /api/auth/token`
 
@@ -26,12 +37,12 @@ Response `201`: `{ "token": "...", "tokenType": "Bearer", "expiresIn": 86400, "u
 
 ### `GET /api/stats`
 
-Live job counters from SQLite: `{ totalVideos, inProgress, completed, failed }`.
+Live job counters from SQLite: `{ totalVideos, inProgress, completed, failed }` — **scoped to JWT `sub`** unless admin / AuthN off.
 
 ### OAuth HTTP surface
 
 - `GET /api/oauth/authorize?platform=tiktok|instagram|youtube` → `{ authorizationUrl, state, redirectUri }`
-- `POST /api/oauth/connect` `{ platform, code, redirectUri? }` → social account (+ encrypted token persist)
+- `POST /api/oauth/connect` `{ platform, code, redirectUri? }` → social account (+ encrypted token persist); owner from JWT
 - `GET /oauth/callback?code=&state=platform:nonce` → connect handler
 
 ## Health
@@ -53,11 +64,11 @@ Returns DB connectivity status.
 
 ### `GET /api/jobs`
 
-List jobs (newest first).
+List jobs for the authenticated tenant (newest first). Admin sees all.
 
 ### `POST /api/jobs`
 
-Create a job.
+Create a job owned by JWT `sub`.
 
 Body:
 
@@ -66,38 +77,38 @@ Body:
   "topic": "AI trends",
   "mode": "faceless",
   "language": "en",
-  "durationTarget": 30,
-  "userId": "user-1"
+  "durationTarget": 30
 }
 ```
 
 - `mode`: `faceless` | `avatar` | `cinematic`
 - `language`: `en` | `vi`
+- `userId` in body is ignored for non-admin (AuthZ)
 
 Responses:
 
-- `201` `{ "jobId": "job-...", "status": "created" }`
+- `201` `{ "jobId": "job-...", "status": "created", "userId": "..." }`
 - `400` `{ "error": "..." }`
 
 ### `GET /api/jobs/:id`
 
-Single job or `404`.
+Single job or `404` (including IDOR).
 
 ## Workflows
 
 ### `GET /api/workflows/:id`
 
-Workflow state (`currentStage`, `completedStages`, `paused`, `cancelled`, `data`) or `404`.
+Workflow state (`currentStage`, `completedStages`, `paused`, `cancelled`, `data`) or `404` if missing / not owned.
 
 ## Render jobs
 
 ### `GET /api/render-jobs`
 
-List render jobs.
+List render jobs for the tenant (via parent `video_jobs.user_id`).
 
 ### `POST /api/render-jobs`
 
-Body (validated):
+Body (validated). Parent `videoJobId` must exist **and** be owned by the caller.
 
 ```json
 {
@@ -122,17 +133,31 @@ Body (validated):
 
 `201` `{ "jobId": "...", "status": "queued" }`
 
+### `POST /api/render-jobs/:id/retry`
+
+Re-queue a `failed` / `cancelled` render job that still has `config_json`. Tenant-scoped.
+
+- `200` `{ "jobId", "status": "queued", "retried": true }`
+- `409` not recoverable
+- `404` missing / not owned
+
+Dashboard **Rendering** page exposes a Retry button for failed/cancelled jobs (`/api/render-jobs/:id/retry` proxy).
+
 ## QA / Publishing lists
 
 ### `GET /api/qa-runs`
 
 ### `GET /api/publishing-jobs`
 
+Tenant-scoped via parent video job.
+
 ### `GET /api/social-accounts`
 
-Account rows reflect OAuth configuration. In `PUBLISH_PROVIDER=real` without credentials, accounts are `disconnected` with `activationRequired` / hints (not fake-connected).
+Account rows reflect OAuth configuration, filtered by tenant when AuthN is on. In `PUBLISH_PROVIDER=real` without credentials, accounts are `disconnected` with `activationRequired` / hints (not fake-connected).
 
 ### `POST /api/publish`
+
+Requires ownership of `videoJobId`. Parent row must exist (FK enforced).
 
 ```json
 {
@@ -164,6 +189,8 @@ Response includes `success`, optional `platformPostId` / `url`, and when blocked
 
 ### `GET /api/analytics/recommendations?videoJobId=`
 
+When authenticated, foreign/missing `videoJobId` → `404`.
+
 ```json
 { "recommendations": ["...", "..."] }
 ```
@@ -179,6 +206,10 @@ Response includes `success`, optional `platformPostId` / `url`, and when blocked
 | Code | Meaning |
 |------|---------|
 | 400 | Validation / bad input |
-| 404 | Missing resource / unknown route |
+| 401 | Missing/invalid Bearer JWT |
+| 403 | Demo mint disabled / insufficient role |
+| 404 | Missing resource / IDOR / unknown route |
+| 409 | Conflict (e.g. retry refused, OAuth activationRequired) |
 | 500 | Unexpected server error |
 | 502 | Dashboard proxy cannot reach backend |
+| 503 | Auth misconfigured (unusable JWT_SECRET) |

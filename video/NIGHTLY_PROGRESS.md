@@ -43,9 +43,19 @@ Local only — **no push**, no social publish, no paid API burn.
 | Check | Result |
 |-------|--------|
 | tsc | 0 |
-| tests | 112/112 |
+| tests | 112/112 (nightly) → **124/124** after AuthZ session |
 | BE health | ok |
 | AuthN | 401 without Bearer |
 | FE proxy | 200 |
 | Load | 20/20 |
 | Live FreeLLM/S3/social | NOT verified |
+
+## Follow-up — Multi-tenant AuthZ Priority 1→7 (VP-11)
+
+- P1 AuthZ IDOR scoping by JWT `sub` (lists/get/create/publish/render/stats)
+- P2 `secrets.ts` audit at boot
+- P3 Safer CORS default + security headers
+- P4 `POST /api/render-jobs/:id/retry` + dashboard Retry button
+- P5 FK parent checks + orphan cleanup migration `2026-12-06-authz-fk-cleanup`
+- P6 `authz.test.ts` two-user isolation
+- P7 Docs / PROJECT_STATUS updated — local commit only, no push

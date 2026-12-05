@@ -1,7 +1,11 @@
 import { describe, it, before, after } from "node:test";
 import assert from "node:assert/strict";
+import path from "node:path";
 import { closeDb, getDb } from "../db/index.js";
 import { Publisher } from "./publisher.js";
+
+const PUBLISH_DB = path.resolve("C:/Project/video/server/data/publish_test.db");
+const PUBLISH_DB2 = path.resolve("C:/Project/video/server/data/publisher_test2.db");
 
 function withEnv(vars: Record<string, string | undefined>, fn: () => void | Promise<void>) {
   const previous: Record<string, string | undefined> = {};
@@ -25,14 +29,24 @@ describe("Social Publishing Engine", () => {
   let publisher: Publisher;
 
   before(() => {
+    process.env.DATABASE_PATH = PUBLISH_DB;
     closeDb();
-    getDb("/tmp/scratchpad/publish_test.db");
+    const db = getDb(PUBLISH_DB);
+    db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
+      "user-1",
+      "demo@example.com",
+      "Demo"
+    );
+    db.prepare(
+      "INSERT OR IGNORE INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run("video-job-1", "user-1", "publish topic", "created", "faceless", "en");
     process.env.PUBLISH_PROVIDER = "mock";
     publisher = new Publisher();
   });
 
   after(() => {
     delete process.env.PUBLISH_PROVIDER;
+    closeDb(PUBLISH_DB);
   });
 
   it("lists social accounts", async () => {
@@ -82,13 +96,23 @@ describe("Social Publishing Engine", () => {
 
 describe("Publisher - Additional", () => {
   before(() => {
+    process.env.DATABASE_PATH = PUBLISH_DB2;
     closeDb();
-    getDb("/tmp/scratchpad/publisher_test2.db");
+    const db = getDb(PUBLISH_DB2);
+    db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
+      "user-1",
+      "demo@example.com",
+      "Demo"
+    );
+    db.prepare(
+      "INSERT OR IGNORE INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run("video-1", "user-1", "multi platform", "created", "faceless", "en");
     process.env.PUBLISH_PROVIDER = "mock";
   });
 
   after(() => {
     delete process.env.PUBLISH_PROVIDER;
+    closeDb(PUBLISH_DB2);
   });
 
   it("handles multiple platforms", async () => {

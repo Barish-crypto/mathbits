@@ -3,9 +3,34 @@ import { workflowEngine } from "./workflows/engine.js";
 import { logger } from "./utils/logger.js";
 import { apiRouter } from "./api/routes.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { requireAuth, type AuthRequest } from "./security/authMiddleware.js";
+import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
+import { auditSecrets } from "./security/secrets.js";
+
+/** Resolve CORS origin: unset → loopback dashboard; explicit * allowed but audited. */
+function resolveCorsOrigin(): string {
+  const raw = process.env.CORS_ORIGIN?.trim();
+  if (!raw) return "http://127.0.0.1:3001";
+  return raw;
+}
+
+function applySecurityHeaders(res: ServerResponse, corsOrigin: string): void {
+  res.setHeader("Access-Control-Allow-Origin", corsOrigin);
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (corsOrigin !== "*") {
+    res.setHeader("Vary", "Origin");
+    res.setHeader("Access-Control-Allow-Credentials", "true");
+  }
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "no-referrer");
+  res.setHeader("Permissions-Policy", "camera=(), microphone=(), geolocation=()");
+  res.setHeader("X-XSS-Protection", "0");
+  // API-only server; CSP keeps accidental HTML responses locked down
+  res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+}
 
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 2_000_000);
 /** C1: AuthN on by default. Set AUTH_REQUIRED=false only for local open debugging. */
@@ -45,6 +70,11 @@ function readBody(req: IncomingMessage, limit: number): Promise<string> {
 async function main() {
   const dbPath = DEFAULT_DB;
   getDb(dbPath);
+
+  const secrets = auditSecrets();
+  for (const warning of secrets.warnings) {
+    logger.warn("Secrets audit", { warning });
+  }
 
   if (AUTH_REQUIRED && !isUsableJwtSecret(process.env.JWT_SECRET)) {
     logger.error("AUTH_REQUIRED=true but JWT_SECRET is missing/placeholder — mutating API will return 503 until configured");
@@ -101,10 +131,8 @@ async function main() {
   }
 
   const handler = async (req: IncomingMessage, res: ServerResponse) => {
-    const corsOrigin = process.env.CORS_ORIGIN || "*";
-    res.setHeader("Access-Control-Allow-Origin", corsOrigin);
-    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
-    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    const corsOrigin = resolveCorsOrigin();
+    applySecurityHeaders(res, corsOrigin);
 
     if (req.method === "OPTIONS") {
       res.writeHead(204);
@@ -165,6 +193,7 @@ async function main() {
         if (limited || headersSent) return;
       }
 
+      let authedUser: AuthUser | undefined;
       // C1: AuthN on all /api and OAuth manage routes except public allowlist
       if (AUTH_REQUIRED && !isPublicPath(pathname, method)) {
         let authorized = false;
@@ -186,6 +215,7 @@ async function main() {
         };
         requireAuth(authReq, authRes, () => {
           authorized = true;
+          authedUser = authReq.user;
         });
         if (!authorized || headersSent) return;
       }
@@ -196,6 +226,7 @@ async function main() {
         body: parsedBody,
         params: {},
         query: Object.fromEntries(parsedUrl.searchParams),
+        user: authedUser,
       };
 
       const apiRes = {

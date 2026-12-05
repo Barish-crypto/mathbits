@@ -16,6 +16,8 @@ export default function RenderingPage() {
   const [jobs, setJobs] = useState<RenderJob[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [retrying, setRetrying] = useState<string | null>(null);
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     fetchJobs();
@@ -29,6 +31,7 @@ export default function RenderingPage() {
       if (!res.ok) throw new Error("Failed to fetch render jobs");
       const data = await res.json();
       setJobs(data);
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -36,19 +39,24 @@ export default function RenderingPage() {
     }
   };
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed": return "bg-green-600";
-      case "failed": return "bg-red-600";
-      case "processing": return "bg-yellow-600";
-      default: return "bg-gray-600";
+  const retryJob = async (id: string) => {
+    setRetrying(id);
+    setNotice("");
+    try {
+      const res = await fetch(`/api/render-jobs/${encodeURIComponent(id)}/retry`, {
+        method: "POST",
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error((body as { error?: string }).error || `Retry failed (${res.status})`);
+      }
+      setNotice(`Re-queued render job ${id}`);
+      await fetchJobs();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Retry failed");
+    } finally {
+      setRetrying(null);
     }
-  };
-
-  const getProgressBarColor = (status: string) => {
-    if (status === "completed") return "bg-green-500";
-    if (status === "failed") return "bg-red-500";
-    return "bg-blue-500";
   };
 
   return (
@@ -56,6 +64,7 @@ export default function RenderingPage() {
       <h1 className="text-3xl font-bold mb-6">Rendering Jobs</h1>
 
       {error && <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">{error}</div>}
+      {notice && <div className="bg-emerald-900/30 border border-emerald-600 rounded-lg p-4 text-emerald-200 mb-6">{notice}</div>}
 
       {loading ? (
         <div className="text-center py-12 text-gray-400">Loading...</div>
@@ -79,8 +88,18 @@ export default function RenderingPage() {
                   </div>
                   <div className="text-sm text-gray-400 mt-1">Video Job: {job.video_job_id}</div>
                 </div>
-                <div className="text-right">
+                <div className="text-right space-y-2">
                   <div className="text-sm text-gray-400">Created: {new Date(job.created_at).toLocaleString()}</div>
+                  {(job.status === "failed" || job.status === "cancelled") && (
+                    <button
+                      type="button"
+                      onClick={() => retryJob(job.id)}
+                      disabled={retrying === job.id}
+                      className="px-3 py-1.5 text-sm rounded bg-blue-600 hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {retrying === job.id ? "Retrying…" : "Retry"}
+                    </button>
+                  )}
                 </div>
               </div>
 

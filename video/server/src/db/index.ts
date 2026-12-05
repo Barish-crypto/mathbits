@@ -56,6 +56,40 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
     // ignore
   }
 
+  // 2026-12-06: multi-tenant AuthZ + orphan publishing_jobs cleanup (FK hygiene)
+  try {
+    const applied = db
+      .prepare("SELECT 1 AS ok FROM schema_migrations WHERE id = ?")
+      .get("2026-12-06-authz-fk-cleanup") as { ok: number } | undefined;
+    if (!applied) {
+      db.exec("PRAGMA foreign_keys = ON;");
+      // Drop orphan publishing_jobs that reference missing video_jobs (pre-FK soft inserts)
+      db.exec(`
+        DELETE FROM publishing_jobs
+        WHERE video_job_id IS NOT NULL
+          AND video_job_id NOT IN (SELECT id FROM video_jobs)
+      `);
+      db.exec(`
+        DELETE FROM render_jobs
+        WHERE video_job_id IS NOT NULL
+          AND video_job_id NOT IN (SELECT id FROM video_jobs)
+      `);
+      db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run(
+        "2026-12-06-authz-fk-cleanup"
+      );
+    }
+  } catch {
+    // Existing DBs without those tables yet — ignore
+  }
+
+  // Helpful index for tenant-scoped queries (IF NOT EXISTS)
+  try {
+    db.exec("CREATE INDEX IF NOT EXISTS idx_social_accounts_user ON social_accounts(user_id)");
+    db.exec("CREATE INDEX IF NOT EXISTS idx_render_jobs_status ON render_jobs(status)");
+  } catch {
+    // ignore
+  }
+
   dbPool.set(normalizedPath, db);
   return db;
 }
