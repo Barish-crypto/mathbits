@@ -6,23 +6,71 @@ EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.13.
 
 - `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa 0,25 USD mỗi lệnh. Không DCA, không fallback.
 - `GSV2_BASKET.set` — opt-in. Mỗi entry là 10 lệnh 0,01 lot. Basket đóng khi lỗ 50% số dư hoặc đạt target 15% trên chi phí spread. Đây **không** phải cap 0,25 USD.
+- `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
 
 Chạy launcher:
 
 ```bat
 GOLD.bat
-GOLD.bat GSV2_BASKET.set
+GOLD_BASKET.bat
+GOLD_SMOKE.bat
 ```
 
-`GOLD.bat` biên dịch EA, cài `.ex5`, ghi cả hai preset thư mục `MQL5\Presets` của terminal, tạo `startup.ini` và khởi động MT5. Mặc định luôn là hồ sơ an toàn.
+Có thể chọn trực tiếp: `GOLD.bat GSV2_BASKET.set` hoặc `GOLD.bat GSV2_SMOKE.set`.
+
+`GOLD.bat` biên dịch EA, cài `.ex5`, ghi cả ba preset thư mục `MQL5\Presets` của terminal, tạo `startup.ini` và khởi động MT5. Mặc định luôn là hồ sơ an toàn.
 
 ## Lịch tin tức
 
-`news_blackout.csv` hiện không có event active. News guard sẽ chặn mọi entry ở cả hai chế độ. Để giao dịch, hãy thêm event thật theo giờ server broker hoặc chủ động tắt `InpNewsGuardEnabled` trong preset khi đã hiểu rủi ro.
+`news_blackout.csv` hiện không có event active. News guard sẽ chặn mọi entry ở cả hai chế độ thật. Để giao dịch, hãy thêm event thật theo giờ server broker, hoặc dùng `GSV2_SMOKE.set` cho demo test ngắn hạn.
+
+## Contract broker đã kiểm tra
+
+Log EA hiện có tại terminal cho biết:
+
+```text
+currency=USD scale=1 size=100.00 minVol=0.0100 step=0.0100 lossPer1.0atMin=1.0000
+spread=0.15000 ... 0.23000
+```
+
+Đây là XAUUSD chuẩn 100 oz: ở volume tối thiểu 0,01, mỗi 1.0 USD biến động giá tương đương 1 USD lỗ. Với stop ATR thường gặp, lỗ tối thiểu là **2,6–4,5 USD**, trong khi cap là **0,25 USD**. EA đã ghi `NO TRADE` và tính ra mức volume cho phép chỉ **0,0557–0,0958 oz**, thấp hơn minimum 1 oz của broker.
+
+Kết luận: `GSV2_100.set` không thể vào lệnh trên broker này. Đây là hành vi đúng của guard, không phải lỗi EA. Muốn giao dịch single-order cần tài khoản có contract nhỏ hơn (cent/oz) hoặc chấp nhận nâng cap rủi ro lên mức broker hỗ trợ.
 
 ## Guard được áp dụng
 
 Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 0,25 USD.
+
+## Backtest
+
+Tạo cấu hình tester từ preset:
+
+```bash
+python build/make_backtest_configs.py
+```
+
+Hai file kết quả là `backtests/GOLD_SCALPER_V2.XAUUSD.M1.safe.ini` và `backtests/GOLD_SCALPER_V2.XAUUSD.M1.basket.ini`. Chúng dùng chung tài khoản demo `5059836009`, khoảng `2026.08.01–2026.12.01` và tắt news guard để tránh zero-trade run do lịch rỗng.
+
+Chạy từ PowerShell:
+
+```powershell
+$exe = "C:\Program Files\MetaTrader 5\terminal64.exe"
+Start-Process $exe -ArgumentList "/config:C:\Project\trade\backtests\GOLD_SCALPER_V2.XAUUSD.M1.safe.ini" -Wait
+Start-Process $exe -ArgumentList "/config:C:\Project\trade\backtests\GOLD_SCALPER_V2.XAUUSD.M1.basket.ini" -Wait
+```
+
+Báo cáo đã được chép vào `backtests/reports/`.
+
+### Kết quả thực tế
+
+Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**, deposit 100 USD, leverage 1:100, khoảng 2026.08.01–2026.12.01.
+
+| Profile | Giao dịch | Lợi nhuận ròng | Lý do chính |
+|---|---:|---:|---|
+| `GSV2_100.set` | 0 | 0.00 | Stop ATR làm lỗ tối thiểu 1,4–2,3 USD và vượt cap 0,25 USD |
+| `GSV2_BASKET.set` | 0 | 0.00 | Margin mỗi lệnh 36,26–36,31 USD; 10 lệnh cần ~362 USD > free margin 100 USD |
+
+Nhánh basket bị chặn đúng ở bước margin ngay cả khi nến M1 khớp EMA 50/200. Những bar còn lại bị chặn vì nến M1 không khớp EMA. Kết luận: cấu hình hiện tại **không thể giao dịch** trên broker/account này. Muốn basket chạy được cần giảm số lệnh hoặc tăng deposit/leverage; muốn single-order chạy được cần contract nhỏ hơn hoặc nâng cap rủi ro.
 
 ## Kiểm tra
 
@@ -30,7 +78,7 @@ Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ng�
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 25 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 để tránh basket path bị tụt guard trong tương lai.
+Bộ test hiện có 31 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
 
 Biên dịch lại bằng MetaEditor:
 

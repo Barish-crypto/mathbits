@@ -1,0 +1,22 @@
+# CHANGELOG
+
+## v6.13 — 2026-12-05
+
+- Tách hồ sơ rủi ro thành ba preset:
+  - `GSV2_100.set`: mặc định, single-order, cap 0,25 USD.
+  - `GSV2_BASKET.set`: opt-in, 10 × 0,01 lot, stop 50% balance.
+  - `GSV2_SMOKE.set`: demo only, tắt news guard để kiểm tra luồng chạy.
+- Thêm `GOLD_BASKET.bat` và `GOLD_SMOKE.bat`; `GOLD.bat` nhận tên preset qua đối số đầu tiên.
+- `RunBasket()` dùng chung bộ guard với single-order: risk halt, daily profit pause, spread, tick volume, M1 ATR, khung giờ và news.
+- Self-monitor áp kiểm tra spread cho cả hai chế độ; rủi ro basket được soát theo `InpBasketLossPercent / InpBasketOrders`.
+- Log khớp chế độ đang chạy; bỏ các thông điệp lỗi thời V6.01/V6.07.
+- Thêm static guard test, backtest config test và generator `build/make_backtest_configs.py`.
+- Tài liệu hoá contract thực tế của broker: XAUUSD 100 oz, minVol 0,01, 1 USD giá = 1 USD lỗ ở volume tối thiểu. Cap 0,25 USD không đủ cho stop ATR, nên `GSV2_100.set` đúng đắn từ chối lệnh.
+- Thêm generator cấu hình strategy tester và chạy backtest thật cho hai preset (2026.08.01–2026.12.01, 113.555 bar, history quality 100%). Cả hai đều 0 giao dịch: safe bị cap 0,25 USD chặn, basket bị margin ~36 USD/lệnh × 10 vượt quá deposit 100 USD. Báo cáo nằm trong `backtests/reports/`.
+
+## v6.12 — trước 2026-12-05
+
+- EA XAUUSD M1 với các module Trend, Liquidity, Entry, Risk, Execution, News, Spread và SelfMonitor.
+- Nhánh basket mặc định 10 lệnh 0,01 lot, stop 50% balance, target 15% trên spread cost.
+- Nhánh single-order dùng sweep/BOS/retest, ATR stop “honest” và cap 0,25 USD.
+- Cây thư mục cũ `GoldScalperV2/` và `BTCUSD/` bị thay bằng cấu trúc phẳng tại root project.

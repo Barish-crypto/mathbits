@@ -8,12 +8,14 @@ set "TERM=%APPDATA%\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075"
 set "EXPERT=GOLD_SCALPER_V2"
 set "PRESET=GSV2_100.set"
 set "PRESET_BASKET=GSV2_BASKET.set"
+set "PRESET_SMOKE=GSV2_SMOKE.set"
 if not "%~1"=="" set "PRESET=%~1"
 
 echo ============================================================
 echo   GOLD SCALPER   single-click launcher
 echo   Default: GSV2_100.set - single order, 0.25 USD cap
-echo   Basket:  GOLD.bat GSV2_BASKET.set - 10 x 0.01, 50%% stop
+echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set
+echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF
 echo   News file has no live events. Entries stay blocked until fixed.
 echo ============================================================
 echo.
@@ -205,6 +207,77 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLossPercent=50.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketProfitOverCost=0.15
+> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.13 - DEMO ONLY - SMOKE profile
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Same guards as SAFE, except news guard is OFF for a short demo check.
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Do not use this preset for live trading.
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyMoneyHalt=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpContinuousDemo=false
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyLossLimitUSD=1.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyProfitTargetUSD=2.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpWeeklyLossLimitUSD=3.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxDrawdownPercent=8.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxTradesPerDay=5
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxConsecLosses=3
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinRR=2.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFlexibleTP=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRunnerR=8.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFallbackEntry=false
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxLossPerTradeUSD=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxStopPercent=10.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaEnabled=false
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaMaxAdds=0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaStepAtr=0.5
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFallbackCooldownMin=0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSwingLookback=20
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEMAFast=50
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEMASlow=200
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpATRPeriod=14
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpATRMultiplier=1.5
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBOSLookback=10
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestLookback=6
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestTolerancePts=15
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpConfirmBodyMin=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFrameMode=1
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSweepRequired=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetestRequired=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpAllowCounterTrend=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFibEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFibLookback=50
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFastEntry=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpLivermoreMode=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxSpreadPoints=50
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinTickVolume=30
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinATRPoints=20
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxATRPoints=600
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTradeWeekdaysOnly=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpStartHour=7
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEndHour=20
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsBlackoutMin=30
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsFile=news_blackout.csv
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBreakEvenEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBERtriggerR=1.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBEBufferPoints=10
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailingEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStartR=1.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTrailStepR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMagic=2026112702
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpComment=GSV2
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpLogFile=GOLD_SCALPER_V2.log
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSelfMonitorEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpHealthCheckSec=15
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxDataLatencySec=30
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinTicksPerMin=2
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinFreeMarginUSD=5.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxPriceJumpPct=2.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetryMaxAttempts=3
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsGuardEnabled=false
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketEnabled=false
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketOrders=10
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLot=0.01
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLossPercent=50.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketProfitOverCost=0.15
 echo   ok   (using %PRESET%)
 
 echo [5/5] launching MetaTrader...

@@ -9,6 +9,7 @@ import os
 ROOT = r"C:\Project\trade"
 PRESET_SAFE = "GSV2_100.set"
 PRESET_BASKET = "GSV2_BASKET.set"
+PRESET_SMOKE = "GSV2_SMOKE.set"
 
 COMMON = [
     "InpRiskPercent=0.25",
@@ -90,6 +91,12 @@ BASKET_HEADER = [
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
+SMOKE_HEADER = [
+    "; GOLD_SCALPER_V2 v6.13 - DEMO ONLY - SMOKE profile",
+    "; Same guards as SAFE, except news guard is OFF for a short demo check.",
+    "; Do not use this preset for live trading.",
+]
+
 SAFE_PRESET = SAFE_HEADER + COMMON + [
     "InpBasketEnabled=false",
     "InpBasketOrders=10",
@@ -100,6 +107,18 @@ SAFE_PRESET = SAFE_HEADER + COMMON + [
 
 BASKET_PRESET = BASKET_HEADER + COMMON + [
     "InpBasketEnabled=true",
+    "InpBasketOrders=10",
+    "InpBasketLot=0.01",
+    "InpBasketLossPercent=50.0",
+    "InpBasketProfitOverCost=0.15",
+]
+
+SMOKE_PRESET = SMOKE_HEADER + [
+    line for line in COMMON
+    if not line.startswith("InpNewsGuardEnabled=")
+] + [
+    "InpNewsGuardEnabled=false",
+    "InpBasketEnabled=false",
     "InpBasketOrders=10",
     "InpBasketLot=0.01",
     "InpBasketLossPercent=50.0",
@@ -132,12 +151,14 @@ A("set \"TERM=%APPDATA%\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\
 A("set \"EXPERT=GOLD_SCALPER_V2\"")
 A("set \"PRESET=GSV2_100.set\"")
 A("set \"PRESET_BASKET=GSV2_BASKET.set\"")
+A("set \"PRESET_SMOKE=GSV2_SMOKE.set\"")
 A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
 A("")
 A("echo ============================================================")
 A("echo   GOLD SCALPER   single-click launcher")
 A("echo   Default: GSV2_100.set - single order, 0.25 USD cap")
-A("echo   Basket:  GOLD.bat GSV2_BASKET.set - 10 x 0.01, 50%% stop")
+A("echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set")
+A("echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF")
 A("echo   News file has no live events. Entries stay blocked until fixed.")
 A("echo ============================================================")
 A("echo.")
@@ -187,6 +208,7 @@ A("")
 A("echo [4/5] writing presets...")
 emit_preset(A, PRESET_SAFE, SAFE_PRESET)
 emit_preset(A, PRESET_BASKET, BASKET_PRESET)
+emit_preset(A, PRESET_SMOKE, SMOKE_PRESET)
 A("echo   ok   (using %PRESET%)")
 A("")
 A("echo [5/5] launching MetaTrader...")
@@ -216,3 +238,15 @@ path = os.path.join(ROOT, "GOLD.bat")
 with open(path, "w", newline="", encoding="ascii") as f:
     f.write(out)
 print("wrote", path, len(out), "bytes")
+
+
+def write_shortcut(filename, preset):
+    text = '@echo off\r\ncall "%~dp0GOLD.bat" ' + preset + '\r\n'
+    shortcut = os.path.join(ROOT, filename)
+    with open(shortcut, "w", newline="", encoding="ascii") as f:
+        f.write(text)
+    print("wrote", shortcut, len(text), "bytes")
+
+
+write_shortcut("GOLD_BASKET.bat", PRESET_BASKET)
+write_shortcut("GOLD_SMOKE.bat", PRESET_SMOKE)

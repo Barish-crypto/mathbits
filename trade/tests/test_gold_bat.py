@@ -31,10 +31,13 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("InpContinuousDemo=false", self.text)
         self.assertNotIn("InpRiskPercent=5", self.text)
         self.assertNotIn("InpFixedLot=0.02", self.text)
+        self.assertIn("InpNewsGuardEnabled=true", self.text)
+        self.assertIn("InpNewsGuardEnabled=false", self.text)
 
-    def test_two_presets_are_written(self):
+    def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)
         self.assertIn("GSV2_BASKET.set", self.text)
+        self.assertIn("GSV2_SMOKE.set", self.text)
         self.assertIn('if not "%~1"=="" set "PRESET=%~1"', self.text)
         self.assertIn("echo [4/5] writing presets...", self.text)
 
@@ -43,7 +46,19 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("InpBasketEnabled=true", self.text)
         self.assertIn("SAFE profile", self.text)
         self.assertIn("BASKET profile", self.text)
+        self.assertIn("DEMO ONLY - SMOKE profile", self.text)
         self.assertNotIn("v6.07", self.text)
+
+    def test_shortcuts_call_the_launcher(self):
+        expected = {
+            "GOLD_BASKET.bat": "GSV2_BASKET.set",
+            "GOLD_SMOKE.bat": "GSV2_SMOKE.set",
+        }
+        for name, preset in expected.items():
+            with open(os.path.join(ROOT, name), "rb") as f:
+                raw = f.read()
+            self.assertTrue(raw.startswith(b"@echo off\r\n"), name)
+            self.assertIn(('call "%~dp0GOLD.bat" ' + preset).encode("ascii"), raw)
 
 
 if __name__ == "__main__":
