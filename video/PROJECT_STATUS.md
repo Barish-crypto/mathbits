@@ -1,9 +1,15 @@
 # AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-06 02:40 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 02:42 Asia/Saigon (UTC+7)
 
 **Session:** Multi-tenant AuthZ + hardening Priority 1→7 (VP-11)  
-**Local commit:** `1d853bd` on `cursor/nightly-hardening-bb13` — **not pushed**
+**Local commit:** pending docs add on `cursor/nightly-hardening-bb13` — **not pushed**
+
+## Doc links (P7)
+
+- [docs/SECURITY.md](./docs/SECURITY.md) — secrets, AuthN, CORS/headers, rotation
+- [docs/MULTI_TENANT.md](./docs/MULTI_TENANT.md) — AuthZ IDOR / tenant scoping
+- [docs/API.md](./docs/API.md) · [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md)
 
 ## Environment
 
@@ -27,7 +33,7 @@ Updated: 2026-12-06 02:40 Asia/Saigon (UTC+7)
 | P4 Retry HTTP + Dashboard UX | ✅ | `POST /api/render-jobs/:id/retry` + Retry button |
 | P5 DB FK / migrations | ✅ | Orphan cleanup migration; parent existence checks |
 | P6 Two-user tests | ✅ | `authz.test.ts` isolation + helpers |
-| P7 Docs sync | ✅ | API / KNOWN_LIMITATIONS / PROJECT_STATUS |
+| P7 Docs sync | ✅ | API / KNOWN_LIMITATIONS / PROJECT_STATUS + **SECURITY.md** + **MULTI_TENANT.md** |
 | Tests | ✅ | **124/124** + `tsc` 0 |
 
 ## Live verification (this session)
