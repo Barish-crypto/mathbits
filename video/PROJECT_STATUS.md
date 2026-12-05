@@ -3,13 +3,14 @@
 Updated: 2026-12-06 02:42 Asia/Saigon (UTC+7)
 
 **Session:** Multi-tenant AuthZ + hardening Priority 1→7 (VP-11)  
-**Local commit:** 805bad8 on `cursor/nightly-hardening-bb13` — **not pushed**
+**Local commit:** `ecd2705` (docs hash) / content `805bad8` on `cursor/nightly-hardening-bb13` — **not pushed**
 
 ## Doc links (P7)
 
 - [docs/SECURITY.md](./docs/SECURITY.md) — secrets, AuthN, CORS/headers, rotation
 - [docs/MULTI_TENANT.md](./docs/MULTI_TENANT.md) — AuthZ IDOR / tenant scoping
 - [docs/API.md](./docs/API.md) · [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md)
+- Store mirrors: `/cursor/stores/bc-9bfd2a0a-0966-422f-b07c-d9cc696aec94/docs/SECURITY.md` + `MULTI_TENANT.md`
 
 ## Environment
 
