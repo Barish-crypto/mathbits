@@ -1,0 +1,66 @@
+"""Static guards for the MQL5 source.
+
+Python cannot execute MQL5 here, so these tests read the source and assert the
+guard chain inside RunBasket is still present.
+"""
+import os
+import unittest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+SOURCE = os.path.join(ROOT, "GOLD_SCALPER_V2.mq5")
+
+
+def read_source():
+    with open(SOURCE, "r", encoding="utf-8", errors="ignore") as f:
+        return f.read()
+
+
+def run_basket_body(src):
+    start = src.index("void RunBasket()")
+    end = src.index("\nvoid OnTick()", start)
+    return src[start:end]
+
+
+class SourceGuardTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.src = read_source()
+        cls.body = run_basket_body(cls.src)
+
+    def test_version_is_6_13(self):
+        self.assertIn('#property version   "6.13"', self.src)
+        self.assertNotIn('#property version   "6.12"', self.src)
+
+    def test_basket_default_is_opt_in(self):
+        self.assertIn("InpBasketEnabled        = false", self.src)
+
+    def test_run_basket_keeps_every_guard(self):
+        required = [
+            "g_risk.CanTrade(reason)",
+            "InpDailyProfitTargetUSD",
+            "g_spread.IsSpreadOK(reason)",
+            "g_spread.IsLiquidityOK(reason)",
+            "InpMinATRPoints",
+            "TimeFilterOK(reason)",
+            "g_news.CanTrade(reason)",
+            "g_monitor.BeforeTrade()",
+        ]
+        for token in required:
+            self.assertIn(token, self.body, token)
+        self.assertNotIn("g_news.HasLoadedEvents()", self.body)
+
+    def test_self_monitor_applies_spread_to_both_modes(self):
+        self.assertNotIn(
+            "!InpBasketEnabled && SymbolInfoInteger(m_symbol, SYMBOL_SPREAD)",
+            self.src,
+        )
+
+    def test_self_monitor_uses_basket_budget(self):
+        audit = self.src[self.src.index("void AuditTrades()"):self.src.index("void Check()")]
+        self.assertIn("InpBasketEnabled", audit)
+        self.assertIn("InpBasketLossPercent", audit)
+        self.assertIn("InpBasketOrders", audit)
+
+
+if __name__ == "__main__":
+    unittest.main()

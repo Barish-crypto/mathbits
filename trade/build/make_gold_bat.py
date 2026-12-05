@@ -1,0 +1,218 @@
+"""Write GOLD.bat. One double-click compiles, installs and launches the scalper.
+
+Two presets are emitted. GSV2_100.set is the safe single-order default.
+GSV2_BASKET.set opts into the 10 x 0.01 basket with a 50 percent stop.
+Passing a preset name as the first argument selects it.
+"""
+import os
+
+ROOT = r"C:\Project\trade"
+PRESET_SAFE = "GSV2_100.set"
+PRESET_BASKET = "GSV2_BASKET.set"
+
+COMMON = [
+    "InpRiskPercent=0.25",
+    "InpDailyMoneyHalt=true",
+    "InpContinuousDemo=false",
+    "InpDailyLossLimitUSD=1.0",
+    "InpDailyProfitTargetUSD=2.0",
+    "InpWeeklyLossLimitUSD=3.0",
+    "InpMaxDrawdownPercent=8.0",
+    "InpMaxTradesPerDay=5",
+    "InpMaxConsecLosses=3",
+    "InpMinRR=2.0",
+    "InpFlexibleTP=true",
+    "InpRunnerR=8.0",
+    "InpFallbackEntry=false",
+    "InpMaxLossPerTradeUSD=0.25",
+    "InpMaxStopPercent=10.0",
+    "InpDcaEnabled=false",
+    "InpDcaMaxAdds=0",
+    "InpDcaStepAtr=0.5",
+    "InpFallbackCooldownMin=0",
+    "InpSwingLookback=20",
+    "InpEMAFast=50",
+    "InpEMASlow=200",
+    "InpATRPeriod=14",
+    "InpATRMultiplier=1.5",
+    "InpBOSLookback=10",
+    "InpRetestLookback=6",
+    "InpRetestTolerancePts=15",
+    "InpConfirmBodyMin=0.25",
+    "InpFrameMode=1",
+    "InpSweepRequired=true",
+    "InpRetestRequired=true",
+    "InpAllowCounterTrend=true",
+    "InpFibEnabled=true",
+    "InpFibLookback=50",
+    "InpFastEntry=true",
+    "InpLivermoreMode=true",
+    "InpMaxSpreadPoints=50",
+    "InpMinTickVolume=30",
+    "InpMinATRPoints=20",
+    "InpMaxATRPoints=600",
+    "InpTradeWeekdaysOnly=true",
+    "InpStartHour=7",
+    "InpEndHour=20",
+    "InpNewsGuardEnabled=true",
+    "InpNewsBlackoutMin=30",
+    "InpNewsFile=news_blackout.csv",
+    "InpBreakEvenEnabled=true",
+    "InpBERtriggerR=1.0",
+    "InpBEBufferPoints=10",
+    "InpTrailingEnabled=true",
+    "InpTrailStartR=1.0",
+    "InpTrailStepR=0.5",
+    "InpMagic=2026112702",
+    "InpComment=GSV2",
+    "InpLogFile=GOLD_SCALPER_V2.log",
+    "InpSelfMonitorEnabled=true",
+    "InpHealthCheckSec=15",
+    "InpMaxDataLatencySec=30",
+    "InpMinTicksPerMin=2",
+    "InpMinFreeMarginUSD=5.0",
+    "InpMaxPriceJumpPct=2.0",
+    "InpRetryMaxAttempts=3",
+    "InpSafeModeRecoverSec=60",
+]
+
+SAFE_HEADER = [
+    "; GOLD_SCALPER_V2 v6.13 - 100 USD account - SAFE profile",
+    "; Single order. 0.25 USD cap. DCA and fallback off.",
+    "; Daily profit number is a pause ceiling, not an order to trade.",
+    "; News file has no live events. Entries stay blocked until a real calendar is loaded.",
+]
+
+BASKET_HEADER = [
+    "; GOLD_SCALPER_V2 v6.13 - 100 USD account - BASKET profile",
+    "; 10 orders of 0.01 lot. Basket stop is 50 percent of balance.",
+    "; This is NOT the 0.25 USD single-order cap. Use only if that loss is acceptable.",
+    "; Fully guarded: risk halt, spread, ATR, session hours and news.",
+]
+
+SAFE_PRESET = SAFE_HEADER + COMMON + [
+    "InpBasketEnabled=false",
+    "InpBasketOrders=10",
+    "InpBasketLot=0.01",
+    "InpBasketLossPercent=50.0",
+    "InpBasketProfitOverCost=0.15",
+]
+
+BASKET_PRESET = BASKET_HEADER + COMMON + [
+    "InpBasketEnabled=true",
+    "InpBasketOrders=10",
+    "InpBasketLot=0.01",
+    "InpBasketLossPercent=50.0",
+    "InpBasketProfitOverCost=0.15",
+]
+
+
+def esc(line):
+    for a, b in (("^", "^^"), ("&", "^&"), ("|", "^|"), ("<", "^<"), (">", "^>")):
+        line = line.replace(a, b)
+    return line.replace("%", "%%")
+
+
+def emit_preset(A, filename, rows):
+    path = "%TERM%\\MQL5\\Presets\\" + filename
+    A("> \"" + path + "\" echo " + esc(rows[0]))
+    for raw in rows[1:]:
+        A(">> \"" + path + "\" echo " + esc(raw))
+
+
+lines = []
+A = lines.append
+A("@echo off")
+A("setlocal")
+A("title GOLD SCALPER")
+A("pushd \"%~dp0\"")
+A("")
+A("set \"MT5=C:\\Program Files\\MetaTrader 5\"")
+A("set \"TERM=%APPDATA%\\MetaQuotes\\Terminal\\D0E8209F77C8CF37AD8BF550E51FF075\"")
+A("set \"EXPERT=GOLD_SCALPER_V2\"")
+A("set \"PRESET=GSV2_100.set\"")
+A("set \"PRESET_BASKET=GSV2_BASKET.set\"")
+A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
+A("")
+A("echo ============================================================")
+A("echo   GOLD SCALPER   single-click launcher")
+A("echo   Default: GSV2_100.set - single order, 0.25 USD cap")
+A("echo   Basket:  GOLD.bat GSV2_BASKET.set - 10 x 0.01, 50%% stop")
+A("echo   News file has no live events. Entries stay blocked until fixed.")
+A("echo ============================================================")
+A("echo.")
+A("")
+A("echo [1/5] checking MetaTrader...")
+A("if not exist \"%MT5%\\terminal64.exe\" (")
+A("  echo   ERROR: MetaTrader not found at %MT5%")
+A("  pause")
+A("  goto END")
+A(")")
+A("if not exist \"%TERM%\\MQL5\\Experts\" mkdir \"%TERM%\\MQL5\\Experts\"")
+A("if not exist \"%TERM%\\MQL5\\Presets\" mkdir \"%TERM%\\MQL5\\Presets\"")
+A("if not exist \"%TERM%\\MQL5\\Files\" mkdir \"%TERM%\\MQL5\\Files\"")
+A("")
+A("echo [2/5] compiling %EXPERT%.mq5 ...")
+A("if not exist \"%EXPERT%.mq5\" (")
+A("  echo   ERROR: %EXPERT%.mq5 missing next to this file")
+A("  pause")
+A("  goto END")
+A(")")
+A("if not exist \"Trade.mqh\" (")
+A("  echo   ERROR: Trade.mqh missing next to this file")
+A("  pause")
+A("  goto END")
+A(")")
+A("\"%MT5%\\MetaEditor64.exe\" /compile:\"%CD%\\%EXPERT%.mq5\" /log:\"%CD%\\compile_gsv2.log\" >nul 2>&1")
+A("timeout /t 6 >nul")
+A("powershell -NoProfile -Command \"$t = Get-Content -LiteralPath 'compile_gsv2.log' -Encoding Unicode -Raw; if ($t -notmatch 'Result: 0 errors') { exit 1 }\"")
+A("if errorlevel 1 (")
+A("  echo   ERROR: compile failed. See compile_gsv2.log")
+A("  pause")
+A("  goto END")
+A(")")
+A("if not exist \"%EXPERT%.ex5\" (")
+A("  echo   ERROR: %EXPERT%.ex5 was not produced")
+A("  pause")
+A("  goto END")
+A(")")
+A("echo   ok")
+A("")
+A("echo [3/5] installing expert and news file...")
+A("copy /y \"%EXPERT%.ex5\" \"%TERM%\\MQL5\\Experts\\%EXPERT%.ex5\" >nul")
+A("if exist \"news_blackout.csv\" copy /y \"news_blackout.csv\" \"%TERM%\\MQL5\\Files\\news_blackout.csv\" >nul")
+A("echo   ok")
+A("echo   News file has no live events. Entries stay blocked until a real calendar is loaded.")
+A("")
+A("echo [4/5] writing presets...")
+emit_preset(A, PRESET_SAFE, SAFE_PRESET)
+emit_preset(A, PRESET_BASKET, BASKET_PRESET)
+A("echo   ok   (using %PRESET%)")
+A("")
+A("echo [5/5] launching MetaTrader...")
+A("> \"%CD%\\startup.ini\" echo [StartUp]")
+A(">>\"%CD%\\startup.ini\" echo Expert=%EXPERT%")
+A(">>\"%CD%\\startup.ini\" echo Symbol=XAUUSD")
+A(">>\"%CD%\\startup.ini\" echo Period=M1")
+A(">>\"%CD%\\startup.ini\" echo ExpertParameters=%PRESET%")
+A("taskkill /f /im terminal64.exe >nul 2>&1")
+A("timeout /t 2 >nul")
+A("start \"\" \"%MT5%\\terminal64.exe\" /config:\"%CD%\\startup.ini\"")
+A("echo.")
+A("echo   Chart: XAUUSD M1")
+A("echo   Preset: %PRESET%")
+A("echo   Log:   %TERM%\\MQL5\\Files\\GOLD_SCALPER_V2.log")
+A("echo   A line containing NO TRADE means the order was refused.")
+A("echo.")
+A("pause")
+A("")
+A(":END")
+A("popd")
+A("endlocal")
+A("exit /b 0")
+
+out = "\r\n".join(lines) + "\r\n"
+path = os.path.join(ROOT, "GOLD.bat")
+with open(path, "w", newline="", encoding="ascii") as f:
+    f.write(out)
+print("wrote", path, len(out), "bytes")

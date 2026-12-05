@@ -1,0 +1,50 @@
+"""GOLD.bat is the single launcher and it keeps the 0.25 USD risk cap."""
+import os
+import unittest
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+BAT = os.path.join(ROOT, "GOLD.bat")
+
+
+class GoldBatTest(unittest.TestCase):
+    def setUp(self):
+        with open(BAT, "rb") as f:
+            self.raw = f.read()
+        self.text = self.raw.decode("ascii")
+
+    def test_crlf_and_expert(self):
+        self.assertTrue(self.raw.startswith(b"@echo off\r\n"))
+        self.assertNotIn(b"\n", self.raw.replace(b"\r\n", b""))
+        self.assertIn("GOLD_SCALPER_V2", self.text)
+        self.assertIn("Expert=%EXPERT%", self.text)
+        self.assertIn("Period=M1", self.text)
+        self.assertIn("Symbol=XAUUSD", self.text)
+        self.assertIn("-Encoding Unicode", self.text)
+        self.assertNotIn("findstr /c:", self.text)
+
+    def test_risk_cap_is_unchanged(self):
+        self.assertIn("InpRiskPercent=0.25", self.text)
+        self.assertIn("InpMaxLossPerTradeUSD=0.25", self.text)
+        self.assertIn("InpDailyLossLimitUSD=1.0", self.text)
+        self.assertIn("InpDcaEnabled=false", self.text)
+        self.assertIn("InpFallbackEntry=false", self.text)
+        self.assertIn("InpContinuousDemo=false", self.text)
+        self.assertNotIn("InpRiskPercent=5", self.text)
+        self.assertNotIn("InpFixedLot=0.02", self.text)
+
+    def test_two_presets_are_written(self):
+        self.assertIn('set "PRESET=GSV2_100.set"', self.text)
+        self.assertIn("GSV2_BASKET.set", self.text)
+        self.assertIn('if not "%~1"=="" set "PRESET=%~1"', self.text)
+        self.assertIn("echo [4/5] writing presets...", self.text)
+
+    def test_presets_select_opposite_basket_modes(self):
+        self.assertIn("InpBasketEnabled=false", self.text)
+        self.assertIn("InpBasketEnabled=true", self.text)
+        self.assertIn("SAFE profile", self.text)
+        self.assertIn("BASKET profile", self.text)
+        self.assertNotIn("v6.07", self.text)
+
+
+if __name__ == "__main__":
+    unittest.main()
