@@ -90,12 +90,94 @@ describe("secrets audit", () => {
       JWT_SECRET: "change_this",
       ENCRYPTION_KEY: "your_key",
       DEMO_AUTH_ENABLED: "true",
+      DEMO_AUTH_ALLOW_ADMIN: "true",
       CORS_ORIGIN: "*",
     } as NodeJS.ProcessEnv);
     assert.equal(audit.jwtSecretOk, false);
     assert.equal(audit.encryptionKeyOk, false);
     assert.ok(audit.warnings.length >= 2);
     assert.ok(audit.warnings.every((w) => !w.includes("change_this")));
+    assert.ok(audit.warnings.some((w) => w.includes("DEMO_AUTH_ALLOW_ADMIN")));
+  });
+});
+
+describe("demo token mint privilege guard", () => {
+  let router: ApiRouter;
+  let previousDbPath: string | undefined;
+  let previousJwt: string | undefined;
+  let previousDemo: string | undefined;
+  let previousAllowAdmin: string | undefined;
+  const mintDb = path.resolve("C:/Project/video/server/data/demo_mint_guard_test.db");
+
+  before(() => {
+    previousDbPath = process.env.DATABASE_PATH;
+    previousJwt = process.env.JWT_SECRET;
+    previousDemo = process.env.DEMO_AUTH_ENABLED;
+    previousAllowAdmin = process.env.DEMO_AUTH_ALLOW_ADMIN;
+    process.env.DATABASE_PATH = mintDb;
+    process.env.JWT_SECRET = "local-test-jwt-secret-ai-reel-2026";
+    process.env.DEMO_AUTH_ENABLED = "true";
+    delete process.env.DEMO_AUTH_ALLOW_ADMIN;
+    closeDb();
+    if (fs.existsSync(mintDb)) fs.unlinkSync(mintDb);
+    getDb(mintDb);
+    router = new ApiRouter(mintDb);
+  });
+
+  after(() => {
+    closeDb(mintDb);
+    if (previousDbPath === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = previousDbPath;
+    if (previousJwt === undefined) delete process.env.JWT_SECRET;
+    else process.env.JWT_SECRET = previousJwt;
+    if (previousDemo === undefined) delete process.env.DEMO_AUTH_ENABLED;
+    else process.env.DEMO_AUTH_ENABLED = previousDemo;
+    if (previousAllowAdmin === undefined) delete process.env.DEMO_AUTH_ALLOW_ADMIN;
+    else process.env.DEMO_AUTH_ALLOW_ADMIN = previousAllowAdmin;
+    if (fs.existsSync(mintDb)) fs.unlinkSync(mintDb);
+  });
+
+  it("refuses admin role from demo mint by default (P0)", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "evil", role: "admin" },
+    });
+    assert.equal(out.statusCode, 403);
+    const body = out.payload as { error?: string };
+    assert.match(String(body.error || ""), /cannot issue admin/i);
+  });
+
+  it("still mints owner/viewer demo tokens with unique default emails", async () => {
+    const owner = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "u1", role: "owner" },
+    });
+    assert.equal(owner.statusCode, 201);
+    assert.equal((owner.payload as { user: { role: string; email: string } }).user.role, "owner");
+    assert.equal((owner.payload as { user: { email: string } }).user.email, "u1@local.demo");
+
+    const viewer = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "u2", role: "viewer" },
+    });
+    assert.equal(viewer.statusCode, 201);
+    assert.equal((viewer.payload as { user: { role: string } }).user.role, "viewer");
+    assert.equal((viewer.payload as { user: { email: string } }).user.email, "u2@local.demo");
+  });
+
+  it("allows admin mint only when DEMO_AUTH_ALLOW_ADMIN=true", async () => {
+    process.env.DEMO_AUTH_ALLOW_ADMIN = "true";
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/auth/token",
+      body: { userId: "break-glass", role: "admin" },
+    });
+    assert.equal(out.statusCode, 201);
+    assert.equal((out.payload as { user: { role: string } }).user.role, "admin");
+    delete process.env.DEMO_AUTH_ALLOW_ADMIN;
   });
 });
 
@@ -139,6 +221,28 @@ describe("multi-tenant AuthZ (2 users)", () => {
     assert.equal(out.statusCode, 201);
     const body = out.payload as { jobId: string; userId: string };
     assert.equal(body.userId, "user-a");
+  });
+
+  it("POST still creates jobs when JWT emails collide on users.email UNIQUE", async () => {
+    // Historical mint default demo@example.com caused INSERT OR IGNORE skip → FK failure.
+    const shared: AuthUser = { id: "collide-1", email: "demo@example.com", role: "owner" };
+    const shared2: AuthUser = { id: "collide-2", email: "demo@example.com", role: "owner" };
+    const a = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      user: shared,
+      body: { topic: "collide-a", mode: "faceless" },
+    });
+    const b = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      user: shared2,
+      body: { topic: "collide-b", mode: "faceless" },
+    });
+    assert.equal(a.statusCode, 201, String((a.payload as { error?: string })?.error || ""));
+    assert.equal(b.statusCode, 201, String((b.payload as { error?: string })?.error || ""));
+    assert.equal((a.payload as { userId: string }).userId, "collide-1");
+    assert.equal((b.payload as { userId: string }).userId, "collide-2");
   });
 
   it("user B cannot list or fetch user A jobs (IDOR → empty / 404)", async () => {
@@ -239,5 +343,68 @@ describe("multi-tenant AuthZ (2 users)", () => {
       user: userA,
     });
     assert.equal(missing.statusCode, 404);
+  });
+
+  it("settings/providers never leaks api_key_encrypted", async () => {
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT OR REPLACE INTO ai_providers (id, name, type, base_url, api_key_encrypted, is_active)
+       VALUES (?, ?, ?, ?, ?, 1)`
+    ).run("prov-1", "SecretProvider", "llm", "https://example.invalid", "ciphertext-should-not-leak");
+
+    const out = await call(router, {
+      method: "GET",
+      path: "/api/settings/providers",
+      user: userA,
+    });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<Record<string, unknown>>;
+    assert.ok(rows.some((r) => r.id === "prov-1"));
+    for (const row of rows) {
+      assert.equal("api_key_encrypted" in row, false);
+      if (row.id === "prov-1") assert.equal(row.has_api_key, 1);
+    }
+  });
+
+  it("analytics snapshots are tenant-scoped via publish chain", async () => {
+    const db = getDb(TEST_DB);
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      user: userA,
+      body: { topic: "analytics-owner", mode: "faceless" },
+    });
+    const videoJobId = (created.payload as { jobId: string }).jobId;
+    const pubJobId = "pub-job-a";
+    const postId = "post-a";
+    const snapId = "snap-a";
+    db.prepare(
+      `INSERT INTO publishing_jobs (id, video_job_id, platform, status) VALUES (?, ?, 'tiktok', 'published')`
+    ).run(pubJobId, videoJobId);
+    db.prepare(
+      `INSERT INTO published_posts (id, publishing_job_id, platform, platform_post_id, url)
+       VALUES (?, ?, 'tiktok', 'ext-1', 'https://example.invalid/p/1')`
+    ).run(postId, pubJobId);
+    db.prepare(
+      `INSERT INTO analytics_snapshots (id, published_post_id, views, likes, comments, shares)
+       VALUES (?, ?, 10, 2, 1, 0)`
+    ).run(snapId, postId);
+
+    const listA = await call(router, {
+      method: "GET",
+      path: "/api/analytics/snapshots",
+      user: userA,
+    });
+    const listB = await call(router, {
+      method: "GET",
+      path: "/api/analytics/snapshots",
+      user: userB,
+    });
+    assert.equal(listA.statusCode, 200);
+    assert.equal(listB.statusCode, 200);
+    const snapsA = listA.payload as Array<{ id: string }>;
+    const snapsB = listB.payload as Array<{ id: string }>;
+    assert.ok(snapsA.some((s) => s.id === snapId));
+    assert.ok(!snapsB.some((s) => s.id === snapId));
   });
 });

@@ -27,17 +27,27 @@ JWT `sub` is the tenant owner id. Non-admin callers:
 
 ### `POST /api/auth/token`
 
-Mint a local demo JWT (requires usable `JWT_SECRET`).
+Mint a local demo JWT (requires usable `JWT_SECRET`). Disable with `DEMO_AUTH_ENABLED=false`.
 
 ```json
-{ "userId": "user-1", "email": "demo@example.com", "role": "owner" }
+{ "userId": "user-1", "email": "user-1@local.demo", "role": "owner" }
 ```
 
-Response `201`: `{ "token": "...", "tokenType": "Bearer", "expiresIn": 86400, "user": {...} }`
+- Default email when omitted: `{userId}@local.demo` (unique per user).
+- Allowed roles: `owner` | `viewer`. Role `admin` → **403** unless `DEMO_AUTH_ALLOW_ADMIN=true`.
+- Response `201`: `{ "token": "...", "tokenType": "Bearer", "expiresIn": 86400, "user": {...} }`
 
 ### `GET /api/stats`
 
 Live job counters from SQLite: `{ totalVideos, inProgress, completed, failed }` — **scoped to JWT `sub`** unless admin / AuthN off.
+
+### `GET /api/analytics/snapshots`
+
+Tenant-scoped via publish chain (admin / open mode sees all).
+
+### `GET /api/settings/providers`
+
+Provider metadata only — **`api_key_encrypted` never returned**; includes `has_api_key` (0|1).
 
 ### OAuth HTTP surface
 

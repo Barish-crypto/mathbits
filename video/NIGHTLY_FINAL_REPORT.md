@@ -1,43 +1,45 @@
 # Nightly Final Report — AI Reel Factory
 
-**Date:** 2026-12-06 ~02:32 Asia/Saigon (UTC+7)  
-**Scope:** Production hardening A→G (C1→H5 + queue/FreeLLM/UX/logging/load)  
+**Date:** 2026-12-06 ~02:45 Asia/Saigon (UTC+7)  
+**Scope:** VP-12 release-readiness loop on top of nightly A→G + VP-11 AuthZ  
 **Push/deploy/social spend:** none
 
 ---
 
 ## 1. Executive verdict
 
-Hardening **code-complete and locally verified** for AuthN/JWT, SigV4 signer, full agent pipeline, OAuth persist+HTTP surface, queue retry, FreeLLM fail-closed+rate limit, live dashboard stats. **Not production-ready** without real credentials and tighter per-user AuthZ.
+**READY FOR LOCAL USE**
 
-## 2. What was implemented
+Hardening + multi-tenant AuthZ + this session’s P0/High fixes are **code-complete and locally verified**.  
+**Not READY FOR STAGING** without real credentials and `DEMO_AUTH_ENABLED=false` on any exposed host.  
+**Not** production-attested.
 
-| Cluster | Deliverable |
-|---------|-------------|
-| C1 | `AUTH_REQUIRED` default true; public allowlist only health/token/oauth callback |
-| H1 | HS256 JWT (`jwt.ts`); `/api/auth/token`; dashboard Bearer proxy |
-| H2 | AWS SigV4 presign (`s3SigV4.ts`) wired into StorageProvider |
-| H3 | Full `executePipeline` multi-agent chain |
-| H4/H5 | Encrypted OAuth tokens in SQLite; authorize/connect/callback routes |
-| Queue | Render restart recovery + `retryJob` |
-| FreeLLM | Fail-closed without keys + `LLM_RATE_LIMIT_PER_MIN` |
-| UX | `GET /api/stats` + dashboard home live cards |
-| Ops | `LOG_FILE`, `schema_migrations`, docs/API/KNOWN_LIMITATIONS updates |
+## 2. What was implemented (this session)
+
+| Priority | Deliverable |
+|----------|-------------|
+| P0 | Demo `POST /api/auth/token` **cannot** mint `admin` unless `DEMO_AUTH_ALLOW_ADMIN=true` |
+| High | Unique default mint emails (`{userId}@local.demo`); ensureUser fallback on email UNIQUE collision → job create no longer FK-fails |
+| High | `GET /api/analytics/snapshots` tenant-scoped via publish chain |
+| High | `GET /api/settings/providers` redacts `api_key_encrypted` (returns `has_api_key`) |
+| Docs | `RELEASE_READINESS.md`, `NEXT_AUTONOMOUS_TASK.md`, NIGHTLY_*, SECURITY, MULTI_TENANT, PROJECT_STATUS |
+
+Prior sessions retained: AuthN JWT, SigV4, pipeline, OAuth persist, queue retry, FreeLLM fail-closed, AuthZ IDOR, CORS/headers, secrets audit.
 
 ## 3. Verification evidence
 
 - `npx tsc --noEmit`: **0 errors**
-- `npm test`: **112/112 pass**
-- Live BE: health ok; unauth POST **401**; token mint works; publish fail-closed; OAuth authorize **409 activationRequired** without creds
-- FE `:3001` home/jobs/stats **200** with Bearer proxy
-- Light load: **20/20** job creates in ~710ms
-- DB preserved (`reel_factory.db` ~360KB)
+- `npm test`: **130/130 pass**
+- `dashboard` `next build`: **pass**
+- Live BE: health ok; admin mint **403**; create **201**; IDOR get **404**; FE `:3001` **200**
+- DB preserved (~360KB)
+- Secret scan: no live keys; `.env` absent; token file gitignored
 
 ## 4. AuthN / AuthZ status
 
-- AuthN: **ON by default** (HS256 JWT)
-- Demo mint: `DEMO_AUTH_ENABLED=true` (disable for public deploy)
-- AuthZ: role hierarchy exists; **job lists still global** (residual M5)
+- AuthN: **ON** by default (HS256 JWT)
+- Demo mint: `DEMO_AUTH_ENABLED=true` (local); **admin mint blocked** by default
+- AuthZ: JWT `sub` scopes jobs/render/qa/publish/stats/social/analytics snapshots; admin bypass only via real admin JWT (break-glass env)
 
 ## 5. Integrations status
 
@@ -46,53 +48,48 @@ Hardening **code-complete and locally verified** for AuthN/JWT, SigV4 signer, fu
 | FreeLLM / OpenAI / Gemini | Fail-closed + rate | No keys |
 | S3/R2 | SigV4 ready | No keys |
 | TikTok / IG / YouTube | Adapters + persist + routes | No OAuth apps |
-| FFmpeg render | Working | Verified earlier + suite |
+| FFmpeg render | Working | Suite verified |
 
 ## 6. Pipeline status
 
-Full chain runs locally (structured mock creative assets). Auto social publish inside pipeline **off** (`PIPELINE_AUTO_PUBLISH=false`).
+Full chain runs locally (structured mock creative assets). Auto social publish off (`PIPELINE_AUTO_PUBLISH=false`).
 
 ## 7. Security / secrets
 
 - No `.env` on disk
-- `.nightly_api_token` local-only, gitignored
-- Secret scan: no live-looking API keys in source
-- `.gitignore` covers `.env`, DBs, token file, builds
+- `.nightly_api_token` gitignored
+- Secret scan clean (test fixture string only)
+- `auditSecrets` warns on demo mint + optional `DEMO_AUTH_ALLOW_ADMIN`
 
 ## 8. Git
 
-- Local feature branch: `cursor/nightly-hardening-bb13`
-- Checkpoint commit after secret scan
-- **Not pushed** (per brief)
+- Feature branch: `cursor/release-readiness-p0-009c` (from `ae70d09`)
+- Local commits only — **not pushed**
 
 ## 9. Services left running
 
-- Backend `127.0.0.1:3000` (AuthN on, JWT secret in process env only)
-- Dashboard `127.0.0.1:3001` (with `BACKEND_API_TOKEN` for this session)
+- Backend `127.0.0.1:3000` (AuthN + AuthZ + P0 guards)
+- Dashboard `127.0.0.1:3001`
 
 ## 10. Blockers / not claimed
 
 - Live FreeLLM, live S3 upload, live social publish
-- Multi-tenant AuthZ scoping
+- Staging exposure without disabling demo mint
 - Distributed rate limits / Postgres HA
 - YouTube binary resumable upload completion
 
-## 11. Residual risks
+## 11. Residual risks (Medium / ops)
 
-- Process-local JWT/ENCRYPTION secrets must be set via env (not committed)
-- CORS `*` until `CORS_ORIGIN` set
-- Dashboard token lost if FE restarted without reminting
-- FK warnings when publishing_jobs reference missing video_job ids (memory path still works)
+- Process-local JWT/ENCRYPTION secrets via env only
+- `DEMO_AUTH_ENABLED` still defaults true (intentional for local; disable for staging)
+- Dashboard token is process-level `BACKEND_API_TOKEN`
+- In-memory rate limit (single process)
 
 ## 12. Recommended next actions
 
-1. Provide real `.env` credentials offline; re-verify FreeLLM (1 cheap call), S3 PUT, one OAuth sandbox connect
-2. Scope `GET /api/jobs` by JWT `sub`
-3. Add render retry HTTP route + dashboard button
-4. Optional Postgres path + Redis rate limit for multi-instance
-5. Keep `AUTH_REQUIRED=true` and rotate `JWT_SECRET` before any network exposure
+See `NEXT_AUTONOMOUS_TASK.md`.
 
 ---
 
-**Internal continuity:** `NIGHTLY_PROGRESS.md`, `PROJECT_STATUS.md`  
-**Store sync:** `/cursor/stores/self/docs/PROJECT_STATUS.md` (+ this report copy when synced)
+**Continuity:** `NIGHTLY_PROGRESS.md`, `PROJECT_STATUS.md`, `RELEASE_READINESS.md`  
+**Store sync:** project Agent Store `docs/` mirrors

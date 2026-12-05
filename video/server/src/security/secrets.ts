@@ -46,6 +46,12 @@ export function auditSecrets(env: NodeJS.ProcessEnv = process.env): SecretsAudit
   if (demoAuthEnabled && authRequired) {
     warnings.push("DEMO_AUTH_ENABLED=true — disable before any network exposure");
   }
+  const demoAllowAdmin = (env.DEMO_AUTH_ALLOW_ADMIN || "false").toLowerCase() === "true";
+  if (demoAllowAdmin) {
+    warnings.push(
+      "DEMO_AUTH_ALLOW_ADMIN=true — demo mint can issue admin (cross-tenant); local break-glass only"
+    );
+  }
   if ((env.CORS_ORIGIN || "").trim() === "*") {
     warnings.push("CORS_ORIGIN=* is explicit wildcard — prefer a concrete origin");
   }

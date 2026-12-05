@@ -87,11 +87,29 @@ export class ApiRouter {
           const secret = resolveJwtSecret();
           const body = (req.body || {}) as { userId?: string; email?: string; role?: string };
           const userId = body.userId || "user-1";
-          const email = body.email || "demo@example.com";
-          const role =
-            body.role === "admin" || body.role === "viewer" || body.role === "owner"
-              ? body.role
-              : "owner";
+          // Unique-per-user default — shared demo@example.com collided with users.email UNIQUE
+          // and caused INSERT OR IGNORE to skip → FK failure on video_jobs create.
+          const email =
+            typeof body.email === "string" && body.email.trim()
+              ? body.email.trim()
+              : `${userId}@local.demo`;
+          // P0: never mint cross-tenant admin from the public demo endpoint unless
+          // DEMO_AUTH_ALLOW_ADMIN=true (local break-glass only).
+          let role: "owner" | "admin" | "viewer" = "owner";
+          if (body.role === "viewer" || body.role === "owner") {
+            role = body.role;
+          } else if (body.role === "admin") {
+            const allowAdmin =
+              (process.env.DEMO_AUTH_ALLOW_ADMIN || "false").toLowerCase() === "true";
+            if (!allowAdmin) {
+              res.status(403).json({
+                error:
+                  "Demo mint cannot issue admin; set DEMO_AUTH_ALLOW_ADMIN=true for local break-glass only",
+              });
+              return;
+            }
+            role = "admin";
+          }
           const token = signJwt({ sub: userId, email, role }, secret);
           res.status(201).json({
             token,
@@ -161,13 +179,28 @@ export class ApiRouter {
           const input = validateCreateVideoJob(req.body || {});
           const jobId = `job-${Date.now()}`;
           const userId = resolveOwnerId(user, input.userId);
+          const preferredEmail =
+            user?.email && user.email.trim() && user.email.trim() !== "demo@example.com"
+              ? user.email.trim()
+              : `${userId}@local.demo`;
 
           withTransaction((db) => {
+            // Ensure tenant user row exists even if email UNIQUE collides with another id.
             db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
               userId,
-              user?.email || `demo-${userId}@example.com`,
+              preferredEmail,
               `Demo User ${userId}`
             );
+            const existing = db.prepare("SELECT id FROM users WHERE id = ?").get(userId) as
+              | { id: string }
+              | undefined;
+            if (!existing) {
+              db.prepare("INSERT INTO users (id, email, name) VALUES (?, ?, ?)").run(
+                userId,
+                `${userId}-${Date.now()}@local.demo`,
+                `Demo User ${userId}`
+              );
+            }
 
             db.prepare(
               "INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
@@ -444,10 +477,27 @@ export class ApiRouter {
         return;
       }
 
-      // Analytics snapshots
+      // Analytics snapshots — tenant scoped via published_posts → publishing_jobs → video_jobs
       if (path === "/api/analytics/snapshots" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC");
-        res.json(stmt.all());
+        const scope = scopedUserFilter(user);
+        if (scope.admin) {
+          res.json(
+            this.db.prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC").all()
+          );
+        } else {
+          res.json(
+            this.db
+              .prepare(
+                `SELECT a.* FROM analytics_snapshots a
+                 JOIN published_posts pp ON pp.id = a.published_post_id
+                 JOIN publishing_jobs pj ON pj.id = pp.publishing_job_id
+                 JOIN video_jobs vj ON vj.id = pj.video_job_id
+                 WHERE vj.user_id = ?
+                 ORDER BY a.captured_at DESC`
+              )
+              .all(scope.userId!)
+          );
+        }
         return;
       }
 
@@ -466,10 +516,18 @@ export class ApiRouter {
         return;
       }
 
-      // Settings - providers
+      // Settings - providers (never return api_key_encrypted ciphertext)
       if (path === "/api/settings/providers" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM ai_providers ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const rows = this.db
+          .prepare(
+            `SELECT id, name, type, base_url, is_active, created_at, updated_at,
+                    CASE WHEN api_key_encrypted IS NOT NULL AND length(api_key_encrypted) > 0
+                         THEN 1 ELSE 0 END AS has_api_key
+             FROM ai_providers
+             ORDER BY created_at DESC`
+          )
+          .all();
+        res.json(rows);
         return;
       }
 

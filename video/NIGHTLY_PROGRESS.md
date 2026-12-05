@@ -1,6 +1,6 @@
 # Nightly Progress — 2026-12-06 (Asia/Saigon)
 
-Worker: Autonomous Principal Engineer (VP-10)  
+Worker: Autonomous Principal Engineer (VP-12)  
 Local only — **no push**, no social publish, no paid API burn.
 
 ## Completed clusters
@@ -29,33 +29,38 @@ Local only — **no push**, no social publish, no paid API burn.
 - `schema_migrations` + optional `LOG_FILE`
 
 ### F — Load + docs ✅
-- 20/20 sequential job creates ~710ms
+- 20/20 sequential job creates ~710ms (prior)
 - API.md / KNOWN_LIMITATIONS / PROJECT_STATUS updated
 
-### G — Session close ✅
-- Secret scan clean (token file gitignored)
-- Local checkpoint commit on `cursor/nightly-hardening-bb13`
-- `NIGHTLY_FINAL_REPORT.md` written
-- Store docs synced
+### G — Session close (prior nightly) ✅
+- Secret scan clean; local checkpoint on `cursor/nightly-hardening-bb13`
+
+### H — Multi-tenant AuthZ Priority 1→7 (VP-11) ✅
+- P1–P7 AuthZ IDOR, secrets audit, CORS/headers, retry UX, FK cleanup, two-user tests, docs
+
+### I — Release readiness P0 loop (VP-12) ✅
+- **P0** Block demo admin mint (`DEMO_AUTH_ALLOW_ADMIN` break-glass only)
+- **High** Unique mint emails + ensureUser on email UNIQUE → job create FK fixed
+- **High** Analytics snapshots tenant-scoped; providers redact `api_key_encrypted`
+- Docs: `RELEASE_READINESS.md`, `NEXT_AUTONOMOUS_TASK.md`, final report refresh
+- Branch: `cursor/release-readiness-p0-009c` from `ae70d09`
+- Live: admin mint 403; create 201; IDOR 404; FE 200; DB preserved
+- Tests **130/130**; `tsc` 0; dashboard build 0; secret scan clean
 
 ## Final verification snapshot
 
 | Check | Result |
 |-------|--------|
 | tsc | 0 |
-| tests | 112/112 (nightly) → **124/124** after AuthZ session |
+| tests | **130/130** |
+| dashboard build | pass |
 | BE health | ok |
 | AuthN | 401 without Bearer |
+| Admin mint | **403** |
+| Job create / IDOR | 201 / 404 |
 | FE proxy | 200 |
-| Load | 20/20 |
 | Live FreeLLM/S3/social | NOT verified |
 
-## Follow-up — Multi-tenant AuthZ Priority 1→7 (VP-11)
+## Self-generated next task
 
-- P1 AuthZ IDOR scoping by JWT `sub` (lists/get/create/publish/render/stats)
-- P2 `secrets.ts` audit at boot
-- P3 Safer CORS default + security headers
-- P4 `POST /api/render-jobs/:id/retry` + dashboard Retry button
-- P5 FK parent checks + orphan cleanup migration `2026-12-06-authz-fk-cleanup`
-- P6 `authz.test.ts` two-user isolation
-- P7 Docs / PROJECT_STATUS updated — local commit only, no push
+See `NEXT_AUTONOMOUS_TASK.md` — staging gate + credential-backed live checks when secrets exist.

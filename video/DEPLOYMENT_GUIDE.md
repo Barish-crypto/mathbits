@@ -101,6 +101,7 @@ Without these, API returns `success: false` + `activationRequired` (never fakes 
 - [ ] Confirm multi-tenant AuthZ: non-admin JWT cannot list other users' jobs
 - [ ] Set strong `ENCRYPTION_KEY` (64-hex) separate from `JWT_SECRET`
 - [ ] Set `DEMO_AUTH_ENABLED=false` before any network exposure
+- [ ] Keep `DEMO_AUTH_ALLOW_ADMIN` unset/false (never enable on shared hosts)
 - [ ] Encrypt OAuth tokens at rest before multi-user prod
 - [ ] Wire auth + rate limit middleware into the HTTP router for internet exposure
 - [ ] Backup SQLite / migrate to Postgres for HA

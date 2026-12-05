@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-06 ~02:40 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -14,8 +14,8 @@ Updated: 2026-12-06 ~02:40 Asia/Saigon (UTC+7)
 - **Windows**: Supported; use absolute `DATABASE_PATH`. FFmpeg via winget user-scope is auto-discovered.
 - **Docker**: Compose/Dockerfile present; treat as optional — validate secrets/volumes before prod.
 - **AuthN**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
-- **AuthZ**: Multi-tenant scoping by JWT `sub` on jobs / render / qa / publishing / stats / social accounts. Cross-tenant → **404**. Role `admin` bypasses tenant filter. Open mode (`AUTH_REQUIRED=false`) remains global for local debug.
-- **Secrets**: Startup `auditSecrets()` warns on placeholder JWT/ENCRYPTION, `DEMO_AUTH_ENABLED`, explicit `CORS_ORIGIN=*`. Prefer 64-hex `ENCRYPTION_KEY`. Never commit `.env`.
+- **AuthZ**: Multi-tenant scoping by JWT `sub` on jobs / render / qa / publishing / stats / social accounts / analytics snapshots. Cross-tenant → **404**. Role `admin` bypasses tenant filter; demo mint cannot issue admin unless `DEMO_AUTH_ALLOW_ADMIN=true`. Open mode (`AUTH_REQUIRED=false`) remains global for local debug.
+- **Secrets**: Startup `auditSecrets()` warns on placeholder JWT/ENCRYPTION, `DEMO_AUTH_ENABLED`, `DEMO_AUTH_ALLOW_ADMIN`, explicit `CORS_ORIGIN=*`. Providers API redacts ciphertext. Prefer 64-hex `ENCRYPTION_KEY`. Never commit `.env`.
 - **CORS / headers**: Default origin `http://127.0.0.1:3001` when unset; security headers always on. Wildcard only if explicitly set.
 - **Rate limit**: In-memory / single-process (`RATE_LIMIT_ENABLED=true` default).
 
@@ -32,7 +32,7 @@ Updated: 2026-12-06 ~02:40 Asia/Saigon (UTC+7)
 
 ## Testing / performance
 
-- Automated suite: **124** tests (includes 2-user AuthZ / IDOR + secrets audit).
+- Automated suite: **130** tests (AuthZ / IDOR / demo-mint guard / email-collision create / secrets audit).
 - Light local load scripts may exist under nightly notes — “100 videos/day” remains an architectural target.
 - Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised without secrets.
 
