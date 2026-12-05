@@ -44,6 +44,18 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
     // column already exists
   }
 
+  // schema_migrations ledger for future additive migrations
+  db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
+    id TEXT PRIMARY KEY,
+    applied_at TEXT DEFAULT CURRENT_TIMESTAMP
+  )`);
+  try {
+    db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run("2026-12-06-render-config-json");
+    db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run("2026-12-06-oauth-persist");
+  } catch {
+    // ignore
+  }
+
   dbPool.set(normalizedPath, db);
   return db;
 }

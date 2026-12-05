@@ -1,5 +1,7 @@
 import { randomUUID } from "node:crypto";
+import { getDb } from "../db/index.js";
 import { logger } from "../utils/logger.js";
+import { encryptSecret, decryptSecret } from "../security/tokenCrypto.js";
 import {
   getAllOAuthAdapters,
   getOAuthAdapter,
@@ -31,43 +33,194 @@ export interface PublishJob {
 }
 
 export class Publisher {
-  private accounts = new Map<string, SocialAccount>();
-  private jobs = new Map<string, PublishJob>();
-  private tokens = new Map<string, OAuthTokens>();
+  private memoryAccounts = new Map<string, SocialAccount>();
+  private memoryJobs = new Map<string, PublishJob>();
+  private memoryTokens = new Map<string, OAuthTokens>();
+
+  private db() {
+    return getDb(process.env.DATABASE_PATH || "./data/reel_factory.db");
+  }
 
   private mode() {
     return getPublishMode();
   }
 
-  async listSocialAccounts(): Promise<SocialAccount[]> {
-    if (this.accounts.size > 0) {
-      return [...this.accounts.values()];
+  private persistAccount(account: SocialAccount): void {
+    this.memoryAccounts.set(account.id, account);
+    try {
+      this.db()
+        .prepare(
+          `INSERT INTO social_accounts (id, user_id, platform, account_id, account_name, status, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT(id) DO UPDATE SET
+             account_id=excluded.account_id,
+             account_name=excluded.account_name,
+             status=excluded.status,
+             updated_at=CURRENT_TIMESTAMP`
+        )
+        .run(
+          account.id,
+          account.userId,
+          account.platform,
+          account.accountId || null,
+          account.accountName || null,
+          account.status
+        );
+    } catch (e) {
+      logger.warn("Failed to persist social_accounts row", {
+        error: e instanceof Error ? e.message : String(e),
+        accountId: account.id,
+      });
     }
+  }
 
-    // Seed status rows from adapter configuration — never pretend OAuth is live.
-    return getAllOAuthAdapters().map((adapter, index) => {
-      const configured = adapter.isConfigured();
-      const mode = this.mode();
-      if (mode === "mock") {
-        return {
-          id: String(index + 1),
-          userId: "user-1",
-          platform: adapter.platform,
-          accountId: `mock-${adapter.platform}-account`,
-          accountName: `Mock ${adapter.platform} Account`,
-          status: "connected" as const,
-          mode: "mock" as const,
-        };
-      }
+  private persistTokens(accountId: string, tokens: OAuthTokens): void {
+    this.memoryTokens.set(accountId, tokens);
+    try {
+      const id = randomUUID();
+      const accessEnc = encryptSecret(tokens.accessToken);
+      const refreshEnc = tokens.refreshToken ? encryptSecret(tokens.refreshToken) : null;
+      const expiresAt =
+        typeof tokens.expiresAt === "number" ? new Date(tokens.expiresAt).toISOString() : null;
+
+      // Replace existing credentials for this account
+      this.db().prepare("DELETE FROM oauth_credentials WHERE social_account_id = ?").run(accountId);
+      this.db()
+        .prepare(
+          `INSERT INTO oauth_credentials
+           (id, social_account_id, access_token_encrypted, refresh_token_encrypted, expires_at, scopes)
+           VALUES (?, ?, ?, ?, ?, ?)`
+        )
+        .run(id, accountId, accessEnc, refreshEnc, expiresAt, null);
+    } catch (e) {
+      logger.warn("Failed to persist oauth_credentials (tokens kept in memory)", {
+        error: e instanceof Error ? e.message : String(e),
+        accountId,
+      });
+    }
+  }
+
+  private loadToken(accountId: string): OAuthTokens | undefined {
+    const mem = this.memoryTokens.get(accountId);
+    if (mem) return mem;
+    try {
+      const row = this.db()
+        .prepare("SELECT * FROM oauth_credentials WHERE social_account_id = ? ORDER BY created_at DESC LIMIT 1")
+        .get(accountId) as
+        | {
+            access_token_encrypted?: string;
+            refresh_token_encrypted?: string;
+            expires_at?: string;
+            scopes?: string;
+          }
+        | undefined;
+      if (!row?.access_token_encrypted) return undefined;
+      const tokens: OAuthTokens = {
+        accessToken: decryptSecret(row.access_token_encrypted),
+        refreshToken: row.refresh_token_encrypted
+          ? decryptSecret(row.refresh_token_encrypted)
+          : undefined,
+        expiresAt: row.expires_at ? Date.parse(row.expires_at) : undefined,
+      };
+      this.memoryTokens.set(accountId, tokens);
+      return tokens;
+    } catch (e) {
+      logger.warn("Failed to load oauth token from DB", {
+        error: e instanceof Error ? e.message : String(e),
+        accountId,
+      });
+      return undefined;
+    }
+  }
+
+  private persistPublishJob(job: PublishJob): void {
+    this.memoryJobs.set(job.id, job);
+    try {
+      this.db()
+        .prepare(
+          `INSERT INTO publishing_jobs (id, video_job_id, platform, status, progress, error, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT(id) DO UPDATE SET
+             status=excluded.status,
+             progress=excluded.progress,
+             error=excluded.error,
+             updated_at=CURRENT_TIMESTAMP`
+        )
+        .run(job.id, job.videoJobId, job.platform, job.status, job.progress, job.error || null);
+    } catch (e) {
+      logger.warn("Failed to persist publishing_jobs row", {
+        error: e instanceof Error ? e.message : String(e),
+        jobId: job.id,
+      });
+    }
+  }
+
+  private seedAccount(adapterPlatform: SocialPlatform, index: number): SocialAccount {
+    const adapter = getOAuthAdapter(adapterPlatform);
+    const configured = adapter.isConfigured();
+    const mode = this.mode();
+    if (mode === "mock") {
       return {
         id: String(index + 1),
         userId: "user-1",
-        platform: adapter.platform,
-        status: "disconnected" as const,
-        mode: "real" as const,
-        activationRequired: !configured,
-        activationHints: configured ? undefined : adapter.getActivationHints(),
+        platform: adapterPlatform,
+        accountId: `mock-${adapterPlatform}-account`,
+        accountName: `Mock ${adapterPlatform} Account`,
+        status: "connected",
+        mode: "mock",
       };
+    }
+    return {
+      id: String(index + 1),
+      userId: "user-1",
+      platform: adapterPlatform,
+      status: "disconnected",
+      mode: "real",
+      activationRequired: !configured,
+      activationHints: configured ? undefined : adapter.getActivationHints(),
+    };
+  }
+
+  async listSocialAccounts(): Promise<SocialAccount[]> {
+    const byPlatform = new Map<SocialPlatform, SocialAccount>();
+
+    try {
+      const rows = this.db()
+        .prepare("SELECT * FROM social_accounts ORDER BY updated_at DESC")
+        .all() as Array<{
+        id: string;
+        user_id: string;
+        platform: SocialPlatform;
+        account_id?: string;
+        account_name?: string;
+        status: SocialAccount["status"];
+      }>;
+      for (const r of rows) {
+        if (!byPlatform.has(r.platform)) {
+          byPlatform.set(r.platform, {
+            id: r.id,
+            userId: r.user_id,
+            platform: r.platform,
+            accountId: r.account_id,
+            accountName: r.account_name,
+            status: r.status,
+            mode: this.mode(),
+          });
+        }
+      }
+    } catch {
+      // fall through
+    }
+
+    for (const [id, account] of this.memoryAccounts) {
+      if (!byPlatform.has(account.platform)) {
+        byPlatform.set(account.platform, account);
+      }
+      void id;
+    }
+
+    return getAllOAuthAdapters().map((adapter, index) => {
+      return byPlatform.get(adapter.platform) || this.seedAccount(adapter.platform, index);
     });
   }
 
@@ -81,20 +234,21 @@ export class Publisher {
   async connectAccount(
     platform: SocialPlatform,
     authorizationCode: string,
-    redirectUri = process.env.OAUTH_REDIRECT_URI || "http://127.0.0.1:3000/oauth/callback"
+    redirectUri = process.env.OAUTH_REDIRECT_URI || "http://127.0.0.1:3000/oauth/callback",
+    userId = "user-1"
   ): Promise<SocialAccount> {
     if (this.mode() === "mock") {
       const account: SocialAccount = {
         id: randomUUID(),
-        userId: "user-1",
+        userId,
         platform,
         accountId: `mock-${platform}-${Date.now()}`,
         accountName: `${platform} Mock Account`,
         status: "connected",
         mode: "mock",
       };
-      this.accounts.set(account.id, account);
-      this.tokens.set(account.id, { accessToken: `mock-token-${platform}` });
+      this.persistAccount(account);
+      this.persistTokens(account.id, { accessToken: `mock-token-${platform}` });
       return account;
     }
 
@@ -102,14 +256,14 @@ export class Publisher {
     if (!adapter.isConfigured()) {
       const account: SocialAccount = {
         id: randomUUID(),
-        userId: "user-1",
+        userId,
         platform,
         status: "error",
         mode: "real",
         activationRequired: true,
         activationHints: adapter.getActivationHints(),
       };
-      this.accounts.set(account.id, account);
+      this.persistAccount(account);
       logger.warn("OAuth connect blocked — credentials missing", {
         platform,
         hints: adapter.getActivationHints(),
@@ -121,24 +275,71 @@ export class Publisher {
     const profile = await adapter.fetchProfile(tokens);
     const account: SocialAccount = {
       id: randomUUID(),
-      userId: "user-1",
+      userId,
       platform,
       accountId: profile.accountId,
       accountName: profile.accountName,
       status: "connected",
       mode: "real",
     };
-    this.accounts.set(account.id, account);
-    this.tokens.set(account.id, tokens);
+    this.persistAccount(account);
+    this.persistTokens(account.id, tokens);
     logger.info("OAuth account connected", { platform, accountId: profile.accountId });
     return account;
   }
 
+  async handleOAuthCallback(query: {
+    code?: string;
+    state?: string;
+    error?: string;
+    platform?: string;
+  }): Promise<{ ok: boolean; account?: SocialAccount; error?: string }> {
+    if (query.error) {
+      return { ok: false, error: query.error };
+    }
+    if (!query.code) {
+      return { ok: false, error: "Missing authorization code" };
+    }
+
+    let platform = (query.platform || "") as SocialPlatform;
+    // state format: platform:nonce or just platform
+    if (!platform && query.state) {
+      const maybe = query.state.split(":")[0];
+      if (maybe === "tiktok" || maybe === "instagram" || maybe === "youtube") {
+        platform = maybe;
+      }
+    }
+    if (!platform) {
+      return { ok: false, error: "Missing platform (pass platform query or state=platform:...)" };
+    }
+
+    const redirectUri = process.env.OAUTH_REDIRECT_URI || "http://127.0.0.1:3000/oauth/callback";
+    const account = await this.connectAccount(platform, query.code, redirectUri);
+    return { ok: account.status === "connected", account };
+  }
+
   async disconnectAccount(accountId: string): Promise<boolean> {
-    this.tokens.delete(accountId);
-    const existing = this.accounts.get(accountId);
+    this.memoryTokens.delete(accountId);
+    try {
+      this.db().prepare("DELETE FROM oauth_credentials WHERE social_account_id = ?").run(accountId);
+      this.db()
+        .prepare(
+          "UPDATE social_accounts SET status = 'disconnected', account_id = NULL, account_name = NULL, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
+        )
+        .run(accountId);
+    } catch (e) {
+      logger.warn("disconnectAccount DB update failed", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+    const existing = this.memoryAccounts.get(accountId);
     if (existing) {
-      this.accounts.set(accountId, { ...existing, status: "disconnected", accountId: undefined, accountName: undefined });
+      this.memoryAccounts.set(accountId, {
+        ...existing,
+        status: "disconnected",
+        accountId: undefined,
+        accountName: undefined,
+      });
     }
     return true;
   }
@@ -151,7 +352,7 @@ export class Publisher {
       status: "pending",
       progress: 0,
     };
-    this.jobs.set(job.id, job);
+    this.persistPublishJob(job);
     return job;
   }
 
@@ -161,9 +362,16 @@ export class Publisher {
     progress: number,
     error?: string
   ): Promise<void> {
-    const job = this.jobs.get(jobId);
-    if (!job) return;
-    this.jobs.set(jobId, { ...job, status, progress, error });
+    const job = this.memoryJobs.get(jobId) || {
+      id: jobId,
+      videoJobId: "unknown",
+      platform: "tiktok" as SocialPlatform,
+      status,
+      progress,
+      error,
+    };
+    const next = { ...job, status, progress, error };
+    this.persistPublishJob(next);
   }
 
   async publishVideo(
@@ -199,9 +407,13 @@ export class Publisher {
       };
     }
 
-    const tokenEntry =
-      (accountId && this.tokens.get(accountId)) ||
-      [...this.tokens.entries()].find(([id]) => this.accounts.get(id)?.platform === job.platform)?.[1];
+    let tokenEntry = accountId ? this.loadToken(accountId) : undefined;
+    if (!tokenEntry) {
+      // Find any connected account for platform
+      const accounts = await this.listSocialAccounts();
+      const match = accounts.find((a) => a.platform === job.platform && a.status === "connected");
+      if (match) tokenEntry = this.loadToken(match.id);
+    }
 
     if (!tokenEntry?.accessToken) {
       const error = `No OAuth access token for ${job.platform}. Complete OAuth connect first.`;
@@ -212,7 +424,7 @@ export class Publisher {
         activationRequired: true,
         activationHints: [
           ...adapter.getActivationHints(),
-          "Call connectAccount() after user authorizes and persist tokens",
+          "Complete /oauth/authorize + /oauth/callback and persist tokens",
         ],
         error,
       };

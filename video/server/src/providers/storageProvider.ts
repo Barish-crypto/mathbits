@@ -1,7 +1,6 @@
 import { logger } from "../utils/logger.js";
 import fs from "node:fs";
 import path from "node:path";
-import { createHmac } from "node:crypto";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -9,6 +8,7 @@ import {
   withRetryAndTimeout,
   type ProviderMode,
 } from "./providerUtils.js";
+import { buildS3PresignedUrl } from "./s3SigV4.js";
 
 export interface UploadResult {
   url: string;
@@ -22,6 +22,7 @@ export class StorageProvider {
   private accessKey: string;
   private secretKey: string;
   private bucket: string;
+  private region: string;
   private mode: ProviderMode;
 
   constructor() {
@@ -29,6 +30,7 @@ export class StorageProvider {
     this.accessKey = process.env.S3_ACCESS_KEY || "";
     this.secretKey = process.env.S3_SECRET_KEY || "";
     this.bucket = process.env.S3_BUCKET || "ai-reel-factory";
+    this.region = process.env.S3_REGION || "auto";
     // STORAGE_PROVIDER=local|mock → local filesystem; real requires S3 creds
     const raw = (process.env.STORAGE_PROVIDER || "").toLowerCase();
     if (raw === "local" || raw === "mock") {
@@ -76,11 +78,16 @@ export class StorageProvider {
       );
     }
 
-    logger.info("StorageProvider S3 upload", { key, contentType, bucket: this.bucket });
+    logger.info("StorageProvider S3 upload (SigV4)", {
+      key,
+      contentType,
+      bucket: this.bucket,
+      region: this.region,
+    });
     try {
       return await withRetryAndTimeout(
         async (signal) => {
-          const presignedUrl = await this.getPresignedUploadUrl(key, contentType);
+          const presignedUrl = this.getPresignedUploadUrl(key, contentType);
           const response = await fetch(presignedUrl, {
             method: "PUT",
             headers: { "Content-Type": contentType },
@@ -107,7 +114,6 @@ export class StorageProvider {
         }
       );
     } catch (e) {
-      // Real mode: do not silently claim S3 success. Only fall back if explicitly allowed.
       const allowFallback = (process.env.STORAGE_LOCAL_FALLBACK || "").toLowerCase() === "true";
       logger.error("S3 upload failed", {
         error: e instanceof Error ? e.message : String(e),
@@ -121,28 +127,18 @@ export class StorageProvider {
     }
   }
 
-  private async getPresignedUploadUrl(key: string, contentType: string): Promise<string> {
-    const timestamp = new Date().toISOString();
-    const stringToSign = `PUT\n${contentType}\n${timestamp}\n/${this.bucket}/${key}`;
-    const signature = this.getSignature(stringToSign);
-
-    const url = new URL(this.endpoint);
-    url.pathname = `/${this.bucket}/${key}`;
-    url.searchParams.set("X-Amz-Date", timestamp);
-    url.searchParams.set("X-Amz-Algorithm", "AWS4-HMAC-SHA256");
-    url.searchParams.set("X-Amz-Credential", `${this.accessKey}/${this.getScope()}`);
-    url.searchParams.set("X-Amz-Signature", signature);
-
-    return url.toString();
-  }
-
-  private getSignature(stringToSign: string): string {
-    return createHmac("sha256", this.secretKey).update(stringToSign).digest("hex");
-  }
-
-  private getScope(): string {
-    const date = new Date().toISOString().slice(0, 10).replace(/-/g, "");
-    return `${date}/auto/s3/aws4_request`;
+  /** AWS SigV4 query-string presigned PUT URL (S3/R2 compatible). */
+  getPresignedUploadUrl(key: string, _contentType: string): string {
+    return buildS3PresignedUrl({
+      method: "PUT",
+      endpoint: this.endpoint,
+      bucket: this.bucket,
+      key,
+      accessKeyId: this.accessKey,
+      secretAccessKey: this.secretKey,
+      region: this.region,
+      expiresSec: Number(process.env.S3_PRESIGN_EXPIRES_SEC || 900),
+    });
   }
 }
 

@@ -4,6 +4,8 @@ import { requireAuth, requireRole, type AuthRequest, type AuthResponse } from ".
 import { rateLimit } from "./rateLimiter.js";
 import { checkHealth } from "./healthCheck.js";
 import { getDb, closeDb } from "../db/index.js";
+import { isUsableJwtSecret, signJwt, verifyJwt } from "./jwt.js";
+import { encryptSecret, decryptSecret } from "./tokenCrypto.js";
 import path from "node:path";
 
 function mockRes() {
@@ -29,55 +31,102 @@ function mockRes() {
   };
 }
 
+describe("JWT HS256", () => {
+  it("signs and verifies payload", () => {
+    const secret = "nightly-test-jwt-secret-key";
+    const token = signJwt({ sub: "user-1", email: "a@b.c", role: "owner" }, secret, 60);
+    const payload = verifyJwt(token, secret);
+    assert.equal(payload.sub, "user-1");
+    assert.equal(payload.email, "a@b.c");
+    assert.ok(typeof payload.exp === "number");
+  });
+
+  it("rejects tampered token", () => {
+    const secret = "nightly-test-jwt-secret-key";
+    const token = signJwt({ sub: "user-1" }, secret, 60);
+    const tampered = token.slice(0, -4) + "xxxx";
+    assert.throws(() => verifyJwt(tampered, secret));
+  });
+
+  it("detects placeholder secrets", () => {
+    assert.equal(isUsableJwtSecret("change_this_to_a_random_string"), false);
+    assert.equal(isUsableJwtSecret("short"), false);
+    assert.equal(isUsableJwtSecret("nightly-test-jwt-secret-key"), true);
+  });
+});
+
 describe("Auth middleware", () => {
   it("rejects missing bearer token", () => {
-    const out = mockRes();
-    let nextCalled = false;
-    requireAuth({ headers: {} }, out.res, () => {
-      nextCalled = true;
-    });
-    assert.equal(out.statusCode, 401);
-    assert.equal(nextCalled, false);
+    const previous = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "nightly-test-jwt-secret-key";
+    try {
+      const out = mockRes();
+      let nextCalled = false;
+      requireAuth({ headers: {} }, out.res, () => {
+        nextCalled = true;
+      });
+      assert.equal(out.statusCode, 401);
+      assert.equal(nextCalled, false);
+    } finally {
+      if (previous === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previous;
+    }
   });
 
   it("rejects short token", () => {
-    const out = mockRes();
-    requireAuth({ headers: { authorization: "Bearer short" } }, out.res, () => {});
-    assert.equal(out.statusCode, 401);
+    const previous = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "nightly-test-jwt-secret-key";
+    try {
+      const out = mockRes();
+      requireAuth({ headers: { authorization: "Bearer short" } }, out.res, () => {});
+      assert.equal(out.statusCode, 401);
+    } finally {
+      if (previous === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previous;
+    }
   });
 
-  it("accepts valid bearer and attaches user", () => {
-    const out = mockRes();
-    const req: AuthRequest = { headers: { authorization: "Bearer 1234567890abcdef" } };
-    let nextCalled = false;
-    requireAuth(req, out.res, () => {
-      nextCalled = true;
-    });
-    assert.equal(nextCalled, true);
-    assert.equal(req.user?.id, "user-1");
-    assert.equal(req.user?.role, "owner");
+  it("accepts valid JWT and attaches user", () => {
+    const previous = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "nightly-test-jwt-secret-key";
+    try {
+      const token = signJwt(
+        { sub: "user-42", email: "demo@example.com", role: "admin" },
+        process.env.JWT_SECRET,
+        120
+      );
+      const out = mockRes();
+      const req: AuthRequest = { headers: { authorization: `Bearer ${token}` } };
+      let nextCalled = false;
+      requireAuth(req, out.res, () => {
+        nextCalled = true;
+      });
+      assert.equal(nextCalled, true);
+      assert.equal(req.user?.id, "user-42");
+      assert.equal(req.user?.role, "admin");
+    } finally {
+      if (previous === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previous;
+    }
   });
 
-  it("rejects bearer that does not match usable JWT_SECRET", () => {
+  it("rejects bearer that is not a valid JWT for usable JWT_SECRET", () => {
     const previous = process.env.JWT_SECRET;
     process.env.JWT_SECRET = "production-shared-secret-value";
     try {
       const out = mockRes();
       let nextCalled = false;
-      requireAuth({ headers: { authorization: "Bearer wrong-token-here" } }, out.res, () => {
+      requireAuth({ headers: { authorization: "Bearer wrong-token-here-long" } }, out.res, () => {
         nextCalled = true;
       });
       assert.equal(out.statusCode, 401);
       assert.equal(nextCalled, false);
 
+      const token = signJwt({ sub: "user-1", role: "owner" }, process.env.JWT_SECRET!, 60);
       const ok = mockRes();
-      requireAuth(
-        { headers: { authorization: "Bearer production-shared-secret-value" } },
-        ok.res,
-        () => {
-          nextCalled = true;
-        }
-      );
+      requireAuth({ headers: { authorization: `Bearer ${token}` } }, ok.res, () => {
+        nextCalled = true;
+      });
       assert.equal(nextCalled, true);
     } finally {
       if (previous === undefined) delete process.env.JWT_SECRET;
@@ -107,12 +156,31 @@ describe("Auth middleware", () => {
   });
 });
 
+describe("OAuth token crypto", () => {
+  it("round-trips AES-GCM secrets", () => {
+    const previousEnc = process.env.ENCRYPTION_KEY;
+    const previousJwt = process.env.JWT_SECRET;
+    process.env.JWT_SECRET = "nightly-test-jwt-secret-key";
+    process.env.ENCRYPTION_KEY = "a".repeat(64);
+    try {
+      const enc = encryptSecret("access-token-value");
+      assert.notEqual(enc, "access-token-value");
+      assert.equal(decryptSecret(enc), "access-token-value");
+    } finally {
+      if (previousEnc === undefined) delete process.env.ENCRYPTION_KEY;
+      else process.env.ENCRYPTION_KEY = previousEnc;
+      if (previousJwt === undefined) delete process.env.JWT_SECRET;
+      else process.env.JWT_SECRET = previousJwt;
+    }
+  });
+});
+
 describe("Rate limiter", () => {
   it("allows requests under the limit then returns 429", () => {
     const limiter = rateLimit({
       windowMs: 60_000,
       maxRequests: 2,
-      keyGenerator: () => "m8-rate-key",
+      keyGenerator: () => "m8-rate-key-nightly",
     });
     const calls: number[] = [];
     for (let i = 0; i < 3; i++) {

@@ -1,45 +1,41 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-06 (Asia/Saigon)
+Updated: 2026-12-06 ~02:35 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
-- **Social publishing**: OAuth adapters implemented (TikTok / Instagram / YouTube). Live publish requires approved apps + tokens. Without credentials, APIs return `activationRequired` (no fake success). Explicit `PUBLISH_PROVIDER=mock` only for local simulation.
-- **AI providers**: LLM gateway + image/voice/video/storage adapters support real calls with retry/timeout/fallback. Missing keys throw / fail closed unless `*_PROVIDER=mock` (or storage `local`).
-- **Storage**: Local `./outputs` in mock/local mode. Real S3 needs endpoint + keys; optional `STORAGE_LOCAL_FALLBACK=true` after real failure only.
-- **YouTube upload**: Resumable session init is implemented; completing binary upload needs local video bytes — not claimed as published without that step.
+- **Social publishing**: OAuth adapters + HTTP authorize/connect/callback + encrypted DB token persistence. Live publish still requires approved apps + real tokens. Without credentials, APIs return `activationRequired` (no fake success). Explicit `PUBLISH_PROVIDER=mock` only for local simulation.
+- **AI providers**: LLM gateway fail-closed without keys; process-local `LLM_RATE_LIMIT_PER_MIN` (default 30) refuses further live calls. Missing keys throw unless `*_PROVIDER=mock`.
+- **Storage**: Local `./outputs` in mock/local mode. Real S3/R2 uses **AWS SigV4** presigned PUT — **not live-verified** without credentials. Optional `STORAGE_LOCAL_FALLBACK=true` after real failure only.
+- **YouTube upload**: Resumable session init exists; completing binary upload needs local video bytes — not claimed as published without that step.
 
 ## Platform
 
-- **Windows**: Supported; use absolute `DATABASE_PATH`. Prefer system Node on PATH for npm. FFmpeg via winget user-scope works for render tests.
+- **Windows**: Supported; use absolute `DATABASE_PATH`. FFmpeg via winget user-scope is auto-discovered.
 - **Docker**: Compose/Dockerfile present; treat as optional — validate secrets/volumes before prod.
-- **Auth / rate limit**: Rate limiting is wired by default (`RATE_LIMIT_ENABLED=true`). Auth on mutating `/api/*` is **opt-in** via `AUTH_REQUIRED=true` (shared-secret / stub JWT — not production-grade). GET routes remain open unless you put the API behind a reverse proxy.
+- **Auth**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
+- **Rate limit**: In-memory / single-process (`RATE_LIMIT_ENABLED=true` default).
 
 ## Frontend
 
-- **Dashboard**: Next.js 14 with 8 pages; API routes proxy to backend `:3000`.
+- **Dashboard**: Next.js 14 with 8+ pages; API routes proxy to backend `:3000` with Bearer when configured.
 - **Legacy client**: Vite app still present; not the primary UI.
-- Home dashboard stats are static placeholders (not live aggregates yet).
+- Home dashboard stats are **live** from `GET /api/stats` (no longer placeholders).
 
 ## Pipeline completeness
 
-- `executePipeline` currently runs **ManagerAgent** then advances to `research` — not the full multi-agent chain end-to-end.
-- Agents under `server/src/agents/` remain available; several still return structured mock creative assets until providers are wired into each agent.
+- `executePipeline` runs the **full multi-agent chain** through analytics (PublisherAgent auto-run gated by `PIPELINE_AUTO_PUBLISH`, default off).
+- Creative agents may still return structured mock assets until each agent wires live providers.
 
 ## Testing / performance
 
-- Automated suite: **105** tests (agents, workflow, API, providers, OAuth activation, FFmpeg render when installed).
-- No load test for “100 videos/day” claim — architectural target only.
-- Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised in CI without secrets.
-- S3 adapter signing is **not** full AWS SigV4 — real uploads expected to fail until replaced/SDK’d.
+- Automated suite: **112** tests.
+- Light local load scripts may exist under nightly notes — “100 videos/day” remains an architectural target.
+- Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised without secrets.
 
-## Planned improvements
+## Remaining production blockers
 
-1. Real JWT AuthN/AuthZ on all routes (not shared-secret stub)
-2. Complete multi-agent `executePipeline` chain
-3. Persist OAuth tokens encrypted; add callback routes
-4. Replace S3 signer with AWS SDK / correct SigV4
-5. Finish YouTube binary resumable upload
-6. Live dashboard metrics from DB
-7. Postgres path for production HA
-8. Load testing
+1. Real credentials for LLM / image / voice / video / S3 / social apps
+2. Multi-user AuthZ (per-user job isolation) still thin — JWT identifies user but list endpoints are not yet scoped
+3. Distributed rate limit / HA (Postgres/Redis) not enabled
+4. YouTube binary resumable upload completion

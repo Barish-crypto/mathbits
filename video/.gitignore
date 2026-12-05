@@ -24,6 +24,8 @@ out/
 # Runtime data (preserve schema; ignore local DBs/outputs)
 server/data/*.db
 server/data/*.db-*
+server/data/.nightly_api_token
+server/data/*.log
 server/data/renderout/
 server/data/testassets/
 outputs/

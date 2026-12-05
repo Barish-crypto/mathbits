@@ -5,12 +5,24 @@ import { apiRouter } from "./api/routes.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { requireAuth, type AuthRequest } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
+import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
 
 const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 2_000_000);
-const AUTH_REQUIRED = (process.env.AUTH_REQUIRED || "").toLowerCase() === "true";
+/** C1: AuthN on by default. Set AUTH_REQUIRED=false only for local open debugging. */
+const AUTH_REQUIRED = (process.env.AUTH_REQUIRED || "true").toLowerCase() !== "false";
 const RATE_LIMIT_ENABLED = (process.env.RATE_LIMIT_ENABLED || "true").toLowerCase() !== "false";
 const AUTO_SEED_DEMO = (process.env.AUTO_SEED_DEMO || "true").toLowerCase() !== "false";
 const DEFAULT_DB = process.env.DATABASE_PATH || "./data/reel_factory.db";
+
+/** Paths that remain reachable without Bearer when AUTH_REQUIRED=true */
+function isPublicPath(pathname: string, method: string): boolean {
+  if (pathname === "/health") return true;
+  if (pathname === "/api/auth/token" && method === "POST") return true;
+  if ((pathname === "/oauth/callback" || pathname === "/api/oauth/callback") && method === "GET") {
+    return true;
+  }
+  return false;
+}
 
 function readBody(req: IncomingMessage, limit: number): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -33,7 +45,34 @@ function readBody(req: IncomingMessage, limit: number): Promise<string> {
 async function main() {
   const dbPath = DEFAULT_DB;
   getDb(dbPath);
-  logger.info("AI Reel Factory server starting...", { dbPath, authRequired: AUTH_REQUIRED, rateLimit: RATE_LIMIT_ENABLED });
+
+  if (AUTH_REQUIRED && !isUsableJwtSecret(process.env.JWT_SECRET)) {
+    logger.error("AUTH_REQUIRED=true but JWT_SECRET is missing/placeholder — mutating API will return 503 until configured");
+  } else if (AUTH_REQUIRED) {
+    try {
+      const secret = resolveJwtSecret();
+      const bootstrap = signJwt(
+        { sub: "user-1", email: "demo@example.com", role: "owner" },
+        secret
+      );
+      logger.info("AuthN enabled (JWT HS256). Bootstrap demo token minted for local dashboard.", {
+        hint: "Set BACKEND_API_TOKEN on dashboard, or POST /api/auth/token",
+        tokenPreview: `${bootstrap.slice(0, 24)}…`,
+      });
+      // Expose for same-process tooling / restart scripts (not logged in full)
+      process.env.BOOTSTRAP_API_TOKEN = bootstrap;
+    } catch (e) {
+      logger.warn("Could not mint bootstrap JWT", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+
+  logger.info("AI Reel Factory server starting...", {
+    dbPath,
+    authRequired: AUTH_REQUIRED,
+    rateLimit: RATE_LIMIT_ENABLED,
+  });
   logger.info("Database initialized");
 
   if (AUTO_SEED_DEMO) {
@@ -53,7 +92,10 @@ async function main() {
 
     await workflowEngine.executePipeline(workflowId, "user-1");
     const state = await workflowEngine.getWorkflow(workflowId);
-    logger.info("Workflow state", { state });
+    logger.info("Workflow state", {
+      currentStage: state?.currentStage,
+      completedStages: state?.completedStages,
+    });
   } else {
     logger.info("AUTO_SEED_DEMO disabled — skipping demo workflow seed");
   }
@@ -101,6 +143,7 @@ async function main() {
       const rawUrl = req.url || "/";
       const parsedUrl = new URL(rawUrl, "http://localhost");
       const pathname = parsedUrl.pathname;
+      const method = req.method || "GET";
 
       // Rate limit (skip health) — sync middleware
       if (RATE_LIMIT_ENABLED && pathname !== "/health") {
@@ -122,8 +165,8 @@ async function main() {
         if (limited || headersSent) return;
       }
 
-      // Optional auth gate for mutating /api routes (opt-in via AUTH_REQUIRED=true)
-      if (AUTH_REQUIRED && pathname.startsWith("/api/") && req.method !== "GET") {
+      // C1: AuthN on all /api and OAuth manage routes except public allowlist
+      if (AUTH_REQUIRED && !isPublicPath(pathname, method)) {
         let authorized = false;
         const authReq: AuthRequest = {
           headers: { authorization: req.headers.authorization },
@@ -148,7 +191,7 @@ async function main() {
       }
 
       const apiReq = {
-        method: req.method || "GET",
+        method,
         path: pathname,
         body: parsedBody,
         params: {},

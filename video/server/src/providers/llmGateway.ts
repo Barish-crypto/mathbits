@@ -22,10 +22,36 @@ export interface LLMResponse {
 
 type ProviderConfig = { baseUrl: string; apiKey: string; defaultModel: string };
 
+/** Simple process-local LLM call budget to avoid burning FreeLLM quota. */
+class LlmRateBudget {
+  private windowStart = Date.now();
+  private count = 0;
+
+  constructor(
+    private readonly maxPerWindow = Number(process.env.LLM_RATE_LIMIT_PER_MIN || 30),
+    private readonly windowMs = 60_000
+  ) {}
+
+  take(): void {
+    const now = Date.now();
+    if (now - this.windowStart >= this.windowMs) {
+      this.windowStart = now;
+      this.count = 0;
+    }
+    if (this.count >= this.maxPerWindow) {
+      throw new Error(
+        `LLM rate limit exceeded (${this.maxPerWindow}/min). Refusing call to protect quota (fail-closed).`
+      );
+    }
+    this.count += 1;
+  }
+}
+
 export class LLMGateway {
   private providers: Map<string, ProviderConfig> = new Map();
   private mode: ProviderMode;
   private preferredOrder: string[];
+  private rateBudget = new LlmRateBudget();
 
   constructor() {
     this.mode = resolveProviderMode("LLM_PROVIDER");
@@ -147,6 +173,7 @@ export class LLMGateway {
       return this.mockResponse(provider === "auto" ? "auto" : provider, model);
     }
 
+    // Fail-closed: never call live APIs without credentials; never soft-succeed.
     const candidates =
       provider === "auto"
         ? this.preferredOrder.filter((p) => this.providers.has(p))
@@ -161,6 +188,9 @@ export class LLMGateway {
         `No usable LLM credentials for "${wanted}". Configure FREELLM_API_KEY / OPENAI_API_KEY / GEMINI_API_KEY, or set LLM_PROVIDER=mock.`
       );
     }
+
+    // Quota guard before any network call
+    this.rateBudget.take();
 
     let lastError: unknown;
     for (const name of candidates) {

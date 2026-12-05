@@ -154,4 +154,29 @@ export class RenderJobManager {
     );
     stmt.run(id);
   }
+
+  /** Re-queue a failed/cancelled job that still has config_json (manual retry). */
+  async retryJob(id: string): Promise<boolean> {
+    const row = this.db
+      .prepare("SELECT id, config_json, status FROM render_jobs WHERE id = ?")
+      .get(id) as { id: string; config_json?: string; status: string } | undefined;
+    if (!row?.config_json) return false;
+    if (row.status !== "failed" && row.status !== "cancelled") return false;
+    try {
+      const config = JSON.parse(row.config_json) as RenderJobConfig;
+      this.cancelled.delete(id);
+      this.db
+        .prepare(
+          "UPDATE render_jobs SET status='queued', progress=0, error=NULL, updated_at=CURRENT_TIMESTAMP WHERE id=?"
+        )
+        .run(id);
+      this.queue.push({ id, config });
+      this.processQueue();
+      logger.info("Render job re-queued", { id });
+      return true;
+    } catch (e) {
+      logger.warn("retryJob failed", { id, error: e instanceof Error ? e.message : String(e) });
+      return false;
+    }
+  }
 }

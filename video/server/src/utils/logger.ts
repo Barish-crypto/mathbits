@@ -1,3 +1,6 @@
+import fs from "node:fs";
+import path from "node:path";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 export interface LogEntry {
@@ -11,12 +14,31 @@ export class Logger {
   private static instance: Logger;
   private level: LogLevel = "info";
   private handlers: ((entry: LogEntry) => void)[] = [];
+  private fileReady = false;
 
   static getInstance(): Logger {
     if (!Logger.instance) {
       Logger.instance = new Logger();
+      Logger.instance.maybeAttachFileHandler();
     }
     return Logger.instance;
+  }
+
+  /** Optional file logging when LOG_FILE is set. */
+  private maybeAttachFileHandler(): void {
+    if (this.fileReady) return;
+    const logFile = process.env.LOG_FILE?.trim();
+    if (!logFile) return;
+    try {
+      const dir = path.dirname(logFile);
+      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+      this.addHandler((entry) => {
+        fs.appendFileSync(logFile, `${JSON.stringify(entry)}\n`, "utf8");
+      });
+      this.fileReady = true;
+    } catch {
+      // ignore file logging failures
+    }
   }
 
   setLevel(level: LogLevel): void {

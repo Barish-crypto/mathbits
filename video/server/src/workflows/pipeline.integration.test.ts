@@ -35,14 +35,16 @@ describe("WorkflowEngine integration", () => {
     if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
   });
 
-  it("executePipeline advances stage via ManagerAgent", async () => {
+  it("executePipeline runs full multi-agent chain to analytics", async () => {
     const workflowId = await engine.createWorkflow("job-pipe", "u-pipe", "pipeline topic", "faceless", "en");
     await engine.executePipeline(workflowId, "u-pipe");
     const state = await engine.getWorkflow(workflowId);
     assert.ok(state);
-    assert.equal(state.currentStage, "research");
+    assert.equal(state.currentStage, "analytics");
+    assert.ok(state.completedStages.includes("manager"));
     assert.ok(state.completedStages.includes("research"));
-    assert.equal((state.data as { manager?: string }).manager, "done");
+    assert.ok(state.completedStages.includes("analytics"));
+    assert.ok((state.data as { manager?: unknown }).manager);
   });
 
   it("refuse executePipeline for unknown workflow", async () => {

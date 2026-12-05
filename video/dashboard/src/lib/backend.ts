@@ -1,5 +1,15 @@
 const BACKEND_URL = process.env.BACKEND_URL || "http://127.0.0.1:3000";
 
+/** Prefer explicit token; falls back to bootstrap token file/env set by nightly restart. */
+function resolveBackendToken(): string | undefined {
+  return (
+    process.env.BACKEND_API_TOKEN ||
+    process.env.API_BEARER_TOKEN ||
+    process.env.BOOTSTRAP_API_TOKEN ||
+    undefined
+  );
+}
+
 export async function proxyToBackend(
   path: string,
   init?: RequestInit
@@ -8,6 +18,10 @@ export async function proxyToBackend(
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
+  }
+  const token = resolveBackendToken();
+  if (token && !headers.has("Authorization")) {
+    headers.set("Authorization", `Bearer ${token}`);
   }
 
   try {

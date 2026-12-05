@@ -4,7 +4,35 @@ Base URL (local): `http://127.0.0.1:3000`
 
 All JSON responses use `Content-Type: application/json`. CORS is open (`*`) for local development.
 
-Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` → backend via `BACKEND_URL`.
+Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` → backend via `BACKEND_URL`, forwarding `Authorization: Bearer …` from `BACKEND_API_TOKEN` when set.
+
+## Auth (default ON)
+
+`AUTH_REQUIRED` defaults to **true**. All `/api/*` routes require `Authorization: Bearer <HS256 JWT>` except:
+
+- `GET /health`
+- `POST /api/auth/token` (demo mint; disable with `DEMO_AUTH_ENABLED=false`)
+- `GET /oauth/callback` and `GET /api/oauth/callback`
+
+### `POST /api/auth/token`
+
+Mint a local demo JWT (requires usable `JWT_SECRET`).
+
+```json
+{ "userId": "user-1", "email": "demo@example.com", "role": "owner" }
+```
+
+Response `201`: `{ "token": "...", "tokenType": "Bearer", "expiresIn": 86400, "user": {...} }`
+
+### `GET /api/stats`
+
+Live job counters from SQLite: `{ totalVideos, inProgress, completed, failed }`.
+
+### OAuth HTTP surface
+
+- `GET /api/oauth/authorize?platform=tiktok|instagram|youtube` → `{ authorizationUrl, state, redirectUri }`
+- `POST /api/oauth/connect` `{ platform, code, redirectUri? }` → social account (+ encrypted token persist)
+- `GET /oauth/callback?code=&state=platform:nonce` → connect handler
 
 ## Health
 
