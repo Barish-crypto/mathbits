@@ -36,6 +36,10 @@ Updated: 2026-12-06 02:40 Asia/Saigon (UTC+7)
 |-------|--------|
 | `npx tsc --noEmit` | 0 errors |
 | `npm test` | **124/124** |
+| `GET /health` + security headers | 200; `nosniff` / `DENY`; CORS `http://127.0.0.1:3001` |
+| 2-user IDOR | A create (spoof body→`user-a`); B list miss; B get **404**; A get **200** |
+| Retry unknown | **404** |
+| FE `:3001` | 200 (kept running) |
 | Live FreeLLM / S3 / social | **NOT verified** (no credentials) |
 
 ## Findings residual
