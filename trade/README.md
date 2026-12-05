@@ -63,14 +63,14 @@ Báo cáo đã được chép vào `backtests/reports/`.
 
 ### Kết quả thực tế
 
-Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**, deposit 100 USD, leverage 1:100, khoảng 2026.08.01–2026.12.01.
+Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**, deposit 100 USD, **leverage 1:500**, khoảng 2026.08.01–2026.12.01.
 
-| Profile | Giao dịch | Lợi nhuận ròng | Lý do chính |
-|---|---:|---:|---|
-| `GSV2_100.set` | 0 | 0.00 | Stop ATR làm lỗ tối thiểu 1,4–2,3 USD và vượt cap 0,25 USD |
-| `GSV2_BASKET.set` | 0 | 0.00 | Margin mỗi lệnh 36,26–36,31 USD; 10 lệnh cần ~362 USD > free margin 100 USD |
+| Profile | Giao dịch | Lợi nhuận ròng | Profit factor | Max DD | Nhận xét |
+|---|---:|---:|---:|---:|---|
+| `GSV2_100.set` | 0 | 0.00 | 0.00 | 0.00% | Cap 0,25 USD chặn stop ATR; lỗ tối thiểu 1,4–4,5 USD |
+| `GSV2_BASKET.set` | 279 basket / 558 deals | -55.87 | 0.53 | 70.48% | Vào lệnh được nhưng lỗ ròng; win 92,83% mà lỗ trung bình -5,94 USD |
 
-Nhánh basket bị chặn đúng ở bước margin ngay cả khi nến M1 khớp EMA 50/200. Những bar còn lại bị chặn vì nến M1 không khớp EMA. Kết luận: cấu hình hiện tại **không thể giao dịch** trên broker/account này. Muốn basket chạy được cần giảm số lệnh hoặc tăng deposit/leverage; muốn single-order chạy được cần contract nhỏ hơn hoặc nâng cap rủi ro.
+Ở 1:500, margin basket ~7,3 USD/lệnh × 10 ≈ 73 USD nên đã vừa với deposit 100 USD. Blocker giờ chuyển từ **margin** sang **chất lượng tín hiệu và cấu trúc TP/SL**: chuỗi 10 lỗ liên tiếp làm mất 74,70 USD. Muốn single-order chạy vẫn cần nâng cap; muốn basket có lãi cần chỉnh entry/TP/stop, không phải nới rủi ro ngầm.
 
 ## Kiểm tra
 

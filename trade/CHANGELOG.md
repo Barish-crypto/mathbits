@@ -12,7 +12,7 @@
 - Log khớp chế độ đang chạy; bỏ các thông điệp lỗi thời V6.01/V6.07.
 - Thêm static guard test, backtest config test và generator `build/make_backtest_configs.py`.
 - Tài liệu hoá contract thực tế của broker: XAUUSD 100 oz, minVol 0,01, 1 USD giá = 1 USD lỗ ở volume tối thiểu. Cap 0,25 USD không đủ cho stop ATR, nên `GSV2_100.set` đúng đắn từ chối lệnh.
-- Thêm generator cấu hình strategy tester và chạy backtest thật cho hai preset (2026.08.01–2026.12.01, 113.555 bar, history quality 100%). Cả hai đều 0 giao dịch: safe bị cap 0,25 USD chặn, basket bị margin ~36 USD/lệnh × 10 vượt quá deposit 100 USD. Báo cáo nằm trong `backtests/reports/`.
+- Thêm generator cấu hình strategy tester và chạy backtest thật cho hai preset (2026.08.01–2026.12.01, 113.555 bar, history quality 100%). Ở 1:100 cả hai đều 0 lệnh; sau khi user nâng broker lên 1:500, chạy lại: safe vẫn 0 lệnh do cap 0,25 USD, basket vào 279 basket/558 deals nhưng net -55,87 USD, PF 0,53, max DD 70,48%. Báo cáo mới nằm trong `backtests/reports/`.
 
 ## v6.12 — trước 2026-12-05
 

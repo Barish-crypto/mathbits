@@ -30,6 +30,7 @@ class BacktestConfigTest(unittest.TestCase):
             self.assertIn("Period=M1", text)
             self.assertIn("FromDate=2026.08.01", text)
             self.assertIn("ToDate=2026.12.01", text)
+            self.assertIn("Leverage=1:500", text)
             self.assertIn("Optimization=0", text)
             self.assertIn("ShutdownTerminal=1", text)
 

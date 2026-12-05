@@ -70,7 +70,7 @@ def write_config(name, filename, values):
         "Deposit=100",
         "Currency=USD",
         "ProfitInPips=0",
-        "Leverage=1:100",
+        "Leverage=1:500",
         "ExecutionMode=0",
         "Optimization=0",
         "OptimizationCriterion=0",
