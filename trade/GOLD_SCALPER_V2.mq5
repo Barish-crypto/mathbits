@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.19"
-#property description "V6.19: guarded single-order and basket modes; 07-15 session minus 11-12-14, pullback entries, no counter-trend scalp, 0.25R trail, 20% basket target over spread."
+#property version   "6.20"
+#property description "V6.20: guarded single-order and basket modes; 07-15 session minus 11-12-14, 8-bar M1 BOS, pullback entries, no counter-trend scalp, 0.25R trail, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -78,7 +78,7 @@ input int     InpEMAFast            = 50;       // EMA fast period
 input int     InpEMASlow            = 200;      // EMA slow period
 input int     InpATRPeriod          = 14;       // ATR period
 input double  InpATRMultiplier      = 1.5;      // ATR multiplier for stop distance
-input int     InpBOSLookback        = 10;       // M1 bars for Break of Structure
+input int     InpBOSLookback        = 8;        // M1 bars for Break of Structure
 input int     InpRetestLookback     = 6;        // M1 bars for retest window
 input double  InpRetestTolerancePts = 15;       // Retest tolerance in points
 input double  InpConfirmBodyMin     = 0.25;     // Confirmation body as a fraction of the candle range

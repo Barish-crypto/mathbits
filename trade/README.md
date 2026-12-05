@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.19.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.20.
 
 ## Hồ sơ rủi ro
 
@@ -65,7 +65,7 @@ Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**,
 
 | Profile | Giao dịch | Lợi nhuận ròng | Profit factor | Max DD | Nhận xét |
 |---|---:|---:|---:|---:|---|
-| `GSV2_100.set` | 22 lệnh / 44 deals | +26.80 | 2.91 | 6.73% | Win 72,73%; lỗ lớn nhất -2,94 USD; chuỗi 3 lỗ -7,28 USD |
+| `GSV2_100.set` | 23 lệnh / 46 deals | +31.77 | 3.26 | 6.82% | Win 73,91%; lỗ lớn nhất -2,94 USD; chuỗi 3 lỗ -7,28 USD |
 | `GSV2_BASKET.set` | 120 basket / 240 deals | +5.55 | 1.30 | 15.25% | Win 95,83%; lỗ tb -3,72 USD; chuỗi 5 lỗ -18,60 USD |
 
 Bản v6.13 ở cùng dữ liệu từng có safe −8,78 USD (PF 0,92, DD 14,91%) và basket −7,90 USD (PF 0,91, DD 50%, chuỗi 10 lỗ −92,10 USD); báo cáo cũ được giữ thành `GSV2_safe_v6.13.htm` và `GSV2_basket_v6.13.htm`. Việc bắt pullback và giảm basket xuống 5 lệnh/stop 15% chuyển cả hai sang lãi ròng mà **không đổi cap 3 USD, stop ATR hay guard**. v6.15 nâng target basket từ 15% lên 20% chi phí spread (vẫn trong kho validate 0,10–0,20): basket +4,70 → +5,55 USD, PF 1,25 → 1,30; báo cáo được giữ thành `GSV2_safe_v6.15.htm` và `GSV2_basket_v6.15.htm`. v6.16 chỉ siết khung giờ `InpEndHour` 20 → 15 (7–15 giờ broker): nhóm deal safe cho thấy 11–12h âm −13,00 USD và 18–19h âm −3,99 USD, trong khi 07–09h cộng +19,61 USD. Cùng dữ liệu, safe 41 → 38 lệnh, +7,30 → +19,32 USD, PF 1,16 → 1,56, DD 9,26% → 7,75%, win 56,10% → 63,16%; basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì mọi basket vào lúc 07h. Đây chỉ là lọc giờ chặt hơn: không đổi vốn, cap 3 USD, stop ATR, daily/weekly halt, DD, profit pause, margin check hay guard nào. Blocker tiếp theo là độ bền mẫu ngoài khoảng backtest và việc basket stop 15% số dư (15 USD) lớn hơn daily loss 9 USD — đã thử hạ về 9% nhưng backtest cho −17,85 USD, nên cần xác nhận riêng. Muốn đổi cap cũng cần xác nhận riêng.
@@ -76,13 +76,15 @@ v6.18 chỉ thêm giờ `14` vào `InpSkipHours` (`11,12,14`) trong EA, ba prese
 
 v6.19 đặt `InpAllowCounterTrend=false` và `InpTrailStepR=0.25` trong EA, ba preset và cấu hình tester: sweep M5 không được đi ngược D1/H1, còn trail được siết sau khi có lãi. Cùng dữ liệu 1:500, safe đi từ 21 lệnh/+21,94 USD/PF 2,32/DD 5,73% lên 22 lệnh/+26,80 USD/PF 2,91/DD 6,73%; OOS 11–12 từ +0,08 USD lên +0,64 USD/2 lệnh; basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25%. Bốn phương án siết basket thay thế trong cùng phiên (M5 confirm, spread ≤30pt, nến M1 body ≥0,25, ATR ≤360pt) đều không vượt baseline nên bị loại. Báo cáo v6.18 được giữ thành `GSV2_safe_v6.18.htm` và `GSV2_basket_v6.18.htm`. Đây chỉ là siết entry và trail: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS chỉ 2 lệnh và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
 
+v6.20 đổi `InpBOSLookback` 10 → 8 trong EA, ba preset và cấu hình tester (chỉnh cấu trúc entry M1). Mười một biến thể cùng dữ liệu 1:500 được thử: giảm basket 5→4/3/2 lệnh (kể cả stop 10%) cho net −14,00 / −11,37 / −8,72 USD với DD tới 24%, retest tolerance 10, BOS 12, retest lookback 5 và body 0,30 đều kém hơn baseline; trail 0,35R cho +28,25 USD nhưng làm OOS giảm. BOS 8 được chọn: safe 23 lệnh, +31,77 USD, PF 3,26, DD 6,82%, OOS 11–12 giữ nguyên +0,64 USD/2 lệnh; basket giữ +5,55 USD/PF 1,30/DD 15,25% vì nhánh basket không dùng BOS. Báo cáo v6.19 được giữ thành `GSV2_safe_v6.19.htm` và `GSV2_basket_v6.19.htm`. Đây chỉ là chỉnh entry: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS chỉ 2 lệnh và basket stop 15% số dư (tới 18,60 USD ở số dư 124 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
 ## Kiểm tra
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 45 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
+Bộ test hiện có 48 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
 
 Biên dịch lại bằng MetaEditor:
 

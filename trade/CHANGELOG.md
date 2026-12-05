@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.20 — 2026-12-05
+
+- Đổi `InpBOSLookback` từ 10 xuống 8 trong EA, cả ba preset (`GOLD.bat`), generator và cả hai cấu hình tester. Đây là **chỉnh cấu trúc entry M1**: không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
+- Evidence: 11 thử nghiệm cùng dữ liệu 1:500. Giảm số lệnh basket 5→4/3/2 (có và không đổi stop 10%) cho net −14,00 / −11,37 / −8,72 USD và DD 15–24%, nên loại. Retest tolerance 10, BOS 12, retest lookback 5, body 0,30 đều kém hơn; trail 0,35R cho +28,25 USD nhưng OOS giảm. Giữ BOS 8: net +31,77 USD, PF 3,26, DD 6,82% và OOS 11–12 giữ nguyên +0,64 USD/2 lệnh (baseline v6.19: +26,80 USD/PF 2,91/DD 6,73%).
+- Backtest chính thức 2026.08.01–2026.12.01, 113.555 bar/454.211 tick, 1:500: safe 23 lệnh/46 deals, net **+31,77 USD**, PF **3,26**, equity DD **6,82%**, win 73,91%, lỗ lớn nhất −2,94 USD, chuỗi 3 lỗ. Basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì nhánh basket không dùng BOS. Báo cáo v6.19 được giữ thành `GSV2_safe_v6.19.htm` và `GSV2_basket_v6.19.htm`.
+- 48 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: OOS chỉ 2 lệnh và basket stop 15% số dư (tới 18,60 USD khi số dư 124 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
 ## v6.19 — 2026-12-05
 
 - Đặt `InpAllowCounterTrend=false` và `InpTrailStepR=0.25` trong EA, cả ba preset và cấu hình tester. Đây là **siết entry + siết trail**: không nhận entry sweep ngược khung cao và dời trail chặt hơn sau khi đã có lãi. Không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
