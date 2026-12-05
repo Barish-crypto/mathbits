@@ -109,7 +109,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTradeWeekdaysOnly=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpEndHour=20
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpEndHour=15
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsGuardEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsFile=news_blackout.csv
@@ -181,7 +181,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTradeWeekdaysOnly=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpEndHour=20
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpEndHour=15
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsGuardEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsFile=news_blackout.csv
@@ -252,7 +252,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTradeWeekdaysOnly=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEndHour=20
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEndHour=15
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsFile=news_blackout.csv
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBreakEvenEnabled=true

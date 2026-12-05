@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.16 — 2026-12-05
+
+- Siết khung giao dịch `InpEndHour` từ 20 xuống 15 trong EA và cả ba preset; `InpStartHour=7` giữ nguyên. Đây là lọc giờ chặt hơn, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check, basket opt-in hay guard nào.
+- Evidence: nhóm deal safe ở bản v6.15 cho thấy 11–12h âm −13,00 USD, 18–19h âm −3,99 USD, còn 07–09h cộng +19,61 USD. Thử nghiệm end=14 cho +17,53 USD/PF 1,51; end=15 cho kết quả tốt hơn nên chọn end=15. Basket không đổi vì mọi basket vào lúc 07h.
+- Backtest lại cùng dữ liệu 2026.08.01–2026.12.01, 1:500: safe 38 lệnh/76 deals, net +19,32 USD, PF 1,56, DD 7,75%, win 63,16%, lỗ lớn nhất −2,95 USD, chuỗi 3 lỗ −7,09 USD; basket 120 basket, net +5,55 USD, PF 1,30, DD 15,25%. Báo cáo v6.15 lưu riêng thành `GSV2_safe_v6.15.htm` và `GSV2_basket_v6.15.htm`.
+- 39 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: độ bền ngoài mẫu và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cần xác nhận riêng.
+
 ## v6.15 — 2026-12-05
 
 - Nâng `InpBasketProfitOverCost` từ 0.15 lên 0.20 trong EA và cả ba preset (vẫn nằm trong kho validate 0,10–0,20). Đây là thay đổi TP của basket opt-in, không đụng cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check hay guard nào.

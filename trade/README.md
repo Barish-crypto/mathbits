@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.15.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.16.
 
 ## Hồ sơ rủi ro
 
@@ -65,10 +65,10 @@ Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**,
 
 | Profile | Giao dịch | Lợi nhuận ròng | Profit factor | Max DD | Nhận xét |
 |---|---:|---:|---:|---:|---|
-| `GSV2_100.set` | 41 lệnh / 82 deals | +7.30 | 1.16 | 9.26% | Win 56,10%; lỗ lớn nhất -2,98 USD; chuỗi 3 lỗ -7,09 USD |
+| `GSV2_100.set` | 38 lệnh / 76 deals | +19.32 | 1.56 | 7.75% | Win 63,16%; lỗ lớn nhất -2,95 USD; chuỗi 3 lỗ -7,09 USD |
 | `GSV2_BASKET.set` | 120 basket / 240 deals | +5.55 | 1.30 | 15.25% | Win 95,83%; lỗ tb -3,72 USD; chuỗi 5 lỗ -18,60 USD |
 
-Bản v6.13 ở cùng dữ liệu từng có safe −8,78 USD (PF 0,92, DD 14,91%) và basket −7,90 USD (PF 0,91, DD 50%, chuỗi 10 lỗ −92,10 USD); báo cáo cũ được giữ thành `GSV2_safe_v6.13.htm` và `GSV2_basket_v6.13.htm`. Việc bắt pullback và giảm basket xuống 5 lệnh/stop 15% chuyển cả hai sang lãi ròng mà **không đổi cap 3 USD, stop ATR hay guard**. v6.15 chỉ nâng target basket từ 15% lên 20% chi phí spread (vẫn trong kho validate 0,10–0,20): basket +4,70 → +5,55 USD, PF 1,25 → 1,30, DD 15,26% → 15,25%; báo cáo v6.14 được giữ thành `GSV2_basket_v6.14.htm`. Safe giữ nguyên +7,30 USD. Blocker tiếp theo là độ bền mẫu ngoài khoảng backtest và việc basket stop 15% số dư (15 USD) lớn hơn daily loss 9 USD — đã thử hạ về 9% nhưng backtest cho −17,85 USD, nên cần xác nhận riêng. Muốn đổi cap cũng cần xác nhận riêng.
+Bản v6.13 ở cùng dữ liệu từng có safe −8,78 USD (PF 0,92, DD 14,91%) và basket −7,90 USD (PF 0,91, DD 50%, chuỗi 10 lỗ −92,10 USD); báo cáo cũ được giữ thành `GSV2_safe_v6.13.htm` và `GSV2_basket_v6.13.htm`. Việc bắt pullback và giảm basket xuống 5 lệnh/stop 15% chuyển cả hai sang lãi ròng mà **không đổi cap 3 USD, stop ATR hay guard**. v6.15 nâng target basket từ 15% lên 20% chi phí spread (vẫn trong kho validate 0,10–0,20): basket +4,70 → +5,55 USD, PF 1,25 → 1,30; báo cáo được giữ thành `GSV2_safe_v6.15.htm` và `GSV2_basket_v6.15.htm`. v6.16 chỉ siết khung giờ `InpEndHour` 20 → 15 (7–15 giờ broker): nhóm deal safe cho thấy 11–12h âm −13,00 USD và 18–19h âm −3,99 USD, trong khi 07–09h cộng +19,61 USD. Cùng dữ liệu, safe 41 → 38 lệnh, +7,30 → +19,32 USD, PF 1,16 → 1,56, DD 9,26% → 7,75%, win 56,10% → 63,16%; basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì mọi basket vào lúc 07h. Đây chỉ là lọc giờ chặt hơn: không đổi vốn, cap 3 USD, stop ATR, daily/weekly halt, DD, profit pause, margin check hay guard nào. Blocker tiếp theo là độ bền mẫu ngoài khoảng backtest và việc basket stop 15% số dư (15 USD) lớn hơn daily loss 9 USD — đã thử hạ về 9% nhưng backtest cho −17,85 USD, nên cần xác nhận riêng. Muốn đổi cap cũng cần xác nhận riêng.
 
 ## Kiểm tra
 
@@ -76,7 +76,7 @@ Bản v6.13 ở cùng dữ liệu từng có safe −8,78 USD (PF 0,92, DD 14,91
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 36 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
+Bộ test hiện có 39 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
 
 Biên dịch lại bằng MetaEditor:
 

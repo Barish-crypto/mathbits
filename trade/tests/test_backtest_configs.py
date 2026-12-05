@@ -42,6 +42,13 @@ class BacktestConfigTest(unittest.TestCase):
         for filename in CONFIGS:
             self.assertIn("InpNewsGuardEnabled=false", read_config(filename))
 
+    def test_configs_use_the_tightened_session(self):
+        for filename in CONFIGS:
+            text = read_config(filename)
+            self.assertIn("InpStartHour=7", text)
+            self.assertIn("InpEndHour=15", text)
+            self.assertNotIn("InpEndHour=20", text)
+
     def test_each_config_has_its_own_log(self):
         safe = read_config("GOLD_SCALPER_V2.XAUUSD.M1.safe.ini")
         basket = read_config("GOLD_SCALPER_V2.XAUUSD.M1.basket.ini")

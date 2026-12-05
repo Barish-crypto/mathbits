@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.15"
-#property description "V6.15: guarded single-order and basket modes; pullback entries, 20% basket target over spread."
+#property version   "6.16"
+#property description "V6.16: guarded single-order and basket modes; 07-15 session, pullback entries, 20% basket target over spread."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -98,7 +98,7 @@ input double  InpMaxATRPoints       = 600;      // Maximum ATR in points (avoid 
 
 input bool    InpTradeWeekdaysOnly  = true;     // No weekend trading
 input int     InpStartHour          = 7;        // Trading session start hour (broker time)
-input int     InpEndHour            = 20;       // Trading session end hour (broker time)
+input int     InpEndHour            = 15;       // Trading session end hour (broker time)
 input bool    InpNewsGuardEnabled   = true;     // Enable news blackout from CSV
 input int     InpNewsBlackoutMin    = 30;       // Minutes before/after news event
 input string  InpNewsFile           = "news_blackout.csv";

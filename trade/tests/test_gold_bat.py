@@ -48,6 +48,11 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("InpBasketProfitOverCost=0.20", self.text)
         self.assertNotIn("InpBasketProfitOverCost=0.15", self.text)
 
+    def test_session_window_is_tightened(self):
+        self.assertIn("InpStartHour=7", self.text)
+        self.assertIn("InpEndHour=15", self.text)
+        self.assertNotIn("InpEndHour=20", self.text)
+
     def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)
         self.assertIn("GSV2_BASKET.set", self.text)

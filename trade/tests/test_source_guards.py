@@ -27,9 +27,14 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_15(self):
-        self.assertIn('#property version   "6.15"', self.src)
-        self.assertNotIn('#property version   "6.14"', self.src)
+    def test_version_is_6_16(self):
+        self.assertIn('#property version   "6.16"', self.src)
+        self.assertNotIn('#property version   "6.15"', self.src)
+
+    def test_session_ends_at_15(self):
+        self.assertIn("InpStartHour          = 7", self.src)
+        self.assertIn("InpEndHour            = 15", self.src)
+        self.assertNotIn("InpEndHour            = 20", self.src)
 
     def test_pullback_entry_is_the_default(self):
         self.assertIn("InpFastEntry          = false", self.src)
