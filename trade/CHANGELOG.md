@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.17 — 2026-12-05
+
+- Thêm `InpSkipHours` (mặc định `""`, preset gán `11,12`): loại bỏ entry ở 2 giờ broker còn lại có nhóm deal thua lỗ. Đây là **siết lọc giờ**, không nới khung, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check, basket opt-in hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên).
+- Evidence: deal v6.16 cho thấy entry 11–12h âm −9,25 USD/15 lệnh (riêng 12h âm −7,17 USD/7 lệnh), trong khi 07–10h và 13–14h dương. Thử 6 cấu hình cùng dữ liệu 1:500: bỏ 12h cho net +25,57 USD/PF 1,92 nhưng làm OOS (11.01–12.01) tệ hơn (−4,65 so với −1,37); bỏ cả 11h+12h cho net +21,19 USD/PF 2,13/DD 5,75% và OOS giữ nguyên −1,37 USD/PF 0,68/4 lệnh. Chọn bỏ 11h+12h.
+- Backtest chính thức cùng dữ liệu 2026.08.01–2026.12.01, 1:500: safe 24 lệnh/48 deals, net +21,19 USD, PF 2,13, DD 5,75%, win 66,67%, lỗ lớn nhất −2,94 USD (nằm trong cap 3 USD); basket giữ nguyên +5,55 USD/PF 1,30/DD 15,25% vì mọi basket vào lúc 07h. Báo cáo v6.16 lưu riêng thành `GSV2_safe_v6.16.htm` và `GSV2_basket_v6.16.htm`.
+- 41 unittest pass; MetaEditor compile 0 errors, 0 warnings. Blocker còn lại: OOS âm nhẹ do quá ít lệnh và basket stop 15% số dư (15 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
+
 ## v6.16 — 2026-12-05
 
 - Siết khung giao dịch `InpEndHour` từ 20 xuống 15 trong EA và cả ba preset; `InpStartHour=7` giữ nguyên. Đây là lọc giờ chặt hơn, không đổi vốn 100 USD, cap 3 USD, stop ATR, daily/weekly loss, DD, profit pause, margin check, basket opt-in hay guard nào.
