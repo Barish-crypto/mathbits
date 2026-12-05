@@ -1,0 +1,128 @@
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { closeDb, getDb } from "../db/index.js";
+import { Publisher } from "./publisher.js";
+
+function withEnv(vars: Record<string, string | undefined>, fn: () => void | Promise<void>) {
+  const previous: Record<string, string | undefined> = {};
+  for (const key of Object.keys(vars)) {
+    previous[key] = process.env[key];
+    const value = vars[key];
+    if (value === undefined) delete process.env[key];
+    else process.env[key] = value;
+  }
+  return Promise.resolve()
+    .then(fn)
+    .finally(() => {
+      for (const key of Object.keys(vars)) {
+        if (previous[key] === undefined) delete process.env[key];
+        else process.env[key] = previous[key];
+      }
+    });
+}
+
+describe("Social Publishing Engine", () => {
+  let publisher: Publisher;
+
+  before(() => {
+    closeDb();
+    getDb("/tmp/scratchpad/publish_test.db");
+    process.env.PUBLISH_PROVIDER = "mock";
+    publisher = new Publisher();
+  });
+
+  after(() => {
+    delete process.env.PUBLISH_PROVIDER;
+  });
+
+  it("lists social accounts", async () => {
+    const accounts = await publisher.listSocialAccounts();
+    assert.ok(Array.isArray(accounts));
+    assert.ok(accounts.length > 0);
+  });
+
+  it("connects an account", async () => {
+    const account = await publisher.connectAccount("tiktok", "auth-code-123");
+    assert.equal(account.platform, "tiktok");
+    assert.equal(account.status, "connected");
+    assert.equal(account.mode, "mock");
+    assert.ok(account.id);
+  });
+
+  it("disconnects an account", async () => {
+    const result = await publisher.disconnectAccount("mock-id");
+    assert.equal(result, true);
+  });
+
+  it("creates publishing job", async () => {
+    const job = await publisher.createPublishingJob("video-job-1", "youtube");
+    assert.equal(job.platform, "youtube");
+    assert.equal(job.status, "pending");
+    assert.equal(job.progress, 0);
+  });
+
+  it("publishes video (explicit mock mode)", async () => {
+    const job = await publisher.createPublishingJob("video-job-1", "instagram");
+    const result = await publisher.publishVideo(job, {
+      title: "Test Video",
+      description: "Test description",
+      hashtags: ["#test", "#reels"],
+    });
+    assert.equal(result.success, true);
+    assert.equal(result.mode, "mock");
+    assert.ok(result.platformPostId);
+    assert.ok(result.url);
+  });
+
+  it("updates publishing job status", async () => {
+    const job = await publisher.createPublishingJob("video-job-1", "tiktok");
+    await publisher.updatePublishingJob(job.id, "processing", 50);
+  });
+});
+
+describe("Publisher - Additional", () => {
+  before(() => {
+    closeDb();
+    getDb("/tmp/scratchpad/publisher_test2.db");
+    process.env.PUBLISH_PROVIDER = "mock";
+  });
+
+  after(() => {
+    delete process.env.PUBLISH_PROVIDER;
+  });
+
+  it("handles multiple platforms", async () => {
+    const publisher = new Publisher();
+    const platforms = ["tiktok", "instagram", "youtube"] as const;
+
+    for (const platform of platforms) {
+      const job = await publisher.createPublishingJob("video-1", platform);
+      assert.equal(job.platform, platform);
+
+      const result = await publisher.publishVideo(job, {
+        title: "Test",
+        description: "Test",
+        hashtags: ["#test"],
+      });
+      assert.equal(result.success, true);
+      assert.equal(result.mode, "mock");
+      assert.ok(result.platformPostId?.startsWith(`mock-${platform}-`));
+    }
+  });
+
+  it("updates job status", async () => {
+    const publisher = new Publisher();
+    const job = await publisher.createPublishingJob("video-1", "tiktok");
+    await publisher.updatePublishingJob(job.id, "processing", 50);
+  });
+
+  it("lists accounts", async () => {
+    const publisher = new Publisher();
+    const accounts = await publisher.listSocialAccounts();
+    assert.ok(Array.isArray(accounts));
+    assert.ok(accounts.length > 0);
+    assert.ok(accounts.some((a) => a.platform === "tiktok"));
+    assert.ok(accounts.some((a) => a.platform === "instagram"));
+    assert.ok(accounts.some((a) => a.platform === "youtube"));
+  });
+});

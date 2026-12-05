@@ -1,0 +1,93 @@
+import { logger } from "../utils/logger.js";
+
+export type ProviderMode = "real" | "mock";
+
+export class ProviderNotConfiguredError extends Error {
+  readonly code = "PROVIDER_NOT_CONFIGURED";
+  constructor(
+    public readonly providerName: string,
+    message?: string
+  ) {
+    super(
+      message ||
+        `${providerName} is not configured. Set real credentials or explicitly set mode=mock.`
+    );
+    this.name = "ProviderNotConfiguredError";
+  }
+}
+
+export function isUsableSecret(value?: string | null): boolean {
+  if (!value) return false;
+  const v = value.trim();
+  if (!v) return false;
+  const lower = v.toLowerCase();
+  if (lower.startsWith("your_")) return false;
+  if (lower === "changeme" || lower.startsWith("change_this_")) return false;
+  if (lower.endsWith("_here")) return false;
+  if (/^https?:\/\/your[-_]/i.test(lower)) return false;
+  if (lower === "placeholder" || lower.startsWith("placeholder_")) return false;
+  return true;
+}
+
+/**
+ * Resolve mock vs real.
+ * Explicit `*_PROVIDER=mock` or `PROVIDER_MODE=mock` enables mock.
+ * Otherwise defaults to real (must have credentials).
+ */
+export function resolveProviderMode(
+  specificEnv?: string,
+  fallbackEnv = "PROVIDER_MODE"
+): ProviderMode {
+  const specific = (specificEnv ? process.env[specificEnv] : undefined)?.trim().toLowerCase();
+  if (specific === "mock") return "mock";
+  if (specific === "real") return "real";
+  const global = process.env[fallbackEnv]?.trim().toLowerCase();
+  if (global === "mock") return "mock";
+  if (global === "real") return "real";
+  return "real";
+}
+
+export interface RetryOptions {
+  retries?: number;
+  timeoutMs?: number;
+  baseDelayMs?: number;
+  label?: string;
+}
+
+export async function sleep(ms: number): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function withRetryAndTimeout<T>(
+  fn: (signal: AbortSignal) => Promise<T>,
+  options: RetryOptions = {}
+): Promise<T> {
+  const retries = options.retries ?? 2;
+  const timeoutMs = options.timeoutMs ?? 30_000;
+  const baseDelayMs = options.baseDelayMs ?? 400;
+  const label = options.label || "provider-call";
+
+  let lastError: unknown;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      logger.debug(`${label} attempt ${attempt + 1}/${retries + 1}`, { timeoutMs });
+      const result = await fn(controller.signal);
+      clearTimeout(timer);
+      return result;
+    } catch (e) {
+      clearTimeout(timer);
+      lastError = e;
+      const msg = e instanceof Error ? e.message : String(e);
+      const aborted = e instanceof Error && e.name === "AbortError";
+      logger.warn(`${label} failed`, { attempt: attempt + 1, aborted, error: msg });
+      if (attempt < retries) {
+        await sleep(baseDelayMs * Math.pow(2, attempt));
+      }
+    }
+  }
+  throw lastError instanceof Error
+    ? lastError
+    : new Error(`${label} failed: ${String(lastError)}`);
+}

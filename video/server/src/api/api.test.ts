@@ -1,0 +1,158 @@
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { closeDb, getDb } from "../db/index.js";
+import { ApiRouter, type ApiRequest, type ApiResponse } from "./routes.js";
+
+const TEST_DB = path.resolve("C:/Project/video/server/data/m8_api_test.db");
+
+function mockResponse() {
+  let statusCode = 200;
+  let payload: unknown;
+  const res: ApiResponse = {
+    status(code: number) {
+      statusCode = code;
+      return res;
+    },
+    json(data: unknown) {
+      payload = data;
+    },
+  };
+  return {
+    res,
+    get statusCode() {
+      return statusCode;
+    },
+    get payload() {
+      return payload;
+    },
+  };
+}
+
+async function call(router: ApiRouter, req: ApiRequest) {
+  const out = mockResponse();
+  await router.handle(req, out.res);
+  return out;
+}
+
+describe("ApiRouter", () => {
+  let router: ApiRouter;
+  let previousDbPath: string | undefined;
+
+  before(() => {
+    previousDbPath = process.env.DATABASE_PATH;
+    process.env.DATABASE_PATH = TEST_DB;
+    closeDb();
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+    const db = getDb(TEST_DB);
+    db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
+      "user-1",
+      "demo@example.com",
+      "Demo"
+    );
+    router = new ApiRouter(TEST_DB);
+  });
+
+  after(() => {
+    closeDb(TEST_DB);
+    if (previousDbPath === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = previousDbPath;
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+  });
+
+  it("GET /health returns healthy status", async () => {
+    const out = await call(router, { method: "GET", path: "/health" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { status: string; database: string };
+    assert.equal(body.database, "ok");
+    assert.equal(body.status, "healthy");
+  });
+
+  it("POST /api/jobs creates a job", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "API integration topic", mode: "faceless", language: "en" },
+    });
+    assert.equal(out.statusCode, 201);
+    const body = out.payload as { jobId: string; status: string };
+    assert.ok(body.jobId.startsWith("job-"));
+    assert.equal(body.status, "created");
+  });
+
+  it("GET /api/jobs lists created jobs", async () => {
+    const out = await call(router, { method: "GET", path: "/api/jobs" });
+    assert.equal(out.statusCode, 200);
+    const jobs = out.payload as Array<{ topic: string }>;
+    assert.ok(Array.isArray(jobs));
+    assert.ok(jobs.some((j) => j.topic === "API integration topic"));
+  });
+
+  it("POST /api/jobs rejects invalid body", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { mode: "faceless" },
+    });
+    assert.equal(out.statusCode, 400);
+    const body = out.payload as { error: string };
+    assert.match(body.error, /topic/);
+  });
+
+  it("GET /api/jobs/:id returns job or 404", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "lookup-me", mode: "cinematic", language: "vi" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const found = await call(router, { method: "GET", path: `/api/jobs/${jobId}` });
+    assert.equal(found.statusCode, 200);
+    assert.equal((found.payload as { topic: string }).topic, "lookup-me");
+
+    const missing = await call(router, { method: "GET", path: "/api/jobs/does-not-exist" });
+    assert.equal(missing.statusCode, 404);
+  });
+
+  it("GET /api/render-jobs returns array", async () => {
+    const out = await call(router, { method: "GET", path: "/api/render-jobs" });
+    assert.equal(out.statusCode, 200);
+    assert.ok(Array.isArray(out.payload));
+  });
+
+  it("GET /api/qa-runs and /api/publishing-jobs return arrays", async () => {
+    const qa = await call(router, { method: "GET", path: "/api/qa-runs" });
+    const pub = await call(router, { method: "GET", path: "/api/publishing-jobs" });
+    assert.equal(qa.statusCode, 200);
+    assert.equal(pub.statusCode, 200);
+    assert.ok(Array.isArray(qa.payload));
+    assert.ok(Array.isArray(pub.payload));
+  });
+
+  it("GET /api/analytics/recommendations returns recommendations", async () => {
+    const out = await call(router, {
+      method: "GET",
+      path: "/api/analytics/recommendations",
+      query: { videoJobId: "job-x" },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { recommendations: string[] };
+    assert.ok(Array.isArray(body.recommendations));
+    assert.ok(body.recommendations.length > 0);
+  });
+
+  it("GET /api/settings/providers and budgets return arrays", async () => {
+    const providers = await call(router, { method: "GET", path: "/api/settings/providers" });
+    const budgets = await call(router, { method: "GET", path: "/api/settings/budgets" });
+    assert.equal(providers.statusCode, 200);
+    assert.equal(budgets.statusCode, 200);
+    assert.ok(Array.isArray(providers.payload));
+    assert.ok(Array.isArray(budgets.payload));
+  });
+
+  it("unknown route returns 404", async () => {
+    const out = await call(router, { method: "GET", path: "/api/unknown" });
+    assert.equal(out.statusCode, 404);
+  });
+});

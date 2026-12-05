@@ -1,0 +1,191 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import fs from "node:fs";
+import { VideoInspector } from "./videoInspector.js";
+import { parseFraction } from "../utils/parseFraction.js";
+
+const execFileAsync = promisify(execFile);
+
+export interface QualityCheckResult {
+  checkId: string;
+  checkType: string; // technical, content, safety
+  category: string;
+  passed: boolean;
+  severity: "info" | "warning" | "failure" | "rejected";
+  severity_score: number;
+  details: string;
+  evidence: string[];
+  suggested_action: string | null;
+}
+
+export interface QualityReport {
+  totalChecks: number;
+  passedChecks: number;
+  failedChecks: number;
+  warnings: number;
+  overallScore: number;
+  results: QualityCheckResult[];
+}
+
+export class QualityChecker {
+  constructor(private inspector?: VideoInspector) {}
+
+  async check(videoPath: string): Promise<QualityReport> {
+    const results: QualityCheckResult[] = [];
+
+    if (!fs.existsSync(videoPath)) {
+      results.push({
+        checkId: "missing_file",
+        checkType: "technical",
+        category: "file_integrity",
+        passed: false,
+        severity: "failure",
+        severity_score: 100,
+        details: "Video file not found at specified path",
+        evidence: [],
+        suggested_action: "Verify file path and availability",
+      });
+      return this.aggregate(results);
+    }
+
+    // 1. Technical FFprobe checks
+    const techCheck = await this.technicalCheck(videoPath);
+    results.push(...techCheck);
+
+    // 2. Video Inspector (black frames, etc.)
+    if (this.inspector) {
+      const insp = await this.inspector.inspect(videoPath);
+      results.push({
+        checkId: "black_frames",
+        checkType: "technical",
+        category: "visual",
+        passed: insp.blackFrames === 0,
+        severity: insp.blackFrames > 5 ? "failure" : "warning",
+        severity_score: Math.min(insp.blackFrames * 10, 50),
+        details: `Black frames detected: ${insp.blackFrames}`,
+        evidence: [`${insp.blackFrames} black frames`],
+        suggested_action: insp.blackFrames > 0 ? "Review video content for visual artifacts" : null,
+      });
+    }
+
+    // 3. Audio clipping flag from tech check
+    const audioClipResult = results.find((r) => r.checkId === "audio_clipping");
+    if (!audioClipResult) {
+      results.push({
+        checkId: "audio_clipping",
+        checkType: "technical",
+        category: "audio",
+        passed: false,
+        severity: "warning",
+        severity_score: 20,
+        details: "Audio volume normalization check (pending)",
+        evidence: [],
+        suggested_action: "Normalize audio levels",
+      });
+    }
+
+    return this.aggregate(results);
+  }
+
+  private async technicalCheck(videoPath: string): Promise<QualityCheckResult[]> {
+    const results: QualityCheckResult[] = [];
+
+    try {
+      const { stdout } = await execFileAsync("ffprobe", [
+        "-v", "error",
+        "-show_entries", "stream=codec_type,codec_name,width,height,r_frame_rate",
+        "-show_entries", "format=duration",
+        "-of", "json",
+        videoPath,
+      ]);
+
+      const data = JSON.parse(stdout);
+      const vStream = data.streams?.find((s: any) => s.codec_type === "video");
+
+      if (!vStream) {
+        results.push({
+          checkId: "no_video_stream",
+          checkType: "technical",
+          category: "codec",
+          passed: false,
+          severity: "failure",
+          severity_score: 100,
+          details: "No video stream found",
+          evidence: [],
+          suggested_action: "Verify video encoding",
+        });
+        return results;
+      }
+
+      results.push({
+        checkId: "resolution_check",
+        checkType: "technical",
+        category: "codec",
+        passed: vStream.width === 1080 && vStream.height === 1920,
+        severity: vStream.width !== 1080 || vStream.height !== 1920 ? "failure" : "info",
+        severity_score: vStream.width !== 1080 || vStream.height !== 1920 ? 90 : 0,
+        details: `Resolution: ${vStream.width}x${vStream.height}`,
+        evidence: [`${vStream.width}x${vStream.height}`],
+        suggested_action: null,
+      });
+
+      const fpsActual = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+
+      results.push({
+        checkId: "fps_check",
+        checkType: "technical",
+        category: "codec",
+        passed: fpsActual === 30,
+        severity: fpsActual !== 30 ? "warning" : "info",
+        severity_score: fpsActual !== 30 ? 30 : 0,
+        details: `FPS: ${fpsActual}`,
+        evidence: [`${fpsActual}`],
+        suggested_action: null,
+      });
+
+      results.push({
+        checkId: "duration_check",
+        checkType: "technical",
+        category: "codec",
+        passed: parseFloat(data.format?.duration || "0") > 0,
+        severity: parseFloat(data.format?.duration || "0") <= 0 ? "failure" : "info",
+        severity_score: parseFloat(data.format?.duration || "0") <= 0 ? 50 : 0,
+        details: `Duration: ${data.format?.duration || "unknown"}s`,
+        evidence: [`${data.format?.duration}`],
+        suggested_action: null,
+      });
+
+    } catch (e) {
+      results.push({
+        checkId: "ffprobe_error",
+        checkType: "technical",
+        category: "codec",
+        passed: false,
+        severity: "failure",
+        severity_score: 80,
+        details: `FFprobe failed: ${e instanceof Error ? e.message : String(e)}`,
+        evidence: [],
+        suggested_action: "Review video integrity",
+      });
+    }
+
+    return results;
+  }
+
+  private aggregate(results: QualityCheckResult[]): QualityReport {
+    const passedChecks = results.filter((r) => r.passed).length;
+    const failedChecks = results.filter((r) => !r.passed).length;
+    const warnings = results.filter((r) => r.severity === "warning").length;
+    const total = results.length;
+    const overallScore = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+
+    return {
+      totalChecks: total,
+      passedChecks,
+      failedChecks,
+      warnings,
+      overallScore,
+      results,
+    };
+  }
+}

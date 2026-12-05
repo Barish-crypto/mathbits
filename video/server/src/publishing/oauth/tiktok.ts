@@ -1,0 +1,179 @@
+import { logger } from "../../utils/logger.js";
+import { isUsableSecret, withRetryAndTimeout } from "../../providers/providerUtils.js";
+import type {
+  OAuthAccountProfile,
+  OAuthTokens,
+  PublishRequest,
+  PublishResult,
+  SocialOAuthAdapter,
+} from "./types.js";
+
+/**
+ * TikTok Login Kit + Content Posting API (OpenAPI-compatible flow).
+ * Docs: https://developers.tiktok.com/doc/content-posting-api-get-started
+ */
+export class TikTokOAuthAdapter implements SocialOAuthAdapter {
+  readonly platform = "tiktok" as const;
+  private clientKey = process.env.TIKTOK_CLIENT_KEY || "";
+  private clientSecret = process.env.TIKTOK_CLIENT_SECRET || "";
+  private authBase = process.env.TIKTOK_AUTH_BASE || "https://www.tiktok.com/v2/auth/authorize";
+  private apiBase = process.env.TIKTOK_API_BASE || "https://open.tiktokapis.com";
+
+  isConfigured(): boolean {
+    return isUsableSecret(this.clientKey) && isUsableSecret(this.clientSecret);
+  }
+
+  getActivationHints(): string[] {
+    return [
+      "Create a TikTok Developer app and enable Content Posting API",
+      "Set TIKTOK_CLIENT_KEY and TIKTOK_CLIENT_SECRET in .env",
+      "Register redirect URI and request video.upload / video.publish scopes",
+      "Complete OAuth; store access/refresh tokens before publish",
+    ];
+  }
+
+  getAuthorizationUrl(state: string, redirectUri: string): string {
+    if (!this.isConfigured()) {
+      throw new Error(`TikTok OAuth not configured. ${this.getActivationHints().join("; ")}`);
+    }
+    const url = new URL(this.authBase);
+    url.searchParams.set("client_key", this.clientKey);
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("scope", process.env.TIKTOK_SCOPES || "user.info.basic,video.upload,video.publish");
+    url.searchParams.set("redirect_uri", redirectUri);
+    url.searchParams.set("state", state);
+    return url.toString();
+  }
+
+  async exchangeCode(code: string, redirectUri: string): Promise<OAuthTokens> {
+    if (!this.isConfigured()) {
+      throw new Error(`TikTok OAuth not configured. ${this.getActivationHints().join("; ")}`);
+    }
+    return withRetryAndTimeout(
+      async (signal) => {
+        const response = await fetch(`${this.apiBase}/v2/oauth/token/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_key: this.clientKey,
+            client_secret: this.clientSecret,
+            code,
+            grant_type: "authorization_code",
+            redirect_uri: redirectUri,
+          }),
+          signal,
+        });
+        if (!response.ok) {
+          throw new Error(`TikTok token exchange failed: ${response.status} ${await response.text()}`);
+        }
+        const data = (await response.json()) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+          scope?: string;
+          token_type?: string;
+        };
+        if (!data.access_token) throw new Error("TikTok token exchange missing access_token");
+        return {
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token,
+          expiresAt: data.expires_in ? Date.now() + data.expires_in * 1000 : undefined,
+          scope: data.scope,
+          tokenType: data.token_type,
+          raw: data as Record<string, unknown>,
+        };
+      },
+      { label: "tiktok:token", retries: 2, timeoutMs: 20_000 }
+    );
+  }
+
+  async fetchProfile(tokens: OAuthTokens): Promise<OAuthAccountProfile> {
+    return withRetryAndTimeout(
+      async (signal) => {
+        const response = await fetch(`${this.apiBase}/v2/user/info/?fields=open_id,display_name`, {
+          headers: { Authorization: `Bearer ${tokens.accessToken}` },
+          signal,
+        });
+        if (!response.ok) {
+          throw new Error(`TikTok profile failed: ${response.status}`);
+        }
+        const data = (await response.json()) as {
+          data?: { user?: { open_id?: string; display_name?: string } };
+        };
+        const user = data.data?.user;
+        if (!user?.open_id) throw new Error("TikTok profile missing open_id");
+        return {
+          accountId: user.open_id,
+          accountName: user.display_name || user.open_id,
+        };
+      },
+      { label: "tiktok:profile", retries: 1, timeoutMs: 15_000 }
+    );
+  }
+
+  async publish(tokens: OAuthTokens, request: PublishRequest): Promise<PublishResult> {
+    if (!this.isConfigured()) {
+      return {
+        success: false,
+        mode: "real",
+        activationRequired: true,
+        activationHints: this.getActivationHints(),
+        error: "TikTok credentials missing",
+      };
+    }
+    try {
+      logger.info("TikTok publish start", { title: request.title });
+      // Direct Post (simplified): inbox/upload query then publish.
+      const result = await withRetryAndTimeout(
+        async (signal) => {
+          const init = await fetch(`${this.apiBase}/v2/post/publish/video/init/`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${tokens.accessToken}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              post_info: {
+                title: request.title,
+                description: `${request.description || ""} ${(request.hashtags || []).join(" ")}`.trim(),
+                privacy_level: process.env.TIKTOK_PRIVACY_LEVEL || "SELF_ONLY",
+                disable_duet: false,
+                disable_comment: false,
+                disable_stitch: false,
+              },
+              source_info: {
+                source: "PULL_FROM_URL",
+                video_url: request.videoUrl,
+              },
+            }),
+            signal,
+          });
+          if (!init.ok) {
+            throw new Error(`TikTok publish init failed: ${init.status} ${await init.text()}`);
+          }
+          const data = (await init.json()) as {
+            data?: { publish_id?: string };
+            error?: { message?: string };
+          };
+          const publishId = data.data?.publish_id;
+          if (!publishId) {
+            throw new Error(data.error?.message || "TikTok publish_id missing");
+          }
+          return publishId;
+        },
+        { label: "tiktok:publish", retries: 1, timeoutMs: 60_000 }
+      );
+
+      return {
+        success: true,
+        mode: "real",
+        platformPostId: result,
+        url: `https://www.tiktok.com/`,
+      };
+    } catch (e) {
+      const error = e instanceof Error ? e.message : String(e);
+      logger.error("TikTok publish failed", { error });
+      return { success: false, mode: "real", error };
+    }
+  }
+}

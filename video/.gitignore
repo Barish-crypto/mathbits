@@ -1,0 +1,45 @@
+# Secrets & local env
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+credentials.json
+**/oauth_tokens*
+
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds & caches
+dist/
+build/
+.next/
+out/
+.turbo/
+*.tsbuildinfo
+.vite/
+
+# Runtime data (preserve schema; ignore local DBs/outputs)
+server/data/*.db
+server/data/*.db-*
+server/data/renderout/
+server/data/testassets/
+outputs/
+uploads/
+tmp/
+temp/
+*.log
+logs/
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Coverage / test artifacts
+coverage/
+.nyc_output/

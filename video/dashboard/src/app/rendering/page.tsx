@@ -1,0 +1,120 @@
+"use client";
+
+import { useState, useEffect } from "react";
+
+interface RenderJob {
+  id: string;
+  video_job_id: string;
+  status: string;
+  progress: number;
+  output_url: string | null;
+  error: string | null;
+  created_at: string;
+}
+
+export default function RenderingPage() {
+  const [jobs, setJobs] = useState<RenderJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchJobs();
+    const interval = setInterval(fetchJobs, 5000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchJobs = async () => {
+    try {
+      const res = await fetch("/api/render-jobs");
+      if (!res.ok) throw new Error("Failed to fetch render jobs");
+      const data = await res.json();
+      setJobs(data);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "completed": return "bg-green-600";
+      case "failed": return "bg-red-600";
+      case "processing": return "bg-yellow-600";
+      default: return "bg-gray-600";
+    }
+  };
+
+  const getProgressBarColor = (status: string) => {
+    if (status === "completed") return "bg-green-500";
+    if (status === "failed") return "bg-red-500";
+    return "bg-blue-500";
+  };
+
+  return (
+    <main className="min-h-screen bg-gray-900 text-white p-8">
+      <h1 className="text-3xl font-bold mb-6">Rendering Jobs</h1>
+
+      {error && <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">{error}</div>}
+
+      {loading ? (
+        <div className="text-center py-12 text-gray-400">Loading...</div>
+      ) : jobs.length === 0 ? (
+        <div className="text-center py-12 text-gray-400">No rendering jobs yet.</div>
+      ) : (
+        <div className="space-y-4">
+          {jobs.map((job) => (
+            <div key={job.id} className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+              <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                <div>
+                  <div className="flex items-center gap-3">
+                    <span className="font-mono text-sm text-gray-400">{job.id}</span>
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                      job.status === "completed" ? "bg-green-600" :
+                      job.status === "failed" ? "bg-red-600" :
+                      job.status === "processing" ? "bg-yellow-600" : "bg-gray-600"
+                    }`}>
+                      {job.status}
+                    </span>
+                  </div>
+                  <div className="text-sm text-gray-400 mt-1">Video Job: {job.video_job_id}</div>
+                </div>
+                <div className="text-right">
+                  <div className="text-sm text-gray-400">Created: {new Date(job.created_at).toLocaleString()}</div>
+                </div>
+              </div>
+
+              <div className="w-full bg-gray-700 rounded-full h-3 overflow-hidden">
+                <div
+                  className={`h-3 rounded-full transition-all duration-300 ${
+                    job.status === "completed" ? "bg-green-500" :
+                    job.status === "failed" ? "bg-red-500" : "bg-blue-500"
+                  }`}
+                  style={{ width: `${job.progress}%` }}
+                ></div>
+              </div>
+              <div className="flex justify-between text-sm text-gray-400 mt-1">
+                <span>{job.progress}%</span>
+                <span>{job.status}</span>
+              </div>
+
+              {job.error && (
+                <div className="mt-3 p-3 bg-red-900/30 border border-red-600 rounded-lg text-red-300 text-sm">
+                  Error: {job.error}
+                </div>
+              )}
+
+              {job.output_url && (
+                <div className="mt-3">
+                  <a href={job.output_url} target="_blank" className="text-blue-400 hover:text-blue-300 font-medium">
+                    → View Output Video
+                  </a>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </main>
+  );
+}

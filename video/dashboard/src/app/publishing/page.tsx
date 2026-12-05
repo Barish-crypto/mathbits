@@ -1,0 +1,158 @@
+"use client";
+
+import { useState, useEffect } from "react";
+
+interface SocialAccount {
+  id: string;
+  user_id: string;
+  platform: string;
+  account_id: string;
+  account_name: string;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PublishingJob {
+  id: string;
+  video_job_id: string;
+  platform: string;
+  status: string;
+  progress: number;
+  error: string | null;
+  output_url: string | null;
+  created_at: string;
+}
+
+export default function PublishingPage() {
+  const [accounts, setAccounts] = useState<SocialAccount[]>([]);
+  const [jobs, setJobs] = useState<PublishingJob[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    fetchData();
+    const interval = setInterval(fetchData, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchData = async () => {
+    try {
+      const [accountsRes, jobsRes] = await Promise.all([
+        fetch("/api/social-accounts"),
+        fetch("/api/publishing-jobs"),
+      ]);
+      if (!accountsRes.ok) throw new Error("Failed to fetch accounts");
+      if (!jobsRes.ok) throw new Error("Failed to fetch publishing jobs");
+      const [accountsData, jobsData] = await Promise.all([accountsRes.json(), jobsRes.json()]);
+      setAccounts(accountsData);
+      setJobs(jobsData);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Unknown error");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "connected": return "bg-green-600";
+      case "published": return "bg-green-600";
+      case "failed": return "bg-red-600";
+      case "disconnected": return "bg-gray-600";
+      case "processing": return "bg-yellow-600";
+      case "pending": return "bg-blue-600";
+      default: return "bg-gray-600";
+    }
+  };
+
+  return (
+    <main className="min-h-screen bg-gray-900 text-white p-8">
+      <h1 className="text-3xl font-bold mb-6">Publishing Center</h1>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Social Accounts */}
+        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+          <h2 className="text-xl font-bold mb-4">Social Accounts</h2>
+          {accounts.length === 0 ? (
+            <div className="text-center py-8 text-gray-400">
+              No accounts connected.
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {accounts.map((acc) => (
+                <div key={acc.id} className="flex items-center justify-between p-4 bg-gray-700 rounded-lg">
+                  <div className="flex items-center gap-4">
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium capitalize ${
+                      acc.status === "connected" ? "bg-green-600" : "bg-gray-600"
+                    }`}>
+                      {acc.platform}
+                    </span>
+                    <div>
+                      <div className="font-medium">{acc.account_name}</div>
+                      <div className="text-sm text-gray-400">{acc.account_id}</div>
+                    </div>
+                  </div>
+                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
+                    acc.status === "connected" ? "bg-green-600" : "bg-gray-600"
+                  }`}>
+                    {acc.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Publishing Jobs */}
+        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+          <h2 className="text-xl font-bold mb-4">Publishing Jobs</h2>
+          {loading ? (
+            <div className="text-center py-8 text-gray-400">Loading...</div>
+          ) : jobs.length === 0 ? (
+            <div className="text-center py-8 text-gray-400">No publishing jobs yet.</div>
+          ) : (
+            <div className="space-y-3">
+              {jobs.map((job) => (
+                <div key={job.id} className="bg-gray-700 rounded-lg p-4">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
+                    <div className="flex items-center gap-3">
+                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium capitalize ${
+                        job.status === "published" ? "bg-green-600" :
+                        job.status === "failed" ? "bg-red-600" :
+                        job.status === "processing" ? "bg-yellow-600" :
+                        job.status === "pending" ? "bg-blue-600" : "bg-gray-600"
+                      }`}>
+                        {job.status}
+                      </span>
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-purple-600">
+                        {job.platform}
+                      </span>
+                    </div>
+                    <div className="text-sm text-gray-400 font-mono">{job.id}</div>
+                  </div>
+                  <div className="flex items-center gap-3 text-sm text-gray-400">
+                    <span>Video Job: {job.video_job_id}</span>
+                    <span>Created: {new Date(job.created_at).toLocaleString()}</span>
+                  </div>
+                  {job.error && (
+                    <div className="mt-2 p-2 bg-red-900/30 border border-red-600 rounded text-red-300 text-sm">
+                      Error: {job.error}
+                    </div>
+                  )}
+                  {job.output_url && (
+                    <div className="mt-2">
+                      <a href={job.output_url} target="_blank" className="text-blue-400 hover:text-blue-300 font-medium">
+                        → View Published Post
+                      </a>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </main>
+  );
+}

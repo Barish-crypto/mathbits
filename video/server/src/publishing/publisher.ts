@@ -1,0 +1,251 @@
+import { randomUUID } from "node:crypto";
+import { logger } from "../utils/logger.js";
+import {
+  getAllOAuthAdapters,
+  getOAuthAdapter,
+  getPublishMode,
+  type OAuthTokens,
+  type PublishResult,
+  type SocialPlatform,
+} from "./oauth/index.js";
+
+export interface SocialAccount {
+  id: string;
+  userId: string;
+  platform: SocialPlatform;
+  accountId?: string;
+  accountName?: string;
+  status: "disconnected" | "connected" | "error";
+  mode?: "real" | "mock";
+  activationRequired?: boolean;
+  activationHints?: string[];
+}
+
+export interface PublishJob {
+  id: string;
+  videoJobId: string;
+  platform: SocialPlatform;
+  status: "pending" | "uploading" | "processing" | "published" | "failed";
+  progress: number;
+  error?: string;
+}
+
+export class Publisher {
+  private accounts = new Map<string, SocialAccount>();
+  private jobs = new Map<string, PublishJob>();
+  private tokens = new Map<string, OAuthTokens>();
+
+  private mode() {
+    return getPublishMode();
+  }
+
+  async listSocialAccounts(): Promise<SocialAccount[]> {
+    if (this.accounts.size > 0) {
+      return [...this.accounts.values()];
+    }
+
+    // Seed status rows from adapter configuration — never pretend OAuth is live.
+    return getAllOAuthAdapters().map((adapter, index) => {
+      const configured = adapter.isConfigured();
+      const mode = this.mode();
+      if (mode === "mock") {
+        return {
+          id: String(index + 1),
+          userId: "user-1",
+          platform: adapter.platform,
+          accountId: `mock-${adapter.platform}-account`,
+          accountName: `Mock ${adapter.platform} Account`,
+          status: "connected" as const,
+          mode: "mock" as const,
+        };
+      }
+      return {
+        id: String(index + 1),
+        userId: "user-1",
+        platform: adapter.platform,
+        status: "disconnected" as const,
+        mode: "real" as const,
+        activationRequired: !configured,
+        activationHints: configured ? undefined : adapter.getActivationHints(),
+      };
+    });
+  }
+
+  getAuthorizationUrl(platform: SocialPlatform, state: string, redirectUri: string): string {
+    if (this.mode() === "mock") {
+      return `mock://oauth/${platform}?state=${encodeURIComponent(state)}&redirect_uri=${encodeURIComponent(redirectUri)}`;
+    }
+    return getOAuthAdapter(platform).getAuthorizationUrl(state, redirectUri);
+  }
+
+  async connectAccount(
+    platform: SocialPlatform,
+    authorizationCode: string,
+    redirectUri = process.env.OAUTH_REDIRECT_URI || "http://127.0.0.1:3000/oauth/callback"
+  ): Promise<SocialAccount> {
+    if (this.mode() === "mock") {
+      const account: SocialAccount = {
+        id: randomUUID(),
+        userId: "user-1",
+        platform,
+        accountId: `mock-${platform}-${Date.now()}`,
+        accountName: `${platform} Mock Account`,
+        status: "connected",
+        mode: "mock",
+      };
+      this.accounts.set(account.id, account);
+      this.tokens.set(account.id, { accessToken: `mock-token-${platform}` });
+      return account;
+    }
+
+    const adapter = getOAuthAdapter(platform);
+    if (!adapter.isConfigured()) {
+      const account: SocialAccount = {
+        id: randomUUID(),
+        userId: "user-1",
+        platform,
+        status: "error",
+        mode: "real",
+        activationRequired: true,
+        activationHints: adapter.getActivationHints(),
+      };
+      this.accounts.set(account.id, account);
+      logger.warn("OAuth connect blocked — credentials missing", {
+        platform,
+        hints: adapter.getActivationHints(),
+      });
+      return account;
+    }
+
+    const tokens = await adapter.exchangeCode(authorizationCode, redirectUri);
+    const profile = await adapter.fetchProfile(tokens);
+    const account: SocialAccount = {
+      id: randomUUID(),
+      userId: "user-1",
+      platform,
+      accountId: profile.accountId,
+      accountName: profile.accountName,
+      status: "connected",
+      mode: "real",
+    };
+    this.accounts.set(account.id, account);
+    this.tokens.set(account.id, tokens);
+    logger.info("OAuth account connected", { platform, accountId: profile.accountId });
+    return account;
+  }
+
+  async disconnectAccount(accountId: string): Promise<boolean> {
+    this.tokens.delete(accountId);
+    const existing = this.accounts.get(accountId);
+    if (existing) {
+      this.accounts.set(accountId, { ...existing, status: "disconnected", accountId: undefined, accountName: undefined });
+    }
+    return true;
+  }
+
+  async createPublishingJob(videoJobId: string, platform: SocialPlatform): Promise<PublishJob> {
+    const job: PublishJob = {
+      id: randomUUID(),
+      videoJobId,
+      platform,
+      status: "pending",
+      progress: 0,
+    };
+    this.jobs.set(job.id, job);
+    return job;
+  }
+
+  async updatePublishingJob(
+    jobId: string,
+    status: PublishJob["status"],
+    progress: number,
+    error?: string
+  ): Promise<void> {
+    const job = this.jobs.get(jobId);
+    if (!job) return;
+    this.jobs.set(jobId, { ...job, status, progress, error });
+  }
+
+  async publishVideo(
+    job: PublishJob,
+    metadata?: { title: string; description: string; hashtags: string[]; videoUrl?: string },
+    accountId?: string
+  ): Promise<PublishResult & { success: boolean; platformPostId?: string; url?: string; error?: string }> {
+    await this.updatePublishingJob(job.id, "uploading", 10);
+
+    if (this.mode() === "mock") {
+      await new Promise((r) => setTimeout(r, 50));
+      await this.updatePublishingJob(job.id, "published", 100);
+      logger.warn("Publisher mock publish (PUBLISH_PROVIDER=mock)", { platform: job.platform, jobId: job.id });
+      return {
+        success: true,
+        mode: "mock",
+        platformPostId: `mock-${job.platform}-${Date.now()}`,
+        url: `https://${job.platform}.com/mock/${Date.now()}`,
+      };
+    }
+
+    const adapter = getOAuthAdapter(job.platform);
+    if (!adapter.isConfigured()) {
+      const hints = adapter.getActivationHints();
+      await this.updatePublishingJob(job.id, "failed", 100, "credentials missing");
+      logger.warn("Publish blocked — platform not configured", { platform: job.platform, hints });
+      return {
+        success: false,
+        mode: "real",
+        activationRequired: true,
+        activationHints: hints,
+        error: `${job.platform} OAuth credentials missing. Activation required.`,
+      };
+    }
+
+    const tokenEntry =
+      (accountId && this.tokens.get(accountId)) ||
+      [...this.tokens.entries()].find(([id]) => this.accounts.get(id)?.platform === job.platform)?.[1];
+
+    if (!tokenEntry?.accessToken) {
+      const error = `No OAuth access token for ${job.platform}. Complete OAuth connect first.`;
+      await this.updatePublishingJob(job.id, "failed", 100, error);
+      return {
+        success: false,
+        mode: "real",
+        activationRequired: true,
+        activationHints: [
+          ...adapter.getActivationHints(),
+          "Call connectAccount() after user authorizes and persist tokens",
+        ],
+        error,
+      };
+    }
+
+    await this.updatePublishingJob(job.id, "processing", 50);
+    const result = await adapter.publish(tokenEntry, {
+      videoUrl: metadata?.videoUrl || `file://outputs/${job.videoJobId}/final.mp4`,
+      title: metadata?.title || "Untitled",
+      description: metadata?.description || "",
+      hashtags: metadata?.hashtags || [],
+    });
+
+    if (result.success) {
+      await this.updatePublishingJob(job.id, "published", 100);
+    } else {
+      await this.updatePublishingJob(job.id, "failed", 100, result.error);
+    }
+    return result;
+  }
+
+  getActivationReport(): Array<{
+    platform: SocialPlatform;
+    configured: boolean;
+    mode: "real" | "mock";
+    activationHints: string[];
+  }> {
+    const mode = this.mode();
+    return getAllOAuthAdapters().map((adapter) => ({
+      platform: adapter.platform,
+      configured: adapter.isConfigured(),
+      mode,
+      activationHints: adapter.isConfigured() ? [] : adapter.getActivationHints(),
+    }));
+  }
+}
