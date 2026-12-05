@@ -3,7 +3,7 @@
 Updated: 2026-12-06 02:42 Asia/Saigon (UTC+7)
 
 **Session:** Multi-tenant AuthZ + hardening Priority 1→7 (VP-11)  
-**Local commit:** pending docs add on `cursor/nightly-hardening-bb13` — **not pushed**
+**Local commit:** 805bad8 on `cursor/nightly-hardening-bb13` — **not pushed**
 
 ## Doc links (P7)
 
