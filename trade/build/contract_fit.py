@@ -1,4 +1,4 @@
-"""Feasibility of XAUUSD contract specs against a 0.25 USD risk budget.
+"""Feasibility of XAUUSD contract specs against a 3 USD risk budget.
 
 Stop distances are the medians measured on 5 Dec 2026 from the gold files
 then in build/ (daily ATR, hourly ATR, and a daily-to-M1 random-walk sketch).
@@ -8,7 +8,7 @@ comparison. Volume below a symbol minimum is refused.
 """
 from __future__ import annotations
 
-BUDGET_USD = 0.25
+BUDGET_USD = 3.0
 PRICE = 4000.0
 
 # Price distance of the stop, in dollars of the gold quote.

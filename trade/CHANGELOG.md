@@ -13,6 +13,7 @@
 - Thêm static guard test, backtest config test và generator `build/make_backtest_configs.py`.
 - Tài liệu hoá contract thực tế của broker: XAUUSD 100 oz, minVol 0,01, 1 USD giá = 1 USD lỗ ở volume tối thiểu. Cap 0,25 USD không đủ cho stop ATR, nên `GSV2_100.set` đúng đắn từ chối lệnh.
 - Thêm generator cấu hình strategy tester và chạy backtest thật cho hai preset (2026.08.01–2026.12.01, 113.555 bar, history quality 100%). Ở 1:100 cả hai đều 0 lệnh; sau khi user nâng broker lên 1:500, chạy lại: safe vẫn 0 lệnh do cap 0,25 USD, basket vào 279 basket/558 deals nhưng net -55,87 USD, PF 0,53, max DD 70,48%. Báo cáo mới nằm trong `backtests/reports/`.
+- Theo xác nhận của user, nâng cap lệnh đơn lên **3 USD**: `InpRiskPercent=3.0`, `InpMaxLossPerTradeUSD=3.0`, daily loss 9, weekly loss 18, max DD 15%, profit pause 30. Cập nhật validation OnInit, preset, test và automation. Backtest cap 3 ở 1:500: safe 103 lệnh, net -8,78 USD, PF 0,92, DD 14,91%; basket 420 basket, net -7,90 USD, PF 0,91, DD 50%. 32 test pass; compile 0 errors.
 
 ## v6.12 — trước 2026-12-05
 

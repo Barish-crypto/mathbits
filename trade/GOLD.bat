@@ -13,7 +13,7 @@ if not "%~1"=="" set "PRESET=%~1"
 
 echo ============================================================
 echo   GOLD SCALPER   single-click launcher
-echo   Default: GSV2_100.set - single order, 0.25 USD cap
+echo   Default: GSV2_100.set - single order, 3 USD cap
 echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set
 echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF
 echo   News file has no live events. Entries stay blocked until fixed.
@@ -64,23 +64,23 @@ echo   News file has no live events. Entries stay blocked until a real calendar 
 
 echo [4/5] writing presets...
 > "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.13 - 100 USD account - SAFE profile
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 0.25 USD cap. DCA and fallback off.
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 3 USD cap. DCA and fallback off.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Daily profit number is a pause ceiling, not an order to trade.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News file has no live events. Entries stay blocked until a real calendar is loaded.
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRiskPercent=0.25
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRiskPercent=3.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyMoneyHalt=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpContinuousDemo=false
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyLossLimitUSD=1.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyProfitTargetUSD=2.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpWeeklyLossLimitUSD=3.0
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxDrawdownPercent=8.0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyLossLimitUSD=9.0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyProfitTargetUSD=30.0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpWeeklyLossLimitUSD=18.0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxDrawdownPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxTradesPerDay=5
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxConsecLosses=3
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMinRR=2.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxLossPerTradeUSD=0.25
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxLossPerTradeUSD=3.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDcaMaxAdds=0
@@ -137,22 +137,22 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.15
 > "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.13 - 100 USD account - BASKET profile
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; 10 orders of 0.01 lot. Basket stop is 50 percent of balance.
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 0.25 USD single-order cap. Use only if that loss is acceptable.
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; Fully guarded: risk halt, spread, ATR, session hours and news.
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRiskPercent=0.25
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRiskPercent=3.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyMoneyHalt=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpContinuousDemo=false
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyLossLimitUSD=1.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyProfitTargetUSD=2.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpWeeklyLossLimitUSD=3.0
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxDrawdownPercent=8.0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyLossLimitUSD=9.0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyProfitTargetUSD=30.0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpWeeklyLossLimitUSD=18.0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxDrawdownPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxTradesPerDay=5
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxConsecLosses=3
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMinRR=2.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxLossPerTradeUSD=0.25
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxLossPerTradeUSD=3.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDcaMaxAdds=0
@@ -210,20 +210,20 @@ echo [4/5] writing presets...
 > "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.13 - DEMO ONLY - SMOKE profile
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Same guards as SAFE, except news guard is OFF for a short demo check.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Do not use this preset for live trading.
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=3.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyMoneyHalt=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpContinuousDemo=false
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyLossLimitUSD=1.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyProfitTargetUSD=2.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpWeeklyLossLimitUSD=3.0
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxDrawdownPercent=8.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyLossLimitUSD=9.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDailyProfitTargetUSD=30.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpWeeklyLossLimitUSD=18.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxDrawdownPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxTradesPerDay=5
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxConsecLosses=3
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinRR=2.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxLossPerTradeUSD=0.25
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxLossPerTradeUSD=3.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaMaxAdds=0

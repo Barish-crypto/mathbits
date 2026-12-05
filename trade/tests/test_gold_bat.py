@@ -22,14 +22,18 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("-Encoding Unicode", self.text)
         self.assertNotIn("findstr /c:", self.text)
 
-    def test_risk_cap_is_unchanged(self):
-        self.assertIn("InpRiskPercent=0.25", self.text)
-        self.assertIn("InpMaxLossPerTradeUSD=0.25", self.text)
-        self.assertIn("InpDailyLossLimitUSD=1.0", self.text)
+    def test_risk_cap_is_three_usd(self):
+        self.assertIn("InpRiskPercent=3.0", self.text)
+        self.assertIn("InpMaxLossPerTradeUSD=3.0", self.text)
+        self.assertIn("InpDailyLossLimitUSD=9.0", self.text)
+        self.assertIn("InpDailyProfitTargetUSD=30.0", self.text)
+        self.assertIn("InpWeeklyLossLimitUSD=18.0", self.text)
+        self.assertIn("InpMaxDrawdownPercent=15.0", self.text)
         self.assertIn("InpDcaEnabled=false", self.text)
         self.assertIn("InpFallbackEntry=false", self.text)
         self.assertIn("InpContinuousDemo=false", self.text)
-        self.assertNotIn("InpRiskPercent=5", self.text)
+        self.assertNotIn("InpRiskPercent=0.25", self.text)
+        self.assertNotIn("InpMaxLossPerTradeUSD=0.25", self.text)
         self.assertNotIn("InpFixedLot=0.02", self.text)
         self.assertIn("InpNewsGuardEnabled=true", self.text)
         self.assertIn("InpNewsGuardEnabled=false", self.text)

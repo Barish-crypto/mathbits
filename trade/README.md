@@ -4,8 +4,8 @@ EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.13.
 
 ## Hồ sơ rủi ro
 
-- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa 0,25 USD mỗi lệnh. Không DCA, không fallback.
-- `GSV2_BASKET.set` — opt-in. Mỗi entry là 10 lệnh 0,01 lot. Basket đóng khi lỗ 50% số dư hoặc đạt target 15% trên chi phí spread. Đây **không** phải cap 0,25 USD.
+- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa **3 USD** mỗi lệnh. Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
+- `GSV2_BASKET.set` — opt-in. Mỗi entry là 10 lệnh 0,01 lot. Basket đóng khi lỗ 50% số dư hoặc đạt target 15% trên chi phí spread. Đây **không** phải cap 3 USD của lệnh đơn.
 - `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
 
 Chạy launcher:
@@ -33,13 +33,11 @@ currency=USD scale=1 size=100.00 minVol=0.0100 step=0.0100 lossPer1.0atMin=1.000
 spread=0.15000 ... 0.23000
 ```
 
-Đây là XAUUSD chuẩn 100 oz: ở volume tối thiểu 0,01, mỗi 1.0 USD biến động giá tương đương 1 USD lỗ. Với stop ATR thường gặp, lỗ tối thiểu là **2,6–4,5 USD**, trong khi cap là **0,25 USD**. EA đã ghi `NO TRADE` và tính ra mức volume cho phép chỉ **0,0557–0,0958 oz**, thấp hơn minimum 1 oz của broker.
-
-Kết luận: `GSV2_100.set` không thể vào lệnh trên broker này. Đây là hành vi đúng của guard, không phải lỗi EA. Muốn giao dịch single-order cần tài khoản có contract nhỏ hơn (cent/oz) hoặc chấp nhận nâng cap rủi ro lên mức broker hỗ trợ.
+Đây là XAUUSD chuẩn 100 oz: ở volume tối thiểu 0,01, mỗi 1.0 USD biến động giá tương đương 1 USD lỗ. Với stop ATR thường gặp, lỗ tối thiểu là **1,4–4,5 USD**. Cap cũ 0,25 USD khiến EA liên tục ghi `NO TRADE`; sau khi user xác nhận nâng cap lên **3 USD**, đa số tín hiệu đã vào được, nhưng những bar ATR rộng hơn 3 USD vẫn bị từ chối đúng guard.
 
 ## Guard được áp dụng
 
-Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 0,25 USD.
+Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 3 USD của lệnh đơn.
 
 ## Backtest
 
@@ -67,10 +65,10 @@ Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**,
 
 | Profile | Giao dịch | Lợi nhuận ròng | Profit factor | Max DD | Nhận xét |
 |---|---:|---:|---:|---:|---|
-| `GSV2_100.set` | 0 | 0.00 | 0.00 | 0.00% | Cap 0,25 USD chặn stop ATR; lỗ tối thiểu 1,4–4,5 USD |
-| `GSV2_BASKET.set` | 279 basket / 558 deals | -55.87 | 0.53 | 70.48% | Vào lệnh được nhưng lỗ ròng; win 92,83% mà lỗ trung bình -5,94 USD |
+| `GSV2_100.set` | 103 lệnh / 206 deals | -8.78 | 0.92 | 14.91% | Win 51,46%; lỗ lớn nhất đúng cap 3 USD; chuỗi 4 lỗ -10,37 USD |
+| `GSV2_BASKET.set` | 420 basket / 840 deals | -7.90 | 0.91 | 50.00% | Win 97,62% nhưng lỗ tb -9,21 USD; chuỗi 10 lỗ -92,10 USD |
 
-Ở 1:500, margin basket ~7,3 USD/lệnh × 10 ≈ 73 USD nên đã vừa với deposit 100 USD. Blocker giờ chuyển từ **margin** sang **chất lượng tín hiệu và cấu trúc TP/SL**: chuỗi 10 lỗ liên tiếp làm mất 74,70 USD. Muốn single-order chạy vẫn cần nâng cap; muốn basket có lãi cần chỉnh entry/TP/stop, không phải nới rủi ro ngầm.
+Ở cap 3 USD và leverage 1:500, cả hai chế độ đều **vào lệnh liên tục** nhưng vẫn **lỗ ròng**. Blocker bây giờ là **chất lượng tín hiệu và cấu trúc TP/SL**, không còn là margin hay cap. Các automation 30 phút sẽ tập trung chỉnh entry/TP/stop/lọc tín hiệu; muốn đổi cap tiếp cần xác nhận riêng.
 
 ## Kiểm tra
 
@@ -78,7 +76,7 @@ Cùng một dữ liệu: **113.555 bar M1, 454.211 tick, history quality 100%**,
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 31 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
+Bộ test hiện có 32 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
 
 Biên dịch lại bằng MetaEditor:
 

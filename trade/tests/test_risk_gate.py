@@ -7,8 +7,8 @@ the budget, the trade is refused.
 import unittest
 
 EQUITY = 100.0
-RISK_PERCENT = 0.25
-MAX_LOSS_USD = 0.25
+RISK_PERCENT = 3.0
+MAX_LOSS_USD = 3.0
 MAX_TRADES = 5
 RUNNER_R = 8.0
 # 0.01 lot on a 100-oz XAUUSD contract loses 1 USD per 1.0 price unit.
@@ -39,12 +39,12 @@ def plan_honest_stop(atr_dist, min_dist, entry, max_percent,
 
 
 class RiskGateTest(unittest.TestCase):
-    def test_budget_on_100_is_25_cents(self):
-        self.assertAlmostEqual(budget(), 0.25)
+    def test_budget_on_100_is_three_usd(self):
+        self.assertAlmostEqual(budget(), 3.0)
 
     def test_wide_atr_stop_is_refused_and_not_shrunk(self):
         ok, dist, reason = plan_honest_stop(
-            atr_dist=1.50, min_dist=0.02, entry=2650.0, max_percent=10.0,
+            atr_dist=4.50, min_dist=0.02, entry=2650.0, max_percent=10.0,
             loss_per_price_unit=USD_PER_PRICE, risk_budget_usd=budget())
         self.assertFalse(ok)
         self.assertEqual(dist, 0.0)
@@ -61,7 +61,7 @@ class RiskGateTest(unittest.TestCase):
 
     def test_broker_minimum_wider_than_budget_is_refused(self):
         ok, dist, _ = plan_honest_stop(
-            atr_dist=0.10, min_dist=0.40, entry=2650.0, max_percent=10.0,
+            atr_dist=0.10, min_dist=4.00, entry=2650.0, max_percent=10.0,
             loss_per_price_unit=USD_PER_PRICE, risk_budget_usd=budget())
         self.assertFalse(ok)
         self.assertEqual(dist, 0.0)
@@ -73,13 +73,14 @@ class RiskGateTest(unittest.TestCase):
         self.assertTrue(ok)
         self.assertAlmostEqual(dist, 0.12)
 
-    def test_ten_dollars_requires_a_perfect_day(self):
+    def test_perfect_day_is_120_usd_at_three_usd_risk(self):
         risk = budget()
         full_win = RUNNER_R * risk
         perfect = MAX_TRADES * full_win
-        self.assertAlmostEqual(perfect, 10.0)
+        self.assertAlmostEqual(perfect, 120.0)
         after_one_loss = (MAX_TRADES - 1) * full_win - risk
-        self.assertLess(after_one_loss, 10.0)
+        self.assertAlmostEqual(after_one_loss, 93.0)
+        self.assertLess(after_one_loss, perfect)
 
 
 if __name__ == "__main__":

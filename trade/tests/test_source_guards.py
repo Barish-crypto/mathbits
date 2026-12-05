@@ -31,6 +31,11 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn('#property version   "6.13"', self.src)
         self.assertNotIn('#property version   "6.12"', self.src)
 
+    def test_active_cap_is_three_usd(self):
+        self.assertIn("InpRiskPercent        = 3.0", self.src)
+        self.assertIn("InpMaxLossPerTradeUSD = 3.0", self.src)
+        self.assertIn("InpRiskPercent > 3.0", self.src)
+
     def test_basket_default_is_opt_in(self):
         self.assertIn("InpBasketEnabled        = false", self.src)
 

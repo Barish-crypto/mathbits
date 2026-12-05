@@ -12,20 +12,20 @@ PRESET_BASKET = "GSV2_BASKET.set"
 PRESET_SMOKE = "GSV2_SMOKE.set"
 
 COMMON = [
-    "InpRiskPercent=0.25",
+    "InpRiskPercent=3.0",
     "InpDailyMoneyHalt=true",
     "InpContinuousDemo=false",
-    "InpDailyLossLimitUSD=1.0",
-    "InpDailyProfitTargetUSD=2.0",
-    "InpWeeklyLossLimitUSD=3.0",
-    "InpMaxDrawdownPercent=8.0",
+    "InpDailyLossLimitUSD=9.0",
+    "InpDailyProfitTargetUSD=30.0",
+    "InpWeeklyLossLimitUSD=18.0",
+    "InpMaxDrawdownPercent=15.0",
     "InpMaxTradesPerDay=5",
     "InpMaxConsecLosses=3",
     "InpMinRR=2.0",
     "InpFlexibleTP=true",
     "InpRunnerR=8.0",
     "InpFallbackEntry=false",
-    "InpMaxLossPerTradeUSD=0.25",
+    "InpMaxLossPerTradeUSD=3.0",
     "InpMaxStopPercent=10.0",
     "InpDcaEnabled=false",
     "InpDcaMaxAdds=0",
@@ -79,7 +79,7 @@ COMMON = [
 
 SAFE_HEADER = [
     "; GOLD_SCALPER_V2 v6.13 - 100 USD account - SAFE profile",
-    "; Single order. 0.25 USD cap. DCA and fallback off.",
+    "; Single order. 3 USD cap. DCA and fallback off.",
     "; Daily profit number is a pause ceiling, not an order to trade.",
     "; News file has no live events. Entries stay blocked until a real calendar is loaded.",
 ]
@@ -87,7 +87,7 @@ SAFE_HEADER = [
 BASKET_HEADER = [
     "; GOLD_SCALPER_V2 v6.13 - 100 USD account - BASKET profile",
     "; 10 orders of 0.01 lot. Basket stop is 50 percent of balance.",
-    "; This is NOT the 0.25 USD single-order cap. Use only if that loss is acceptable.",
+    "; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
@@ -156,7 +156,7 @@ A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
 A("")
 A("echo ============================================================")
 A("echo   GOLD SCALPER   single-click launcher")
-A("echo   Default: GSV2_100.set - single order, 0.25 USD cap")
+A("echo   Default: GSV2_100.set - single order, 3 USD cap")
 A("echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set")
 A("echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF")
 A("echo   News file has no live events. Entries stay blocked until fixed.")

@@ -53,20 +53,20 @@ struct SBrokerSpecs
 };
 
 //--- Inputs ----------------------------------------------------------
-input double  InpRiskPercent        = 0.25;      // Risk percent of equity per trade
+input double  InpRiskPercent        = 3.0;      // Risk percent of equity per trade
 input bool    InpDailyMoneyHalt     = true;     // Required: pause entries at daily profit/loss threshold
 input bool    InpContinuousDemo     = false;   // Retired. Loss, drawdown and trade-count halts always stay on.
-input double  InpDailyLossLimitUSD  = 1.0;      // Daily realized + floating loss limit in account currency
-input double  InpDailyProfitTargetUSD = 2.0;    // Pause ceiling in account currency. Not a quota.
-input double  InpWeeklyLossLimitUSD = 3.0;      // Weekly realized + floating loss limit
-input double  InpMaxDrawdownPercent = 8.0;      // Peak-equity drawdown lock; persisted per account/magic
+input double  InpDailyLossLimitUSD  = 9.0;      // Daily realized + floating loss limit in account currency
+input double  InpDailyProfitTargetUSD = 30.0;   // Pause ceiling in account currency. Not a quota.
+input double  InpWeeklyLossLimitUSD = 18.0;     // Weekly realized + floating loss limit
+input double  InpMaxDrawdownPercent = 15.0;     // Peak-equity drawdown lock; persisted per account/magic
 input int     InpMaxTradesPerDay    = 5;        // Required positive daily entry cap
 input int     InpMaxConsecLosses    = 3;        // Required positive consecutive-loss halt
 input double  InpMinRR              = 2.0;      // Minimum Risk:Reward ratio
 input bool    InpFlexibleTP         = true;    // DEMO: let the runner trail instead of a fixed 2R TP
 input double  InpRunnerR            = 8.0;      // Runner target in R when flexible TP is on
 input bool    InpFallbackEntry      = false;    // Must remain false; unsafe fallback is rejected at init
-input double  InpMaxLossPerTradeUSD = 0.25;     // Maximum loss of one minimum-lot order
+input double  InpMaxLossPerTradeUSD = 3.0;      // Maximum loss of one minimum-lot order
 input double  InpMaxStopPercent     = 10.0;     // Maximum stop distance as a percent of the entry price
 input bool    InpDcaEnabled         = false;    // Must remain false; DCA is disabled in this build
 input int     InpDcaMaxAdds         = 0;        // Retained for .set compatibility; DCA is disabled
@@ -3238,7 +3238,7 @@ int OnInit()
    if(!g_logger.Init(InpLogFile))
       Print("WARNING: logging to file unavailable, Expert log only");
 
-   if(InpRiskPercent <= 0.0 || InpRiskPercent > 0.5 ||
+   if(InpRiskPercent <= 0.0 || InpRiskPercent > 3.0 ||
       InpDailyLossLimitUSD <= 0.0 || InpWeeklyLossLimitUSD <= 0.0 ||
       InpMaxDrawdownPercent <= 0.0 || InpDailyProfitTargetUSD <= 0.0 ||
       InpMaxTradesPerDay <= 0 || InpMaxConsecLosses <= 0 ||
@@ -3254,7 +3254,7 @@ int OnInit()
        InpBasketLot <= 0.0 || InpBasketLossPercent <= 0.0 || InpBasketLossPercent > 50.0 ||
        InpBasketProfitOverCost < 0.10 || InpBasketProfitOverCost > 0.20)))
    {
-      g_logger.Log("FATAL", "Unsafe inputs: preservation build requires risk<=0.5%, daily halt ON, fallback OFF, DCA OFF, and positive daily/weekly/equity limits");
+      g_logger.Log("FATAL", "Unsafe inputs: active build requires risk<=3.0%, daily halt ON, fallback OFF, DCA OFF, and positive daily/weekly/equity limits");
       return INIT_PARAMETERS_INCORRECT;
    }
 
