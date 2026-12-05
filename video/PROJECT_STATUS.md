@@ -3,7 +3,7 @@
 Updated: 2026-12-06 02:32 Asia/Saigon (UTC+7)
 
 **Session:** Nightly production hardening (VP-10)  
-**Local commits:** see git log on `cursor/nightly-hardening-bb13` (not pushed)
+**Local commit:** `d0aa11b` on `cursor/nightly-hardening-bb13` — **not pushed**
 
 ## Environment
 
