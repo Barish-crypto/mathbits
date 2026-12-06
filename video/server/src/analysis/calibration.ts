@@ -45,8 +45,16 @@ export function nowIso(): string {
 export function envelope(partial: Omit<ScoreEnvelope, "analyzerVersion" | "rubricVersion" | "analyzedAt"> & {
   analyzedAt?: string;
 }): ScoreEnvelope {
+  const score =
+    typeof partial.score === "number" && Number.isFinite(partial.score) ? partial.score : null;
+  const confidence =
+    typeof partial.confidence === "number" && Number.isFinite(partial.confidence)
+      ? partial.confidence
+      : 0;
   return {
     ...partial,
+    score,
+    confidence,
     analyzerVersion: ANALYZER_VERSION,
     rubricVersion: RUBRIC_VERSION,
     analyzedAt: partial.analyzedAt || nowIso(),

@@ -12,6 +12,7 @@ import {
   cacheKey,
   fileContentHash,
   weightedScore,
+  envelope,
   ANALYZER_VERSION,
   RUBRIC_VERSION,
 } from "./calibration.js";
@@ -26,6 +27,20 @@ function ffmpeg(args: string[]) {
 }
 
 describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () => {
+  it("envelope nulls non-finite score/confidence", () => {
+    const e = envelope({
+      score: Number.POSITIVE_INFINITY,
+      status: "PARTIAL",
+      confidence: Number.NaN,
+      evidence: [],
+      warnings: [],
+      limitations: [],
+      breakdown: [],
+    });
+    assert.equal(e.score, null);
+    assert.equal(e.confidence, 0);
+  });
+
   it("weightedScore rejects Infinity weights / non-finite scores", () => {
     assert.equal(
       weightedScore([
