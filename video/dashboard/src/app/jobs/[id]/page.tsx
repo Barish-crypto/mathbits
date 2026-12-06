@@ -105,12 +105,12 @@ export default function JobDetailPage() {
 
   const agents = job?.production?.agents || [];
   const videoSrc = jobId ? `/api/jobs/${encodeURIComponent(jobId)}/video` : null;
-  const showVideo = !!(
-    job?.production?.hasVideo ||
-    job?.render?.output_url ||
-    job?.status === "completed" ||
-    job?.status === "qa_failed"
-  );
+  // Only mount <video> when BE claims an artifact — status alone is not enough.
+  const showVideo = !!(job?.production?.hasVideo || job?.render?.output_url);
+  const terminalWithoutVideo =
+    !!job &&
+    !showVideo &&
+    (job.status === "completed" || job.status === "qa_failed");
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
@@ -196,7 +196,14 @@ export default function JobDetailPage() {
 
           {showVideo && videoSrc && (
             <section className="space-y-2">
-              <h2 className="text-lg font-semibold">Output video</h2>
+              <h2 className="text-lg font-semibold">
+                Output video
+                {job.status === "qa_failed" ? (
+                  <span className="ml-2 text-xs font-normal text-amber-300">
+                    (qa_failed — inspectable, not a quality pass)
+                  </span>
+                ) : null}
+              </h2>
               <video
                 key={videoSrc}
                 controls
@@ -208,6 +215,13 @@ export default function JobDetailPage() {
                 <p className="text-xs text-gray-500 font-mono break-all">{job.production.outputPath}</p>
               )}
             </section>
+          )}
+
+          {terminalWithoutVideo && (
+            <p className="text-sm text-amber-200/90 border border-amber-800/50 rounded-lg px-3 py-2 bg-amber-950/20">
+              Job <span className="font-mono">{job.status}</span> nhưng chưa có MP4 artifact
+              (hasVideo/output_url trống) — không mount player giả.
+            </p>
           )}
 
           {job.production?.providersUsed && (

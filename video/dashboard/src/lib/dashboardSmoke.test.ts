@@ -207,4 +207,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /setBrandList\(\[\]\)/);
     assert.match(settings, /setBrandPick\(null\)/);
   });
+
+  it("Job detail mounts video only when hasVideo/output_url", () => {
+    const detail = read("jobs/[id]/page.tsx");
+    assert.match(detail, /const showVideo = !!\(job\?\.production\?\.hasVideo \|\| job\?\.render\?\.output_url\)/);
+    assert.match(detail, /terminalWithoutVideo/);
+    assert.match(detail, /hasVideo\/output_url trống/);
+  });
 });
