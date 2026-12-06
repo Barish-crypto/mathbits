@@ -22,8 +22,15 @@ function attribution(title: string): AudioAttribution {
   };
 }
 
+/** lavfi duration — NaN/≤0 → fallback (never pass duration=NaN to ffmpeg). */
+export function clampMusicDurationSec(durationSec: number, fallback = 15): number {
+  return typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+    ? durationSec
+    : fallback;
+}
+
 function bedFilter(mood: ContentAudioMood, durationSec: number): string {
-  const d = Math.max(2, durationSec);
+  const d = Math.max(2, clampMusicDurationSec(durationSec));
   const fadeOutSt = Math.max(0.5, d - 1.5);
   switch (mood) {
     case "tech_focus":
@@ -46,7 +53,7 @@ export async function renderMoodMusic(
 ): Promise<MusicRenderResult> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
-  const d = Math.max(2, durationSec);
+  const d = Math.max(2, clampMusicDurationSec(durationSec));
   const filter = bedFilter(mood, d);
   // filter_complex with labeled pads needs -filter_complex
   const usesLabels = filter.includes("[a0]");

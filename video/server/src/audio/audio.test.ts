@@ -12,7 +12,7 @@ import {
   tokenizeWords,
 } from "./wordTimestamps.js";
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
-import { renderMoodMusic } from "./musicLibrary.js";
+import { clampMusicDurationSec, renderMoodMusic } from "./musicLibrary.js";
 import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
 import {
   formatEdgeRate,
@@ -267,6 +267,13 @@ describe("edge rate helper", () => {
 });
 
 describe("musicLibrary", () => {
+  it("clampMusicDurationSec rejects NaN", () => {
+    assert.equal(clampMusicDurationSec(12), 12);
+    assert.equal(clampMusicDurationSec(Number.NaN), 15);
+    assert.equal(clampMusicDurationSec(0), 15);
+    assert.equal(clampMusicDurationSec(-3, 8), 8);
+  });
+
   it("renders mood bed with attribution", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-music-"));
     const out = path.join(tmp, "bed.mp3");
