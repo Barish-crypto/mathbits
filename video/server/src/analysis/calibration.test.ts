@@ -255,8 +255,12 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
   it("MP4 sampleTimestamps covers duration with >=4 stamps", () => {
     const stamps = sampleTimestamps(29.166667);
     assert.ok(stamps.length >= 6);
+    assert.ok(stamps.every((t) => Number.isFinite(t)));
     assert.ok(stamps[0]! < 1);
     assert.ok(stamps[stamps.length - 1]! > 25);
+    const fromNaN = sampleTimestamps(Number.NaN);
+    assert.ok(fromNaN.length >= 1);
+    assert.ok(fromNaN.every((t) => Number.isFinite(t)));
   });
 
   it("MP4 freeze/dup/placeholder findings are HEURISTIC-labeled in limitations", async () => {

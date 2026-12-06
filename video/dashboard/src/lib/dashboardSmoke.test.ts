@@ -77,6 +77,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /Backend \/health stamp/);
     assert.match(settings, /commitShort/);
     assert.match(settings, /Refresh health/);
+    assert.match(settings, /Number\.isFinite\(t\)/);
   });
 
   it("Analysis FE proxies + evidence honesty wiring", () => {

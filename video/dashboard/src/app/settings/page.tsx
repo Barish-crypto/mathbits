@@ -721,9 +721,11 @@ export default function SettingsPage() {
                 <div>dirty: {String(healthStamp.dirty ?? "—")}</div>
                 <div>
                   started:{" "}
-                  {healthStamp.startedAt
-                    ? new Date(healthStamp.startedAt).toLocaleString("vi-VN")
-                    : "—"}
+                  {(() => {
+                    if (!healthStamp.startedAt) return "—";
+                    const t = new Date(healthStamp.startedAt).getTime();
+                    return Number.isFinite(t) ? new Date(t).toLocaleString("vi-VN") : "—";
+                  })()}
                 </div>
               </dl>
             ) : (

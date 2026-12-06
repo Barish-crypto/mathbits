@@ -56,7 +56,9 @@ export interface DeepMp4Report {
 
 /** ≥4 samples; prefer ~1 / max(1.5s, duration/10) plus start/mid/end for coverage. */
 export function sampleTimestamps(durationSec: number): number[] {
-  const dur = Math.max(0.5, durationSec || 1);
+  // NaN duration must not invent a timeline of NaN stamps.
+  const raw = typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 1;
+  const dur = Math.max(0.5, raw);
   const target = Math.max(6, Math.min(14, Math.ceil(dur / Math.max(1.5, dur / 10))));
   const step = dur / Math.max(4, target - 1);
   const stamps = new Set<number>();
