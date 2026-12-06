@@ -302,7 +302,7 @@ export class AudioIntelligenceEngine {
 
     const report: AudioJobReport = {
       jobId: input.jobId,
-      voice: { ...voice, phrases },
+      voice: { ...voice, phrases, durationSec: voiceDurSec },
       music,
       mix: mixPlan.report,
       gates: scored.gates,
