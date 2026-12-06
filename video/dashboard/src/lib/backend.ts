@@ -1,4 +1,11 @@
 import os from "node:os";
+import {
+  clearBackendUrlCacheState,
+  emptyBackendUrlCache,
+  rememberBackendUrl,
+  shouldReuseCachedBackendUrl,
+  type BackendUrlCache,
+} from "./backendCache";
 
 const DEFAULT_BACKEND = "http://127.0.0.1:3000";
 
@@ -42,7 +49,7 @@ function lanBackendCandidates(primary: string): string[] {
   return [...new Set(out)];
 }
 
-let cachedBackendUrl: string | null = null;
+let cache: BackendUrlCache = emptyBackendUrlCache();
 
 async function probeBackend(base: string): Promise<boolean> {
   try {
@@ -53,23 +60,31 @@ async function probeBackend(base: string): Promise<boolean> {
   }
 }
 
-/** Resolve a reachable BACKEND_URL (loopback → LAN fallback). Cached after first success. */
+/** Test / ops helper — drop sticky URL so next resolve re-probes. */
+export function clearBackendUrlCache(): void {
+  cache = clearBackendUrlCacheState();
+}
+
+/** Resolve a reachable BACKEND_URL (loopback → LAN fallback). TTL cache; only OK probes stick. */
 export async function resolveBackendUrl(): Promise<string> {
-  if (cachedBackendUrl) return cachedBackendUrl;
+  const now = Date.now();
+  if (shouldReuseCachedBackendUrl(cache, now) && cache.url) {
+    return cache.url;
+  }
   const primary = resolveConfiguredBackendUrl();
   if (await probeBackend(primary)) {
-    cachedBackendUrl = primary;
+    cache = rememberBackendUrl(cache, primary, true, now);
     return primary;
   }
   for (const alt of lanBackendCandidates(primary)) {
     if (alt === primary) continue;
     if (await probeBackend(alt)) {
-      cachedBackendUrl = alt;
+      cache = rememberBackendUrl(cache, alt, true, now);
       return alt;
     }
   }
-  // Fall through: keep configured URL so error messages stay accurate
-  cachedBackendUrl = primary;
+  // Do NOT sticky-cache a failed primary — next call can discover LAN again.
+  cache = rememberBackendUrl(cache, primary, false, now);
   return primary;
 }
 
@@ -113,15 +128,15 @@ export async function proxyToBackend(
       },
     });
   } catch (e) {
-    // One-shot retry via LAN if loopback failed hard (Cursor occupying :3000)
+    // Drop sticky cache and retry LAN if loopback failed hard (Cursor occupying :3000)
+    clearBackendUrlCache();
     const primary = resolveConfiguredBackendUrl();
     if (/127\.0\.0\.1:3000|localhost:3000/i.test(base) || /127\.0\.0\.1:3000|localhost:3000/i.test(primary)) {
-      cachedBackendUrl = null;
       for (const alt of lanBackendCandidates(primary)) {
         try {
           const retryUrl = `${alt}${path}`;
           const res = await fetch(retryUrl, { ...init, headers, cache: "no-store" });
-          cachedBackendUrl = alt;
+          cache = rememberBackendUrl(cache, alt, true, Date.now());
           const text = await res.text();
           const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
           return new Response(text, {
