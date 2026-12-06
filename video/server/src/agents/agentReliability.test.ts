@@ -159,6 +159,22 @@ describe("agent reliability upgrades", () => {
     assert.equal(result.data!.voice.durationSec, 45);
   });
 
+  it("VoiceEditorAgent rejects non-finite durationTargetSec", async () => {
+    const agent = new VoiceEditorAgent();
+    const result = await agent.execute(
+      {
+        script: "One tip. Two tip. Three tip. Follow for more habits tonight.",
+        language: "en",
+        durationTargetSec: Number.POSITIVE_INFINITY,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.ok(Number.isFinite(result.data!.voice.durationSec));
+    assert.ok(result.data!.voice.durationSec! >= 15);
+    assert.ok(result.data!.voice.durationSec! <= 120);
+  });
+
   it("QAInspectorAgent fails duration_target mismatch", async () => {
     const agent = new QAInspectorAgent();
     const result = await agent.execute(

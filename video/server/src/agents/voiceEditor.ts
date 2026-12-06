@@ -65,9 +65,14 @@ export class VoiceEditorAgent extends BaseAgent<VoiceEditorInput, VoiceEditorOut
     ctx: AgentContext
   ): Promise<VoiceEditorOutput> {
     const spoken = sanitizeSpokenScript(input.script) || input.script;
-    const target = normalizeRequestedDurationSec(
-      typeof input.durationTargetSec === "number" ? input.durationTargetSec : estimateSpokenSec(spoken) || 30
-    );
+    const estimated = estimateSpokenSec(spoken);
+    const requested =
+      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
+        ? input.durationTargetSec
+        : Number.isFinite(estimated) && estimated > 0
+          ? estimated
+          : 30;
+    const target = normalizeRequestedDurationSec(requested);
 
     // Prefer pipeline Audio Intelligence output
     if (input.liveVoice?.audioUrl) {

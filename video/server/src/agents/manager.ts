@@ -33,7 +33,9 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
 
   protected async executeInternal(input: ManagerInput, ctx: AgentContext): Promise<ManagerOutput> {
     const durationTargetSec = normalizeRequestedDurationSec(
-      typeof input.durationTargetSec === "number" ? input.durationTargetSec : 30
+      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
+        ? input.durationTargetSec
+        : 30
     );
     const basePlan = AGENT_CATALOG.map((a) => a.stage);
     const skipStages: string[] = [];

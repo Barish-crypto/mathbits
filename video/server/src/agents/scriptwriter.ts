@@ -64,7 +64,9 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
       (lessonBit ? `\nPrior QA lessons (apply): ${lessonBit.slice(0, 500)}` : "");
     const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";
     const dur = normalizeRequestedDurationSec(
-      typeof input.durationTargetSec === "number" ? input.durationTargetSec : 30
+      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
+        ? input.durationTargetSec
+        : 30
     );
     // Align with durationIntegrity.wordBudgetForDurationSec (~3.0 wps)
     const words = spokenWordBudget(dur);
