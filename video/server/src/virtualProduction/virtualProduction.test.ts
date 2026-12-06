@@ -143,6 +143,7 @@ describe("M15.6V cinema camera (B)", () => {
 
   it("camera math rejects NaN t/fov/aspect", () => {
     assert.equal(clampFovDeg(Number.NaN), 45);
+    assert.equal(clampFovDeg(Number.NaN, Number.POSITIVE_INFINITY), 45);
     assert.ok(Number.isFinite(fovToFocalLength(Number.NaN)));
     const base = {
       position: { x: 0, y: 1.2, z: 4 },

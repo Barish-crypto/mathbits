@@ -14,6 +14,7 @@ describe("ppm clamps", () => {
     assert.equal(clampPpmDim(Number.NaN, 8), 8);
     assert.equal(clampPpmDim(0, 8), 8);
     assert.equal(clampPpmDim(-2, 8), 8);
+    assert.equal(clampPpmDim(Number.NaN, Number.POSITIVE_INFINITY), 1);
   });
 
   it("alloc/write never emit NaN headers", () => {

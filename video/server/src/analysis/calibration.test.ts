@@ -278,6 +278,7 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     assert.equal(finiteProbeDurationSec(Number.POSITIVE_INFINITY), 1);
     assert.equal(finiteProbeDurationSec(0), 1);
     assert.equal(finiteProbeDurationSec(-2, 3), 3);
+    assert.equal(finiteProbeDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 1);
   });
 
   it("MP4 freeze/dup/placeholder findings are HEURISTIC-labeled in limitations", async () => {

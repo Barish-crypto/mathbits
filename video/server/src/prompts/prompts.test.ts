@@ -105,6 +105,7 @@ describe("prompts.chat MCP mock connector", () => {
     assert.equal(resolveMcpTimeoutMs(Number.NaN), 20_000);
     assert.equal(resolveMcpTimeoutMs(0), 20_000);
     assert.equal(resolveMcpTimeoutMs(-1), 20_000);
+    assert.equal(resolveMcpTimeoutMs(Number.NaN, Number.POSITIVE_INFINITY), 20_000);
     assert.equal(new PromptsChatMcpClient({ mock: true, timeoutMs: Number.NaN }).timeoutMs, 20_000);
   });
 
