@@ -119,4 +119,19 @@ describe("DailyQuotaScheduler", () => {
     assert.equal(DailyQuotaScheduler.resolveAutoIntervalMs(1000), fallback);
     assert.equal(DailyQuotaScheduler.resolveAutoIntervalMs(120_000), 120_000);
   });
+
+  it("autoIntervalMs rejects NaN env and floors fractional ms", () => {
+    const prev = process.env.DAILY_AUTO_INTERVAL_MS;
+    try {
+      process.env.DAILY_AUTO_INTERVAL_MS = "NaN";
+      assert.equal(DailyQuotaScheduler.autoIntervalMs(), 1_800_000);
+      process.env.DAILY_AUTO_INTERVAL_MS = "90000.9";
+      assert.equal(DailyQuotaScheduler.autoIntervalMs(), 90_000);
+      process.env.DAILY_AUTO_INTERVAL_MS = "500";
+      assert.equal(DailyQuotaScheduler.autoIntervalMs(), 1_800_000);
+    } finally {
+      if (prev === undefined) delete process.env.DAILY_AUTO_INTERVAL_MS;
+      else process.env.DAILY_AUTO_INTERVAL_MS = prev;
+    }
+  });
 });

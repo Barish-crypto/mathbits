@@ -75,7 +75,9 @@ export class DailyQuotaScheduler {
 
   static autoIntervalMs(): number {
     const n = Number(process.env.DAILY_AUTO_INTERVAL_MS || 1_800_000); // 30m
-    return Number.isFinite(n) && n >= 60_000 ? n : 1_800_000;
+    // Reject NaN / sub-minute (busy-loop risk) — fail closed to 30m default.
+    if (!Number.isFinite(n) || n < 60_000) return 1_800_000;
+    return Math.floor(n);
   }
 
   /** Resolve loop interval; reject NaN / sub-minute overrides. */
