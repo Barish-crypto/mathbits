@@ -167,7 +167,11 @@ function nicheFallback(topic: string, role: string, sceneNumber: number): string
       : role === "cta"
         ? "inspire follow social"
         : "detail editorial";
-  return `${pool[(sceneNumber + hashSeed(topic)) % pool.length]} ${roleBias}`;
+  const sn =
+    typeof sceneNumber === "number" && Number.isFinite(sceneNumber)
+      ? Math.floor(sceneNumber)
+      : 1;
+  return `${pool[Math.abs(sn + hashSeed(topic)) % pool.length]} ${roleBias}`;
 }
 
 /**
