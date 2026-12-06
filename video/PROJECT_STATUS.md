@@ -3,15 +3,15 @@
 Updated: 2026-12-07 02:41 Asia/Saigon (UTC+7)
 
 **Session:** VP-71 / Overnight autonomous fixes  
-**Tip:** `cursor/p0-review-fixes-9e3b` @ `b1a1c33` — **not pushed**  
-**Verdict:** Waves 1–36 local ($0) — store OVERNIGHT_FIXES_LOG
+**Tip:** `cursor/p0-review-fixes-9e3b` @ `b0f3974` — **not pushed**  
+**Verdict:** Waves 1–37 local ($0) — store OVERNIGHT_FIXES_LOG
 
 ## Snapshot
 
 | Item | Status |
 |------|--------|
-| Tip HEAD | ✅ `b1a1c33` (overnight + MO-DASHBOARD all-in-one) |
-| Waves 1–36 | ✅ |
+| Tip HEAD | ✅ `b0f3974` (overnight + MO-DASHBOARD all-in-one) |
+| Waves 1–37 | ✅ |
 | $0 · no push/deploy/publish/M16 | ✅ |
 
 ## Links
