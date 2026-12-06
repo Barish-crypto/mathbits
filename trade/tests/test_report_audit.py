@@ -72,6 +72,7 @@ class ReportAuditTest(unittest.TestCase):
         self.assertIn("## 3. Độ ổn định", text)
         self.assertIn("## 6. Kết luận kiểm chứng", text)
         self.assertIn("## 7. A/B bộ lọc giờ", text)
+        self.assertIn("## 8. Basket stop", text)
 
 
 if __name__ == "__main__":

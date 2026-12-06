@@ -29,12 +29,20 @@ for %%F in ("%HERE%wf_*.ini") do (
   timeout /t 3 >nul
 )
 
+for %%F in ("%HERE%bs_*.ini") do (
+  echo.
+  echo === %%~nxF ===
+  start /wait "" "%MT5%" /config:"%%~fF"
+  timeout /t 3 >nul
+)
+
 if exist "%PROJ%\startup.ini.off" ren "%PROJ%\startup.ini.off" startup.ini
 
 echo.
 echo Collecting reports...
 copy /y "%TERM%\wf_*.htm" "%OUT%\" >nul 2>&1
-dir /b "%OUT%\wf_*.htm"
+copy /y "%TERM%\bs_*.htm" "%OUT%\" >nul 2>&1
+dir /b "%OUT%\wf_*.htm" "%OUT%\bs_*.htm"
 
 echo.
 echo Done. Next:  python build\report_audit.py

@@ -366,6 +366,27 @@ def build_markdown(reports):
             add("- Kết luận: kết quả lẫn lộn → bộ lọc chưa được chứng minh. Không siết thêm giờ; "
                 "hoặc bỏ hẳn, hoặc giữ nguyên nhưng ghi rõ là giả định chưa kiểm chứng.")
     add("")
+    add("## 8. Basket stop: 9% / 12% / 15% số dư")
+    add("")
+    bs = [r for r in reports if r["file"].startswith("bs_")]
+    if not bs:
+        add("Chưa có báo cáo. Các file `bs_*.ini` đã nằm trong `backtests/wf/`; chạy `run_all.bat` rồi chạy lại script này.")
+        add("")
+    else:
+        def stop_pct(report):
+            m = re.match(r"bs_(\d+)_", report["file"])
+            return int(m.group(1)) if m else 0
+
+        add("| Stop | Lệnh | Net | PF | DD cân bằng | Win |")
+        add("|---:|---:|---:|---:|---:|---:|")
+        for r in sorted(bs, key=stop_pct):
+            m = r["metrics"]
+            add("| %d%% | %d | %s | %.2f | %.2f%% | %.2f%% |" % (
+                stop_pct(r), m["trades"], fmt_money(m["net"]), m["pf"], m["max_dd_pct"], m["win_rate"]))
+        add("")
+        add("Mốc so sánh: daily loss limit là **9 USD**. Stop basket vượt 9 USD nghĩa là một rổ lỗ có thể "
+            "vượt luôn hạn mức ngày — hai guard đang mâu thuẫn về ngân sách rủi ro.")
+        add("")
     return "\n".join(lines) + "\n"
 
 
