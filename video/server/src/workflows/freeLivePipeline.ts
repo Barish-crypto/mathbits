@@ -756,7 +756,10 @@ export async function executeFreeLivePipeline(
       },
       ctx
     );
-    durationTrace.renderTimelineSec = vp.result.plan.durationSec;
+    durationTrace.renderTimelineSec =
+      typeof vp.result.plan.durationSec === "number" && Number.isFinite(vp.result.plan.durationSec)
+        ? vp.result.plan.durationSec
+        : vpDur;
     await muxAudioOntoVideo({
       videoPath: vp.result.outputPath,
       outputPath,
@@ -785,7 +788,13 @@ export async function executeFreeLivePipeline(
       overlayStyle: s.overlayStyle,
       safeZone: s.safeZone,
     }));
-    durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
+    durationTrace.renderTimelineSec = scenes.reduce((a, s) => {
+      const d =
+        typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+          ? s.durationSec
+          : 0;
+      return a + d;
+    }, 0);
 
     const renders = new RenderJobManager();
     renderJobId = await renders.createJob(state.jobId, {
