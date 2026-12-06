@@ -1,4 +1,5 @@
 import { createHmac, timingSafeEqual, randomBytes } from "node:crypto";
+import { finiteOr } from "../utils/finiteNumber.js";
 
 export interface JwtPayload {
   sub: string;
@@ -47,14 +48,15 @@ export function resolveJwtSecret(options?: { allowEphemeral?: boolean }): string
 export function signJwt(
   payload: Omit<JwtPayload, "iat" | "exp">,
   secret: string,
-  expiresInSec = Number(process.env.JWT_EXPIRES_SEC || 86_400)
+  expiresInSec = finiteOr(process.env.JWT_EXPIRES_SEC, 86_400)
 ): string {
+  const ttl = Math.max(60, Math.floor(finiteOr(expiresInSec, 86_400)));
   const header = { alg: "HS256", typ: "JWT" };
   const now = Math.floor(Date.now() / 1000);
   const body = {
     ...payload,
     iat: now,
-    exp: now + expiresInSec,
+    exp: now + ttl,
   } as JwtPayload;
   const encodedHeader = base64url(JSON.stringify(header));
   const encodedPayload = base64url(JSON.stringify(body));
