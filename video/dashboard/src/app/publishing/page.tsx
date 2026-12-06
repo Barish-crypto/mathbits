@@ -163,7 +163,7 @@ export default function PublishingPage() {
                   </div>
                   <div className="flex items-center gap-3 text-sm text-gray-400">
                     <span>Video Job: {job.video_job_id}</span>
-                    <span>Created: {new Date(job.created_at).toLocaleString()}</span>
+                    <span>Created: {Number.isFinite(Date.parse(job.created_at)) ? new Date(job.created_at).toLocaleString() : "—"}</span>
                   </div>
                   {job.error && (
                     <div className="mt-2 p-2 bg-red-900/30 border border-red-600 rounded text-red-300 text-sm">

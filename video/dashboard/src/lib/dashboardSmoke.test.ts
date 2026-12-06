@@ -239,6 +239,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
   });
 
+  it("list pages guard Invalid Date timestamps", () => {
+    assert.match(read("jobs/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("rendering/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("publishing/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("analytics/page.tsx"), /Number\.isFinite\(Date\.parse\(snap\.captured_at\)\)/);
+  });
+
   it("QA timestamps guard Invalid Date", () => {
     const qa = read("qa/page.tsx");
     assert.match(qa, /Number\.isFinite\(Date\.parse\(run\.created_at\)\)/);

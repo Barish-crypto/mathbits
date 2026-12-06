@@ -212,7 +212,7 @@ export default function AnalyticsPage() {
                         <td className="py-3">{formatAnalyticsCount(snap.comments)}</td>
                         <td className="py-3">{formatAnalyticsCount(snap.shares)}</td>
                         <td className="py-3 text-sm text-gray-400">
-                          {new Date(snap.captured_at).toLocaleString()}
+                          {Number.isFinite(Date.parse(snap.captured_at)) ? new Date(snap.captured_at).toLocaleString() : "—"}
                         </td>
                       </tr>
                     ))}

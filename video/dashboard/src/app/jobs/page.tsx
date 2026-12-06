@@ -125,7 +125,7 @@ export default function JobsPage() {
                       {isJobInFlight(job.status) ? " · async" : ""}
                     </span>
                   </td>
-                  <td className="py-3 text-sm text-gray-400">{new Date(job.created_at).toLocaleString()}</td>
+                  <td className="py-3 text-sm text-gray-400">{Number.isFinite(Date.parse(job.created_at)) ? new Date(job.created_at).toLocaleString() : "—"}</td>
                   <td className="py-3">
                     <Link href={`/jobs/${job.id}`} className="text-blue-400 hover:text-blue-300 text-sm font-medium">
                       View
