@@ -232,9 +232,13 @@ export class DailyQuotaScheduler {
    */
   async resume(opts?: { extendBy?: number }): Promise<SchedulerPlan> {
     const daily = this.quotas.getDailyOutput();
-    const extendBy = opts?.extendBy;
-    if (extendBy != null && Number(extendBy) > 0) {
-      this.quotas.extendDailyTarget(Number(extendBy));
+    const extendRaw = opts?.extendBy;
+    const extendBy =
+      typeof extendRaw === "number" && Number.isFinite(extendRaw) && extendRaw > 0
+        ? Math.floor(extendRaw)
+        : 0;
+    if (extendBy > 0) {
+      this.quotas.extendDailyTarget(extendBy);
     } else if (daily.produced < daily.target) {
       this.quotas.setDailyPaused(false);
     } else if (daily.produced >= daily.target) {
@@ -245,7 +249,14 @@ export class DailyQuotaScheduler {
   }
 
   pickTopic(index?: number): string {
-    const i = index ?? this.quotas.getDailyOutput().produced;
+    const produced = this.quotas.getDailyOutput().produced;
+    const iRaw = index ?? produced;
+    const i =
+      typeof iRaw === "number" && Number.isFinite(iRaw) && iRaw >= 0
+        ? Math.floor(iRaw)
+        : Number.isFinite(produced) && produced >= 0
+          ? Math.floor(produced)
+          : 0;
     return DEFAULT_TOPICS_VI[i % DEFAULT_TOPICS_VI.length];
   }
 
@@ -272,7 +283,13 @@ export class DailyQuotaScheduler {
     }
 
     const pipeline = new FreeProductionPipeline(this.dbPath);
-    const n = Math.min(count, plan.remaining);
+    const countSafe =
+      typeof count === "number" && Number.isFinite(count) && count > 0 ? Math.floor(count) : 1;
+    const remainingSafe =
+      typeof plan.remaining === "number" && Number.isFinite(plan.remaining) && plan.remaining > 0
+        ? Math.floor(plan.remaining)
+        : 0;
+    const n = Math.min(countSafe, remainingSafe);
     for (let i = 0; i < n; i++) {
       plan = await this.plan();
       if (!plan.canProduce) {
