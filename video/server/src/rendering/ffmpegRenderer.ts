@@ -234,15 +234,19 @@ export class FFmpegRenderer {
       inputs.push("-i", p);
     }
 
+    const sceneDur = (s: RenderScene | undefined): number => {
+      const d = s?.durationSec;
+      return typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 3;
+    };
     let filter = "";
     let lastLabel = "[0:v]";
-    let offset = Math.max(0, (scenes[0]?.durationSec || 3) - td);
+    let offset = Math.max(0, sceneDur(scenes[0]) - td);
     for (let i = 1; i < clipPaths.length; i++) {
       const trans = xfadeName(scenes[i]?.transition);
       const outLabel = i === clipPaths.length - 1 ? "[vout]" : `[v${i}]`;
       filter += `${lastLabel}[${i}:v]xfade=transition=${trans}:duration=${td}:offset=${offset.toFixed(3)}${outLabel};`;
       lastLabel = outLabel;
-      offset += Math.max(0.2, (scenes[i]?.durationSec || 3) - td);
+      offset += Math.max(0.2, sceneDur(scenes[i]) - td);
     }
     if (filter.endsWith(";")) filter = filter.slice(0, -1);
 
