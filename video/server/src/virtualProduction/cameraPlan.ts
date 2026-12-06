@@ -245,5 +245,11 @@ export function buildFallbackCameraPlan(opts: {
 export function assertCameraPlanValid(plan: CameraPlan): void {
   if (plan.version !== "1.0") throw new Error("CameraPlan.version must be 1.0");
   if (plan.shots.length < 1) throw new Error("CameraPlan needs ≥1 shot");
-  if (plan.durationSec < 2 || plan.durationSec > 60) throw new Error("durationSec out of range");
+  if (
+    !Number.isFinite(plan.durationSec) ||
+    plan.durationSec < 2 ||
+    plan.durationSec > 60
+  ) {
+    throw new Error("durationSec out of range");
+  }
 }

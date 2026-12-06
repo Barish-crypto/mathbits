@@ -73,6 +73,12 @@ describe("M15.6V CameraPlan schema (C)", () => {
     assert.ok(plan.shots.length >= 2);
   });
 
+  it("assertCameraPlanValid rejects non-finite durationSec", () => {
+    const plan = buildFallbackCameraPlan({ topic: "t", durationSec: 4 });
+    assert.throws(() => assertCameraPlanValid({ ...plan, durationSec: Number.NaN }));
+    assert.throws(() => assertCameraPlanValid({ ...plan, durationSec: Number.POSITIVE_INFINITY }));
+  });
+
   it("clamps NaN / non-finite duration to a safe fallback", () => {
     const fromNaN = buildFallbackCameraPlan({ topic: "nan", durationSec: Number.NaN });
     assert.ok(Number.isFinite(fromNaN.durationSec));

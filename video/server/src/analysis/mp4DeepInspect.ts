@@ -265,7 +265,13 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     failReasons.push("resolution_below_720x1280");
   }
   if (probe.fps && probe.fps < 23) failReasons.push("fps_below_23");
-  if (probe.durationSec != null && probe.durationSec < 5) failReasons.push("duration_too_short");
+  if (
+    typeof probe.durationSec === "number" &&
+    Number.isFinite(probe.durationSec) &&
+    probe.durationSec < 5
+  ) {
+    failReasons.push("duration_too_short");
+  }
 
   if (
     probe.hasAudio &&
