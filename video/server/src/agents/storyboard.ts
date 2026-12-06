@@ -22,6 +22,8 @@ export interface StoryboardInput {
   sceneCount?: number;
   /** Optional Prompt Intelligence visual hint (M15.2). */
   promptHints?: { visualHint?: string };
+  /** Prior QA self-improve patches for visual/duration lessons. */
+  lessonPatches?: string[];
 }
 
 export interface StoryboardOutput {
@@ -56,7 +58,14 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
         /* ignore */
       }
     }
-    const craft = visualHint ? `\nVisual craft (sanitized): ${visualHint.slice(0, 280)}` : "";
+    const lessonBit = (input.lessonPatches || [])
+      .map((p) => String(p || "").trim())
+      .filter(Boolean)
+      .slice(0, 6)
+      .join(" | ");
+    const craft =
+      (visualHint ? `\nVisual craft (sanitized): ${visualHint.slice(0, 280)}` : "") +
+      (lessonBit ? `\nPrior QA lessons (apply): ${lessonBit.slice(0, 400)}` : "");
     const sampleQuery = stockSearchQueryFromPrompt({
       visualPrompt: input.script.slice(0, 120),
       topic: input.topic,

@@ -100,6 +100,9 @@ describe("M15.5 agent intelligence", () => {
     const patches = promptPatchesFromLessons(lessons, "ScriptwriterAgent");
     assert.ok(patches.length >= 1);
     assert.match(patches[0], /\[lesson:duration\]/);
+    // Duration lessons also surface for Storyboard inject (same filter path).
+    const story = promptPatchesFromLessons(lessons, "StoryboardAgent");
+    assert.ok(story.length >= 1);
   });
 
   it("self-improve persists lessons locally", () => {

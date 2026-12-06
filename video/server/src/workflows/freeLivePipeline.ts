@@ -344,6 +344,7 @@ export async function executeFreeLivePipeline(
         topic: angledTopic,
         language,
         sceneCount,
+        lessonPatches: uniqueLessonPatches,
       },
       ctx
     )
