@@ -38,9 +38,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /parseProduceHonesty/);
     assert.match(vs, /failReasons/);
     assert.match(vs, /honesty\.label/);
-    assert.match(vs, /formatSpendUsd|formatFfprobeDuration/);
+    assert.match(vs, /formatSpendUsd|formatFfprobeDuration|formatShotTimeRange/);
     assert.match(vs, /<video/);
     assert.match(vs, /Open MP4 deep-link/);
+  });
+
+  it("Visual cache bytes and Analysis stamps guard NaN toFixed", () => {
+    assert.match(read("visual/page.tsx"), /Number\.isFinite\(status\.cache\.bytes\)/);
+    assert.match(read("analysis/page.tsx"), /Number\.isFinite\(t\)/);
   });
 
   it("Create form requires topic field (smoke)", () => {

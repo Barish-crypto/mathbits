@@ -117,3 +117,10 @@ export function formatFfprobeDuration(sec: unknown): string {
   if (typeof sec !== "number" || !Number.isFinite(sec)) return "n/a";
   return `${sec.toFixed(3)}s`;
 }
+
+/** Shot time range for plan table — skip NaN start/end. */
+export function formatShotTimeRange(startSec: unknown, endSec: unknown): string {
+  const a = typeof startSec === "number" && Number.isFinite(startSec) ? startSec.toFixed(1) : "?";
+  const b = typeof endSec === "number" && Number.isFinite(endSec) ? endSec.toFixed(1) : "?";
+  return `${a}–${b}s`;
+}

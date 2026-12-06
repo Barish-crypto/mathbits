@@ -128,7 +128,10 @@ export default function VisualPage() {
               <div className="text-sm text-gray-400">Asset cache</div>
               <div className="text-2xl font-semibold mt-1">{status.cache.entries}</div>
               <div className="text-xs text-gray-500 mt-2">
-                {(status.cache.bytes / 1024).toFixed(1)} KB · {JSON.stringify(status.cache.byProvider)}
+                {typeof status.cache.bytes === "number" && Number.isFinite(status.cache.bytes)
+                  ? `${(status.cache.bytes / 1024).toFixed(1)} KB`
+                  : "—"}{" "}
+                · {JSON.stringify(status.cache.byProvider)}
               </div>
             </div>
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">

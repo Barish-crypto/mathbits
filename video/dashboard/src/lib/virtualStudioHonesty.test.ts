@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   formatFfprobeDuration,
+  formatShotTimeRange,
   formatSpendUsd,
   honestyBadgeClass,
   parseProduceHonesty,
@@ -87,5 +88,11 @@ describe("virtualStudioHonesty", () => {
     assert.equal(formatFfprobeDuration(12.3456), "12.346s");
     assert.equal(formatFfprobeDuration(Number.NaN), "n/a");
     assert.equal(formatFfprobeDuration(null), "n/a");
+  });
+
+  it("formatShotTimeRange rejects non-finite bounds", () => {
+    assert.equal(formatShotTimeRange(0, 2.5), "0.0–2.5s");
+    assert.equal(formatShotTimeRange(Number.NaN, 1), "?–1.0s");
+    assert.equal(formatShotTimeRange(1, Number.NaN), "1.0–?s");
   });
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   formatFfprobeDuration,
+  formatShotTimeRange,
   formatSpendUsd,
   honestyBadgeClass,
   parseProduceHonesty,
@@ -290,9 +291,7 @@ export default function VirtualStudioPage() {
                 {plan.shots.map((s) => (
                   <tr key={s.id} className="border-t border-gray-700/80 text-gray-200">
                     <td className="py-2 pr-4 font-mono">{s.id}</td>
-                    <td className="py-2 pr-4">
-                      {s.startSec.toFixed(1)}–{s.endSec.toFixed(1)}s
-                    </td>
+                    <td className="py-2 pr-4">{formatShotTimeRange(s.startSec, s.endSec)}</td>
                     <td className="py-2 pr-4">{s.camera.move}</td>
                     <td className="py-2 pr-4">{s.camera.fovDeg}°</td>
                     <td className="py-2">{s.subject || "—"}</td>

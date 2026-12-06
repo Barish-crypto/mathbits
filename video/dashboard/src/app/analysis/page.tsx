@@ -469,7 +469,11 @@ export default function AnalysisPage() {
               </dl>
               {coverage.stamps.length > 0 ? (
                 <div className="text-[11px] font-mono text-gray-400 break-all">
-                  stamps: {coverage.stamps.map((t) => t.toFixed(2)).join(", ")}
+                  stamps:{" "}
+                  {coverage.stamps
+                    .filter((t) => typeof t === "number" && Number.isFinite(t))
+                    .map((t) => t.toFixed(2))
+                    .join(", ")}
                 </div>
               ) : (
                 <div className="text-[11px] text-gray-500">No stamp list — not inventing a coverage chart.</div>
