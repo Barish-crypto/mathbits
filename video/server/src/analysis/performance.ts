@@ -333,15 +333,21 @@ export function realPerformanceScore(m: PerformanceMetrics): number | null {
   // Simple honest composite from available fields — not a predictor
   let parts = 0;
   let n = 0;
-  if (typeof m.completionRate === "number") {
+  if (typeof m.completionRate === "number" && Number.isFinite(m.completionRate)) {
     parts += Math.max(0, Math.min(100, m.completionRate <= 1 ? m.completionRate * 100 : m.completionRate));
     n++;
   }
-  if (typeof m.awtSec === "number" && m.awtSec > 0) {
+  if (typeof m.awtSec === "number" && Number.isFinite(m.awtSec) && m.awtSec > 0) {
     parts += Math.max(0, Math.min(100, (m.awtSec / 30) * 100));
     n++;
   }
-  if (typeof m.views === "number" && typeof m.likes === "number" && m.views > 0) {
+  if (
+    typeof m.views === "number" &&
+    Number.isFinite(m.views) &&
+    typeof m.likes === "number" &&
+    Number.isFinite(m.likes) &&
+    m.views > 0
+  ) {
     parts += Math.max(0, Math.min(100, (m.likes / m.views) * 1000)); // engagement ratio scaled
     n++;
   }

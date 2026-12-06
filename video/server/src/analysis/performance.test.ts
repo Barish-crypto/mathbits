@@ -33,6 +33,20 @@ describe("performance CSV import provenance", () => {
     assert.ok(realPerformanceScore(metrics!) != null);
   });
 
+  it("realPerformanceScore ignores NaN views/likes/completion", () => {
+    const score = realPerformanceScore({
+      connected: true,
+      status: "CONNECTED",
+      format: "platform",
+      note: "test",
+      views: Number.NaN,
+      likes: Number.NaN,
+      completionRate: Number.NaN,
+      awtSec: Number.NaN,
+    });
+    assert.equal(score, null);
+  });
+
   it("e2e job-metrics CSV keeps platform NOT_CONNECTED and tags REAL_METRIC vs HEURISTIC", () => {
     const { metrics, format } = parsePerformanceCsv(E2E_FIXTURE);
     assert.equal(format, "e2e_job_metrics");
