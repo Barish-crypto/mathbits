@@ -1570,7 +1570,7 @@ export class ApiRouter {
             : undefined,
           timeoutMs: (() => {
             if (req.body?.timeoutMs == null || req.body?.timeoutMs === "") return undefined;
-            const n = finiteOr(req.body.timeoutMs, NaN);
+            const n = Number(req.body.timeoutMs);
             return Number.isFinite(n) && n > 0 ? n : undefined;
           })(),
           forceReanalyze: !!req.body?.forceReanalyze || !!req.body?.force,
@@ -1668,7 +1668,7 @@ export class ApiRouter {
         }
         const optNum = (raw: unknown): number | undefined => {
           if (raw == null || raw === "") return undefined;
-          const n = finiteOr(raw, NaN);
+          const n = Number(raw);
           return Number.isFinite(n) ? n : undefined;
         };
         const metrics = manualPerformanceEntry({
