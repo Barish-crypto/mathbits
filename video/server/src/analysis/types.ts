@@ -3,8 +3,8 @@
  * Scores are technical/editorial/fact/heuristic — never invented view predictors.
  */
 
-export const ANALYSIS_ENGINE_VERSION = "1.0.0";
-export const ANALYSIS_PROMPT_VERSION = "analysis-prompts-v1";
+export const ANALYSIS_ENGINE_VERSION = "analysis-calibrated-1.0.0";
+export const ANALYSIS_PROMPT_VERSION = "rubric-v1.1";
 
 export type AnalysisMode =
   | "quick"
@@ -30,7 +30,15 @@ export type ModuleName =
   | "performance"
   | "feedback";
 
-export type ModuleStatus = "pending" | "running" | "completed" | "failed" | "skipped";
+export type ModuleStatus =
+  | "pending"
+  | "running"
+  | "completed"
+  | "failed"
+  | "skipped"
+  | "partial"
+  | "insufficient_evidence"
+  | "not_connected";
 
 export type ScoreKind = "TECHNICAL" | "EDITORIAL" | "FACT" | "REAL_PERFORMANCE" | "HEURISTIC";
 
@@ -52,11 +60,26 @@ export interface ModuleResult {
   module: ModuleName;
   status: ModuleStatus;
   kind: ScoreKind;
-  score?: number;
+  /** null when INSUFFICIENT_EVIDENCE — never a vanity default */
+  score?: number | null;
   summary: string;
   findings: string[];
   evidence: string[];
   provenance: Provenance;
+  warnings?: string[];
+  limitations?: string[];
+  breakdown?: Array<{
+    id: string;
+    score: number | null;
+    reason: string;
+    evidence: string[];
+    confidence: number;
+  }>;
+  calibratedStatus?: string;
+  analyzerVersion?: string;
+  rubricVersion?: string;
+  analyzedAt?: string;
+  qualityPassed?: boolean | null;
   data?: Record<string, unknown>;
 }
 
@@ -134,11 +157,23 @@ export interface Mp4Inspection {
   durationSec?: number;
   width?: number;
   height?: number;
+  fps?: number;
+  videoCodec?: string;
+  audioCodec?: string;
   hasVideo: boolean;
   hasAudio: boolean;
   frameSamplePaths: string[];
+  frameFindings?: Array<{
+    timestamp: number;
+    framePath: string;
+    visualFinding: string;
+    severity: string;
+    evidence: string[];
+  }>;
   gatePassed?: boolean;
   failReasons: string[];
+  blackRatio?: number;
+  silenceRatio?: number;
 }
 
 export interface AnalysisJobRecord {
@@ -166,6 +201,9 @@ export interface AnalysisJobRecord {
   mp4?: Mp4Inspection;
   historyParentId?: string;
   demo: boolean;
+  /** Job lifecycle completed ≠ quality pass */
+  qualityStatus?: "PASS" | "FAIL" | "PARTIAL" | "UNKNOWN";
+  cache?: { key: string; hit: boolean; contentHash?: string; forced?: boolean };
 }
 
 export interface AnalysisRunInput {
@@ -181,6 +219,8 @@ export interface AnalysisRunInput {
   historyParentId?: string;
   performanceCsvPath?: string;
   timeoutMs?: number;
+  /** Bypass analysis result cache */
+  forceReanalyze?: boolean;
 }
 
 export const SCORE_DISCLAIMER =

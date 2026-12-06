@@ -36,11 +36,13 @@ export function analyzeFailures(modules: ModuleResult[]): string[] {
   const out: string[] = [];
   for (const m of modules) {
     if (m.status === "failed") out.push(`${m.module}:FAILED:${m.summary}`);
-    if (m.status === "completed" && typeof m.score === "number" && m.score < 50) {
+    if (m.status === "insufficient_evidence") out.push(`${m.module}:INSUFFICIENT_EVIDENCE`);
+    if (m.qualityPassed === false) out.push(`${m.module}:QUALITY_FAIL`);
+    if (typeof m.score === "number" && m.score < 50) {
       out.push(`${m.module}:LOW_SCORE:${m.score}`);
     }
     for (const f of m.findings) {
-      if (/^fail:|unsupported|gatePassed=false|overclaim|malformed/i.test(f)) {
+      if (/^fail:|unsupported|gateFailed=true|overclaim|malformed|black_/i.test(f)) {
         out.push(`${m.module}:${f}`);
       }
     }

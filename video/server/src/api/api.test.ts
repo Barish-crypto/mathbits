@@ -204,17 +204,24 @@ describe("ApiRouter", () => {
     }
   });
 
-  it("GET /api/analysis/status returns M15.3 engine", async () => {
+  it("GET /api/analysis/status returns M15.3.1 calibrated engine", async () => {
     const out = await call(router, { method: "GET", path: "/api/analysis/status" });
     assert.equal(out.statusCode, 200);
     const body = out.payload as {
       milestone: string;
-      features: { recommendOnly?: boolean; performanceNotConnected?: boolean };
+      features: {
+        recommendOnly?: boolean;
+        performanceNotConnected?: boolean;
+        noVanityDefaults?: boolean;
+        forceReanalyze?: boolean;
+      };
       liveVsMock: { performancePlatformApis?: string };
     };
-    assert.equal(body.milestone, "M15.3");
+    assert.ok(body.milestone === "M15.3.1" || body.milestone === "M15.3");
     assert.equal(body.features.recommendOnly, true);
     assert.equal(body.features.performanceNotConnected, true);
+    assert.equal(body.features.noVanityDefaults, true);
+    assert.equal(body.features.forceReanalyze, true);
     assert.equal(body.liveVsMock.performancePlatformApis, "NOT_CONNECTED");
   });
 

@@ -7,6 +7,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import type { AnalysisJobRecord, LearningMemoryEntry } from "./types.js";
 import { ANALYSIS_ENGINE_VERSION, ANALYSIS_PROMPT_VERSION } from "./types.js";
+// ENGINE/PROMPT versions bumped in M15.3.1 calibration
 
 function rootDir(): string {
   return path.resolve(process.cwd(), "outputs", "analysis");

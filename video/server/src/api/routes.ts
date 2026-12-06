@@ -1258,7 +1258,7 @@ export class ApiRouter {
           performanceStatus: j.performance.status,
         }));
         res.json({
-          milestone: "M15.3",
+          milestone: "M15.3.1",
           engineVersion: ANALYSIS_ENGINE_VERSION,
           promptVersion: ANALYSIS_PROMPT_VERSION,
           disclaimer: SCORE_DISCLAIMER,
@@ -1275,6 +1275,12 @@ export class ApiRouter {
             csvImport: true,
             tenantScopedAnalytics: true,
             noAutoEditProdPrompts: true,
+            calibratedScoring: true,
+            noVanityDefaults: true,
+            mp4TimelineSampling: true,
+            forceReanalyze: true,
+            analysisCache: true,
+            qualityStatusSeparateFromJob: true,
           },
           learningMemoryCount: loadLearningMemory().length,
           experimentCount: listExperiments().length,
@@ -1315,11 +1321,16 @@ export class ApiRouter {
             ? String(req.body.performanceCsvPath)
             : undefined,
           timeoutMs: Number(req.body?.timeoutMs) || undefined,
+          forceReanalyze: !!req.body?.forceReanalyze || !!req.body?.force,
         });
-        // Never mark success if status failed
+        // Job completed ≠ quality pass
         res.status(job.status === "failed" ? 422 : 200).json({
           job,
-          note: job.demo ? "DEMO analysis" : "Analysis complete — check per-module status/provenance",
+          qualityStatus: job.qualityStatus,
+          cache: job.cache,
+          note: job.demo
+            ? "DEMO analysis"
+            : `Analysis ${job.status} · qualityStatus=${job.qualityStatus || "UNKNOWN"} · cacheHit=${job.cache?.hit ?? false}`,
         });
         return;
       }

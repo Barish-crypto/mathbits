@@ -1,5 +1,5 @@
 /**
- * Analysis Intelligence Engine — M15.3 entrypoint.
+ * Analysis Intelligence Engine — M15.3.1 calibrated entrypoint.
  */
 import path from "node:path";
 import {
@@ -12,6 +12,8 @@ import { analyzeFailures, buildLearningEntries, buildRecommendations, buildSepar
 import { suggestHookAbFromLibrary } from "./experiments.js";
 import { analysisSampleDir, resolveArtifacts, runModules } from "./orchestrator.js";
 import { notConnected } from "./performance.js";
+import { buildAnalysisCacheKey, readCache, writeCache } from "./analysisCache.js";
+import { ANALYZER_VERSION, RUBRIC_VERSION } from "./calibration.js";
 import {
   ANALYSIS_ENGINE_VERSION,
   ANALYSIS_PROMPT_VERSION,
@@ -26,22 +28,66 @@ function redact(s: string): string {
   return s.replace(/(api[_-]?key|token|secret|password)\s*[:=]\s*\S+/gi, "$1=[REDACTED]");
 }
 
+function deriveQualityStatus(job: AnalysisJobRecord): AnalysisJobRecord["qualityStatus"] {
+  const mods = job.modules.filter((m) => m.status !== "skipped");
+  if (!mods.length) return "UNKNOWN";
+  if (mods.some((m) => m.qualityPassed === false || m.status === "failed")) return "FAIL";
+  if (mods.some((m) => m.status === "partial" || m.status === "insufficient_evidence" || m.score == null)) {
+    return "PARTIAL";
+  }
+  if (mods.every((m) => m.qualityPassed === true || m.status === "completed")) return "PASS";
+  return "PARTIAL";
+}
+
 export class AnalysisIntelligenceEngine {
   async run(input: AnalysisRunInput): Promise<AnalysisJobRecord> {
     const mode: AnalysisMode = input.mode || "full";
+    const force = !!input.forceReanalyze;
+
+    // Resolve artifacts early for cache key
+    let artifacts = resolveArtifacts(input.videoJobId, input.workDir);
+    if (artifacts && input.script) artifacts = { ...artifacts, script: input.script };
+
+    const { key, contentHash } = buildAnalysisCacheKey({
+      videoPath: artifacts?.mp4Path,
+      workDir: artifacts?.workDir || input.workDir,
+      mode,
+      force,
+    });
+
+    if (!force) {
+      const cached = readCache(key);
+      if (cached.hit && cached.record) {
+        const clone: AnalysisJobRecord = {
+          ...cached.record,
+          id: newAnalysisJobId(),
+          historyParentId: input.historyParentId || cached.record.id,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          cache: { key, hit: true, contentHash, forced: false },
+        };
+        saveJob(clone);
+        logger.info("analysis cache hit", { key: key.slice(0, 12), mode });
+        return clone;
+      }
+    }
+
     const id = newAnalysisJobId();
     const job = emptyJobSkeleton({
       id,
       mode,
       status: "pending",
       videoJobId: input.videoJobId,
-      workDir: input.workDir,
+      workDir: input.workDir || artifacts?.workDir,
       topic: input.topic,
       language: input.language || "vi",
       tenantUserId: input.tenantUserId,
       demo: !!input.demo,
       historyParentId: input.historyParentId,
     });
+    job.cache = { key, hit: false, contentHash, forced: force };
+    job.engineVersion = ANALYSIS_ENGINE_VERSION;
+    job.promptVersion = ANALYSIS_PROMPT_VERSION;
     saveJob(job);
 
     job.status = "running";
@@ -49,14 +95,10 @@ export class AnalysisIntelligenceEngine {
     job.updatedAt = job.startedAt;
     saveJob(job);
 
-    const moduleTimeoutMs = Math.max(5_000, Math.min(input.timeoutMs || 45_000, 120_000));
+    const moduleTimeoutMs = Math.max(5_000, Math.min(input.timeoutMs || 120_000, 180_000));
 
     try {
-      let artifacts = resolveArtifacts(input.videoJobId, input.workDir);
-      if (artifacts && input.script) {
-        artifacts = { ...artifacts, script: input.script };
-      } else if (!artifacts && (input.script || input.topic)) {
-        // Synthetic artifact bag for content-only analysis without a free job dir
+      if (!artifacts && (input.script || input.topic)) {
         artifacts = {
           workDir: input.workDir || path.resolve(process.cwd(), "outputs", "analysis", "ephemeral", id),
           script: input.script,
@@ -95,7 +137,6 @@ export class AnalysisIntelligenceEngine {
       });
       appendLearningMemory(job.learning);
 
-      // Optional hook A/B experiment scaffold (no fake significance)
       if (mode === "full" || mode === "deep" || mode === "content") {
         try {
           const exp = suggestHookAbFromLibrary(job.topic || input.topic || "topic");
@@ -112,25 +153,42 @@ export class AnalysisIntelligenceEngine {
         job.mp4 = mp4Mod.data as unknown as Mp4Inspection;
       }
 
+      const timedOut = modules.some((m) => (m.summary || "").includes("timeout:") || (m.provenance.error || "").includes("timeout:"));
+      if (timedOut) {
+        // Timeout must never look like clean success
+        for (const m of modules) {
+          if ((m.summary || "").includes("timeout:") || (m.provenance.error || "").includes("timeout:")) {
+            m.status = "failed";
+            m.calibratedStatus = "FAILED";
+            m.score = null;
+            m.qualityPassed = false;
+          }
+        }
+      }
+
       const hardFail = modules.every((m) => m.status === "failed" || m.status === "skipped") && modules.length > 0;
-      const anyCompleted = modules.some((m) => m.status === "completed");
-      if (!anyCompleted && hardFail) {
+      const anyOk = modules.some((m) =>
+        ["completed", "partial", "insufficient_evidence", "not_connected"].includes(m.status)
+      );
+      if (!anyOk && hardFail) {
         job.status = "failed";
         job.error = "All modules failed or skipped — no validated success";
       } else {
-        // Partial module failures still complete the job with honest per-module status
         job.status = "completed";
       }
+      job.qualityStatus = deriveQualityStatus(job);
       job.completedAt = new Date().toISOString();
       job.updatedAt = job.completedAt;
-      job.engineVersion = ANALYSIS_ENGINE_VERSION;
-      job.promptVersion = ANALYSIS_PROMPT_VERSION;
+      job.engineVersion = ANALYZER_VERSION;
+      job.promptVersion = RUBRIC_VERSION;
       saveJob(job);
+      writeCache(key, job);
       return job;
     } catch (e) {
       const msg = redact(e instanceof Error ? e.message : String(e));
       logger.error("analysis job failed", { id, error: msg });
       job.status = "failed";
+      job.qualityStatus = "FAIL";
       job.error = msg;
       job.completedAt = new Date().toISOString();
       job.updatedAt = job.completedAt;

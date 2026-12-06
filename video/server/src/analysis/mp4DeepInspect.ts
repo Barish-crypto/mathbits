@@ -1,0 +1,503 @@
+/**
+ * M15.3.1 deep MP4 inspection — timeline sampling, black/freeze/dup/silence.
+ * No hardcoded success score (no automatic 90).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import {
+  envelope,
+  meanConfidence,
+  weightedScore,
+  type BreakdownPart,
+  type ScoreEnvelope,
+} from "./calibration.js";
+
+const execFileAsync = promisify(execFile);
+
+export interface FrameFinding {
+  timestamp: number;
+  framePath: string;
+  visualFinding: string;
+  severity: "info" | "warning" | "critical";
+  evidence: string[];
+  meanLuma?: number;
+  bytes: number;
+}
+
+export interface DeepMp4Report {
+  path: string;
+  exists: boolean;
+  bytes: number;
+  durationSec?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  hasVideo: boolean;
+  hasAudio: boolean;
+  audioDurationSec?: number;
+  avMismatchSec?: number;
+  silenceRatio?: number;
+  clipped?: boolean;
+  blackRatio?: number;
+  freezeEvents: number;
+  duplicatePairs: number;
+  placeholderSuspects: number;
+  frames: FrameFinding[];
+  envelope: ScoreEnvelope;
+  gateFailed: boolean;
+  failReasons: string[];
+}
+
+function sampleTimestamps(durationSec: number): number[] {
+  const dur = Math.max(0.5, durationSec || 1);
+  const step = Math.max(2, dur / 8);
+  const stamps = new Set<number>();
+  stamps.add(0.15);
+  for (let t = step; t < dur - 0.2; t += step) stamps.add(Math.round(t * 100) / 100);
+  stamps.add(Math.max(0.2, dur / 2));
+  stamps.add(Math.max(0.3, dur - 0.35));
+  return [...stamps].filter((t) => t >= 0 && t < dur).sort((a, b) => a - b);
+}
+
+async function probeFull(mp4Path: string): Promise<{
+  durationSec?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  videoCodec?: string;
+  audioCodec?: string;
+  hasVideo: boolean;
+  hasAudio: boolean;
+  audioDurationSec?: number;
+  error?: string;
+}> {
+  try {
+    const { stdout } = await execFileAsync(getFFprobeCommand(), [
+      "-v",
+      "error",
+      "-show_entries",
+      "stream=codec_type,codec_name,width,height,r_frame_rate,avg_frame_rate,duration",
+      "-show_entries",
+      "format=duration,size",
+      "-of",
+      "json",
+      mp4Path,
+    ]);
+    const data = JSON.parse(stdout) as {
+      format?: { duration?: string };
+      streams?: Array<{
+        codec_type?: string;
+        codec_name?: string;
+        width?: number;
+        height?: number;
+        r_frame_rate?: string;
+        avg_frame_rate?: string;
+        duration?: string;
+      }>;
+    };
+    const v = data.streams?.find((s) => s.codec_type === "video");
+    const a = data.streams?.find((s) => s.codec_type === "audio");
+    const parseFps = (r?: string) => {
+      if (!r || r === "0/0") return undefined;
+      const [n, d] = r.split("/").map(Number);
+      if (!d) return Number(r) || undefined;
+      return n / d;
+    };
+    return {
+      durationSec: Number(data.format?.duration || v?.duration || 0) || undefined,
+      width: v?.width,
+      height: v?.height,
+      fps: parseFps(v?.avg_frame_rate || v?.r_frame_rate),
+      videoCodec: v?.codec_name,
+      audioCodec: a?.codec_name,
+      hasVideo: !!v,
+      hasAudio: !!a,
+      audioDurationSec: a?.duration ? Number(a.duration) : undefined,
+    };
+  } catch (e) {
+    return {
+      hasVideo: false,
+      hasAudio: false,
+      error: e instanceof Error ? e.message.slice(0, 120) : "ffprobe_err",
+    };
+  }
+}
+
+/** Approximate mean luma from JPEG via ffmpeg signalstats / raw sample. */
+async function frameLuma(framePath: string): Promise<number | undefined> {
+  try {
+    const { stderr } = await execFileAsync(
+      getFFmpegCommand(),
+      ["-i", framePath, "-vf", "signalstats,metadata=print", "-f", "null", "-"],
+      { timeout: 20_000 }
+    );
+    const m = String(stderr).match(/YAVG:\s*([\d.]+)/i) || String(stderr).match(/lavfi\.signalstats\.YAVG=([\d.]+)/i);
+    if (m) return Number(m[1]);
+  } catch {
+    /* fall through */
+  }
+  // Fallback: file size heuristic for solid black (tiny compressed jpeg)
+  try {
+    const bytes = fs.statSync(framePath).size;
+    if (bytes < 2500) return 5;
+    if (bytes < 8000) return 25;
+  } catch {
+    /* ignore */
+  }
+  return undefined;
+}
+
+async function detectSilenceRatio(mediaPath: string, durationSec: number): Promise<{ ratio: number; clipped: boolean }> {
+  if (!(durationSec > 0)) return { ratio: 1, clipped: false };
+  try {
+    const { stderr } = await execFileAsync(
+      getFFmpegCommand(),
+      ["-i", mediaPath, "-af", "silencedetect=noise=-35dB:d=0.35,astats=metadata=1:reset=1", "-f", "null", "-"],
+      { timeout: 90_000 }
+    );
+    const text = String(stderr || "");
+    const starts = [...text.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
+    const ends = [...text.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
+    let silenceSec = 0;
+    for (let i = 0; i < Math.min(starts.length, ends.length); i++) {
+      silenceSec += Math.max(0, ends[i] - starts[i]);
+    }
+    if (starts.length > ends.length) silenceSec += Math.max(0, durationSec - starts[starts.length - 1]);
+    const peak = text.match(/Peak_level:\s*([-\d.]+)/i);
+    const clipped = peak ? Number(peak[1]) >= -0.2 : false;
+    return { ratio: Math.min(1, silenceSec / durationSec), clipped };
+  } catch {
+    return { ratio: 0, clipped: false };
+  }
+}
+
+export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<DeepMp4Report> {
+  const failReasons: string[] = [];
+  const warnings: string[] = [];
+  const limitations: string[] = [
+    "Luma via signalstats/size heuristic — not full perceptual QA",
+    "Freeze/dup via consecutive frame byte+luma proximity",
+    "Subtitle burn-in visibility not OCR'd in this inspector",
+  ];
+
+  const report: DeepMp4Report = {
+    path: mp4Path,
+    exists: fs.existsSync(mp4Path),
+    bytes: 0,
+    hasVideo: false,
+    hasAudio: false,
+    freezeEvents: 0,
+    duplicatePairs: 0,
+    placeholderSuspects: 0,
+    frames: [],
+    envelope: envelope({
+      score: null,
+      status: "FAILED",
+      confidence: 0,
+      evidence: [],
+      warnings: [],
+      limitations,
+      breakdown: [],
+    }),
+    gateFailed: true,
+    failReasons,
+  };
+
+  if (!report.exists) {
+    failReasons.push("missing_final_mp4");
+    report.envelope = envelope({
+      score: null,
+      status: "FAILED",
+      confidence: 1,
+      evidence: [mp4Path, "FILE_NOT_FOUND"],
+      warnings: [],
+      limitations,
+      breakdown: [],
+      gateFailed: true,
+    });
+    return report;
+  }
+
+  report.bytes = fs.statSync(mp4Path).size;
+  if (report.bytes < 50_000) failReasons.push("final_mp4_too_small");
+
+  const probe = await probeFull(mp4Path);
+  if (probe.error) failReasons.push(`ffprobe_failed:${probe.error}`);
+  report.durationSec = probe.durationSec;
+  report.width = probe.width;
+  report.height = probe.height;
+  report.fps = probe.fps;
+  report.videoCodec = probe.videoCodec;
+  report.audioCodec = probe.audioCodec;
+  report.hasVideo = probe.hasVideo;
+  report.hasAudio = probe.hasAudio;
+  report.audioDurationSec = probe.audioDurationSec ?? probe.durationSec;
+
+  if (!probe.hasVideo) failReasons.push("no_video_stream");
+  if (!probe.hasAudio) failReasons.push("no_audio_stream");
+  if (probe.width && probe.height && (probe.width < 720 || probe.height < 1280)) {
+    failReasons.push("resolution_below_720x1280");
+  }
+  if (probe.fps && probe.fps < 23) failReasons.push("fps_below_23");
+  if (probe.durationSec != null && probe.durationSec < 5) failReasons.push("duration_too_short");
+
+  if (probe.hasAudio && probe.durationSec) {
+    const sil = await detectSilenceRatio(mp4Path, probe.durationSec);
+    report.silenceRatio = sil.ratio;
+    report.clipped = sil.clipped;
+    if (sil.ratio > 0.45) {
+      failReasons.push("excessive_silence");
+      warnings.push(`silenceRatio=${sil.ratio.toFixed(2)}`);
+    } else if (sil.ratio > 0.25) {
+      warnings.push(`elevated_silence=${sil.ratio.toFixed(2)}`);
+    }
+    if (sil.clipped) warnings.push("possible_audio_clipping");
+  }
+
+  if (probe.durationSec && probe.audioDurationSec) {
+    report.avMismatchSec = Math.abs(probe.durationSec - probe.audioDurationSec);
+    if (report.avMismatchSec > 0.75) {
+      failReasons.push("av_duration_mismatch");
+      warnings.push(`avMismatchSec=${report.avMismatchSec.toFixed(2)}`);
+    }
+  }
+
+  // Timeline frame sampling
+  fs.mkdirSync(outDir, { recursive: true });
+  const stamps = sampleTimestamps(probe.durationSec || 8);
+  const frames: FrameFinding[] = [];
+  for (let i = 0; i < stamps.length; i++) {
+    const ts = stamps[i];
+    const out = path.join(outDir, `t_${String(ts).replace(".", "_")}s.jpg`);
+    try {
+      await execFileAsync(
+        getFFmpegCommand(),
+        ["-y", "-ss", String(ts), "-i", mp4Path, "-frames:v", "1", "-q:v", "3", out],
+        { timeout: 30_000 }
+      );
+      if (!fs.existsSync(out) || fs.statSync(out).size < 800) {
+        frames.push({
+          timestamp: ts,
+          framePath: out,
+          visualFinding: "extract_failed_or_tiny",
+          severity: "warning",
+          evidence: [`ts=${ts}`],
+          bytes: fs.existsSync(out) ? fs.statSync(out).size : 0,
+        });
+        continue;
+      }
+      const bytes = fs.statSync(out).size;
+      const luma = await frameLuma(out);
+      let visualFinding = "ok";
+      let severity: FrameFinding["severity"] = "info";
+      const evidence = [`ts=${ts}`, `bytes=${bytes}`, luma != null ? `yavg=${luma.toFixed(1)}` : "yavg=unknown"];
+      if (luma != null && luma < 18) {
+        visualFinding = "black_or_near_black";
+        severity = "critical";
+      } else if (bytes < 12000 && (luma == null || luma < 40)) {
+        visualFinding = "placeholder_or_low_detail_suspect";
+        severity = "warning";
+        report.placeholderSuspects++;
+      }
+      frames.push({ timestamp: ts, framePath: out, visualFinding, severity, evidence, meanLuma: luma, bytes });
+    } catch {
+      frames.push({
+        timestamp: ts,
+        framePath: out,
+        visualFinding: "ffmpeg_frame_timeout_or_error",
+        severity: "warning",
+        evidence: [`ts=${ts}`],
+        bytes: 0,
+      });
+    }
+  }
+  report.frames = frames;
+
+  if (frames.length < 4) {
+    warnings.push(`low_sample_count=${frames.length}`);
+  }
+
+  const blackCount = frames.filter((f) => f.visualFinding === "black_or_near_black").length;
+  report.blackRatio = frames.length ? blackCount / frames.length : 1;
+  if (frames.length && report.blackRatio >= 0.85) failReasons.push("mostly_black_frames");
+  else if (report.blackRatio >= 0.35) {
+    failReasons.push("abnormal_black_segments");
+    warnings.push(`blackRatio=${report.blackRatio.toFixed(2)}`);
+  }
+
+  // Mid-video black (not only edges)
+  const mid = frames.filter((f) => {
+    const d = probe.durationSec || 1;
+    return f.timestamp > d * 0.2 && f.timestamp < d * 0.8;
+  });
+  if (mid.length && mid.filter((f) => f.visualFinding === "black_or_near_black").length / mid.length >= 0.5) {
+    failReasons.push("black_segment_mid_video");
+  }
+
+  // Freeze / duplicate: consecutive similar bytes + luma
+  for (let i = 1; i < frames.length; i++) {
+    const a = frames[i - 1];
+    const b = frames[i];
+    if (!a.bytes || !b.bytes) continue;
+    const byteRatio = Math.min(a.bytes, b.bytes) / Math.max(a.bytes, b.bytes);
+    const lumaClose =
+      a.meanLuma != null && b.meanLuma != null ? Math.abs(a.meanLuma - b.meanLuma) < 3 : false;
+    if (byteRatio > 0.98 && (lumaClose || a.bytes < 15000)) {
+      report.duplicatePairs++;
+      if (b.timestamp - a.timestamp >= 1.5) report.freezeEvents++;
+    }
+  }
+  if (report.freezeEvents >= 2) {
+    failReasons.push("frozen_frames");
+    warnings.push(`freezeEvents=${report.freezeEvents}`);
+  } else if (report.duplicatePairs >= 3) {
+    warnings.push(`duplicatePairs=${report.duplicatePairs}`);
+  }
+  if (report.placeholderSuspects >= Math.max(2, Math.floor(frames.length * 0.4))) {
+    failReasons.push("placeholder_stretch_suspect");
+  }
+
+  // Breakdown scoring — no pretty defaults
+  const parts: BreakdownPart[] = [];
+
+  const streamScore = !probe.hasVideo
+    ? null
+    : Math.max(
+        0,
+        100 -
+          (probe.width && probe.width >= 1080 ? 0 : 15) -
+          (probe.fps && probe.fps >= 29 ? 0 : 10) -
+          (failReasons.includes("duration_too_short") ? 40 : 0)
+      );
+  parts.push({
+    id: "streams",
+    score: streamScore,
+    weight: 20,
+    reason: `codec=${probe.videoCodec}/${probe.audioCodec} ${probe.width}x${probe.height} @${probe.fps?.toFixed?.(1) ?? "?"}fps`,
+    evidence: [`videoCodec=${probe.videoCodec}`, `audioCodec=${probe.audioCodec}`, `res=${probe.width}x${probe.height}`],
+    confidence: probe.hasVideo ? 0.95 : 0,
+  });
+
+  let audioScore: number | null = null;
+  if (!probe.hasAudio) audioScore = null;
+  else {
+    audioScore = 100;
+    if ((report.silenceRatio || 0) > 0.45) audioScore = 20;
+    else if ((report.silenceRatio || 0) > 0.25) audioScore = 55;
+    if (report.clipped) audioScore = Math.min(audioScore, 60);
+  }
+  parts.push({
+    id: "audio",
+    score: audioScore,
+    weight: 15,
+    reason: probe.hasAudio
+      ? `silenceRatio=${(report.silenceRatio ?? 0).toFixed(2)} clipped=${!!report.clipped}`
+      : "no audio stream",
+    evidence: [`hasAudio=${probe.hasAudio}`, `silenceRatio=${report.silenceRatio ?? "n/a"}`],
+    confidence: probe.hasAudio ? 0.8 : 1,
+  });
+
+  parts.push({
+    id: "black_frames",
+    score: frames.length ? Math.round(100 * (1 - (report.blackRatio || 0))) : null,
+    weight: 20,
+    reason: `blackRatio=${(report.blackRatio ?? 1).toFixed(2)} blackCount=${blackCount}/${frames.length}`,
+    evidence: frames.filter((f) => f.severity === "critical").map((f) => `t=${f.timestamp}:${f.visualFinding}`),
+    confidence: frames.length >= 4 ? 0.85 : 0.4,
+  });
+
+  parts.push({
+    id: "freeze_dup",
+    score: frames.length
+      ? Math.max(0, 100 - report.freezeEvents * 25 - Math.max(0, report.duplicatePairs - 1) * 8)
+      : null,
+    weight: 15,
+    reason: `freezeEvents=${report.freezeEvents} duplicatePairs=${report.duplicatePairs}`,
+    evidence: [`freezeEvents=${report.freezeEvents}`, `duplicatePairs=${report.duplicatePairs}`],
+    confidence: frames.length >= 4 ? 0.7 : 0.35,
+  });
+
+  parts.push({
+    id: "placeholder",
+    score: frames.length
+      ? Math.max(0, 100 - report.placeholderSuspects * Math.round(100 / Math.max(1, frames.length)))
+      : null,
+    weight: 10,
+    reason: `placeholderSuspects=${report.placeholderSuspects}`,
+    evidence: frames
+      .filter((f) => f.visualFinding.includes("placeholder"))
+      .map((f) => `t=${f.timestamp}`),
+    confidence: 0.55,
+  });
+
+  parts.push({
+    id: "av_match",
+    score:
+      report.avMismatchSec == null
+        ? probe.hasAudio
+          ? 80
+          : null
+        : Math.max(0, 100 - report.avMismatchSec * 40),
+    weight: 10,
+    reason: `avMismatchSec=${report.avMismatchSec ?? "n/a"}`,
+    evidence: [`avMismatchSec=${report.avMismatchSec ?? "n/a"}`],
+    confidence: report.avMismatchSec != null ? 0.75 : 0.4,
+  });
+
+  parts.push({
+    id: "sample_coverage",
+    score: frames.length >= 6 ? 100 : frames.length >= 4 ? 75 : frames.length > 0 ? 40 : null,
+    weight: 10,
+    reason: `samples=${frames.length} stamps=${stamps.join(",")}`,
+    evidence: stamps.map((t) => `t=${t}`),
+    confidence: frames.length ? 0.9 : 0,
+  });
+
+  const criticalFails = failReasons.some((r) =>
+    /missing_final|no_video|mostly_black|black_segment_mid|placeholder_stretch|ffprobe_failed|final_mp4_too_small/.test(
+      r
+    )
+  );
+
+  let status: ScoreEnvelope["status"] = "COMPLETED";
+  let score = weightedScore(parts);
+
+  if (!probe.hasVideo || failReasons.includes("missing_final_mp4")) {
+    status = "FAILED";
+    score = null;
+  } else if (frames.length === 0) {
+    status = "INSUFFICIENT_EVIDENCE";
+    score = null;
+    limitations.push("No frames extracted — cannot assign MP4 quality score");
+  } else if (criticalFails) {
+    status = "FAILED";
+    // keep numeric score as diagnostic but mark gateFailed
+  } else if (failReasons.length || warnings.length) {
+    status = "PARTIAL";
+  }
+
+  if (frames.length > 0 && frames.length < 4 && status === "COMPLETED") {
+    status = "PARTIAL";
+    warnings.push("insufficient_timeline_coverage");
+  }
+
+  report.gateFailed = criticalFails || !probe.hasVideo || !probe.hasAudio || (report.blackRatio || 0) >= 0.85;
+  report.failReasons = failReasons;
+  report.envelope = envelope({
+    score: status === "INSUFFICIENT_EVIDENCE" ? null : score,
+    status,
+    confidence: meanConfidence(parts),
+    evidence: [mp4Path, ...frames.slice(0, 8).map((f) => f.framePath), ...failReasons.map((r) => `fail:${r}`)],
+    warnings,
+    limitations,
+    breakdown: parts,
+    gateFailed: report.gateFailed,
+  });
+
+  return report;
+}

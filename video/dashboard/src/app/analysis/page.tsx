@@ -15,10 +15,24 @@ type ModuleRow = {
   module: string;
   status: string;
   kind: string;
-  score?: number;
+  score?: number | null;
   summary: string;
   findings: string[];
   evidence: string[];
+  warnings?: string[];
+  limitations?: string[];
+  calibratedStatus?: string;
+  analyzerVersion?: string;
+  rubricVersion?: string;
+  analyzedAt?: string;
+  qualityPassed?: boolean | null;
+  breakdown?: Array<{
+    id: string;
+    score: number | null;
+    reason: string;
+    evidence: string[];
+    confidence: number;
+  }>;
   provenance: {
     model: string;
     promptVersion: string;
@@ -32,11 +46,13 @@ type ModuleRow = {
 type AnalysisJob = {
   id: string;
   status: string;
+  qualityStatus?: string;
   mode: string;
   topic?: string;
   videoJobId?: string;
   demo?: boolean;
   error?: string;
+  cache?: { key: string; hit: boolean; forced?: boolean };
   scores: ScoreBlock;
   modules: ModuleRow[];
   recommendations: Array<{
@@ -61,7 +77,13 @@ type AnalysisJob = {
     significanceNote: string;
     variants: Array<{ id: string; label: string }>;
   }>;
-  mp4?: { bytes?: number; durationSec?: number; gatePassed?: boolean; frameSamplePaths?: string[] };
+  mp4?: {
+    bytes?: number;
+    durationSec?: number;
+    gatePassed?: boolean;
+    frameSamplePaths?: string[];
+    frameFindings?: Array<{ timestamp: number; visualFinding: string; severity: string }>;
+  };
 };
 
 type StatusPayload = {
@@ -102,6 +124,8 @@ export default function AnalysisPage() {
   const [error, setError] = useState<string | null>(null);
   const [mode, setMode] = useState<(typeof MODES)[number]>("full");
   const [videoJobId, setVideoJobId] = useState("");
+  const [force, setForce] = useState(true);
+  const [selectedModule, setSelectedModule] = useState<string | null>(null);
   const [csvText, setCsvText] = useState("views,likes,comments,shares,completion_rate,demo\n");
 
   const loadStatus = useCallback(async () => {
@@ -130,7 +154,7 @@ export default function AnalysisPage() {
     setProgress(`Starting ${mode} analysis…`);
     setJob(null);
     try {
-      const body: Record<string, unknown> = { mode };
+      const body: Record<string, unknown> = { mode, forceReanalyze: force };
       if (videoJobId.trim()) body.videoJobId = videoJobId.trim();
       if (!videoJobId.trim()) {
         body.topic = "Analysis preview topic";
@@ -147,7 +171,10 @@ export default function AnalysisPage() {
       const data = await res.json();
       if (!res.ok && !data?.job) throw new Error(data?.error || `HTTP ${res.status}`);
       setJob(data.job as AnalysisJob);
-      setProgress(data.job?.status === "completed" ? "Completed" : data.job?.status || "Done");
+      setSelectedModule(null);
+      setProgress(
+        `Job ${data.job?.status} · quality ${data.job?.qualityStatus || data.qualityStatus || "?"} · cacheHit=${data.job?.cache?.hit ?? false}`
+      );
       await loadStatus();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -258,16 +285,23 @@ export default function AnalysisPage() {
               onChange={(e) => setVideoJobId(e.target.value)}
             />
           </label>
+          <label className="text-sm flex items-center gap-2 pb-2">
+            <input type="checkbox" checked={force} onChange={(e) => setForce(e.target.checked)} />
+            Force re-analyze (bypass cache)
+          </label>
           <button
             type="button"
             disabled={busy}
             onClick={() => void runAnalysis()}
             className="px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50"
           >
-            {busy ? "Running…" : "Run"}
+            {busy ? "Running…" : force ? "Force re-analyze" : "Re-analyze"}
           </button>
         </div>
         {progress && <div className="text-sm text-amber-200">Progress: {progress}</div>}
+        <p className="text-xs text-gray-500">
+          Job completed does not mean quality pass. Green is not used for job-only completion.
+        </p>
       </section>
 
       <section className="bg-gray-800 rounded-xl p-4 border border-gray-700 space-y-3">
@@ -294,17 +328,24 @@ export default function AnalysisPage() {
         <section className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold">Result {job.id}</h2>
+            <span className="text-xs px-2 py-1 rounded bg-gray-700">job:{job.status}</span>
             <span
               className={`text-xs px-2 py-1 rounded ${
-                job.status === "completed"
+                job.qualityStatus === "PASS"
                   ? "bg-emerald-900 text-emerald-200"
-                  : job.status === "failed"
+                  : job.qualityStatus === "FAIL"
                     ? "bg-red-900 text-red-200"
-                    : "bg-gray-700"
+                    : "bg-amber-900 text-amber-100"
               }`}
             >
-              {job.status}
+              quality:{job.qualityStatus || "UNKNOWN"}
             </span>
+            {job.cache && (
+              <span className="text-xs px-2 py-1 rounded bg-gray-700">
+                cache:{job.cache.hit ? "HIT" : "MISS"}
+                {job.cache.forced ? " · forced" : ""}
+              </span>
+            )}
             {job.demo && <span className="text-xs px-2 py-1 rounded bg-amber-900 text-amber-100">DEMO</span>}
           </div>
           {job.error && <div className="text-sm text-red-300">{job.error}</div>}
@@ -349,22 +390,65 @@ export default function AnalysisPage() {
               </thead>
               <tbody>
                 {job.modules.map((m) => (
-                  <tr key={m.module} className="border-b border-gray-800 align-top">
+                  <tr
+                    key={m.module}
+                    className="border-b border-gray-800 align-top cursor-pointer hover:bg-gray-800/60"
+                    onClick={() => setSelectedModule(m.module)}
+                  >
                     <td className="py-2 font-medium">{m.module}</td>
                     <td>{scoreLabel(m.kind)}</td>
-                    <td>{m.status}</td>
-                    <td>{m.score ?? "—"}</td>
+                    <td>{m.calibratedStatus || m.status}</td>
+                    <td>{m.score == null ? "null" : m.score}</td>
                     <td className="text-xs text-gray-400 max-w-xs">
                       {(m.evidence || []).slice(0, 3).join(" · ") || "—"}
                     </td>
                     <td className="text-xs text-gray-500">
-                      {m.provenance?.model} · conf {m.provenance?.confidence} · {m.provenance?.promptVersion}
+                      {m.analyzerVersion || m.provenance?.model} · conf {m.provenance?.confidence}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
+
+          {selectedModule && job.modules.find((m) => m.module === selectedModule) && (
+            <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 text-sm space-y-2">
+              <div className="flex justify-between">
+                <h3 className="font-semibold">Evidence · {selectedModule}</h3>
+                <button type="button" className="text-xs text-gray-400" onClick={() => setSelectedModule(null)}>
+                  Close
+                </button>
+              </div>
+              {(() => {
+                const m = job.modules.find((x) => x.module === selectedModule)!;
+                return (
+                  <>
+                    <div>status: {m.calibratedStatus || m.status}</div>
+                    <div>score: {m.score == null ? "null" : m.score}</div>
+                    <div>analyzer: {m.analyzerVersion} · rubric: {m.rubricVersion}</div>
+                    <div>analyzedAt: {m.analyzedAt || "—"}</div>
+                    <div>warnings: {(m.warnings || []).join(" · ") || "—"}</div>
+                    <div>limitations: {(m.limitations || []).join(" · ") || "—"}</div>
+                    <div className="text-gray-400">evidence: {(m.evidence || []).join(" · ")}</div>
+                    {m.breakdown && m.breakdown.length > 0 && (
+                      <ul className="space-y-1 mt-2">
+                        {m.breakdown.map((b) => (
+                          <li key={b.id} className="border border-gray-800 rounded p-2">
+                            <div className="font-medium">
+                              {b.id}: {b.score == null ? "null" : b.score}{" "}
+                              <span className="text-gray-500">conf {b.confidence}</span>
+                            </div>
+                            <div className="text-xs text-gray-400">{b.reason}</div>
+                            <div className="text-xs text-gray-500">{b.evidence.join(" · ")}</div>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </>
+                );
+              })()}
+            </div>
+          )}
 
           <div>
             <h3 className="font-semibold mb-2">Recommendations (RECOMMEND-only)</h3>

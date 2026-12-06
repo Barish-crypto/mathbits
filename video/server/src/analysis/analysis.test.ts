@@ -127,7 +127,7 @@ describe("Analysis Intelligence M15.3", () => {
       return;
     }
     const engine = new AnalysisIntelligenceEngine();
-    const job = await engine.run({ mode: "deep", videoJobId: jobs[0] });
+    const job = await engine.run({ mode: "deep", videoJobId: jobs[0], forceReanalyze: true });
     assert.equal(job.status, "completed");
     const names = job.modules.map((m) => m.module);
     for (const need of ["topic", "script", "hook", "fact", "visual", "audio", "subtitle", "mp4"]) {
@@ -137,8 +137,19 @@ describe("Analysis Intelligence M15.3", () => {
     assert.ok(job.scores.disclaimer.includes("TECHNICAL"));
     assert.equal(job.performance.status === "NOT_CONNECTED" || job.performance.connected, true);
     const mp4 = job.modules.find((m) => m.module === "mp4");
-    assert.ok(mp4 && mp4.status === "completed");
+    assert.ok(mp4);
+    assert.notEqual(mp4!.score, 90); // no vanity binary 90
     assert.ok((mp4!.evidence || []).some((e) => /final\.mp4/i.test(e) || e.endsWith(".mp4")));
+    const frameFinding = (mp4!.findings || []).find((f) => f.startsWith("frames="));
+    assert.ok(frameFinding);
+    const n = Number(frameFinding!.split("=")[1]);
+    assert.ok(n >= 4, `expected timeline samples >=4, got ${frameFinding}`);
+    const fact = job.modules.find((m) => m.module === "fact");
+    assert.ok(fact);
+    // Without live verification, fact must not pretend VERIFIED-85
+    assert.ok(fact!.score == null || fact!.calibratedStatus === "INSUFFICIENT_EVIDENCE" || fact!.status === "insufficient_evidence");
+    const sub = job.modules.find((m) => m.module === "subtitle");
+    if (sub && sub.status !== "skipped") assert.notEqual(sub.score, 85);
   });
 
   it("full mode includes performance NOT_CONNECTED without CSV", async () => {
@@ -149,11 +160,13 @@ describe("Analysis Intelligence M15.3", () => {
       script:
         "Bạn có biết WebAssembly là gì không? Nó cho phép chạy code gần tốc độ native trên trình duyệt. Ví dụ biên dịch Rust sang WASM. Hãy thử một demo nhỏ hôm nay.",
       language: "vi",
+      forceReanalyze: true,
     });
     assert.ok(job.modules.some((m) => m.module === "performance"));
     assert.equal(job.performance.status, "NOT_CONNECTED");
     assert.equal(job.scores.realPerformance, null);
     assert.ok(job.recommendations.every((r) => r.kind === "RECOMMEND"));
+    assert.ok(job.qualityStatus);
   });
 
   it("module isolation — bogus workDir still completes other path via script mode", async () => {

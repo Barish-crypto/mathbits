@@ -3,22 +3,40 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
-import { analyzeRetention } from "../content/retentionEngine.js";
-import { extractClaimsFromScript } from "../content/factCheck.js";
 import { evaluateFinalMp4Gate } from "../rendering/finalMp4Gate.js";
+import { calibrateClaims, scoreFacts } from "./factCalibrated.js";
+import { analyzeSubtitlesCalibrated } from "./subtitleCalibrated.js";
+import { retentionBreakdown } from "./retentionBreakdown.js";
+import { deepInspectMp4 } from "./mp4DeepInspect.js";
+import { ANALYZER_VERSION, RUBRIC_VERSION, type CalibratedStatus } from "./calibration.js";
 import {
   ANALYSIS_ENGINE_VERSION,
   ANALYSIS_PROMPT_VERSION,
   type ModuleResult,
+  type ModuleStatus,
   type Mp4Inspection,
   type Provenance,
   type ScoreKind,
 } from "./types.js";
 
-const execFileAsync = promisify(execFile);
+function mapStatus(s: CalibratedStatus): ModuleStatus {
+  switch (s) {
+    case "COMPLETED":
+      return "completed";
+    case "PARTIAL":
+      return "partial";
+    case "FAILED":
+      return "failed";
+    case "SKIPPED":
+      return "skipped";
+    case "NOT_CONNECTED":
+      return "not_connected";
+    case "INSUFFICIENT_EVIDENCE":
+      return "insufficient_evidence";
+    default:
+      return "failed";
+  }
+}
 
 function baseProv(partial: Partial<Provenance> & { status: Provenance["status"]; confidence: number; evidence: string[] }): Provenance {
   return {
@@ -254,44 +272,57 @@ export function analyzeFact(art: JobArtifacts): ModuleResult {
     const script = art.script || "";
     if (!script) return skipped("fact", "FACT", "No script for claim extraction");
     const fromReport = Array.isArray(art.content?.claims)
-      ? (art.content!.claims as Array<{ text?: string; unsupported?: boolean; kind?: string; confidence?: number; note?: string; sources?: string[] }>)
-      : null;
-    const claims = fromReport || extractClaimsFromScript(script);
-    const unsupported = claims.filter((c) => c.unsupported);
+      ? (art.content!.claims as Array<{
+          text?: string;
+          unsupported?: boolean;
+          kind?: string;
+          confidence?: number;
+          note?: string;
+          sources?: string[];
+        }>)
+      : undefined;
+    const calibrated = calibrateClaims(script, fromReport);
+    const scored = scoreFacts(calibrated);
     const findings = [
-      `claims=${claims.length}`,
-      `unsupported=${unsupported.length}`,
-      ...unsupported.slice(0, 5).map((c) => `unsupported:${(c.text || "").slice(0, 60)}`),
+      `claims=${calibrated.length}`,
+      `verified=${calibrated.filter((c) => c.verificationStatus === "VERIFIED").length}`,
+      `unverified=${calibrated.filter((c) => c.verificationStatus === "UNVERIFIED").length}`,
+      `factAccuracy=${scored.factAccuracy ?? "null"}`,
+      ...scored.warnings,
     ];
-    // Never invent sources — only report what claim objects carry
-    for (const c of claims.slice(0, 8)) {
-      const srcs = Array.isArray(c.sources) ? c.sources : [];
-      if (srcs.some((s) => /^https?:\/\//i.test(String(s)) && /example\.com|fake|placeholder/i.test(String(s)))) {
-        findings.push("suspicious_placeholder_source");
-      }
-    }
-    const accuracy = (art.content?.scores as { accuracy?: number } | undefined)?.accuracy;
-    const score =
-      typeof accuracy === "number"
-        ? accuracy
-        : Math.max(0, Math.min(100, 85 - unsupported.length * 12));
-    const evidence = claims.slice(0, 5).map((c) => `${c.kind || "?"}:${(c.text || "").slice(0, 40)}`);
+    const status = mapStatus(scored.status);
     return {
       module: "fact",
-      status: "completed",
+      status,
       kind: "FACT",
-      score: Math.round(score),
-      summary: `${claims.length} claims · ${unsupported.length} unsupported (no invented citations)`,
+      score: scored.score,
+      summary:
+        scored.score == null
+          ? `Fact INSUFFICIENT_EVIDENCE — ${calibrated.length} claims, 0 VERIFIED (no live sources)`
+          : `Fact score ${scored.score}`,
       findings,
-      evidence: evidence.length ? evidence : ["no_claims"],
+      evidence: scored.evidence,
+      warnings: scored.warnings,
+      limitations: scored.limitations,
+      breakdown: scored.breakdown,
+      calibratedStatus: scored.status,
+      analyzerVersion: ANALYZER_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      analyzedAt: scored.analyzedAt,
+      qualityPassed: scored.status === "COMPLETED" ? true : scored.status === "FAILED" ? false : null,
       provenance: baseProv({
-        status: "completed",
-        confidence: fromReport ? 0.9 : 0.75,
-        evidence,
+        status,
+        confidence: scored.confidence,
+        evidence: scored.evidence,
         durationMs: Date.now() - t0,
-        model: fromReport ? "content_report" : "factCheck.extractClaimsFromScript",
+        model: "factCalibrated/rubric-fact-v1.1",
       }),
-      data: { claimCount: claims.length, unsupportedCount: unsupported.length, claims: claims.slice(0, 12) },
+      data: {
+        claims: calibrated,
+        factAccuracy: scored.factAccuracy,
+        sourceCoverage: scored.sourceCoverage,
+        unsupportedRate: scored.unsupportedRate,
+      },
     };
   } catch (e) {
     return failed("fact", "FACT", e instanceof Error ? e.message : String(e));
@@ -405,137 +436,143 @@ export function analyzeAudio(art: JobArtifacts): ModuleResult {
 export function analyzeSubtitle(art: JobArtifacts): ModuleResult {
   const t0 = Date.now();
   try {
-    if (!art.subsPath) return skipped("subtitle", "TECHNICAL", "No subs.srt");
-    const text = fs.readFileSync(art.subsPath, "utf8");
-    const cues = (text.match(/^\d+$/gm) || []).length;
-    const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(text);
-    const findings = [`cues≈${cues}`, `bytes=${Buffer.byteLength(text)}`, `viChars=${hasVietnamese}`];
-    if (cues === 0) findings.push("empty_or_malformed_srt");
-    const evidence = [art.subsPath, `cues=${cues}`];
-    const score = cues === 0 ? 10 : hasVietnamese ? 85 : 70;
+    const scored = analyzeSubtitlesCalibrated({ subsPath: art.subsPath, workDir: art.workDir });
+    const status = mapStatus(scored.status);
     return {
       module: "subtitle",
-      status: "completed",
+      status,
       kind: "TECHNICAL",
-      score,
-      summary: `SRT cues≈${cues}` + (hasVietnamese ? " · VN glyphs present" : ""),
-      findings,
-      evidence,
+      score: scored.score,
+      summary:
+        scored.score == null
+          ? `Subtitle ${scored.status}`
+          : `Subtitle score ${scored.score} · cues=${scored.cues}`,
+      findings: [
+        `cues=${scored.cues}`,
+        `vi=${scored.hasVietnamese}`,
+        ...scored.issues.slice(0, 12).map((i) => `t=${i.timestamp}:${i.issue}`),
+      ],
+      evidence: scored.evidence,
+      warnings: scored.warnings,
+      limitations: scored.limitations,
+      breakdown: scored.breakdown,
+      calibratedStatus: scored.status,
+      analyzerVersion: ANALYZER_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      analyzedAt: scored.analyzedAt,
+      qualityPassed: scored.status === "FAILED" ? false : scored.status === "COMPLETED" ? true : null,
       provenance: baseProv({
-        status: "completed",
-        confidence: 0.85,
-        evidence,
+        status,
+        confidence: scored.confidence,
+        evidence: scored.evidence,
         durationMs: Date.now() - t0,
-        model: "subs.srt",
+        model: "subtitleCalibrated/rubric-sub-v1.1",
       }),
-      data: { cues, hasVietnamese, excerpt: text.slice(0, 200) },
+      data: { cues: scored.cues, issues: scored.issues, hasVietnamese: scored.hasVietnamese },
     };
   } catch (e) {
     return failed("subtitle", "TECHNICAL", e instanceof Error ? e.message : String(e));
   }
 }
 
-export async function inspectMp4(mp4Path: string, outDir: string): Promise<Mp4Inspection> {
-  const inspection: Mp4Inspection = {
-    path: mp4Path,
-    exists: fs.existsSync(mp4Path),
-    bytes: 0,
-    hasVideo: false,
-    hasAudio: false,
-    frameSamplePaths: [],
-    failReasons: [],
-  };
-  if (!inspection.exists) {
-    inspection.failReasons.push("missing_final_mp4");
-    return inspection;
-  }
-  inspection.bytes = fs.statSync(mp4Path).size;
+async function inspectMp4FromDeep(
+  deep: Awaited<ReturnType<typeof deepInspectMp4>>
+): Promise<Mp4Inspection> {
+  let legacyPass: boolean | undefined;
   try {
-    const { stdout } = await execFileAsync(getFFprobeCommand(), [
-      "-v",
-      "error",
-      "-show_entries",
-      "stream=codec_type,width,height",
-      "-show_entries",
-      "format=duration,size",
-      "-of",
-      "json",
-      mp4Path,
-    ]);
-    const data = JSON.parse(stdout) as {
-      format?: { duration?: string };
-      streams?: Array<{ codec_type?: string; width?: number; height?: number }>;
-    };
-    inspection.durationSec = Number(data.format?.duration || 0);
-    const v = data.streams?.find((s) => s.codec_type === "video");
-    inspection.width = v?.width;
-    inspection.height = v?.height;
-    inspection.hasVideo = !!v;
-    inspection.hasAudio = !!data.streams?.some((s) => s.codec_type === "audio");
-  } catch (e) {
-    inspection.failReasons.push(`ffprobe_failed:${e instanceof Error ? e.message.slice(0, 80) : "err"}`);
-  }
-
-  const gate = await evaluateFinalMp4Gate({ videoPath: mp4Path, minDurationSec: 5, maxDurationSec: 120 });
-  inspection.gatePassed = gate.passed;
-  inspection.failReasons.push(...gate.failReasons.filter((r) => !inspection.failReasons.includes(r)));
-
-  // Sample up to 2 real frames (not fake placeholders)
-  fs.mkdirSync(outDir, { recursive: true });
-  const stamps = [1, Math.max(2, Math.floor((inspection.durationSec || 6) / 2))];
-  for (let i = 0; i < stamps.length; i++) {
-    const out = path.join(outDir, `analysis_frame_${i + 1}.jpg`);
-    try {
-      await execFileAsync(
-        getFFmpegCommand(),
-        ["-y", "-ss", String(stamps[i]), "-i", mp4Path, "-frames:v", "1", "-q:v", "3", out],
-        { timeout: 30_000 }
-      );
-      if (fs.existsSync(out) && fs.statSync(out).size > 1000) {
-        inspection.frameSamplePaths.push(out);
-      }
-    } catch {
-      /* frame sample optional */
+    if (deep.exists) {
+      const gate = await evaluateFinalMp4Gate({
+        videoPath: deep.path,
+        minDurationSec: 5,
+        maxDurationSec: 120,
+      });
+      legacyPass = gate.passed && !deep.gateFailed;
     }
+  } catch {
+    legacyPass = !deep.gateFailed;
   }
-  return inspection;
+  return {
+    path: deep.path,
+    exists: deep.exists,
+    bytes: deep.bytes,
+    durationSec: deep.durationSec,
+    width: deep.width,
+    height: deep.height,
+    fps: deep.fps,
+    videoCodec: deep.videoCodec,
+    audioCodec: deep.audioCodec,
+    hasVideo: deep.hasVideo,
+    hasAudio: deep.hasAudio,
+    frameSamplePaths: deep.frames.map((f) => f.framePath),
+    frameFindings: deep.frames.map((f) => ({
+      timestamp: f.timestamp,
+      framePath: f.framePath,
+      visualFinding: f.visualFinding,
+      severity: f.severity,
+      evidence: f.evidence,
+    })),
+    gatePassed: legacyPass ?? !deep.gateFailed,
+    failReasons: deep.failReasons,
+    blackRatio: deep.blackRatio,
+    silenceRatio: deep.silenceRatio,
+  };
+}
+
+export async function inspectMp4(mp4Path: string, outDir: string): Promise<Mp4Inspection> {
+  const deep = await deepInspectMp4(mp4Path, outDir);
+  return inspectMp4FromDeep(deep);
 }
 
 export async function analyzeMp4(art: JobArtifacts, sampleDir: string): Promise<ModuleResult> {
   const t0 = Date.now();
   try {
     if (!art.mp4Path) return skipped("mp4", "TECHNICAL", "No final.mp4");
-    const insp = await inspectMp4(art.mp4Path, sampleDir);
+    const deep = await deepInspectMp4(art.mp4Path, sampleDir);
+    const insp = await inspectMp4FromDeep(deep);
+    const status = mapStatus(deep.envelope.status);
     const findings = [
-      `bytes=${insp.bytes}`,
-      `durationSec=${insp.durationSec ?? "?"}`,
-      `size=${insp.width || "?"}x${insp.height || "?"}`,
-      `hasVideo=${insp.hasVideo}`,
-      `hasAudio=${insp.hasAudio}`,
-      `framesSampled=${insp.frameSamplePaths.length}`,
-      `gatePassed=${insp.gatePassed}`,
-      ...insp.failReasons.map((r) => `fail:${r}`),
+      `bytes=${deep.bytes}`,
+      `durationSec=${deep.durationSec ?? "?"}`,
+      `codec=${deep.videoCodec}/${deep.audioCodec}`,
+      `fps=${deep.fps ?? "?"}`,
+      `frames=${deep.frames.length}`,
+      `blackRatio=${deep.blackRatio?.toFixed?.(2) ?? "?"}`,
+      `gateFailed=${deep.gateFailed}`,
+      ...deep.failReasons.map((r) => `fail:${r}`),
+      ...deep.frames.slice(0, 10).map((f) => `t=${f.timestamp}:${f.visualFinding}`),
     ];
-    const evidence = [art.mp4Path, ...insp.frameSamplePaths];
-    let score = insp.gatePassed ? 90 : 40;
-    if (insp.bytes < 50_000) score = Math.min(score, 15);
-    if (!insp.hasAudio) score = Math.min(score, 30);
     return {
       module: "mp4",
-      status: "completed",
+      status,
       kind: "TECHNICAL",
-      score,
-      summary: `MP4 ${insp.bytes} bytes · ${insp.durationSec?.toFixed?.(1) ?? "?"}s · gate ${insp.gatePassed ? "pass" : "fail"}`,
+      score: deep.envelope.score,
+      summary:
+        deep.envelope.score == null
+          ? `MP4 ${deep.envelope.status} — no vanity default`
+          : `MP4 score ${deep.envelope.score} · samples=${deep.frames.length} · gateFailed=${deep.gateFailed}`,
       findings,
-      evidence,
+      evidence: deep.envelope.evidence,
+      warnings: deep.envelope.warnings,
+      limitations: deep.envelope.limitations,
+      breakdown: deep.envelope.breakdown,
+      calibratedStatus: deep.envelope.status,
+      analyzerVersion: ANALYZER_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      analyzedAt: deep.envelope.analyzedAt,
+      qualityPassed: deep.gateFailed ? false : deep.envelope.status === "COMPLETED" ? true : null,
       provenance: baseProv({
-        status: "completed",
-        confidence: 0.95,
-        evidence,
+        status,
+        confidence: deep.envelope.confidence,
+        evidence: deep.envelope.evidence,
         durationMs: Date.now() - t0,
-        model: "ffprobe+ffmpeg+finalMp4Gate",
+        model: "mp4DeepInspect/rubric-mp4-v1.1",
       }),
-      data: insp as unknown as Record<string, unknown>,
+      data: {
+        ...insp,
+        deepFailReasons: deep.failReasons,
+        freezeEvents: deep.freezeEvents,
+        duplicatePairs: deep.duplicatePairs,
+      } as unknown as Record<string, unknown>,
     };
   } catch (e) {
     return failed("mp4", "TECHNICAL", e instanceof Error ? e.message : String(e));
@@ -550,31 +587,40 @@ export function analyzeHeuristicRetention(art: JobArtifacts): ModuleResult {
     const beats = Array.isArray(art.content?.story)
       ? (art.content!.story as Array<{ role: string; text: string }>)
       : undefined;
-    const retention = analyzeRetention({
+    const sceneCount = Array.isArray((art.visual as { scenes?: unknown[] } | undefined)?.scenes)
+      ? ((art.visual as { scenes: unknown[] }).scenes.length)
+      : art.framePaths.length || undefined;
+    const scored = retentionBreakdown({
       script,
-      beats: beats as never,
+      beats,
       language: art.language,
+      sceneCount,
     });
-    const warn = retention.issues.filter((i) => i.severity === "warning").length;
-    const score = Math.max(0, Math.min(100, 75 - warn * 12));
-    const findings = retention.issues.slice(0, 10).map((i) => `${i.kind}:${i.detail.slice(0, 60)}`);
-    const evidence = [`heuristic_warnings=${warn}`, "retentionEngine — NOT predicted watch time"];
+    const status = mapStatus(scored.status);
     return {
       module: "feedback",
-      status: "completed",
+      status,
       kind: "HEURISTIC",
-      score,
-      summary: `Heuristic retention ${score} (${warn} warnings) — not real watch data`,
-      findings,
-      evidence,
+      score: scored.score,
+      summary: `Heuristic retention ${scored.score ?? "null"} — NOT real watch time`,
+      findings: scored.dragFactors.slice(0, 12),
+      evidence: scored.evidence,
+      warnings: scored.warnings,
+      limitations: scored.limitations,
+      breakdown: scored.breakdown,
+      calibratedStatus: scored.status,
+      analyzerVersion: ANALYZER_VERSION,
+      rubricVersion: RUBRIC_VERSION,
+      analyzedAt: scored.analyzedAt,
+      qualityPassed: null,
       provenance: baseProv({
-        status: "completed",
-        confidence: 0.55,
-        evidence,
+        status,
+        confidence: scored.confidence,
+        evidence: scored.evidence,
         durationMs: Date.now() - t0,
-        model: "retentionEngine",
+        model: "retentionBreakdown/rubric-ret-v1.1",
       }),
-      data: { issues: retention.issues, visualChangeCues: retention.visualChangeCues },
+      data: { issues: scored.issues, dragFactors: scored.dragFactors, breakdown: scored.breakdown },
     };
   } catch (e) {
     return failed("feedback", "HEURISTIC", e instanceof Error ? e.message : String(e));
