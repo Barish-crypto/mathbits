@@ -33,14 +33,13 @@ export function clampMusicDurationSec(durationSec: number, fallback = 15): numbe
 
 /** Short SFX lavfi duration — NaN/Infinity → safe 0.12–1.2s window. */
 export function clampSfxDurationSec(durationSec: number, fallback = 0.35): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 0.35;
   const raw =
     typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
       ? durationSec
-      : fallback;
-  const fb =
-    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 0.35;
-  const safe = Number.isFinite(raw) && raw > 0 ? raw : fb;
-  return Math.min(1.2, Math.max(0.12, safe));
+      : fb;
+  return Math.min(1.2, Math.max(0.12, raw));
 }
 
 function bedFilter(mood: ContentAudioMood, durationSec: number): string {

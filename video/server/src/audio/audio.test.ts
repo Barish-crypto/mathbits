@@ -337,6 +337,7 @@ describe("musicLibrary", () => {
     assert.equal(clampSfxDurationSec(0), 0.35);
     assert.equal(clampSfxDurationSec(5), 1.2);
     assert.equal(clampSfxDurationSec(0.01), 0.12);
+    assert.equal(clampSfxDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 0.35);
   });
 
   it("renders mood bed with attribution", async () => {
