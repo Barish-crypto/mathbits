@@ -60,6 +60,14 @@ describe("M15.6V CameraPlan schema (C)", () => {
     assert.equal(plan.version, "1.0");
     assert.ok(plan.shots.length >= 2);
   });
+
+  it("clamps NaN / non-finite duration to a safe fallback", () => {
+    const fromNaN = buildFallbackCameraPlan({ topic: "nan", durationSec: Number.NaN });
+    assert.ok(Number.isFinite(fromNaN.durationSec));
+    assert.ok(fromNaN.durationSec >= 2 && fromNaN.durationSec <= 60);
+    const coerced = normalizeCameraPlan({ durationSec: "nope", shots: [] });
+    assert.ok(Number.isFinite(coerced.durationSec));
+  });
 });
 
 describe("M15.6V cinema camera (B)", () => {

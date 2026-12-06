@@ -149,7 +149,7 @@ async function main() {
     const sendJson = (code: number, data: unknown) => {
       if (headersSent) return;
       headersSent = true;
-      res.writeHead(code, { "Content-Type": "application/json" });
+      res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
       res.end(JSON.stringify(data));
     };
     const sendFile = (filePath: string, contentType = "application/octet-stream") => {

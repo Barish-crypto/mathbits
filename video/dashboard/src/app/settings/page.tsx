@@ -125,6 +125,8 @@ export default function SettingsPage() {
   };
 
   const fetchData = async () => {
+    // Brand pack must load even when providers/budgets fail — Brand tab is independent.
+    const brandPromise = loadBrandPack();
     try {
       const [providersRes, budgetsRes, statusRes] = await Promise.all([
         fetch("/api/settings/providers"),
@@ -137,10 +139,10 @@ export default function SettingsPage() {
       setProviders(providersData);
       setBudgets(budgetsData);
       if (statusRes.ok) setBoard(await statusRes.json());
-      await loadBrandPack();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
+      await brandPromise;
       setLoading(false);
     }
   };

@@ -42,6 +42,15 @@ type StatusBoard = {
   outputs: Array<{ jobId: string; outputPath: string; mtimeMs: number }>;
 };
 
+async function parseJson(res: Response): Promise<Record<string, unknown>> {
+  const text = await res.text();
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    throw new Error(text || `HTTP ${res.status}`);
+  }
+}
+
 export default function VirtualStudioPage() {
   const [topic, setTopic] = useState("AI virtual production demo");
   const [mode, setMode] = useState<"2.5d" | "true3d">("2.5d");
@@ -55,9 +64,10 @@ export default function VirtualStudioPage() {
   const refreshStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/virtual-studio/status");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-      setStatus(data as StatusBoard);
+      const data = await parseJson(res);
+      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
+      setStatus(data as unknown as StatusBoard);
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     }
@@ -76,8 +86,8 @@ export default function VirtualStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const data = await parseJson(res);
+      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
       setPlan(data.plan as CameraPlan);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -96,9 +106,9 @@ export default function VirtualStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-      setResult(data as ProduceResult);
+      const data = await parseJson(res);
+      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
+      setResult(data as unknown as ProduceResult);
       setPlan(data.plan as CameraPlan);
       await refreshStatus();
     } catch (e) {
@@ -260,7 +270,7 @@ export default function VirtualStudioPage() {
             </div>
             <div>
               <dt className="text-gray-500">Spend</dt>
-              <dd>${result.spentCents}</dd>
+              <dd>${(result.spentCents / 100).toFixed(2)}</dd>
             </div>
           </dl>
         </section>

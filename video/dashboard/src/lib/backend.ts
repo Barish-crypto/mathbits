@@ -101,10 +101,15 @@ export async function proxyToBackend(
   try {
     const res = await fetch(url, { ...init, headers, cache: "no-store" });
     const text = await res.text();
+    const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
     return new Response(text, {
       status: res.status,
       headers: {
-        "Content-Type": res.headers.get("Content-Type") || "application/json",
+        "Content-Type": /charset=/i.test(contentType)
+          ? contentType
+          : contentType.includes("json")
+            ? "application/json; charset=utf-8"
+            : contentType,
       },
     });
   } catch (e) {
@@ -118,10 +123,15 @@ export async function proxyToBackend(
           const res = await fetch(retryUrl, { ...init, headers, cache: "no-store" });
           cachedBackendUrl = alt;
           const text = await res.text();
+          const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
           return new Response(text, {
             status: res.status,
             headers: {
-              "Content-Type": res.headers.get("Content-Type") || "application/json",
+              "Content-Type": /charset=/i.test(contentType)
+                ? contentType
+                : contentType.includes("json")
+                  ? "application/json; charset=utf-8"
+                  : contentType,
             },
           });
         } catch {

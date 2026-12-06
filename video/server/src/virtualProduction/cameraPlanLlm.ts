@@ -17,12 +17,21 @@ export interface PlanCameraOpts {
   useFreeLlm?: boolean;
 }
 
+function finiteOr(raw: unknown, fallback: number): number {
+  if (raw == null || raw === "") return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 function buildPrompt(opts: PlanCameraOpts): string {
-  const dur = opts.durationSec ?? 8;
+  const dur = finiteOr(opts.durationSec, 8);
+  const fps = finiteOr(opts.fps, 24);
+  const width = finiteOr(opts.width, 540);
+  const height = finiteOr(opts.height, 960);
   const mode = opts.mode === "true3d" ? "true3d" : "2.5d";
   const scriptBit = opts.script ? `\nScript excerpt: ${opts.script.slice(0, 400)}` : "";
   return `You are a virtual production DP. Return ONLY minified JSON CameraPlan v1:
-{"version":"1.0","worldId":"studio-default","durationSec":${dur},"fps":${opts.fps ?? 24},"width":${opts.width ?? 540},"height":${opts.height ?? 960},"mode":"${mode}","shots":[{"id":"s1","startSec":0,"endSec":${(dur / 3).toFixed(1)},"subject":"...","mood":"...","camera":{"position":{"x":0,"y":1.2,"z":4},"lookAt":{"x":0,"y":1,"z":0},"fovDeg":45,"move":"dolly_in"}}]}
+{"version":"1.0","worldId":"studio-default","durationSec":${dur},"fps":${fps},"width":${width},"height":${height},"mode":"${mode}","shots":[{"id":"s1","startSec":0,"endSec":${(dur / 3).toFixed(1)},"subject":"...","mood":"...","camera":{"position":{"x":0,"y":1.2,"z":4},"lookAt":{"x":0,"y":1,"z":0},"fovDeg":45,"move":"dolly_in"}}]}
 Rules: 2-4 shots covering 0..${dur}; move in static|dolly_in|dolly_out|pan_left|pan_right|orbit|crane_up; mode=${mode}.
 Topic: ${opts.topic}${scriptBit}`;
 }

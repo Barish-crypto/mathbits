@@ -1696,14 +1696,19 @@ export class ApiRouter {
 
       if (path === "/api/virtual-studio/plan" && method === "POST") {
         const { previewCameraPlan } = await import("../virtualProduction/studio.js");
+        const finiteOr = (raw: unknown, fallback: number): number => {
+          if (raw == null || raw === "") return fallback;
+          const n = Number(raw);
+          return Number.isFinite(n) ? n : fallback;
+        };
         try {
           const plan = await previewCameraPlan({
             topic: String(req.body?.topic || "virtual studio"),
-            durationSec: req.body?.durationSec != null ? Number(req.body.durationSec) : 6,
+            durationSec: finiteOr(req.body?.durationSec, 6),
             mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
-            fps: req.body?.fps != null ? Number(req.body.fps) : 24,
-            width: req.body?.width != null ? Number(req.body.width) : 540,
-            height: req.body?.height != null ? Number(req.body.height) : 960,
+            fps: finiteOr(req.body?.fps, 24),
+            width: finiteOr(req.body?.width, 540),
+            height: finiteOr(req.body?.height, 960),
             script: req.body?.script ? String(req.body.script) : undefined,
             useFreeLlm: req.body?.useFreeLlm !== false,
           });
@@ -1716,14 +1721,19 @@ export class ApiRouter {
 
       if (path === "/api/virtual-studio/produce" && method === "POST") {
         const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
+        const finiteOr = (raw: unknown, fallback: number): number => {
+          if (raw == null || raw === "") return fallback;
+          const n = Number(raw);
+          return Number.isFinite(n) ? n : fallback;
+        };
         try {
           const out = await produceViaVirtualStudio({
             topic: String(req.body?.topic || "virtual studio"),
-            durationSec: req.body?.durationSec != null ? Number(req.body.durationSec) : 4,
+            durationSec: finiteOr(req.body?.durationSec, 4),
             mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
-            fps: req.body?.fps != null ? Number(req.body.fps) : 24,
-            width: req.body?.width != null ? Number(req.body.width) : 540,
-            height: req.body?.height != null ? Number(req.body.height) : 960,
+            fps: finiteOr(req.body?.fps, 24),
+            width: finiteOr(req.body?.width, 540),
+            height: finiteOr(req.body?.height, 960),
             script: req.body?.script ? String(req.body.script) : undefined,
             useFreeLlm: req.body?.useFreeLlm !== false,
             jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
