@@ -121,12 +121,22 @@ export function normalizeCameraPlan(
 
 /** Ensure shots cover [0, duration] without overlaps. */
 export function normalizeShotCoverage(shots: CameraShot[], durationSec: number): CameraShot[] {
-  const sorted = [...shots].sort((a, b) => a.startSec - b.startSec);
+  const dur =
+    typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+      ? durationSec
+      : 8;
+  const sorted = [...shots].sort((a, b) => {
+    const as = Number.isFinite(a.startSec) ? a.startSec : 0;
+    const bs = Number.isFinite(b.startSec) ? b.startSec : 0;
+    return as - bs;
+  });
   const out: CameraShot[] = [];
   let cursor = 0;
   for (const s of sorted) {
-    const start = Math.max(0, Math.min(durationSec, s.startSec));
-    let end = Math.max(start + 0.2, Math.min(durationSec, s.endSec));
+    const rawStart = Number.isFinite(s.startSec) ? s.startSec : cursor;
+    const rawEnd = Number.isFinite(s.endSec) ? s.endSec : rawStart + 0.2;
+    const start = Math.max(0, Math.min(dur, rawStart));
+    let end = Math.max(start + 0.2, Math.min(dur, rawEnd));
     if (start < cursor) {
       // clip overlap
       if (end <= cursor) continue;
@@ -154,7 +164,7 @@ export function normalizeShotCoverage(shots: CameraShot[], durationSec: number):
       {
         id: "s1",
         startSec: 0,
-        endSec: durationSec,
+        endSec: dur,
         camera: {
           position: { x: 0, y: 1.2, z: 4 },
           lookAt: { x: 0, y: 1, z: 0 },
@@ -164,8 +174,8 @@ export function normalizeShotCoverage(shots: CameraShot[], durationSec: number):
       },
     ];
   }
-  if (cursor < durationSec) {
-    out[out.length - 1] = { ...out[out.length - 1], endSec: durationSec };
+  if (cursor < dur) {
+    out[out.length - 1] = { ...out[out.length - 1], endSec: dur };
   }
   return out;
 }
