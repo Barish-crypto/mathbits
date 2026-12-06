@@ -1,0 +1,47 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const appRoot = path.resolve(here, "../app");
+
+function read(rel: string): string {
+  return fs.readFileSync(path.join(appRoot, rel), "utf8");
+}
+
+describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
+  it("Brand API proxies exist for GET/PUT preference", () => {
+    const brandSettings = read("api/settings/brand/route.ts");
+    assert.match(brandSettings, /proxyToBackend\("\/api\/settings\/brand"\)/);
+    assert.match(brandSettings, /method:\s*"PUT"/);
+    const brandsList = read("api/brands/route.ts");
+    assert.match(brandsList, /\/api\/brands/);
+    const brandsId = read("api/brands/[id]/route.ts");
+    assert.match(brandsId, /\/api\/brands\//);
+  });
+
+  it("Virtual Studio status/list/plan/produce proxies exist", () => {
+    assert.match(read("api/virtual-studio/status/route.ts"), /\/api\/virtual-studio\/status/);
+    assert.match(read("api/virtual-studio/list/route.ts"), /\/api\/virtual-studio\/outputs/);
+    assert.match(read("api/virtual-studio/plan/route.ts"), /method:\s*"POST"/);
+    assert.match(read("api/virtual-studio/produce/route.ts"), /\/api\/virtual-studio\/produce/);
+  });
+
+  it("Settings Brand tab + VS honesty wiring present in pages", () => {
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Brand mặc định|fetchBrandPreference|activeTab === "brand"/);
+    assert.match(settings, /ttsCircuit/);
+    const vs = read("virtual-studio/page.tsx");
+    assert.match(vs, /parseProduceHonesty/);
+    assert.match(vs, /failReasons/);
+    assert.match(vs, /honesty\.label/);
+  });
+
+  it("Create form requires topic field (smoke)", () => {
+    const create = read("create/page.tsx");
+    assert.match(create, /topic/i);
+    assert.match(create, /required|trim\(\)|!topic|Topic/i);
+  });
+});

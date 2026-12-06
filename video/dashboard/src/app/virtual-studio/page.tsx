@@ -1,6 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import {
+  honestyBadgeClass,
+  parseProduceHonesty,
+  type VirtualStudioHonestyView,
+} from "@/lib/virtualStudioHonesty";
 
 type CameraPlan = {
   version: string;
@@ -32,6 +37,9 @@ type ProduceResult = {
   mappedAgent: string;
   spentCents: number;
   error?: string;
+  ok?: boolean;
+  status?: string;
+  failReasons?: string[];
 };
 
 type StatusBoard = {
@@ -57,6 +65,7 @@ export default function VirtualStudioPage() {
   const [durationSec, setDurationSec] = useState(4);
   const [plan, setPlan] = useState<CameraPlan | null>(null);
   const [result, setResult] = useState<ProduceResult | null>(null);
+  const [honesty, setHonesty] = useState<VirtualStudioHonestyView | null>(null);
   const [status, setStatus] = useState<StatusBoard | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -100,6 +109,7 @@ export default function VirtualStudioPage() {
     setBusy(true);
     setError("");
     setResult(null);
+    setHonesty(null);
     try {
       const res = await fetch("/api/virtual-studio/produce", {
         method: "POST",
@@ -107,11 +117,23 @@ export default function VirtualStudioPage() {
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
       const data = await parseJson(res);
-      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
+      const view = parseProduceHonesty(data, res.ok);
+      setHonesty(view);
+      if (!view.ok) {
+        setError(view.summary);
+        setResult(null);
+        return;
+      }
       setResult(data as unknown as ProduceResult);
-      setPlan(data.plan as CameraPlan);
+      if (data.plan) setPlan(data.plan as CameraPlan);
       await refreshStatus();
     } catch (e) {
+      setHonesty(
+        parseProduceHonesty(
+          { ok: false, status: "failed", error: e instanceof Error ? e.message : String(e) },
+          false
+        )
+      );
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -129,7 +151,35 @@ export default function VirtualStudioPage() {
         </p>
       </header>
 
-      {error && (
+      {honesty && (
+        <div
+          className={`rounded-lg border px-4 py-3 ${
+            honesty.ok
+              ? "border-teal-700/60 bg-teal-950/30 text-teal-100"
+              : "border-red-700 bg-red-950/40 text-red-100"
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <span
+              className={`inline-block rounded px-2 py-0.5 text-xs font-semibold tracking-wide ${honestyBadgeClass(
+                honesty.tone
+              )}`}
+            >
+              {honesty.label}
+            </span>
+            <span className="text-sm">{honesty.summary}</span>
+          </div>
+          {honesty.failReasons.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-red-200/90">
+              {honesty.failReasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {error && !honesty && (
         <div className="rounded-lg border border-red-700 bg-red-950/40 px-4 py-3 text-red-200">
           {error}
         </div>
