@@ -48,21 +48,29 @@ export default function CreatePage() {
     let cancelled = false;
     (async () => {
       try {
-        const [summaries, prefWrap] = await Promise.all([
-          fetchBrandSummaries(),
-          fetchBrandPreference().catch(() => null),
-        ]);
-        const preferredId = prefWrap?.preference.brandId || summaries[0]?.id;
+        const prefWrap = await fetchBrandPreference().catch(() => null);
+        let preferredId = prefWrap?.preference.brandId || prefWrap?.brand?.id;
         if (!preferredId) {
-          if (!cancelled) setBrandError("Chưa có brand pack trên server");
+          const summaries = await fetchBrandSummaries();
+          preferredId = summaries[0]?.id;
+        }
+        if (!preferredId) {
+          if (!cancelled) setBrandError("Chưa có brand pack trên server (GET /api/brands)");
           return;
         }
-        const pack = await fetchBrand(preferredId);
+        const pack = prefWrap?.brand?.id === preferredId ? prefWrap.brand : await fetchBrand(preferredId);
         if (cancelled) return;
         setBrand(pack);
         setPick(defaultPickFromBrand(pack, prefWrap?.preference || null));
+        setBrandError("");
       } catch (e) {
-        if (!cancelled) setBrandError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          setBrandError(
+            e instanceof Error
+              ? `${e.message} — restart BE trên nhánh brand-dashboard rồi F5.`
+              : String(e)
+          );
+        }
       }
     })();
     return () => {

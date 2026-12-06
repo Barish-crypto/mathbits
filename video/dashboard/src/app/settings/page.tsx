@@ -100,13 +100,36 @@ export default function SettingsPage() {
     fetchData();
   }, []);
 
+  const loadBrandPack = async () => {
+    setBrandMsg("");
+    try {
+      const brandWrap = await fetchBrandPreference().catch(() => null);
+      if (brandWrap?.brand) {
+        setBrand(brandWrap.brand);
+        setBrandPick(defaultPickFromBrand(brandWrap.brand, brandWrap.preference));
+        return;
+      }
+      const preferredId = brandWrap?.preference?.brandId || "xam-nhung-co-tam";
+      const pack = await fetchBrand(preferredId);
+      setBrand(pack);
+      setBrandPick(defaultPickFromBrand(pack, brandWrap?.preference || null));
+    } catch (e) {
+      setBrand(null);
+      setBrandPick(null);
+      setBrandMsg(
+        e instanceof Error
+          ? `${e.message} — kiểm tra BE đã restart trên nhánh brand (GET /api/brands).`
+          : "Không tải được brand pack"
+      );
+    }
+  };
+
   const fetchData = async () => {
     try {
-      const [providersRes, budgetsRes, statusRes, brandWrap] = await Promise.all([
+      const [providersRes, budgetsRes, statusRes] = await Promise.all([
         fetch("/api/settings/providers"),
         fetch("/api/settings/budgets"),
         fetch("/api/providers/status"),
-        fetchBrandPreference().catch(() => null),
       ]);
       if (!providersRes.ok) throw new Error("Failed to fetch providers");
       if (!budgetsRes.ok) throw new Error("Failed to fetch budgets");
@@ -114,14 +137,7 @@ export default function SettingsPage() {
       setProviders(providersData);
       setBudgets(budgetsData);
       if (statusRes.ok) setBoard(await statusRes.json());
-      if (brandWrap?.brand) {
-        setBrand(brandWrap.brand);
-        setBrandPick(defaultPickFromBrand(brandWrap.brand, brandWrap.preference));
-      } else if (brandWrap?.preference?.brandId) {
-        const pack = await fetchBrand(brandWrap.preference.brandId);
-        setBrand(pack);
-        setBrandPick(defaultPickFromBrand(pack, brandWrap.preference));
-      }
+      await loadBrandPack();
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -345,7 +361,19 @@ export default function SettingsPage() {
             </p>
           </div>
           {!brand || !brandPick ? (
-            <p className="text-gray-400">Đang tải brand pack…</p>
+            <div className="space-y-3">
+              <p className="text-gray-400">
+                {brandMsg ? "Chưa tải được brand pack." : "Đang tải brand pack…"}
+              </p>
+              {brandMsg && <p className="text-sm text-red-300">{brandMsg}</p>}
+              <button
+                type="button"
+                className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-sm"
+                onClick={() => void loadBrandPack()}
+              >
+                Thử lại
+              </button>
+            </div>
           ) : (
             <>
               <p className="text-sm text-blue-200">
