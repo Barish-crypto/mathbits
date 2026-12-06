@@ -110,4 +110,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(prompts, /MOCK MCP/);
     assert.match(prompts, /status\.mock/);
   });
+
+  it("Home/Settings/Analysis use parseFetchJson", () => {
+    assert.match(read("page.tsx"), /parseFetchJson/);
+    assert.match(read("settings/page.tsx"), /parseFetchJson/);
+    assert.match(read("analysis/page.tsx"), /parseFetchJson/);
+  });
 });

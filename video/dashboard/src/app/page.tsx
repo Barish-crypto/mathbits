@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
 
 type Stats = {
@@ -69,9 +70,9 @@ export default function Home() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/stats");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/stats", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<Stats & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStats(data as Stats);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -79,9 +80,9 @@ export default function Home() {
     })();
     (async () => {
       try {
-        const res = await fetch("/api/providers/status");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/providers/status", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setBoard(data as StatusBoard);
       } catch (e) {
         if (!cancelled) setBoardError(e instanceof Error ? e.message : String(e));

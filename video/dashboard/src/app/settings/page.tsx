@@ -12,6 +12,7 @@ import {
   saveBrandPreference,
 } from "@/lib/brands";
 import { brandPreview } from "@/lib/brandPreview";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines } from "@/lib/ttsCircuitUi";
 
 interface ProviderRow {
@@ -159,16 +160,33 @@ export default function SettingsPage() {
     const brandPromise = loadBrandPack();
     try {
       const [providersRes, budgetsRes, statusRes] = await Promise.all([
-        fetch("/api/settings/providers"),
-        fetch("/api/settings/budgets"),
-        fetch("/api/providers/status"),
+        fetch("/api/settings/providers", { cache: "no-store" }),
+        fetch("/api/settings/budgets", { cache: "no-store" }),
+        fetch("/api/providers/status", { cache: "no-store" }),
       ]);
-      if (!providersRes.ok) throw new Error("Failed to fetch providers");
-      if (!budgetsRes.ok) throw new Error("Failed to fetch budgets");
-      const [providersData, budgetsData] = await Promise.all([providersRes.json(), budgetsRes.json()]);
-      setProviders(providersData);
-      setBudgets(budgetsData);
-      if (statusRes.ok) setBoard(await statusRes.json());
+      const providersParsed = await parseFetchJson<ProviderRow[] | { error?: string }>(providersRes);
+      const budgetsParsed = await parseFetchJson<BudgetPolicy[] | { error?: string }>(budgetsRes);
+      if (!providersParsed.ok) {
+        throw new Error(
+          !Array.isArray(providersParsed.data) && providersParsed.data.error
+            ? providersParsed.data.error
+            : `Failed to fetch providers (${providersParsed.status})`
+        );
+      }
+      if (!budgetsParsed.ok) {
+        throw new Error(
+          !Array.isArray(budgetsParsed.data) && budgetsParsed.data.error
+            ? budgetsParsed.data.error
+            : `Failed to fetch budgets (${budgetsParsed.status})`
+        );
+      }
+      setProviders(Array.isArray(providersParsed.data) ? providersParsed.data : []);
+      setBudgets(Array.isArray(budgetsParsed.data) ? budgetsParsed.data : []);
+      if (statusRes.ok) {
+        const boardParsed = await parseFetchJson<StatusBoard>(statusRes);
+        setBoard(boardParsed.data);
+      }
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -188,9 +206,12 @@ export default function SettingsPage() {
         baseUrl: keyBaseUrl || undefined,
       }),
     });
-    const data = await res.json();
-    if (!res.ok) {
-      setKeyMsg(data.error || `HTTP ${res.status}`);
+    const { ok, status, data } = await parseFetchJson<{
+      error?: string;
+      keyFingerprint?: string;
+    }>(res);
+    if (!ok) {
+      setKeyMsg(data.error || `HTTP ${status}`);
       return;
     }
     setKeyValue("");

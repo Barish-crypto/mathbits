@@ -12,6 +12,7 @@ import {
   type AnalysisEvidenceJob,
   type EvidenceModule,
 } from "../../lib/analysisEvidence";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type ScoreBlock = {
   technical: number | null;
@@ -152,9 +153,9 @@ export default function AnalysisPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch("/api/analysis/status");
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const res = await fetch("/api/analysis/status", { cache: "no-store" });
+      const { ok, status, data } = await parseFetchJson<StatusPayload & { error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setStatus(data as StatusPayload);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -173,9 +174,14 @@ export default function AnalysisPage() {
     setError(null);
     setProgress(`Loading ${id}…`);
     try {
-      const res = await fetch(`/api/analysis/jobs/${encodeURIComponent(id)}`);
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const res = await fetch(`/api/analysis/jobs/${encodeURIComponent(id)}`, {
+        cache: "no-store",
+      });
+      const { ok, status, data } = await parseFetchJson<{
+        job?: AnalysisJob;
+        error?: string;
+      } & AnalysisJob>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       const loaded = (data.job ?? data) as AnalysisJob;
       setJob(loaded);
       setSelectedModule(null);
@@ -215,8 +221,12 @@ export default function AnalysisPage() {
         body: JSON.stringify(body),
       });
       setProgress("Waiting for modules…");
-      const data = await res.json();
-      if (!res.ok && !data?.job) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{
+        job?: AnalysisJob;
+        qualityStatus?: string;
+        error?: string;
+      }>(res);
+      if (!ok && !data?.job) throw new Error(data?.error || `HTTP ${status}`);
       setJob(data.job as AnalysisJob);
       setSelectedModule(null);
       const qs = data.job?.qualityStatus || data.qualityStatus || "?";
@@ -241,8 +251,11 @@ export default function AnalysisPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ csvText }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{
+        metrics?: { status?: string; source?: string };
+        error?: string;
+      }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setProgress(`Imported metrics: ${data.metrics?.status} (${data.metrics?.source})`);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
