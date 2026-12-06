@@ -128,6 +128,19 @@ describe("validateCreateRenderJob", () => {
     assert.equal(result.audio?.musicVolume, undefined);
   });
 
+  it("rejects subtitle cues with endSec before startSec", () => {
+    assert.throws(
+      () =>
+        validateCreateRenderJob({
+          videoJobId: "job-1",
+          scenes: [{ sceneNumber: 1, type: "image", mediaPath: "/a.png", durationSec: 2 }],
+          subtitles: [{ text: "bad", startSec: 2, endSec: 1 }],
+          outputPath: "/out/v.mp4",
+        }),
+      /endSec must be >= startSec/
+    );
+  });
+
   it("accepts fractional scene/subtitle seconds; clamps musicVolume 0–1", () => {
     const result = validateCreateRenderJob({
       videoJobId: "job-1",

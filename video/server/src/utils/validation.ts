@@ -149,10 +149,15 @@ export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
     subtitles: (obj.subtitles as unknown[] || []).map((s, i) => {
       if (typeof s !== "object" || s === null) throw new Error(`subtitles[${i}]: must be object`);
       const sub = s as Record<string, unknown>;
+      const startSec = validateNumberFloat(sub.startSec, `subtitles[${i}].startSec`, 0, 36_000);
+      const endSec = validateNumberFloat(sub.endSec, `subtitles[${i}].endSec`, 0, 36_000);
+      if (endSec < startSec) {
+        throw new Error(`subtitles[${i}]: endSec must be >= startSec`);
+      }
       return {
         text: validateString(sub.text, `subtitles[${i}].text`),
-        startSec: validateNumberFloat(sub.startSec, `subtitles[${i}].startSec`, 0, 36_000),
-        endSec: validateNumberFloat(sub.endSec, `subtitles[${i}].endSec`, 0, 36_000),
+        startSec,
+        endSec,
       };
     }),
     outputPath: validateString(obj.outputPath, "outputPath"),

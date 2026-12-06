@@ -650,7 +650,11 @@ export default function SettingsPage() {
                   {budgets.map((b) => (
                     <tr key={b.id} className="border-b border-gray-800">
                       <td className="py-3">{b.name || "—"}</td>
-                      <td className="py-3">${(b.limit_cents / 100).toFixed(2)}</td>
+                      <td className="py-3">
+                        {Number.isFinite(b.limit_cents)
+                          ? `$${(b.limit_cents / 100).toFixed(2)}`
+                          : "—"}
+                      </td>
                       <td className="py-3">{b.is_active ? "Active" : "Inactive"}</td>
                     </tr>
                   ))}
