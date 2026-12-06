@@ -157,8 +157,10 @@ export function durationMismatchReason(
   targetSec: number
 ): string | null {
   if (durationWithinTolerance(actualSec, targetSec)) return null;
-  const a = actualSec == null ? "missing" : actualSec.toFixed(3);
-  return `duration_target_mismatch:actual=${a}:target=${targetSec}:tol=${DURATION_MATCH_TOLERANCE_SEC}`;
+  const a =
+    actualSec == null || !Number.isFinite(actualSec) ? "missing" : actualSec.toFixed(3);
+  const t = Number.isFinite(targetSec) ? String(targetSec) : "non-finite";
+  return `duration_target_mismatch:actual=${a}:target=${t}:tol=${DURATION_MATCH_TOLERANCE_SEC}`;
 }
 
 /**
