@@ -4,6 +4,13 @@ import { FFmpegRenderer } from "./ffmpegRenderer.js";
 import type { RenderJobConfig, RenderJobState } from "./types.js";
 import { logger } from "../utils/logger.js";
 
+/** SQLite/API progress — NaN is truthy so `x || 0` is unsafe. */
+export function normalizeRenderProgress(raw: unknown): number {
+  return typeof raw === "number" && Number.isFinite(raw)
+    ? Math.min(100, Math.max(0, raw))
+    : 0;
+}
+
 export class RenderJobManager {
   private db = getDb();
   private renderer = new FFmpegRenderer();
@@ -143,7 +150,7 @@ export class RenderJobManager {
       id: row.id,
       videoJobId: row.video_job_id,
       status: row.status,
-      progress: row.progress || 0,
+      progress: normalizeRenderProgress(row.progress),
       outputPath: row.output_url,
       error: row.error,
       createdAt: row.created_at,
