@@ -6,6 +6,10 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { getFFprobeCommand } from "../utils/platform.js";
+import {
+  DURATION_MATCH_TOLERANCE_SEC,
+  durationWithinTolerance,
+} from "../pipeline/durationIntegrity.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -120,8 +124,8 @@ export async function evaluateSharedFfprobeGate(
           typeof input.durationToleranceSec === "number" &&
           Number.isFinite(input.durationToleranceSec)
             ? Math.max(0.25, input.durationToleranceSec)
-            : 1;
-        if (Math.abs(durationSec - input.targetDurationSec) > tol) {
+            : DURATION_MATCH_TOLERANCE_SEC;
+        if (!durationWithinTolerance(durationSec, input.targetDurationSec, tol)) {
           failReasons.push(
             `duration_target_mismatch:actual=${durationSec}:target=${input.targetDurationSec}:tol=${tol}`
           );

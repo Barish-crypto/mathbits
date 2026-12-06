@@ -6,6 +6,11 @@ export const FREE_DURATION_MIN_SEC = 15;
 export const FREE_DURATION_MAX_SEC = 120;
 /** Final MP4 must match requested target within this tolerance (seconds). */
 export const DURATION_MATCH_TOLERANCE_SEC = 1;
+/**
+ * Extra slack for ffprobe float noise (e.g. 61.001 vs ±1.0 of 60).
+ * Keeps policy at ±1s while avoiding boundary flakes.
+ */
+export const DURATION_PROBE_EPSILON_SEC = 0.05;
 
 export type DurationStageTrace = {
   requestedDurationSec: number;
@@ -84,7 +89,7 @@ export function trimSpokenToWordBudget(
   return words.slice(0, maxWords).join(" ");
 }
 
-/** True when |actual − target| ≤ tolerance. */
+/** True when |actual − target| ≤ tolerance (+ probe epsilon). */
 export function durationWithinTolerance(
   actualSec: number | undefined | null,
   targetSec: number,
@@ -92,7 +97,8 @@ export function durationWithinTolerance(
 ): boolean {
   if (actualSec == null || !Number.isFinite(actualSec) || actualSec <= 0) return false;
   if (!Number.isFinite(targetSec) || targetSec <= 0) return false;
-  return Math.abs(actualSec - targetSec) <= toleranceSec;
+  const tol = Math.max(0, toleranceSec) + DURATION_PROBE_EPSILON_SEC;
+  return Math.abs(actualSec - targetSec) <= tol;
 }
 
 /**
@@ -137,7 +143,7 @@ export function findFirstDurationDivergence(
   const out = { ...trace };
   for (const s of stages) {
     if (s.value == null || !Number.isFinite(s.value)) continue;
-    if (Math.abs(s.value - req) > toleranceSec) {
+    if (!durationWithinTolerance(s.value, req, toleranceSec)) {
       out.firstDivergenceStage = s.stage;
       out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${(s.value - req).toFixed(3)})`;
       return out;

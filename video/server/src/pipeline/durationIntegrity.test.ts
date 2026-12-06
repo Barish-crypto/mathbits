@@ -270,6 +270,19 @@ describe("durationIntegrity M15.4", () => {
   });
 });
 
+describe("durationWithinTolerance float epsilon", () => {
+  it("accepts ffprobe boundary noise just past ±1.0 (61.02 vs 60)", async () => {
+    const { durationWithinTolerance, DURATION_PROBE_EPSILON_SEC } = await import(
+      "./durationIntegrity.js"
+    );
+    assert.ok(DURATION_PROBE_EPSILON_SEC > 0);
+    assert.equal(durationWithinTolerance(61.0, 60), true);
+    assert.equal(durationWithinTolerance(61.02, 60), true);
+    assert.equal(durationWithinTolerance(61.2, 60), false);
+    assert.equal(durationWithinTolerance(58.98, 60), true);
+  });
+});
+
 describe("durationIntegrity ffprobe ±1s gate", () => {
   let tmp = "";
   before(() => {
