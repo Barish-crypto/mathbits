@@ -1,4 +1,5 @@
 import { logger } from "../../utils/logger.js";
+import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 
 export interface OllamaChatResult {
@@ -52,7 +53,7 @@ export async function ollamaChat(
           think: false,
           options: {
             temperature: 0.7,
-            num_predict: Number(process.env.OLLAMA_NUM_PREDICT || 256),
+            num_predict: positiveIntOr(process.env.OLLAMA_NUM_PREDICT, 256),
           },
         }),
         signal,
@@ -80,8 +81,8 @@ export async function ollamaChat(
       };
     },
     {
-      retries: Number(process.env.OLLAMA_RETRIES || 1),
-      timeoutMs: Number(process.env.OLLAMA_TIMEOUT_MS || 180_000),
+      retries: positiveIntOr(process.env.OLLAMA_RETRIES, 1),
+      timeoutMs: positiveIntOr(process.env.OLLAMA_TIMEOUT_MS, 180_000),
       label: "ollama:chat",
     }
   );

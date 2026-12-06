@@ -4,3 +4,10 @@ export function finiteOr(raw: unknown, fallback: number): number {
   const n = Number(raw);
   return Number.isFinite(n) ? n : fallback;
 }
+
+/** Positive integer env/body coerce — NaN/≤0 → fallback (fail-closed caps & budgets). */
+export function positiveIntOr(raw: unknown, fallback: number): number {
+  const n = finiteOr(raw, fallback);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  return Math.floor(n);
+}

@@ -291,10 +291,14 @@ export class QuotaStore {
       const target = resolveDailyVideoTarget();
       return { windowDay: day, produced: 0, target, spentCents: 0, paused: false };
     }
+    const target =
+      typeof row.target === "number" && Number.isFinite(row.target) && row.target > 0
+        ? Math.floor(row.target)
+        : resolveDailyVideoTarget();
     return {
       windowDay: row.window_day,
       produced: row.produced,
-      target: row.target,
+      target,
       spentCents: row.spent_cents,
       paused: !!row.paused,
     };
