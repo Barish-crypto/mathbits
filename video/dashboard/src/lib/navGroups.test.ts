@@ -3,11 +3,9 @@ import { describe, it } from "node:test";
 import { NAV_GROUPS } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Produce includes Create / Jobs / Virtual Studio", () => {
+  it("Produce includes Dashboard / Create / Jobs / Virtual Studio", () => {
     const hrefs = NAV_GROUPS.PRODUCE.map((l) => l.href);
-    assert.ok(hrefs.includes("/create"));
-    assert.ok(hrefs.includes("/jobs"));
-    assert.ok(hrefs.includes("/virtual-studio"));
+    assert.deepEqual(hrefs, ["/", "/create", "/jobs", "/virtual-studio"]);
   });
 
   it("Intelligence covers Visual→Analysis engines", () => {
@@ -17,8 +15,21 @@ describe("AppNav IA groups", () => {
 
   it("Ops covers QA / Render / Publish / Analytics / Settings", () => {
     const hrefs = NAV_GROUPS.OPS.map((l) => l.href);
-    assert.ok(hrefs.includes("/qa"));
-    assert.ok(hrefs.includes("/publishing"));
-    assert.ok(hrefs.includes("/settings"));
+    assert.deepEqual(hrefs, [
+      "/qa",
+      "/rendering",
+      "/publishing",
+      "/analytics",
+      "/settings",
+    ]);
+  });
+
+  it("no duplicate hrefs across groups", () => {
+    const all = [
+      ...NAV_GROUPS.PRODUCE,
+      ...NAV_GROUPS.INTELLIGENCE,
+      ...NAV_GROUPS.OPS,
+    ].map((l) => l.href);
+    assert.equal(all.length, new Set(all).size);
   });
 });
