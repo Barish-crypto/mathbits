@@ -22,6 +22,13 @@ export interface FreeProduceInput {
   virtualStudioMode?: boolean | "2.5d" | "true3d";
 }
 
+/** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
+export function clampFreeSceneCount(raw: unknown): number {
+  const n =
+    typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 3;
+  return Math.min(Math.max(n, 2), 6);
+}
+
 export interface FreeProduceResult {
   jobId: string;
   workflowId: string;
@@ -145,7 +152,7 @@ export class FreeProductionPipeline {
   }> {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
-    const sceneCount = Math.min(Math.max(input.sceneCount || 3, 2), 6);
+    const sceneCount = clampFreeSceneCount(input.sceneCount);
     const preferPollinations = input.preferPollinations !== false;
     const jobId = `job-free-${Date.now()}`;
     const workDir = path.resolve(process.cwd(), "outputs", "free", jobId);
