@@ -1,0 +1,215 @@
+/**
+ * Content Intelligence Engine unit tests (M15).
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { generateTopicIdeas, selectBestTopic, topicSimilarity } from "./topicIntelligence.js";
+import { buildThreeScripts, selectStrongestScript } from "./multiScript.js";
+import { generateHooks, selectBestHook } from "./hookEngine.js";
+import { buildStoryBeats, storyToSpokenScript } from "./storyArchitect.js";
+import { analyzeRetention } from "./retentionEngine.js";
+import { classifyClaimText, extractClaimsFromScript } from "./factCheck.js";
+import { scoreContent, SCORE_DISCLAIMER, CONTENT_SCORE_PASS } from "./contentScore.js";
+import { ContentIntelligenceEngine } from "./contentEngine.js";
+import { isMetaResearchText, researchForScripts } from "./researchSanitize.js";
+
+describe("topicIntelligence", () => {
+  it("ranks Vietnamese tech topics without fabricating trend stats", () => {
+    const ideas = generateTopicIdeas({
+      seedTopic: "WebAssembly cho beginners",
+      language: "vi",
+      category: "technology",
+      historyTitles: ["WebAssembly cho beginners"],
+    });
+    assert.ok(ideas.length >= 3);
+    const best = selectBestTopic(ideas);
+    assert.ok(best.title.length > 5);
+    assert.equal(best.isDuplicate, false);
+    assert.match(best.rationale, /heuristic|relevance|specificity|not a trend/i);
+    for (const idea of ideas) {
+      assert.ok(!/%\s*(trend|view|viral)/i.test(idea.rationale));
+      assert.ok(idea.rankScore >= 0 && idea.rankScore <= 100);
+    }
+  });
+
+  it("detects near-duplicate topics", () => {
+    const sim = topicSimilarity("WASM tips for beginners", "WASM tips for beginners guide");
+    assert.ok(sim >= 0.5);
+    const ideas = generateTopicIdeas({
+      seedTopic: "Rust ownership explained simply",
+      language: "en",
+      category: "technology",
+      historyTitles: ["Rust ownership explained simply"],
+    });
+    assert.ok(ideas.some((i) => i.isDuplicate || i.duplicateOf));
+  });
+});
+
+describe("multiScript + hooks + story", () => {
+  it("builds curiosity, storytelling, and educational variants", () => {
+    const scripts = buildThreeScripts({
+      topic: "Tại sao sleep debt tích tụ",
+      language: "vi",
+      researchSummary: "Sleep debt accumulates when nights are short.",
+      claims: ["Sleep debt accumulates over consecutive short nights."],
+    });
+    assert.equal(scripts.length, 3);
+    assert.deepEqual(
+      scripts.map((s) => s.style).sort(),
+      ["curiosity", "educational", "storytelling"]
+    );
+    const selected = selectStrongestScript(scripts, { niche: "education" });
+    assert.ok(selected.fullText.length > 40);
+    assert.ok(selected.cta.length > 5);
+    assert.match(selected.fullText, /sleep debt|thiếu ngủ|ngủ/i);
+    assert.ok(!/tách thành 1 ý chính|đưa 2.?3 mẹo/i.test(selected.fullText));
+  });
+
+  it("generates relevant hooks and avoids high misleading risk as best pick", () => {
+    const scripts = buildThreeScripts({
+      topic: "Cursor AI coding tips",
+      language: "en",
+      claims: ["Cursor can run agents locally."],
+    });
+    const selected = selectStrongestScript(scripts, { niche: "product_tools" });
+    const hooks = generateHooks({ topic: "Cursor AI coding tips", script: selected, language: "en" });
+    assert.ok(hooks.length >= 3);
+    const best = selectBestHook(hooks);
+    assert.equal(best.relevant, true);
+    assert.ok(best.misleadingRisk < 50);
+  });
+
+  it("structures story beats for short duration", () => {
+    const scripts = buildThreeScripts({ topic: "HTTP caching basics", language: "en" });
+    const script = scripts[0];
+    const hooks = generateHooks({ topic: "HTTP caching basics", script, language: "en" });
+    const hook = selectBestHook(hooks);
+    const story = buildStoryBeats({
+      hook: hook.text,
+      script: { ...script, hook: hook.text },
+      topic: "HTTP caching basics",
+      language: "en",
+      durationTargetSec: 20,
+    });
+    const roles = new Set(story.map((b) => b.role));
+    assert.ok(roles.has("hook"));
+    assert.ok(roles.has("cta"));
+    assert.ok(roles.has("main") || roles.has("context"));
+    const spoken = storyToSpokenScript(story);
+    assert.ok(spoken.length > 30);
+  });
+});
+
+describe("retention + factCheck + score", () => {
+  it("flags filler and long sentences", () => {
+    const long =
+      "Basically you know um this is a very long sentence that keeps going without any useful structure or visual cue for the viewer at all today.";
+    const r = analyzeRetention({
+      script: long,
+      beats: [{ role: "main", text: long }],
+      language: "en",
+    });
+    assert.ok(r.issues.length >= 1);
+    assert.ok(r.optimizedScript.length > 0);
+  });
+
+  it("classifies opinion vs speculation and never invents citations", () => {
+    assert.equal(classifyClaimText("I think WASM is better than JS loops."), "opinion");
+    assert.equal(classifyClaimText("This might become the default runtime."), "speculation");
+    const claims = extractClaimsFromScript(
+      "This tool always guarantees 100% results for everyone. Sleep debt accumulates over short nights.",
+      [{ claim: "Sleep debt accumulates over short nights.", confidence: 0.7, sources: ["research_brief"] }]
+    );
+    assert.ok(claims.some((c) => c.unsupported));
+    assert.ok(
+      claims.every(
+        (c) =>
+          !(c.sources[0] || "").startsWith("http") || c.sources[0] === "research_brief"
+      )
+    );
+    const fabricated = claims.find((c) => /invented|fake url/i.test(c.note));
+    assert.equal(fabricated, undefined);
+  });
+
+  it("scores explainably and includes disclaimer", () => {
+    const scripts = buildThreeScripts({
+      topic: "Giải thích cache HTTP",
+      language: "vi",
+      claims: ["Cache giúp giảm latency cho request lặp."],
+    });
+    const script = selectStrongestScript(scripts, { niche: "technology" });
+    const hooks = generateHooks({ topic: script.fullText.slice(0, 40), script, language: "vi" });
+    const hook = selectBestHook(hooks);
+    const story = buildStoryBeats({
+      hook: hook.text,
+      script: { ...script, hook: hook.text },
+      topic: "Giải thích cache HTTP",
+      language: "vi",
+      durationTargetSec: 22,
+    });
+    const retention = analyzeRetention({ script: script.fullText, beats: story, language: "vi" });
+    const claims = extractClaimsFromScript(script.fullText, [
+      { claim: "Cache giúp giảm latency cho request lặp.", confidence: 0.7 },
+    ]);
+    const scored = scoreContent({
+      hook,
+      script: { ...script, hook: hook.text },
+      story,
+      retentionIssues: retention.issues,
+      claims,
+    });
+    assert.ok(scored.scores.overall >= 0 && scored.scores.overall <= 100);
+    assert.ok(scored.scores.explain.hookStrength);
+    assert.equal(scored.scores.disclaimer, SCORE_DISCLAIMER);
+    assert.match(SCORE_DISCLAIMER, /do not predict TikTok views/i);
+    assert.ok(CONTENT_SCORE_PASS >= 50);
+  });
+});
+
+describe("researchSanitize", () => {
+  it("strips writer meta so scripts never speak prompt instructions", () => {
+    assert.equal(
+      isMetaResearchText(
+        "Chủ đề X: đưa 2–3 mẹo cụ thể, mỗi mẹo 1 hành động rõ, kết bằng lời kêu gọi lưu/follow."
+      ),
+      true
+    );
+    const safe = researchForScripts({
+      topic: "WebAssembly",
+      language: "vi",
+      summary: "Chủ đề X: đưa 2–3 mẹo cụ thể, mỗi mẹo 1 hành động rõ.",
+      claims: ["WASM giúp vòng lặp nặng chạy gần native hơn JS thuần."],
+    });
+    assert.match(safe, /WASM|native|JS/i);
+    assert.ok(!isMetaResearchText(safe));
+  });
+});
+
+describe("ContentIntelligenceEngine", () => {
+  it("resolves a full report offline for Vietnamese topic", async () => {
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "m15-content-"));
+    const engine = new ContentIntelligenceEngine();
+    const report = await engine.resolveAll({
+      jobId: "test-m15-1",
+      topic: "3 mẹo dùng TypeScript practical",
+      language: "vi",
+      category: "technology",
+      researchSummary: "TypeScript catches type errors before runtime.",
+      researchClaims: [
+        { claim: "TypeScript catches type errors before runtime.", confidence: 0.8, sources: ["research_brief"] },
+      ],
+      durationTargetSec: 22,
+      workDir,
+    });
+    assert.equal(report.scripts.length, 3);
+    assert.ok(report.selectedScript.style);
+    assert.ok(report.hooks.length >= 2);
+    assert.ok(report.story.length >= 4);
+    assert.ok(report.optimizedScript.length > 40);
+    assert.ok(report.scores.overall >= 0);
+    assert.ok(fs.existsSync(path.join(workDir, "content_report.json")));
+  });
+});

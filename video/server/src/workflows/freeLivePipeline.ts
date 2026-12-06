@@ -166,9 +166,19 @@ export async function executeFreeLivePipeline(
     await new TrendHunterAgent().execute({ topic, language }, ctx)
   );
   // Prefer a sharper angle from trends when seed topic is generic
-  const angledTopic =
-    trendsOut.trends?.find((t) => t.topic && t.topic !== topic && t.confidence >= 0.7)?.topic ||
-    topic;
+  let angledTopic =
+    trendsOut.trends?.find((t) => {
+      const cand = (t.topic || "").trim();
+      if (!cand || cand === topic || t.confidence < 0.7) return false;
+      const lower = cand.toLowerCase();
+      const seed = topic.toLowerCase();
+      // Reject angles that only wrap/suffix the seed
+      const wrapPrefix = /^(3 mẹo|3 quick|sai lầm phổ biến|common mistakes)/i.test(cand);
+      const wrapSuffix = /:\s*(sai lầm|common pitfall|tips?)\b/i.test(cand) && lower.includes(seed);
+      const mostlySeed =
+        lower.includes(seed) && Math.abs(cand.length - topic.length) <= 28;
+      return !(wrapPrefix || wrapSuffix || mostlySeed);
+    })?.topic || topic;
   await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut, angledTopic });
   logAgent(agents, ctx, {
     stage: "trend_hunt",
@@ -191,13 +201,27 @@ export async function executeFreeLivePipeline(
     providerHints: ["freellmapi_or_template"],
   });
 
-  // ── 4. Script (ScriptwriterAgent + ProviderManager, research-aware) ──
+  // ── 4. Content Intelligence (topics → 3 scripts → hook → story → facts → gate) ──
   await ensureActive();
+  const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
+  const contentEngine = new ContentIntelligenceEngine();
+  const contentReport = await contentEngine.resolveAll({
+    jobId: state.jobId,
+    topic: angledTopic,
+    language,
+    category: options.styleHint,
+    styleHint: options.styleHint,
+    researchSummary: researchOut.summary,
+    researchClaims: researchOut.claims,
+    durationTargetSec: options.durationTargetSec || 22,
+    workDir,
+  });
+  // Keep ScriptwriterAgent for stage compatibility / enrichment log
   const scriptOut = assertSuccess(
     "script",
     await new ScriptwriterAgent().execute(
       {
-        topic: angledTopic,
+        topic: contentReport.selectedTopic.title,
         research: researchOut.summary,
         language,
         mode,
@@ -205,39 +229,48 @@ export async function executeFreeLivePipeline(
       ctx
     )
   );
-  const agentScriptText = [scriptOut.script.hook, scriptOut.script.body, scriptOut.script.cta]
-    .filter(Boolean)
-    .join(" ");
-  // Also ask provider manager (may refine); prefer longer/richer of the two
-  const scriptRes = await managers.generateScript(angledTopic, language, {
-    research: researchOut.summary,
-  });
-  providersUsed.script = scriptRes.provider;
-  const scriptText =
-    agentScriptText.length >= 40 && agentScriptText.length >= (scriptRes.script?.length || 0) * 0.7
-      ? agentScriptText
-      : scriptRes.script || agentScriptText;
+  providersUsed.script = "content_intelligence";
+  providersUsed.content_style = contentReport.selectedScript.style;
+  const scriptText = contentReport.optimizedScript;
   const liveScript = {
-    hook: scriptOut.script.hook,
-    body: scriptOut.script.body,
-    cta: scriptOut.script.cta,
-    variants: scriptOut.script.variants,
+    hook: contentReport.selectedHook.text,
+    body: contentReport.selectedScript.body,
+    cta: contentReport.selectedScript.cta,
+    variants: contentReport.hooks.slice(0, 3).map((h) => h.text),
     language,
+    style: contentReport.selectedScript.style,
+    contentScore: contentReport.scores.overall,
   };
   await engine.updateStage(workflowId, "script", {
     script: { script: liveScript },
     scriptLive: scriptText,
-    scriptProvider: scriptRes.provider,
-    angledTopic,
+    scriptProvider: "content_intelligence",
+    angledTopic: contentReport.selectedTopic.title,
+    contentReport: {
+      selectedTopic: contentReport.selectedTopic,
+      selectedStyle: contentReport.selectedScript.style,
+      scores: contentReport.scores,
+      contentPassed: contentReport.contentPassed,
+      failReasons: contentReport.failReasons,
+      unsupportedClaims: contentReport.claims.filter((c) => c.unsupported).length,
+    },
+    mockScript: scriptOut,
   });
   logAgent(agents, ctx, {
     stage: "script",
-    agent: "ScriptwriterAgent",
+    agent: "ContentIntelligenceEngine",
     status: "ran",
-    providerHints: [scriptRes.provider, "ScriptwriterAgent"],
+    providerHints: ["content_intelligence", contentReport.selectedScript.style],
   });
 
-  const sceneTexts = splitScriptToScenes(scriptText, sceneCount);
+  // Prefer story beats as scene texts when available (drives M13 visuals)
+  const beatTexts = contentReport.story
+    .filter((b) => ["hook", "main", "example", "insight", "cta"].includes(b.role))
+    .map((b) => b.text);
+  const sceneTexts =
+    beatTexts.length >= 2 ? beatTexts.slice(0, sceneCount) : splitScriptToScenes(scriptText, sceneCount);
+  // Prefer content-selected topic for downstream visual/audio
+  angledTopic = contentReport.selectedTopic.title || angledTopic;
 
   // ── 5. Storyboard (LLM visual prompts when available) ──
   await ensureActive();
@@ -628,7 +661,7 @@ export async function executeFreeLivePipeline(
     providerHints: [voice.provider, audioReport.voice?.voiceId || "voice"],
   });
 
-  // ── 10. QA (technical + visual + audio gates — fail ≠ success) ──
+  // ── 10. QA (technical + visual + audio + content gates — fail ≠ success) ──
   await ensureActive();
   // Re-score audio against final MP4 duration
   const { runAudioGates } = await import("../audio/audioScore.js");
@@ -662,12 +695,16 @@ export async function executeFreeLivePipeline(
       audioScore: audioReport.audioScore,
       audioPassed: audioReport.audioPassed,
       audioFailReasons: audioReport.failReasons,
+      contentScore: contentReport.scores.overall,
+      contentPassed: contentReport.contentPassed,
+      contentFailReasons: contentReport.failReasons,
     });
     qualityScore = report.overallScore;
     productionSuccess =
       report.productionSuccess === true &&
       visualReport.visualPassed &&
-      audioReport.audioPassed;
+      audioReport.audioPassed &&
+      contentReport.contentPassed;
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,
@@ -693,6 +730,11 @@ export async function executeFreeLivePipeline(
         checkType: "audio_score_gate",
         passed: audioReport.audioPassed,
         details: `audioScore=${audioReport.audioScore}`,
+      },
+      {
+        checkType: "content_score_gate",
+        passed: contentReport.contentPassed,
+        details: `contentScore=${contentReport.scores.overall}`,
       },
     ];
   }
@@ -726,6 +768,8 @@ export async function executeFreeLivePipeline(
       visualPassed: visualReport.visualPassed,
       audioScore: audioReport.audioScore,
       audioPassed: audioReport.audioPassed,
+      contentScore: contentReport.scores.overall,
+      contentPassed: contentReport.contentPassed,
       productionSuccess,
     },
   });
@@ -733,7 +777,7 @@ export async function executeFreeLivePipeline(
     stage: "qa",
     agent: "QAInspectorAgent",
     status: "ran",
-    providerHints: ["ffmpeg_ffprobe", "visual_score", "audio_score"],
+    providerHints: ["ffmpeg_ffprobe", "visual_score", "audio_score", "content_score"],
   });
 
   // ── 11. Metadata / Growth ──
@@ -814,6 +858,9 @@ export async function executeFreeLivePipeline(
         visualPassed: visualReport.visualPassed,
         audioScore: audioReport.audioScore,
         audioPassed: audioReport.audioPassed,
+        contentScore: contentReport.scores.overall,
+        contentPassed: contentReport.contentPassed,
+        contentStyle: contentReport.selectedScript.style,
         productionSuccess,
         solidFallbackCount: visualReport.solidFallbackCount,
         attributions: [...visualReport.attributions, ...audioReport.attributions],
@@ -838,6 +885,7 @@ export async function executeFreeLivePipeline(
     productionSuccess,
     visualScore: visualReport.visualScore,
     audioScore: audioReport.audioScore,
+    contentScore: contentReport.scores.overall,
     status: finalStatus,
     agents: agents.map((a) => `${a.agent}:${a.status}`),
     providersUsed,
@@ -854,6 +902,8 @@ export async function executeFreeLivePipeline(
     visualPassed: visualReport.visualPassed,
     audioScore: audioReport.audioScore,
     audioPassed: audioReport.audioPassed,
+    contentScore: contentReport.scores.overall,
+    contentPassed: contentReport.contentPassed,
     productionSuccess,
     script: scriptText,
     spentCents: 0,

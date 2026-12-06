@@ -1,0 +1,269 @@
+/**
+ * Content Intelligence Engine — topic → scripts → hook → story → retention → facts → gate.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { generateTopicIdeas, selectBestTopic } from "./topicIntelligence.js";
+import { buildThreeScripts, selectStrongestScript } from "./multiScript.js";
+import { generateHooks, selectBestHook } from "./hookEngine.js";
+import { buildStoryBeats, storyToSpokenScript } from "./storyArchitect.js";
+import { analyzeRetention } from "./retentionEngine.js";
+import { extractClaimsFromScript } from "./factCheck.js";
+import { scoreContent } from "./contentScore.js";
+import { isMetaResearchText } from "./researchSanitize.js";
+import type { ContentJobReport, ScriptVariant } from "./types.js";
+import { logger } from "../utils/logger.js";
+import { freeAgentChat, extractJson } from "../agents/freeLlmAssist.js";
+
+export interface ResolveContentInput {
+  jobId: string;
+  topic: string;
+  language?: string;
+  category?: string;
+  styleHint?: string;
+  researchSummary?: string;
+  researchClaims?: Array<{ claim: string; confidence?: number; sources?: string[]; verified?: boolean }>;
+  durationTargetSec?: number;
+  workDir: string;
+  historyTitles?: string[];
+}
+
+export class ContentIntelligenceEngine {
+  async resolveAll(input: ResolveContentInput): Promise<ContentJobReport> {
+    const language = (input.language || "vi").toLowerCase();
+    fs.mkdirSync(input.workDir, { recursive: true });
+
+    // Optional FreeLLM topic angles (no fake stats — prompt forbids numbers-as-trends)
+    let extraIdeas: string[] = [];
+    try {
+      const vi = language.startsWith("vi");
+      const prompt = vi
+        ? `Đề xuất 3 góc topic short-form cho: "${input.topic}".
+Chỉ trả JSON: {"ideas":["...","...","..."]}
+Không bịa % trend, view, thống kê.`
+        : `Suggest 3 short-form topic angles for: "${input.topic}".
+JSON only: {"ideas":["...","...","..."]}
+Do NOT invent trend %, views, or statistics.`;
+      const live = await freeAgentChat(prompt, { label: "ContentTopicIntel" });
+      if (live) {
+        const parsed = extractJson<{ ideas?: string[] }>(live.content);
+        if (Array.isArray(parsed?.ideas)) extraIdeas = parsed!.ideas!.map(String).slice(0, 3);
+      }
+    } catch {
+      /* local bank only */
+    }
+
+    const topicIdeas = generateTopicIdeas({
+      seedTopic: input.topic,
+      language,
+      category: input.category || input.styleHint,
+      extraIdeas,
+      historyTitles: input.historyTitles,
+    });
+    const selectedTopic = selectBestTopic(topicIdeas);
+
+    const safeSummary = isMetaResearchText(input.researchSummary || "")
+      ? undefined
+      : input.researchSummary;
+    let scripts = buildThreeScripts({
+      topic: selectedTopic.title,
+      language,
+      researchSummary: safeSummary,
+      claims: (input.researchClaims || [])
+        .map((c) => c.claim)
+        .filter((c) => c && !isMetaResearchText(c)),
+    });
+
+    // Optional FreeLLM rewrite of the three styles (still validated locally)
+    scripts = await this.maybeEnrichScripts(scripts, selectedTopic.title, language, input.researchSummary);
+
+    const selectedScript = selectStrongestScript(scripts, {
+      niche: selectedTopic.niche,
+    });
+
+    const hooks = generateHooks({
+      topic: selectedTopic.title,
+      script: selectedScript,
+      language,
+      extra: selectedScript.style === "curiosity" ? undefined : [selectedScript.hook],
+    });
+    const selectedHook = selectBestHook(hooks);
+
+    const story = buildStoryBeats({
+      hook: selectedHook.text,
+      script: { ...selectedScript, hook: selectedHook.text },
+      topic: selectedTopic.title,
+      language,
+      durationTargetSec: input.durationTargetSec,
+    });
+
+    let spoken = storyToSpokenScript(
+      story.map((b) => (b.role === "hook" ? { ...b, text: selectedHook.text } : b))
+    );
+    const retention = analyzeRetention({ script: spoken, beats: story, language });
+    spoken = retention.optimizedScript;
+
+    // Rebuild final script text with selected hook + optimized body/cta
+    const optimizedScript = [selectedHook.text, stripHookEcho(spoken, selectedHook.text), selectedScript.cta]
+      .map((x) => x.trim())
+      .filter(Boolean)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const claims = extractClaimsFromScript(optimizedScript, input.researchClaims);
+    const scored = scoreContent({
+      hook: selectedHook,
+      script: {
+        ...selectedScript,
+        hook: selectedHook.text,
+        fullText: optimizedScript,
+        wordCount: optimizedScript.split(/\s+/).length,
+      },
+      story,
+      retentionIssues: retention.issues,
+      claims,
+    });
+
+    // One regeneration pass if gate fails (swap to next script style)
+    let contentPassed = scored.contentPassed;
+    let failReasons = scored.failReasons;
+    let scores = scored.scores;
+    let finalScript = optimizedScript;
+    let finalSelected = selectedScript;
+    let finalHook = selectedHook;
+    let finalStory = story;
+    let finalRetention = retention.issues;
+    let finalClaims = claims;
+
+    if (!contentPassed) {
+      const alt = scripts.find((s) => s.style !== selectedScript.style) || selectedScript;
+      const altHooks = generateHooks({ topic: selectedTopic.title, script: alt, language });
+      const altHook = selectBestHook(altHooks);
+      const altStory = buildStoryBeats({
+        hook: altHook.text,
+        script: { ...alt, hook: altHook.text },
+        topic: selectedTopic.title,
+        language,
+        durationTargetSec: input.durationTargetSec,
+      });
+      let altSpoken = storyToSpokenScript(altStory);
+      const altRet = analyzeRetention({ script: altSpoken, beats: altStory, language });
+      altSpoken = [altHook.text, stripHookEcho(altRet.optimizedScript, altHook.text), alt.cta]
+        .join(" ")
+        .replace(/\s+/g, " ")
+        .trim();
+      const altClaims = extractClaimsFromScript(altSpoken, input.researchClaims);
+      const altScored = scoreContent({
+        hook: altHook,
+        script: { ...alt, hook: altHook.text, fullText: altSpoken, wordCount: altSpoken.split(/\s+/).length },
+        story: altStory,
+        retentionIssues: altRet.issues,
+        claims: altClaims,
+      });
+      if (altScored.scores.overall >= scores.overall) {
+        contentPassed = altScored.contentPassed;
+        failReasons = altScored.failReasons;
+        scores = altScored.scores;
+        finalScript = altSpoken;
+        finalSelected = alt;
+        finalHook = altHook;
+        finalStory = altStory;
+        finalRetention = altRet.issues;
+        finalClaims = altClaims;
+      }
+    }
+
+    const report: ContentJobReport = {
+      jobId: input.jobId,
+      seedTopic: input.topic,
+      selectedTopic,
+      topicIdeas,
+      scripts,
+      selectedScript: {
+        ...finalSelected,
+        hook: finalHook.text,
+        fullText: finalScript,
+        wordCount: finalScript.split(/\s+/).length,
+      },
+      hooks,
+      selectedHook: finalHook,
+      story: finalStory,
+      retentionIssues: finalRetention,
+      optimizedScript: finalScript,
+      claims: finalClaims,
+      scores,
+      contentPassed,
+      failReasons,
+      language,
+    };
+
+    fs.writeFileSync(path.join(input.workDir, "content_report.json"), JSON.stringify(report, null, 2), "utf8");
+    logger.info("content intelligence resolved", {
+      jobId: input.jobId,
+      topic: selectedTopic.title,
+      style: finalSelected.style,
+      overall: scores.overall,
+      contentPassed,
+    });
+    return report;
+  }
+
+  private async maybeEnrichScripts(
+    scripts: ScriptVariant[],
+    topic: string,
+    language: string,
+    research?: string
+  ): Promise<ScriptVariant[]> {
+    const vi = language.startsWith("vi");
+    const prompt = vi
+      ? `Viết 3 biến thể voiceover ngắn (mỗi cái hook+body+cta) về "${topic}".
+Research: ${(research || "").slice(0, 200)}
+JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
+Không bịa số liệu/%/view.`
+      : `Write 3 short voiceover variants (hook+body+cta each) about "${topic}".
+Research: ${(research || "").slice(0, 200)}
+JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
+Do NOT invent statistics, %, or view counts.`;
+    try {
+      const live = await freeAgentChat(prompt, { label: "ContentMultiScript" });
+      if (!live) return scripts;
+      const parsed = extractJson<{
+        variants?: Array<{ style?: string; hook?: string; body?: string; cta?: string }>;
+      }>(live.content);
+      if (!Array.isArray(parsed?.variants) || parsed!.variants!.length < 2) return scripts;
+      const byStyle = new Map(scripts.map((s) => [s.style, s]));
+      for (const v of parsed!.variants!) {
+        const style = String(v.style || "") as ScriptVariant["style"];
+        if (!byStyle.has(style) || !v.hook || !v.body) continue;
+        const cta = String(v.cta || byStyle.get(style)!.cta);
+        const fullText = [v.hook, v.body, cta].join(" ").replace(/\s+/g, " ").trim();
+        byStyle.set(style, {
+          ...byStyle.get(style)!,
+          hook: String(v.hook).trim(),
+          body: String(v.body).trim(),
+          cta,
+          fullText,
+          wordCount: fullText.split(/\s+/).length,
+        });
+      }
+      return scripts.map((s) => byStyle.get(s.style) || s);
+    } catch {
+      return scripts;
+    }
+  }
+}
+
+function stripHookEcho(spoken: string, hook: string): string {
+  let s = spoken.trim();
+  if (s.toLowerCase().startsWith(hook.toLowerCase().slice(0, Math.min(20, hook.length)))) {
+    // remove duplicated hook prefix if story flatten already included it
+    const idx = s.indexOf(". ");
+    if (idx > 0 && idx < 120) s = s.slice(idx + 2);
+  }
+  return s.replace(new RegExp(`^${escapeReg(hook)}\\s*`, "i"), "").trim();
+}
+
+function escapeReg(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}

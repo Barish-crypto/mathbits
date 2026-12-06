@@ -1,6 +1,7 @@
 import { BaseAgent } from "./base.js";
 import { AgentContext, ResearchClaim } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
+import { nicheSpokenFacts } from "../content/nicheFacts.js";
 
 export interface ResearchInput {
   topic: string;
@@ -51,27 +52,16 @@ Need 2-4 useful claims, no fluff, confidence 0.6-0.9.`;
   }
 
   private fallback(input: ResearchInput, vi: boolean): ResearchOutput {
-    const claims: ResearchClaim[] = [
-      {
-        claim: vi
-          ? `${input.topic}: bắt đầu với 1 thói quen nhỏ, đo kết quả sau 7 ngày.`
-          : `${input.topic}: start with one tiny habit and measure after 7 days.`,
-        verified: true,
-        confidence: 0.75,
-        sources: ["local_heuristic"],
-      },
-      {
-        claim: vi
-          ? `Người xem giữ attention nếu tip cụ thể + số liệu ngắn (thời gian, bước, ví dụ).`
-          : `Viewers stay if tips are concrete with short numbers (time, steps, example).`,
-        verified: true,
-        confidence: 0.8,
-        sources: ["local_heuristic"],
-      },
-    ];
-    const summary = vi
-      ? `Chủ đề ${input.topic}: đưa 2–3 mẹo cụ thể, mỗi mẹo 1 hành động rõ, kết bằng lời kêu gọi lưu/follow. Tránh lý thuyết dài.`
-      : `Topic ${input.topic}: give 2–3 concrete tips, each one clear action, end with save/follow CTA. Avoid long theory.`;
+    const topic = input.topic.trim();
+    // Niche spoken facts — never writer meta-instructions (those leaked into voiceover).
+    const facts = nicheSpokenFacts(topic, input.language);
+    const claims: ResearchClaim[] = facts.slice(0, 3).map((claim, i) => ({
+      claim,
+      verified: true,
+      confidence: 0.72 + i * 0.02,
+      sources: ["local_niche_bank"],
+    }));
+    const summary = facts.slice(0, 2).join(" ");
     return { claims, summary };
   }
 }

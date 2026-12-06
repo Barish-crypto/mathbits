@@ -225,6 +225,49 @@ describe("ApiRouter", () => {
     assert.equal(body.plans[0].rejectSolidAsPrimary, true);
   });
 
+  it("GET /api/content/status returns gate and safety flags", async () => {
+    const out = await call(router, { method: "GET", path: "/api/content/status" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      contentScorePass: number;
+      features: { multiScriptAbc: boolean; noFabricatedTrends: boolean; scoresNotViewPredictors: boolean };
+      disclaimer: string;
+    };
+    assert.ok(body.contentScorePass >= 50);
+    assert.equal(body.features.multiScriptAbc, true);
+    assert.equal(body.features.noFabricatedTrends, true);
+    assert.equal(body.features.scoresNotViewPredictors, true);
+    assert.match(body.disclaimer, /do not predict TikTok views/i);
+  });
+
+  it("POST /api/content/plan returns scripts hooks and scores", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/content/plan",
+      body: {
+        topic: "HTTP caching basics",
+        language: "en",
+        category: "technology",
+        durationTargetSec: 20,
+      },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      report: {
+        scripts: unknown[];
+        selectedScript: { style: string };
+        hooks: unknown[];
+        scores: { overall: number; disclaimer: string };
+        contentPassed: boolean;
+      };
+    };
+    assert.equal(body.report.scripts.length, 3);
+    assert.ok(body.report.selectedScript.style);
+    assert.ok(body.report.hooks.length >= 2);
+    assert.ok(typeof body.report.scores.overall === "number");
+    assert.match(body.report.scores.disclaimer, /do not predict/i);
+  });
+
   it("GET /api/settings/providers and budgets return arrays", async () => {
     const providers = await call(router, { method: "GET", path: "/api/settings/providers" });
     const budgets = await call(router, { method: "GET", path: "/api/settings/budgets" });

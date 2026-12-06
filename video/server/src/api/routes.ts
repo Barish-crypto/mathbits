@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import nodePath from "node:path";
 import { getDb } from "../db/index.js";
 import { getWorkflowEngine } from "../workflows/engine.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
@@ -968,6 +970,96 @@ export class ApiRouter {
           { language, styleHint: req.body?.styleHint }
         );
         res.json({ topic, language, plans, note: "Preview only — no network fetch" });
+        return;
+      }
+
+      // Content Intelligence — topic/scripts/hooks/scores/history
+      if (path === "/api/content/status" && method === "GET") {
+        const { CONTENT_SCORE_PASS } = await import("../content/types.js");
+        const { SCORE_DISCLAIMER } = await import("../content/contentScore.js");
+        const outRoot = nodePath.resolve(process.cwd(), "outputs", "free");
+        const history: Array<{ jobId: string; topic?: string; contentPassed?: boolean; overall?: number }> = [];
+        if (fs.existsSync(outRoot)) {
+          for (const dir of fs.readdirSync(outRoot).slice(-40)) {
+            const reportPath = nodePath.join(outRoot, dir, "content_report.json");
+            if (!fs.existsSync(reportPath)) continue;
+            try {
+              const r = JSON.parse(fs.readFileSync(reportPath, "utf8")) as {
+                jobId?: string;
+                selectedTopic?: { title?: string };
+                contentPassed?: boolean;
+                scores?: { overall?: number };
+              };
+              history.push({
+                jobId: r.jobId || dir,
+                topic: r.selectedTopic?.title,
+                contentPassed: r.contentPassed,
+                overall: r.scores?.overall,
+              });
+            } catch {
+              /* skip */
+            }
+          }
+        }
+        res.json({
+          contentScorePass: CONTENT_SCORE_PASS,
+          disclaimer: SCORE_DISCLAIMER,
+          features: {
+            topicIntelligence: true,
+            multiScriptAbc: true,
+            hookEngine: true,
+            storyArchitect: true,
+            retentionEngine: true,
+            factChecking: true,
+            qualityGate: true,
+            vietnamese: true,
+            noFabricatedTrends: true,
+            scoresNotViewPredictors: true,
+          },
+          history: history.slice(-20).reverse(),
+        });
+        return;
+      }
+
+      if (path === "/api/content/plan" && method === "POST") {
+        const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
+        const topic = String(req.body?.topic || "demo topic").trim();
+        const language = String(req.body?.language || "vi");
+        const workDir = nodePath.join(
+          nodePath.resolve(process.cwd(), "outputs", "free", "_content_preview"),
+          `preview_${Date.now()}`
+        );
+        const engine = new ContentIntelligenceEngine();
+        const report = await engine.resolveAll({
+          jobId: `preview_${Date.now()}`,
+          topic,
+          language,
+          category: req.body?.category || req.body?.styleHint,
+          styleHint: req.body?.styleHint,
+          researchSummary: req.body?.researchSummary,
+          durationTargetSec: Number(req.body?.durationTargetSec) || 22,
+          workDir,
+        });
+        res.json({
+          topic,
+          language,
+          report: {
+            selectedTopic: report.selectedTopic,
+            topicIdeas: report.topicIdeas,
+            scripts: report.scripts,
+            selectedScript: report.selectedScript,
+            hooks: report.hooks,
+            selectedHook: report.selectedHook,
+            story: report.story,
+            retentionIssues: report.retentionIssues,
+            optimizedScript: report.optimizedScript,
+            claims: report.claims,
+            scores: report.scores,
+            contentPassed: report.contentPassed,
+            failReasons: report.failReasons,
+          },
+          note: "Preview plan — FreeLLM enrich optional; no video render",
+        });
         return;
       }
 

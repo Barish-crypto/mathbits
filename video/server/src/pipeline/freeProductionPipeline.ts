@@ -32,6 +32,8 @@ export interface FreeProduceResult {
   visualPassed?: boolean;
   audioScore?: number;
   audioPassed?: boolean;
+  contentScore?: number;
+  contentPassed?: boolean;
   productionSuccess?: boolean;
   ffprobe?: Record<string, unknown>;
   voiceDurationSec?: number;
@@ -155,6 +157,8 @@ export class FreeProductionPipeline {
       visualPassed: pipelineResult.visualPassed,
       audioScore: pipelineResult.audioScore,
       audioPassed: pipelineResult.audioPassed,
+      contentScore: pipelineResult.contentScore,
+      contentPassed: pipelineResult.contentPassed,
       productionSuccess: pipelineResult.productionSuccess,
       voiceDurationSec: pipelineResult.voiceDurationSec,
       sceneDurationsSec: pipelineResult.sceneDurationsSec,

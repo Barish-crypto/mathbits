@@ -43,26 +43,36 @@ confidence 0.6-0.9. Make angles specific (numbers/lists when useful).`;
       }
     }
 
+    const seed = input.topic.trim();
+    const alreadySpecific = seed.length >= 48 || /\d+|mẹo|tip|how|why|giải thích|vs /i.test(seed);
     return {
       trends: [
         {
-          topic: vi ? `3 mẹo nhanh về ${input.topic}` : `3 quick tips on ${input.topic}`,
-          source: "local_angle_bank",
+          topic: alreadySpecific
+            ? seed
+            : vi
+              ? `3 mẹo nhanh về ${seed}`
+              : `3 quick tips on ${seed}`,
+          source: alreadySpecific ? "seed_topic" : "local_angle_bank",
           confidence: 0.75,
           metadata: { language: input.language, hookStyle: "list" },
         },
         {
-          topic: vi
-            ? `Sai lầm phổ biến khi làm ${input.topic}`
-            : `Common mistakes with ${input.topic}`,
+          topic: alreadySpecific
+            ? vi
+              ? `${seed}: sai lầm dễ gặp`
+              : `${seed}: common pitfall`
+            : vi
+              ? `Sai lầm phổ biến khi làm ${seed}`
+              : `Common mistakes with ${seed}`,
           source: "local_angle_bank",
           confidence: 0.7,
           metadata: { language: input.language, hookStyle: "myth" },
         },
         {
-          topic: input.topic,
+          topic: seed,
           source: "seed_topic",
-          confidence: 0.65,
+          confidence: 0.68,
           metadata: { language: input.language, hookStyle: "curiosity" },
         },
       ],

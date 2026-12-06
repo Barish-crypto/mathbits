@@ -40,6 +40,9 @@ export interface VisualGateInput {
   audioScore?: number;
   audioPassed?: boolean;
   audioFailReasons?: string[];
+  contentScore?: number;
+  contentPassed?: boolean;
+  contentFailReasons?: string[];
 }
 
 export class QualityChecker {
@@ -133,6 +136,24 @@ export class QualityChecker {
         suggested_action: audioOk
           ? null
           : "Fix voice presence, clipping, silence, or subtitle sync",
+      });
+    }
+
+    // 6. Content intelligence gate
+    if (visualGate && typeof visualGate.contentScore === "number") {
+      const contentOk = visualGate.contentPassed === true;
+      results.push({
+        checkId: "content_score_gate",
+        checkType: "content",
+        category: "script",
+        passed: contentOk,
+        severity: contentOk ? "info" : "failure",
+        severity_score: contentOk ? 0 : 80,
+        details: `Content score ${visualGate.contentScore}/100; ${(visualGate.contentFailReasons || []).join(",") || "ok"}`,
+        evidence: visualGate.contentFailReasons || [],
+        suggested_action: contentOk
+          ? null
+          : "Improve hook, structure, facts, or regenerate weaker script styles",
       });
     }
 
@@ -236,8 +257,14 @@ export class QualityChecker {
     const visualPassed = visualGate ? visualGate.visualPassed : true;
     const audioPassed =
       visualGate && typeof visualGate.audioPassed === "boolean" ? visualGate.audioPassed : true;
+    const contentPassed =
+      visualGate && typeof visualGate.contentPassed === "boolean" ? visualGate.contentPassed : true;
     const productionSuccess =
-      hardFails.length === 0 && visualPassed && audioPassed && overallScore >= 50;
+      hardFails.length === 0 &&
+      visualPassed &&
+      audioPassed &&
+      contentPassed &&
+      overallScore >= 50;
 
     return {
       totalChecks: total,
