@@ -195,6 +195,26 @@ describe("agent reliability upgrades", () => {
     assert.ok(result.data!.results.some((r) => r.checkType === "subtitle_sync" && !r.passed));
   });
 
+  it("QAInspectorAgent ignores non-finite mediaDuration for subtitle_sync", async () => {
+    const agent = new QAInspectorAgent();
+    const result = await agent.execute(
+      {
+        videoJobId: "j-rel",
+        checks: ["audio"],
+        liveResults: [{ checkType: "audio", passed: true, details: "ok" }],
+        productionSuccess: true,
+        subtitleEndSec: 10,
+        mediaDurationSec: Number.POSITIVE_INFINITY,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(
+      result.data!.results.some((r) => r.checkType === "subtitle_sync"),
+      false
+    );
+  });
+
   it("agents report promptVersion 1.3 catalog", async () => {
     const sw = new ScriptwriterAgent();
     const sb = new StoryboardAgent();

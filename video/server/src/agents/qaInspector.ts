@@ -111,8 +111,10 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
     }
 
     if (
-      input.subtitleEndSec != null &&
-      input.mediaDurationSec != null &&
+      typeof input.subtitleEndSec === "number" &&
+      Number.isFinite(input.subtitleEndSec) &&
+      typeof input.mediaDurationSec === "number" &&
+      Number.isFinite(input.mediaDurationSec) &&
       !has("subtitle_sync")
     ) {
       const ok = input.subtitleEndSec <= input.mediaDurationSec + 0.05;
