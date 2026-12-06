@@ -202,6 +202,10 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(durationMismatchReason(60, 60), null);
     assert.ok(durationMismatchReason(30, 60)?.startsWith("duration_target_mismatch"));
     assert.ok(durationMismatchReason(undefined, 60)?.includes("missing"));
+    const nan = durationMismatchReason(Number.NaN, Number.NaN)!;
+    assert.match(nan, /actual=missing/);
+    assert.match(nan, /target=non-finite/);
+    assert.equal(/NaN/.test(nan), false);
   });
 
   it("ensureSpokenWordBudget does not emit blank/placeholder filler tokens", () => {
