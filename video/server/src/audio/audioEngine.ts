@@ -12,6 +12,7 @@ import {
   proportionalWordTimestamps,
 } from "./wordTimestamps.js";
 import { runAudioGates, probeDurationSec } from "./audioScore.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import type {
   AudioJobReport,
   MusicRenderResult,
@@ -80,8 +81,7 @@ export class AudioIntelligenceEngine {
         ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", p],
         { encoding: "utf8" }
       ).trim();
-      const n = parseFloat(out);
-      return Number.isFinite(n) && n > 0 ? n : 0;
+      return parsePositiveDurationSec(out);
     } catch {
       return 0;
     }

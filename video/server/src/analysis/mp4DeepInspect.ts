@@ -114,8 +114,13 @@ async function probeFull(mp4Path: string): Promise<{
     const parseFps = (r?: string) => {
       if (!r || r === "0/0") return undefined;
       const [n, d] = r.split("/").map(Number);
-      if (!d) return Number(r) || undefined;
-      return n / d;
+      if (!d) {
+        const raw = Number(r);
+        return Number.isFinite(raw) && raw > 0 ? raw : undefined;
+      }
+      if (!Number.isFinite(n) || !Number.isFinite(d) || d === 0) return undefined;
+      const fps = n / d;
+      return Number.isFinite(fps) && fps > 0 ? fps : undefined;
     };
     const durationSec = parsePositiveDurationSec(data.format?.duration ?? v?.duration);
     const audioDurationSec = a?.duration != null ? parsePositiveDurationSec(a.duration) : 0;
@@ -148,7 +153,10 @@ async function frameLuma(framePath: string): Promise<number | undefined> {
       { timeout: 20_000 }
     );
     const m = String(stderr).match(/YAVG:\s*([\d.]+)/i) || String(stderr).match(/lavfi\.signalstats\.YAVG=([\d.]+)/i);
-    if (m) return Number(m[1]);
+    if (m) {
+      const n = Number(m[1]);
+      return Number.isFinite(n) ? n : undefined;
+    }
   } catch {
     /* fall through */
   }

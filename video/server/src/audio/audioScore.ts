@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import type { AudioJobReport, AudioQualityGate, PhraseTimestamp } from "./types.js";
 import { AUDIO_SCORE_PASS } from "./types.js";
 
@@ -22,8 +23,7 @@ export async function probeDurationSec(mediaPath: string): Promise<number> {
       "default=noprint_wrappers=1:nokey=1",
       mediaPath,
     ]);
-    const n = parseFloat(String(stdout).trim());
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    return parsePositiveDurationSec(String(stdout).trim());
   } catch {
     return 0;
   }

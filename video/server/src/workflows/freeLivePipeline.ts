@@ -11,6 +11,7 @@ import { QuotaStore } from "../providers/quotaStore.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { QualityChecker } from "../rendering/qualityChecker.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import { logger } from "../utils/logger.js";
 import { getDb } from "../db/index.js";
 import type { RenderScene } from "../rendering/types.js";
@@ -77,8 +78,7 @@ function probeAudioDurationSec(mediaPath: string): number {
       ],
       { encoding: "utf8" }
     ).trim();
-    const n = parseFloat(out);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    return parsePositiveDurationSec(out);
   } catch {
     return 0;
   }
