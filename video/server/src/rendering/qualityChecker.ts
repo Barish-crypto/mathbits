@@ -232,19 +232,28 @@ export class QualityChecker {
         return results;
       }
 
+      const width =
+        typeof vStream.width === "number" && Number.isFinite(vStream.width)
+          ? Math.floor(vStream.width)
+          : 0;
+      const height =
+        typeof vStream.height === "number" && Number.isFinite(vStream.height)
+          ? Math.floor(vStream.height)
+          : 0;
       results.push({
         checkId: "resolution_check",
         checkType: "technical",
         category: "codec",
-        passed: vStream.width === 1080 && vStream.height === 1920,
-        severity: vStream.width !== 1080 || vStream.height !== 1920 ? "failure" : "info",
-        severity_score: vStream.width !== 1080 || vStream.height !== 1920 ? 90 : 0,
-        details: `Resolution: ${vStream.width}x${vStream.height}`,
-        evidence: [`${vStream.width}x${vStream.height}`],
+        passed: width === 1080 && height === 1920,
+        severity: width !== 1080 || height !== 1920 ? "failure" : "info",
+        severity_score: width !== 1080 || height !== 1920 ? 90 : 0,
+        details: `Resolution: ${width}x${height}`,
+        evidence: [`${width}x${height}`],
         suggested_action: null,
       });
 
-      const fpsActual = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+      const fpsRaw = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+      const fpsActual = Number.isFinite(fpsRaw) ? fpsRaw : 0;
 
       results.push({
         checkId: "fps_check",
