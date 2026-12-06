@@ -3,10 +3,12 @@
 export const FREE_PRODUCE_ACCEPT_TIMEOUT_MS = 45_000;
 
 export function freeProduceProgressHint(elapsedSec: number): string {
-  if (elapsedSec < 15) {
+  const elapsed =
+    typeof elapsedSec === "number" && Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
+  if (elapsed < 15) {
     return "Đang gửi job async — FreeLLM / ảnh có thể chậm; pipeline chạy nền 3–5 phút.";
   }
-  if (elapsedSec < 40) {
+  if (elapsed < 40) {
     return "Vẫn chờ BE accept… nếu quá lâu, mở /jobs — job có thể đã tạo.";
   }
   return "Timeout sắp tới — kiểm tra /jobs và Settings → health (BE có thể treo FreeLLM).";
@@ -18,7 +20,7 @@ export function freeProduceNetworkError(msg: string): string {
 }
 
 export function isProduceNetworkFailure(msg: string): boolean {
-  return /failed to fetch|networkerror|fetch failed|aborted|timeout|econnreset|socket|AbortError/i.test(
+  return /failed to fetch|networkerror|fetch failed|aborted|timeout|econnrefused|econnreset|enotfound|socket|AbortError/i.test(
     msg
   );
 }

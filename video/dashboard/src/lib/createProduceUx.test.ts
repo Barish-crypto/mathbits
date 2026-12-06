@@ -22,10 +22,16 @@ describe("createProduceUx FreeLLM timeout copy", () => {
 
   it("network errors point to /jobs and discourage spam", () => {
     assert.equal(isProduceNetworkFailure("AbortError: timeout"), true);
+    assert.equal(isProduceNetworkFailure("connect ECONNREFUSED 127.0.0.1:3000"), true);
     assert.equal(isProduceNetworkFailure("validation failed"), false);
     const msg = freeProduceNetworkError("Failed to fetch");
     assert.match(msg, /\/jobs/);
     assert.match(msg, /FreeLLM|async/i);
     assert.match(msg, /Không spam|spam/i);
+  });
+
+  it("progress hint clamps NaN/negative elapsed", () => {
+    assert.match(freeProduceProgressHint(Number.NaN), /async|FreeLLM/i);
+    assert.match(freeProduceProgressHint(-5), /async|FreeLLM/i);
   });
 });
