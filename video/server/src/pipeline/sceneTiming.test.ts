@@ -43,6 +43,17 @@ describe("sceneTiming", () => {
     for (const d of durs) assert.ok(d >= 3 - 0.01, `scene too short: ${d}`);
   });
 
+  it("allocateSceneDurations / clamp reject NaN totals", () => {
+    assert.equal(clampTargetDurationSec(Number.NaN), 15);
+    const durs = allocateSceneDurations(["a", "bb", "ccc"], Number.NaN, 2.5);
+    assert.equal(durs.length, 3);
+    for (const d of durs) {
+      assert.ok(Number.isFinite(d) && d >= 2.5 - 0.01, `non-finite or short: ${d}`);
+    }
+    const sum = durs.reduce((a, b) => a + b, 0);
+    assert.ok(Number.isFinite(sum) && sum >= 7.4, `sum=${sum}`);
+  });
+
   it("compensates xfade overlap so post-fade length ≈ planned voice", () => {
     const planned = [10, 10, 9.3]; // 29.3 like flake job
     const transitions = ["none", "fade", "fade"];

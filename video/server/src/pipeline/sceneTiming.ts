@@ -70,9 +70,10 @@ export function allocateSceneDurations(
   minPerScene = 2.5
 ): number[] {
   const n = Math.max(1, texts.length);
-  const floor = Math.max(0.8, minPerScene);
+  const floor = Math.max(0.8, Number.isFinite(minPerScene) && minPerScene > 0 ? minPerScene : 2.5);
   const minTotal = floor * n;
-  const budget = Math.max(totalSec, minTotal);
+  const total = Number.isFinite(totalSec) && totalSec > 0 ? totalSec : minTotal;
+  const budget = Math.max(total, minTotal);
 
   const weights = texts.map((t) => {
     const w = Math.max(1, (t || "").replace(/\s+/g, " ").trim().length);
