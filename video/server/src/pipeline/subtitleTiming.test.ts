@@ -60,6 +60,15 @@ describe("subtitleTiming", () => {
     }
   });
 
+  it("splitIntoCaptionChunks rejects Infinity maxChars", () => {
+    const chunks = splitIntoCaptionChunks(
+      "Một hai ba bốn năm sáu bảy tám chín mười mười một mười hai.",
+      Number.POSITIVE_INFINITY
+    );
+    assert.ok(chunks.length >= 1);
+    assert.ok(chunks.every((c) => c.length > 0 && c.length < 200));
+  });
+
   it("clampSubtitleCuesToMediaCap drops NaN/Infinity and clamps to cap", () => {
     const out = clampSubtitleCuesToMediaCap(
       [

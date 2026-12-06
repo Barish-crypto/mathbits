@@ -87,21 +87,33 @@ export function sanitizeSpokenScript(script: string): string {
   return s;
 }
 
+function clampCueMaxChars(maxChars: number, fallback = 28): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 8
+      ? Math.floor(fallback)
+      : 28;
+  return typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
+    ? Math.floor(maxChars)
+    : fb;
+}
+
 /** Pack spoken script into short on-screen chunks (1–2 short lines). */
 export function splitIntoCaptionChunks(script: string, maxChars = 28): string[] {
   const cleaned = localizeCaptionLoanwords(sanitizeSpokenScript(script));
   if (!cleaned) return [];
+  const cap = clampCueMaxChars(maxChars);
   // Prefer VN phrase-aware packing (keeps "thay vì", "quy tắc", … intact)
-  const vi = splitViCaptionChunks(cleaned, maxChars);
+  const vi = splitViCaptionChunks(cleaned, cap);
   if (vi.length) return vi;
-  return [cleaned.slice(0, maxChars * 2)];
+  return [cleaned.slice(0, cap * 2)];
 }
 
 /** Format one cue/phrase for burn-in: loanwords + VN wrap. */
 export function formatBurnInCaption(text: string, maxChars = 28): string {
   const cleaned = localizeCaptionLoanwords((text || "").replace(/\s+/g, " ").trim());
   if (!cleaned) return "";
-  return wrapViCaption(cleaned, maxChars) || wrapCaption(cleaned, maxChars);
+  const cap = clampCueMaxChars(maxChars);
+  return wrapViCaption(cleaned, cap) || wrapCaption(cleaned, cap);
 }
 
 /**
