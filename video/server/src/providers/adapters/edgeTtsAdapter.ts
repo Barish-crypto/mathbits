@@ -245,7 +245,10 @@ export function tripEdgeTtsCircuit(
   now = Date.now(),
   reason: "ip_rate" | "transient_exhausted" = "ip_rate"
 ): void {
-  edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, now + ms);
+  const ttl =
+    typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? ms : EDGE_IP_CIRCUIT_MS;
+  const base = typeof now === "number" && Number.isFinite(now) ? now : Date.now();
+  edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, base + ttl);
   edgeCircuitReason = reason;
 }
 
@@ -256,14 +259,15 @@ export function getEdgeTtsCircuitSnapshot(now = Date.now()): {
   remainingMs: number;
   reason: "ip_rate" | "transient_exhausted" | null;
 } {
-  const open = now < edgeCircuitOpenUntil;
+  const until = Number.isFinite(edgeCircuitOpenUntil) ? edgeCircuitOpenUntil : 0;
+  const open = Number.isFinite(now) && now < until;
   if (!open) {
     return { open: false, openUntil: null, remainingMs: 0, reason: null };
   }
   return {
     open: true,
-    openUntil: new Date(edgeCircuitOpenUntil).toISOString(),
-    remainingMs: Math.max(0, edgeCircuitOpenUntil - now),
+    openUntil: new Date(until).toISOString(),
+    remainingMs: Math.max(0, until - now),
     reason: edgeCircuitReason,
   };
 }

@@ -197,6 +197,20 @@ describe("edge-tts 1006/IP hardening", () => {
     assert.equal(isEdgeTtsCircuitOpen(), false);
   });
 
+  it("tripEdgeTtsCircuit rejects non-finite ms (no Invalid Date openUntil)", async () => {
+    const { getEdgeTtsCircuitSnapshot } = await import("../providers/adapters/edgeTtsAdapter.js");
+    resetEdgeTtsCircuit();
+    tripEdgeTtsCircuit(Number.POSITIVE_INFINITY);
+    const snap = getEdgeTtsCircuitSnapshot();
+    assert.equal(snap.open, true);
+    assert.ok(snap.openUntil);
+    assert.ok(Number.isFinite(Date.parse(snap.openUntil!)));
+    resetEdgeTtsCircuit();
+    tripEdgeTtsCircuit(Number.NaN);
+    assert.equal(isEdgeTtsCircuitOpen(), true); // falls back to EDGE_IP_CIRCUIT_MS
+    resetEdgeTtsCircuit();
+  });
+
   it("circuit snapshot reports reason + remaining while open", async () => {
     const { getEdgeTtsCircuitSnapshot, EDGE_TRANSIENT_CIRCUIT_MS } = await import(
       "../providers/adapters/edgeTtsAdapter.js"

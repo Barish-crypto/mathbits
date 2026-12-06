@@ -238,6 +238,14 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
     }
   });
 
+  it("recordFailure ignores non-finite cooldownMs (no Invalid Date)", () => {
+    const q = new QuotaStore(TEST_DB_NEAR);
+    q.recordFailure("freellmapi", "image", "boom", Number.POSITIVE_INFINITY);
+    assert.equal(q.isInCooldown("freellmapi", "image"), false);
+    q.recordFailure("freellmapi", "image", "boom", Number.NaN);
+    assert.equal(q.isInCooldown("freellmapi", "image"), false);
+  });
+
   it("reorders to Pollinations first after FreeLLM image 429 cooldown", () => {
     const prevCost = process.env.COST_MODE;
     process.env.COST_MODE = "free_only";

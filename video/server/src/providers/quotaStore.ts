@@ -168,7 +168,9 @@ export class QuotaStore {
   recordFailure(providerId: string, capability: string, error: string, cooldownMs?: number): void {
     const day = todayLocal();
     const cooldownUntil =
-      cooldownMs && cooldownMs > 0 ? new Date(Date.now() + cooldownMs).toISOString() : null;
+      typeof cooldownMs === "number" && Number.isFinite(cooldownMs) && cooldownMs > 0
+        ? new Date(Date.now() + cooldownMs).toISOString()
+        : null;
     this.db
       .prepare(
         `INSERT INTO provider_quota (provider_id, capability, window_day, used, last_error, cooldown_until)
@@ -183,7 +185,8 @@ export class QuotaStore {
   isInCooldown(providerId: string, capability: string): boolean {
     const q = this.getProviderQuota(providerId, capability);
     if (!q.cooldownUntil) return false;
-    return Date.parse(q.cooldownUntil) > Date.now();
+    const until = Date.parse(q.cooldownUntil);
+    return Number.isFinite(until) && until > Date.now();
   }
 
   isExhausted(providerId: string, capability: string): boolean {

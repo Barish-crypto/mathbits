@@ -120,7 +120,11 @@ export class Publisher {
         refreshToken: row.refresh_token_encrypted
           ? decryptSecret(row.refresh_token_encrypted)
           : undefined,
-        expiresAt: row.expires_at ? Date.parse(row.expires_at) : undefined,
+        expiresAt: (() => {
+          if (!row.expires_at) return undefined;
+          const ms = Date.parse(row.expires_at);
+          return Number.isFinite(ms) ? ms : undefined;
+        })(),
       };
       this.memoryTokens.set(accountId, tokens);
       return tokens;
