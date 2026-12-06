@@ -8,7 +8,13 @@ import { analyzeSubtitlesCalibrated, loadWordEndSec } from "./subtitleCalibrated
 import { deepInspectMp4, finiteProbeDurationSec, sampleTimestamps } from "./mp4DeepInspect.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
 import { buildAnalysisCacheKey, readCache, writeCache } from "./analysisCache.js";
-import { cacheKey, fileContentHash, ANALYZER_VERSION, RUBRIC_VERSION } from "./calibration.js";
+import {
+  cacheKey,
+  fileContentHash,
+  weightedScore,
+  ANALYZER_VERSION,
+  RUBRIC_VERSION,
+} from "./calibration.js";
 import { AnalysisIntelligenceEngine } from "./analysisEngine.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import type { AnalysisJobRecord } from "./types.js";
@@ -20,6 +26,27 @@ function ffmpeg(args: string[]) {
 }
 
 describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () => {
+  it("weightedScore rejects Infinity weights / non-finite scores", () => {
+    assert.equal(
+      weightedScore([
+        { id: "a", score: 80, weight: 1, reason: "ok", evidence: [], confidence: 1 },
+        { id: "b", score: Number.NaN, weight: 1, reason: "nan", evidence: [], confidence: 1 },
+      ]),
+      80
+    );
+    assert.equal(
+      weightedScore([
+        { id: "a", score: 50, weight: Number.POSITIVE_INFINITY, reason: "inf", evidence: [], confidence: 1 },
+        { id: "b", score: 100, weight: 1, reason: "ok", evidence: [], confidence: 1 },
+      ]),
+      100
+    );
+    assert.equal(
+      weightedScore([{ id: "a", score: Number.POSITIVE_INFINITY, weight: 1, reason: "x", evidence: [], confidence: 0 }]),
+      null
+    );
+  });
+
   it("fact claims without sources are UNVERIFIED and score null", () => {
     const claims = calibrateClaims(
       "WebAssembly is always 100% faster than JavaScript. You should use it. Maybe it helps."

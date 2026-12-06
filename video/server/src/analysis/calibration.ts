@@ -59,11 +59,12 @@ export function weightedScore(parts: BreakdownPart[]): number | null {
   let w = 0;
   for (const p of parts) {
     if (typeof p.score !== "number" || !Number.isFinite(p.score)) continue;
-    const wt = p.weight ?? 1;
-    sum += p.score * wt;
-    w += wt;
+    const wtRaw = p.weight == null ? 1 : p.weight;
+    if (typeof wtRaw !== "number" || !Number.isFinite(wtRaw) || wtRaw <= 0) continue;
+    sum += p.score * wtRaw;
+    w += wtRaw;
   }
-  if (w <= 0) return null;
+  if (!(Number.isFinite(w) && w > 0) || !Number.isFinite(sum)) return null;
   return Math.round(Math.max(0, Math.min(100, sum / w)));
 }
 
