@@ -191,6 +191,9 @@ export default function SettingsPage() {
       }
       setError("");
     } catch (e) {
+      setProviders([]);
+      setBudgets([]);
+      setBoard(null);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       await brandPromise;

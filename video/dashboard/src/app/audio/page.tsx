@@ -61,6 +61,7 @@ export default function AudioPage() {
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlan(data.plan as VoicePlan);
     } catch (e) {
+      setPlan(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);

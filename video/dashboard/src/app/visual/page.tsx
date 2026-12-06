@@ -89,6 +89,7 @@ export default function VisualPage() {
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlans(data.plans as PlanRow[]);
     } catch (e) {
+      setPlans(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setPlanBusy(false);

@@ -485,6 +485,18 @@ describe("ApiRouter", () => {
     assert.ok(body.providers.every((p) => typeof p.allowedUnderCostMode === "boolean"));
   });
 
+  it("POST /api/scheduler/daily/resume coerces NaN extendBy to 0", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/scheduler/daily/resume",
+      body: { extendBy: "nope" },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { extendedBy: number; plan: Record<string, unknown> };
+    assert.equal(body.extendedBy, 0);
+    assert.ok(body.plan && typeof body.plan === "object");
+  });
+
   it("unknown route returns 404", async () => {
     const out = await call(router, { method: "GET", path: "/api/unknown" });
     assert.equal(out.statusCode, 404);

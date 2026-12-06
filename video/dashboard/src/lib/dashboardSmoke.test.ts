@@ -141,4 +141,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("qa/page.tsx"), /setRuns\(\[\]\)/);
     assert.match(read("publishing/page.tsx"), /setAccounts\(\[\]\)/);
   });
+
+  it("Settings/Content/Audio/Visual clear plan state on error", () => {
+    assert.match(read("settings/page.tsx"), /setProviders\(\[\]\)/);
+    assert.match(read("content/page.tsx"), /setReport\(null\)/);
+    assert.match(read("audio/page.tsx"), /setPlan\(null\)/);
+    assert.match(read("visual/page.tsx"), /setPlans\(null\)/);
+  });
 });

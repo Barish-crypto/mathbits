@@ -73,6 +73,8 @@ export default function ContentPage() {
   const runPlan = async () => {
     setBusy(true);
     setError(null);
+    setReport(null);
+    setEchoDuration(null);
     try {
       const clamped = Math.min(120, Math.max(15, Math.round(Number(durationSec) || 22)));
       const res = await fetch("/api/content/plan", {
@@ -96,6 +98,8 @@ export default function ContentPage() {
       );
       setReport(data.report as ContentReport);
     } catch (e) {
+      setReport(null);
+      setEchoDuration(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
