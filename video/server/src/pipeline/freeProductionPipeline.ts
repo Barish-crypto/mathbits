@@ -272,16 +272,39 @@ export class FreeProductionPipeline {
       outputPath: pipelineResult.outputPath,
       script: pipelineResult.script || "",
       providersUsed: pipelineResult.providersUsed || {},
-      qualityScore: pipelineResult.qualityScore,
-      visualScore: pipelineResult.visualScore,
+      qualityScore:
+        typeof pipelineResult.qualityScore === "number" &&
+        Number.isFinite(pipelineResult.qualityScore)
+          ? pipelineResult.qualityScore
+          : undefined,
+      visualScore:
+        typeof pipelineResult.visualScore === "number" &&
+        Number.isFinite(pipelineResult.visualScore)
+          ? pipelineResult.visualScore
+          : undefined,
       visualPassed: pipelineResult.visualPassed,
-      audioScore: pipelineResult.audioScore,
+      audioScore:
+        typeof pipelineResult.audioScore === "number" && Number.isFinite(pipelineResult.audioScore)
+          ? pipelineResult.audioScore
+          : undefined,
       audioPassed: pipelineResult.audioPassed,
-      contentScore: pipelineResult.contentScore,
+      contentScore:
+        typeof pipelineResult.contentScore === "number" &&
+        Number.isFinite(pipelineResult.contentScore)
+          ? pipelineResult.contentScore
+          : undefined,
       contentPassed: pipelineResult.contentPassed,
       productionSuccess: pipelineResult.productionSuccess,
-      voiceDurationSec: pipelineResult.voiceDurationSec,
-      sceneDurationsSec: pipelineResult.sceneDurationsSec,
+      voiceDurationSec:
+        typeof pipelineResult.voiceDurationSec === "number" &&
+        Number.isFinite(pipelineResult.voiceDurationSec)
+          ? pipelineResult.voiceDurationSec
+          : undefined,
+      sceneDurationsSec: Array.isArray(pipelineResult.sceneDurationsSec)
+        ? pipelineResult.sceneDurationsSec.filter(
+            (n) => typeof n === "number" && Number.isFinite(n) && n > 0
+          )
+        : undefined,
       agents,
       spentCents: 0,
       live: true,
