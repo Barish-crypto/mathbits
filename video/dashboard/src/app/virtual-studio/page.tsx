@@ -6,6 +6,7 @@ import {
   parseProduceHonesty,
   type VirtualStudioHonestyView,
 } from "@/lib/virtualStudioHonesty";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type CameraPlan = {
   version: string;
@@ -50,15 +51,6 @@ type StatusBoard = {
   outputs: Array<{ jobId: string; outputPath: string; mtimeMs: number }>;
 };
 
-async function parseJson(res: Response): Promise<Record<string, unknown>> {
-  const text = await res.text();
-  try {
-    return JSON.parse(text) as Record<string, unknown>;
-  } catch {
-    throw new Error(text || `HTTP ${res.status}`);
-  }
-}
-
 export default function VirtualStudioPage() {
   const [topic, setTopic] = useState("AI virtual production demo");
   const [mode, setMode] = useState<"2.5d" | "true3d">("2.5d");
@@ -77,10 +69,10 @@ export default function VirtualStudioPage() {
 
   const refreshStatus = useCallback(async () => {
     try {
-      const res = await fetch("/api/virtual-studio/status");
-      const data = await parseJson(res);
-      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
-      setStatus(data as unknown as StatusBoard);
+      const res = await fetch("/api/virtual-studio/status", { cache: "no-store" });
+      const { ok, status, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      setStatus(data as StatusBoard);
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -100,8 +92,8 @@ export default function VirtualStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
-      const data = await parseJson(res);
-      if (!res.ok) throw new Error((data?.error as string) || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{ plan?: CameraPlan; error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlan(data.plan as CameraPlan);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -121,8 +113,8 @@ export default function VirtualStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
-      const data = await parseJson(res);
-      const view = parseProduceHonesty(data, res.ok);
+      const { ok, data } = await parseFetchJson<Record<string, unknown>>(res);
+      const view = parseProduceHonesty(data, ok);
       setHonesty(view);
       if (!view.ok) {
         setError(view.summary);

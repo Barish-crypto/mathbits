@@ -116,4 +116,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("settings/page.tsx"), /parseFetchJson/);
     assert.match(read("analysis/page.tsx"), /parseFetchJson/);
   });
+
+  it("Virtual Studio + Analytics use parseFetchJson", () => {
+    assert.match(read("virtual-studio/page.tsx"), /parseFetchJson/);
+    assert.doesNotMatch(read("virtual-studio/page.tsx"), /async function parseJson/);
+    assert.match(read("analytics/page.tsx"), /parseFetchJson/);
+  });
 });

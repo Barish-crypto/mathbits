@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface AnalyticsSnapshot {
   id: string;
@@ -34,22 +35,32 @@ export default function AnalyticsPage() {
     setError("");
     try {
       const [snapshotsRes, recsRes] = await Promise.all([
-        fetch("/api/analytics/snapshots"),
-        fetch("/api/analytics/recommendations"),
+        fetch("/api/analytics/snapshots", { cache: "no-store" }),
+        fetch("/api/analytics/recommendations", { cache: "no-store" }),
       ]);
-      if (!snapshotsRes.ok) {
-        const errBody = await snapshotsRes.json().catch(() => ({}));
-        throw new Error(errBody?.error || "Failed to fetch analytics snapshots");
+      const snapsParsed = await parseFetchJson<AnalyticsSnapshot[] | { error?: string }>(
+        snapshotsRes
+      );
+      const recsParsed = await parseFetchJson<{
+        recommendations?: Recommendation[];
+        error?: string;
+      }>(recsRes);
+      if (!snapsParsed.ok) {
+        throw new Error(
+          !Array.isArray(snapsParsed.data) && snapsParsed.data.error
+            ? snapsParsed.data.error
+            : `Failed to fetch analytics snapshots (${snapsParsed.status})`
+        );
       }
-      if (!recsRes.ok) {
-        const errBody = await recsRes.json().catch(() => ({}));
-        throw new Error(errBody?.error || "Failed to fetch recommendations");
+      if (!recsParsed.ok) {
+        throw new Error(
+          recsParsed.data.error || `Failed to fetch recommendations (${recsParsed.status})`
+        );
       }
-      const [snapshotsData, recsData] = await Promise.all([snapshotsRes.json(), recsRes.json()]);
-      const snaps = Array.isArray(snapshotsData) ? snapshotsData : [];
+      const snaps = Array.isArray(snapsParsed.data) ? snapsParsed.data : [];
       setSnapshots(snaps);
       setConnected(snaps.length > 0);
-      setRecommendations(recsData.recommendations || []);
+      setRecommendations(recsParsed.data.recommendations || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
       setSnapshots([]);

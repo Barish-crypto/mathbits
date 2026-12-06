@@ -12,7 +12,11 @@ import {
   assertAllowedTool,
   ALLOWED_MCP_TOOLS,
 } from "./promptSecurity.js";
-import { PromptsChatMcpClient, resetPromptsChatMcpForTests } from "./promptsChatMcp.js";
+import {
+  PromptsChatMcpClient,
+  resetPromptsChatMcpForTests,
+  resolvePromptsMcpMock,
+} from "./promptsChatMcp.js";
 import { PromptIntelligenceEngine, promptIntelMode } from "./promptIntelligence.js";
 import { searchLocalLibrary, loadLocalLibrary } from "./localLibrary.js";
 import {
@@ -71,6 +75,18 @@ describe("promptSecurity", () => {
     assert.ok(ALLOWED_MCP_TOOLS.has("search_prompts"));
     assert.doesNotThrow(() => assertAllowedTool("get_prompt"));
     assert.throws(() => assertAllowedTool("rm_rf_root"));
+  });
+});
+
+describe("resolvePromptsMcpMock", () => {
+  it("honors query/body mock flags and env", () => {
+    assert.equal(resolvePromptsMcpMock({ queryMock: "1" }), true);
+    assert.equal(resolvePromptsMcpMock({ bodyMock: true }), true);
+    const prev = process.env.PROMPTS_MCP_MODE;
+    process.env.PROMPTS_MCP_MODE = "mock";
+    assert.equal(resolvePromptsMcpMock({}), true);
+    if (prev === undefined) delete process.env.PROMPTS_MCP_MODE;
+    else process.env.PROMPTS_MCP_MODE = prev;
   });
 });
 
