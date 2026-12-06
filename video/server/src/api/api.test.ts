@@ -334,6 +334,7 @@ describe("ApiRouter", () => {
     });
     assert.equal(out.statusCode, 200);
     const body = out.payload as {
+      durationTargetSec: number;
       report: {
         scripts: unknown[];
         selectedScript: { style: string };
@@ -342,6 +343,7 @@ describe("ApiRouter", () => {
         contentPassed: boolean;
       };
     };
+    assert.equal(body.durationTargetSec, 20);
     assert.equal(body.report.scripts.length, 3);
     assert.ok(body.report.selectedScript.style);
     assert.ok(body.report.hooks.length >= 2);

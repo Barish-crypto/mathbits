@@ -14,6 +14,16 @@ describe("videoJobStatuses", () => {
     assert.equal(isVideoJobInProgress("generating_assets"), true);
     assert.equal(isVideoJobInProgress("created"), false);
     assert.equal(isVideoJobInProgress("qa_failed"), false);
+    for (const s of [
+      "scripting",
+      "generating_assets",
+      "generating_video",
+      "generating_voice",
+      "storyboarding",
+      "rendering",
+    ] as const) {
+      assert.ok(VIDEO_JOB_IN_PROGRESS_STATUSES.includes(s), s);
+    }
   });
 
   it("builds SQL IN lists without injection-prone chars", () => {

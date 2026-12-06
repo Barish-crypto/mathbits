@@ -184,7 +184,10 @@ export default function SettingsPage() {
       setBudgets(Array.isArray(budgetsParsed.data) ? budgetsParsed.data : []);
       if (statusRes.ok) {
         const boardParsed = await parseFetchJson<StatusBoard>(statusRes);
-        setBoard(boardParsed.data);
+        if (boardParsed.ok) setBoard(boardParsed.data);
+        else setBoard(null);
+      } else {
+        setBoard(null);
       }
       setError("");
     } catch (e) {
@@ -719,12 +722,14 @@ export default function SettingsPage() {
                 setAutoMsg("");
                 try {
                   const res = await fetch("/api/scheduler/daily", { cache: "no-store" });
-                  const { data } = await parseFetchJson<{
+                  const { ok, status, data } = await parseFetchJson<{
                     canProduce?: boolean;
                     remaining?: number;
                     target?: number;
                     reason?: string;
+                    error?: string;
                   }>(res);
+                  if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   setDailyPlan(data);
                   setAutoMsg(
                     data.canProduce
@@ -784,10 +789,12 @@ export default function SettingsPage() {
                 setAutoBusy(true);
                 try {
                   const res = await fetch("/api/scheduler/daily/resume", { method: "POST" });
-                  const { data } = await parseFetchJson<{
+                  const { ok, status, data } = await parseFetchJson<{
                     resumed?: boolean;
                     plan?: typeof dailyPlan;
+                    error?: string;
                   }>(res);
+                  if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   setDailyPlan(data.plan || null);
                   setAutoMsg(
                     data.resumed
@@ -816,11 +823,13 @@ export default function SettingsPage() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ extendBy: 5 }),
                   });
-                  const { data } = await parseFetchJson<{
+                  const { ok, status, data } = await parseFetchJson<{
                     resumed?: boolean;
                     extendedBy?: number;
                     plan?: typeof dailyPlan;
+                    error?: string;
                   }>(res);
+                  if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   setDailyPlan(data.plan || null);
                   setAutoMsg(
                     data.resumed

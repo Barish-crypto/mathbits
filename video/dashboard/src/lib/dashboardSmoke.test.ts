@@ -122,4 +122,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.doesNotMatch(read("virtual-studio/page.tsx"), /async function parseJson/);
     assert.match(read("analytics/page.tsx"), /parseFetchJson/);
   });
+
+  it("Content plan sends durationSec alias", () => {
+    const content = read("content/page.tsx");
+    assert.match(content, /durationSec/);
+    assert.match(content, /durationTargetSec/);
+    assert.match(content, /15.*120|min=\{15\}/);
+  });
 });

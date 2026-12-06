@@ -48,6 +48,8 @@ export default function ContentPage() {
   const [status, setStatus] = useState<ContentStatus | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [topic, setTopic] = useState("Giải thích WebAssembly cho beginners");
+  const [durationSec, setDurationSec] = useState(22);
+  const [echoDuration, setEchoDuration] = useState<number | null>(null);
   const [report, setReport] = useState<ContentReport | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -72,15 +74,26 @@ export default function ContentPage() {
     setBusy(true);
     setError(null);
     try {
+      const clamped = Math.min(120, Math.max(15, Math.round(Number(durationSec) || 22)));
       const res = await fetch("/api/content/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ topic, language: "vi", category: "technology", durationTargetSec: 22 }),
+        body: JSON.stringify({
+          topic,
+          language: "vi",
+          category: "technology",
+          durationSec: clamped,
+        }),
       });
-      const { ok, status, data } = await parseFetchJson<{ report?: ContentReport; error?: string }>(
-        res
-      );
+      const { ok, status, data } = await parseFetchJson<{
+        report?: ContentReport;
+        durationTargetSec?: number;
+        error?: string;
+      }>(res);
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      setEchoDuration(
+        typeof data.durationTargetSec === "number" ? data.durationTargetSec : clamped
+      );
       setReport(data.report as ContentReport);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -159,6 +172,17 @@ export default function ContentPage() {
           value={topic}
           onChange={(e) => setTopic(e.target.value)}
         />
+        <label className="block text-sm text-gray-400">
+          Duration (15–120s)
+          <input
+            type="number"
+            min={15}
+            max={120}
+            className="mt-1 w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 font-mono"
+            value={durationSec}
+            onChange={(e) => setDurationSec(Number(e.target.value) || 22)}
+          />
+        </label>
         <button
           type="button"
           disabled={busy}
@@ -167,6 +191,11 @@ export default function ContentPage() {
         >
           {busy ? "Planning…" : "Generate content plan"}
         </button>
+        {echoDuration != null && (
+          <p className="text-xs text-gray-500 font-mono">
+            BE durationTargetSec={echoDuration} (clamped free path)
+          </p>
+        )}
       </section>
 
       {report && (

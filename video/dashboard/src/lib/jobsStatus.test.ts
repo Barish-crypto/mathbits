@@ -5,6 +5,7 @@ import {
   inFlightBannerText,
   isJobInFlight,
   isJobTerminal,
+  JOB_IN_FLIGHT_STATUSES,
   jobDetailPollIntervalMs,
   jobStatusBadgeClass,
   jobsPollIntervalMs,
@@ -22,6 +23,19 @@ describe("jobsStatus async UX", () => {
     assert.equal(isJobInFlight("queued"), true);
     assert.equal(isJobInFlight("completed"), false);
     assert.equal(isJobInFlight("failed"), false);
+  });
+
+  it("exports in-flight list covering free-pipeline statuses", () => {
+    for (const s of [
+      "scripting",
+      "generating_assets",
+      "generating_video",
+      "generating_voice",
+      "storyboarding",
+      "rendering",
+    ]) {
+      assert.ok((JOB_IN_FLIGHT_STATUSES as readonly string[]).includes(s), s);
+    }
   });
 
   it("produce banner tone stays honest for fail/loading", () => {

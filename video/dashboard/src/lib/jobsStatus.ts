@@ -1,6 +1,7 @@
 /** Pure helpers for Jobs list / detail async / in-flight UX. */
 
-const IN_FLIGHT = new Set([
+/** Keep aligned with server VIDEO_JOB_IN_PROGRESS_STATUSES (drift smoke). */
+export const JOB_IN_FLIGHT_STATUSES = [
   "queued",
   "processing",
   "running",
@@ -16,7 +17,9 @@ const IN_FLIGHT = new Set([
   "metadata",
   "publishing",
   "rendering",
-]);
+] as const;
+
+const IN_FLIGHT = new Set<string>(JOB_IN_FLIGHT_STATUSES);
 
 const TERMINAL = new Set([
   "completed",
