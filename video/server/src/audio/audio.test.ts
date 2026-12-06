@@ -84,6 +84,7 @@ describe("edgeTts chunking", () => {
   it("formatEdgeRate keeps negative rates as single token", () => {
     assert.equal(formatEdgeRate(-4), "-4%");
     assert.equal(formatEdgeRate(0), "+0%");
+    assert.equal(formatEdgeRate(Number.NaN), "+0%");
   });
 
   it("splitTextForEdgeTts chunks long copy without hard truncate", () => {

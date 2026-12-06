@@ -31,7 +31,9 @@ export function pickEdgeVoice(language: string, voiceOverride?: string): string 
 }
 
 export function formatEdgeRate(ratePercent: number): string {
-  const n = Math.max(-50, Math.min(50, Math.round(ratePercent || 0)));
+  const raw =
+    typeof ratePercent === "number" && Number.isFinite(ratePercent) ? ratePercent : 0;
+  const n = Math.max(-50, Math.min(50, Math.round(raw)));
   if (n === 0) return "+0%";
   return n > 0 ? `+${n}%` : `${n}%`;
 }
