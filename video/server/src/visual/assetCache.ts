@@ -111,7 +111,9 @@ export class AssetCache {
     const byProvider: Record<string, number> = {};
     let bytes = 0;
     for (const e of entries) {
-      bytes += e.bytes;
+      if (typeof e.bytes === "number" && Number.isFinite(e.bytes) && e.bytes > 0) {
+        bytes += e.bytes;
+      }
       byProvider[e.provider] = (byProvider[e.provider] || 0) + 1;
     }
     return { entries: entries.length, bytes, byProvider };

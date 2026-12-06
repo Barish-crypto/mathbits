@@ -284,6 +284,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /Number\.isFinite\(plan\.fps\)/);
   });
 
+  it("Home/Settings lastSuccessAt Date.parse finite", () => {
+    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+    assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+  });
+
   it("Home/Settings cooldownUntil Date.parse finite", () => {
     assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);

@@ -273,6 +273,8 @@ describe("assetCache", () => {
     assert.equal(hit!.provider, "local_svg");
     assert.ok(hit!.attribution?.license);
     assert.ok(cache.stats().entries >= 1);
+    assert.ok(Number.isFinite(cache.stats().bytes));
+    assert.ok(cache.stats().bytes > 0);
   });
 });
 

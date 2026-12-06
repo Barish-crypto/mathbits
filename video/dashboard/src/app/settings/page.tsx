@@ -373,7 +373,7 @@ export default function SettingsPage() {
                           ) : null}
                         </td>
                         <td className="py-2 text-xs text-gray-400">
-                          {p.lastSuccessAt || "—"}
+                          {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
                           {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
                         </td>
                       </tr>

@@ -238,7 +238,7 @@ export default function Home() {
                       ) : null}
                     </td>
                     <td className="py-2.5 text-xs text-gray-400">
-                      {p.lastSuccessAt || "—"}
+                      {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
                       {p.lastError ? <div className="text-red-400 mt-1">{p.lastError}</div> : null}
                     </td>
                   </tr>
