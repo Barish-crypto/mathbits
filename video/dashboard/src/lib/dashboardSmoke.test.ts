@@ -236,4 +236,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const content = read("content/page.tsx");
     assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
   });
+
+  it("Home spending uses finite spentCents guard", () => {
+    const home = read("page.tsx");
+    assert.match(home, /spentCents/);
+    assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
+  });
 });

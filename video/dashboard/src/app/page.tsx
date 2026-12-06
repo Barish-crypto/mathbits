@@ -116,8 +116,15 @@ export default function Home() {
     (p) => p.allowedUnderCostMode && !["openai", "elevenlabs", "gemini"].includes(p.id)
   );
   const dailyRemaining =
-    board?.daily?.remaining ??
-    (board ? Math.max(0, board.daily.target - board.daily.produced) : null);
+    board?.daily?.remaining != null && Number.isFinite(board.daily.remaining)
+      ? board.daily.remaining
+      : board &&
+          Number.isFinite(board.daily.target) &&
+          Number.isFinite(board.daily.produced)
+        ? Math.max(0, board.daily.target - board.daily.produced)
+        : null;
+  const spentCents =
+    board && Number.isFinite(board.daily.spentCents) ? board.daily.spentCents : null;
   const ttsAlert = ttsCircuitAlertLines(board?.ttsCircuit);
 
   return (
@@ -176,7 +183,9 @@ export default function Home() {
             </div>
             <div className="bg-gray-700/80 rounded p-3">
               <div className="text-gray-400">Spending</div>
-              <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
+              <div className="font-bold">
+                {spentCents != null ? `$${(spentCents / 100).toFixed(2)}` : "—"}
+              </div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">
               <div className="text-gray-400">Paused</div>
