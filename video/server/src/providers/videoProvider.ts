@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -88,8 +89,8 @@ export class VideoProvider {
         };
       },
       {
-        retries: Number(process.env.VIDEO_RETRIES || 2),
-        timeoutMs: Number(process.env.VIDEO_TIMEOUT_MS || 90_000),
+        retries: positiveIntOr(process.env.VIDEO_RETRIES, 2),
+        timeoutMs: positiveIntOr(process.env.VIDEO_TIMEOUT_MS, 90_000),
         label: "video:generate",
       }
     );
@@ -120,8 +121,8 @@ export class VideoProvider {
         return { status: data.status || "unknown", url: data.url, mode: "real" as const };
       },
       {
-        retries: Number(process.env.VIDEO_RETRIES || 1),
-        timeoutMs: Number(process.env.VIDEO_TIMEOUT_MS || 30_000),
+        retries: positiveIntOr(process.env.VIDEO_RETRIES, 1),
+        timeoutMs: positiveIntOr(process.env.VIDEO_TIMEOUT_MS, 30_000),
         label: "video:status",
       }
     );

@@ -1,6 +1,7 @@
 import { logger } from "../utils/logger.js";
 import fs from "node:fs";
 import path from "node:path";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -108,8 +109,8 @@ export class StorageProvider {
           };
         },
         {
-          retries: Number(process.env.STORAGE_RETRIES || 2),
-          timeoutMs: Number(process.env.STORAGE_TIMEOUT_MS || 60_000),
+          retries: positiveIntOr(process.env.STORAGE_RETRIES, 2),
+          timeoutMs: positiveIntOr(process.env.STORAGE_TIMEOUT_MS, 60_000),
           label: "storage:upload",
         }
       );
@@ -137,7 +138,7 @@ export class StorageProvider {
       accessKeyId: this.accessKey,
       secretAccessKey: this.secretKey,
       region: this.region,
-      expiresSec: Number(process.env.S3_PRESIGN_EXPIRES_SEC || 900),
+      expiresSec: positiveIntOr(process.env.S3_PRESIGN_EXPIRES_SEC, 900),
     });
   }
 }

@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { isUsableSecret, withRetryAndTimeout } from "../providerUtils.js";
 import { logger } from "../../utils/logger.js";
 
@@ -112,7 +113,7 @@ export async function freeLlmChat(
       if (!content) throw new Error("empty chat content");
       return { content, model: data.model || model, provider: "freellmapi" as const, mode: "real" as const };
     },
-    { retries: 1, timeoutMs: Number(process.env.LLM_TIMEOUT_MS || 90_000), label: "freellm:chat" }
+    { retries: 1, timeoutMs: positiveIntOr(process.env.LLM_TIMEOUT_MS, 90_000), label: "freellm:chat" }
   );
 }
 

@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
+import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 import { getPexelsApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
@@ -23,8 +24,7 @@ export function isPexelsConfigured(): boolean {
 }
 
 export function pexelsDailySoftCap(): number {
-  const n = Number(process.env.PEXELS_DAILY_SOFT_CAP || 180);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 180;
+  return positiveIntOr(process.env.PEXELS_DAILY_SOFT_CAP, 180);
 }
 
 export async function pexelsHealth(): Promise<{ ok: boolean; error?: string }> {
@@ -107,8 +107,8 @@ export async function pexelsSearchAndDownload(
       };
     },
     {
-      retries: Number(process.env.PEXELS_RETRIES || 1),
-      timeoutMs: Number(process.env.PEXELS_TIMEOUT_MS || 45_000),
+      retries: positiveIntOr(process.env.PEXELS_RETRIES, 1),
+      timeoutMs: positiveIntOr(process.env.PEXELS_TIMEOUT_MS, 45_000),
       label: "pexels:search",
     }
   );

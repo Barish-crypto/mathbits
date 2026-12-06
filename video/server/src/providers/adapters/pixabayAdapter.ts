@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
+import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 import { getPixabayApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
@@ -23,8 +24,7 @@ export function isPixabayConfigured(): boolean {
 }
 
 export function pixabayDailySoftCap(): number {
-  const n = Number(process.env.PIXABAY_DAILY_SOFT_CAP || 90);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 90;
+  return positiveIntOr(process.env.PIXABAY_DAILY_SOFT_CAP, 90);
 }
 
 export async function pixabayHealth(): Promise<{ ok: boolean; error?: string }> {
@@ -120,8 +120,8 @@ export async function pixabaySearchAndDownload(
       };
     },
     {
-      retries: Number(process.env.PIXABAY_RETRIES || 1),
-      timeoutMs: Number(process.env.PIXABAY_TIMEOUT_MS || 45_000),
+      retries: positiveIntOr(process.env.PIXABAY_RETRIES, 1),
+      timeoutMs: positiveIntOr(process.env.PIXABAY_TIMEOUT_MS, 45_000),
       label: "pixabay:search",
     }
   );

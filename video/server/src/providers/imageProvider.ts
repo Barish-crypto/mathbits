@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -87,8 +88,8 @@ export class ImageProvider {
         };
       },
       {
-        retries: Number(process.env.IMAGE_RETRIES || 2),
-        timeoutMs: Number(process.env.IMAGE_TIMEOUT_MS || 60_000),
+        retries: positiveIntOr(process.env.IMAGE_RETRIES, 2),
+        timeoutMs: positiveIntOr(process.env.IMAGE_TIMEOUT_MS, 60_000),
         label: "image:generate",
       }
     );

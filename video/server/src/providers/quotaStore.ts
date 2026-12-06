@@ -1,5 +1,6 @@
 import { getDb } from "../db/index.js";
 import type { DatabaseSync } from "node:sqlite";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 
 export interface QuotaSnapshot {
   providerId: string;
@@ -14,8 +15,7 @@ export interface QuotaSnapshot {
 
 /** DAILY_VIDEO_TARGET must be a positive int — NaN would fail-open the daily cap. */
 export function resolveDailyVideoTarget(env: NodeJS.ProcessEnv = process.env): number {
-  const n = Number(env.DAILY_VIDEO_TARGET || 20);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 20;
+  return positiveIntOr(env.DAILY_VIDEO_TARGET, 20);
 }
 
 function todayLocal(): string {

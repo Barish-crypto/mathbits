@@ -1,6 +1,7 @@
 import { logger } from "../utils/logger.js";
 import fs from "node:fs";
 import path from "node:path";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -92,8 +93,8 @@ export class VoiceProvider {
         };
       },
       {
-        retries: Number(process.env.VOICE_RETRIES || 2),
-        timeoutMs: Number(process.env.VOICE_TIMEOUT_MS || 60_000),
+        retries: positiveIntOr(process.env.VOICE_RETRIES, 2),
+        timeoutMs: positiveIntOr(process.env.VOICE_TIMEOUT_MS, 60_000),
         label: "voice:generate",
       }
     );

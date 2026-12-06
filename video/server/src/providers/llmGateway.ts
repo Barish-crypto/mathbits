@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -24,8 +25,7 @@ type ProviderConfig = { baseUrl: string; apiKey: string; defaultModel: string };
 
 /** LLM_RATE_LIMIT_PER_MIN must be a positive int — NaN would disable the budget (fail-open). */
 export function resolveLlmRateLimitPerMin(env: NodeJS.ProcessEnv = process.env): number {
-  const n = Number(env.LLM_RATE_LIMIT_PER_MIN || 30);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 30;
+  return positiveIntOr(env.LLM_RATE_LIMIT_PER_MIN, 30);
 }
 
 /** Simple process-local LLM call budget to avoid burning FreeLLM quota. */
@@ -249,8 +249,8 @@ export class LLMGateway {
         const result = await withRetryAndTimeout(
           (signal) => this.chatOnce(name, config, messages, model, signal),
           {
-            retries: Number(process.env.LLM_RETRIES || 2),
-            timeoutMs: Number(process.env.LLM_TIMEOUT_MS || 30_000),
+            retries: positiveIntOr(process.env.LLM_RETRIES, 2),
+            timeoutMs: positiveIntOr(process.env.LLM_TIMEOUT_MS, 30_000),
             label: `llm:${name}`,
           }
         );

@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
+import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 
 export interface PollinationsImageResult {
@@ -51,8 +52,8 @@ export async function pollinationsGenerateImage(
       };
     },
     {
-      retries: Number(process.env.POLLINATIONS_RETRIES || 2),
-      timeoutMs: Number(process.env.POLLINATIONS_TIMEOUT_MS || 60_000),
+      retries: positiveIntOr(process.env.POLLINATIONS_RETRIES, 2),
+      timeoutMs: positiveIntOr(process.env.POLLINATIONS_TIMEOUT_MS, 60_000),
       label: "pollinations:image",
     }
   );
