@@ -13,6 +13,18 @@ import { SPOKEN_WORDS_PER_SEC, wordBudgetForDurationSec } from "../pipeline/dura
 import type { SceneSpec } from "./types.js";
 
 describe("agentHelpers", () => {
+  it("normalizeSceneDurations rejects NaN minSceneSec", () => {
+    const scenes = [
+      { role: "hook", text: "a", durationSec: 5 },
+      { role: "visual", text: "b", durationSec: 5 },
+      { role: "cta", text: "c", durationSec: 5 },
+    ] as any;
+    const out = normalizeSceneDurations(scenes, 30, Number.NaN);
+    const sum = out.reduce((a, s) => a + s.durationSec, 0);
+    assert.ok(Math.abs(sum - 30) < 0.05);
+    for (const s of out) assert.ok(Number.isFinite(s.durationSec) && s.durationSec > 0);
+  });
+
   it("normalizeSceneDurations sums to target", () => {
     const scenes: SceneSpec[] = [
       {

@@ -27,7 +27,11 @@ export function normalizeSceneDurations(
   if (!scenes.length) return scenes;
   const target = normalizeRequestedDurationSec(durationTargetSec);
   const n = scenes.length;
-  const floor = Math.min(minSceneSec, target / n);
+  const minFloor =
+    typeof minSceneSec === "number" && Number.isFinite(minSceneSec) && minSceneSec > 0
+      ? minSceneSec
+      : 2;
+  const floor = Math.min(minFloor, target / n);
   let weights = scenes.map((s) =>
     typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
       ? s.durationSec
