@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
 
 type AudioStatus = {
   audioScorePass: number;
   features: Record<string, boolean>;
   providers: Record<string, Record<string, unknown>>;
+  ttsCircuit?: TtsCircuitSnap;
   discoveredFreeLlmAudio?: { note: string; models: string[] };
 };
 
@@ -79,6 +81,15 @@ export default function AudioPage() {
 
       {status && (
         <>
+          {(() => {
+            const alert = ttsCircuitAlertLines(status.ttsCircuit);
+            return alert ? (
+              <div className="rounded-lg border border-orange-700/70 bg-orange-950/40 px-4 py-3 text-sm text-orange-100">
+                <div className="font-medium">{alert.title}</div>
+                <div className="mt-1 text-xs text-orange-200/90">{alert.detail}</div>
+              </div>
+            ) : null;
+          })()}
           <section className="grid md:grid-cols-3 gap-4">
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="text-sm text-gray-400">Audio pass threshold</div>

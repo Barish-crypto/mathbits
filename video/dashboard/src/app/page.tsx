@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
 
 type Stats = {
   totalVideos: number;
@@ -46,6 +47,7 @@ type StatusBoard = {
   };
   imageOrder?: string[];
   preferPollinations?: boolean;
+  ttsCircuit?: TtsCircuitSnap;
   providers: StatusProvider[];
 };
 
@@ -103,6 +105,7 @@ export default function Home() {
   const dailyRemaining =
     board?.daily?.remaining ??
     (board ? Math.max(0, board.daily.target - board.daily.produced) : null);
+  const ttsAlert = ttsCircuitAlertLines(board?.ttsCircuit);
 
   return (
     <div className="text-white">
@@ -133,6 +136,13 @@ export default function Home() {
 
         {boardError ? (
           <p className="text-red-400 text-sm mb-4">Provider board unavailable: {boardError}</p>
+        ) : null}
+
+        {ttsAlert ? (
+          <div className="mb-4 rounded-lg border border-orange-700/70 bg-orange-950/40 px-4 py-3 text-sm text-orange-100">
+            <div className="font-medium">{ttsAlert.title}</div>
+            <div className="mt-1 text-xs text-orange-200/90">{ttsAlert.detail}</div>
+          </div>
         ) : null}
 
         {board ? (
