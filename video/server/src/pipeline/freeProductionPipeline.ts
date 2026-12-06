@@ -60,15 +60,16 @@ export class FreeProductionPipeline {
 
   async produce(input: FreeProduceInput): Promise<FreeProduceResult> {
     this.quotas.assertZeroSpend();
-    const daily = this.quotas.getDailyOutput();
-    if (daily.paused) {
-      throw new Error("Daily production paused (quotas exhausted or manual pause)");
+    // Reserve slot up front so concurrent free-produce / scheduler cannot overshoot daily target.
+    this.quotas.beginProduceAttempt();
+    try {
+      return await this.produceReserved(input);
+    } finally {
+      this.quotas.endProduceAttempt();
     }
-    if (daily.produced >= daily.target) {
-      this.quotas.setDailyPaused(true);
-      throw new Error(`Daily target reached (${daily.produced}/${daily.target})`);
-    }
+  }
 
+  private async produceReserved(input: FreeProduceInput): Promise<FreeProduceResult> {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
     const sceneCount = Math.min(Math.max(input.sceneCount || 3, 2), 6);
@@ -106,7 +107,7 @@ export class FreeProductionPipeline {
     });
 
     // Daily counter is incremented inside freeLivePipeline after successful render.
-    // Temporarily avoid double-count by not calling increment here.
+    // Slot reservation above only gates concurrency; do not double-increment here.
     const pipelineResult = (await engine.executePipeline(workflowId, userId, {
       freeOnlyLive: true,
       skipPublish: true,

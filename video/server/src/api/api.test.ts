@@ -78,6 +78,38 @@ describe("ApiRouter", () => {
     assert.equal(body.status, "healthy");
   });
 
+  it("GET /api/stats counts free-pipeline statuses (not idle created)", async () => {
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run("job-stats-gen", "user-1", "stats-gen", "generating_video", "faceless", "vi");
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run("job-stats-qa", "user-1", "stats-qa", "qa_failed", "faceless", "vi");
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run("job-stats-created", "user-1", "stats-created", "created", "faceless", "vi");
+
+    const out = await call(router, { method: "GET", path: "/api/stats" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      totalVideos: number;
+      inProgress: number;
+      completed: number;
+      failed: number;
+    };
+    assert.ok(body.inProgress >= 1, "generating_video should count as inProgress");
+    assert.ok(body.failed >= 1, "qa_failed should count as failed");
+    // Idle created drafts must not inflate inProgress
+    const createdOnly = (
+      db
+        .prepare(`SELECT COUNT(*) AS c FROM video_jobs WHERE status = 'created'`)
+        .get() as { c: number }
+    ).c;
+    assert.ok(createdOnly >= 1);
+    assert.ok(body.inProgress < body.totalVideos);
+  });
+
   it("POST /api/jobs creates a job", async () => {
     const out = await call(router, {
       method: "POST",
@@ -275,6 +307,20 @@ describe("ApiRouter", () => {
     assert.equal(budgets.statusCode, 200);
     assert.ok(Array.isArray(providers.payload));
     assert.ok(Array.isArray(budgets.payload));
+  });
+
+  it("GET /api/stats/providers aliases provider status board", async () => {
+    const out = await call(router, { method: "GET", path: "/api/stats/providers" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      costMode: string;
+      daily: { remaining: number; inFlight?: number };
+      providers: unknown[];
+    };
+    assert.ok(body.costMode);
+    assert.ok(Array.isArray(body.providers));
+    assert.ok(typeof body.daily.remaining === "number");
+    assert.ok(typeof body.daily.inFlight === "number");
   });
 
   it("unknown route returns 404", async () => {

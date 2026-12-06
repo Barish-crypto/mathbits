@@ -132,11 +132,14 @@ export class ApiRouter {
         return;
       }
 
-      // Dashboard live stats — scoped to JWT subject unless admin / open mode
+      // Dashboard live stats — scoped to JWT subject unless admin / open mode.
+      // Free pipeline uses scripting/generating_video/qa_failed; do not treat idle
+      // "created" drafts as in-progress (that inflated the dashboard card).
       if (path === "/api/stats" && method === "GET") {
         const scope = scopedUserFilter(user);
         const whereUser = scope.admin ? "" : " WHERE user_id = ?";
         const params = scope.admin ? [] : [scope.userId!];
+        const andOrWhere = whereUser ? `${whereUser} AND` : " WHERE";
         const total = (
           this.db.prepare(`SELECT COUNT(*) AS c FROM video_jobs${whereUser}`).get(...params) as {
             c: number;
@@ -145,21 +148,24 @@ export class ApiRouter {
         const inProgress = (
           this.db
             .prepare(
-              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('created','queued','processing','running','in_progress')`
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (
+                 'queued','processing','running','in_progress',
+                 'scripting','generating_video','storyboarding','rendering'
+               )`
             )
             .get(...params) as { c: number }
         ).c;
         const completed = (
           this.db
             .prepare(
-              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('completed','published','done')`
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN ('completed','published','done')`
             )
             .get(...params) as { c: number }
         ).c;
         const failed = (
           this.db
             .prepare(
-              `SELECT COUNT(*) AS c FROM video_jobs${whereUser ? whereUser + " AND" : " WHERE"} status IN ('failed','error','cancelled')`
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN ('failed','error','cancelled','qa_failed')`
             )
             .get(...params) as { c: number }
         ).c;
@@ -645,7 +651,11 @@ export class ApiRouter {
       }
 
       // Free-provider status board (capabilities, quota hints, $0 cost mode)
-      if (path === "/api/providers/status" && method === "GET") {
+      // Alias /api/stats/providers kept for smoke/checklist + discoverability.
+      if (
+        (path === "/api/providers/status" || path === "/api/stats/providers") &&
+        method === "GET"
+      ) {
         const { providerManager } = await import("../providers/providerManager.js");
         const board = await providerManager.getStatusBoard();
         res.json(board);

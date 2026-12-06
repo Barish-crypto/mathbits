@@ -79,6 +79,26 @@ describe("quota store", () => {
     q.recordSuccess("pollinations", "image", 100);
     assert.equal(q.getProviderQuota("pollinations", "image").used, 1);
   });
+
+  it("reserves in-flight slots so concurrent produces cannot overshoot target", () => {
+    QuotaStore.resetInFlightForTests();
+    const q = new QuotaStore(TEST_DB);
+    q.ensureDailyRow();
+    const daily = q.getDailyOutput();
+    // Force near-cap: produced = target - 1
+    const need = Math.max(0, daily.target - daily.produced - 1);
+    for (let i = 0; i < need; i++) q.incrementDailyProduced();
+    assert.equal(q.getEffectiveRemaining(), 1);
+
+    q.beginProduceAttempt();
+    assert.equal(QuotaStore.getInFlightProduces(), 1);
+    assert.equal(q.getEffectiveRemaining(), 0);
+    assert.throws(() => q.beginProduceAttempt(), /Daily target reached/);
+    q.endProduceAttempt();
+    assert.equal(QuotaStore.getInFlightProduces(), 0);
+    assert.equal(q.getEffectiveRemaining(), 1);
+    QuotaStore.resetInFlightForTests();
+  });
 });
 
 describe("provider manager paid rejection", () => {

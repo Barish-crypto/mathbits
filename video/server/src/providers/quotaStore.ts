@@ -22,10 +22,48 @@ function todayLocal(): string {
 
 export class QuotaStore {
   private db: DatabaseSync;
+  /** Process-local in-flight free-produce count — prevents overshooting daily target under concurrency. */
+  private static inFlightProduces = 0;
 
   constructor(dbPath?: string) {
     this.db = getDb(dbPath || process.env.DATABASE_PATH || "./data/reel_factory.db");
     this.ensureSchema();
+  }
+
+  /** How many free-produce runs are currently holding a daily slot in this process. */
+  static getInFlightProduces(): number {
+    return QuotaStore.inFlightProduces;
+  }
+
+  /**
+   * Reserve a daily production slot (produced + in-flight < target).
+   * Call `endProduceAttempt()` in a finally block.
+   */
+  beginProduceAttempt(day = todayLocal()): void {
+    this.ensureDailyRow(day);
+    const daily = this.getDailyOutput(day);
+    if (daily.paused) {
+      throw new Error("Daily production paused (quotas exhausted or manual pause)");
+    }
+    if (daily.produced + QuotaStore.inFlightProduces >= daily.target) {
+      throw new Error(`Daily target reached (${daily.produced}/${daily.target})`);
+    }
+    QuotaStore.inFlightProduces += 1;
+  }
+
+  endProduceAttempt(): void {
+    if (QuotaStore.inFlightProduces > 0) QuotaStore.inFlightProduces -= 1;
+  }
+
+  /** Test-only: clear process-local in-flight counter between cases. */
+  static resetInFlightForTests(): void {
+    QuotaStore.inFlightProduces = 0;
+  }
+
+  /** Effective remaining slots after subtracting in-flight reservations. */
+  getEffectiveRemaining(day = todayLocal()): number {
+    const daily = this.getDailyOutput(day);
+    return Math.max(0, daily.target - daily.produced - QuotaStore.inFlightProduces);
   }
 
   private ensureSchema(): void {

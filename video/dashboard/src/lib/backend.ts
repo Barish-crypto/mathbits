@@ -35,9 +35,13 @@ export async function proxyToBackend(
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
+    const loopbackHint =
+      /127\.0\.0\.1:3000|localhost:3000/i.test(BACKEND_URL)
+        ? " If Cursor is holding 127.0.0.1:3000, set BACKEND_URL to the LAN IP (MO-DASHBOARD.bat does this automatically)."
+        : "";
     return Response.json(
       {
-        error: `Backend unreachable at ${BACKEND_URL}: ${message}`,
+        error: `Backend unreachable at ${BACKEND_URL}: ${message}.${loopbackHint}`,
         backend: BACKEND_URL,
       },
       { status: 502 }

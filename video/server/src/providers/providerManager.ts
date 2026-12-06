@@ -295,7 +295,8 @@ export class ProviderManager {
       costMode: this.costMode,
       daily: {
         ...daily,
-        remaining: Math.max(0, daily.target - daily.produced),
+        inFlight: QuotaStore.getInFlightProduces(),
+        remaining: this.quotas.getEffectiveRemaining(),
       },
       imageOrder: this.resolveImageProviderOrder(),
       preferPollinations,

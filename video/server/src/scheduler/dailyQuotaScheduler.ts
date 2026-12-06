@@ -168,7 +168,7 @@ export class DailyQuotaScheduler {
       .filter((p) => p.status !== "ready")
       .map((p) => `${p.id}:${p.status}`);
 
-    const remaining = Math.max(0, daily.target - daily.produced);
+    const remaining = this.quotas.getEffectiveRemaining();
     let canProduce = !daily.paused && remaining > 0;
     let reason: string | undefined;
 
