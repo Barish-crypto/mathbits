@@ -146,8 +146,8 @@ export default function JobDetailPage() {
           )}
 
           <p className="text-xs text-gray-500">
-            Create job chỉ ghi bản ghi + trạng thái <code>created</code>. Pipeline free
-            chạy qua Settings / batch / <code>POST /api/pipeline/free-produce</code>.
+            Trang Create chạy <code>POST /api/pipeline/free-produce</code> → 12-agent{" "}
+            <code>freeOnlyLive</code> (topic trống = app tự chọn). Không cần viết prompt tay.
           </p>
         </div>
       )}

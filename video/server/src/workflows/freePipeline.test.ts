@@ -35,6 +35,15 @@ describe("freePipelinePolicy", () => {
     assert.ok(TWELVE_AGENTS.includes("PublisherAgent"));
     assert.ok(TWELVE_AGENTS.includes("CharacterDesignerAgent"));
   });
+
+  it("scheduler pickTopic supports hands-off create (no human prompt)", async () => {
+    const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+    const a = dailyQuotaScheduler.pickTopic(0);
+    const b = dailyQuotaScheduler.pickTopic(1);
+    assert.ok(a.length > 5);
+    assert.ok(b.length > 5);
+    assert.notEqual(a, b);
+  });
 });
 
 describe("executePipeline freeOnlyLive wiring (mock path still returns agent log)", () => {

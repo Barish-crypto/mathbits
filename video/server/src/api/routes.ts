@@ -648,12 +648,20 @@ export class ApiRouter {
       }
 
       if (path === "/api/pipeline/free-produce" && method === "POST") {
-        const topic = String(req.body?.topic || "").trim();
-        if (!topic) {
-          res.status(400).json({ error: "topic required" });
-          return;
-        }
         const language = String(req.body?.language || "vi");
+        let topic = String(req.body?.topic || "").trim();
+        let topicAutoPicked = false;
+        if (!topic) {
+          // Hands-off: scheduler picks next free topic — no human prompt required
+          const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+          topic = dailyQuotaScheduler.pickTopic();
+          topicAutoPicked = true;
+        }
+        const durationRaw = req.body?.durationTarget ?? req.body?.durationTargetSec;
+        const durationTargetSec =
+          typeof durationRaw === "number" && Number.isFinite(durationRaw)
+            ? durationRaw
+            : undefined;
         const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
         const pipeline = new FreeProductionPipeline();
         const owner = user?.id || "free-pipeline";
@@ -662,13 +670,44 @@ export class ApiRouter {
             topic,
             language,
             userId: owner,
-            styleHint: req.body?.styleHint,
+            styleHint: req.body?.styleHint || "faceless vertical bright",
             sceneCount: req.body?.sceneCount,
+            durationTargetSec,
+            preferPollinations: req.body?.preferPollinations !== false,
           });
-          res.status(201).json(result);
+          res.status(201).json({
+            ...result,
+            topic,
+            topicAutoPicked,
+            auto: true,
+            note: "Free 12-agent pipeline (executePipeline freeOnlyLive); no TikTok publish",
+          });
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
           if (/paused|target reached|Missing ready/i.test(msg)) {
+            res.status(409).json({ error: msg });
+            return;
+          }
+          throw e;
+        }
+        return;
+      }
+
+      // One-shot auto batch (hands-off daily produce)
+      if (path === "/api/scheduler/daily/run" && method === "POST") {
+        const count = Math.min(Math.max(Number(req.body?.count) || 1, 1), 5);
+        const language = String(req.body?.language || "vi");
+        const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+        try {
+          const result = await dailyQuotaScheduler.runBatch(count, language);
+          res.status(result.produced.length ? 201 : 409).json({
+            ...result,
+            auto: true,
+            note: "Scheduler auto-picked topics → FreeProduction → 12-agent freeOnlyLive",
+          });
+        } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          if (/paused|target reached|Missing ready|exhausted|429/i.test(msg)) {
             res.status(409).json({ error: msg });
             return;
           }
