@@ -158,6 +158,19 @@ describe("prompt quality gates", () => {
     assert.ok(g.failReasons.includes("never_fake_pass"));
     assert.ok(g.failReasons.includes("content_hook_gates"));
   });
+
+  it("QA integrity skips non-finite subtitle/media durations", () => {
+    const g = gateQaIntegrity({
+      hasLiveResults: true,
+      productionSuccess: true,
+      subtitleEndSec: 10,
+      mediaDurationSec: Number.POSITIVE_INFINITY,
+      expectedDurationSec: Number.NaN,
+      actualDurationSec: 30,
+    });
+    assert.equal(g.results.some((r) => r.gateId === "subtitle_sync"), false);
+    assert.equal(g.results.some((r) => r.gateId === "duration_target"), false);
+  });
 });
 
 describe("local library versioned prod seeds", () => {

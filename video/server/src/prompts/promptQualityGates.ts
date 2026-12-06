@@ -236,7 +236,12 @@ export function gateQaIntegrity(opts: {
   hasLiveResults: boolean;
 }): GateBundle {
   const results: GateResult[] = [];
-  if (opts.expectedDurationSec != null && opts.actualDurationSec != null) {
+  if (
+    typeof opts.expectedDurationSec === "number" &&
+    Number.isFinite(opts.expectedDurationSec) &&
+    typeof opts.actualDurationSec === "number" &&
+    Number.isFinite(opts.actualDurationSec)
+  ) {
     const okDur = Math.abs(opts.actualDurationSec - opts.expectedDurationSec) <= 1.05;
     results.push(
       okDur
@@ -247,7 +252,12 @@ export function gateQaIntegrity(opts: {
           )
     );
   }
-  if (opts.subtitleEndSec != null && opts.mediaDurationSec != null) {
+  if (
+    typeof opts.subtitleEndSec === "number" &&
+    Number.isFinite(opts.subtitleEndSec) &&
+    typeof opts.mediaDurationSec === "number" &&
+    Number.isFinite(opts.mediaDurationSec)
+  ) {
     results.push(
       opts.subtitleEndSec <= opts.mediaDurationSec + 0.05
         ? ok("subtitle_sync", "subtitle within media")
