@@ -1,12 +1,48 @@
 @echo off
 setlocal EnableExtensions
 title AI Reel Factory - MO Dashboard
-REM All-in-one local start (API + dashboard). Matches live restart:
-REM   API  bind 0.0.0.0:3000 (tsx). Health via LAN -- NOT 127.0.0.1:3000 when Cursor owns loopback :3000/:3001.
+REM One double-click starter (API + dashboard).
+REM   API  HOST=0.0.0.0 PORT=3000 (tsx). Health via LAN -- NOT 127.0.0.1:3000
+REM        when Cursor owns loopback :3000/:3001.
 REM   FE   http://127.0.0.1:3002/ with BACKEND_URL=http://LAN_IP:3000
-REM Helpers: MO-SERVER.bat (API only), MO-FE.bat (dashboard only), MO-env.bat (shared env).
+REM LAN IP is detected (192.168.*) -- not hardcoded.
 
-call "%~dp0MO-env.bat"
+set "PATH=C:\Program Files\nodejs;%PATH%"
+set "ROOT=C:\Project\video"
+set "DASH=%ROOT%\dashboard"
+set "SERVER=%ROOT%\server"
+set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
+set "FREELLM_KEY_FILE=%SERVER%\data\.freellm_api_key"
+set "PIXABAY_KEY_FILE=%SERVER%\data\.pixabay_api_key"
+set "PEXELS_KEY_FILE=%SERVER%\data\.pexels_api_key"
+set "PROMPTS_CHAT_KEY_FILE=%SERVER%\data\.prompts_chat_mcp_key"
+set "DB=%SERVER%\data\reel_factory.db"
+
+set "FE_PORT=3002"
+set "BE_PORT=3000"
+set "FE_HOST=127.0.0.1"
+set "FE_URL=http://127.0.0.1:%FE_PORT%"
+set "BE_LOCAL=http://127.0.0.1:%BE_PORT%"
+set "BE_URL=%BE_LOCAL%"
+set "FORCE_FE_RESTART=0"
+
+set "COST_MODE=free_only"
+set "AUTO_SEED_DEMO=false"
+set "AUTH_REQUIRED=true"
+set "CORS_ORIGIN=http://127.0.0.1:3002"
+set "JWT_SECRET=local-nightly-jwt-secret-ai-reel-2026"
+set "ENCRYPTION_KEY=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+set "FREELLM_BASE_URL=http://127.0.0.1:31415/v1"
+set "PROVIDER_MODE=real"
+set "LLM_PROVIDER=real"
+
+set "LAN_IP="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' } | Select-Object -First 1 -ExpandProperty IPAddress)"`) do set "LAN_IP=%%I"
+if defined LAN_IP (
+  set "BE_LAN=http://%LAN_IP%:%BE_PORT%"
+) else (
+  set "BE_LAN="
+)
 
 echo.
 echo ========================================
@@ -32,19 +68,53 @@ if not exist "%DASH%\package.json" (
   pause
   exit /b 1
 )
-if not defined BACKEND_API_TOKEN (
-  echo [ERROR] Missing/empty token file:
+if not exist "%TOKEN_FILE%" (
+  echo [ERROR] Missing token file:
   echo   %TOKEN_FILE%
   pause
   exit /b 1
 )
 
-if exist "%FREELLM_KEY_FILE%" (echo [OK] FreeLLM key file found) else (echo [..] No FreeLLM key file - continuing free_only)
-if exist "%PIXABAY_KEY_FILE%" (echo [OK] Pixabay key file found) else (echo [..] No Pixabay key file)
-if exist "%PEXELS_KEY_FILE%" (echo [OK] Pexels key file found) else (echo [..] No Pexels key file)
-if exist "%PROMPTS_CHAT_KEY_FILE%" (echo [OK] prompts.chat MCP key file found) else (echo [..] No prompts.chat MCP key file)
+set /p BACKEND_API_TOKEN=<"%TOKEN_FILE%"
+if not defined BACKEND_API_TOKEN (
+  echo [ERROR] Token file empty
+  pause
+  exit /b 1
+)
 
-REM Prefer LAN health when loopback is dead/Cursor -- avoid pointing FE at 127.0.0.1:3000.
+set "FREELLM_API_KEY="
+if exist "%FREELLM_KEY_FILE%" (
+  set /p FREELLM_API_KEY=<"%FREELLM_KEY_FILE%"
+  echo [OK] FreeLLM key file found
+) else (
+  echo [..] No FreeLLM key file - continuing free_only
+)
+
+set "PIXABAY_API_KEY="
+if exist "%PIXABAY_KEY_FILE%" (
+  set /p PIXABAY_API_KEY=<"%PIXABAY_KEY_FILE%"
+  echo [OK] Pixabay key file found
+) else (
+  echo [..] No Pixabay key file
+)
+
+set "PEXELS_API_KEY="
+if exist "%PEXELS_KEY_FILE%" (
+  set /p PEXELS_API_KEY=<"%PEXELS_KEY_FILE%"
+  echo [OK] Pexels key file found
+) else (
+  echo [..] No Pexels key file
+)
+
+set "PROMPTS_API_KEY="
+if exist "%PROMPTS_CHAT_KEY_FILE%" (
+  set /p PROMPTS_API_KEY=<"%PROMPTS_CHAT_KEY_FILE%"
+  echo [OK] prompts.chat MCP key file found
+) else (
+  echo [..] No prompts.chat MCP key file
+)
+
+REM Prefer LAN when loopback is dead/Cursor -- avoid FE BACKEND_URL=127.0.0.1:3000.
 call :health_ok "%BE_LOCAL%"
 if not errorlevel 1 goto BE_READY
 
