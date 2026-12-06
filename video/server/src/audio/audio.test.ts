@@ -78,6 +78,13 @@ describe("pronunciation", () => {
     assert.ok(s.length > 1400, `len=${s.length}`);
     assert.ok(s.length <= TTS_TEXT_MAX_CHARS);
   });
+
+  it("prepareTtsText rejects NaN maxChars", () => {
+    const long = "Mẹo nhỏ mỗi ngày. ".repeat(120);
+    const s = prepareTtsText(long, "vi", { maxChars: Number.NaN });
+    assert.ok(s.length > 0);
+    assert.ok(s.length <= TTS_TEXT_MAX_CHARS);
+  });
 });
 
 describe("edgeTts chunking", () => {
