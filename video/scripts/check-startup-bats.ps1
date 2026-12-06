@@ -7,7 +7,7 @@ $failures = @()
 if (-not (Test-Path $path)) { $failures += "missing MO-DASHBOARD.bat" }
 else {
   $text = Get-Content -Raw $path
-  foreach ($needle in @('FE_PORT=3002','BE_PORT=3000','HOST=0.0.0.0','BACKEND_URL=','BE_LAN','Cursor','192.168.*')) {
+  foreach ($needle in @('FE_PORT=3002','BE_PORT=3000','HOST=0.0.0.0','BACKEND_URL=','BE_LAN','Cursor','192.168.*','Prefer LAN BACKEND_URL','Freeing FE port')) {
     if ($text -notlike "*$needle*") { $failures += "MO-DASHBOARD.bat missing $needle" }
   }
   if ($text -match 'call .*MO-env\.bat' -or $text -match 'MO-SERVER\.bat' -or $text -match 'MO-FE\.bat') {

@@ -1,7 +1,7 @@
 @echo off
 setlocal EnableExtensions
 title AI Reel Factory - MO Dashboard
-REM One double-click starter (API + dashboard).
+REM One double-click all-in-one starter (API + dashboard). No split helpers.
 REM   API  HOST=0.0.0.0 PORT=3000 (tsx). Health via LAN -- NOT 127.0.0.1:3000
 REM        when Cursor owns loopback :3000/:3001.
 REM   FE   http://127.0.0.1:3002/ with BACKEND_URL=http://LAN_IP:3000
@@ -154,6 +154,17 @@ pause
 exit /b 1
 
 :BE_READY
+REM If LAN health works, always point FE at LAN (Cursor-safe) even if loopback also answered.
+if defined BE_LAN (
+  call :health_ok "%BE_LAN%"
+  if not errorlevel 1 (
+    if /I not "%BE_URL%"=="%BE_LAN%" (
+      echo [WARN] Prefer LAN BACKEND_URL over loopback - Cursor owns :%BE_PORT%/:3001
+      set "FORCE_FE_RESTART=1"
+    )
+    set "BE_URL=%BE_LAN%"
+  )
+)
 echo [OK] Backend healthy: %BE_URL%/health
 set "BACKEND_URL=%BE_URL%"
 if defined BE_LAN set "BACKEND_LAN_URL=%BE_LAN%"
@@ -163,6 +174,11 @@ call :fe_ok
 if not errorlevel 1 goto FE_READY
 
 :START_FE
+if "%FORCE_FE_RESTART%"=="1" (
+  echo [..] Freeing FE port %FE_PORT% before restart with BACKEND_URL=%BACKEND_URL%
+  powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %FE_PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+  call :sleep2
+)
 echo [..] Starting dashboard %FE_URL% BACKEND_URL=%BACKEND_URL%
 start "AI-Reel-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& set BACKEND_LAN_URL=%BACKEND_LAN_URL%&& set LAN_IP=%LAN_IP%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
 
