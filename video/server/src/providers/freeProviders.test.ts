@@ -174,6 +174,7 @@ describe("rate-limit helpers", () => {
     const long = cooldownMsForProviderError(new Error("HTTP 429 daily limit"), 60_000);
     assert.ok(long >= 60_000);
     assert.ok(long <= 12 * 60 * 60 * 1000);
+    assert.equal(cooldownMsForProviderError(new Error("timeout"), Number.NaN), 60_000);
   });
 
   it("detects near-quota for FreeLLM image soft cap", () => {

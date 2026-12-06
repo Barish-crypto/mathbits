@@ -100,7 +100,11 @@ export function isNearQuota(
 
 /** Cooldown after rate-limit: rest of local day (capped), else short default. */
 export function cooldownMsForProviderError(error: unknown, defaultMs = 60_000): number {
-  if (!isRateLimitedError(error)) return defaultMs;
+  const fallback =
+    typeof defaultMs === "number" && Number.isFinite(defaultMs) && defaultMs > 0
+      ? Math.floor(defaultMs)
+      : 60_000;
+  if (!isRateLimitedError(error)) return fallback;
   const now = new Date();
   const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const untilMidnight = Math.max(endOfDay - now.getTime(), 60_000);
