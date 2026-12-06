@@ -59,7 +59,8 @@ export class VideoInspector {
       if (aStream) report.hasAudio = true;
       else report.errors.push("No audio stream");
 
-      report.durationSec = parseFloat(data.format?.duration || "0");
+      const dur = parseFloat(data.format?.duration || "0");
+      report.durationSec = Number.isFinite(dur) && dur > 0 ? dur : 0;
 
       const { stderr: stderrDetect } = await execFileAsync("ffmpeg", [
         "-i", videoPath,

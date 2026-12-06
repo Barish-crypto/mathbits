@@ -8,6 +8,7 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import { accumulateSilenceSec } from "../audio/audioScore.js";
 import {
   envelope,
   meanConfidence,
@@ -170,13 +171,10 @@ async function detectSilenceRatio(mediaPath: string, durationSec: number): Promi
     const text = String(stderr || "");
     const starts = [...text.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
     const ends = [...text.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
-    let silenceSec = 0;
-    for (let i = 0; i < Math.min(starts.length, ends.length); i++) {
-      silenceSec += Math.max(0, ends[i] - starts[i]);
-    }
-    if (starts.length > ends.length) silenceSec += Math.max(0, durationSec - starts[starts.length - 1]);
+    const silenceSec = accumulateSilenceSec(starts, ends, durationSec);
     const peak = text.match(/Peak_level:\s*([-\d.]+)/i);
-    const clipped = peak ? Number(peak[1]) >= -0.2 : false;
+    const peakN = peak ? Number(peak[1]) : Number.NaN;
+    const clipped = Number.isFinite(peakN) && peakN >= -0.2;
     return { ratio: Math.min(1, silenceSec / durationSec), clipped };
   } catch {
     return { ratio: 0, clipped: false };

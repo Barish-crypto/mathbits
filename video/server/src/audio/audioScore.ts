@@ -29,6 +29,24 @@ export async function probeDurationSec(mediaPath: string): Promise<number> {
   }
 }
 
+/** Pair silence_start/end floats; skip non-finite pairs (ffmpeg parse noise). */
+export function accumulateSilenceSec(starts: number[], ends: number[], durationSec: number): number {
+  let silenceSec = 0;
+  for (let i = 0; i < Math.min(starts.length, ends.length); i++) {
+    const a = starts[i]!;
+    const b = ends[i]!;
+    if (!Number.isFinite(a) || !Number.isFinite(b)) continue;
+    silenceSec += Math.max(0, b - a);
+  }
+  if (starts.length > ends.length) {
+    const last = starts[starts.length - 1]!;
+    if (Number.isFinite(last) && Number.isFinite(durationSec) && durationSec > 0) {
+      silenceSec += Math.max(0, durationSec - last);
+    }
+  }
+  return silenceSec;
+}
+
 export async function detectSilenceRatio(
   mediaPath: string,
   durationSec: number
@@ -43,14 +61,7 @@ export async function detectSilenceRatio(
     const text = String(stderr || "");
     const starts = [...text.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
     const ends = [...text.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
-    let silenceSec = 0;
-    for (let i = 0; i < Math.min(starts.length, ends.length); i++) {
-      silenceSec += Math.max(0, ends[i] - starts[i]);
-    }
-    // trailing silence_start without end
-    if (starts.length > ends.length) {
-      silenceSec += Math.max(0, durationSec - starts[starts.length - 1]);
-    }
+    const silenceSec = accumulateSilenceSec(starts, ends, durationSec);
     return { silenceSec, ratio: Math.min(1, silenceSec / durationSec) };
   } catch {
     return { silenceSec: 0, ratio: 0 };
@@ -66,7 +77,8 @@ export async function detectClipping(mediaPath: string): Promise<{ clipped: bool
     );
     const text = String(stderr || "");
     const max = text.match(/max_volume:\s*([-\d.]+)\s*dB/);
-    const peak = max ? parseFloat(max[1]) : undefined;
+    const peakRaw = max ? parseFloat(max[1]) : undefined;
+    const peak = typeof peakRaw === "number" && Number.isFinite(peakRaw) ? peakRaw : undefined;
     // Near 0 dB repeatedly → risk of clipping
     const clipped = peak != null && peak > -0.3;
     return { clipped, peak };
@@ -79,9 +91,11 @@ export function subtitleSyncDriftSec(
   phrases: PhraseTimestamp[],
   voiceDurationSec: number
 ): number {
-  if (!phrases.length || !(voiceDurationSec > 0)) return 99;
+  if (!phrases.length || !(voiceDurationSec > 0) || !Number.isFinite(voiceDurationSec)) return 99;
   const last = phrases[phrases.length - 1];
-  return Math.abs(last.endSec - voiceDurationSec);
+  const end = last?.endSec;
+  if (typeof end !== "number" || !Number.isFinite(end)) return 99;
+  return Math.abs(end - voiceDurationSec);
 }
 
 export async function runAudioGates(opts: {
