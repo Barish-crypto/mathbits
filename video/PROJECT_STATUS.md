@@ -1,18 +1,17 @@
 # AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-06 21:45 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 21:55 Asia/Saigon (UTC+7)
 
-**Session:** VP-70 / P0 post-review fixes (docs + VS honesty + shared ffprobe + `/health` stamp)  
-**Tip under review:** `cursor/m15-6v-post-studio-bugfix-795d` @ `d7991e4`  
-**Working branch:** `cursor/p0-review-fixes-9e3b` — **not pushed**  
-**Prior tip:** M15.6V `8edd3f4` ← brand `a78c6aa` ← … ← M13  
-**Verdict:** **Local tip = post-studio bugfix `d7991e4`; P0 hardening on this branch ($0)**
+**Session:** VP-71 / Overnight autonomous fixes  
+**Tip:** `cursor/p0-review-fixes-9e3b` @ `a30ceb4` — **not pushed**  
+**Ancestry:** overnight fixes ← P0 `5c9d0ab` ← post-studio `d7991e4` ← M15.6V `8edd3f4` ← brand `a78c6aa`  
+**Verdict:** **Local tip consolidated on p0-review-fixes ($0)** — TTS circuit · VS honesty FE · Brand/VS smoke · Publisher dry-run Settings
 
 ## Snapshot
 
 | Item | Status |
 |------|--------|
-| Tip post-studio bugfix | ✅ `d7991e4` (`fix(video): safe post-M15.6V studio smoke bugs`) |
+| Tip HEAD | ✅ `a30ceb4` (`cursor/p0-review-fixes-9e3b`) |
 | M15.6V Virtual Production | ✅ modules A–J · `/virtual-studio` |
 | Agent map no 13th | ✅ 12 |
 | VP demos 5 · ffprobe | ✅ on disk under `server/outputs/virtual_studio/demos/` |
@@ -23,10 +22,14 @@ Updated: 2026-12-06 21:45 Asia/Saigon (UTC+7)
 | P0: VS compose fail honesty | ✅ 422 + `status:failed` (no fake 201) |
 | P0: shared ffprobe gate on VP | ✅ `evaluateSharedFfprobeGate` |
 | P0: `/health` version stamp | ✅ version · commit · branch · startedAt |
+| Overnight: TTS circuit snapshot | ✅ status board + Settings alert + 15s soft-ban |
+| Overnight: VS honesty labels (FE) | ✅ COMPLETED/FAILED + failReasons |
+| Overnight: Brand/VS FE smoke tests | ✅ `dashboard` `src/lib/*.test.ts` |
+| Overnight: Publisher dry-run Settings | ✅ System tab button · never TikTok |
 
 ## Links
 
 - [SYSTEM_ARCHITECTURE.md](./SYSTEM_ARCHITECTURE.md)
 - [docs/SECURITY.md](./docs/SECURITY.md)
 - [docs/KNOWN_LIMITATIONS.md](./docs/KNOWN_LIMITATIONS.md)
-- Project store: `FULL_PROJECT_REVIEW.md`, `MILESTONE_15_6V_REPORT.md`
+- Project store: `FULL_PROJECT_REVIEW.md`, `OVERNIGHT_FIXES_LOG.md`, `MILESTONE_15_6V_REPORT.md`
