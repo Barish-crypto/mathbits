@@ -16,6 +16,7 @@ import {
   assertCameraPlanValid,
   buildFallbackCameraPlan,
   normalizeCameraPlan,
+  normalizeShotCoverage,
 } from "./cameraPlan.js";
 import {
   clampFovDeg,
@@ -85,6 +86,32 @@ describe("M15.6V CameraPlan schema (C)", () => {
     assert.ok(fromNaN.durationSec >= 2 && fromNaN.durationSec <= 60);
     const coerced = normalizeCameraPlan({ durationSec: "nope", shots: [] });
     assert.ok(Number.isFinite(coerced.durationSec));
+  });
+
+  it("normalizeShotCoverage rejects non-finite shot times / duration", () => {
+    const out = normalizeShotCoverage(
+      [
+        {
+          id: "bad",
+          startSec: Number.NaN,
+          endSec: Number.POSITIVE_INFINITY,
+          camera: {
+            position: { x: 0, y: 1, z: 4 },
+            lookAt: { x: 0, y: 1, z: 0 },
+            fovDeg: 45,
+            move: "static",
+          },
+        },
+      ],
+      Number.NaN
+    );
+    assert.ok(out.length >= 1);
+    for (const s of out) {
+      assert.ok(Number.isFinite(s.startSec));
+      assert.ok(Number.isFinite(s.endSec));
+      assert.ok(s.endSec > s.startSec);
+    }
+    assert.ok(out[out.length - 1]!.endSec <= 8 + 1e-6);
   });
 });
 
