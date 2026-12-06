@@ -208,7 +208,9 @@ export async function runM17LoadMatrix(opts?: {
 export function formatLoadReport(report: LoadHarnessReport): string {
   const lines = [
     `M17 load harness @ ${report.capturedAt}`,
-    `host cpus=${report.hardware.logicalCpus} memGb=${report.hardware.totalMemGb.toFixed(1)} gpu=${report.hardware.gpu.name || "none"}`,
+    `host cpus=${report.hardware.logicalCpus} memGb=${
+      Number.isFinite(report.hardware.totalMemGb) ? report.hardware.totalMemGb.toFixed(1) : "?"
+    } gpu=${report.hardware.gpu.name || "none"}`,
     `plan render=${report.concurrencyPlan.renderConcurrency} scene=${report.concurrencyPlan.sceneConcurrency} produce=${report.concurrencyPlan.produceConcurrency}`,
     "level | queued | completed | failed | wallMs | p50 | p95 | completed/hour",
   ];
