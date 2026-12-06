@@ -431,7 +431,11 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
   if (report.placeholderSuspects >= Math.max(2, Math.floor(frames.length * 0.4))) {
     warnings.push(`HEURISTIC:placeholderSuspects=${report.placeholderSuspects}`);
     // stretch suspicion stays warning unless combined with mostly_black
-    if ((report.blackRatio || 0) >= 0.35) {
+    if (
+      typeof report.blackRatio === "number" &&
+      Number.isFinite(report.blackRatio) &&
+      report.blackRatio >= 0.35
+    ) {
       failReasons.push("placeholder_stretch_suspect_HEURISTIC");
     }
   }
@@ -444,8 +448,10 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     : Math.max(
         0,
         100 -
-          (probe.width && probe.width >= 1080 ? 0 : 15) -
-          (probe.fps && probe.fps >= 29 ? 0 : 10) -
+          (typeof probe.width === "number" && Number.isFinite(probe.width) && probe.width >= 1080
+            ? 0
+            : 15) -
+          (typeof probe.fps === "number" && Number.isFinite(probe.fps) && probe.fps >= 29 ? 0 : 10) -
           (failReasons.includes("duration_too_short") ? 40 : 0)
       );
   parts.push({
@@ -459,12 +465,22 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     confidence: probe.hasVideo ? 0.95 : 0,
   });
 
+  const silenceRatio =
+    typeof report.silenceRatio === "number" && Number.isFinite(report.silenceRatio)
+      ? report.silenceRatio
+      : 0;
+  const blackRatio =
+    typeof report.blackRatio === "number" && Number.isFinite(report.blackRatio)
+      ? report.blackRatio
+      : frames.length
+        ? 0
+        : 1;
   let audioScore: number | null = null;
   if (!probe.hasAudio) audioScore = null;
   else {
     audioScore = 100;
-    if ((report.silenceRatio || 0) > 0.45) audioScore = 20;
-    else if ((report.silenceRatio || 0) > 0.25) audioScore = 55;
+    if (silenceRatio > 0.45) audioScore = 20;
+    else if (silenceRatio > 0.25) audioScore = 55;
     if (report.clipped) audioScore = Math.min(audioScore, 60);
   }
   parts.push({
@@ -472,7 +488,7 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     score: audioScore,
     weight: 15,
     reason: probe.hasAudio
-      ? `silenceRatio=${(report.silenceRatio ?? 0).toFixed(2)} clipped=${!!report.clipped}`
+      ? `silenceRatio=${silenceRatio.toFixed(2)} clipped=${!!report.clipped}`
       : "no audio stream",
     evidence: [`hasAudio=${probe.hasAudio}`, `silenceRatio=${report.silenceRatio ?? "n/a"}`],
     confidence: probe.hasAudio ? 0.8 : 1,
@@ -480,9 +496,9 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
 
   parts.push({
     id: "black_frames",
-    score: frames.length ? Math.round(100 * (1 - (report.blackRatio || 0))) : null,
+    score: frames.length ? Math.round(100 * (1 - blackRatio)) : null,
     weight: 20,
-    reason: `blackRatio=${(report.blackRatio ?? 1).toFixed(2)} blackCount=${blackCount}/${frames.length}`,
+    reason: `blackRatio=${blackRatio.toFixed(2)} blackCount=${blackCount}/${frames.length}`,
     evidence: frames.filter((f) => f.severity === "critical").map((f) => `t=${f.timestamp}:${f.visualFinding}`),
     confidence: frames.length >= 4 ? 0.85 : 0.4,
   });
@@ -567,7 +583,13 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     warnings.push("insufficient_timeline_coverage");
   }
 
-  report.gateFailed = criticalFails || !probe.hasVideo || !probe.hasAudio || (report.blackRatio || 0) >= 0.85;
+  report.gateFailed =
+    criticalFails ||
+    !probe.hasVideo ||
+    !probe.hasAudio ||
+    (typeof report.blackRatio === "number" &&
+      Number.isFinite(report.blackRatio) &&
+      report.blackRatio >= 0.85);
   report.failReasons = failReasons;
   report.envelope = envelope({
     score: status === "INSUFFICIENT_EVIDENCE" ? null : score,
