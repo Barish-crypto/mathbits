@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { unwrapList } from "@/lib/unwrapList";
 
 interface RenderJob {
   id: string;
@@ -28,16 +29,18 @@ export default function RenderingPage() {
 
   const fetchJobs = async () => {
     try {
-      const res = await fetch("/api/render-jobs", { cache: "no-store" });
-      const { ok, status, data } = await parseFetchJson<RenderJob[] | { error?: string }>(res);
+      const res = await fetch("/api/render-jobs?limit=50", { cache: "no-store" });
+      const { ok, status, data } = await parseFetchJson<
+        RenderJob[] | { items?: RenderJob[]; error?: string }
+      >(res);
       if (!ok) {
         throw new Error(
-          !Array.isArray(data) && data.error
-            ? data.error
+          data && typeof data === "object" && "error" in data && data.error
+            ? String(data.error)
             : `Failed to fetch render jobs (${status})`
         );
       }
-      setJobs(Array.isArray(data) ? data : []);
+      setJobs(unwrapList<RenderJob>(data));
       setError("");
     } catch (e) {
       setJobs([]);

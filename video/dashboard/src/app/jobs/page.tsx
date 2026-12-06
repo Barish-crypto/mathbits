@@ -10,6 +10,7 @@ import {
   jobsPollIntervalMs,
 } from "@/lib/jobsStatus";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { unwrapList } from "@/lib/unwrapList";
 
 interface Job {
   id: string;
@@ -30,14 +31,18 @@ export default function JobsPage() {
 
   const fetchJobs = async (opts?: { quiet?: boolean }) => {
     try {
-      const res = await fetch("/api/jobs", { cache: "no-store" });
-      const { ok, status, data } = await parseFetchJson<Job[] | { error?: string }>(res);
+      const res = await fetch("/api/jobs?limit=50", { cache: "no-store" });
+      const { ok, status, data } = await parseFetchJson<
+        Job[] | { items?: Job[]; error?: string }
+      >(res);
       if (!ok) {
         throw new Error(
-          !Array.isArray(data) && data.error ? data.error : `Failed to fetch jobs (${status})`
+          data && typeof data === "object" && "error" in data && data.error
+            ? String(data.error)
+            : `Failed to fetch jobs (${status})`
         );
       }
-      const list = Array.isArray(data) ? data : [];
+      const list = unwrapList<Job>(data);
       jobsRef.current = list;
       setJobs(list);
       setLastRefresh(new Date().toLocaleTimeString("vi-VN"));

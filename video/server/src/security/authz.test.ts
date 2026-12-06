@@ -390,7 +390,8 @@ describe("multi-tenant AuthZ (2 users)", () => {
 
     const listB = await call(router, { method: "GET", path: "/api/jobs", user: userB });
     assert.equal(listB.statusCode, 200);
-    const jobsB = listB.payload as Array<{ id: string; topic: string }>;
+    const jobsB = (listB.payload as { items: Array<{ id: string; topic: string }> }).items;
+    assert.ok(Array.isArray(jobsB));
     assert.ok(!jobsB.some((j) => j.id === jobId));
     assert.ok(!jobsB.some((j) => j.topic === "secret-a"));
 
@@ -422,19 +423,19 @@ describe("multi-tenant AuthZ (2 users)", () => {
     const b = statsB.payload as { totalVideos: number };
     assert.ok(a.totalVideos >= 1);
     assert.ok(b.totalVideos >= 1);
-    // Isolation: each total equals own list length
+    // Isolation: each total equals own list total (paginated envelope)
     const listA = (await call(router, { method: "GET", path: "/api/jobs", user: userA }))
-      .payload as unknown[];
+      .payload as { items: unknown[]; total: number };
     const listB = (await call(router, { method: "GET", path: "/api/jobs", user: userB }))
-      .payload as unknown[];
-    assert.equal(a.totalVideos, listA.length);
-    assert.equal(b.totalVideos, listB.length);
+      .payload as { items: unknown[]; total: number };
+    assert.equal(a.totalVideos, listA.total);
+    assert.equal(b.totalVideos, listB.total);
   });
 
   it("admin can list across tenants", async () => {
     const list = await call(router, { method: "GET", path: "/api/jobs", user: admin });
     assert.equal(list.statusCode, 200);
-    const jobs = list.payload as Array<{ user_id: string }>;
+    const jobs = (list.payload as { items: Array<{ user_id: string }> }).items;
     const owners = new Set(jobs.map((j) => j.user_id));
     assert.ok(owners.has("user-a"));
     assert.ok(owners.has("user-b"));

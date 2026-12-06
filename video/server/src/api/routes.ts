@@ -3,7 +3,6 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { getDb } from "../db/index.js";
 import { getWorkflowEngine } from "../workflows/engine.js";
-import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
 import { AnalyticsService } from "../analytics/analyticsService.js";
 import { checkHealth } from "../security/healthCheck.js";
@@ -27,6 +26,14 @@ import {
 import { finiteOr } from "../utils/finiteNumber.js";
 import { virtualStudioNumericBody } from "../utils/virtualStudioBody.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
+import { getSharedRenderJobManager } from "../perf/sharedRenderManager.js";
+import { parsePageParams, sqlLimitOffset } from "../perf/listPagination.js";
+import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
+import { probeHardware } from "../perf/hardwareProbe.js";
+import {
+  getActiveProducePipelines,
+  getProduceWaiters,
+} from "../perf/produceConcurrencyGate.js";
 
 export interface ApiRequest {
   method: string;
@@ -49,7 +56,8 @@ const VALID_PLATFORMS = new Set(["tiktok", "instagram", "youtube"]);
 
 export class ApiRouter {
   private db;
-  private renderManager = new RenderJobManager();
+  /** M17: process-wide shared queue (API + free pipeline). */
+  private renderManager = getSharedRenderJobManager();
   private publisher = new Publisher();
   private analytics = new AnalyticsService();
 
@@ -100,6 +108,40 @@ export class ApiRouter {
           gpuClaim: snap.gpuClaim,
           preflightEnabled: snap.preflightEnabled,
           thresholds: snap.thresholds,
+          timestamp: new Date().toISOString(),
+        });
+        return;
+      }
+
+      // M17 ops: hardware probe + adaptive concurrency plan (measured, not hardcoded SKUs)
+      if (path === "/api/ops/perf" && method === "GET") {
+        const plan = resolveAdaptiveConcurrency();
+        const hw = probeHardware();
+        res.json({
+          hardware: {
+            logicalCpus: hw.logicalCpus,
+            cpuModel: hw.cpuModel,
+            totalMemGb: Number(hw.totalMemGb.toFixed(2)),
+            freeMemGb: Number(hw.freeMemGb.toFixed(2)),
+            platform: hw.platform,
+            arch: hw.arch,
+            gpu: hw.gpu,
+            probedAt: hw.probedAt,
+          },
+          concurrency: {
+            render: plan.renderConcurrency,
+            scene: plan.sceneConcurrency,
+            produce: plan.produceConcurrency,
+            renderPollDeadlineMs: plan.renderPollDeadlineMs,
+            preferNvenc: plan.preferNvenc,
+            rationale: plan.rationale,
+          },
+          renderQueue: this.renderManager.getQueueStats(),
+          produceGate: {
+            active: getActiveProducePipelines(),
+            waiting: getProduceWaiters(),
+          },
+          note: "queued≠completed; preferNvenc requires RENDER_VIDEO_ENCODER=h264_nvenc + probe",
           timestamp: new Date().toISOString(),
         });
         return;
@@ -222,15 +264,38 @@ export class ApiRouter {
           /* non-fatal */
         }
         const scope = scopedUserFilter(user);
+        const page = parsePageParams(req.query);
+        const lim = sqlLimitOffset(page);
+        // M17: paginated list — default limit 50 (was unbounded SELECT *)
+        let rows: unknown[];
+        let total: number;
         if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC").all());
+          total = (
+            this.db.prepare("SELECT COUNT(*) AS c FROM video_jobs").get() as { c: number }
+          ).c;
+          rows = this.db
+            .prepare(`SELECT * FROM video_jobs ORDER BY created_at DESC${lim.sql}`)
+            .all(...lim.params);
         } else {
-          res.json(
+          total = (
             this.db
-              .prepare("SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC")
-              .all(scope.userId!)
-          );
+              .prepare("SELECT COUNT(*) AS c FROM video_jobs WHERE user_id = ?")
+              .get(scope.userId!) as { c: number }
+          ).c;
+          rows = this.db
+            .prepare(
+              `SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC${lim.sql}`
+            )
+            .all(scope.userId!, ...lim.params);
         }
+        res.json({
+          items: rows,
+          limit: page.limit,
+          offset: page.offset,
+          returned: rows.length,
+          total,
+          hasMore: page.offset + rows.length < total,
+        });
         return;
       }
 
@@ -470,20 +535,44 @@ export class ApiRouter {
       // Render jobs - LIST (tenant scoped via video_jobs)
       if (path === "/api/render-jobs" && method === "GET") {
         const scope = scopedUserFilter(user);
+        const page = parsePageParams(req.query);
+        const lim = sqlLimitOffset(page);
+        let rows: unknown[];
+        let total: number;
         if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM render_jobs ORDER BY created_at DESC").all());
+          total = (
+            this.db.prepare("SELECT COUNT(*) AS c FROM render_jobs").get() as { c: number }
+          ).c;
+          rows = this.db
+            .prepare(`SELECT * FROM render_jobs ORDER BY created_at DESC${lim.sql}`)
+            .all(...lim.params);
         } else {
-          res.json(
+          total = (
             this.db
               .prepare(
-                `SELECT rj.* FROM render_jobs rj
+                `SELECT COUNT(*) AS c FROM render_jobs rj
+                 JOIN video_jobs vj ON vj.id = rj.video_job_id
+                 WHERE vj.user_id = ?`
+              )
+              .get(scope.userId!) as { c: number }
+          ).c;
+          rows = this.db
+            .prepare(
+              `SELECT rj.* FROM render_jobs rj
                  JOIN video_jobs vj ON vj.id = rj.video_job_id
                  WHERE vj.user_id = ?
-                 ORDER BY rj.created_at DESC`
-              )
-              .all(scope.userId!)
-          );
+                 ORDER BY rj.created_at DESC${lim.sql}`
+            )
+            .all(scope.userId!, ...lim.params);
         }
+        res.json({
+          items: rows,
+          limit: page.limit,
+          offset: page.offset,
+          returned: rows.length,
+          total,
+          hasMore: page.offset + rows.length < total,
+        });
         return;
       }
 

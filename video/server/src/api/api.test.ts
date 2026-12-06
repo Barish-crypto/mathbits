@@ -180,12 +180,19 @@ describe("ApiRouter", () => {
     assert.equal((found.payload as { duration_target: number }).duration_target, 45);
   });
 
-  it("GET /api/jobs lists created jobs", async () => {
+  it("GET /api/jobs lists created jobs (paginated)", async () => {
     const out = await call(router, { method: "GET", path: "/api/jobs" });
     assert.equal(out.statusCode, 200);
-    const jobs = out.payload as Array<{ topic: string }>;
-    assert.ok(Array.isArray(jobs));
-    assert.ok(jobs.some((j) => j.topic === "API integration topic"));
+    const body = out.payload as {
+      items: Array<{ topic: string }>;
+      limit: number;
+      total: number;
+      returned: number;
+      hasMore: boolean;
+    };
+    assert.ok(Array.isArray(body.items));
+    assert.ok(body.limit >= 1);
+    assert.ok(body.items.some((j) => j.topic === "API integration topic"));
   });
 
   it("POST /api/jobs rejects invalid body", async () => {
@@ -214,10 +221,35 @@ describe("ApiRouter", () => {
     assert.equal(missing.statusCode, 404);
   });
 
-  it("GET /api/render-jobs returns array", async () => {
+  it("GET /api/render-jobs returns paginated items", async () => {
     const out = await call(router, { method: "GET", path: "/api/render-jobs" });
     assert.equal(out.statusCode, 200);
-    assert.ok(Array.isArray(out.payload));
+    const body = out.payload as { items: unknown[]; total: number; limit: number };
+    assert.ok(Array.isArray(body.items));
+    assert.ok(typeof body.total === "number");
+  });
+
+  it("GET /api/ops/perf returns probed hardware + concurrency plan", async () => {
+    const prev = process.env.M17_SKIP_GPU_PROBE;
+    process.env.M17_SKIP_GPU_PROBE = "1";
+    try {
+      const out = await call(router, { method: "GET", path: "/api/ops/perf" });
+      assert.equal(out.statusCode, 200);
+      const body = out.payload as {
+        hardware: { logicalCpus: number; totalMemGb: number; cpuModel: string };
+        concurrency: { render: number; scene: number; produce: number; preferNvenc: boolean };
+        renderQueue: { active: number; queued: number; concurrency: number };
+        note: string;
+      };
+      assert.ok(body.hardware.logicalCpus >= 1);
+      assert.ok(body.hardware.totalMemGb > 0);
+      assert.ok(body.concurrency.render >= 1);
+      assert.ok(body.renderQueue.concurrency >= 1);
+      assert.match(body.note, /queued≠completed|queued/);
+    } finally {
+      if (prev === undefined) delete process.env.M17_SKIP_GPU_PROBE;
+      else process.env.M17_SKIP_GPU_PROBE = prev;
+    }
   });
 
   it("GET /api/qa-runs and /api/publishing-jobs return arrays", async () => {

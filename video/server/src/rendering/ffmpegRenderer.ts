@@ -11,6 +11,8 @@ import {
   XFADE_DURATION_SEC,
   compensateSceneDurationsForXfade,
 } from "../pipeline/sceneTiming.js";
+import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
+import { finalVideoEncodeArgs } from "../perf/encodeArgs.js";
 
 /** M16: all FFmpeg calls go through trackedExec so cancel/SIGTERM can kill children. */
 const execFileAsync = trackedExecFile;
@@ -108,13 +110,26 @@ export class FFmpegRenderer {
     fs.mkdirSync(tempDir, { recursive: true });
 
     try {
-      const clipPaths: string[] = [];
-      for (let i = 0; i < scenes.length; i++) {
-        const scene = scenes[i];
-        const clipPath = path.join(tempDir, `scene_${i}.mp4`);
-        await this.renderScene(scene, clipPath, width, height, fps);
-        clipPaths.push(clipPath);
-        onProgress?.(Math.round(((i + 1) / scenes.length) * 55));
+      // M17: parallel scene encodes within adaptive sceneConcurrency (order preserved).
+      const sceneConc = resolveAdaptiveConcurrency().sceneConcurrency;
+      const clipPaths: string[] = new Array(scenes.length);
+      let completedScenes = 0;
+      for (let start = 0; start < scenes.length; start += sceneConc) {
+        const end = Math.min(scenes.length, start + sceneConc);
+        const batch: Promise<void>[] = [];
+        for (let i = start; i < end; i++) {
+          const idx = i;
+          const scene = scenes[idx];
+          const clipPath = path.join(tempDir, `scene_${idx}.mp4`);
+          clipPaths[idx] = clipPath;
+          batch.push(
+            this.renderScene(scene, clipPath, width, height, fps).then(() => {
+              completedScenes += 1;
+              onProgress?.(Math.round((completedScenes / scenes.length) * 55));
+            })
+          );
+        }
+        await Promise.all(batch);
       }
 
       const concatPath = path.join(tempDir, "concat.mp4");
@@ -293,22 +308,18 @@ export class FFmpegRenderer {
     height: number,
     outputPath: string
   ): Promise<void> {
+    const plan = resolveAdaptiveConcurrency();
+    const video = finalVideoEncodeArgs(plan, { fps, width, height });
+    if (video.claim === "host-nvenc-experimental") {
+      logger.info("Final encode using experimental host NVENC", { codec: video.codec });
+    }
     const args = [
       ...baseArgs,
       "-filter_complex",
       filterComplex,
       "-map",
       "[aout]",
-      "-c:v",
-      "libx264",
-      "-preset",
-      "fast",
-      "-crf",
-      "23",
-      "-r",
-      String(fps),
-      "-s",
-      `${width}x${height}`,
+      ...video.args,
       "-c:a",
       "aac",
       "-b:a",
@@ -318,7 +329,35 @@ export class FFmpegRenderer {
       "+faststart",
       outputPath,
     ];
-    await execFileAsync(FFMPEG, args, { timeout: 300000 });
+    try {
+      await execFileAsync(FFMPEG, args, { timeout: 300000 });
+    } catch (e) {
+      if (video.codec !== "h264_nvenc") throw e;
+      logger.warn("NVENC final encode failed — falling back to libx264", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+      const fb = finalVideoEncodeArgs({ preferNvenc: false }, { fps, width, height });
+      await execFileAsync(
+        FFMPEG,
+        [
+          ...baseArgs,
+          "-filter_complex",
+          filterComplex,
+          "-map",
+          "[aout]",
+          ...fb.args,
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          "-shortest",
+          "-movflags",
+          "+faststart",
+          outputPath,
+        ],
+        { timeout: 300000 }
+      );
+    }
   }
 
   private async encodeMapped(
@@ -328,18 +367,11 @@ export class FFmpegRenderer {
     height: number,
     outputPath: string
   ): Promise<void> {
+    const plan = resolveAdaptiveConcurrency();
+    const video = finalVideoEncodeArgs(plan, { fps, width, height });
     const args = [
       ...baseArgs,
-      "-c:v",
-      "libx264",
-      "-preset",
-      "fast",
-      "-crf",
-      "23",
-      "-r",
-      String(fps),
-      "-s",
-      `${width}x${height}`,
+      ...video.args,
       "-c:a",
       "aac",
       "-b:a",
@@ -349,7 +381,31 @@ export class FFmpegRenderer {
       "+faststart",
       outputPath,
     ];
-    await execFileAsync(FFMPEG, args, { timeout: 300000 });
+    try {
+      await execFileAsync(FFMPEG, args, { timeout: 300000 });
+    } catch (e) {
+      if (video.codec !== "h264_nvenc") throw e;
+      logger.warn("NVENC mapped encode failed — falling back to libx264", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+      const fb = finalVideoEncodeArgs({ preferNvenc: false }, { fps, width, height });
+      await execFileAsync(
+        FFMPEG,
+        [
+          ...baseArgs,
+          ...fb.args,
+          "-c:a",
+          "aac",
+          "-b:a",
+          "128k",
+          "-shortest",
+          "-movflags",
+          "+faststart",
+          outputPath,
+        ],
+        { timeout: 300000 }
+      );
+    }
   }
 
   private async renderScene(

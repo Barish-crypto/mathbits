@@ -98,6 +98,10 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
   try {
     db.exec("CREATE INDEX IF NOT EXISTS idx_social_accounts_user ON social_accounts(user_id)");
     db.exec("CREATE INDEX IF NOT EXISTS idx_render_jobs_status ON render_jobs(status)");
+    // M17: hot path for tenant job lists ordered by created_at
+    db.exec(
+      "CREATE INDEX IF NOT EXISTS idx_video_jobs_user_created ON video_jobs(user_id, created_at DESC)"
+    );
   } catch {
     // ignore
   }

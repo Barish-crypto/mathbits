@@ -5,17 +5,37 @@ import type { RenderJobConfig, RenderJobState } from "./types.js";
 import { logger } from "../utils/logger.js";
 import { killScope } from "../utils/childProcessRegistry.js";
 import { runWithProcessScope } from "../utils/trackedExec.js";
+import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
 
 export class RenderJobManager {
   private db = getDb();
   private renderer = new FFmpegRenderer();
+  /** M17: refreshed from hardware probe / env — no hardcoded dual-socket SKUs. */
   private concurrency = 2;
   private active = 0;
   private queue: { id: string; config: RenderJobConfig }[] = [];
   private cancelled = new Set<string>();
 
   constructor() {
+    this.refreshConcurrency();
     this.recoverPendingJobs();
+  }
+
+  /** Expose queue depth for ops / load harness (queued ≠ completed). */
+  getQueueStats(): { active: number; queued: number; concurrency: number } {
+    return { active: this.active, queued: this.queue.length, concurrency: this.concurrency };
+  }
+
+  private refreshConcurrency(): void {
+    try {
+      const plan = resolveAdaptiveConcurrency();
+      this.concurrency = plan.renderConcurrency;
+    } catch (e) {
+      logger.warn("adaptive concurrency probe failed — keeping prior concurrency", {
+        concurrency: this.concurrency,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
   }
 
   /** Re-queue jobs that were queued/processing when the process last exited. */
@@ -79,6 +99,7 @@ export class RenderJobManager {
   }
 
   private async processQueue(): Promise<void> {
+    this.refreshConcurrency();
     while (this.active < this.concurrency && this.queue.length > 0) {
       const item = this.queue.shift()!;
       if (this.cancelled.has(item.id)) {

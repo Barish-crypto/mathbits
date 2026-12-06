@@ -8,7 +8,6 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { ProviderManager } from "../providers/providerManager.js";
 import { QuotaStore } from "../providers/quotaStore.js";
-import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { QualityChecker } from "../rendering/qualityChecker.js";
 import { getFFprobeCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
@@ -778,7 +777,10 @@ export async function executeFreeLivePipeline(
     }));
     durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
 
-    const renders = new RenderJobManager();
+    // M17: share one RenderJobManager with API (unified adaptive concurrency queue).
+    const { getSharedRenderJobManager } = await import("../perf/sharedRenderManager.js");
+    const { resolveAdaptiveConcurrency } = await import("../perf/adaptiveConcurrency.js");
+    const renders = getSharedRenderJobManager();
     renderJobId = await renders.createJob(state.jobId, {
       width: 1080,
       height: 1920,
@@ -796,7 +798,8 @@ export async function executeFreeLivePipeline(
       outputPath,
     });
 
-    const deadline = Date.now() + 180_000;
+    const pollMs = resolveAdaptiveConcurrency().renderPollDeadlineMs;
+    const deadline = Date.now() + pollMs;
     let status = "queued";
     while (Date.now() < deadline) {
       const row = db

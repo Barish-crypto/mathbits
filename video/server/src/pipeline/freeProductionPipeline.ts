@@ -73,13 +73,22 @@ export class FreeProductionPipeline {
 
   async produce(input: FreeProduceInput): Promise<FreeProduceResult> {
     this.quotas.assertZeroSpend();
-    // Reserve slot up front so concurrent free-produce / scheduler cannot overshoot daily target.
-    this.quotas.beginProduceAttempt();
+    // M17: cap parallel running pipelines (adaptive) before daily-target slot.
+    const { acquireProduceSlot, releaseProduceSlot } = await import(
+      "../perf/produceConcurrencyGate.js"
+    );
+    await acquireProduceSlot();
     try {
-      const started = await this.createJobAndWorkflow(input);
-      return await this.runPipeline(started);
+      // Reserve slot up front so concurrent free-produce / scheduler cannot overshoot daily target.
+      this.quotas.beginProduceAttempt();
+      try {
+        const started = await this.createJobAndWorkflow(input);
+        return await this.runPipeline(started);
+      } finally {
+        this.quotas.endProduceAttempt();
+      }
     } finally {
-      this.quotas.endProduceAttempt();
+      releaseProduceSlot();
     }
   }
 
@@ -89,12 +98,18 @@ export class FreeProductionPipeline {
    */
   async produceAsync(input: FreeProduceInput): Promise<FreeProduceAccepted> {
     this.quotas.assertZeroSpend();
+    const { acquireProduceSlot, releaseProduceSlot } = await import(
+      "../perf/produceConcurrencyGate.js"
+    );
+    // Hold produce concurrency for the whole background run (queued waiting ≠ running).
+    await acquireProduceSlot();
     this.quotas.beginProduceAttempt();
     let started: Awaited<ReturnType<FreeProductionPipeline["createJobAndWorkflow"]>>;
     try {
       started = await this.createJobAndWorkflow(input);
     } catch (e) {
       this.quotas.endProduceAttempt();
+      releaseProduceSlot();
       throw e;
     }
 
@@ -116,6 +131,7 @@ export class FreeProductionPipeline {
       })
       .finally(() => {
         this.quotas.endProduceAttempt();
+        releaseProduceSlot();
       });
 
     return {
