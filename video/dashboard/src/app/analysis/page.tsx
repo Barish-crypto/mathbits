@@ -7,6 +7,7 @@ import {
   extractDurationSubtitleIntegrity,
   extractTimelineCoverage,
   formatConfidence,
+  formatOptionalMetric,
   lifecycleHonesty,
   moduleStatusTone,
   type AnalysisEvidenceJob,
@@ -523,11 +524,11 @@ export default function AnalysisPage() {
                     {job.performance.jobMetrics.map((row, i) => (
                       <tr key={`${row.jobId || i}`} className="border-b border-gray-900 font-mono">
                         <td className="py-1">{row.jobId || "—"}</td>
-                        <td>{row.requestedDurationSec ?? "—"}</td>
-                        <td>{row.voiceDurationSec ?? "—"}</td>
-                        <td>{row.ffprobeDurationSec ?? "—"}</td>
-                        <td>{row.subtitleEndSec ?? "—"}</td>
-                        <td>{row.renderTimelineSec ?? "—"}</td>
+                        <td>{formatOptionalMetric(row.requestedDurationSec)}</td>
+                        <td>{formatOptionalMetric(row.voiceDurationSec)}</td>
+                        <td>{formatOptionalMetric(row.ffprobeDurationSec)}</td>
+                        <td>{formatOptionalMetric(row.subtitleEndSec)}</td>
+                        <td>{formatOptionalMetric(row.renderTimelineSec)}</td>
                         <td>{row.firstDivergenceStage ?? "—"}</td>
                       </tr>
                     ))}

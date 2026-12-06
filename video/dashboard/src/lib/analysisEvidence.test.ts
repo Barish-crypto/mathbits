@@ -7,6 +7,7 @@ import {
   extractDurationSubtitleIntegrity,
   extractTimelineCoverage,
   formatConfidence,
+  formatOptionalMetric,
   lifecycleHonesty,
   moduleStatusTone,
   normalizeCalibratedStatus,
@@ -235,6 +236,9 @@ describe("analysisEvidence — confidence + previews (no fake charts)", () => {
     assert.equal(formatConfidence(1), "100%");
     assert.equal(formatConfidence(null), "—");
     assert.equal(formatConfidence(Number.NaN), "—");
+    assert.equal(formatOptionalMetric(12.5), "12.5");
+    assert.equal(formatOptionalMetric(Number.NaN), "—");
+    assert.equal(formatOptionalMetric(undefined), "—");
   });
 
   it("confidenceRows drops non-finite module scores", () => {

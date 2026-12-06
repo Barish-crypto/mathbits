@@ -2,6 +2,12 @@
 
 export const FREE_PRODUCE_ACCEPT_TIMEOUT_MS = 45_000;
 
+/** NaN/empty duration input → fallback (never 0, which fails free-path validation). */
+export function parseDurationTargetInput(raw: string, fallback = 30): number {
+  const n = parseInt(raw, 10);
+  return Number.isFinite(n) ? n : fallback;
+}
+
 export function freeProduceProgressHint(elapsedSec: number): string {
   const elapsed =
     typeof elapsedSec === "number" && Number.isFinite(elapsedSec) ? Math.max(0, elapsedSec) : 0;
