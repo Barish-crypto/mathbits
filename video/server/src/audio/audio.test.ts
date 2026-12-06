@@ -87,6 +87,12 @@ describe("edgeTts chunking", () => {
     assert.equal(formatEdgeRate(Number.NaN), "+0%");
   });
 
+  it("splitTextForEdgeTts rejects NaN/too-small maxChars", () => {
+    const sample = "Một câu ngắn thôi.";
+    assert.deepEqual(splitTextForEdgeTts(sample, Number.NaN), [sample]);
+    assert.deepEqual(splitTextForEdgeTts(sample, 0), [sample]);
+  });
+
   it("splitTextForEdgeTts chunks long copy without hard truncate", () => {
     const long = Array.from({ length: 40 }, (_, i) => `Câu số ${i + 1} về thói quen tốt mỗi sáng.`).join(
       " "
