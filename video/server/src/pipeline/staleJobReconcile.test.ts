@@ -124,4 +124,33 @@ describe("staleJobReconcile", () => {
     );
     assert.equal(decideStatus(workDir), "qa_failed");
   });
+
+  it("reconcileStaleFreeJobs tolerates NaN maxAgeMs/limit (fail-closed defaults)", () => {
+    const db = getDb(dbPath);
+    assert.doesNotThrow(() =>
+      reconcileStaleFreeJobs(db, {
+        cwd: tmp,
+        maxAgeMs: Number.NaN,
+        limit: Number.NaN,
+      })
+    );
+  });
+
+  it("decideStatus ignores non-finite duration mismatch without divergence stage", () => {
+    const workDir = path.join(tmp, "decide-nan-trace");
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "manifest.json"),
+      JSON.stringify({ productionSuccess: true })
+    );
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify({
+        requestedDurationSec: Number.NaN,
+        ffprobeDurationSec: Number.NaN,
+      })
+    );
+    assert.equal(decideStatus(workDir), "completed");
+  });
 });
