@@ -21,6 +21,7 @@ export function shouldReuseCachedBackendUrl(
 ): boolean {
   if (!cache.url || !cache.probedOk) return false;
   if (!Number.isFinite(cache.cachedAtMs) || cache.cachedAtMs <= 0) return false;
+  if (!Number.isFinite(nowMs) || !Number.isFinite(ttlMs) || ttlMs < 0) return false;
   return nowMs - cache.cachedAtMs < ttlMs;
 }
 

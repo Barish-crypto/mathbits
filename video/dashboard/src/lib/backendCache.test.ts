@@ -25,4 +25,9 @@ describe("backendUrl cache policy", () => {
     assert.equal(cleared.url, null);
     assert.equal(cleared.probedOk, false);
   });
+
+  it("does not reuse when nowMs is NaN", () => {
+    const ok = rememberBackendUrl(emptyBackendUrlCache(), "http://192.168.1.10:3000", true, 1000);
+    assert.equal(shouldReuseCachedBackendUrl(ok, Number.NaN), false);
+  });
 });
