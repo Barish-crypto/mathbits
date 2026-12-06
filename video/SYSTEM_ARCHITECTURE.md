@@ -8,12 +8,14 @@ AI Reel Factory is a personal AI video studio that generates short-form vertical
 
 ### 1. Frontend (Dashboard)
 - Next.js 14 App Router (`dashboard/`) — primary UI
+- Local all-in-one: `MO-DASHBOARD.bat` serves FE at `http://127.0.0.1:3002`
 - TypeScript, Tailwind CSS
 - Legacy Vite React app (`client/`) retained but not the active surface
 - Dark-mode responsive UI
 
 ### 2. Backend (API + Workflow Engine)
-- Node.js + TypeScript
+- Node.js + TypeScript — default `HOST=0.0.0.0` `PORT=3000` (LAN-reachable)
+- Default CORS origin `http://127.0.0.1:3002` when `CORS_ORIGIN` unset
 - SQLite (dev) / PostgreSQL (prod)
 - Workflow engine with pause/resume/retry/cancel
 - 12 specialized agents
