@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   type BrandPick,
+  type BrandSummary,
   type ChannelBrand,
   defaultPickFromBrand,
   fetchBrand,
   fetchBrandPreference,
   fetchBrandSummaries,
 } from "@/lib/brands";
+import { brandPreview } from "@/lib/brandPreview";
 import {
   FREE_PRODUCE_ACCEPT_TIMEOUT_MS,
   freeProduceNetworkError,
@@ -42,6 +44,7 @@ export default function CreatePage() {
     durationTarget: 30,
   });
   const [brand, setBrand] = useState<ChannelBrand | null>(null);
+  const [brandList, setBrandList] = useState<BrandSummary[]>([]);
   const [pick, setPick] = useState<BrandPick | null>(null);
   const [brandError, setBrandError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -55,17 +58,16 @@ export default function CreatePage() {
     let cancelled = false;
     (async () => {
       try {
+        const summaries = await fetchBrandSummaries().catch(() => [] as BrandSummary[]);
+        if (!cancelled) setBrandList(summaries);
         const prefWrap = await fetchBrandPreference().catch(() => null);
-        let preferredId = prefWrap?.preference.brandId || prefWrap?.brand?.id;
-        if (!preferredId) {
-          const summaries = await fetchBrandSummaries();
-          preferredId = summaries[0]?.id;
-        }
+        let preferredId = prefWrap?.preference.brandId || prefWrap?.brand?.id || summaries[0]?.id;
         if (!preferredId) {
           if (!cancelled) setBrandError("Chưa có brand pack trên server (GET /api/brands)");
           return;
         }
-        const pack = prefWrap?.brand?.id === preferredId ? prefWrap.brand : await fetchBrand(preferredId);
+        const pack =
+          prefWrap?.brand?.id === preferredId ? prefWrap.brand : await fetchBrand(preferredId);
         if (cancelled) return;
         setBrand(pack);
         setPick(defaultPickFromBrand(pack, prefWrap?.preference || null));
@@ -88,6 +90,7 @@ export default function CreatePage() {
   const selectedNiche = brand?.niches.find((n) => n.id === pick?.nicheId);
   const selectedHook = brand?.hooks.find((h) => h.style === pick?.hookStyle);
   const selectedTemplate = brand?.scriptTemplates.find((t) => t.id === pick?.scriptTemplateId);
+  const preview = brandPreview(brand);
 
   const applySampleTopic = (topic: string) => {
     setFormData((f) => ({ ...f, topic }));
@@ -244,6 +247,7 @@ export default function CreatePage() {
                       const pack = await fetchBrand(id);
                       setBrand(pack);
                       setPick(defaultPickFromBrand(pack));
+                      setBrandError("");
                     } catch (err) {
                       setBrandError(err instanceof Error ? err.message : String(err));
                     }
@@ -251,8 +255,28 @@ export default function CreatePage() {
                   className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
                   disabled={loading}
                 >
-                  <option value={brand.id}>{brand.displayName}</option>
+                  {(brandList.length
+                    ? brandList
+                    : [{ id: brand.id, displayName: brand.displayName } as BrandSummary]
+                  ).map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.displayName}
+                    </option>
+                  ))}
                 </select>
+                {preview && (
+                  <div className="mt-2 rounded-lg border border-gray-700 bg-gray-900/50 px-3 py-2 text-xs text-gray-300 space-y-1">
+                    <div className="font-medium text-gray-200">{preview.title}</div>
+                    <div className="text-gray-400">{preview.tagline}</div>
+                    <div>
+                      <span className="text-gray-500">visual: </span>
+                      {preview.visual}
+                    </div>
+                    <div className="font-mono text-gray-500">
+                      {preview.language} · {preview.counts}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>

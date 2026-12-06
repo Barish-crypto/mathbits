@@ -3,12 +3,15 @@
 import { useState, useEffect } from "react";
 import {
   type BrandPick,
+  type BrandSummary,
   type ChannelBrand,
   defaultPickFromBrand,
   fetchBrand,
   fetchBrandPreference,
+  fetchBrandSummaries,
   saveBrandPreference,
 } from "@/lib/brands";
+import { brandPreview } from "@/lib/brandPreview";
 
 interface ProviderRow {
   id: string;
@@ -92,6 +95,7 @@ export default function SettingsPage() {
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoMsg, setAutoMsg] = useState("");
   const [brand, setBrand] = useState<ChannelBrand | null>(null);
+  const [brandList, setBrandList] = useState<BrandSummary[]>([]);
   const [brandPick, setBrandPick] = useState<BrandPick | null>(null);
   const [brandMsg, setBrandMsg] = useState("");
   const [brandBusy, setBrandBusy] = useState(false);
@@ -123,13 +127,18 @@ export default function SettingsPage() {
   const loadBrandPack = async () => {
     setBrandMsg("");
     try {
-      const brandWrap = await fetchBrandPreference().catch(() => null);
+      const [summaries, brandWrap] = await Promise.all([
+        fetchBrandSummaries().catch(() => [] as BrandSummary[]),
+        fetchBrandPreference().catch(() => null),
+      ]);
+      setBrandList(summaries);
       if (brandWrap?.brand) {
         setBrand(brandWrap.brand);
         setBrandPick(defaultPickFromBrand(brandWrap.brand, brandWrap.preference));
         return;
       }
-      const preferredId = brandWrap?.preference?.brandId || "xam-nhung-co-tam";
+      const preferredId =
+        brandWrap?.preference?.brandId || summaries[0]?.id || "xam-nhung-co-tam";
       const pack = await fetchBrand(preferredId);
       setBrand(pack);
       setBrandPick(defaultPickFromBrand(pack, brandWrap?.preference || null));
@@ -413,6 +422,19 @@ export default function SettingsPage() {
               <p className="text-sm text-blue-200">
                 {brand.displayName} — {brand.tagline}
               </p>
+              {(() => {
+                const preview = brandPreview(brand);
+                if (!preview) return null;
+                return (
+                  <div className="rounded-lg border border-gray-600 bg-gray-900/50 p-3 text-xs text-gray-300 space-y-1">
+                    <div>
+                      Visual: {preview.visual} · Language: {preview.language}
+                    </div>
+                    <div>{preview.counts}</div>
+                    <div className="text-gray-400">{preview.tagline}</div>
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-sm mb-1" htmlFor="settings-brand">
@@ -428,7 +450,14 @@ export default function SettingsPage() {
                       setBrandPick(defaultPickFromBrand(pack));
                     }}
                   >
-                    <option value={brand.id}>{brand.displayName}</option>
+                    {(brandList.length
+                      ? brandList
+                      : [{ id: brand.id, displayName: brand.displayName }]
+                    ).map((b) => (
+                      <option key={b.id} value={b.id}>
+                        {b.displayName}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

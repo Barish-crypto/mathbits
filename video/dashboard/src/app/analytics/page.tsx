@@ -103,8 +103,15 @@ export default function AnalyticsPage() {
         <div className="text-center py-12 text-gray-400">Loading analytics…</div>
       ) : (
         <>
-          <div className="text-xs text-amber-200/90">
-            Status: {connected ? "CONNECTED (DB snapshots)" : "NOT_CONNECTED — no snapshots yet"}
+          <div className="text-xs text-amber-200/90 space-y-1">
+            <div>
+              Status: {connected ? "CONNECTED (DB snapshots)" : "NOT_CONNECTED — no snapshots yet"}
+            </div>
+            <div>
+              Retention / growth tips without snapshots are{" "}
+              <span className="font-semibold">HEURISTIC</span> — not REAL_METRIC. Import CSV or wait
+              for publish snapshots before treating numbers as live.
+            </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

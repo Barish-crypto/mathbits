@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { isJobInFlight } from "@/lib/jobsStatus";
 
 interface AgentLog {
   stage?: string;
@@ -47,11 +48,12 @@ function statusColor(status: string): string {
     case "completed":
       return "bg-green-600";
     case "failed":
+    case "qa_failed":
       return "bg-red-600";
     case "created":
       return "bg-gray-600";
     default:
-      return "bg-yellow-600";
+      return isJobInFlight(status) ? "bg-amber-700" : "bg-yellow-600";
   }
 }
 
@@ -167,12 +169,13 @@ export default function JobDetailPage() {
               className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${statusColor(job.status)}`}
             >
               {job.status}
+              {isJobInFlight(job.status) ? " · async" : ""}
             </span>
             {job.production?.currentStage && (
               <span className="text-xs text-gray-400">stage: {job.production.currentStage}</span>
             )}
-            {job.status !== "completed" && job.status !== "failed" && (
-              <span className="text-xs text-gray-400">Auto-refreshing…</span>
+            {isJobInFlight(job.status) && (
+              <span className="text-xs text-amber-200/90">Auto-refresh 2.5s · FreeLLM nền</span>
             )}
           </div>
 
