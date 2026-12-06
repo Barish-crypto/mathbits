@@ -95,6 +95,7 @@ export default function PromptsPage() {
     setBusy(true);
     setError(null);
     setPlanNote(null);
+    setHints(null);
     try {
       const res = await fetch("/api/prompts/plan", {
         method: "POST",
@@ -118,6 +119,7 @@ export default function PromptsPage() {
         setHints(data.workflows[1].agentHints as Record<string, string>);
       }
     } catch (e) {
+      setHints(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);

@@ -87,6 +87,7 @@ export default function VirtualStudioPage() {
   const runPlan = async () => {
     setBusy(true);
     setError("");
+    setPlan(null);
     try {
       const res = await fetch("/api/virtual-studio/plan", {
         method: "POST",
@@ -97,6 +98,7 @@ export default function VirtualStudioPage() {
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlan(data.plan as CameraPlan);
     } catch (e) {
+      setPlan(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);

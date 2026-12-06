@@ -155,4 +155,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("audio/page.tsx"), /setStatus\(null\)/);
     assert.match(read("visual/page.tsx"), /setStatus\(null\)/);
   });
+
+  it("VS plan and Prompts workflows clear prior output on error", () => {
+    const vs = read("virtual-studio/page.tsx");
+    assert.match(vs, /setPlan\(null\)/);
+    const prompts = read("prompts/page.tsx");
+    assert.match(prompts, /setHints\(null\)/);
+  });
 });

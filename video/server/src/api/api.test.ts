@@ -497,6 +497,18 @@ describe("ApiRouter", () => {
     assert.ok(body.plan && typeof body.plan === "object");
   });
 
+  it("POST /api/analysis/performance/import rejects NaN manual views", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/analysis/performance/import",
+      body: { views: "nope" },
+    });
+    assert.equal(out.statusCode, 400);
+    const body = out.payload as { metrics?: { status?: string }; error?: string };
+    assert.equal(body.metrics?.status || "NOT_CONNECTED", "NOT_CONNECTED");
+    assert.equal(JSON.stringify(body).includes("NaN"), false);
+  });
+
   it("unknown route returns 404", async () => {
     const out = await call(router, { method: "GET", path: "/api/unknown" });
     assert.equal(out.statusCode, 404);
