@@ -105,17 +105,18 @@ export class RenderJobManager {
     }
 
     const update = (status: string, progress: number, error?: string, outputPath?: string) => {
+      const pct = normalizeRenderProgress(progress);
       try {
         const stmt = this.db.prepare(
           "UPDATE render_jobs SET status=?, progress=?, error=?, output_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?"
         );
-        stmt.run(status, progress, error || null, outputPath || null, id);
+        stmt.run(status, pct, error || null, outputPath || null, id);
       } catch (dbErr) {
         // Fallback if legacy DB lacks error column
         const stmt = this.db.prepare(
           "UPDATE render_jobs SET status=?, progress=?, output_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?"
         );
-        stmt.run(status, progress, outputPath || null, id);
+        stmt.run(status, pct, outputPath || null, id);
         if (error) {
           logger.error(`render job ${id} error (not persisted)`, {
             error,

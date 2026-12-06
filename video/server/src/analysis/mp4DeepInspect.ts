@@ -186,7 +186,12 @@ async function detectSilenceRatio(mediaPath: string, durationSec: number): Promi
     const peak = text.match(/Peak_level:\s*([-\d.]+)/i);
     const peakN = peak ? Number(peak[1]) : Number.NaN;
     const clipped = Number.isFinite(peakN) && peakN >= -0.2;
-    return { ratio: Math.min(1, silenceSec / durationSec), clipped };
+    const ratioRaw =
+      Number.isFinite(silenceSec) && Number.isFinite(durationSec) && durationSec > 0
+        ? silenceSec / durationSec
+        : 1;
+    const ratio = Number.isFinite(ratioRaw) ? Math.min(1, Math.max(0, ratioRaw)) : 1;
+    return { ratio, clipped };
   } catch {
     return { ratio: 0, clipped: false };
   }
@@ -262,22 +267,33 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
   if (probe.fps && probe.fps < 23) failReasons.push("fps_below_23");
   if (probe.durationSec != null && probe.durationSec < 5) failReasons.push("duration_too_short");
 
-  if (probe.hasAudio && probe.durationSec) {
+  if (
+    probe.hasAudio &&
+    typeof probe.durationSec === "number" &&
+    Number.isFinite(probe.durationSec) &&
+    probe.durationSec > 0
+  ) {
     const sil = await detectSilenceRatio(mp4Path, probe.durationSec);
-    report.silenceRatio = sil.ratio;
+    const ratio = Number.isFinite(sil.ratio) ? sil.ratio : 1;
+    report.silenceRatio = ratio;
     report.clipped = sil.clipped;
-    if (sil.ratio > 0.45) {
+    if (ratio > 0.45) {
       failReasons.push("excessive_silence");
-      warnings.push(`silenceRatio=${sil.ratio.toFixed(2)}`);
-    } else if (sil.ratio > 0.25) {
-      warnings.push(`elevated_silence=${sil.ratio.toFixed(2)}`);
+      warnings.push(`silenceRatio=${ratio.toFixed(2)}`);
+    } else if (ratio > 0.25) {
+      warnings.push(`elevated_silence=${ratio.toFixed(2)}`);
     }
     if (sil.clipped) warnings.push("possible_audio_clipping");
   }
 
-  if (probe.durationSec && probe.audioDurationSec) {
+  if (
+    typeof probe.durationSec === "number" &&
+    Number.isFinite(probe.durationSec) &&
+    typeof probe.audioDurationSec === "number" &&
+    Number.isFinite(probe.audioDurationSec)
+  ) {
     report.avMismatchSec = Math.abs(probe.durationSec - probe.audioDurationSec);
-    if (report.avMismatchSec > 0.75) {
+    if (Number.isFinite(report.avMismatchSec) && report.avMismatchSec > 0.75) {
       failReasons.push("av_duration_mismatch");
       warnings.push(`avMismatchSec=${report.avMismatchSec.toFixed(2)}`);
     }
@@ -285,7 +301,11 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
 
   // Timeline frame sampling
   fs.mkdirSync(outDir, { recursive: true });
-  const stamps = sampleTimestamps(probe.durationSec || 8);
+  const stamps = sampleTimestamps(
+    typeof probe.durationSec === "number" && Number.isFinite(probe.durationSec)
+      ? probe.durationSec
+      : 8
+  );
   const frames: FrameFinding[] = [];
   for (let i = 0; i < stamps.length; i++) {
     const ts = stamps[i];

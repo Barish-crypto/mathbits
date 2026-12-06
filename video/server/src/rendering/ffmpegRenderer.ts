@@ -123,7 +123,9 @@ export class FFmpegRenderer {
         const clipPath = path.join(tempDir, `scene_${i}.mp4`);
         await this.renderScene(scene, clipPath, width, height, fps);
         clipPaths.push(clipPath);
-        onProgress?.(Math.round(((i + 1) / scenes.length) * 55));
+        const denom = scenes.length > 0 ? scenes.length : 1;
+        const pct = Math.round(((i + 1) / denom) * 55);
+        onProgress?.(Number.isFinite(pct) ? pct : 0);
       }
 
       const concatPath = path.join(tempDir, "concat.mp4");
