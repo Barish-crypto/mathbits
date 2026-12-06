@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { finiteOr, positiveIntOr } from "./finiteNumber.js";
+import { finiteOr, nonNegativeIntOr, positiveIntOr } from "./finiteNumber.js";
 
 describe("finiteOr", () => {
   it("passes finite numbers", () => {
@@ -25,5 +25,14 @@ describe("positiveIntOr", () => {
     assert.equal(positiveIntOr(0, 3), 3);
     assert.equal(positiveIntOr(-2, 3), 3);
     assert.equal(positiveIntOr("abc", 3), 3);
+  });
+});
+
+describe("nonNegativeIntOr", () => {
+  it("allows 0; rejects NaN/negative", () => {
+    assert.equal(nonNegativeIntOr(0, 5), 0);
+    assert.equal(nonNegativeIntOr("3", 5), 3);
+    assert.equal(nonNegativeIntOr(Number.NaN, 5), 5);
+    assert.equal(nonNegativeIntOr(-1, 5), 5);
   });
 });

@@ -1,5 +1,5 @@
 import { logger } from "../utils/logger.js";
-import { positiveIntOr } from "../utils/finiteNumber.js";
+import { nonNegativeIntOr, positiveIntOr } from "../utils/finiteNumber.js";
 
 export type ProviderMode = "real" | "mock";
 
@@ -78,9 +78,8 @@ export function freeLlmImageDailyLimit(): number {
 
 /** Prefer Pollinations when FreeLLM image remaining ≤ this threshold. */
 export function freeLlmImageNearRemaining(): number {
-  const n = Number(process.env.FREELLM_IMAGE_NEAR_REMAINING || 5);
   // 0 is valid (always prefer Pollinations when remaining ≤ 0)
-  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 5;
+  return nonNegativeIntOr(process.env.FREELLM_IMAGE_NEAR_REMAINING, 5);
 }
 
 /** True when remaining quota is at/under the near-exhaustion threshold. */

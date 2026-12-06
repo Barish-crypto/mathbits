@@ -11,3 +11,10 @@ export function positiveIntOr(raw: unknown, fallback: number): number {
   if (!Number.isFinite(n) || n <= 0) return fallback;
   return Math.floor(n);
 }
+
+/** Non-negative integer — NaN or negative → fallback (thresholds that allow 0). */
+export function nonNegativeIntOr(raw: unknown, fallback: number): number {
+  const n = finiteOr(raw, fallback);
+  if (!Number.isFinite(n) || n < 0) return fallback;
+  return Math.floor(n);
+}
