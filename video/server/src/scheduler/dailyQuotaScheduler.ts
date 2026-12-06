@@ -78,6 +78,14 @@ export class DailyQuotaScheduler {
     return Number.isFinite(n) && n >= 60_000 ? n : 1_800_000;
   }
 
+  /** Resolve loop interval; reject NaN / sub-minute overrides. */
+  static resolveAutoIntervalMs(overrideMs?: number): number {
+    if (typeof overrideMs === "number" && Number.isFinite(overrideMs) && overrideMs >= 60_000) {
+      return overrideMs;
+    }
+    return DailyQuotaScheduler.autoIntervalMs();
+  }
+
   isAutoLoopActive(): boolean {
     return this.autoTimer != null;
   }
@@ -89,7 +97,7 @@ export class DailyQuotaScheduler {
   startAutoLoop(opts?: { intervalMs?: number; language?: string }): void {
     if (this.autoTimer || this.autoBootTimer) return;
     this.autoStopped = false;
-    const intervalMs = opts?.intervalMs ?? DailyQuotaScheduler.autoIntervalMs();
+    const intervalMs = DailyQuotaScheduler.resolveAutoIntervalMs(opts?.intervalMs);
     const language = opts?.language || process.env.DAILY_AUTO_LANGUAGE || "vi";
     logger.info("Daily auto produce loop started", { intervalMs, language });
     const tick = async () => {

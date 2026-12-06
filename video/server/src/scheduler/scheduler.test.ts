@@ -112,4 +112,11 @@ describe("DailyQuotaScheduler", () => {
     if (prev === undefined) delete process.env.DAILY_AUTO_PRODUCE;
     else process.env.DAILY_AUTO_PRODUCE = prev;
   });
+
+  it("resolveAutoIntervalMs rejects NaN and sub-minute overrides", () => {
+    const fallback = DailyQuotaScheduler.autoIntervalMs();
+    assert.equal(DailyQuotaScheduler.resolveAutoIntervalMs(Number.NaN), fallback);
+    assert.equal(DailyQuotaScheduler.resolveAutoIntervalMs(1000), fallback);
+    assert.equal(DailyQuotaScheduler.resolveAutoIntervalMs(120_000), 120_000);
+  });
 });
