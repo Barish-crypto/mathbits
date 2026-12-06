@@ -72,11 +72,13 @@ export default function PromptsPage() {
       const { ok, status, data } = await parseFetchJson<{
         discovered?: SearchHit[];
         agentHints?: unknown;
+        mock?: boolean;
         error?: string;
       }>(res);
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setHits((data.discovered || []) as SearchHit[]);
       setHints((data.agentHints as Record<string, string> | null) || null);
+      if (data.mock) setPlanNote("Search via MOCK MCP · not live prompts.chat");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -97,11 +99,16 @@ export default function PromptsPage() {
       const { ok, status, data } = await parseFetchJson<{
         workflows?: Array<{ ok: boolean; agentHints?: unknown }>;
         spendCents?: number;
+        mock?: boolean;
         error?: string;
       }>(res);
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       const okCount = (data.workflows || []).filter((w) => w.ok).length;
-      setPlanNote(`${okCount}/3 workflows OK · spendCents=${data.spendCents}`);
+      setPlanNote(
+        `${okCount}/3 workflows OK · spendCents=${data.spendCents}${
+          data.mock ? " · MOCK MCP" : ""
+        }`
+      );
       if (data.workflows?.[1]?.agentHints) {
         setHints(data.workflows[1].agentHints as Record<string, string>);
       }

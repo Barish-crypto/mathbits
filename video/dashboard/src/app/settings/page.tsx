@@ -664,9 +664,17 @@ export default function SettingsPage() {
                 onClick={async () => {
                   setHealthMsg("");
                   try {
-                    const res = await fetch("/api/health");
-                    const data = await res.json();
-                    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                    const res = await fetch("/api/health", { cache: "no-store" });
+                    const { ok, status, data } = await parseFetchJson<{
+                      error?: string;
+                      dirty?: boolean;
+                      status?: string;
+                      version?: string;
+                      commitShort?: string | null;
+                      branch?: string | null;
+                      startedAt?: string;
+                    }>(res);
+                    if (!ok) throw new Error(data?.error || `HTTP ${status}`);
                     setHealthStamp(data);
                     setHealthMsg(
                       data?.dirty
@@ -710,8 +718,13 @@ export default function SettingsPage() {
                 setAutoBusy(true);
                 setAutoMsg("");
                 try {
-                  const res = await fetch("/api/scheduler/daily");
-                  const data = await res.json();
+                  const res = await fetch("/api/scheduler/daily", { cache: "no-store" });
+                  const { data } = await parseFetchJson<{
+                    canProduce?: boolean;
+                    remaining?: number;
+                    target?: number;
+                    reason?: string;
+                  }>(res);
                   setDailyPlan(data);
                   setAutoMsg(
                     data.canProduce
@@ -740,8 +753,13 @@ export default function SettingsPage() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ count: 1, language: "vi" }),
                   });
-                  const data = await res.json();
-                  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                  const { ok, status, data } = await parseFetchJson<{
+                    error?: string;
+                    produced?: string[];
+                    plan?: typeof dailyPlan;
+                    skippedReason?: string;
+                  }>(res);
+                  if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   const n = (data.produced || []).length;
                   setDailyPlan(data.plan || null);
                   setAutoMsg(
@@ -766,7 +784,10 @@ export default function SettingsPage() {
                 setAutoBusy(true);
                 try {
                   const res = await fetch("/api/scheduler/daily/resume", { method: "POST" });
-                  const data = await res.json();
+                  const { data } = await parseFetchJson<{
+                    resumed?: boolean;
+                    plan?: typeof dailyPlan;
+                  }>(res);
                   setDailyPlan(data.plan || null);
                   setAutoMsg(
                     data.resumed
@@ -779,7 +800,7 @@ export default function SettingsPage() {
                   setAutoBusy(false);
                 }
               }}
-            >
+              >
               Resume if paused
             </button>
             <button
@@ -795,7 +816,11 @@ export default function SettingsPage() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ extendBy: 5 }),
                   });
-                  const data = await res.json();
+                  const { data } = await parseFetchJson<{
+                    resumed?: boolean;
+                    extendedBy?: number;
+                    plan?: typeof dailyPlan;
+                  }>(res);
                   setDailyPlan(data.plan || null);
                   setAutoMsg(
                     data.resumed
@@ -851,10 +876,12 @@ export default function SettingsPage() {
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(buildPublisherDryRunBody(dryRunJobId)),
                   });
-                  const data = await res.json();
-                  const view = interpretPublisherDryRun(data, res.ok);
-                  if (!view.ok && !res.ok) {
-                    throw new Error(data?.error || view.summary || `HTTP ${res.status}`);
+                  const { ok, status, data } = await parseFetchJson<Record<string, unknown> & {
+                    error?: string;
+                  }>(res);
+                  const view = interpretPublisherDryRun(data, ok);
+                  if (!view.ok && !ok) {
+                    throw new Error(data?.error || view.summary || `HTTP ${status}`);
                   }
                   setDryRunMsg(view.summary + (view.reason ? ` · ${view.reason}` : ""));
                 } catch (e) {

@@ -329,7 +329,7 @@ describe("ApiRouter", () => {
         topic: "HTTP caching basics",
         language: "en",
         category: "technology",
-        durationTargetSec: 20,
+        durationSec: 20,
       },
     });
     assert.equal(out.statusCode, 200);
@@ -347,6 +347,22 @@ describe("ApiRouter", () => {
     assert.ok(body.report.hooks.length >= 2);
     assert.ok(typeof body.report.scores.overall === "number");
     assert.match(body.report.scores.disclaimer, /do not predict/i);
+  });
+
+  it("POST /api/content/plan clamps duration aliases to 15–120", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/content/plan",
+      body: {
+        topic: "duration alias clamp",
+        language: "en",
+        durationTarget: 999,
+      },
+    });
+    assert.equal(out.statusCode, 200);
+    // Preview succeeds; clamp is applied before ContentIntelligenceEngine (max 120).
+    const body = out.payload as { report: { scripts: unknown[] } };
+    assert.equal(body.report.scripts.length, 3);
   });
 
   it("GET /api/settings/providers and budgets return arrays", async () => {

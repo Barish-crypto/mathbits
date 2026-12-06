@@ -1277,6 +1277,14 @@ export class ApiRouter {
           String(req.body?.styleHint || "").trim() ||
           buildBrandStyleHint({ brandId, nicheId, hookStyle, scriptTemplateId });
         const language = String(req.body?.language || "vi");
+        const {
+          pickDurationTargetFromBody,
+          normalizeRequestedDurationSec,
+        } = await import("../pipeline/durationIntegrity.js");
+        const durationTargetSec = normalizeRequestedDurationSec(
+          pickDurationTargetFromBody(req.body as Record<string, unknown>) ?? 22,
+          22
+        );
         const workDir = nodePath.join(
           nodePath.resolve(process.cwd(), "outputs", "free", "_content_preview"),
           `preview_${Date.now()}`
@@ -1293,7 +1301,7 @@ export class ApiRouter {
           hookStyle,
           scriptTemplateId,
           researchSummary: req.body?.researchSummary,
-          durationTargetSec: Number(req.body?.durationTargetSec) || 22,
+          durationTargetSec,
           workDir,
         });
         res.json({
