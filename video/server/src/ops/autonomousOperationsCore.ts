@@ -34,6 +34,7 @@ import {
   listWorkflowEvents,
   recordWorkflowEvent,
 } from "./workflowEvents.js";
+import { superviseOnce } from "./qualitySupervision.js";
 
 export type OpsAuthorizationRole = "owner" | "admin" | "viewer";
 
@@ -148,7 +149,16 @@ export class AutonomousOperationsCore {
     }
     const stall = await this.healer.heal({ trigger: "stall", db: this.db });
     const workers = await this.healer.heal({ trigger: "worker_stale", db: this.db });
-    return { stall, workers };
+    // Bounded quality supervision — best-effort; never blocks stall/worker heal.
+    let quality: Awaited<ReturnType<typeof superviseOnce>> | { error: string } | null = null;
+    try {
+      quality = await superviseOnce(this.db, this.healer);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      logger.warn("AutonomousOperations quality supervision skipped", { error: msg });
+      quality = { error: msg };
+    }
+    return { stall, workers, quality };
   }
 
   async snapshot(): Promise<AutonomousOpsSnapshot> {

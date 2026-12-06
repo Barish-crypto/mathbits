@@ -68,3 +68,12 @@ export {
   type WorkflowEventInput,
   type WorkflowEventRow,
 } from "./workflowEvents.js";
+
+export {
+  scanRecentQaFailed,
+  superviseOnce,
+  type QaFailedJobRow,
+  type ScanRecentQaFailedOpts,
+  type SuperviseJobResult,
+  type SuperviseOnceResult,
+} from "./qualitySupervision.js";
