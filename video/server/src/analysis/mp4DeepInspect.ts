@@ -9,6 +9,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { accumulateSilenceSec } from "../audio/audioScore.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import {
   envelope,
   meanConfidence,
@@ -116,8 +117,10 @@ async function probeFull(mp4Path: string): Promise<{
       if (!d) return Number(r) || undefined;
       return n / d;
     };
+    const durationSec = parsePositiveDurationSec(data.format?.duration ?? v?.duration);
+    const audioDurationSec = a?.duration != null ? parsePositiveDurationSec(a.duration) : 0;
     return {
-      durationSec: Number(data.format?.duration || v?.duration || 0) || undefined,
+      durationSec: durationSec > 0 ? durationSec : undefined,
       width: v?.width,
       height: v?.height,
       fps: parseFps(v?.avg_frame_rate || v?.r_frame_rate),
@@ -125,7 +128,7 @@ async function probeFull(mp4Path: string): Promise<{
       audioCodec: a?.codec_name,
       hasVideo: !!v,
       hasAudio: !!a,
-      audioDurationSec: a?.duration ? Number(a.duration) : undefined,
+      audioDurationSec: audioDurationSec > 0 ? audioDurationSec : undefined,
     };
   } catch (e) {
     return {

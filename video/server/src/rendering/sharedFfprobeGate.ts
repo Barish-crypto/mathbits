@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import {
   DURATION_MATCH_TOLERANCE_SEC,
   durationWithinTolerance,
@@ -86,7 +87,7 @@ export async function evaluateSharedFfprobeGate(
         height?: number;
       }>;
     };
-    durationSec = Number(data.format?.duration || 0);
+    durationSec = parsePositiveDurationSec(data.format?.duration);
     const v = data.streams?.find((s) => s.codec_type === "video");
     width = v?.width;
     height = v?.height;

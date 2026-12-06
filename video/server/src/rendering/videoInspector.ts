@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import { parseFraction } from "../utils/parseFraction.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -59,8 +60,7 @@ export class VideoInspector {
       if (aStream) report.hasAudio = true;
       else report.errors.push("No audio stream");
 
-      const dur = parseFloat(data.format?.duration || "0");
-      report.durationSec = Number.isFinite(dur) && dur > 0 ? dur : 0;
+      report.durationSec = parsePositiveDurationSec(data.format?.duration);
 
       const { stderr: stderrDetect } = await execFileAsync("ffmpeg", [
         "-i", videoPath,

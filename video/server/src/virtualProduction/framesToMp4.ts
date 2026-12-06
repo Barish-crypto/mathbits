@@ -7,6 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -123,8 +124,8 @@ export async function ffprobeDurationSec(filePath: string): Promise<number | und
       { windowsHide: true, maxBuffer: 2 * 1024 * 1024 }
     );
     const j = JSON.parse(stdout) as { format?: { duration?: string } };
-    const d = Number(j.format?.duration);
-    return Number.isFinite(d) ? d : undefined;
+    const d = parsePositiveDurationSec(j.format?.duration);
+    return d > 0 ? d : undefined;
   } catch {
     return undefined;
   }

@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { evaluateFinalMp4Gate } from "../rendering/finalMp4Gate.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import { calibrateClaims, scoreFacts } from "./factCalibrated.js";
 import { analyzeSubtitlesCalibrated } from "./subtitleCalibrated.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
@@ -31,8 +32,8 @@ export function probeMediaDurationSec(mp4Path?: string): number | null {
       { encoding: "utf8", timeout: 20_000 }
     );
     const data = JSON.parse(stdout) as { format?: { duration?: string } };
-    const n = Number(data.format?.duration);
-    return Number.isFinite(n) && n > 0 ? n : null;
+    const n = parsePositiveDurationSec(data.format?.duration);
+    return n > 0 ? n : null;
   } catch {
     return null;
   }
