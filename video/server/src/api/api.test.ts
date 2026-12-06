@@ -360,8 +360,8 @@ describe("ApiRouter", () => {
       },
     });
     assert.equal(out.statusCode, 200);
-    // Preview succeeds; clamp is applied before ContentIntelligenceEngine (max 120).
-    const body = out.payload as { report: { scripts: unknown[] } };
+    const body = out.payload as { durationTargetSec: number; report: { scripts: unknown[] } };
+    assert.equal(body.durationTargetSec, 120);
     assert.equal(body.report.scripts.length, 3);
   });
 

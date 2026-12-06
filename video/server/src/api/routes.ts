@@ -23,7 +23,7 @@ import {
   videoJobFailedSqlList,
   videoJobInProgressSqlList,
 } from "../utils/videoJobStatuses.js";
-import { finiteOr } from "../utils/finiteNumber.js";
+import { virtualStudioNumericBody } from "../utils/virtualStudioBody.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface ApiRequest {
@@ -1307,6 +1307,7 @@ export class ApiRouter {
         res.json({
           topic,
           language,
+          durationTargetSec,
           brandId: brandId || null,
           nicheId: nicheId || null,
           hookStyle: hookStyle || null,
@@ -1731,15 +1732,18 @@ export class ApiRouter {
       if (path === "/api/virtual-studio/plan" && method === "POST") {
         const { previewCameraPlan } = await import("../virtualProduction/studio.js");
         try {
+          const body = virtualStudioNumericBody(req.body as Record<string, unknown>, {
+            defaultDurationSec: 6,
+          });
           const plan = await previewCameraPlan({
-            topic: String(req.body?.topic || "virtual studio"),
-            durationSec: finiteOr(req.body?.durationSec, 6),
-            mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
-            fps: finiteOr(req.body?.fps, 24),
-            width: finiteOr(req.body?.width, 540),
-            height: finiteOr(req.body?.height, 960),
-            script: req.body?.script ? String(req.body.script) : undefined,
-            useFreeLlm: req.body?.useFreeLlm !== false,
+            topic: body.topic,
+            durationSec: body.durationSec,
+            mode: body.mode,
+            fps: body.fps,
+            width: body.width,
+            height: body.height,
+            script: body.script,
+            useFreeLlm: body.useFreeLlm,
           });
           res.json({ plan });
         } catch (e) {
@@ -1752,16 +1756,19 @@ export class ApiRouter {
         const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
         const { VirtualStudioComposeError } = await import("../virtualProduction/types.js");
         try {
+          const body = virtualStudioNumericBody(req.body as Record<string, unknown>, {
+            defaultDurationSec: 4,
+          });
           const out = await produceViaVirtualStudio({
-            topic: String(req.body?.topic || "virtual studio"),
-            durationSec: finiteOr(req.body?.durationSec, 4),
-            mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
-            fps: finiteOr(req.body?.fps, 24),
-            width: finiteOr(req.body?.width, 540),
-            height: finiteOr(req.body?.height, 960),
-            script: req.body?.script ? String(req.body.script) : undefined,
-            useFreeLlm: req.body?.useFreeLlm !== false,
-            jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
+            topic: body.topic,
+            durationSec: body.durationSec,
+            mode: body.mode,
+            fps: body.fps,
+            width: body.width,
+            height: body.height,
+            script: body.script,
+            useFreeLlm: body.useFreeLlm,
+            jobId: body.jobId,
           });
           res.status(201).json({
             ok: true,
