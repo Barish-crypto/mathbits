@@ -325,47 +325,46 @@ def build_markdown(reports):
         add("python build/report_audit.py")
         add("```")
         add("")
-        return "\n".join(lines) + "\n"
+    else:
+        pairs = {}
+        for r in wf:
+            m = re.match(r"wf_(skip_on|skip_off)_(\d{4}-\d{2})", r["file"])
+            if m:
+                pairs.setdefault(m.group(2), {})[m.group(1)] = r
 
-    pairs = {}
-    for r in wf:
-        m = re.match(r"wf_(skip_on|skip_off)_(\d{4}-\d{2})", r["file"])
-        if m:
-            pairs.setdefault(m.group(2), {})[m.group(1)] = r
-
-    add("| Cửa sổ | Có lọc (net / PF / lệnh) | Không lọc (net / PF / lệnh) | Chênh lệch | Bộ lọc |")
-    add("|---|---|---|---:|---|")
-    wins = losses = 0
-    for month in sorted(pairs):
-        on = pairs[month].get("skip_on")
-        off = pairs[month].get("skip_off")
-        if not (on and off):
-            add("| %s | thiếu một vế | thiếu một vế | — | — |" % month)
-            continue
-        a, b = on["metrics"], off["metrics"]
-        delta = a["net"] - b["net"]
-        if delta > 0:
-            wins += 1
-            verdict = "có ích"
-        elif delta < 0:
-            losses += 1
-            verdict = "có hại"
-        else:
-            verdict = "trung tính"
-        add("| %s | %s / %.2f / %d | %s / %.2f / %d | %s | %s |" % (
-            month, fmt_money(a["net"]), a["pf"], a["trades"],
-            fmt_money(b["net"]), b["pf"], b["trades"], fmt_money(delta), verdict))
-    add("")
-    if wins + losses:
-        add("- Bộ lọc có ích ở **%d/%d** cửa sổ." % (wins, wins + losses))
-        if wins == wins + losses:
-            add("- Kết luận: bộ lọc thắng ở mọi cửa sổ → giữ `InpSkipHours=11,12,14`.")
-        elif losses == wins + losses:
-            add("- Kết luận: bộ lọc thua ở mọi cửa sổ → bỏ `InpSkipHours`, đặt về chuỗi rỗng.")
-        else:
-            add("- Kết luận: kết quả lẫn lộn → bộ lọc chưa được chứng minh. Không siết thêm giờ; "
-                "hoặc bỏ hẳn, hoặc giữ nguyên nhưng ghi rõ là giả định chưa kiểm chứng.")
-    add("")
+        add("| Cửa sổ | Có lọc (net / PF / lệnh) | Không lọc (net / PF / lệnh) | Chênh lệch | Bộ lọc |")
+        add("|---|---|---|---:|---|")
+        wins = losses = 0
+        for month in sorted(pairs):
+            on = pairs[month].get("skip_on")
+            off = pairs[month].get("skip_off")
+            if not (on and off):
+                add("| %s | thiếu một vế | thiếu một vế | — | — |" % month)
+                continue
+            a, b = on["metrics"], off["metrics"]
+            delta = a["net"] - b["net"]
+            if delta > 0:
+                wins += 1
+                verdict = "có ích"
+            elif delta < 0:
+                losses += 1
+                verdict = "có hại"
+            else:
+                verdict = "trung tính"
+            add("| %s | %s / %.2f / %d | %s / %.2f / %d | %s | %s |" % (
+                month, fmt_money(a["net"]), a["pf"], a["trades"],
+                fmt_money(b["net"]), b["pf"], b["trades"], fmt_money(delta), verdict))
+        add("")
+        if wins + losses:
+            add("- Bộ lọc có ích ở **%d/%d** cửa sổ." % (wins, wins + losses))
+            if wins == wins + losses:
+                add("- Kết luận: bộ lọc thắng ở mọi cửa sổ → giữ `InpSkipHours=11,12,14`.")
+            elif losses == wins + losses:
+                add("- Kết luận: bộ lọc thua ở mọi cửa sổ → bỏ `InpSkipHours`, đặt về chuỗi rỗng.")
+            else:
+                add("- Kết luận: kết quả lẫn lộn → bộ lọc chưa được chứng minh. Không siết thêm giờ; "
+                    "hoặc bỏ hẳn, hoặc giữ nguyên nhưng ghi rõ là giả định chưa kiểm chứng.")
+        add("")
     add("## 8. Basket stop: 9% / 12% / 15% số dư")
     add("")
     bs = [r for r in reports if r["file"].startswith("bs_")]

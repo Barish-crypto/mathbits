@@ -109,3 +109,7 @@ backtests\wf\run_all.bat
 python build/report_audit.py
 ```
 
+## 8. Basket stop: 9% / 12% / 15% số dư
+
+Chưa có báo cáo. Các file `bs_*.ini` đã nằm trong `backtests/wf/`; chạy `run_all.bat` rồi chạy lại script này.
+
