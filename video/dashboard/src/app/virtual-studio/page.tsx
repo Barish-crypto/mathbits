@@ -274,8 +274,14 @@ export default function VirtualStudioPage() {
         <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6">
           <h2 className="mb-3 text-lg font-medium">CameraPlan</h2>
           <p className="mb-3 text-sm text-gray-400">
-            {plan.mode} · {plan.durationSec}s · {plan.fps}fps · source={plan.source || "?"} ·{" "}
-            {plan.shots.length} shots
+            {plan.mode} ·{" "}
+            {typeof plan.durationSec === "number" && Number.isFinite(plan.durationSec)
+              ? `${plan.durationSec}s`
+              : "—"}{" "}
+            ·{" "}
+            {typeof plan.fps === "number" && Number.isFinite(plan.fps) ? `${plan.fps}fps` : "—"} ·
+            source={plan.source || "?"} ·{" "}
+            {Array.isArray(plan.shots) ? plan.shots.length : "—"} shots
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">

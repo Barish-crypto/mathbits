@@ -291,7 +291,9 @@ export default function ContentPage() {
                   report.contentPassed ? "text-emerald-400" : "text-amber-400"
                 }`}
               >
-                {report.scores.overall}
+                {typeof report.scores.overall === "number" && Number.isFinite(report.scores.overall)
+                  ? report.scores.overall
+                  : "—"}
                 <span className="text-sm text-gray-400 ml-2">
                   {report.contentPassed ? "passed" : "rejected"}
                 </span>
@@ -310,7 +312,7 @@ export default function ContentPage() {
                   ] as const
                 ).map(([k, v]) => (
                   <li key={k}>
-                    {k}: {v}
+                    {k}: {typeof v === "number" && Number.isFinite(v) ? v : "—"}
                     <span className="block text-xs text-gray-500">{report.scores.explain[k]}</span>
                   </li>
                 ))}

@@ -259,6 +259,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const content = read("content/page.tsx");
     assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
     assert.match(content, /Number\.isFinite\(h\.overall\)/);
+    assert.match(content, /Number\.isFinite\(report\.scores\.overall\)/);
+  });
+
+  it("Visual asset bytes + VS plan duration/fps guard NaN", () => {
+    assert.match(read("visual/page.tsx"), /Number\.isFinite\(a\.bytes\)/);
+    const vs = read("virtual-studio/page.tsx");
+    assert.match(vs, /Number\.isFinite\(plan\.durationSec\)/);
+    assert.match(vs, /Number\.isFinite\(plan\.fps\)/);
   });
 
   it("Home spending uses finite spentCents guard", () => {
