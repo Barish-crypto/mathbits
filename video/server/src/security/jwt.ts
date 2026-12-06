@@ -86,8 +86,13 @@ export function verifyJwt(token: string, secret: string): JwtPayload {
 
   const payload = decodeBase64urlJson(encodedPayload) as JwtPayload;
   const now = Math.floor(Date.now() / 1000);
-  if (typeof payload.exp === "number" && payload.exp < now) {
-    throw new Error("JWT expired");
+  if (typeof payload.exp === "number") {
+    if (!Number.isFinite(payload.exp)) {
+      throw new Error("JWT exp must be finite");
+    }
+    if (payload.exp < now) {
+      throw new Error("JWT expired");
+    }
   }
   if (!payload.sub || typeof payload.sub !== "string") {
     throw new Error("JWT missing sub");

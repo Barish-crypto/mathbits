@@ -107,14 +107,18 @@ export async function runModules(opts: {
           `source=${performance.source}`,
           `format=${performance.format || "unknown"}`,
           performance.note,
-          typeof performance.views === "number" ? `views=${performance.views}` : "views=absent",
+          typeof performance.views === "number" && Number.isFinite(performance.views)
+            ? `views=${performance.views}`
+            : "views=absent",
           "scrapedTikTok=false",
         ];
         if (jobRow) {
           findings.push(
             `jobId=${jobRow.jobId}`,
-            typeof jobRow.qualityScore === "number" ? `quality_score=${jobRow.qualityScore}[REAL_METRIC]` : "quality_score=ABSENT",
-            typeof jobRow.ffprobeDurationSec === "number"
+            typeof jobRow.qualityScore === "number" && Number.isFinite(jobRow.qualityScore)
+              ? `quality_score=${jobRow.qualityScore}[REAL_METRIC]`
+              : "quality_score=ABSENT",
+            typeof jobRow.ffprobeDurationSec === "number" && Number.isFinite(jobRow.ffprobeDurationSec)
               ? `ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`
               : "ffprobe_duration_sec=ABSENT",
             jobRow.firstDivergenceStage

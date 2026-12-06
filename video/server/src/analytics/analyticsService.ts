@@ -144,16 +144,16 @@ export class AnalyticsService {
         `provenance=REAL_METRIC|HEURISTIC`,
         "scrapedTikTok=false",
       ];
-      if (typeof jobRow.ffprobeDurationSec === "number") {
+      if (typeof jobRow.ffprobeDurationSec === "number" && Number.isFinite(jobRow.ffprobeDurationSec)) {
         evidence.push(`ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`);
       }
-      if (typeof jobRow.voiceDurationSec === "number") {
+      if (typeof jobRow.voiceDurationSec === "number" && Number.isFinite(jobRow.voiceDurationSec)) {
         evidence.push(`voice_duration_sec=${jobRow.voiceDurationSec}[REAL_METRIC]`);
       }
       if (jobRow.firstDivergenceStage) {
         evidence.push(`first_divergence_stage=${jobRow.firstDivergenceStage}[HEURISTIC]`);
       }
-      if (typeof jobRow.qualityScore === "number") {
+      if (typeof jobRow.qualityScore === "number" && Number.isFinite(jobRow.qualityScore)) {
         evidence.push(`quality_score=${jobRow.qualityScore}[REAL_METRIC]`);
       }
       mapped.push({

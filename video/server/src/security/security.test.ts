@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { createHmac } from "node:crypto";
 import { requireAuth, requireRole, type AuthRequest, type AuthResponse } from "./authMiddleware.js";
 import { rateLimit, resolveRateLimitConfig } from "./rateLimiter.js";
 import { checkHealth } from "./healthCheck.js";
@@ -46,6 +47,16 @@ describe("JWT HS256", () => {
     const token = signJwt({ sub: "user-1" }, secret, 60);
     const tampered = token.slice(0, -4) + "xxxx";
     assert.throws(() => verifyJwt(tampered, secret));
+  });
+
+  it("rejects non-finite exp (JSON 1e309 → Infinity)", () => {
+    const secret = "nightly-test-jwt-secret-key";
+    const header = Buffer.from(JSON.stringify({ alg: "HS256", typ: "JWT" })).toString("base64url");
+    // Keep 1e309 as JSON text so JSON.parse yields Infinity (stringify would null it).
+    const body = Buffer.from('{"sub":"user-1","exp":1e309}', "utf8").toString("base64url");
+    const signingInput = `${header}.${body}`;
+    const signature = createHmac("sha256", secret).update(signingInput).digest("base64url");
+    assert.throws(() => verifyJwt(`${signingInput}.${signature}`, secret), /exp must be finite/);
   });
 
   it("detects placeholder secrets", () => {

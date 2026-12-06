@@ -36,7 +36,10 @@ confidence 0.6-0.9. Make angles specific (numbers/lists when useful).`;
           trends: parsed!.trends!.slice(0, 5).map((t) => ({
             topic: String(t.topic || input.topic).trim(),
             source: t.source || "freellmapi",
-            confidence: typeof t.confidence === "number" ? t.confidence : 0.7,
+            confidence:
+              typeof t.confidence === "number" && Number.isFinite(t.confidence)
+                ? Math.max(0, Math.min(1, t.confidence))
+                : 0.7,
             metadata: { language: input.language, ...(t.metadata || {}) },
           })),
         };

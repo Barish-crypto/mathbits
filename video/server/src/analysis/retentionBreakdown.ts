@@ -135,7 +135,7 @@ export function retentionBreakdown(opts: {
 
   const score = weightedScore(parts);
   const dragFactors = parts
-    .filter((p) => typeof p.score === "number" && p.score < 55)
+    .filter((p) => typeof p.score === "number" && Number.isFinite(p.score) && p.score < 55)
     .map((p) => `${p.id}=${p.score}: ${p.reason}`);
 
   // Explain educational-style collapse: heavy repetition + long sentences

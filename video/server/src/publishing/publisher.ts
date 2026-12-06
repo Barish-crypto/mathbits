@@ -81,7 +81,7 @@ export class Publisher {
       const accessEnc = encryptSecret(tokens.accessToken);
       const refreshEnc = tokens.refreshToken ? encryptSecret(tokens.refreshToken) : null;
       const expiresAt =
-        typeof tokens.expiresAt === "number" ? new Date(tokens.expiresAt).toISOString() : null;
+        typeof tokens.expiresAt === "number" && Number.isFinite(tokens.expiresAt) ? new Date(tokens.expiresAt).toISOString() : null;
 
       // Replace existing credentials for this account
       this.db().prepare("DELETE FROM oauth_credentials WHERE social_account_id = ?").run(accountId);
