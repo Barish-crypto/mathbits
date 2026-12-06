@@ -63,7 +63,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const svgRatio = svgCount / n;
   const lowRatio = lowComplexityCount / n;
   const motionRatio = motionBonus / n;
-  const transitionRatio = transitionBonus / Math.max(1, n - 1 || 1);
+  const transitionDenom = n > 1 ? n - 1 : 1;
+  const transitionRatio = transitionBonus / transitionDenom;
   const overlayRatio = overlayBonus / n;
 
   let score = Math.round(
