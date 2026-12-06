@@ -1,13 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { getDb } from "../db/index.js";
 import { ProviderManager, providerManager } from "../providers/providerManager.js";
 import { QuotaStore, quotaStore } from "../providers/quotaStore.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { QualityChecker } from "../rendering/qualityChecker.js";
+import { getFFprobeCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
 import type { RenderScene } from "../rendering/types.js";
+import {
+  allocateSceneDurations,
+  buildSceneImagePrompt,
+  clampTargetDurationSec,
+  sceneRoleForIndex,
+  wrapCaption,
+} from "./sceneTiming.js";
 
 export interface FreeProduceInput {
   topic: string;
@@ -15,7 +24,11 @@ export interface FreeProduceInput {
   userId?: string;
   styleHint?: string;
   sceneCount?: number;
+  /** Target total length (seconds); clamped to 15–30 with TTS. */
+  durationTargetSec?: number;
   dbPath?: string;
+  /** Prefer Pollinations first for this job (free_only). Default true. */
+  preferPollinations?: boolean;
 }
 
 export interface FreeProduceResult {
@@ -26,6 +39,8 @@ export interface FreeProduceResult {
   providersUsed: Record<string, string>;
   qualityScore?: number;
   ffprobe?: Record<string, unknown>;
+  voiceDurationSec?: number;
+  sceneDurationsSec?: number[];
   spentCents: 0;
   live: true;
 }
@@ -49,6 +64,20 @@ function splitScriptToScenes(script: string, count: number): string[] {
   return scenes;
 }
 
+function probeAudioDurationSec(mediaPath: string): number {
+  try {
+    const out = execFileSync(
+      getFFprobeCommand(),
+      ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", mediaPath],
+      { encoding: "utf8" }
+    ).trim();
+    const n = parseFloat(out);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
 function writeSrt(scenes: Array<{ text: string; durationSec: number }>, srtPath: string): void {
   let t = 0;
   const lines: string[] = [];
@@ -64,7 +93,7 @@ function writeSrt(scenes: Array<{ text: string; durationSec: number }>, srtPath:
     const end = t + sc.durationSec;
     lines.push(String(i + 1));
     lines.push(`${fmt(start)} --> ${fmt(end)}`);
-    lines.push(sc.text.slice(0, 80));
+    lines.push(wrapCaption(sc.text));
     lines.push("");
     t = end;
   });
@@ -97,26 +126,25 @@ export class FreeProductionPipeline {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
     const sceneCount = Math.min(Math.max(input.sceneCount || 3, 2), 6);
+    const preferPollinations = input.preferPollinations !== false;
     const jobId = `job-free-${Date.now()}`;
-    const workDir = path.resolve(
-      process.cwd(),
-      "outputs",
-      "free",
-      jobId
-    );
+    const workDir = path.resolve(process.cwd(), "outputs", "free", jobId);
     fs.mkdirSync(workDir, { recursive: true });
 
     const db = getDb(this.dbPath || process.env.DATABASE_PATH || "./data/reel_factory.db");
-    db.prepare(
-      `INSERT OR IGNORE INTO users (id, email, name, role) VALUES (?, ?, ?, ?)`
-    ).run(userId, `${userId}@local.demo`, "Free Pipeline", "owner");
+    db.prepare(`INSERT OR IGNORE INTO users (id, email, name, role) VALUES (?, ?, ?, ?)`).run(
+      userId,
+      `${userId}@local.demo`,
+      "Free Pipeline",
+      "owner"
+    );
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
     ).run(jobId, userId, input.topic, "scripting", "faceless", language);
 
     const providersUsed: Record<string, string> = {};
 
-    // 1) Script
+    // 1) Script — structured hook / body / CTA for ~15–30s
     const scriptRes = await this.managers.generateScript(input.topic, language);
     providersUsed.script = scriptRes.provider;
     const sceneTexts = splitScriptToScenes(scriptRes.script, sceneCount);
@@ -126,32 +154,60 @@ export class FreeProductionPipeline {
       jobId
     );
 
-    // 2) Images per scene
-    const sceneAssets: Array<{ text: string; imagePath: string; durationSec: number }> = [];
-    for (let i = 0; i < sceneTexts.length; i++) {
-      const prompt = `${input.styleHint || "cinematic vertical TikTok still"}, ${input.topic}, scene: ${sceneTexts[i]}`;
-      const imgPath = path.join(workDir, `scene_${i + 1}.png`);
-      const img = await this.managers.generateSceneImage(prompt, imgPath);
-      providersUsed[`image_${i + 1}`] = img.provider;
-      sceneAssets.push({ text: sceneTexts[i], imagePath: img.localPath, durationSec: 2.5 });
-    }
-
-    // 3) Voice
+    // 2) Voice first so scene durations can sync to TTS
     const voicePath = path.join(workDir, "voice.mp3");
     const voice = await this.managers.generateVoice(scriptRes.script, voicePath, language);
     providersUsed.tts = voice.provider;
+    const voiceDurationSec = probeAudioDurationSec(voice.localPath);
+    const targetDur = clampTargetDurationSec(
+      voiceDurationSec || input.durationTargetSec || 20,
+      15,
+      30
+    );
+    const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
+    logger.info("TTS↔scene duration sync", {
+      jobId,
+      voiceDurationSec,
+      targetDur,
+      sceneDurations,
+    });
 
-    // 4) Background tone
+    // 3) Images per scene — clear hook/visual/CTA prompts; prefer Pollinations
+    const sceneAssets: Array<{ text: string; imagePath: string; durationSec: number; role: string }> =
+      [];
+    for (let i = 0; i < sceneTexts.length; i++) {
+      const role = sceneRoleForIndex(i, sceneTexts.length);
+      const prompt = buildSceneImagePrompt({
+        topic: input.topic,
+        sceneText: sceneTexts[i],
+        role,
+        styleHint: input.styleHint,
+        language,
+      });
+      const imgPath = path.join(workDir, `scene_${i + 1}.png`);
+      const img = await this.managers.generateSceneImage(prompt, imgPath, {
+        preferPollinations,
+      });
+      providersUsed[`image_${i + 1}`] = img.provider;
+      sceneAssets.push({
+        text: sceneTexts[i],
+        imagePath: img.localPath,
+        durationSec: sceneDurations[i],
+        role,
+      });
+    }
+
+    // 4) Background tone matching total visual duration
     const totalDur = sceneAssets.reduce((a, s) => a + s.durationSec, 0);
     const musicPath = path.join(workDir, "bed.mp3");
-    const music = await this.managers.generateBackgroundAudio(musicPath, totalDur);
+    const music = await this.managers.generateBackgroundAudio(musicPath, Math.max(totalDur, targetDur));
     providersUsed.music = music.provider;
 
-    // 5) Subtitles
+    // 5) Subtitles (also used for burn-in via renderer)
     const srtPath = path.join(workDir, "subs.srt");
     writeSrt(sceneAssets, srtPath);
 
-    // 6) Compose via existing render manager
+    // 6) Compose via existing render manager (burn-in captions + BGM ducking)
     const outputPath = path.join(workDir, "final.mp4");
     const scenes: RenderScene[] = sceneAssets.map((s, idx) => ({
       sceneNumber: idx + 1,
@@ -174,9 +230,11 @@ export class FreeProductionPipeline {
       audio: {
         voiceoverPath: voice.localPath,
         musicPath: music.localPath,
+        musicVolume: 0.14,
+        duckUnderVoice: true,
       },
       subtitles: sceneAssets.map((s, i) => ({
-        text: s.text.slice(0, 80),
+        text: wrapCaption(s.text),
         startSec: sceneAssets.slice(0, i).reduce((a, x) => a + x.durationSec, 0),
         endSec: sceneAssets.slice(0, i + 1).reduce((a, x) => a + x.durationSec, 0),
       })),
@@ -221,7 +279,6 @@ export class FreeProductionPipeline {
       jobId
     );
 
-    // Persist artifact pointer
     fs.writeFileSync(
       path.join(workDir, "manifest.json"),
       JSON.stringify(
@@ -234,6 +291,9 @@ export class FreeProductionPipeline {
           providersUsed,
           outputPath,
           qualityScore,
+          voiceDurationSec,
+          sceneDurationsSec: sceneDurations,
+          sceneRoles: sceneAssets.map((s) => s.role),
           spentCents: 0,
           createdAt: new Date().toISOString(),
         },
@@ -247,6 +307,8 @@ export class FreeProductionPipeline {
       jobId,
       outputPath,
       providersUsed,
+      voiceDurationSec,
+      sceneDurations,
       id: randomUUID(),
     });
 
@@ -257,6 +319,8 @@ export class FreeProductionPipeline {
       script: scriptRes.script,
       providersUsed,
       qualityScore,
+      voiceDurationSec,
+      sceneDurationsSec: sceneDurations,
       spentCents: 0,
       live: true,
     };

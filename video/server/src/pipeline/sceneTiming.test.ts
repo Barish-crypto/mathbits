@@ -1,0 +1,59 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import {
+  allocateSceneDurations,
+  buildSceneImagePrompt,
+  clampTargetDurationSec,
+  sceneRoleForIndex,
+  wrapCaption,
+} from "./sceneTiming.js";
+
+describe("sceneTiming", () => {
+  it("assigns hook / visual / cta roles", () => {
+    assert.equal(sceneRoleForIndex(0, 3), "hook");
+    assert.equal(sceneRoleForIndex(1, 3), "visual");
+    assert.equal(sceneRoleForIndex(2, 3), "cta");
+  });
+
+  it("clamps target duration into 15–30s", () => {
+    assert.equal(clampTargetDurationSec(8), 15);
+    assert.equal(clampTargetDurationSec(22), 22);
+    assert.equal(clampTargetDurationSec(40), 30);
+    assert.equal(clampTargetDurationSec(0), 15);
+  });
+
+  it("allocates scene durations summing to TTS target", () => {
+    const texts = [
+      "Hook ngắn gây chú ý ngay lập tức!",
+      "Hai mẹo cụ thể để làm đúng từ ngày đầu.",
+      "Follow để xem phần tiếp theo nhé!",
+    ];
+    const durs = allocateSceneDurations(texts, 20, 3);
+    assert.equal(durs.length, 3);
+    const sum = durs.reduce((a, b) => a + b, 0);
+    assert.ok(Math.abs(sum - 20) < 0.05, `sum=${sum}`);
+    for (const d of durs) assert.ok(d >= 3 - 0.01, `scene too short: ${d}`);
+  });
+
+  it("builds bright non-black image prompts with role", () => {
+    const p = buildSceneImagePrompt({
+      topic: "tiết kiệm tiền",
+      sceneText: "Bắt đầu từ hôm nay",
+      role: "hook",
+      styleHint: "finance tips vertical",
+      language: "vi",
+    });
+    assert.match(p, /hook/i);
+    assert.match(p, /no black screen/i);
+    assert.match(p, /tiết kiệm tiền/);
+  });
+
+  it("wraps captions to at most two lines", () => {
+    const wrapped = wrapCaption(
+      "Đây là một câu caption khá dài để kiểm tra việc xuống dòng trên màn hình dọc TikTok",
+      36
+    );
+    assert.ok(wrapped.includes("\n") || wrapped.length <= 72);
+    assert.ok(wrapped.split("\n").length <= 2);
+  });
+});

@@ -291,8 +291,12 @@ export class ProviderManager {
 
         const prompt =
           language.startsWith("vi")
-            ? `Viết kịch bản video TikTok ngắn (45-70 từ) bằng tiếng Việt về chủ đề: ${topic}. Chỉ trả về nội dung lời thoại, không giải thích.`
-            : `Write a short TikTok voiceover script (45-70 words) about: ${topic}. Return only the spoken lines.`;
+            ? `Viết kịch bản voiceover TikTok tiếng Việt (~55-90 từ, đọc khoảng 15-30 giây) về: ${topic}.
+Cấu trúc 3 phần rõ: (1) HOOK câu mở gây chú ý, (2) VISUAL/nội dung 1-2 ý cụ thể, (3) CTA kêu gọi follow/save.
+Chỉ trả về lời thoại nói được, không tiêu đề, không giải thích.`
+            : `Write a TikTok voiceover (~55-90 words, ~15-30 seconds spoken) about: ${topic}.
+Structure clearly: (1) HOOK opener, (2) VISUAL/body with 1-2 concrete tips, (3) CTA to follow/save.
+Return only spoken lines — no titles or explanations.`;
 
         if (id === "freellmapi") {
           const r = await freeLlmChat([{ role: "user", content: prompt }]);
@@ -329,12 +333,16 @@ export class ProviderManager {
    */
   async generateSceneImage(
     prompt: string,
-    outPath: string
+    outPath: string,
+    opts?: { preferPollinations?: boolean }
   ): Promise<{ localPath: string; provider: string }> {
     // Never include paid OpenAI ImageProvider here — free_only must stay $0.
     this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
-    const preferPollinations = this.shouldPreferPollinationsForImage();
-    const order = this.resolveImageProviderOrder();
+    const preferPollinations =
+      opts?.preferPollinations === true || this.shouldPreferPollinationsForImage();
+    const order = preferPollinations
+      ? (["pollinations", "freellmapi", "ffmpeg_local"] as const)
+      : this.resolveImageProviderOrder();
     logger.info("image provider order", {
       order,
       preferPollinations,
@@ -383,7 +391,12 @@ export class ProviderManager {
       } catch (e) {
         lastErr = e;
         const msg = e instanceof Error ? e.message : String(e);
-        const cool = cooldownMsForProviderError(e, 60_000);
+        // Pollinations 402 is often transient for anonymous — short cool so later scenes can retry.
+        // FreeLLM NovAI daily 10-call limit keeps the long cooldown via helper.
+        const cool =
+          id === "pollinations" && /\b402\b/.test(msg)
+            ? 120_000
+            : cooldownMsForProviderError(e, 60_000);
         this.quotas.recordFailure(id, "image", msg, cool);
         logger.warn("image provider failed, trying next free fallback", {
           id,

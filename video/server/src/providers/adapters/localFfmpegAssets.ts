@@ -7,18 +7,32 @@ import { logger } from "../../utils/logger.js";
 
 const execFileAsync = promisify(execFile);
 
-/** Procedural vertical still via lavfi (always free/local). */
+/** Bright palette — avoid near-black stills when AI image providers fail. */
+const STILL_COLORS = ["0x2a6fdb", "0xe85d04", "0x2d6a4f", "0x9b2226", "0x0077b6", "0xd4a373"] as const;
+
+function pickStillColor(seed?: string): string {
+  if (!seed) return STILL_COLORS[Math.floor(Math.random() * STILL_COLORS.length)];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h + seed.charCodeAt(i) * (i + 1)) % STILL_COLORS.length;
+  return STILL_COLORS[h];
+}
+
+/** Procedural vertical still via lavfi (always free/local). Never pure black. */
 export async function ffmpegMakeStill(
   outPath: string,
   opts?: { color?: string; width?: number; height?: number; label?: string }
 ): Promise<string> {
   const w = opts?.width ?? 1080;
   const h = opts?.height ?? 1920;
-  const color = opts?.color ?? "0x1a1a2e";
-  const label = (opts?.label || "AI Reel").replace(/[:\\]/g, " ");
+  const color = opts?.color ?? pickStillColor(opts?.label);
+  const label = (opts?.label || "AI Reel").replace(/[:\\']/g, " ");
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
-  const vf = `drawtext=text='${label.slice(0, 40)}':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2`;
+  // Soft highlight band + label — not a black frame
+  const vf = [
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.35)}:color=white@0.18:t=fill`,
+    `drawtext=text='${label.slice(0, 40)}':fontcolor=white:fontsize=48:x=(w-text_w)/2:y=(h-text_h)/2`,
+  ].join(",");
   try {
     await execFileAsync(ffmpeg, [
       "-y",
@@ -33,7 +47,7 @@ export async function ffmpegMakeStill(
       outPath,
     ]);
   } catch {
-    // drawtext may fail without fontconfig — plain color still
+    // drawtext/drawbox may fail without fontconfig — plain bright color still (not black)
     await execFileAsync(ffmpeg, [
       "-y",
       "-f",
@@ -45,7 +59,7 @@ export async function ffmpegMakeStill(
       outPath,
     ]);
   }
-  logger.info("ffmpeg still created", { outPath });
+  logger.info("ffmpeg still created", { outPath, color });
   return outPath;
 }
 

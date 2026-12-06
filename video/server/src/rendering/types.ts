@@ -9,7 +9,10 @@ export interface RenderScene {
 export interface RenderAudio {
   voiceoverPath?: string;
   musicPath?: string;
+  /** Bed level before ducking (0–1). Default ~0.14. */
   musicVolume?: number;
+  /** Duck BGM under voice via sidechaincompress (falls back to volume mix). */
+  duckUnderVoice?: boolean;
 }
 
 export interface RenderSubtitle {

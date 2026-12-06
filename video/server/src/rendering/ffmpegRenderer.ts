@@ -3,8 +3,9 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import type { RenderJobConfig, RenderScene } from "./types.js";
-import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
+import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
 
 const execFileAsync = promisify(execFile);
 const FFMPEG = getFFmpegCommand();
@@ -55,60 +56,134 @@ export class FFmpegRenderer {
         audioArgs.push("-i", audio.musicPath);
       }
 
-      const finalArgs = [
-        "-y", "-i", concatPath,
-        ...audioArgs,
-        "-map", "0:v",
-      ];
-
       const hasVoice = !!(audio.voiceoverPath && fs.existsSync(audio.voiceoverPath));
       const hasMusic = !!(audio.musicPath && fs.existsSync(audio.musicPath));
+      const hasSubs = subtitles.length > 0;
+
+      let srtPath: string | undefined;
+      if (hasSubs) {
+        srtPath = path.join(tempDir, "subs.srt");
+        this.writeSrt(subtitles, srtPath);
+      }
+
+      const finalArgs = ["-y", "-i", concatPath, ...audioArgs];
+
+      // Video path: optional burn-in captions
+      if (hasSubs && srtPath) {
+        const escaped = srtPath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
+        const style = burnInSubtitleStyle().replace(/:/g, "\\:");
+        finalArgs.push("-vf", `subtitles='${escaped}':force_style='${style}'`);
+      }
+
+      finalArgs.push("-map", "0:v");
+
       if (hasVoice && hasMusic) {
-        // Mix voice + bed; prefer voice duration when longer
-        finalArgs.push(
-          "-filter_complex",
-          "[1:a][2:a]amix=inputs=2:duration=longest:dropout_transition=2,volume=1.0[aout]",
-          "-map",
-          "[aout]"
-        );
+        const mix = buildVoiceMusicMixFilter({
+          musicVolume: audio.musicVolume,
+          duckUnderVoice: audio.duckUnderVoice !== false,
+        });
+        try {
+          await this.mixAndEncode(finalArgs, mix, fps, width, height, outputPath);
+        } catch (e) {
+          // sidechaincompress may be unavailable on some builds — volume-only fallback
+          logger.warn("Ducking mix failed; retrying volume-only bed", {
+            error: e instanceof Error ? e.message : String(e),
+          });
+          const fallback = buildVoiceMusicMixFilter({
+            musicVolume: audio.musicVolume ?? 0.12,
+            duckUnderVoice: false,
+          });
+          await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath);
+        }
       } else if (hasVoice) {
         finalArgs.push("-map", "1:a");
+        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
       } else if (hasMusic) {
         finalArgs.push("-map", "1:a");
+        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
+      } else {
+        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
       }
 
-      if (subtitles.length > 0) {
-        const srtPath = path.join(tempDir, "subs.srt");
-        this.writeSrt(subtitles, srtPath);
-        // Windows drive letters contain ':'; ffmpeg subtitles filter treats ':' as option sep
-        const escaped = srtPath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
-        finalArgs.push("-vf", `subtitles='${escaped}'`);
-      }
-
-      finalArgs.push(
-        "-c:v", "libx264",
-        "-preset", "fast",
-        "-crf", "23",
-        "-r", String(fps),
-        "-s", `${width}x${height}`,
-        "-c:a", "aac",
-        "-b:a", "128k",
-        "-movflags", "+faststart",
-        outputPath
-      );
-
-      onProgress?.(80);
-      await execFileAsync(FFMPEG, finalArgs, { timeout: 300000 });
       onProgress?.(100);
-
       return outputPath;
     } finally {
       try {
         fs.rmSync(tempDir, { recursive: true, force: true });
       } catch (cleanupError) {
-        logger.warn("Failed to cleanup temp directory", { tempDir, error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError) });
+        logger.warn("Failed to cleanup temp directory", {
+          tempDir,
+          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+        });
       }
     }
+  }
+
+  private async mixAndEncode(
+    baseArgs: string[],
+    filterComplex: string,
+    fps: number,
+    width: number,
+    height: number,
+    outputPath: string
+  ): Promise<void> {
+    const args = [
+      ...baseArgs,
+      "-filter_complex",
+      filterComplex,
+      "-map",
+      "[aout]",
+      "-c:v",
+      "libx264",
+      "-preset",
+      "fast",
+      "-crf",
+      "23",
+      "-r",
+      String(fps),
+      "-s",
+      `${width}x${height}`,
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      outputPath,
+    ];
+    await execFileAsync(FFMPEG, args, { timeout: 300000 });
+  }
+
+  private async encodeMapped(
+    baseArgs: string[],
+    fps: number,
+    width: number,
+    height: number,
+    outputPath: string
+  ): Promise<void> {
+    const args = [
+      ...baseArgs,
+      "-c:v",
+      "libx264",
+      "-preset",
+      "fast",
+      "-crf",
+      "23",
+      "-r",
+      String(fps),
+      "-s",
+      `${width}x${height}`,
+      "-c:a",
+      "aac",
+      "-b:a",
+      "128k",
+      "-shortest",
+      "-movflags",
+      "+faststart",
+      outputPath,
+    ];
+    await execFileAsync(FFMPEG, args, { timeout: 300000 });
   }
 
   private async renderScene(scene: RenderScene, outPath: string, w: number, h: number, fps: number): Promise<void> {
@@ -137,8 +212,9 @@ export class FFmpegRenderer {
         outPath,
       ]);
     } else {
+      // Avoid pure black — use a vivid fallback color plane if media missing
       await execFileAsync(FFMPEG, [
-        "-y", "-f", "lavfi", "-i", `color=c=black:s=${w}x${h}:r=${fps}:d=${duration}`,
+        "-y", "-f", "lavfi", "-i", `color=c=0x2a6fdb:s=${w}x${h}:r=${fps}:d=${duration}`,
         "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
         outPath,
       ]);
