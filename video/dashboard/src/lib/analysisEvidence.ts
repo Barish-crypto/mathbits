@@ -103,7 +103,9 @@ function numFromFinding(findings: string[] | undefined, key: string): number | n
   const re = new RegExp(`^${key}=(-?\\d+(?:\\.\\d+)?)$`);
   for (const f of findings) {
     const m = f.match(re);
-    if (m) return Number(m[1]);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (Number.isFinite(n)) return n;
   }
   return null;
 }
