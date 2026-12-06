@@ -213,6 +213,17 @@ describe("durationIntegrity M15.4", () => {
     assert.ok(d.firstDivergenceDetail?.includes("30"));
   });
 
+  it("findFirstDurationDivergence never prints NaN for bad requested", () => {
+    const d = findFirstDurationDivergence({
+      requestedDurationSec: Number.NaN,
+      contentPlanDurationSec: 30,
+      voiceDurationSec: 28,
+    });
+    assert.equal(d.firstDivergenceStage, "requested");
+    assert.ok(d.firstDivergenceDetail);
+    assert.equal(/NaN/.test(d.firstDivergenceDetail!), false);
+  });
+
   it("durationMismatchReason rejects silent short success", () => {
     assert.equal(durationMismatchReason(60, 60), null);
     assert.ok(durationMismatchReason(30, 60)?.startsWith("duration_target_mismatch"));

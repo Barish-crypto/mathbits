@@ -155,11 +155,17 @@ export function findFirstDurationDivergence(
     { stage: "ffprobe", value: trace.ffprobeDurationSec },
   ];
   const out = { ...trace };
+  if (!Number.isFinite(req) || req <= 0) {
+    out.firstDivergenceStage = "requested";
+    out.firstDivergenceDetail = `requested=${Number.isFinite(req) ? req : "non-finite"}`;
+    return out;
+  }
   for (const s of stages) {
     if (s.value == null || !Number.isFinite(s.value)) continue;
     if (!durationWithinTolerance(s.value, req, toleranceSec)) {
+      const delta = s.value - req;
       out.firstDivergenceStage = s.stage;
-      out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${(s.value - req).toFixed(3)})`;
+      out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${delta.toFixed(3)})`;
       return out;
     }
   }
