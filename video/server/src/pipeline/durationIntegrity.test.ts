@@ -195,11 +195,24 @@ describe("durationIntegrity M15.4", () => {
     assert.doesNotMatch(s, /\bTODO\b|lorem ipsum|\[\s*silence\s*\]|black screen/i);
   });
 
-  it("ensureSpokenWordBudget reaches ~92% of 90s word budget", () => {
+  it("ensureSpokenWordBudget reaches ~95% of 90s word budget", () => {
     const budget = wordBudgetForDurationSec(90);
     const s = ensureSpokenWordBudget("Hook.", 90, { language: "vi", topic: "ngủ ngon" });
     const wc = s.split(/\s+/).filter(Boolean).length;
-    assert.ok(wc >= Math.floor(budget * 0.92), `wc=${wc} budget=${budget}`);
+    assert.ok(wc >= Math.floor(budget * 0.95), `wc=${wc} budget=${budget}`);
+  });
+
+  it("sanitize keeps unique duration-budget lines (no collapse to ~30s)", async () => {
+    const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
+    const budget = wordBudgetForDurationSec(60);
+    const expanded = ensureSpokenWordBudget("Hook ngắn.", 60, {
+      language: "vi",
+      topic: "ngủ ngon",
+    });
+    const cleaned = sanitizeSpokenScript(expanded);
+    const wc = cleaned.split(/\s+/).filter(Boolean).length;
+    assert.ok(cleaned.length > 800, `len=${cleaned.length}`);
+    assert.ok(wc >= Math.floor(budget * 0.9), `wc=${wc} budget=${budget}`);
   });
 });
 

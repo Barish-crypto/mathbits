@@ -3,6 +3,7 @@
  */
 import { prepareTtsText } from "./pronunciation.js";
 import type { ContentAudioMood, VoicePersona, VoicePlan } from "./types.js";
+import { FREELLM_TTS_MAX_CHARS } from "../providers/adapters/freeLlmApiAdapter.js";
 
 export interface PlanVoiceInput {
   topic: string;
@@ -77,9 +78,9 @@ export function planVoice(input: PlanVoiceInput): VoicePlan {
   const spokenText = (input.script || "").replace(/\s+/g, " ").trim();
   const ttsText = prepareTtsText(spokenText, language, { insertPauses: true });
 
-  // FreeLLM speech hard-caps ~500 chars; prefer SAPI after edge for longer copy.
+  // FreeLLM speech hard-caps ~500 chars; prefer SAPI after edge for longer (60–90s) copy.
   const providerPreference =
-    ttsText.length > 500
+    ttsText.length > FREELLM_TTS_MAX_CHARS
       ? (["edge_tts", "sapi_tts", "freellmapi"] as const)
       : (["edge_tts", "freellmapi", "sapi_tts"] as const);
 

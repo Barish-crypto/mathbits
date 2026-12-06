@@ -21,7 +21,12 @@ import type {
   WordTimestamp,
 } from "./types.js";
 import { ProviderManager } from "../providers/providerManager.js";
-import { edgeTtsSynthesize, edgeTtsHealth } from "../providers/adapters/edgeTtsAdapter.js";
+import {
+  edgeTtsSynthesize,
+  edgeTtsHealth,
+  isEdgeTtsCircuitOpen,
+  cooldownMsForEdgeError,
+} from "../providers/adapters/edgeTtsAdapter.js";
 import {
   freeLlmSpeech,
   freeLlmSpeechFits,
@@ -101,6 +106,10 @@ export class AudioIntelligenceEngine {
         if (this.quotas.isInCooldown(id, "tts") || this.quotas.isExhausted(id, "tts")) continue;
 
         if (id === "edge_tts") {
+          if (isEdgeTtsCircuitOpen()) {
+            logger.info("skip edge_tts — IP/rate circuit open; prefer local SAPI");
+            continue;
+          }
           const h = await edgeTtsHealth();
           if (!h.ok) continue;
           const r = await edgeTtsSynthesize(plan.ttsText, outPath, plan.language, {
@@ -199,16 +208,17 @@ export class AudioIntelligenceEngine {
       } catch (e) {
         lastErr = e;
         const msg = e instanceof Error ? e.message : String(e);
-        // Transient edge/network blocks: short cooldown so retries can recover quickly
-        const cool = /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later/i.test(
-          msg
-        )
-          ? 15_000
-          : 60_000;
+        const cool =
+          id === "edge_tts"
+            ? cooldownMsForEdgeError(e)
+            : /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later/i.test(msg)
+              ? 15_000
+              : 60_000;
         this.quotas.recordFailure(id, "tts", msg, cool);
         logger.warn("audio TTS provider failed", {
           id,
           error: msg.slice(0, 180),
+          cooldownMs: cool,
         });
       }
     }

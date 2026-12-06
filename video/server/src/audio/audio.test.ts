@@ -14,8 +14,19 @@ import {
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
 import { renderMoodMusic } from "./musicLibrary.js";
 import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
-import { formatEdgeRate, splitTextForEdgeTts } from "../providers/adapters/edgeTtsAdapter.js";
+import {
+  formatEdgeRate,
+  splitTextForEdgeTts,
+  isEdgeIpBlockError,
+  isTransientEdgeError,
+  cooldownMsForEdgeError,
+  isEdgeTtsCircuitOpen,
+  tripEdgeTtsCircuit,
+  resetEdgeTtsCircuit,
+} from "../providers/adapters/edgeTtsAdapter.js";
 import { TTS_TEXT_MAX_CHARS } from "./pronunciation.js";
+import { ensureSpokenWordBudget } from "../pipeline/durationIntegrity.js";
+import { FREELLM_TTS_MAX_CHARS } from "../providers/adapters/freeLlmApiAdapter.js";
 
 describe("voicePlanner", () => {
   it("selects Vietnamese male voice for tech content", () => {
@@ -97,14 +108,37 @@ describe("TTS provider duration integrity helpers", () => {
       language: "vi",
       category: "educational_facts",
     });
-    assert.ok(p.ttsText.length > 500);
+    assert.ok(p.ttsText.length > FREELLM_TTS_MAX_CHARS);
     assert.deepEqual(p.providerPreference.slice(0, 3), ["edge_tts", "sapi_tts", "freellmapi"]);
   });
 
+  it("60–90s spoken budget stays under TTS soft cap and prefers SAPI over FreeLLM", () => {
+    for (const target of [60, 90] as const) {
+      const spoken = ensureSpokenWordBudget("Hook ngắn về ngủ ngon.", target, {
+        language: "vi",
+        topic: "ngủ ngon",
+      });
+      const p = planVoice({
+        topic: "ngủ ngon",
+        script: spoken,
+        language: "vi",
+        category: "educational_facts",
+      });
+      assert.ok(p.ttsText.length > FREELLM_TTS_MAX_CHARS, `len@${target}=${p.ttsText.length}`);
+      assert.ok(p.ttsText.length <= TTS_TEXT_MAX_CHARS, `cap@${target}=${p.ttsText.length}`);
+      assert.deepEqual(p.providerPreference.slice(0, 3), ["edge_tts", "sapi_tts", "freellmapi"]);
+      const edgeChunks = splitTextForEdgeTts(p.ttsText, 1200);
+      assert.ok(edgeChunks.length >= 1, `edge chunks@${target}`);
+      // ~90s VN copy typically exceeds one edge request; 60s may still fit one chunk.
+      if (target >= 90 || p.ttsText.length > 1200) {
+        assert.ok(edgeChunks.length >= 2, `multi-chunk@${target} len=${p.ttsText.length}`);
+      }
+      for (const c of edgeChunks) assert.ok(c.length <= 1200);
+    }
+  });
+
   it("freeLlmSpeechFits rejects oversize scripts", async () => {
-    const { freeLlmSpeechFits, FREELLM_TTS_MAX_CHARS } = await import(
-      "../providers/adapters/freeLlmApiAdapter.js"
-    );
+    const { freeLlmSpeechFits } = await import("../providers/adapters/freeLlmApiAdapter.js");
     assert.equal(freeLlmSpeechFits("ok short"), true);
     assert.equal(freeLlmSpeechFits("x".repeat(FREELLM_TTS_MAX_CHARS + 1)), false);
   });
@@ -116,6 +150,29 @@ describe("TTS provider duration integrity helpers", () => {
     const chunks = splitTextForSapi(long, 1200);
     assert.ok(chunks.length >= 2);
     for (const c of chunks) assert.ok(c.length <= 1200);
+  });
+});
+
+describe("edge-tts 1006/IP hardening", () => {
+  it("classifies IP block vs plain 1006 and sets cooldown", () => {
+    const ip = new Error("blocking of your IP address — try again later");
+    const ws = new Error("ConnectionClosedBeforeAudio close code 1006");
+    assert.equal(isEdgeIpBlockError(ip), true);
+    assert.equal(isTransientEdgeError(ip), true);
+    assert.equal(isEdgeIpBlockError(ws), false);
+    assert.equal(isTransientEdgeError(ws), true);
+    assert.equal(cooldownMsForEdgeError(ip), 120_000);
+    assert.equal(cooldownMsForEdgeError(ws), 15_000);
+    assert.equal(cooldownMsForEdgeError(new Error("weird boom")), 60_000);
+  });
+
+  it("process-local circuit opens on IP trip and resets", () => {
+    resetEdgeTtsCircuit();
+    assert.equal(isEdgeTtsCircuitOpen(), false);
+    tripEdgeTtsCircuit(5_000);
+    assert.equal(isEdgeTtsCircuitOpen(), true);
+    resetEdgeTtsCircuit();
+    assert.equal(isEdgeTtsCircuitOpen(), false);
   });
 });
 

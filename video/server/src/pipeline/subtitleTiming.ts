@@ -48,8 +48,14 @@ export function sanitizeSpokenScript(script: string): string {
     uniq.push(sent);
   }
   s = uniq.join(" ").replace(/\s+/g, " ").trim();
+  // Only collapse tiny whole-script doubles (short CTA echoes). Do NOT half-cut
+  // long duration-budget / re-TTS expansions — that silently undershot 60–90s.
   const half = Math.floor(s.length / 2);
-  if (half >= 24 && s.slice(0, half).trim() === s.slice(half).trim()) {
+  if (
+    s.length <= 400 &&
+    half >= 24 &&
+    s.slice(0, half).trim() === s.slice(half).trim()
+  ) {
     s = s.slice(0, half).trim();
   }
   return s;

@@ -23,7 +23,12 @@ import {
 import { QuotaStore, quotaStore } from "./quotaStore.js";
 import { ollamaHealth, ollamaChat } from "./adapters/ollamaAdapter.js";
 import { pollinationsHealth, pollinationsGenerateImage } from "./adapters/pollinationsAdapter.js";
-import { edgeTtsHealth, edgeTtsSynthesize } from "./adapters/edgeTtsAdapter.js";
+import {
+  edgeTtsHealth,
+  edgeTtsSynthesize,
+  isEdgeTtsCircuitOpen,
+  cooldownMsForEdgeError,
+} from "./adapters/edgeTtsAdapter.js";
 import { sapiTtsSynthesize } from "./adapters/sapiTtsAdapter.js";
 import {
   freeLlmListModels,
@@ -146,6 +151,7 @@ export class ProviderManager {
         return h.ok ? "ready" : "unhealthy";
       }
       case "edge_tts": {
+        if (isEdgeTtsCircuitOpen()) return "cooldown";
         const h = await edgeTtsHealth();
         return h.ok ? "ready" : "unhealthy";
       }
@@ -500,6 +506,7 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
           return { localPath: r.localPath, provider: id };
         }
         if (id === "edge_tts") {
+          if (isEdgeTtsCircuitOpen()) continue;
           const r = await edgeTtsSynthesize(text, outPath, language);
           this.quotas.recordSuccess(id, "tts");
           return { localPath: r.localPath, provider: id };
@@ -512,9 +519,7 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
       } catch (e) {
         lastErr = e;
         const msg = e instanceof Error ? e.message : String(e);
-        const cool = /ConnectionClosedBeforeAudio|close code 1006|websocket/i.test(msg)
-          ? 15_000
-          : 60_000;
+        const cool = id === "edge_tts" ? cooldownMsForEdgeError(e) : 60_000;
         this.quotas.recordFailure(id, "tts", msg, cool);
       }
     }

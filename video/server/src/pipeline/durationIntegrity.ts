@@ -42,9 +42,10 @@ export function pickDurationTargetFromBody(body: Record<string, unknown> | null 
 
 /**
  * Approximate speakable word budget for target seconds.
- * Measured ~3.2 wps for vi-VN-HoaiMyNeural (space-separated syllables count as
- * "words"). Use 3.4 so TTS tends to land ≥ target after pauses / rate −4%.
- * Legacy 2.6 (and brief 2.35) systematically undershot 60–90s targets.
+ * ~3.4 token/s fits vi-VN-HoaiMyNeural at −4% when budget lines stay unique
+ * through sanitizeSpokenScript. (Duplicate coaching lines used to be collapsed
+ * → ~37s for a 60s request; uniqueness + this rate lands near target.)
+ * Pipeline still re-TTS once if short. Legacy 2.6 systematically undershot.
  */
 export function wordBudgetForDurationSec(durationSec: number): number {
   const d = normalizeRequestedDurationSec(durationSec);
@@ -137,7 +138,7 @@ export function ensureSpokenWordBudget(
   const topic = (opts?.topic || (vi ? "chủ đề này" : "this topic")).trim();
   let text = (script || "").replace(/\s+/g, " ").trim();
   const wc = () => text.split(/\s+/).filter(Boolean).length;
-  if (wc() >= Math.floor(budget * 0.92)) return text;
+  if (wc() >= Math.floor(budget * 0.95)) return text;
 
   const lines = vi
     ? [
@@ -160,10 +161,15 @@ export function ensureSpokenWordBudget(
       ];
 
   let i = 0;
-  // Enough iterations for 120s budgets (~280 words) without early stop
-  const maxIter = Math.max(lines.length * 8, Math.ceil(budget / 8));
-  while (wc() < Math.floor(budget * 0.92) && i < maxIter) {
-    text = `${text} ${lines[i % lines.length]}`.replace(/\s+/g, " ").trim();
+  // Enough iterations for 120s budgets (~600 tokens at 5.2/s) without early stop.
+  // Each append must be unique — sanitizeSpokenScript drops exact duplicate sentences.
+  const maxIter = Math.max(lines.length * 12, Math.ceil(budget / 6));
+  while (wc() < Math.floor(budget * 0.95) && i < maxIter) {
+    const base = lines[i % lines.length].replace(/\.\s*$/, "");
+    const unique = vi
+      ? `${base}, ghi nhận nhịp ${i + 1}.`
+      : `${base}, mark beat ${i + 1}.`;
+    text = `${text} ${unique}`.replace(/\s+/g, " ").trim();
     i += 1;
   }
   return text;

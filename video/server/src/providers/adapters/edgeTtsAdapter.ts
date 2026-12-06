@@ -200,11 +200,96 @@ function alternateEdgeVoices(language: string, primary: string): string[] {
   return [...new Set([primary, ...pool])];
 }
 
-function isTransientEdgeError(err: unknown): boolean {
+/** Microsoft often blocks the egress IP — alternate voices share the same IP. */
+export function isEdgeIpBlockError(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
-  return /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later|rate.?limit|blocking of your IP/i.test(
+  return /blocking of your IP|Invalid response status|403|451|rate.?limit|throttl/i.test(msg);
+}
+
+/** Websocket/1006 flakes that sometimes recover after a short pause. */
+export function isTransientEdgeError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  if (isEdgeIpBlockError(err)) return true;
+  return /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later|No audio was received/i.test(
     msg
   );
+}
+
+/** Quota cooldown: IP/rate → longer; plain 1006 → short so SAPI failover stays snappy. */
+export function cooldownMsForEdgeError(err: unknown): number {
+  if (isEdgeIpBlockError(err)) return 120_000;
+  if (isTransientEdgeError(err)) return 15_000;
+  return 60_000;
+}
+
+/** Process-local soft ban so concurrent jobs do not hammer a blocked Microsoft IP. */
+const EDGE_IP_CIRCUIT_MS = 120_000;
+let edgeCircuitOpenUntil = 0;
+
+export function isEdgeTtsCircuitOpen(now = Date.now()): boolean {
+  return now < edgeCircuitOpenUntil;
+}
+
+export function tripEdgeTtsCircuit(ms = EDGE_IP_CIRCUIT_MS, now = Date.now()): void {
+  edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, now + ms);
+}
+
+/** Test helper — clears process-local soft ban. */
+export function resetEdgeTtsCircuit(): void {
+  edgeCircuitOpenUntil = 0;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+const CHUNK_TRANSIENT_RETRIES = 2;
+const CHUNK_RETRY_BASE_MS = 700;
+
+async function synthesizeOneChunkWithRetries(
+  text: string,
+  outPath: string,
+  voice: string,
+  rate: string,
+  vttPath: string | undefined,
+  writeSubs: boolean
+): Promise<void> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= CHUNK_TRANSIENT_RETRIES; attempt++) {
+    try {
+      if (fs.existsSync(outPath)) {
+        try {
+          fs.unlinkSync(outPath);
+        } catch {
+          /* ignore */
+        }
+      }
+      if (vttPath && fs.existsSync(vttPath)) {
+        try {
+          fs.unlinkSync(vttPath);
+        } catch {
+          /* ignore */
+        }
+      }
+      await synthesizeOneChunk(text, outPath, voice, rate, vttPath, writeSubs);
+      return;
+    } catch (e) {
+      lastErr = e;
+      if (isEdgeIpBlockError(e)) {
+        tripEdgeTtsCircuit();
+        throw e;
+      }
+      if (!isTransientEdgeError(e) || attempt >= CHUNK_TRANSIENT_RETRIES) throw e;
+      const wait = CHUNK_RETRY_BASE_MS * (attempt + 1);
+      logger.warn("edge-tts chunk transient; retrying", {
+        attempt: attempt + 1,
+        waitMs: wait,
+        error: e instanceof Error ? e.message.slice(0, 140) : String(e),
+      });
+      await sleep(wait);
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("edge-tts chunk failed");
 }
 
 export async function edgeTtsSynthesize(
@@ -213,6 +298,12 @@ export async function edgeTtsSynthesize(
   language = "vi",
   opts?: { voice?: string; ratePercent?: number; writeSubtitles?: boolean }
 ): Promise<EdgeTtsResult> {
+  if (isEdgeTtsCircuitOpen()) {
+    throw new Error(
+      `edge-tts circuit open (IP/rate soft-ban until ${new Date(edgeCircuitOpenUntil).toISOString()})`
+    );
+  }
+
   const primaryVoice = pickEdgeVoice(language, opts?.voice);
   const voices = alternateEdgeVoices(language, primaryVoice);
   const rate = formatEdgeRate(opts?.ratePercent ?? 0);
@@ -225,16 +316,29 @@ export async function edgeTtsSynthesize(
   }
 
   let lastErr: unknown;
-  for (const voice of voices) {
+  for (let vi = 0; vi < voices.length; vi++) {
+    const voice = voices[vi];
     try {
       return await edgeTtsSynthesizeWithVoice(text, outPath, chunks, voice, rate, vttPath, writeSubs);
     } catch (e) {
       lastErr = e;
+      if (isEdgeIpBlockError(e)) {
+        tripEdgeTtsCircuit();
+        logger.warn("edge-tts IP/rate block — fail fast to local TTS", {
+          voice,
+          error: e instanceof Error ? e.message.slice(0, 160) : String(e),
+        });
+        // Alternate neural voices share the blocked IP — do not burn more attempts.
+        throw e instanceof Error ? e : new Error(String(e));
+      }
       if (!isTransientEdgeError(e)) throw e;
       logger.warn("edge-tts transient failure; trying alternate voice", {
         voice,
         error: e instanceof Error ? e.message.slice(0, 160) : String(e),
       });
+      if (vi < voices.length - 1) {
+        await sleep(CHUNK_RETRY_BASE_MS);
+      }
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error("edge-tts failed");
@@ -260,7 +364,7 @@ async function edgeTtsSynthesizeWithVoice(
     for (let i = 0; i < chunks.length; i++) {
       const chunkMedia = path.join(tmpDir, `chunk_${i}.mp3`);
       const chunkVtt = path.join(tmpDir, `chunk_${i}.vtt`);
-      await synthesizeOneChunk(chunks[i], chunkMedia, voice, rate, chunkVtt, writeSubs);
+      await synthesizeOneChunkWithRetries(chunks[i], chunkMedia, voice, rate, chunkVtt, writeSubs);
       chunkPaths.push(chunkMedia);
 
       if (writeSubs && fs.existsSync(chunkVtt)) {
