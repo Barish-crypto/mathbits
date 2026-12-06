@@ -79,6 +79,7 @@ export default function JobDetailPage() {
       setJob(data);
       setError("");
     } catch (e) {
+      setJob(null);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);
@@ -86,6 +87,9 @@ export default function JobDetailPage() {
   }, [jobId]);
 
   useEffect(() => {
+    setJob(null);
+    setError("");
+    setLoading(true);
     void load();
   }, [load]);
 

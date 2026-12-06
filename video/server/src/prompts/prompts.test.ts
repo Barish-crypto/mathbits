@@ -271,13 +271,19 @@ describe("API /api/prompts/*", () => {
       {
         method: "GET",
         path: "/api/prompts/search",
-        query: { q: "hook", mock: "1", role: "hook" },
+        query: { q: "hook", mock: "1", role: "hook", limit: "nope" },
       },
       out.res
     );
     assert.equal(out.statusCode, 200);
-    const body = out.payload as { discovered: unknown[]; spendCents: number };
+    const body = out.payload as {
+      discovered: unknown[];
+      spendCents: number;
+      mock?: boolean;
+    };
+    assert.equal(body.mock, true);
     assert.ok(body.discovered.length >= 1);
+    assert.ok(body.discovered.length <= 8);
     assert.equal(body.spendCents, 0);
   });
 
@@ -300,7 +306,12 @@ describe("API /api/prompts/*", () => {
       out.res
     );
     assert.equal(out.statusCode, 200);
-    const body = out.payload as { workflows: Array<{ ok: boolean }>; spendCents: number };
+    const body = out.payload as {
+      workflows: Array<{ ok: boolean }>;
+      spendCents: number;
+      mock?: boolean;
+    };
+    assert.equal(body.mock, true);
     assert.equal(body.workflows.length, 3);
     assert.ok(body.workflows.every((w) => w.ok));
     assert.equal(body.spendCents, 0);

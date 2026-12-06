@@ -106,6 +106,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const detail = read("jobs/[id]/page.tsx");
     assert.match(detail, /produceBannerTone/);
     assert.match(detail, /produceBannerClass/);
+    assert.match(detail, /setJob\(null\)/);
     const prompts = read("prompts/page.tsx");
     assert.match(prompts, /MOCK MCP/);
     assert.match(prompts, /status\.mock/);
