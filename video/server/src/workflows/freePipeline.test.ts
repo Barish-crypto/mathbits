@@ -51,6 +51,7 @@ describe("executePipeline freeOnlyLive wiring (mock path still returns agent log
   let previousDb: string | undefined;
 
   before(() => {
+    process.env.AGENT_LLM = "off";
     previousDb = process.env.DATABASE_PATH;
     process.env.DATABASE_PATH = TEST_DB;
     process.env.COST_MODE = "free_only";

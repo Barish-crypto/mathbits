@@ -181,43 +181,45 @@ export async function executeFreeLivePipeline(
   await engine.updateStage(workflowId, "manager", { manager: managerOut, costMode: "free_only" });
   logAgent(agents, ctx, { stage: "manager", agent: "ManagerAgent", status: "ran" });
 
-  // ── 2. TrendHunt (local structured — no paid trend API under free_only) ──
+  // ── 2. TrendHunt (free LLM angles when available) ──
   await ensureActive();
   const trendsOut = assertSuccess(
     "trend_hunt",
     await new TrendHunterAgent().execute({ topic, language }, ctx)
   );
-  await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut });
+  // Prefer a sharper angle from trends when seed topic is generic
+  const angledTopic =
+    trendsOut.trends?.find((t) => t.topic && t.topic !== topic && t.confidence >= 0.7)?.topic ||
+    topic;
+  await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut, angledTopic });
   logAgent(agents, ctx, {
     stage: "trend_hunt",
     agent: "TrendHunterAgent",
     status: "ran",
-    providerHints: ["free_local"],
+    providerHints: [(process.env.AGENT_LLM || "") === "off" ? "template" : "freellmapi_or_template"],
   });
 
   // ── 3. Research ──
   await ensureActive();
   const researchOut = assertSuccess(
     "research",
-    await new ResearchAgent().execute({ topic, language }, ctx)
+    await new ResearchAgent().execute({ topic: angledTopic, language }, ctx)
   );
   await engine.updateStage(workflowId, "research", { research: researchOut });
   logAgent(agents, ctx, {
     stage: "research",
     agent: "ResearchAgent",
     status: "ran",
-    providerHints: ["free_local"],
+    providerHints: ["freellmapi_or_template"],
   });
 
-  // ── 4. Script (live free LLM / free providers) ──
+  // ── 4. Script (ScriptwriterAgent + ProviderManager, research-aware) ──
   await ensureActive();
-  const scriptRes = await managers.generateScript(topic, language);
-  providersUsed.script = scriptRes.provider;
   const scriptOut = assertSuccess(
     "script",
     await new ScriptwriterAgent().execute(
       {
-        topic,
+        topic: angledTopic,
         research: researchOut.summary,
         language,
         mode,
@@ -225,51 +227,76 @@ export async function executeFreeLivePipeline(
       ctx
     )
   );
-  // Prefer live free script text over mock agent body
+  const agentScriptText = [scriptOut.script.hook, scriptOut.script.body, scriptOut.script.cta]
+    .filter(Boolean)
+    .join(" ");
+  // Also ask provider manager (may refine); prefer longer/richer of the two
+  const scriptRes = await managers.generateScript(angledTopic, language, {
+    research: researchOut.summary,
+  });
+  providersUsed.script = scriptRes.provider;
+  const scriptText =
+    agentScriptText.length >= 40 && agentScriptText.length >= (scriptRes.script?.length || 0) * 0.7
+      ? agentScriptText
+      : scriptRes.script || agentScriptText;
   const liveScript = {
-    hook: scriptRes.script.split(/(?<=[.!?…])\s+/)[0] || scriptOut.script.hook,
-    body: scriptRes.script,
+    hook: scriptOut.script.hook,
+    body: scriptOut.script.body,
     cta: scriptOut.script.cta,
     variants: scriptOut.script.variants,
     language,
   };
-  const scriptText = scriptRes.script;
   await engine.updateStage(workflowId, "script", {
     script: { script: liveScript },
-    scriptLive: scriptRes.script,
+    scriptLive: scriptText,
     scriptProvider: scriptRes.provider,
+    angledTopic,
   });
   logAgent(agents, ctx, {
     stage: "script",
     agent: "ScriptwriterAgent",
     status: "ran",
-    providerHints: [scriptRes.provider],
+    providerHints: [scriptRes.provider, "ScriptwriterAgent"],
   });
 
   const sceneTexts = splitScriptToScenes(scriptText, sceneCount);
 
-  // ── 5. Storyboard ──
+  // ── 5. Storyboard (LLM visual prompts when available) ──
   await ensureActive();
   const durationHint = options.durationTargetSec || 20;
   const storyboardOut = assertSuccess(
     "storyboard",
-    await new StoryboardAgent().execute({ script: scriptText, durationTarget: durationHint }, ctx)
+    await new StoryboardAgent().execute(
+      {
+        script: scriptText,
+        durationTarget: durationHint,
+        topic: angledTopic,
+        language,
+        sceneCount,
+      },
+      ctx
+    )
   );
-  // Align scene count with free produce
-  const alignedScenes = sceneTexts.map((text, i) => ({
-    sceneNumber: i + 1,
-    description: text,
-    shotType: "medium",
-    durationSec: durationHint / sceneTexts.length,
-    visualPrompt: buildSceneImagePrompt({
-      topic,
-      sceneText: text,
-      role: sceneRoleForIndex(i, sceneTexts.length),
-      styleHint: options.styleHint,
-      language,
-    }),
-    audioCue: text,
-  }));
+  const boardScenes = storyboardOut.storyboard.scenes;
+  const alignedScenes = sceneTexts.map((text, i) => {
+    const board = boardScenes[i] || boardScenes[boardScenes.length - 1];
+    const role = sceneRoleForIndex(i, sceneTexts.length);
+    return {
+      sceneNumber: i + 1,
+      description: board?.description || text,
+      shotType: board?.shotType || "medium",
+      durationSec: durationHint / sceneTexts.length,
+      visualPrompt: buildSceneImagePrompt({
+        topic: angledTopic,
+        sceneText: text,
+        role,
+        styleHint: options.styleHint,
+        language,
+        visualPrompt: board?.visualPrompt,
+      }),
+      audioCue: board?.audioCue || text,
+    };
+  });
   await engine.updateStage(workflowId, "storyboard", {
     storyboard: {
       storyboard: { scenes: alignedScenes, totalDurationSec: durationHint },
@@ -279,7 +306,7 @@ export async function executeFreeLivePipeline(
     stage: "storyboard",
     agent: "StoryboardAgent",
     status: "ran",
-    providerHints: ["free_local"],
+    providerHints: ["freellmapi_or_template"],
   });
 
   // ── 6. CharacterDesign — skip for faceless free path ──
@@ -331,7 +358,7 @@ export async function executeFreeLivePipeline(
   );
   const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
 
-  // ── 7. Visual generation (live free images) ──
+  // ── 7. Visual generation (storyboard visual prompts → free images) ──
   const sceneAssets: Array<{
     text: string;
     imagePath: string;
@@ -341,13 +368,15 @@ export async function executeFreeLivePipeline(
   }> = [];
   for (let i = 0; i < sceneTexts.length; i++) {
     const role = sceneRoleForIndex(i, sceneTexts.length);
-    const prompt = buildSceneImagePrompt({
-      topic,
-      sceneText: sceneTexts[i],
-      role,
-      styleHint: options.styleHint,
-      language,
-    });
+    const prompt =
+      alignedScenes[i]?.visualPrompt ||
+      buildSceneImagePrompt({
+        topic: angledTopic,
+        sceneText: sceneTexts[i],
+        role,
+        styleHint: options.styleHint,
+        language,
+      });
     const imgPath = path.join(workDir, `scene_${i + 1}.png`);
     const img = await managers.generateSceneImage(prompt, imgPath, { preferPollinations });
     providersUsed[`image_${i + 1}`] = img.provider;
@@ -562,7 +591,7 @@ export async function executeFreeLivePipeline(
   const metaOut = assertSuccess(
     "metadata",
     await new GrowthOptimizerAgent().execute(
-      { topic, script: scriptText, platform: "tiktok" },
+      { topic: angledTopic, script: scriptText, platform: "tiktok", language },
       ctx
     )
   );

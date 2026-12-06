@@ -275,13 +275,18 @@ export class ProviderManager {
     };
   }
 
-  async generateScript(topic: string, language: string): Promise<{
+  async generateScript(
+    topic: string,
+    language: string,
+    opts?: { research?: string }
+  ): Promise<{
     script: string;
     provider: string;
     model?: string;
   }> {
     const order = ["freellmapi", "ollama"];
     let lastErr: unknown;
+    const researchBit = (opts?.research || "").trim().slice(0, 400);
     for (const id of order) {
       try {
         assertCostAllowed(id, PROVIDER_CATALOG.find((p) => p.id === id)!.costTier, this.costMode);
@@ -292,11 +297,11 @@ export class ProviderManager {
         const prompt =
           language.startsWith("vi")
             ? `Viết kịch bản voiceover TikTok tiếng Việt (~55-90 từ, đọc khoảng 15-30 giây) về: ${topic}.
-Cấu trúc 3 phần rõ: (1) HOOK câu mở gây chú ý, (2) VISUAL/nội dung 1-2 ý cụ thể, (3) CTA kêu gọi follow/save.
-Chỉ trả về lời thoại nói được, không tiêu đề, không giải thích.`
+${researchBit ? `Dựa trên research: ${researchBit}\n` : ""}Cấu trúc 3 phần rõ: (1) HOOK câu mở gây chú ý (cụ thể, không generic), (2) BODY 1-2 mẹo/hành động cụ thể có số hoặc bước, (3) CTA follow/save ngắn.
+Giọng nói tự nhiên như đang nói chuyện. Chỉ trả về lời thoại, không tiêu đề, không giải thích.`
             : `Write a TikTok voiceover (~55-90 words, ~15-30 seconds spoken) about: ${topic}.
-Structure clearly: (1) HOOK opener, (2) VISUAL/body with 1-2 concrete tips, (3) CTA to follow/save.
-Return only spoken lines — no titles or explanations.`;
+${researchBit ? `Use this research: ${researchBit}\n` : ""}Structure: (1) specific HOOK (not generic), (2) BODY with 1-2 concrete tips/actions with numbers or steps, (3) short follow/save CTA.
+Natural spoken tone. Return only spoken lines — no titles or explanations.`;
 
         if (id === "freellmapi") {
           const r = await freeLlmChat([{ role: "user", content: prompt }]);

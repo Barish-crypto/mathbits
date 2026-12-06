@@ -85,23 +85,38 @@ export function buildSceneImagePrompt(opts: {
   role: SceneRole;
   styleHint?: string;
   language?: string;
+  /** Prefer this LLM/storyboard visual prompt when present. */
+  visualPrompt?: string;
 }): string {
-  const style = opts.styleHint || "faceless vertical TikTok";
+  if (opts.visualPrompt && opts.visualPrompt.trim().length > 20) {
+    const base = opts.visualPrompt.trim().slice(0, 280);
+    return [
+      base,
+      "vertical 9:16 composition",
+      "bright natural daylight, vivid colors, high contrast",
+      "no black screen, no empty dark frame, no readable text overlay",
+      "photoreal, single clear subject",
+    ].join(", ");
+  }
+  const style = opts.styleHint || "faceless vertical TikTok, photoreal";
   const lighting =
-    "bright natural daylight, vivid colors, high contrast, no black screen, no empty dark frame";
+    "bright natural daylight, vivid colors, high contrast, no black screen, no empty dark frame, no text overlay";
   const roleHint =
     opts.role === "hook"
-      ? "attention-grabbing opening frame, bold subject in center"
+      ? "attention-grabbing opening frame, bold subject centered, shallow depth of field"
       : opts.role === "cta"
-        ? "clear call-to-action visual, inviting follow/save gesture metaphor"
-        : "illustrative mid-story visual matching the narration";
+        ? "inviting closing frame, warm light, metaphor for follow/save without logos"
+        : "illustrative mid-story visual matching narration, concrete object in context";
   const lang = (opts.language || "vi").toLowerCase().startsWith("vi") ? "Vietnamese topic" : "topic";
+  // Pull a concrete noun-ish snippet from scene text for less abstract stills
+  const concrete = opts.sceneText.replace(/[#*_[\]()]/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
   return [
     style,
     roleHint,
     lighting,
     `${lang}: ${opts.topic}`,
-    `scene (${opts.role}): ${opts.sceneText.slice(0, 160)}`,
+    `scene (${opts.role}): ${concrete}`,
+    "real-world setting, vertical 9:16",
   ].join(", ");
 }
 

@@ -35,6 +35,17 @@ describe("sceneTiming", () => {
     for (const d of durs) assert.ok(d >= 3 - 0.01, `scene too short: ${d}`);
   });
 
+  it("prefers storyboard visualPrompt when provided", () => {
+    const p = buildSceneImagePrompt({
+      topic: "ngủ ngon",
+      sceneText: "ignored",
+      role: "hook",
+      visualPrompt: "cozy bedroom lamp warm light person journaling before sleep",
+    });
+    assert.match(p, /cozy bedroom/);
+    assert.match(p, /no black screen/i);
+  });
+
   it("builds bright non-black image prompts with role", () => {
     const p = buildSceneImagePrompt({
       topic: "tiết kiệm tiền",

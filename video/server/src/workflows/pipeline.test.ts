@@ -10,6 +10,7 @@ describe("Full multi-agent pipeline", () => {
   let engine: WorkflowEngine;
 
   before(() => {
+    process.env.AGENT_LLM = "off";
     closeDb();
     const db = getDb(TEST_DB_PATH);
     db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(

@@ -16,6 +16,8 @@ import { PublisherAgent } from "./publisher.js";
 
 describe("All 12 Agents", () => {
   before(() => {
+    // Deterministic unit tests — no live FreeLLM calls
+    process.env.AGENT_LLM = "off";
     closeDb();
     const db = getDb("/tmp/scratchpad/agent_test.db");
     db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run("u1", "u1@x.com", "U1");

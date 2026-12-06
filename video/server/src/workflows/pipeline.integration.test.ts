@@ -12,6 +12,7 @@ describe("WorkflowEngine integration", () => {
   let previousDbPath: string | undefined;
 
   before(() => {
+    process.env.AGENT_LLM = "off";
     previousDbPath = process.env.DATABASE_PATH;
     process.env.DATABASE_PATH = TEST_DB;
     closeDb();
