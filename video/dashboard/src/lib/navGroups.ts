@@ -1,0 +1,28 @@
+/** Grouped nav IA — Produce · Intelligence · Ops */
+
+export type NavLink = { href: string; label: string };
+
+export const PRODUCE: NavLink[] = [
+  { href: "/", label: "Dashboard" },
+  { href: "/create", label: "Create" },
+  { href: "/jobs", label: "Jobs" },
+  { href: "/virtual-studio", label: "Virtual Studio" },
+];
+
+export const INTELLIGENCE: NavLink[] = [
+  { href: "/visual", label: "Visual" },
+  { href: "/audio", label: "Audio" },
+  { href: "/content", label: "Content" },
+  { href: "/prompts", label: "Prompts" },
+  { href: "/analysis", label: "Analysis" },
+];
+
+export const OPS: NavLink[] = [
+  { href: "/qa", label: "QA" },
+  { href: "/rendering", label: "Render" },
+  { href: "/publishing", label: "Publish" },
+  { href: "/analytics", label: "Analytics" },
+  { href: "/settings", label: "Settings" },
+];
+
+export const NAV_GROUPS = { PRODUCE, INTELLIGENCE, OPS };
