@@ -39,4 +39,14 @@ describe("publisherDryRun helpers", () => {
     assert.equal(view.neverPosted, false);
     assert.match(view.summary, /Unexpected live success/i);
   });
+
+  it("refuses dryRun=true with success=true as live", () => {
+    const view = interpretPublisherDryRun(
+      { jobId: "pub-3", success: true, dryRun: true },
+      true
+    );
+    assert.equal(view.ok, false);
+    assert.equal(view.neverPosted, false);
+    assert.match(view.summary, /success=true/i);
+  });
 });

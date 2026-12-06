@@ -191,4 +191,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const prompts = read("prompts/page.tsx");
     assert.match(prompts, /setPlanNote\(null\)/);
   });
+
+  it("Publisher dry-run treats !view.ok as error (no silent live success)", () => {
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /if \(!view\.ok\)/);
+    assert.doesNotMatch(settings, /!view\.ok && !ok/);
+  });
 });

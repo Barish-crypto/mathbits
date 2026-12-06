@@ -899,7 +899,7 @@ export default function SettingsPage() {
                     error?: string;
                   }>(res);
                   const view = interpretPublisherDryRun(data, ok);
-                  if (!view.ok && !ok) {
+                  if (!view.ok) {
                     throw new Error(data?.error || view.summary || `HTTP ${status}`);
                   }
                   setDryRunMsg(view.summary + (view.reason ? ` · ${view.reason}` : ""));

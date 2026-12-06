@@ -22,14 +22,26 @@ export function interpretPublisherDryRun(
   data: PublisherDryRunResponse | null | undefined,
   httpOk = true
 ): PublisherDryRunView {
-  const dry = data?.dryRun === true || data?.success === false;
+  const claimedDry = data?.dryRun === true;
+  const blocked = data?.success === false;
   const jobId = typeof data?.jobId === "string" ? data.jobId : null;
   const reason =
     (typeof data?.error === "string" && data.error.trim()) ||
     (typeof data?.mode === "string" && data.mode.trim()) ||
     null;
 
-  if (!httpOk && !dry) {
+  // dryRun=true with success=true is a policy/honesty bug — never treat as OK.
+  if (claimedDry && data?.success === true) {
+    return {
+      ok: false,
+      neverPosted: false,
+      summary: "Dry-run claimed but success=true — refuse as live",
+      jobId,
+      reason,
+    };
+  }
+
+  if (!httpOk && !claimedDry && !blocked) {
     return {
       ok: false,
       neverPosted: true,
@@ -40,7 +52,7 @@ export function interpretPublisherDryRun(
   }
 
   const neverPosted = data?.neverPosted !== false;
-  if (dry || data?.success === false) {
+  if (claimedDry || blocked) {
     return {
       ok: true,
       neverPosted,
