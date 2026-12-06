@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   formatFfprobeDuration,
+  formatFovDeg,
   formatShotTimeRange,
   formatSpendUsd,
   honestyBadgeClass,
@@ -293,7 +294,7 @@ export default function VirtualStudioPage() {
                     <td className="py-2 pr-4 font-mono">{s.id}</td>
                     <td className="py-2 pr-4">{formatShotTimeRange(s.startSec, s.endSec)}</td>
                     <td className="py-2 pr-4">{s.camera.move}</td>
-                    <td className="py-2 pr-4">{s.camera.fovDeg}°</td>
+                    <td className="py-2 pr-4">{formatFovDeg(s.camera.fovDeg)}</td>
                     <td className="py-2">{s.subject || "—"}</td>
                   </tr>
                 ))}

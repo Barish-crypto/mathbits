@@ -174,7 +174,9 @@ export default function Home() {
             <div className="bg-gray-700/80 rounded p-3">
               <div className="text-gray-400">Daily produced</div>
               <div className="font-bold">
-                {board.daily.produced}/{board.daily.target}
+                {Number.isFinite(board.daily.produced) && Number.isFinite(board.daily.target)
+                  ? `${board.daily.produced}/${board.daily.target}`
+                  : "—"}
               </div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">

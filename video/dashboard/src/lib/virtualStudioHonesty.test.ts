@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
   formatFfprobeDuration,
+  formatFovDeg,
   formatShotTimeRange,
   formatSpendUsd,
   honestyBadgeClass,
@@ -94,5 +95,11 @@ describe("virtualStudioHonesty", () => {
     assert.equal(formatShotTimeRange(0, 2.5), "0.0–2.5s");
     assert.equal(formatShotTimeRange(Number.NaN, 1), "?–1.0s");
     assert.equal(formatShotTimeRange(1, Number.NaN), "1.0–?s");
+  });
+
+  it("formatFovDeg rejects NaN", () => {
+    assert.equal(formatFovDeg(45), "45°");
+    assert.equal(formatFovDeg(Number.NaN), "—");
+    assert.equal(formatFovDeg(undefined), "—");
   });
 });

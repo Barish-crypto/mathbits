@@ -7,8 +7,21 @@ export interface RateLimitConfig {
   keyGenerator?: (req: any) => string;
 }
 
+/** Coerce limiter opts — NaN window/max would fail-open (never 429). */
+export function resolveRateLimitConfig(config: RateLimitConfig): Required<
+  Pick<RateLimitConfig, "windowMs" | "maxRequests">
+> & Pick<RateLimitConfig, "keyGenerator"> {
+  const windowMs =
+    Number.isFinite(config.windowMs) && config.windowMs > 0 ? Math.floor(config.windowMs) : 60_000;
+  const maxRequests =
+    Number.isFinite(config.maxRequests) && config.maxRequests > 0
+      ? Math.floor(config.maxRequests)
+      : 60;
+  return { windowMs, maxRequests, keyGenerator: config.keyGenerator };
+}
+
 export function rateLimit(config: RateLimitConfig) {
-  const { windowMs, maxRequests, keyGenerator } = config;
+  const { windowMs, maxRequests, keyGenerator } = resolveRateLimitConfig(config);
 
   return (req: any, res: any, next: any) => {
     const key = keyGenerator ? keyGenerator(req) : (req.ip || "unknown");

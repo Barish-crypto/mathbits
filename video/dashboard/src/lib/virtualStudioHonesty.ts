@@ -124,3 +124,9 @@ export function formatShotTimeRange(startSec: unknown, endSec: unknown): string 
   const b = typeof endSec === "number" && Number.isFinite(endSec) ? endSec.toFixed(1) : "?";
   return `${a}–${b}s`;
 }
+
+/** FOV cell — never render `NaN°`. */
+export function formatFovDeg(fovDeg: unknown): string {
+  if (typeof fovDeg !== "number" || !Number.isFinite(fovDeg)) return "—";
+  return `${fovDeg}°`;
+}

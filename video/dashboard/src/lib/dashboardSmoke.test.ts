@@ -38,7 +38,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /parseProduceHonesty/);
     assert.match(vs, /failReasons/);
     assert.match(vs, /honesty\.label/);
-    assert.match(vs, /formatSpendUsd|formatFfprobeDuration|formatShotTimeRange/);
+    assert.match(vs, /formatSpendUsd|formatFfprobeDuration|formatShotTimeRange|formatFovDeg/);
     assert.match(vs, /<video/);
     assert.match(vs, /Open MP4 deep-link/);
   });
@@ -249,6 +249,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const home = read("page.tsx");
     assert.match(home, /spentCents/);
     assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
+    assert.match(home, /Number\.isFinite\(board\.daily\.produced\)/);
+    assert.match(home, /Number\.isFinite\(board\.daily\.target\)/);
   });
 
   it("Settings/QA/Render guard NaN spend score progress", () => {

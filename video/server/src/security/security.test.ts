@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { requireAuth, requireRole, type AuthRequest, type AuthResponse } from "./authMiddleware.js";
-import { rateLimit } from "./rateLimiter.js";
+import { rateLimit, resolveRateLimitConfig } from "./rateLimiter.js";
 import { checkHealth } from "./healthCheck.js";
 import { getDb, closeDb } from "../db/index.js";
 import { isUsableJwtSecret, signJwt, verifyJwt } from "./jwt.js";
@@ -193,6 +193,15 @@ describe("Rate limiter", () => {
       }
     }
     assert.deepEqual(calls, [0, 1]);
+  });
+
+  it("resolveRateLimitConfig rejects NaN window/max (fail-closed defaults)", () => {
+    const bad = resolveRateLimitConfig({ windowMs: Number.NaN, maxRequests: Number.NaN });
+    assert.equal(bad.windowMs, 60_000);
+    assert.equal(bad.maxRequests, 60);
+    const ok = resolveRateLimitConfig({ windowMs: 5_000, maxRequests: 3 });
+    assert.equal(ok.windowMs, 5_000);
+    assert.equal(ok.maxRequests, 3);
   });
 });
 

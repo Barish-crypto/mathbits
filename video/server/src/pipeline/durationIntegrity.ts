@@ -202,7 +202,9 @@ export function ensureSpokenWordBudget(
     // used to restart at 1 and sanitizeSpokenScript dropped the "new" duplicates.
     const beatNums = [
       ...text.matchAll(/\b(?:nhịp|beat)\s+(\d+)\b/gi),
-    ].map((m) => Number(m[1]));
+    ]
+      .map((m) => Number(m[1]))
+      .filter((n) => Number.isFinite(n));
     let i = beatNums.length ? Math.max(...beatNums) : 0;
     const startI = i;
     // Enough iterations for 120s budgets without early stop.
