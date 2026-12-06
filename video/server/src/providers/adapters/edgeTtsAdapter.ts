@@ -7,6 +7,7 @@ import { parsePositiveDurationSec } from "../../utils/finiteNumber.js";
 import { parseVttPhrases } from "../../audio/wordTimestamps.js";
 import type { PhraseTimestamp } from "../../audio/types.js";
 import { getFFmpegCommand } from "../../utils/platform.js";
+import { formatSrtTimestamp } from "../../utils/srtTime.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -464,13 +465,8 @@ async function edgeTtsSynthesizeWithVoice(
     if (writeSubs && allPhrases.length) {
       const lines = ["WEBVTT", ""];
       allPhrases.forEach((p, idx) => {
-        const fmt = (sec: number) => {
-          const h = Math.floor(sec / 3600);
-          const m = Math.floor((sec % 3600) / 60);
-          const s = Math.floor(sec % 60);
-          const ms = Math.floor((sec % 1) * 1000);
-          return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
-        };
+        // Reuse finite SRT formatter; VTT uses '.' millisecond separator.
+        const fmt = (sec: number) => formatSrtTimestamp(sec).replace(",", ".");
         lines.push(String(idx + 1));
         lines.push(`${fmt(p.startSec)} --> ${fmt(p.endSec)}`);
         lines.push(p.text);
