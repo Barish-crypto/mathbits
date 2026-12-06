@@ -12,6 +12,7 @@ const IN_FLIGHT = new Set([
   "qa",
   "metadata",
   "publishing",
+  "rendering",
 ]);
 
 const TERMINAL = new Set([

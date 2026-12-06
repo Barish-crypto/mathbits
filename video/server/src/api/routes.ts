@@ -19,6 +19,7 @@ import {
 } from "../security/ownership.js";
 import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
 import { videoJobInProgressSqlList } from "../utils/videoJobStatuses.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface ApiRequest {
@@ -1705,7 +1706,6 @@ export class ApiRouter {
 
       if (path === "/api/virtual-studio/plan" && method === "POST") {
         const { previewCameraPlan } = await import("../virtualProduction/studio.js");
-        const { finiteOr } = await import("../utils/finiteNumber.js");
         try {
           const plan = await previewCameraPlan({
             topic: String(req.body?.topic || "virtual studio"),
@@ -1727,7 +1727,6 @@ export class ApiRouter {
       if (path === "/api/virtual-studio/produce" && method === "POST") {
         const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
         const { VirtualStudioComposeError } = await import("../virtualProduction/types.js");
-        const { finiteOr } = await import("../utils/finiteNumber.js");
         try {
           const out = await produceViaVirtualStudio({
             topic: String(req.body?.topic || "virtual studio"),

@@ -8,6 +8,7 @@ import {
   jobDetailPollIntervalMs,
   jobStatusBadgeClass,
 } from "@/lib/jobsStatus";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface AgentLog {
   stage?: string;
@@ -70,14 +71,8 @@ export default function JobDetailPage() {
       const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`, {
         cache: "no-store",
       });
-      const text = await res.text();
-      let data: JobDetail & { error?: string };
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-      if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<JobDetail & { error?: string }>(res);
+      if (!ok) throw new Error(data.error || `HTTP ${status}`);
       setJob(data);
       setError("");
     } catch (e) {

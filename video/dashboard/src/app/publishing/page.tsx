@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface SocialAccount {
   id: string;
@@ -40,14 +41,28 @@ export default function PublishingPage() {
   const fetchData = async () => {
     try {
       const [accountsRes, jobsRes] = await Promise.all([
-        fetch("/api/social-accounts"),
-        fetch("/api/publishing-jobs"),
+        fetch("/api/social-accounts", { cache: "no-store" }),
+        fetch("/api/publishing-jobs", { cache: "no-store" }),
       ]);
-      if (!accountsRes.ok) throw new Error("Failed to fetch accounts");
-      if (!jobsRes.ok) throw new Error("Failed to fetch publishing jobs");
-      const [accountsData, jobsData] = await Promise.all([accountsRes.json(), jobsRes.json()]);
-      setAccounts(accountsData);
-      setJobs(jobsData);
+      const accountsParsed = await parseFetchJson<SocialAccount[] | { error?: string }>(accountsRes);
+      const jobsParsed = await parseFetchJson<PublishingJob[] | { error?: string }>(jobsRes);
+      if (!accountsParsed.ok) {
+        throw new Error(
+          !Array.isArray(accountsParsed.data) && accountsParsed.data.error
+            ? accountsParsed.data.error
+            : `Failed to fetch accounts (${accountsParsed.status})`
+        );
+      }
+      if (!jobsParsed.ok) {
+        throw new Error(
+          !Array.isArray(jobsParsed.data) && jobsParsed.data.error
+            ? jobsParsed.data.error
+            : `Failed to fetch publishing jobs (${jobsParsed.status})`
+        );
+      }
+      setAccounts(Array.isArray(accountsParsed.data) ? accountsParsed.data : []);
+      setJobs(Array.isArray(jobsParsed.data) ? jobsParsed.data : []);
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -83,6 +98,12 @@ export default function PublishingPage() {
           Settings → Publisher dry-run
         </Link>
       </div>
+
+      {error && (
+        <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">
+          {error}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Social Accounts */}

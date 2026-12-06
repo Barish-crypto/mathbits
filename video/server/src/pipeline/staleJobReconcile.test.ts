@@ -65,4 +65,32 @@ describe("staleJobReconcile", () => {
     };
     assert.equal(row.status, "qa_failed");
   });
+
+  it("includes generating_voice in stale scan set", () => {
+    const db = getDb(dbPath);
+    const jobId = `job-free-voice-${Date.now()}`;
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(jobId, "u1", "voice-stale", "generating_voice", "faceless", "vi", 30);
+    const workDir = path.join(tmp, "outputs", "free", jobId);
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "manifest.json"),
+      JSON.stringify({ productionSuccess: true })
+    );
+    db.prepare(`UPDATE video_jobs SET updated_at = datetime('now', '-15 minutes') WHERE id = ?`).run(
+      jobId
+    );
+    const r = reconcileStaleFreeJobs(db, { cwd: tmp, maxAgeMs: 5 * 60_000 });
+    assert.ok(
+      r.jobs.some((j) => j.id === jobId),
+      `expected generating_voice job scanned/updated: ${JSON.stringify(r)}`
+    );
+    const row = db.prepare(`SELECT status FROM video_jobs WHERE id = ?`).get(jobId) as {
+      status: string;
+    };
+    assert.equal(row.status, "completed");
+  });
 });

@@ -11,9 +11,14 @@ const STALE_STATUSES = new Set([
   "scripting",
   "generating_assets",
   "generating_video",
+  "generating_voice",
   "storyboarding",
   "rendering",
 ]);
+
+function staleStatusSqlList(): string {
+  return [...STALE_STATUSES].map((s) => `'${s}'`).join(",");
+}
 
 export type StaleReconcileResult = {
   scanned: number;
@@ -82,7 +87,7 @@ export function reconcileStaleFreeJobs(
   const rows = db
     .prepare(
       `SELECT id, status, updated_at FROM video_jobs
-       WHERE status IN ('scripting','generating_assets','generating_video','storyboarding','rendering')
+       WHERE status IN (${staleStatusSqlList()})
          AND id LIKE 'job-free-%'
          AND updated_at <= ?
        ORDER BY updated_at ASC

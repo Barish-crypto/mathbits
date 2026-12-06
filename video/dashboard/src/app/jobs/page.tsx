@@ -5,9 +5,11 @@ import Link from "next/link";
 import {
   countInFlightJobs,
   inFlightBannerText,
+  isJobInFlight,
   jobStatusBadgeClass,
   jobsPollIntervalMs,
 } from "@/lib/jobsStatus";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface Job {
   id: string;
@@ -29,16 +31,10 @@ export default function JobsPage() {
   const fetchJobs = async (opts?: { quiet?: boolean }) => {
     try {
       const res = await fetch("/api/jobs", { cache: "no-store" });
-      const text = await res.text();
-      let data: Job[] | { error?: string };
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
-      if (!res.ok) {
+      const { ok, status, data } = await parseFetchJson<Job[] | { error?: string }>(res);
+      if (!ok) {
         throw new Error(
-          !Array.isArray(data) && data.error ? data.error : `Failed to fetch jobs (${res.status})`
+          !Array.isArray(data) && data.error ? data.error : `Failed to fetch jobs (${status})`
         );
       }
       const list = Array.isArray(data) ? data : [];

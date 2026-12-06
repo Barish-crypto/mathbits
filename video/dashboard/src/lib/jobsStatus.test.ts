@@ -15,6 +15,7 @@ describe("jobsStatus async UX", () => {
     assert.equal(isJobInFlight("scripting"), true);
     assert.equal(isJobInFlight("generating_voice"), true);
     assert.equal(isJobInFlight("generating_assets"), true);
+    assert.equal(isJobInFlight("rendering"), true);
     assert.equal(isJobInFlight("completed"), false);
     assert.equal(isJobInFlight("failed"), false);
   });

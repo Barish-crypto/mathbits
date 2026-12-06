@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface QARun {
   id: string;
@@ -27,10 +28,15 @@ export default function QAPage() {
 
   const fetchRuns = async () => {
     try {
-      const res = await fetch("/api/qa-runs");
-      if (!res.ok) throw new Error("Failed to fetch QA runs");
-      const data = await res.json();
-      setRuns(data);
+      const res = await fetch("/api/qa-runs", { cache: "no-store" });
+      const { ok, status, data } = await parseFetchJson<QARun[] | { error?: string }>(res);
+      if (!ok) {
+        throw new Error(
+          !Array.isArray(data) && data.error ? data.error : `Failed to fetch QA runs (${status})`
+        );
+      }
+      setRuns(Array.isArray(data) ? data : []);
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -52,6 +58,12 @@ export default function QAPage() {
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <h1 className="text-3xl font-bold mb-6">QA Inspection Results</h1>
+
+      {error && (
+        <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">
+          {error}
+        </div>
+      )}
 
       {loading ? (
         <div className="text-center py-12 text-gray-400">Loading...</div>
