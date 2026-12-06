@@ -147,6 +147,31 @@ describe("All 12 Agents", () => {
     // Dry-run must NOT claim a real social post
     assert.equal(result.data?.result?.success, false);
     assert.equal(result.data?.dryRun, true);
+    // OAuth activation smoke wired (no platform post)
+    assert.ok(Array.isArray(result.data?.oauth));
+    assert.equal(result.data?.oauth?.length, 3);
+    assert.ok(result.data?.oauth?.some((o) => o.platform === "tiktok"));
+  });
+
+  it("PublisherAgent skip still returns oauth smoke", async () => {
+    const agent = new PublisherAgent();
+    const result = await agent.execute(
+      {
+        videoJobId: "j1",
+        platform: "tiktok",
+        metadata: { title: "test", description: "test", hashtags: [] },
+        videoUrl: "mock://video.mp4",
+        skip: true,
+        skipReason: "free_only — không publish TikTok/social",
+        dryRun: true,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.data?.skipped, true);
+    assert.equal(result.data?.dryRun, true);
+    assert.equal(result.data?.result?.success, false);
+    assert.ok((result.data?.oauth || []).length === 3);
   });
 
   it("ManagerAgent plan respects duration + skips", async () => {

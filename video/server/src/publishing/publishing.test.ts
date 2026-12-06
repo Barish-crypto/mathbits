@@ -30,6 +30,7 @@ describe("Social Publishing Engine", () => {
 
   before(() => {
     process.env.DATABASE_PATH = PUBLISH_DB;
+    process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "cd".repeat(32);
     closeDb();
     const db = getDb(PUBLISH_DB);
     db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
@@ -91,6 +92,18 @@ describe("Social Publishing Engine", () => {
   it("updates publishing job status", async () => {
     const job = await publisher.createPublishingJob("video-job-1", "tiktok");
     await publisher.updatePublishingJob(job.id, "processing", 50);
+  });
+
+  it("dryRunPublish never claims social success", async () => {
+    const dry = await publisher.dryRunPublish(
+      "video-job-1",
+      "tiktok",
+      "dry_run — unit test"
+    );
+    assert.equal(dry.success, false);
+    assert.equal(dry.dryRun, true);
+    assert.ok(dry.jobId);
+    assert.equal(dry.activation.length, 3);
   });
 });
 

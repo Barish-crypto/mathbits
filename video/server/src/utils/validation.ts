@@ -51,6 +51,8 @@ export interface PublishVideoInput {
   description?: string;
   hashtags?: string[];
   thumbnailUrl?: string;
+  /** When true, never call platform adapters / TikTok. */
+  dryRun?: boolean;
 }
 
 function validateString(value: unknown, field: string, min = 1, max = 500): string {
@@ -138,7 +140,15 @@ export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
   };
 }
 
-export function validatePublishVideo(data: unknown): { videoJobId: string; platform: Platform; title: string; description?: string; hashtags?: string[]; thumbnailUrl?: string } {
+export function validatePublishVideo(data: unknown): {
+  videoJobId: string;
+  platform: Platform;
+  title: string;
+  description?: string;
+  hashtags?: string[];
+  thumbnailUrl?: string;
+  dryRun?: boolean;
+} {
   if (typeof data !== "object" || data === null) throw new Error("Body must be an object");
   const obj = data as Record<string, unknown>;
   return {
@@ -148,5 +158,6 @@ export function validatePublishVideo(data: unknown): { videoJobId: string; platf
     description: obj.description ? validateString(obj.description, "description", 0, 2000) : undefined,
     hashtags: (obj.hashtags as unknown[] || []).map((h) => validateString(h, "hashtag")),
     thumbnailUrl: obj.thumbnailUrl ? validateString(obj.thumbnailUrl, "thumbnailUrl") : undefined,
+    dryRun: typeof obj.dryRun === "boolean" ? obj.dryRun : undefined,
   };
 }

@@ -386,6 +386,41 @@ export class Publisher {
     this.persistPublishJob(next);
   }
 
+  /**
+   * Record a publishing job as dry-run — never calls platform adapters / TikTok.
+   * Used by PublisherAgent and /api/publish under free_only or explicit dryRun.
+   */
+  async dryRunPublish(
+    videoJobId: string,
+    platform: SocialPlatform,
+    reason = "dry_run — no TikTok/social publish"
+  ): Promise<{
+    jobId: string;
+    success: false;
+    dryRun: true;
+    mode: "real" | "mock";
+    error: string;
+    activation: ReturnType<Publisher["getActivationReport"]>;
+  }> {
+    const job = await this.createPublishingJob(videoJobId, platform);
+    await this.updatePublishingJob(job.id, "failed", 100, reason);
+    const activation = this.getActivationReport();
+    logger.info("Publisher dry-run (no social post)", {
+      jobId: job.id,
+      videoJobId,
+      platform,
+      reason,
+    });
+    return {
+      jobId: job.id,
+      success: false,
+      dryRun: true,
+      mode: this.mode(),
+      error: reason,
+      activation,
+    };
+  }
+
   async publishVideo(
     job: PublishJob,
     metadata?: { title: string; description: string; hashtags: string[]; videoUrl?: string },

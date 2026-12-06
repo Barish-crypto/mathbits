@@ -1,5 +1,6 @@
 import { BaseAgent } from "./base.js";
 import { AgentContext, PublishResult } from "./types.js";
+import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface PublisherInput {
   videoJobId: string;
@@ -16,10 +17,21 @@ export interface PublisherInput {
   skipReason?: string;
 }
 
+export interface PublisherOAuthSmoke {
+  platform: string;
+  configured: boolean;
+  mode: "real" | "mock";
+  activationHints: string[];
+}
+
 export interface PublisherOutput {
   result: PublishResult;
   dryRun?: boolean;
   skipped?: boolean;
+  /** OAuth activation smoke (no network post). */
+  oauth?: PublisherOAuthSmoke[];
+  /** publishing_jobs row id when dry-run recorded a job. */
+  publishJobId?: string;
 }
 
 function defaultDryRun(explicit?: boolean): boolean {
@@ -31,9 +43,16 @@ function defaultDryRun(explicit?: boolean): boolean {
   return auto !== "true" && auto !== "1" && auto !== "yes";
 }
 
+function asSocialPlatform(platform: string): SocialPlatform | null {
+  if (platform === "tiktok" || platform === "instagram" || platform === "youtube") {
+    return platform;
+  }
+  return null;
+}
+
 export class PublisherAgent extends BaseAgent<PublisherInput, PublisherOutput> {
   name = "PublisherAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 120000;
   maxRetries = 1;
 
@@ -41,11 +60,24 @@ export class PublisherAgent extends BaseAgent<PublisherInput, PublisherOutput> {
     input: PublisherInput,
     ctx: AgentContext
   ): Promise<PublisherOutput> {
+    const { Publisher } = await import("../publishing/publisher.js");
+    const publisher = new Publisher();
+    const oauth = publisher.getActivationReport().map((r) => ({
+      platform: r.platform,
+      configured: r.configured,
+      mode: r.mode,
+      activationHints: r.activationHints,
+    }));
+
     if (input.skip) {
-      ctx.logger("info", "PublisherAgent skipped", { reason: input.skipReason });
+      ctx.logger("info", "PublisherAgent skipped", {
+        reason: input.skipReason,
+        oauthPlatforms: oauth.length,
+      });
       return {
         skipped: true,
         dryRun: true,
+        oauth,
         result: {
           platform: input.platform,
           success: false,
@@ -56,16 +88,35 @@ export class PublisherAgent extends BaseAgent<PublisherInput, PublisherOutput> {
 
     const dry = defaultDryRun(input.dryRun);
     if (dry) {
+      const reason = "dry_run — no TikTok/social publish on free path";
       ctx.logger("info", "PublisherAgent dry-run (no social post)", {
         platform: input.platform,
         title: input.metadata?.title?.slice(0, 60),
+        oauthConfigured: oauth.filter((o) => o.configured).map((o) => o.platform),
       });
+
+      let publishJobId: string | undefined;
+      const social = asSocialPlatform(input.platform);
+      if (social && input.videoJobId) {
+        try {
+          const recorded = await publisher.dryRunPublish(input.videoJobId, social, reason);
+          publishJobId = recorded.jobId;
+        } catch (e) {
+          // Unit tests may pass a non-existent videoJobId — OAuth smoke still counts.
+          ctx.logger("info", "PublisherAgent dry-run skip job record", {
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+      }
+
       return {
         dryRun: true,
+        oauth,
+        publishJobId,
         result: {
           platform: input.platform,
           success: false,
-          error: "dry_run — no TikTok/social publish on free path",
+          error: reason,
         },
       };
     }
@@ -73,9 +124,11 @@ export class PublisherAgent extends BaseAgent<PublisherInput, PublisherOutput> {
     // Paid/live publish not implemented in this milestone — refuse rather than fake success
     ctx.logger("warn", "PublisherAgent refusing live publish (not wired)", {
       platform: input.platform,
+      oauth,
     });
     return {
       dryRun: false,
+      oauth,
       result: {
         platform: input.platform,
         success: false,

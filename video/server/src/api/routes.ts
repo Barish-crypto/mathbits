@@ -582,11 +582,39 @@ export class ApiRouter {
       }
 
       // Publish video — require owning the video job; FK-safe insert
+      // free_only / dryRun never hits TikTok or other platforms
       if (path === "/api/publish" && method === "POST") {
         try {
           const input = validatePublishVideo(req.body || {});
           if (!this.assertVideoJobAccess(user, input.videoJobId)) {
             res.status(404).json({ error: "Video job not found" });
+            return;
+          }
+          const { shouldDryRunPublish } = await import("../publishing/publishPolicy.js");
+          const dryPolicy = shouldDryRunPublish({
+            dryRun: input.dryRun,
+            costMode: process.env.COST_MODE,
+            publishDryRunEnv: process.env.PUBLISH_DRY_RUN,
+          });
+          if (dryPolicy.dryRun) {
+            const dry = await this.publisher.dryRunPublish(
+              input.videoJobId,
+              input.platform,
+              dryPolicy.reason
+            );
+            logger.info("Publish dry-run (no platform post)", {
+              jobId: dry.jobId,
+              platform: input.platform,
+              reason: dryPolicy.reason,
+            });
+            res.json({
+              jobId: dry.jobId,
+              success: false,
+              dryRun: true,
+              mode: dry.mode,
+              error: dry.error,
+              activation: dry.activation,
+            });
             return;
           }
           const job = await this.publisher.createPublishingJob(input.videoJobId, input.platform);

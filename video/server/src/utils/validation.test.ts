@@ -118,9 +118,11 @@ describe("validatePublishVideo", () => {
       platform: "tiktok",
       title: "My reel",
       hashtags: ["ai", "shorts"],
+      dryRun: true,
     });
     assert.equal(result.platform, "tiktok");
     assert.deepEqual(result.hashtags, ["ai", "shorts"]);
+    assert.equal(result.dryRun, true);
   });
 
   it("rejects unsupported platform", () => {
