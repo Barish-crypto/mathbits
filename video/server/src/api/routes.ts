@@ -1568,7 +1568,11 @@ export class ApiRouter {
           performanceCsvPath: req.body?.performanceCsvPath
             ? String(req.body.performanceCsvPath)
             : undefined,
-          timeoutMs: Number(req.body?.timeoutMs) || undefined,
+          timeoutMs: (() => {
+            if (req.body?.timeoutMs == null || req.body?.timeoutMs === "") return undefined;
+            const n = finiteOr(req.body.timeoutMs, NaN);
+            return Number.isFinite(n) && n > 0 ? n : undefined;
+          })(),
           forceReanalyze: !!req.body?.forceReanalyze || !!req.body?.force,
         });
         // Job completed ≠ quality pass
@@ -1662,13 +1666,18 @@ export class ApiRouter {
           });
           return;
         }
+        const optNum = (raw: unknown): number | undefined => {
+          if (raw == null || raw === "") return undefined;
+          const n = finiteOr(raw, NaN);
+          return Number.isFinite(n) ? n : undefined;
+        };
         const metrics = manualPerformanceEntry({
-          views: req.body?.views != null ? Number(req.body.views) : undefined,
-          likes: req.body?.likes != null ? Number(req.body.likes) : undefined,
-          comments: req.body?.comments != null ? Number(req.body.comments) : undefined,
-          shares: req.body?.shares != null ? Number(req.body.shares) : undefined,
-          awtSec: req.body?.awtSec != null ? Number(req.body.awtSec) : undefined,
-          completionRate: req.body?.completionRate != null ? Number(req.body.completionRate) : undefined,
+          views: optNum(req.body?.views),
+          likes: optNum(req.body?.likes),
+          comments: optNum(req.body?.comments),
+          shares: optNum(req.body?.shares),
+          awtSec: optNum(req.body?.awtSec),
+          completionRate: optNum(req.body?.completionRate),
           demo: !!req.body?.demo,
         });
         if (metrics.status === "NOT_CONNECTED") {

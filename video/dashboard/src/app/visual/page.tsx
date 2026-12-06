@@ -68,7 +68,10 @@ export default function VisualPage() {
         if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as VisualStatus);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          setStatus(null);
+          setError(e instanceof Error ? e.message : String(e));
+        }
       }
     })();
     return () => {

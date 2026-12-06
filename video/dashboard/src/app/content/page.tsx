@@ -62,7 +62,10 @@ export default function ContentPage() {
         if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as ContentStatus);
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          setStatus(null);
+          setError(e instanceof Error ? e.message : String(e));
+        }
       }
     })();
     return () => {

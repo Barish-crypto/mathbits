@@ -148,4 +148,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("audio/page.tsx"), /setPlan\(null\)/);
     assert.match(read("visual/page.tsx"), /setPlans\(null\)/);
   });
+
+  it("intelligence status mounts clear status on fetch error", () => {
+    assert.match(read("prompts/page.tsx"), /setStatus\(null\)/);
+    assert.match(read("content/page.tsx"), /setStatus\(null\)/);
+    assert.match(read("audio/page.tsx"), /setStatus\(null\)/);
+    assert.match(read("visual/page.tsx"), /setStatus\(null\)/);
+  });
 });
