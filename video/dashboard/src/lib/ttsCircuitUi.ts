@@ -16,7 +16,8 @@ export function ttsCircuitAlertLines(c: TtsCircuitSnap | null | undefined): {
   detail: string;
 } | null {
   if (!ttsCircuitIsOpen(c) || !c) return null;
-  const until = c.openUntil ? new Date(c.openUntil).toLocaleString("vi-VN") : "—";
+  const untilMs = c.openUntil ? Date.parse(c.openUntil) : Number.NaN;
+  const until = Number.isFinite(untilMs) ? new Date(untilMs).toLocaleString("vi-VN") : "—";
   const rem = typeof c.remainingMs === "number" && Number.isFinite(c.remainingMs) ? c.remainingMs : 0;
   const left = Math.max(0, Math.ceil(rem / 1000));
   return {
