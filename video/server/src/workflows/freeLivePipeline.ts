@@ -883,7 +883,10 @@ export async function executeFreeLivePipeline(
         liveVoice: {
           audioUrl: `file://${voice.localPath}`,
           subtitleUrl: `file://${srtPath}`,
-          durationSec: voiceDurationSec || targetDur,
+          durationSec:
+            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+              ? voiceDurationSec
+              : targetDur,
           provider: voice.provider,
           voiceId: audioReport.voice?.voiceId,
         },
@@ -896,7 +899,10 @@ export async function executeFreeLivePipeline(
       voice: {
         audioUrl: `file://${voice.localPath}`,
         subtitleUrl: `file://${srtPath}`,
-        durationSec: voiceDurationSec || targetDur,
+        durationSec:
+          Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+            ? voiceDurationSec
+            : targetDur,
         voiceId: audioReport.voice?.voiceId,
       },
     },
