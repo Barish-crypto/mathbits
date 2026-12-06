@@ -8,14 +8,17 @@ import type Database from "better-sqlite3";
 import { logger } from "../utils/logger.js";
 import { durationWithinTolerance } from "./durationIntegrity.js";
 
-const STALE_STATUSES = new Set([
+/** Free-pipeline statuses eligible for stale MP4 reconcile (subset of in-progress). */
+export const STALE_RECONCILE_STATUSES = [
   "scripting",
   "generating_assets",
   "generating_video",
   "generating_voice",
   "storyboarding",
   "rendering",
-]);
+] as const;
+
+const STALE_STATUSES = new Set<string>(STALE_RECONCILE_STATUSES);
 
 function staleStatusSqlList(): string {
   return [...STALE_STATUSES].map((s) => `'${s}'`).join(",");

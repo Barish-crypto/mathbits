@@ -4,6 +4,9 @@
  * and confidence — never invents chart series or retention curves.
  */
 
+/** Align with server DURATION_MATCH_TOLERANCE_SEC + DURATION_PROBE_EPSILON_SEC (~1.05). */
+export const CUE_MEDIA_MATCH_TOLERANCE_SEC = 1.05;
+
 export type EvidenceModule = {
   module: string;
   status: string;
@@ -211,7 +214,7 @@ export function extractDurationSubtitleIntegrity(job: AnalysisEvidenceJob): Dura
   } else if (
     mediaDurationSec != null &&
     lastCueEnd != null &&
-    Math.abs(mediaDurationSec - lastCueEnd) <= 1.05
+    Math.abs(mediaDurationSec - lastCueEnd) <= CUE_MEDIA_MATCH_TOLERANCE_SEC
   ) {
     integrityLabel = "OK";
   } else if (mediaDurationSec != null || lastCueEnd != null) {

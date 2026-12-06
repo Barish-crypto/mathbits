@@ -4,7 +4,12 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { getDb } from "../db/index.js";
-import { decideStatus, reconcileStaleFreeJobs } from "./staleJobReconcile.js";
+import { VIDEO_JOB_IN_PROGRESS_STATUSES } from "../utils/videoJobStatuses.js";
+import {
+  decideStatus,
+  reconcileStaleFreeJobs,
+  STALE_RECONCILE_STATUSES,
+} from "./staleJobReconcile.js";
 
 describe("staleJobReconcile", () => {
   let tmp = "";
@@ -92,6 +97,13 @@ describe("staleJobReconcile", () => {
       status: string;
     };
     assert.equal(row.status, "completed");
+  });
+
+  it("STALE_RECONCILE_STATUSES stay inside VIDEO_JOB_IN_PROGRESS (drift lock)", () => {
+    const inProgress = new Set(VIDEO_JOB_IN_PROGRESS_STATUSES as readonly string[]);
+    for (const s of STALE_RECONCILE_STATUSES) {
+      assert.ok(inProgress.has(s), `stale status missing from in-progress: ${s}`);
+    }
   });
 
   it("decideStatus prefers duration_trace failure over productionSuccess=true", () => {

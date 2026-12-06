@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  CUE_MEDIA_MATCH_TOLERANCE_SEC,
   confidenceRows,
   evidencePreview,
   extractDurationSubtitleIntegrity,
@@ -140,6 +141,10 @@ describe("analysisEvidence — duration/subtitle integrity", () => {
     const d = extractDurationSubtitleIntegrity(job);
     assert.equal(d.cuePastMedia, true);
     assert.equal(d.integrityLabel, "FAIL");
+  });
+
+  it("exports cue/media tolerance aligned with server ±1s+epsilon", () => {
+    assert.equal(CUE_MEDIA_MATCH_TOLERANCE_SEC, 1.05);
   });
 
   it("OK when cue end ≈ media and no past-media issues", () => {
