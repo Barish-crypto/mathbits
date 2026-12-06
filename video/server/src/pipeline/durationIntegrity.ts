@@ -65,7 +65,10 @@ export function trimSpokenToWordBudget(
   opts?: { maxRatio?: number }
 ): string {
   const budget = wordBudgetForDurationSec(durationTargetSec);
-  const maxWords = Math.max(40, Math.ceil(budget * (opts?.maxRatio ?? 1.05)));
+  const ratioRaw = opts?.maxRatio ?? 1.05;
+  const ratio =
+    typeof ratioRaw === "number" && Number.isFinite(ratioRaw) && ratioRaw > 0 ? ratioRaw : 1.05;
+  const maxWords = Math.max(40, Math.ceil(budget * ratio));
   const text = (script || "").replace(/\s+/g, " ").trim();
   if (!text) return text;
   const words = text.split(/\s+/).filter(Boolean);
@@ -118,15 +121,22 @@ export function resolveRenderDurationSec(opts: {
   maxSec?: number;
 }): number {
   const requested = normalizeRequestedDurationSec(opts.requestedDurationSec);
-  const minSec = opts.minSec ?? FREE_DURATION_MIN_SEC;
-  const maxSec = opts.maxSec ?? requested;
+  const minSec =
+    typeof opts.minSec === "number" && Number.isFinite(opts.minSec) && opts.minSec > 0
+      ? opts.minSec
+      : FREE_DURATION_MIN_SEC;
+  const maxSec =
+    typeof opts.maxSec === "number" && Number.isFinite(opts.maxSec) && opts.maxSec > 0
+      ? opts.maxSec
+      : requested;
   const voice = Number.isFinite(opts.voiceDurationSec) && opts.voiceDurationSec > 0
     ? opts.voiceDurationSec
     : requested;
   // Render follows voice; clamp only into [minSec, max(requested,maxSec)]
   const hi = Math.max(requested, Math.min(FREE_DURATION_MAX_SEC, maxSec));
   const lo = Math.min(minSec, requested);
-  return Math.min(hi, Math.max(lo, voice));
+  const out = Math.min(hi, Math.max(lo, voice));
+  return Number.isFinite(out) ? out : requested;
 }
 
 /** Detect first stage where DurationSec diverges from requested beyond tolerance. */

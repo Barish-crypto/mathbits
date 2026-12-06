@@ -97,6 +97,21 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(wordBudgetForDurationSec(90), Math.round(90 * SPOKEN_WORDS_PER_SEC));
   });
 
+  it("resolveRenderDurationSec / trimSpoken reject NaN bounds", () => {
+    const render = resolveRenderDurationSec({
+      voiceDurationSec: Number.NaN,
+      requestedDurationSec: 45,
+      minSec: Number.NaN,
+      maxSec: Number.NaN,
+    });
+    assert.equal(render, 45);
+    assert.ok(Number.isFinite(render));
+    const long = "Mẹo ngủ ngon mỗi đêm. ".repeat(80);
+    const trimmed = trimSpokenToWordBudget(long, 30, { maxRatio: Number.NaN });
+    assert.ok(trimmed.length > 0);
+    assert.ok(trimmed.split(/\s+/).filter(Boolean).length <= wordBudgetForDurationSec(30) * 1.05 + 5);
+  });
+
   it("REGRESSION: 60s request must not resolve to ~30 at clamp/plan stages", () => {
     assert.equal(clampTargetDurationSec(60), 60);
     assert.notEqual(clampTargetDurationSec(60), 30);
