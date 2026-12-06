@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
-import { planSceneVisual, planAllScenes } from "./sceneVisualPlanner.js";
+import { planSceneVisual, planAllScenes, extractKeywords } from "./sceneVisualPlanner.js";
 import { matchBestAsset, scoreCandidate, rejectReasons } from "./assetMatcher.js";
 import { computeVisualScore, buildVisualJobReport, VISUAL_SCORE_PASS } from "./visualScore.js";
 import { AssetCache } from "./assetCache.js";
@@ -24,11 +24,29 @@ describe("sceneVisualPlanner", () => {
     assert.equal(plans.length, 3);
     assert.ok(plans[0].motion);
     assert.equal(plans[0].transitionIn, "none");
-    assert.notEqual(plans[1].transitionIn, "none");
+    assert.equal(plans[1].transitionIn, "fade");
     assert.ok(plans.every((p) => p.rejectSolidAsPrimary));
     assert.ok(!plans[0].preferredKinds.includes("solid_fallback") || plans[0].preferredKinds.at(-1) !== "photo");
     assert.ok(plans[0].searchQueries.length >= 1);
     assert.ok(plans[0].safeZone.bottomPct > 0.1);
+  });
+
+  it("builds English stock-friendly queries per scene", () => {
+    const q1 = extractKeywords(
+      "Agent review local hữu ích với diff nhỏ",
+      "Cursor AI agents giúp review code",
+      "vi",
+      { role: "hook", sceneNumber: 1 }
+    );
+    const q2 = extractKeywords(
+      "Chạy agent trên commit giúp bắt bug sớm",
+      "Cursor AI agents giúp review code",
+      "vi",
+      { role: "visual", sceneNumber: 2 }
+    );
+    assert.ok(q1.length >= 2);
+    assert.ok(q1.some((q) => /[a-z]/i.test(q) && !/vertical$/.test(q) || /laptop|code|developer|ai|workspace/i.test(q)));
+    assert.notDeepEqual(q1, q2);
   });
 
   it("assigns title overlay on hook", () => {
@@ -139,6 +157,38 @@ describe("visualScore", () => {
     assert.equal(report.visualPassed, true);
     assert.ok(report.visualScore >= VISUAL_SCORE_PASS);
     assert.equal(report.solidFallbackCount, 0);
+  });
+
+  it("fails when all scenes are SVG placeholders with near-identical bytes", () => {
+    const scenes: SceneVisualResult[] = [1, 2, 3].map((n) => ({
+      plan: planSceneVisual({
+        sceneNumber: n,
+        role: n === 1 ? "hook" : n === 3 ? "cta" : "visual",
+        sceneText: `band scene ${n}`,
+        topic: "devtools",
+        index: n - 1,
+      }),
+      asset: {
+        localPath: "x.png",
+        kind: "svg",
+        provider: "local_svg",
+        score: 70,
+        rejected: false,
+        fromCache: false,
+        bytes: 35780 + (n % 2),
+      },
+      motion: "zoom_in",
+      transitionIn: n === 1 ? "none" : "fade",
+      overlayStyle: "none",
+      safeZone: { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 },
+    }));
+    const scored = computeVisualScore(scenes);
+    assert.equal(scored.visualPassed, false);
+    assert.ok(
+      scored.failReasons.includes("all_scenes_svg_placeholder") ||
+        scored.failReasons.includes("scene_assets_near_identical") ||
+        scored.failReasons.includes("stock_configured_but_unused")
+    );
   });
 });
 

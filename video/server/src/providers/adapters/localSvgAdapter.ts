@@ -1,11 +1,13 @@
 /**
- * Local SVG scene generator — always free, never solid-color-only.
- * Rasterizes via FFmpeg to PNG for the compose pipeline.
+ * Local scene generator — always free, never solid-color-only.
+ * M15.1: skip flaky FFmpeg SVG demux on Windows (produces band garbage);
+ * render multi-shape lavfi scenes instead, still write .svg sidecar for audit.
  */
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
+import { platform } from "node:os";
 import { getFFmpegCommand } from "../../utils/platform.js";
 import { logger } from "../../utils/logger.js";
 import type { AssetAttribution } from "../../visual/types.js";
@@ -33,6 +35,10 @@ function escapeXml(s: string): string {
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;")
     .slice(0, 48);
+}
+
+function hexToFFmpeg(hex: string): string {
+  return hex.replace("#", "0x");
 }
 
 export function buildSceneSvg(opts: {
@@ -86,6 +92,36 @@ export function buildSceneSvg(opts: {
 </svg>`;
 }
 
+/** Rich multi-shape lavfi filter — unique layout per seed (not 3-band placeholder). */
+export function buildLavfiSceneFilter(
+  w: number,
+  h: number,
+  seed: string,
+  pal: (typeof PALETTES)[number]
+): string {
+  const h1 = hash(seed);
+  const h2 = hash(seed + "b");
+  const h3 = hash(seed + "c");
+  const accent = hexToFFmpeg(pal.b);
+  const accent2 = hexToFFmpeg(pal.c);
+  const mid = hexToFFmpeg(pal.a);
+  const cx = Math.floor(w * (0.25 + (h1 % 50) / 100));
+  const cy = Math.floor(h * (0.28 + (h2 % 40) / 100));
+  const rw = Math.floor(w * (0.35 + (h3 % 30) / 100));
+  const rh = Math.floor(h * (0.12 + (h1 % 20) / 100));
+  const barY = Math.floor(h * (0.55 + (h2 % 15) / 100));
+  const diagX = Math.floor(w * (0.1 + (h3 % 40) / 100));
+  return [
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.18)}:color=${mid}@0.55:t=fill`,
+    `drawbox=x=${cx}:y=${cy}:w=${rw}:h=${rh}:color=${accent}@0.65:t=fill`,
+    `drawbox=x=${Math.floor(w * 0.12)}:y=${barY}:w=${Math.floor(w * 0.76)}:h=18:color=${accent2}@0.7:t=fill`,
+    `drawbox=x=${diagX}:y=${Math.floor(h * 0.62)}:w=${Math.floor(w * 0.28)}:h=${Math.floor(h * 0.14)}:color=${mid}@0.45:t=fill`,
+    `drawbox=x=${Math.floor(w * 0.55)}:y=${Math.floor(h * 0.68)}:w=${Math.floor(w * 0.32)}:h=${Math.floor(h * 0.1)}:color=${accent}@0.4:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.78)}:w=${w}:h=${Math.floor(h * 0.22)}:color=black@0.28:t=fill`,
+    `drawbox=x=${Math.floor(w * 0.15)}:y=${Math.floor(h * 0.82)}:w=${Math.floor(w * 0.7)}:h=${Math.floor(h * 0.1)}:color=white@0.12:t=fill`,
+  ].join(",");
+}
+
 export async function localSvgHealth(): Promise<{ ok: boolean; error?: string }> {
   try {
     await execFileAsync(getFFmpegCommand(), ["-version"]);
@@ -95,9 +131,33 @@ export async function localSvgHealth(): Promise<{ ok: boolean; error?: string }>
   }
 }
 
+async function rasterizeLavfi(
+  ffmpeg: string,
+  outPngPath: string,
+  w: number,
+  h: number,
+  seed: string
+): Promise<void> {
+  const pal = PALETTES[hash(seed) % PALETTES.length];
+  const color = hexToFFmpeg(pal.bg);
+  const vf = buildLavfiSceneFilter(w, h, seed, pal);
+  await execFileAsync(ffmpeg, [
+    "-y",
+    "-f",
+    "lavfi",
+    "-i",
+    `color=c=${color}:s=${w}x${h}:d=1`,
+    "-vf",
+    vf,
+    "-frames:v",
+    "1",
+    outPngPath,
+  ]);
+}
+
 /**
- * Write SVG then rasterize to PNG via FFmpeg. Always produces a multi-shape scene
- * (gradients + shapes + typography) — never a flat solid plane.
+ * Write SVG sidecar then rasterize via lavfi (Windows-safe).
+ * Never relies on FFmpeg SVG demux (broken → 3-band garbage on many Win builds).
  */
 export async function localSvgGenerate(
   outPngPath: string,
@@ -107,46 +167,32 @@ export async function localSvgGenerate(
   const h = opts?.height ?? 1920;
   fs.mkdirSync(path.dirname(outPngPath), { recursive: true });
   const svgPath = outPngPath.replace(/\.png$/i, ".svg");
-  const svg = buildSceneSvg({ ...opts, width: w, height: h });
+  const seed = opts?.seed || opts?.label || opts?.intent || "scene";
+  const svg = buildSceneSvg({ ...opts, width: w, height: h, seed });
   fs.writeFileSync(svgPath, svg, "utf8");
 
   const ffmpeg = getFFmpegCommand();
-  // FFmpeg SVG demux can be flaky — also try lavfi color+overlay fallback via converting
-  try {
-    await execFileAsync(ffmpeg, [
-      "-y",
-      "-width",
-      String(w),
-      "-height",
-      String(h),
-      "-i",
-      svgPath,
-      "-frames:v",
-      "1",
-      outPngPath,
-    ]);
-  } catch {
-    // Fallback: render approximate scene via lavfi drawbox (still multi-band, not solid)
-    const pal = PALETTES[hash(opts?.seed || opts?.label || "x") % PALETTES.length];
-    const color = pal.bg.replace("#", "0x");
-    const accent = pal.b.replace("#", "0x");
-    const vf = [
-      `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.35)}:color=${accent}@0.35:t=fill`,
-      `drawbox=x=${Math.floor(w * 0.15)}:y=${Math.floor(h * 0.4)}:w=${Math.floor(w * 0.7)}:h=${Math.floor(h * 0.18)}:color=white@0.18:t=fill`,
-      `drawbox=x=0:y=${Math.floor(h * 0.78)}:w=${w}:h=${Math.floor(h * 0.22)}:color=black@0.25:t=fill`,
-    ].join(",");
-    await execFileAsync(ffmpeg, [
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      `color=c=${color}:s=${w}x${h}:d=1`,
-      "-vf",
-      vf,
-      "-frames:v",
-      "1",
-      outPngPath,
-    ]);
+  const preferLavfi = platform() === "win32" || process.env.LOCAL_SVG_FORCE_LAVFI === "1";
+
+  if (!preferLavfi) {
+    try {
+      await execFileAsync(ffmpeg, [
+        "-y",
+        "-width",
+        String(w),
+        "-height",
+        String(h),
+        "-i",
+        svgPath,
+        "-frames:v",
+        "1",
+        outPngPath,
+      ]);
+    } catch {
+      await rasterizeLavfi(ffmpeg, outPngPath, w, h, seed);
+    }
+  } else {
+    await rasterizeLavfi(ffmpeg, outPngPath, w, h, seed);
   }
 
   if (!fs.existsSync(outPngPath) || fs.statSync(outPngPath).size < 400) {
@@ -160,6 +206,11 @@ export async function localSvgGenerate(
     fetchedAt: new Date().toISOString(),
   };
 
-  logger.info("local SVG scene rasterized", { outPngPath, svgPath, bytes: fs.statSync(outPngPath).size });
+  logger.info("local SVG scene rasterized", {
+    outPngPath,
+    svgPath,
+    bytes: fs.statSync(outPngPath).size,
+    mode: preferLavfi ? "lavfi" : "svg_demux",
+  });
   return { localPath: outPngPath, svgPath, provider: "local_svg", attribution };
 }

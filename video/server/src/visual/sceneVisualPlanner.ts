@@ -1,6 +1,7 @@
 /**
  * Scene visual planner — maps script beats → visual intent, search queries, motion.
  * Deterministic (no paid LLM required). FreeLLM can enrich when available.
+ * M15.1: English stock-friendly queries + per-scene diversity; fade-only transitions.
  */
 import type {
   KenBurnsMotion,
@@ -25,6 +26,47 @@ const MOTIONS: KenBurnsMotion[] = [
   "pan_up",
 ];
 
+/** Map common VN/tech tokens → English stock-search phrases (Pixabay/Pexels). */
+const TOKEN_EN: Record<string, string> = {
+  công: "work",
+  nghệ: "technology",
+  "công nghệ": "technology",
+  code: "coding laptop",
+  coding: "coding laptop",
+  review: "code review desk",
+  agent: "ai robot assistant",
+  agents: "ai robot assistant",
+  ai: "artificial intelligence",
+  cursor: "developer ide screen",
+  sleep: "sleep bedroom night",
+  ngủ: "sleep bedroom",
+  thiếu: "tired person",
+  tip: "checklist notes",
+  mẹo: "productivity tips",
+  tool: "software tools desk",
+  tools: "software tools desk",
+  côngcụ: "software tools",
+  "công cụ": "software tools",
+  product: "product showcase",
+  laptop: "laptop workspace",
+  desk: "office desk",
+  developer: "software developer",
+  wasm: "computer chip circuit",
+  javascript: "javascript code screen",
+  typescript: "typescript code editor",
+  chatgpt: "chat ai interface",
+  học: "learning study",
+  tiết: "save time productivity",
+  kiệm: "productivity",
+  "tiết kiệm": "time saving productivity",
+  video: "video creator studio",
+  faceless: "faceless vertical content",
+  diff: "code diff screen",
+  bug: "debugging laptop",
+  merge: "git merge code",
+  local: "local workspace laptop",
+};
+
 function hashSeed(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -37,75 +79,82 @@ function pickMotion(seed: string, role: string): KenBurnsMotion {
   return MOTIONS[hashSeed(seed) % MOTIONS.length];
 }
 
+/** M15.1: fade only — dissolve/slide caused 1-frame black seams on Windows. */
 function pickTransition(index: number): SceneTransition {
   if (index === 0) return "none";
-  const opts: SceneTransition[] = ["fade", "dissolve", "slide_left"];
-  return opts[index % opts.length];
+  return "fade";
 }
 
-function extractKeywords(text: string, topic: string, language: string): string[] {
-  const raw = `${topic} ${text}`
-    .toLowerCase()
-    .replace(/[^\p{L}\p{N}\s]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const stop = new Set(
-    language.startsWith("vi")
+function toEnglishVisualTokens(text: string): string[] {
+  const lower = text.toLowerCase();
+  const hits: string[] = [];
+  for (const [k, v] of Object.entries(TOKEN_EN)) {
+    if (lower.includes(k) && !hits.includes(v)) hits.push(v);
+  }
+  // Latin words ≥4 chars as soft keywords
+  for (const w of lower.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/)) {
+    if (/^[a-z][a-z0-9]{3,}$/i.test(w) && !hits.includes(w)) hits.push(w);
+  }
+  return hits.slice(0, 8);
+}
+
+function nicheFallback(topic: string, role: string, sceneNumber: number): string {
+  const t = topic.toLowerCase();
+  const pool = /sleep|ngủ|rest/.test(t)
+    ? ["peaceful bedroom night", "person sleeping calm", "alarm clock morning", "rest recovery"]
+    : /product|tool|cursor|agent|dev|code|wasm|js|ai/.test(t)
       ? [
-          "và",
-          "của",
-          "các",
-          "một",
-          "này",
-          "cho",
-          "với",
-          "là",
-          "để",
-          "bạn",
-          "hãy",
-          "trong",
-          "khi",
-          "những",
-          "được",
-          "có",
-          "không",
-          "rất",
-          "nói",
-          "về",
+          "developer laptop workspace",
+          "code editor screen",
+          "artificial intelligence abstract",
+          "software team desk",
+          "modern tech office",
         ]
-      : [
-          "the",
-          "and",
-          "for",
-          "with",
-          "this",
-          "that",
-          "from",
-          "your",
-          "you",
-          "are",
-          "was",
-          "will",
-          "have",
-          "into",
-          "about",
-          "just",
-          "like",
-        ]
-  );
-  const words = raw
-    .split(" ")
-    .filter((w) => w.length >= 3 && !stop.has(w))
-    .slice(0, 12);
-  const unique = [...new Set(words)];
-  const topicBit = topic.trim().slice(0, 48) || "technology";
+      : ["modern technology abstract", "bright workspace desk", "creative studio lights", "focus productivity"];
+  const roleBias =
+    role === "hook"
+      ? "closeup attention"
+      : role === "cta"
+        ? "inspire follow social"
+        : "detail editorial";
+  return `${pool[(sceneNumber + hashSeed(topic)) % pool.length]} ${roleBias}`;
+}
+
+/**
+ * Build stock-friendly search queries — prefer English visual phrases,
+ * unique per scene (not the same topic blob on every beat).
+ */
+export function extractKeywords(text: string, topic: string, language: string, opts?: {
+  role?: string;
+  sceneNumber?: number;
+}): string[] {
+  const role = opts?.role || "visual";
+  const sceneNumber = opts?.sceneNumber ?? 1;
+  const enTokens = toEnglishVisualTokens(`${topic} ${text}`);
+  const primary = enTokens.slice(0, 3).join(" ") || nicheFallback(topic, role, sceneNumber);
+  const secondary = enTokens.slice(1, 4).join(" ") || nicheFallback(topic, role, sceneNumber + 1);
+  const topicEn = toEnglishVisualTokens(topic).slice(0, 2).join(" ") || "technology";
+  const sceneSalt = ["desk", "screen", "office", "abstract", "hands"][(sceneNumber - 1) % 5];
   const queries = [
-    unique.slice(0, 4).join(" ") || topicBit,
-    `${topicBit} workspace`,
-    `${unique[0] || topicBit} vertical`,
-    language.startsWith("vi") ? `${topicBit} công nghệ` : `${topicBit} modern`,
+    `${primary} ${sceneSalt}`.trim(),
+    `${secondary} vertical`,
+    nicheFallback(topic, role, sceneNumber),
+    `${topicEn} ${role === "cta" ? "call to action" : "workspace"} ${sceneSalt}`,
   ];
-  return [...new Set(queries.map((q) => q.trim()).filter(Boolean))].slice(0, 4);
+  // Keep one short local phrase only as last resort (stock APIs are EN-biased)
+  if (language.startsWith("vi")) {
+    const local = text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .split(" ")
+      .filter((w) => w.length >= 4)
+      .slice(0, 3)
+      .join(" ");
+    if (local) queries.push(local);
+  }
+  return [...new Set(queries.map((q) => q.trim()).filter((q) => q.length >= 3))].slice(0, 5);
 }
 
 function colorMoodFor(role: string, seed: string): string {
@@ -149,14 +198,16 @@ export interface PlanSceneInput {
 export function planSceneVisual(input: PlanSceneInput): SceneVisualPlan {
   const language = (input.language || "vi").toLowerCase();
   const seed = `${input.topic}|${input.sceneNumber}|${input.sceneText.slice(0, 40)}`;
-  const queries = extractKeywords(input.sceneText, input.topic, language);
+  const queries = extractKeywords(input.sceneText, input.topic, language, {
+    role: input.role,
+    sceneNumber: input.sceneNumber,
+  });
   const overlay = overlayFor(input.role, input.sceneText, language);
   const preferredKinds: VisualAssetKind[] = [
     "photo",
     "ai_image",
     "illustration",
     "svg",
-    // solid_fallback intentionally last / not preferred
   ];
 
   const intentParts = [

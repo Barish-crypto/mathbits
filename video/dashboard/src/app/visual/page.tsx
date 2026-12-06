@@ -17,12 +17,24 @@ type VisualStatus = {
     createdAt: string;
     attribution: { author?: string; license?: string; sourceUrl?: string } | null;
   }>;
+  qualityRepair?: {
+    milestone: string;
+    stockConfigured: boolean;
+    recentStockAssets: number;
+    recentSvgAssets: number;
+    stockPreferredOverSvg: boolean;
+    allSvgFailsGate: boolean;
+    transitionsSafe: string[];
+    finalMp4Gate: boolean;
+    englishStockQueries: boolean;
+  };
   features: {
     kenBurns: boolean;
     transitions: string[];
     overlays: boolean;
     safeZones: boolean;
     voiceSubSync: boolean;
+    finalMp4Gate?: boolean;
   };
 };
 
@@ -87,8 +99,8 @@ export default function VisualPage() {
       <div>
         <h1 className="text-3xl font-bold">Visual Intelligence</h1>
         <p className="text-gray-400 mt-2">
-          Asset providers, scene plans, Ken Burns / transitions / safe zones, and visual score gates.
-          Solid color is never the default full-scene look.
+          Asset providers, scene plans, Ken Burns / fade transitions / safe zones, visual + final MP4 gates.
+          Solid color is never the default full-scene look — stock photos preferred over SVG bands.
         </p>
       </div>
 
@@ -124,6 +136,39 @@ export default function VisualPage() {
               </div>
             </div>
           </section>
+
+          {status.qualityRepair && (
+            <section className="grid md:grid-cols-4 gap-4">
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">M15.1 stock ready</div>
+                <div
+                  className={`text-2xl font-semibold mt-1 ${
+                    status.qualityRepair.stockConfigured ? "text-emerald-400" : "text-amber-400"
+                  }`}
+                >
+                  {status.qualityRepair.stockConfigured ? "Yes" : "No key"}
+                </div>
+              </div>
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">Recent stock / SVG</div>
+                <div className="text-2xl font-semibold mt-1">
+                  {status.qualityRepair.recentStockAssets} / {status.qualityRepair.recentSvgAssets}
+                </div>
+              </div>
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">All-SVG gate</div>
+                <div className="text-2xl font-semibold mt-1 text-emerald-400">
+                  {status.qualityRepair.allSvgFailsGate ? "Fail" : "Off"}
+                </div>
+              </div>
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">Final MP4 gate</div>
+                <div className="text-2xl font-semibold mt-1 text-emerald-400">
+                  {status.qualityRepair.finalMp4Gate ? "On" : "Off"}
+                </div>
+              </div>
+            </section>
+          )}
 
           <section>
             <h2 className="text-xl font-semibold mb-3">Free visual providers</h2>

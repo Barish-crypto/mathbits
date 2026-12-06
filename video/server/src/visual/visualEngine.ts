@@ -1,5 +1,6 @@
 /**
  * Visual Intelligence Engine — plan scenes, fetch free assets, match/cache, score.
+ * M15.1: multi-query stock search, key-file hydration, prefer photos over SVG bands.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -53,44 +54,81 @@ export class VisualIntelligenceEngine {
 
   private async tryStock(
     plan: SceneVisualPlan,
-    sceneDir: string
+    sceneDir: string,
+    usedPhotoIds?: Set<string>
   ): Promise<CandidateAsset[]> {
     const out: CandidateAsset[] = [];
-    const query = plan.searchQueries[0] || plan.visualIntent.slice(0, 40);
+    const queries = (plan.searchQueries.length ? plan.searchQueries : [plan.visualIntent.slice(0, 40)]).slice(
+      0,
+      4
+    );
+    const used = usedPhotoIds || new Set<string>();
+
+    const tryOne = async (
+      provider: "pexels" | "pixabay",
+      query: string,
+      download: () => Promise<{
+        localPath: string;
+        attribution: CandidateAsset["attribution"];
+        photoId?: string;
+      }>
+    ): Promise<boolean> => {
+      // Scene-scoped cache key so scenes don't clone the same stock frame
+      const cacheKey = this.cache.keyFor(
+        provider,
+        `${query}|s${plan.sceneNumber}|${[...used].slice(-3).join(",")}`,
+        "jpg"
+      );
+      const hit = this.cache.get(cacheKey);
+      if (hit) {
+        const pid = hit.attribution?.photoId;
+        if (pid && used.has(pid)) {
+          /* fall through to fresh download */
+        } else {
+          if (pid) used.add(pid);
+          out.push({
+            localPath: hit.localPath,
+            kind: "photo",
+            provider,
+            attribution: hit.attribution,
+            fromCache: true,
+            relevance: provider === "pexels" ? 0.88 : 0.82,
+          });
+          return true;
+        }
+      }
+      try {
+        const r = await download();
+        if (r.photoId) used.add(r.photoId);
+        this.cache.put(cacheKey, r.localPath, "photo", provider, r.attribution);
+        this.quotas.recordSuccess(provider, "image", provider === "pexels" ? pexelsDailySoftCap() : pixabayDailySoftCap());
+        out.push({
+          localPath: r.localPath,
+          kind: "photo",
+          provider,
+          attribution: r.attribution,
+          fromCache: false,
+          relevance: provider === "pexels" ? 0.92 : 0.88,
+        });
+        return true;
+      } catch (e) {
+        const msg = e instanceof Error ? e.message : String(e);
+        this.quotas.recordFailure(provider, "image", msg, 120_000);
+        logger.warn(`${provider} asset failed`, { error: msg.slice(0, 160), query: query.slice(0, 60) });
+        return false;
+      }
+    };
 
     if (isPexelsConfigured()) {
       this.quotas.ensureLimit("pexels", "image", pexelsDailySoftCap());
       if (!this.quotas.isInCooldown("pexels", "image") && !this.quotas.isExhausted("pexels", "image")) {
-        const cacheKey = this.cache.keyFor("pexels", query, "jpg");
-        const hit = this.cache.get(cacheKey);
-        if (hit) {
-          out.push({
-            localPath: hit.localPath,
-            kind: "photo",
-            provider: "pexels",
-            attribution: hit.attribution,
-            fromCache: true,
-            relevance: 0.85,
-          });
-        } else {
-          try {
-            const dest = path.join(sceneDir, `pexels_${plan.sceneNumber}.jpg`);
+        for (const query of queries) {
+          const dest = path.join(sceneDir, `pexels_${plan.sceneNumber}_${out.length}.jpg`);
+          const ok = await tryOne("pexels", query, async () => {
             const r = await pexelsSearchAndDownload(query, dest);
-            this.cache.put(cacheKey, r.localPath, "photo", "pexels", r.attribution);
-            this.quotas.recordSuccess("pexels", "image", pexelsDailySoftCap());
-            out.push({
-              localPath: r.localPath,
-              kind: "photo",
-              provider: "pexels",
-              attribution: r.attribution,
-              fromCache: false,
-              relevance: 0.9,
-            });
-          } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            this.quotas.recordFailure("pexels", "image", msg, 120_000);
-            logger.warn("pexels asset failed", { error: msg.slice(0, 160) });
-          }
+            return { localPath: r.localPath, attribution: r.attribution, photoId: r.photoId };
+          });
+          if (ok) break;
         }
       }
     }
@@ -98,36 +136,17 @@ export class VisualIntelligenceEngine {
     if (isPixabayConfigured()) {
       this.quotas.ensureLimit("pixabay", "image", pixabayDailySoftCap());
       if (!this.quotas.isInCooldown("pixabay", "image") && !this.quotas.isExhausted("pixabay", "image")) {
-        const cacheKey = this.cache.keyFor("pixabay", query, "jpg");
-        const hit = this.cache.get(cacheKey);
-        if (hit) {
-          out.push({
-            localPath: hit.localPath,
-            kind: "photo",
-            provider: "pixabay",
-            attribution: hit.attribution,
-            fromCache: true,
-            relevance: 0.8,
-          });
-        } else {
-          try {
-            const dest = path.join(sceneDir, `pixabay_${plan.sceneNumber}.jpg`);
-            const r = await pixabaySearchAndDownload(query, dest);
-            this.cache.put(cacheKey, r.localPath, "photo", "pixabay", r.attribution);
-            this.quotas.recordSuccess("pixabay", "image", pixabayDailySoftCap());
-            out.push({
-              localPath: r.localPath,
-              kind: "photo",
-              provider: "pixabay",
-              attribution: r.attribution,
-              fromCache: false,
-              relevance: 0.85,
+        for (let qi = 0; qi < queries.length; qi++) {
+          const query = queries[qi];
+          const dest = path.join(sceneDir, `pixabay_${plan.sceneNumber}_${out.length}.jpg`);
+          const ok = await tryOne("pixabay", query, async () => {
+            const r = await pixabaySearchAndDownload(query, dest, {
+              hitIndex: Math.max(0, plan.sceneNumber - 1 + qi),
+              excludeIds: used,
             });
-          } catch (e) {
-            const msg = e instanceof Error ? e.message : String(e);
-            this.quotas.recordFailure("pixabay", "image", msg, 120_000);
-            logger.warn("pixabay asset failed", { error: msg.slice(0, 160) });
-          }
+            return { localPath: r.localPath, attribution: r.attribution, photoId: r.photoId };
+          });
+          if (ok) break;
         }
       }
     }
@@ -158,7 +177,6 @@ export class VisualIntelligenceEngine {
           : r.provider === "local_svg"
             ? ("svg" as const)
             : ("ai_image" as const);
-      // If providerManager already fell to solid, still surface it as candidate
       out.push({
         localPath: r.localPath,
         kind,
@@ -180,9 +198,13 @@ export class VisualIntelligenceEngine {
       const r = await localSvgGenerate(dest, {
         label: plan.overlayText || plan.role,
         intent: plan.searchQueries[0] || plan.visualIntent.slice(0, 32),
-        seed: `${plan.sceneNumber}|${plan.visualIntent}`,
+        seed: `${plan.sceneNumber}|${plan.visualIntent}|${plan.searchQueries[0] || ""}`,
       });
-      const cacheKey = this.cache.keyFor("local_svg", `${plan.sceneNumber}|${plan.searchQueries[0]}`, "png");
+      const cacheKey = this.cache.keyFor(
+        "local_svg",
+        `${plan.sceneNumber}|${plan.searchQueries[0]}|${plan.visualIntent.slice(0, 24)}`,
+        "png"
+      );
       this.cache.put(cacheKey, r.localPath, "svg", "local_svg", r.attribution);
       return [
         {
@@ -191,7 +213,7 @@ export class VisualIntelligenceEngine {
           provider: "local_svg",
           attribution: r.attribution,
           fromCache: false,
-          relevance: 0.7,
+          relevance: 0.35,
         },
       ];
     } catch (e) {
@@ -203,44 +225,44 @@ export class VisualIntelligenceEngine {
   async resolveScene(
     plan: SceneVisualPlan,
     workDir: string,
-    opts?: { preferPollinations?: boolean; skipStock?: boolean }
+    opts?: { preferPollinations?: boolean; skipStock?: boolean; usedPhotoIds?: Set<string> }
   ): Promise<SceneVisualResult> {
     const sceneDir = path.join(workDir, "visual", `scene_${plan.sceneNumber}`);
     fs.mkdirSync(sceneDir, { recursive: true });
 
     const candidates: CandidateAsset[] = [];
     if (!opts?.skipStock) {
-      candidates.push(...(await this.tryStock(plan, sceneDir)));
+      candidates.push(...(await this.tryStock(plan, sceneDir, opts?.usedPhotoIds)));
     }
-    // Prefer SVG before AI/solid so solid is never the only non-stock path
-    candidates.push(...(await this.trySvg(plan, sceneDir)));
+    // Prefer stock/AI; SVG last so matcher picks photos when present
     candidates.push(
       ...(await this.tryAiImage(plan, sceneDir, opts?.preferPollinations !== false))
     );
+    candidates.push(...(await this.trySvg(plan, sceneDir)));
 
     const asset = matchBestAsset(candidates, plan, { allowSolidFallback: true });
     if (!asset.localPath || !fs.existsSync(asset.localPath)) {
-      // Absolute guarantee: SVG retry once more into workDir
       const emergency = path.join(sceneDir, `emergency_${plan.sceneNumber}.png`);
       const r = await localSvgGenerate(emergency, {
         label: plan.role,
         intent: plan.visualIntent.slice(0, 32),
-        seed: `emergency|${plan.sceneNumber}`,
+        seed: `emergency|${plan.sceneNumber}|${Date.now()}`,
       });
       asset.localPath = r.localPath;
       asset.kind = "svg";
       asset.provider = "local_svg";
       asset.attribution = r.attribution;
       asset.rejected = false;
-      asset.score = Math.max(asset.score, 45);
+      asset.score = Math.max(asset.score, 28);
       asset.bytes = fs.statSync(r.localPath).size;
     }
 
-    // Copy chosen asset to canonical scene path for renderer
-    const canonical = path.join(workDir, `scene_${plan.sceneNumber}.png`);
-    if (path.resolve(asset.localPath) !== path.resolve(canonical)) {
-      fs.copyFileSync(asset.localPath, canonical);
-      asset.localPath = canonical;
+    const canonical = path.join(workDir, `scene_${plan.sceneNumber}${path.extname(asset.localPath) || ".png"}`);
+    const canonicalPng = path.join(workDir, `scene_${plan.sceneNumber}.png`);
+    const destPath = asset.kind === "photo" && /\.jpe?g$/i.test(asset.localPath) ? canonical : canonicalPng;
+    if (path.resolve(asset.localPath) !== path.resolve(destPath)) {
+      fs.copyFileSync(asset.localPath, destPath);
+      asset.localPath = destPath;
     }
 
     return {
@@ -257,11 +279,15 @@ export class VisualIntelligenceEngine {
   async resolveAll(input: ResolveVisualsInput): Promise<VisualJobReport> {
     const plans = this.plan(input);
     const results: SceneVisualResult[] = [];
+    const usedPhotoIds = new Set<string>();
     for (const plan of plans) {
       const scene = await this.resolveScene(plan, input.workDir, {
         preferPollinations: input.preferPollinations,
         skipStock: input.skipStock,
+        usedPhotoIds,
       });
+      const pid = scene.asset.attribution?.photoId;
+      if (pid) usedPhotoIds.add(pid);
       results.push(scene);
       logger.info("visual scene resolved", {
         jobId: input.jobId,
@@ -270,6 +296,7 @@ export class VisualIntelligenceEngine {
         kind: scene.asset.kind,
         score: scene.asset.score,
         motion: scene.motion,
+        queries: plan.searchQueries.slice(0, 2),
       });
     }
     const report = buildVisualJobReport(input.jobId, results);

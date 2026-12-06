@@ -12,9 +12,15 @@ import { generateHooks, selectBestHook } from "./hookEngine.js";
 import { buildStoryBeats, storyToSpokenScript } from "./storyArchitect.js";
 import { analyzeRetention } from "./retentionEngine.js";
 import { classifyClaimText, extractClaimsFromScript } from "./factCheck.js";
-import { scoreContent, SCORE_DISCLAIMER, CONTENT_SCORE_PASS } from "./contentScore.js";
-import { ContentIntelligenceEngine } from "./contentEngine.js";
-import { isMetaResearchText, researchForScripts } from "./researchSanitize.js";
+import {
+  scoreContent,
+  SCORE_DISCLAIMER,
+  CONTENT_SCORE_PASS,
+  detectListCoverageGap,
+} from "./contentScore.js";
+import { ContentIntelligenceEngine, dedupeSpokenScript } from "./contentEngine.js";
+import { isMetaResearchText, researchForScripts, shortTopicLabel, hookTopicNoun } from "./researchSanitize.js";
+import { sanitizeSpokenScript } from "../pipeline/subtitleTiming.js";
 
 describe("topicIntelligence", () => {
   it("ranks Vietnamese tech topics without fabricating trend stats", () => {
@@ -185,6 +191,35 @@ describe("researchSanitize", () => {
     });
     assert.match(safe, /WASM|native|JS/i);
     assert.ok(!isMetaResearchText(safe));
+  });
+
+  it("shortTopicLabel avoids dangling fragments like tiết", () => {
+    const label = shortTopicLabel("5 công cụ AI giúp bạn tiết kiệm 10 giờ làm việc", 7);
+    assert.ok(!/tiết$/i.test(label));
+    const noun = hookTopicNoun("5 công cụ AI giúp bạn tiết kiệm 10 giờ làm việc", 4);
+    assert.ok(noun.split(/\s+/).length <= 4);
+    assert.ok(!/tiết sai/i.test(`bạn đang dùng ${noun} sai chỗ nào?`));
+  });
+});
+
+describe("M15.1 content coverage + dedupe", () => {
+  it("detects list coverage gaps and dedupes CTA", () => {
+    const gap = detectListCoverageGap(
+      "5 công cụ AI giúp bạn. Đầu tiên, ChatGPT. Tò mò muốn biết? Hãy xem video."
+    );
+    assert.ok(gap && /list_coverage_gap/.test(gap));
+    const ok = detectListCoverageGap(
+      "3 mẹo TypeScript. Đầu tiên: strict. Thứ hai: module nhỏ. Thứ ba: type edge."
+    );
+    assert.equal(ok, null);
+    const dup = dedupeSpokenScript(
+      "Save clip này và follow. Save clip này và follow."
+    );
+    assert.equal(dup.split("Save clip").length - 1, 1);
+    const sub = sanitizeSpokenScript(
+      "Body one. Save clip này và follow để xem tiếp. Save clip này và follow để xem tiếp."
+    );
+    assert.equal(sub.split("Save clip").length - 1, 1);
   });
 });
 

@@ -5,7 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
-import { withRetryAndTimeout, isUsableSecret } from "../providerUtils.js";
+import { withRetryAndTimeout } from "../providerUtils.js";
+import { getPexelsApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
 
 export interface PexelsPhotoResult {
@@ -18,7 +19,7 @@ export interface PexelsPhotoResult {
 }
 
 export function isPexelsConfigured(): boolean {
-  return isUsableSecret(process.env.PEXELS_API_KEY);
+  return !!getPexelsApiKey();
 }
 
 export function pexelsDailySoftCap(): number {
@@ -27,10 +28,11 @@ export function pexelsDailySoftCap(): number {
 }
 
 export async function pexelsHealth(): Promise<{ ok: boolean; error?: string }> {
-  if (!isPexelsConfigured()) return { ok: false, error: "PEXELS_API_KEY missing" };
+  const apiKey = getPexelsApiKey();
+  if (!apiKey) return { ok: false, error: "PEXELS_API_KEY missing" };
   try {
     const res = await fetch("https://api.pexels.com/v1/search?query=nature&per_page=1", {
-      headers: { Authorization: process.env.PEXELS_API_KEY!.trim() },
+      headers: { Authorization: apiKey },
       signal: AbortSignal.timeout(12_000),
     });
     if (res.status === 401 || res.status === 403) return { ok: false, error: `auth ${res.status}` };
@@ -45,7 +47,8 @@ export async function pexelsSearchAndDownload(
   outPath: string,
   opts?: { orientation?: "portrait" | "landscape" | "square" }
 ): Promise<PexelsPhotoResult> {
-  if (!isPexelsConfigured()) throw new Error("PEXELS_API_KEY not configured");
+  const apiKey = getPexelsApiKey();
+  if (!apiKey) throw new Error("PEXELS_API_KEY not configured");
   const q = encodeURIComponent(query.slice(0, 80));
   const orientation = opts?.orientation || "portrait";
   const searchUrl = `https://api.pexels.com/v1/search?query=${q}&per_page=5&orientation=${orientation}`;
@@ -53,7 +56,7 @@ export async function pexelsSearchAndDownload(
   return withRetryAndTimeout(
     async (signal) => {
       const res = await fetch(searchUrl, {
-        headers: { Authorization: process.env.PEXELS_API_KEY!.trim() },
+        headers: { Authorization: apiKey },
         signal,
       });
       if (res.status === 429) throw new Error("Pexels HTTP 429 rate limit");

@@ -76,9 +76,8 @@ function overlayDrawTextFilter(
 }
 
 function xfadeName(t: string | undefined): string {
-  if (t === "dissolve") return "dissolve";
-  if (t === "slide_left") return "slideleft";
-  if (t === "fade") return "fade";
+  // M15.1: always fade — dissolve/slideleft caused 1-frame black seams on Windows.
+  void t;
   return "fade";
 }
 
@@ -203,8 +202,8 @@ export class FFmpegRenderer {
       return;
     }
 
-    // Build xfade chain — offset accumulates scene durations minus transition overlap
-    const td = 0.45;
+    // Build xfade chain — short fade reduces seam risk on Windows encoders
+    const td = 0.28;
     const inputs: string[] = [];
     for (const p of clipPaths) {
       inputs.push("-i", p);

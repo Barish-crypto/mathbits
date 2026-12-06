@@ -5,7 +5,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
-import { withRetryAndTimeout, isUsableSecret } from "../providerUtils.js";
+import { withRetryAndTimeout } from "../providerUtils.js";
+import { getPixabayApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
 
 export interface PixabayPhotoResult {
@@ -18,7 +19,7 @@ export interface PixabayPhotoResult {
 }
 
 export function isPixabayConfigured(): boolean {
-  return isUsableSecret(process.env.PIXABAY_API_KEY);
+  return !!getPixabayApiKey();
 }
 
 export function pixabayDailySoftCap(): number {
@@ -27,9 +28,10 @@ export function pixabayDailySoftCap(): number {
 }
 
 export async function pixabayHealth(): Promise<{ ok: boolean; error?: string }> {
-  if (!isPixabayConfigured()) return { ok: false, error: "PIXABAY_API_KEY missing" };
+  const apiKey = getPixabayApiKey();
+  if (!apiKey) return { ok: false, error: "PIXABAY_API_KEY missing" };
   try {
-    const key = encodeURIComponent(process.env.PIXABAY_API_KEY!.trim());
+    const key = encodeURIComponent(apiKey);
     const res = await fetch(`https://pixabay.com/api/?key=${key}&q=nature&image_type=photo&per_page=3`, {
       signal: AbortSignal.timeout(12_000),
     });
@@ -45,13 +47,19 @@ export async function pixabayHealth(): Promise<{ ok: boolean; error?: string }> 
 export async function pixabaySearchAndDownload(
   query: string,
   outPath: string,
-  opts?: { orientation?: "vertical" | "horizontal" | "all" }
+  opts?: {
+    orientation?: "vertical" | "horizontal" | "all";
+    /** Prefer Nth hit for per-scene diversity (M15.1). */
+    hitIndex?: number;
+    excludeIds?: Set<string> | string[];
+  }
 ): Promise<PixabayPhotoResult> {
-  if (!isPixabayConfigured()) throw new Error("PIXABAY_API_KEY not configured");
-  const key = encodeURIComponent(process.env.PIXABAY_API_KEY!.trim());
-  const q = encodeURIComponent(query.slice(0, 80).replace(/\s+/g, "+"));
+  const apiKey = getPixabayApiKey();
+  if (!apiKey) throw new Error("PIXABAY_API_KEY not configured");
+  const key = encodeURIComponent(apiKey);
+  const q = encodeURIComponent(query.slice(0, 80).replace(/\s+/g, " ").trim());
   const orientation = opts?.orientation || "vertical";
-  const searchUrl = `https://pixabay.com/api/?key=${key}&q=${q}&image_type=photo&orientation=${orientation}&safesearch=true&per_page=5`;
+  const searchUrl = `https://pixabay.com/api/?key=${key}&q=${q}&image_type=photo&orientation=${orientation}&safesearch=true&per_page=10`;
 
   return withRetryAndTimeout(
     async (signal) => {
@@ -70,7 +78,15 @@ export async function pixabaySearchAndDownload(
           user_id: number;
         }>;
       };
-      const hit = data.hits?.[0];
+      const exclude = new Set(
+        [...(opts?.excludeIds || [])].map(String).filter(Boolean)
+      );
+      const hits = data.hits || [];
+      const start = Math.max(0, opts?.hitIndex ?? 0);
+      let hit =
+        hits.slice(start).find((h) => !exclude.has(String(h.id))) ||
+        hits.find((h) => !exclude.has(String(h.id))) ||
+        hits[0];
       if (!hit) throw new Error("Pixabay empty results");
       const imgUrl = hit.largeImageURL || hit.webformatURL;
       if (!imgUrl) throw new Error("Pixabay missing image URL");

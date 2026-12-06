@@ -236,7 +236,7 @@ export class ProviderManager {
 
   async getStatusBoard(): Promise<{
     costMode: CostMode;
-    daily: ReturnType<QuotaStore["getDailyOutput"]> & { remaining: number };
+    daily: ReturnType<QuotaStore["getDailyOutput"]> & { remaining: number; inFlight: number };
     imageOrder: string[];
     preferPollinations: boolean;
     providers: ProviderStatusView[];

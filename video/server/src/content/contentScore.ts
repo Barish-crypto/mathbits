@@ -107,6 +107,22 @@ export function scoreContent(opts: {
   if (opts.hook.misleadingRisk >= 50) failReasons.push("misleading_hook");
   if (overall < CONTENT_SCORE_PASS) failReasons.push(`content_score_below_${CONTENT_SCORE_PASS}`);
 
+  // M15.1: numbered promise coverage (e.g. "5 công cụ" must not deliver only 1)
+  const coverage = detectListCoverageGap(opts.script.fullText || `${opts.script.hook} ${opts.script.body}`);
+  if (coverage) failReasons.push(coverage);
+
+  // Broken mid-word hook fragments
+  if (/tiết sai chỗ|dùng\s+\S{1,4}\s+sai chỗ/i.test(opts.hook.text)) {
+    failReasons.push("broken_hook_truncation");
+  }
+
+  // CTA duplicated in full text
+  const cta = (opts.script.cta || "").trim();
+  if (cta.length >= 12) {
+    const hits = opts.script.fullText.split(cta).length - 1;
+    if (hits >= 2) failReasons.push("duplicated_cta");
+  }
+
   const contentPassed =
     failReasons.length === 0 && overall >= CONTENT_SCORE_PASS && opts.hook.relevant;
 
@@ -120,6 +136,23 @@ export function scoreContent(opts: {
     contentPassed,
     failReasons: [...new Set(failReasons)],
   };
+}
+
+/** Detect "N tools/tips" promises that the body never covers. */
+export function detectListCoverageGap(script: string): string | null {
+  const t = script || "";
+  const m = t.match(/(?:^|[^\d])(\d+)\s*(công\s*cụ|mẹo|tips?|tools?|ways?|bước)(?=$|[\s.,!?…])/iu);
+  if (!m) return null;
+  const n = Number(m[1]);
+  if (!Number.isFinite(n) || n < 3 || n > 12) return null;
+  // Count ordered markers / "Đầu tiên" + "Tiếp theo" style coverage (unicode-aware)
+  const markers = (
+    t.match(
+      /(đầu tiên|thứ hai|thứ ba|thứ tư|thứ năm|tiếp theo|one:|two:|three:|first[,:]|second[,:]|third[,:]|(?:^|[^\d])[123][).])/giu
+    ) || []
+  ).length;
+  if (markers < Math.min(3, n)) return `list_coverage_gap_promised_${n}`;
+  return null;
 }
 
 export { CONTENT_SCORE_PASS };

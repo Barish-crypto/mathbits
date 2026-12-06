@@ -166,12 +166,17 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
       for (let i = 0; i < 8; i++) q.recordSuccess("freellmapi", "image", 10);
       const pm = new ProviderManager(TEST_DB_NEAR);
       assert.equal(pm.shouldPreferPollinationsForImage(), true);
-      assert.deepEqual(pm.resolveImageProviderOrder(), [
+      const order = pm.resolveImageProviderOrder();
+      // Stock (pixabay/pexels) may lead when keys are hydrated from local files
+      const withoutStock = order.filter((id) => id !== "pixabay" && id !== "pexels");
+      assert.deepEqual(withoutStock, [
         "pollinations",
         "freellmapi",
         "local_svg",
         "ffmpeg_local",
       ]);
+      assert.ok(order.includes("pollinations"));
+      assert.ok(order.indexOf("pollinations") < order.indexOf("freellmapi"));
       assert.equal(q.getProviderQuota("freellmapi", "image").used, 8);
       assert.equal(q.remaining("freellmapi", "image"), 2);
     } finally {
@@ -192,8 +197,11 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
       q.recordFailure("freellmapi", "image", "images HTTP 429: NovAI daily limit", 3_600_000);
       const pm = new ProviderManager(TEST_DB_NEAR);
       assert.equal(pm.shouldPreferPollinationsForImage(), true);
-      assert.equal(pm.resolveImageProviderOrder()[0], "pollinations");
-      assert.ok(!pm.resolveImageProviderOrder().includes("openai"));
+      const order = pm.resolveImageProviderOrder();
+      const firstGen = order.find((id) => id === "pollinations" || id === "freellmapi");
+      assert.equal(firstGen, "pollinations");
+      assert.ok(order.indexOf("pollinations") < order.indexOf("freellmapi"));
+      assert.ok(!order.includes("openai"));
     } finally {
       if (prevCost === undefined) delete process.env.COST_MODE;
       else process.env.COST_MODE = prevCost;

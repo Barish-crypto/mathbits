@@ -27,9 +27,30 @@ export function researchForScripts(opts: {
     : `${opts.topic}: keep one core idea and one step you can try now.`;
 }
 
-/** Short display label for hooks (avoid stuffing full long titles). */
+/**
+ * Short display label for hooks (avoid stuffing full long titles).
+ * M15.1: prefer a noun-ish tail; never end on dangling fragments like "tiết".
+ */
 export function shortTopicLabel(topic: string, maxWords = 8): string {
   const words = (topic || "").trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "chủ đề này";
   if (words.length <= maxWords) return words.join(" ");
-  return words.slice(0, maxWords).join(" ");
+
+  // Prefer leading brand/tool tokens when present (Cursor, ChatGPT, WASM…)
+  const leadProper = words.filter((w) => /^[A-Z0-9]/.test(w) || /^(ai|wasm|js|ts)$/i.test(w));
+  if (leadProper.length >= 2) return leadProper.slice(0, Math.min(maxWords, 5)).join(" ");
+
+  let cut = words.slice(0, maxWords);
+  // Drop dangling fragments that make hooks ungrammatical ("…tiết sai chỗ nào")
+  const dangling = /^(tiết|giúp|cho|về|và|của|các|một|những|the|and|for|with)$/i;
+  while (cut.length > 2 && dangling.test(cut[cut.length - 1])) cut = cut.slice(0, -1);
+  return cut.join(" ");
+}
+
+/** Soft noun phrase for "bạn đang dùng X sai chỗ nào?" templates. */
+export function hookTopicNoun(topic: string, maxWords = 5): string {
+  const label = shortTopicLabel(topic, maxWords);
+  // If still very long, keep first 4 words
+  const words = label.split(/\s+/);
+  return words.slice(0, Math.min(4, words.length)).join(" ");
 }

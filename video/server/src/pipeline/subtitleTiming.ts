@@ -32,6 +32,24 @@ export function sanitizeSpokenScript(script: string): string {
     .replace(/["“”]/g, "")
     .replace(/\s+/g, " ")
     .trim();
+  // M15.1: collapse duplicated sentence tails (repeated CTA)
+  const sentences = s
+    .split(/(?<=[.!?…])\s+/)
+    .map((x) => x.trim())
+    .filter(Boolean);
+  const uniq: string[] = [];
+  const seen = new Set<string>();
+  for (const sent of sentences) {
+    const key = sent.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/gi, "");
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    uniq.push(sent);
+  }
+  s = uniq.join(" ").replace(/\s+/g, " ").trim();
+  const half = Math.floor(s.length / 2);
+  if (half >= 24 && s.slice(0, half).trim() === s.slice(half).trim()) {
+    s = s.slice(0, half).trim();
+  }
   return s;
 }
 

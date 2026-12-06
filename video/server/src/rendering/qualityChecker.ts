@@ -36,6 +36,9 @@ export interface VisualGateInput {
   visualScore: number;
   visualPassed: boolean;
   solidFallbackCount?: number;
+  stockCount?: number;
+  svgCount?: number;
+  sceneCount?: number;
   failReasons?: string[];
   audioScore?: number;
   audioPassed?: boolean;
@@ -43,6 +46,9 @@ export interface VisualGateInput {
   contentScore?: number;
   contentPassed?: boolean;
   contentFailReasons?: string[];
+  /** When false, final MP4 gate failed (M15.1). */
+  finalMp4Passed?: boolean;
+  finalMp4FailReasons?: string[];
 }
 
 export class QualityChecker {
@@ -157,6 +163,26 @@ export class QualityChecker {
       });
     }
 
+    // 7. Final MP4 quality gate (M15.1)
+    if (visualGate && typeof visualGate.finalMp4Passed === "boolean") {
+      const ok = visualGate.finalMp4Passed === true;
+      results.push({
+        checkId: "final_mp4_quality_gate",
+        checkType: "technical",
+        category: "final_render",
+        passed: ok,
+        severity: ok ? "info" : "failure",
+        severity_score: ok ? 0 : 90,
+        details: ok
+          ? "Final MP4 streams/duration/diversity OK"
+          : `Final MP4 gate failed: ${(visualGate.finalMp4FailReasons || []).join(",") || "unknown"}`,
+        evidence: visualGate.finalMp4FailReasons || [],
+        suggested_action: ok
+          ? null
+          : "Fix stock photos, avoid SVG-only bands, check duration/audio, re-render",
+      });
+    }
+
     return this.aggregate(results, visualGate);
   }
 
@@ -259,11 +285,14 @@ export class QualityChecker {
       visualGate && typeof visualGate.audioPassed === "boolean" ? visualGate.audioPassed : true;
     const contentPassed =
       visualGate && typeof visualGate.contentPassed === "boolean" ? visualGate.contentPassed : true;
+    const finalMp4Passed =
+      visualGate && typeof visualGate.finalMp4Passed === "boolean" ? visualGate.finalMp4Passed : true;
     const productionSuccess =
       hardFails.length === 0 &&
       visualPassed &&
       audioPassed &&
       contentPassed &&
+      finalMp4Passed &&
       overallScore >= 50;
 
     return {

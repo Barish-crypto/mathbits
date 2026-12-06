@@ -841,6 +841,9 @@ export class ApiRouter {
         const engine = new VisualIntelligenceEngine();
         const cacheStats = engine.getCache().stats();
         const recent = engine.getCache().list(20);
+        const stockReady = isPexelsConfigured() || isPixabayConfigured();
+        const stockN = recent.filter((e) => e.provider === "pexels" || e.provider === "pixabay").length;
+        const svgN = recent.filter((e) => e.provider === "local_svg" || e.kind === "svg").length;
         res.json({
           visualScorePass: VISUAL_SCORE_PASS,
           solidColorIsDefault: false,
@@ -865,12 +868,24 @@ export class ApiRouter {
               ? { author: e.attribution.author, license: e.attribution.license, sourceUrl: e.attribution.sourceUrl }
               : null,
           })),
+          qualityRepair: {
+            milestone: "M15.1",
+            stockConfigured: stockReady,
+            recentStockAssets: stockN,
+            recentSvgAssets: svgN,
+            stockPreferredOverSvg: true,
+            allSvgFailsGate: true,
+            transitionsSafe: ["fade"],
+            finalMp4Gate: true,
+            englishStockQueries: true,
+          },
           features: {
             kenBurns: true,
-            transitions: ["fade", "dissolve", "slide_left"],
+            transitions: ["fade"],
             overlays: true,
             safeZones: true,
             voiceSubSync: true,
+            finalMp4Gate: true,
           },
         });
         return;
@@ -1025,6 +1040,15 @@ export class ApiRouter {
             vietnamese: true,
             noFabricatedTrends: true,
             scoresNotViewPredictors: true,
+            listCoverageGate: true,
+            ctaDedupe: true,
+            safeTopicLabels: true,
+          },
+          qualityRepair: {
+            milestone: "M15.1",
+            listCoverageGate: true,
+            brokenHookTruncationGate: true,
+            duplicatedCtaGate: true,
           },
           history: history.slice(-20).reverse(),
         });

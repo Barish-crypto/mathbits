@@ -103,13 +103,13 @@ Do NOT invent trend %, views, or statistics.`;
     const retention = analyzeRetention({ script: spoken, beats: story, language });
     spoken = retention.optimizedScript;
 
-    // Rebuild final script text with selected hook + optimized body/cta
-    const optimizedScript = [selectedHook.text, stripHookEcho(spoken, selectedHook.text), selectedScript.cta]
-      .map((x) => x.trim())
-      .filter(Boolean)
-      .join(" ")
-      .replace(/\s+/g, " ")
-      .trim();
+    // Rebuild final script — dedupe CTA if retention/spoken already ends with it
+    const optimizedScript = dedupeSpokenScript(
+      [selectedHook.text, stripHookEcho(spoken, selectedHook.text), selectedScript.cta]
+        .map((x) => x.trim())
+        .filter(Boolean)
+        .join(" ")
+    );
 
     const claims = extractClaimsFromScript(optimizedScript, input.researchClaims);
     const scored = scoreContent({
@@ -149,10 +149,9 @@ Do NOT invent trend %, views, or statistics.`;
       });
       let altSpoken = storyToSpokenScript(altStory);
       const altRet = analyzeRetention({ script: altSpoken, beats: altStory, language });
-      altSpoken = [altHook.text, stripHookEcho(altRet.optimizedScript, altHook.text), alt.cta]
-        .join(" ")
-        .replace(/\s+/g, " ")
-        .trim();
+      altSpoken = dedupeSpokenScript(
+        [altHook.text, stripHookEcho(altRet.optimizedScript, altHook.text), alt.cta].join(" ")
+      );
       const altClaims = extractClaimsFromScript(altSpoken, input.researchClaims);
       const altScored = scoreContent({
         hook: altHook,
@@ -237,7 +236,11 @@ Do NOT invent statistics, %, or view counts.`;
         const style = String(v.style || "") as ScriptVariant["style"];
         if (!byStyle.has(style) || !v.hook || !v.body) continue;
         const cta = String(v.cta || byStyle.get(style)!.cta);
-        const fullText = [v.hook, v.body, cta].join(" ").replace(/\s+/g, " ").trim();
+        const fullText = dedupeSpokenScript([v.hook, v.body, cta].join(" "));
+        // Reject FreeLLM variants that promise N items but under-deliver
+        const { detectListCoverageGap } = await import("./contentScore.js");
+        if (detectListCoverageGap(fullText)) continue;
+        if (/tiết sai chỗ/i.test(String(v.hook))) continue;
         byStyle.set(style, {
           ...byStyle.get(style)!,
           hook: String(v.hook).trim(),
@@ -262,6 +265,33 @@ function stripHookEcho(spoken: string, hook: string): string {
     if (idx > 0 && idx < 120) s = s.slice(idx + 2);
   }
   return s.replace(new RegExp(`^${escapeReg(hook)}\\s*`, "i"), "").trim();
+}
+
+/** Collapse duplicated sentences / repeated CTA tails. */
+export function dedupeSpokenScript(script: string): string {
+  let s = (script || "").replace(/\s+/g, " ").trim();
+  if (!s) return s;
+  const parts = s
+    .split(/(?<=[.!?…])\s+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const p of parts) {
+    const key = p.toLowerCase().replace(/[^a-z0-9\u00c0-\u024f\u1e00-\u1eff]+/gi, "");
+    if (key && seen.has(key)) continue;
+    if (key) seen.add(key);
+    out.push(p);
+  }
+  s = out.join(" ").replace(/\s+/g, " ").trim();
+  // Collapse exact consecutive phrase repeats (CTA pasted twice without period)
+  const half = Math.floor(s.length / 2);
+  if (half >= 24) {
+    const a = s.slice(0, half).trim();
+    const b = s.slice(half).trim();
+    if (a === b) return a;
+  }
+  return s;
 }
 
 function escapeReg(s: string): string {

@@ -686,11 +686,25 @@ export async function executeFreeLivePipeline(
   let productionSuccess = false;
   let qaResults: Array<{ checkType: string; passed: boolean; details: string }> = [];
   try {
+    const { evaluateFinalMp4Gate } = await import("../rendering/finalMp4Gate.js");
+    const finalGate = await evaluateFinalMp4Gate({
+      videoPath: outputPath,
+      visualScore: visualReport.visualScore,
+      visualPassed: visualReport.visualPassed,
+      stockCount: visualReport.stockCount,
+      svgCount: visualReport.svgCount,
+      solidFallbackCount: visualReport.solidFallbackCount,
+      sceneCount: visualReport.scenes.length,
+      failReasons: visualReport.failReasons,
+    });
     const qc = new QualityChecker();
     const report = await qc.check(outputPath, {
       visualScore: visualReport.visualScore,
       visualPassed: visualReport.visualPassed,
       solidFallbackCount: visualReport.solidFallbackCount,
+      stockCount: visualReport.stockCount,
+      svgCount: visualReport.svgCount,
+      sceneCount: visualReport.scenes.length,
       failReasons: visualReport.failReasons,
       audioScore: audioReport.audioScore,
       audioPassed: audioReport.audioPassed,
@@ -698,13 +712,16 @@ export async function executeFreeLivePipeline(
       contentScore: contentReport.scores.overall,
       contentPassed: contentReport.contentPassed,
       contentFailReasons: contentReport.failReasons,
+      finalMp4Passed: finalGate.passed,
+      finalMp4FailReasons: finalGate.failReasons,
     });
     qualityScore = report.overallScore;
     productionSuccess =
       report.productionSuccess === true &&
       visualReport.visualPassed &&
       audioReport.audioPassed &&
-      contentReport.contentPassed;
+      contentReport.contentPassed &&
+      finalGate.passed;
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,

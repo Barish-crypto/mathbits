@@ -1,9 +1,14 @@
 /**
  * Visual quality score + pass/fail gate.
  * Fail means the job must NOT be reported as production success.
+ * M15.1: all-SVG / clone-band scenes fail even if composite score looks high.
  */
+import fs from "node:fs";
 import type { SceneVisualResult, VisualJobReport } from "./types.js";
 import { VISUAL_SCORE_PASS } from "./types.js";
+import { isLowComplexityPlaceholder } from "./assetMatcher.js";
+import { isPexelsConfigured } from "../providers/adapters/pexelsAdapter.js";
+import { isPixabayConfigured } from "../providers/adapters/pixabayAdapter.js";
 
 export function computeVisualScore(scenes: SceneVisualResult[]): {
   visualScore: number;
@@ -19,11 +24,13 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   let stockCount = 0;
   let svgCount = 0;
   let aiCount = 0;
+  let lowComplexityCount = 0;
   let assetSum = 0;
   let motionBonus = 0;
   let transitionBonus = 0;
   let overlayBonus = 0;
   const failReasons: string[] = [];
+  const byteSizes: number[] = [];
 
   for (const s of scenes) {
     assetSum += s.asset.score;
@@ -31,6 +38,14 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
     if (s.asset.provider === "pexels" || s.asset.provider === "pixabay") stockCount++;
     if (s.asset.kind === "svg" || s.asset.provider === "local_svg") svgCount++;
     if (s.asset.kind === "ai_image") aiCount++;
+    if (
+      s.asset.localPath &&
+      fs.existsSync(s.asset.localPath) &&
+      isLowComplexityPlaceholder(s.asset.localPath, s.asset.kind)
+    ) {
+      lowComplexityCount++;
+    }
+    byteSizes.push(s.asset.bytes || 0);
     if (s.motion && s.motion !== "static") motionBonus += 1;
     if (s.transitionIn && s.transitionIn !== "none") transitionBonus += 1;
     if (s.overlayStyle !== "none" && s.overlayText) overlayBonus += 1;
@@ -39,31 +54,67 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
 
   const avgAsset = assetSum / n;
   const solidRatio = solidFallbackCount / n;
+  const svgRatio = svgCount / n;
+  const lowRatio = lowComplexityCount / n;
   const motionRatio = motionBonus / n;
   const transitionRatio = transitionBonus / Math.max(1, n - 1 || 1);
   const overlayRatio = overlayBonus / n;
 
-  // Weighted composite 0–100
   let score = Math.round(
     avgAsset * 0.55 +
       motionRatio * 15 +
       transitionRatio * 10 +
       overlayRatio * 8 +
-      Math.min(stockCount + svgCount + aiCount, n) * (12 / n) -
-      solidRatio * 35
+      Math.min(stockCount + aiCount, n) * (18 / n) +
+      Math.min(svgCount, n) * (4 / n) -
+      solidRatio * 35 -
+      lowRatio * 25
   );
   score = Math.max(0, Math.min(100, score));
 
-  if (solidRatio >= 1) {
-    failReasons.push("all_scenes_solid_fallback");
-  } else if (solidRatio > 0.5) {
-    failReasons.push("majority_solid_fallback");
+  if (solidRatio >= 1) failReasons.push("all_scenes_solid_fallback");
+  else if (solidRatio > 0.5) failReasons.push("majority_solid_fallback");
+
+  if (svgRatio >= 1) failReasons.push("all_scenes_svg_placeholder");
+  else if (svgRatio > 0.66 && stockCount === 0 && aiCount === 0) {
+    failReasons.push("majority_svg_no_stock");
   }
+
+  if (lowRatio >= 0.66) failReasons.push("majority_low_complexity_assets");
+
+  // Near-identical byte sizes across SVG/placeholder scenes → clone-band detect
+  if (n >= 2 && byteSizes.every((b) => b > 0) && svgRatio >= 0.66 && stockCount === 0) {
+    const minB = Math.min(...byteSizes);
+    const maxB = Math.max(...byteSizes);
+    if (maxB - minB < 80) {
+      failReasons.push("scene_assets_near_identical");
+    }
+  }
+
+  const stockConfigured = isPixabayConfigured() || isPexelsConfigured();
+  if (stockConfigured && stockCount === 0 && svgRatio >= 1) {
+    failReasons.push("stock_configured_but_unused");
+  }
+
   if (motionBonus === 0) failReasons.push("no_ken_burns_motion");
   if (avgAsset < 30) failReasons.push("low_asset_match_scores");
   if (score < VISUAL_SCORE_PASS) failReasons.push(`visual_score_below_${VISUAL_SCORE_PASS}`);
 
-  const visualPassed = score >= VISUAL_SCORE_PASS && solidRatio < 1 && avgAsset >= 25;
+  const hardFails = new Set([
+    "all_scenes_solid_fallback",
+    "all_scenes_svg_placeholder",
+    "majority_low_complexity_assets",
+    "scene_assets_near_identical",
+    "stock_configured_but_unused",
+  ]);
+  const hasHardFail = failReasons.some((r) => hardFails.has(r));
+
+  const visualPassed =
+    !hasHardFail &&
+    score >= VISUAL_SCORE_PASS &&
+    solidRatio < 1 &&
+    avgAsset >= 25 &&
+    lowRatio < 0.66;
 
   return {
     visualScore: score,

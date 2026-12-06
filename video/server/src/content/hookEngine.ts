@@ -2,7 +2,7 @@
  * Hook engine — multiple openings, first 1–3s focus, anti-misleading.
  */
 import type { HookCandidate, ScriptVariant } from "./types.js";
-import { shortTopicLabel } from "./researchSanitize.js";
+import { hookTopicNoun, shortTopicLabel } from "./researchSanitize.js";
 
 function misleadingRisk(text: string): number {
   const t = text.toLowerCase();
@@ -31,21 +31,22 @@ export function generateHooks(opts: {
   extra?: string[];
 }): HookCandidate[] {
   const vi = opts.language.toLowerCase().startsWith("vi");
-  const topic = shortTopicLabel(opts.topic, 7);
+  const topic = shortTopicLabel(opts.topic, 6);
+  const noun = hookTopicNoun(opts.topic, 4);
   const base = opts.script.hook;
   const alts = vi
     ? [
         base,
-        `Ba giây nữa bạn sẽ nhìn ${topic} khác đi.`,
-        `Đừng làm ${topic} theo cách cũ nếu bạn muốn kết quả khác.`,
-        `Câu hỏi nhanh: bạn đang dùng ${topic} sai chỗ nào?`,
+        `Ba giây nữa bạn sẽ nhìn ${noun} khác đi.`,
+        `Đừng làm ${noun} theo cách cũ nếu bạn muốn kết quả khác.`,
+        `Câu hỏi nhanh: bạn đang dùng ${noun} sai chỗ nào?`,
         ...(opts.extra || []),
       ]
     : [
         base,
-        `In three seconds you'll see ${topic} differently.`,
-        `Don't approach ${topic} the old way if you want a different result.`,
-        `Quick question: where is your ${topic} approach leaking time?`,
+        `In three seconds you'll see ${noun} differently.`,
+        `Don't approach ${noun} the old way if you want a different result.`,
+        `Quick question: where is your ${noun} approach leaking time?`,
         ...(opts.extra || []),
       ];
 

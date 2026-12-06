@@ -6,6 +6,12 @@ type ContentStatus = {
   contentScorePass: number;
   disclaimer: string;
   features: Record<string, boolean>;
+  qualityRepair?: {
+    milestone: string;
+    listCoverageGate: boolean;
+    brokenHookTruncationGate: boolean;
+    duplicatedCtaGate: boolean;
+  };
   history: Array<{ jobId: string; topic?: string; contentPassed?: boolean; overall?: number }>;
 };
 
@@ -118,6 +124,28 @@ export default function ContentPage() {
             </div>
           </section>
           <p className="text-xs text-gray-500">{status.disclaimer}</p>
+          {status.qualityRepair && (
+            <section className="grid md:grid-cols-3 gap-4">
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">M15.1 list coverage</div>
+                <div className="text-lg font-semibold mt-1 text-emerald-400">
+                  {status.qualityRepair.listCoverageGate ? "Gate on" : "Off"}
+                </div>
+              </div>
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">Hook truncation</div>
+                <div className="text-lg font-semibold mt-1 text-emerald-400">
+                  {status.qualityRepair.brokenHookTruncationGate ? "Gate on" : "Off"}
+                </div>
+              </div>
+              <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
+                <div className="text-sm text-gray-400">CTA dedupe</div>
+                <div className="text-lg font-semibold mt-1 text-emerald-400">
+                  {status.qualityRepair.duplicatedCtaGate ? "Gate on" : "Off"}
+                </div>
+              </div>
+            </section>
+          )}
         </>
       )}
 
