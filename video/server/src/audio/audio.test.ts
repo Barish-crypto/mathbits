@@ -166,6 +166,13 @@ describe("TTS provider duration integrity helpers", () => {
     assert.ok(chunks.length >= 2);
     for (const c of chunks) assert.ok(c.length <= 1200);
   });
+
+  it("splitTextForSapi rejects NaN/too-small maxChars", async () => {
+    const { splitTextForSapi } = await import("../providers/adapters/sapiTtsAdapter.js");
+    const sample = "One short tip.";
+    assert.deepEqual(splitTextForSapi(sample, Number.NaN), [sample]);
+    assert.deepEqual(splitTextForSapi(sample, 0), [sample]);
+  });
 });
 
 describe("edge-tts 1006/IP hardening", () => {
