@@ -48,20 +48,23 @@ import {
 } from "./freePipelinePolicy.js";
 import type { WorkflowEngine, WorkflowState } from "./engine.js";
 
-function splitScriptToScenes(script: string, count: number): string[] {
+/** Split voiceover into N scenes — Infinity/≤0 count must not Array.from({length:Infinity}). */
+export function splitScriptToScenes(script: string, count: number): string[] {
+  const n =
+    typeof count === "number" && Number.isFinite(count) && count > 0 ? Math.floor(count) : 3;
   const sentences = script
     .replace(/\s+/g, " ")
     .split(/(?<=[.!?…])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (sentences.length === 0) return Array.from({ length: count }, (_, i) => `Scene ${i + 1}`);
-  if (sentences.length <= count) {
-    while (sentences.length < count) sentences.push(sentences[sentences.length - 1]);
-    return sentences.slice(0, count);
+  if (sentences.length === 0) return Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
+  if (sentences.length <= n) {
+    while (sentences.length < n) sentences.push(sentences[sentences.length - 1]);
+    return sentences.slice(0, n);
   }
-  const chunk = Math.ceil(sentences.length / count);
+  const chunk = Math.ceil(sentences.length / n);
   const scenes: string[] = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < n; i++) {
     scenes.push(sentences.slice(i * chunk, (i + 1) * chunk).join(" "));
   }
   return scenes;
