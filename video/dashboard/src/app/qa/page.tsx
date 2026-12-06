@@ -76,12 +76,7 @@ export default function QAPage() {
                 <div>
                   <div className="flex items-center gap-3">
                     <span className="font-mono text-sm text-gray-400">{run.id}</span>
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
-                      run.status === "passed" ? "bg-green-600" :
-                      run.status === "warnings" ? "bg-yellow-600" :
-                      run.status === "failed" || run.status === "rejected" ? "bg-red-600" :
-                      run.status === "running" ? "bg-blue-600" : "bg-gray-600"
-                    }`}>
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(run.status)}`}>
                       {run.status}
                     </span>
                   </div>

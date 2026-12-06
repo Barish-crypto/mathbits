@@ -214,4 +214,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(detail, /terminalWithoutVideo/);
     assert.match(detail, /hasVideo\/output_url trống/);
   });
+
+  it("QA/Publishing badges use getStatusColor helper", () => {
+    assert.match(read("qa/page.tsx"), /getStatusColor\(run\.status\)/);
+    assert.match(read("publishing/page.tsx"), /getStatusColor\(job\.status\)/);
+    assert.match(read("publishing/page.tsx"), /getStatusColor\(acc\.status\)/);
+  });
 });

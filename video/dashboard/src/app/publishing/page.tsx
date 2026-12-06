@@ -130,9 +130,7 @@ export default function PublishingPage() {
                       <div className="text-sm text-gray-400">{acc.account_id}</div>
                     </div>
                   </div>
-                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${
-                    acc.status === "connected" ? "bg-green-600" : "bg-gray-600"
-                  }`}>
+                  <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(acc.status)}`}>
                     {acc.status}
                   </span>
                 </div>
@@ -154,12 +152,7 @@ export default function PublishingPage() {
                 <div key={job.id} className="bg-gray-700 rounded-lg p-4">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 mb-2">
                     <div className="flex items-center gap-3">
-                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium capitalize ${
-                        job.status === "published" ? "bg-green-600" :
-                        job.status === "failed" ? "bg-red-600" :
-                        job.status === "processing" ? "bg-yellow-600" :
-                        job.status === "pending" ? "bg-blue-600" : "bg-gray-600"
-                      }`}>
+                      <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium capitalize ${getStatusColor(job.status)}`}>
                         {job.status}
                       </span>
                       <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-slate-600 capitalize">
