@@ -175,6 +175,33 @@ describe("agent reliability upgrades", () => {
     assert.ok(result.data!.results.some((r) => r.checkType === "subtitle_sync" && !r.passed));
   });
 
+  it("agents report promptVersion 1.3 catalog", async () => {
+    const sw = new ScriptwriterAgent();
+    const sb = new StoryboardAgent();
+    const qa = new QAInspectorAgent();
+    assert.equal(sw.version, "1.3.0");
+    assert.equal(sb.version, "1.3.0");
+    assert.equal(qa.version, "1.3.0");
+    const script = await sw.execute(
+      { topic: "ngủ ngon", research: "", language: "vi", mode: "faceless", durationTargetSec: 30 },
+      ctx
+    );
+    assert.equal(script.success, true);
+    assert.equal(script.data!.promptVersion, "prod-prompts-v1.3");
+    const board = await sb.execute(
+      {
+        script: "Hook tip. Body tip. CTA follow.",
+        durationTarget: 45,
+        topic: "ngủ ngon",
+        language: "vi",
+        sceneCount: 3,
+      },
+      ctx
+    );
+    assert.equal(board.success, true);
+    assert.equal(board.data!.promptVersion, "prod-prompts-v1.3");
+  });
+
   it("BaseAgent does not retry non-retryable errors", async () => {
     class BoomAgent extends BaseAgent<{ x: number }, { y: number }> {
       name = "BoomAgent";

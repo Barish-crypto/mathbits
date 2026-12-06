@@ -2,7 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { BaseAgent } from "./base.js";
 import { AgentContext, VisualAsset } from "./types.js";
-import { stockSearchQueryFromPrompt } from "./agentHelpers.js";
+import { enrichVisualPromptForStock, stockSearchQueryFromPrompt } from "./agentHelpers.js";
+import { PRODUCTION_PROMPT_VERSION } from "../prompts/productionPrompts.js";
+import { gateVisualPrompt } from "../prompts/promptQualityGates.js";
 
 export interface VisualGeneratorInput {
   scenes: { sceneNumber: number; visualPrompt: string; role?: string }[];
@@ -23,6 +25,8 @@ export interface VisualGeneratorInput {
 export interface VisualGeneratorOutput {
   assets: VisualAsset[];
   providerHints?: string[];
+  promptVersion?: string;
+  gateFailReasons?: string[];
 }
 
 function agentVisualLiveEnabled(): boolean {
@@ -35,7 +39,7 @@ function agentVisualLiveEnabled(): boolean {
 
 export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, VisualGeneratorOutput> {
   name = "VisualGeneratorAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 120000;
   maxRetries = 2;
 
@@ -43,10 +47,23 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
     input: VisualGeneratorInput,
     ctx: AgentContext
   ): Promise<VisualGeneratorOutput> {
+    const enrichedScenes = input.scenes.map((s) => {
+      const prompt = enrichVisualPromptForStock(s.visualPrompt, {
+        topic: input.topic,
+        language: input.language,
+        sceneNumber: s.sceneNumber,
+      });
+      return { ...s, visualPrompt: prompt };
+    });
+    const gateFails = new Set<string>();
+    for (const s of enrichedScenes) {
+      for (const r of gateVisualPrompt(s.visualPrompt).failReasons) gateFails.add(r);
+    }
+
     // Prefer pipeline-resolved assets (real file:// / stock paths)
     if (Array.isArray(input.liveAssets) && input.liveAssets.length > 0) {
       const byScene = new Map(input.liveAssets.map((a) => [a.sceneNumber, a]));
-      const assets = input.scenes.map((s) => {
+      const assets = enrichedScenes.map((s) => {
         const live = byScene.get(s.sceneNumber);
         if (live) return { ...live, prompt: live.prompt || s.visualPrompt };
         return {
@@ -55,10 +72,15 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
           prompt: s.visualPrompt,
         };
       });
-      ctx.logger("info", "VisualGeneratorAgent used liveAssets", { count: assets.length });
+      ctx.logger("info", "VisualGeneratorAgent used liveAssets", {
+        count: assets.length,
+        promptVersion: PRODUCTION_PROMPT_VERSION,
+      });
       return {
         assets,
         providerHints: assets.map((a) => (a.url.startsWith("mock://") ? "mock" : "live_pipeline")),
+        promptVersion: PRODUCTION_PROMPT_VERSION,
+        gateFailReasons: [...gateFails],
       };
     }
 
@@ -76,8 +98,8 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
           const assets: VisualAsset[] = [];
           const hints: string[] = [];
           const exclude = new Set<string>();
-          for (let i = 0; i < input.scenes.length; i++) {
-            const s = input.scenes[i];
+          for (let i = 0; i < enrichedScenes.length; i++) {
+            const s = enrichedScenes[i];
             const query = stockSearchQueryFromPrompt({
               visualPrompt: s.visualPrompt,
               topic: input.topic,
@@ -117,7 +139,12 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
               hints.push("mock_fallback");
             }
           }
-          return { assets, providerHints: hints };
+          return {
+            assets,
+            providerHints: hints,
+            promptVersion: PRODUCTION_PROMPT_VERSION,
+            gateFailReasons: [...gateFails],
+          };
         }
         ctx.logger("info", "VisualGeneratorAgent Pixabay not configured — mock assets");
       } catch (e) {
@@ -127,11 +154,16 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
       }
     }
 
-    const assets: VisualAsset[] = input.scenes.map((s) => ({
+    const assets: VisualAsset[] = enrichedScenes.map((s) => ({
       sceneNumber: s.sceneNumber,
       url: `mock://scene-${s.sceneNumber}.png`,
       prompt: s.visualPrompt,
     }));
-    return { assets, providerHints: assets.map(() => "mock") };
+    return {
+      assets,
+      providerHints: assets.map(() => "mock"),
+      promptVersion: PRODUCTION_PROMPT_VERSION,
+      gateFailReasons: [...gateFails],
+    };
   }
 }

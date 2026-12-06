@@ -100,6 +100,79 @@ const SEED: LocalPromptEntry[] = [
     category: "analysis",
     curatedAt: "2026-12-06T04:00:00.000Z",
   },
+  // --- prod-prompts-v1.3 (versioned upgrades; do not silently rewrite — bump version) ---
+  {
+    id: "prod-scriptwriter-v1.3",
+    title: "Scriptwriter craft (v1.3)",
+    description: "Word-budget voiceover + anti-fake-stats + list coverage",
+    content:
+      "Faceless TikTok voiceover: hook ≤18 words → tip → micro example → CTA. Fill spoken duration target. Never invent %, views, citations. If promising N items deliver N. No mid-word truncation.",
+    role: "script",
+    source: "local",
+    tags: ["script", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
+  {
+    id: "prod-hook-v1.3",
+    title: "Hook craft (v1.3)",
+    description: "≤18 words concrete pain + micro-promise",
+    content:
+      "Open with a concrete problem the viewer feels today, then one micro-promise. ≤18 words. No fake %, no 'you won't believe'. Speakable and on-topic.",
+    role: "hook",
+    source: "local",
+    tags: ["hook", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
+  {
+    id: "prod-storyboard-v1.3",
+    title: "Storyboard craft (v1.3)",
+    description: "Beat map + duration sum + English stock tokens",
+    content:
+      "Vertical scenes: hook close-up → context/tip → CTA. Sum durationSec = target. Each visualPrompt = subject + setting + light + English Pixabay keywords. No on-image text.",
+    role: "storyboard",
+    source: "local",
+    tags: ["storyboard", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
+  {
+    id: "prod-visual-v1.3",
+    title: "Visual craft (v1.3)",
+    description: "Bright vertical still + stock English",
+    content:
+      "Bright vertical TikTok still 1080x1920, single clear subject, daylight, photoreal, no text overlay, no black frame. Include 2–5 English stock-search words.",
+    role: "visual",
+    source: "local",
+    tags: ["visual", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
+  {
+    id: "prod-research-v1.3",
+    title: "Research craft (v1.3)",
+    description: "Speakable facts without invented citations",
+    content:
+      "List 2–4 speakable facts. Mark opinion vs fact. Never invent statistics, %, views, URLs, or citations. Prefer actionable tips over fluff.",
+    role: "research",
+    source: "local",
+    tags: ["research", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
+  {
+    id: "prod-qa-v1.3",
+    title: "QA checklist (v1.3)",
+    description: "Duration/subtitle/content gates — never fake pass",
+    content:
+      "Fail on duration ±1s mismatch, subtitle past media, visual/audio/content fail, broken/misleading hook. Never soft-pass without liveResults. $0 FreeLLM path only.",
+    role: "general",
+    source: "local",
+    tags: ["qa", "prod-prompts-v1.3", "quality-gate"],
+    category: "production",
+    curatedAt: "2026-12-06T13:30:00.000Z",
+  },
 ];
 
 function libraryPath(): string {
@@ -117,15 +190,20 @@ function libraryPath(): string {
 
 export function loadLocalLibrary(): LocalPromptEntry[] {
   const file = libraryPath();
+  let disk: LocalPromptEntry[] = [];
   try {
     if (fs.existsSync(file)) {
       const raw = JSON.parse(fs.readFileSync(file, "utf8")) as LocalPromptEntry[];
-      if (Array.isArray(raw) && raw.length) return raw;
+      if (Array.isArray(raw) && raw.length) disk = raw;
     }
   } catch {
-    /* fall through to seed */
+    /* fall through to seed merge */
   }
-  return [...SEED];
+  if (!disk.length) return [...SEED];
+  // Additive merge: bring in new versioned SEED ids without rewriting disk content
+  const ids = new Set(disk.map((e) => e.id));
+  const missing = SEED.filter((s) => !ids.has(s.id));
+  return missing.length ? [...disk, ...missing] : disk;
 }
 
 export function saveLocalLibrary(entries: LocalPromptEntry[]): void {
@@ -133,6 +211,10 @@ export function saveLocalLibrary(entries: LocalPromptEntry[]): void {
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, JSON.stringify(entries, null, 2), "utf8");
 }
+
+/** Versioned prod/analysis ids must not be silently rewritten — bump version / new id. */
+const FROZEN_ID =
+  /^(analysis-prompts-v\d|prod-(scriptwriter|hook|storyboard|visual|research|qa)-v\d)/i;
 
 export function upsertLocalPrompt(entry: Omit<LocalPromptEntry, "curatedAt"> & { curatedAt?: string }): LocalPromptEntry {
   const lib = loadLocalLibrary();
@@ -143,8 +225,21 @@ export function upsertLocalPrompt(entry: Omit<LocalPromptEntry, "curatedAt"> & {
     curatedAt: entry.curatedAt || new Date().toISOString(),
   };
   const idx = lib.findIndex((e) => e.id === full.id);
-  if (idx >= 0) lib[idx] = full;
-  else lib.push(full);
+  if (idx >= 0) {
+    const prev = lib[idx];
+    if (
+      FROZEN_ID.test(full.id) &&
+      prev.content.trim() !== full.content.trim() &&
+      !(entry as { allowVersionedRewrite?: boolean }).allowVersionedRewrite
+    ) {
+      throw new Error(
+        `silent_prod_rewrite_forbidden:${full.id} — bump version / new id instead of overwriting`
+      );
+    }
+    lib[idx] = full;
+  } else {
+    lib.push(full);
+  }
   saveLocalLibrary(lib);
   return full;
 }

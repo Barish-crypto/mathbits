@@ -81,12 +81,13 @@ Do NOT invent trend %, views, or statistics.`;
       niche: selectedTopic.niche,
     });
 
-    const hooks = generateHooks({
+    let hooks = generateHooks({
       topic: selectedTopic.title,
       script: selectedScript,
       language,
       extra: selectedScript.style === "curiosity" ? undefined : [selectedScript.hook],
     });
+    hooks = await this.maybeEnrichHooks(hooks, selectedTopic.title, language, selectedScript.hook);
     const selectedHook = selectBestHook(hooks);
 
     const story = buildStoryBeats({
@@ -254,6 +255,53 @@ Do NOT invent statistics, %, or view counts.`;
       return scripts.map((s) => byStyle.get(s.style) || s);
     } catch {
       return scripts;
+    }
+  }
+
+  /** Optional FreeLLM hook alts via versioned prod-prompts-v1.3 — gated locally. */
+  private async maybeEnrichHooks(
+    hooks: import("./types.js").HookCandidate[],
+    topic: string,
+    language: string,
+    scriptHint: string
+  ): Promise<import("./types.js").HookCandidate[]> {
+    try {
+      const { renderProductionPrompt } = await import("../prompts/productionPrompts.js");
+      const { gateHookText } = await import("../prompts/promptQualityGates.js");
+      const rendered = renderProductionPrompt(
+        "hook",
+        { topic, scriptHint: (scriptHint || "").slice(0, 120) },
+        { language }
+      );
+      const live = await freeAgentChat(rendered.text, {
+        label: "ContentHookIntel",
+        requireJson: true,
+      });
+      if (!live) return hooks;
+      const parsed = extractJson<{ hooks?: string[] }>(live.content);
+      if (!Array.isArray(parsed?.hooks) || !parsed!.hooks!.length) return hooks;
+      const extras = parsed!.hooks!.map(String).filter((h) => {
+        const g = gateHookText(h, { topic });
+        return g.passed || g.failReasons.every((r) => r === "topic_relevance");
+      });
+      if (!extras.length) return hooks;
+      const style = (hooks[0]?.style || "curiosity") as import("./types.js").ScriptStyle;
+      return generateHooks({
+        topic,
+        script: {
+          style,
+          label: style,
+          hook: extras[0],
+          body: "Tip body placeholder for hook enrichment.",
+          cta: "Follow for more!",
+          fullText: extras[0],
+          wordCount: extras[0].split(/\s+/).length,
+        },
+        language,
+        extra: [...extras, ...hooks.map((h) => h.text)],
+      });
+    } catch {
+      return hooks;
     }
   }
 }

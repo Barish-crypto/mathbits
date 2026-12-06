@@ -2,6 +2,11 @@ import { BaseAgent } from "./base.js";
 import { AgentContext, ResearchClaim } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { nicheSpokenFacts } from "../content/nicheFacts.js";
+import {
+  PRODUCTION_PROMPT_VERSION,
+  renderProductionPrompt,
+} from "../prompts/productionPrompts.js";
+import { gateResearchOutput } from "../prompts/promptQualityGates.js";
 
 export interface ResearchInput {
   topic: string;
@@ -11,44 +16,58 @@ export interface ResearchInput {
 export interface ResearchOutput {
   claims: ResearchClaim[];
   summary: string;
+  promptVersion?: string;
+  gateFailReasons?: string[];
 }
 
 export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
   name = "ResearchAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 120000;
   maxRetries = 3;
 
   protected async executeInternal(input: ResearchInput, ctx: AgentContext): Promise<ResearchOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
-    const prompt = vi
-      ? `Nghiên cứu ngắn cho video TikTok faceless về: "${input.topic}".
-Trả về JSON thuần (không markdown):
-{"summary":"3-5 câu tiếng Việt, cụ thể, dùng được để viết voiceover","claims":[{"claim":"...","verified":true,"confidence":0.0,"sources":["knowledge"]}]}
-Yêu cầu: 2-4 claims thực tế/hữu ích, tránh sáo rỗng, confidence 0.6-0.9.`
-      : `Short research brief for a faceless TikTok about: "${input.topic}".
-Return pure JSON (no markdown):
-{"summary":"3-5 concrete sentences usable for a voiceover","claims":[{"claim":"...","verified":true,"confidence":0.0,"sources":["knowledge"]}]}
-Need 2-4 useful claims, no fluff, confidence 0.6-0.9.`;
+    const rendered = renderProductionPrompt(
+      "research",
+      { topic: input.topic },
+      { language: input.language }
+    );
+    const prompt = rendered.text;
 
     const live = await freeAgentChat(prompt, { label: "ResearchAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ summary?: string; claims?: ResearchClaim[] }>(live.content);
       if (parsed?.summary && Array.isArray(parsed.claims) && parsed.claims.length > 0) {
-        ctx.logger("info", "ResearchAgent used free LLM", { provider: live.provider });
-        return {
-          summary: parsed.summary.trim(),
-          claims: parsed.claims.map((c) => ({
-            claim: String(c.claim || "").trim() || input.topic,
-            verified: c.verified !== false,
-            confidence: typeof c.confidence === "number" ? c.confidence : 0.7,
-            sources: Array.isArray(c.sources) && c.sources.length ? c.sources : ["freellm"],
-          })),
-        };
+        const claims = parsed.claims.map((c) => ({
+          claim: String(c.claim || "").trim() || input.topic,
+          verified: c.verified !== false,
+          confidence: typeof c.confidence === "number" ? c.confidence : 0.7,
+          sources: Array.isArray(c.sources) && c.sources.length ? c.sources : ["freellm"],
+        }));
+        const gates = gateResearchOutput({ summary: parsed.summary.trim(), claims });
+        if (gates.failReasons.some((r) => /no_fake_stats|no_invented_citation/.test(r))) {
+          ctx.logger("warn", "ResearchAgent FreeLLM failed hard gates — fallback", {
+            failReasons: gates.failReasons,
+            promptVersion: rendered.version,
+          });
+        } else {
+          ctx.logger("info", "ResearchAgent used free LLM", {
+            provider: live.provider,
+            promptVersion: rendered.version,
+            gateFailReasons: gates.failReasons,
+          });
+          return {
+            summary: parsed.summary.trim(),
+            claims,
+            promptVersion: rendered.version,
+            gateFailReasons: gates.failReasons,
+          };
+        }
       }
     }
 
-    return this.fallback(input, vi);
+    return { ...this.fallback(input, vi), promptVersion: PRODUCTION_PROMPT_VERSION };
   }
 
   private fallback(input: ResearchInput, vi: boolean): ResearchOutput {

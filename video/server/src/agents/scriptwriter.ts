@@ -2,6 +2,11 @@ import { BaseAgent } from "./base.js";
 import { AgentContext, Script } from "./types.js";
 import { extractJson, freeAgentChat, splitHookBodyCta } from "./freeLlmAssist.js";
 import { getPromptHintsForAgents } from "../prompts/promptIntelligence.js";
+import {
+  PRODUCTION_PROMPT_VERSION,
+  renderProductionPrompt,
+} from "../prompts/productionPrompts.js";
+import { gateScriptOutput } from "../prompts/promptQualityGates.js";
 import { estimateSpokenSec, spokenWordBudget } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 
@@ -18,11 +23,13 @@ export interface ScriptwriterInput {
 
 export interface ScriptwriterOutput {
   script: Script;
+  promptVersion?: string;
+  gateFailReasons?: string[];
 }
 
 export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, ScriptwriterOutput> {
   name = "ScriptwriterAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 90000;
   maxRetries = 3;
 
@@ -52,17 +59,20 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     );
     // Align with durationIntegrity.wordBudgetForDurationSec (~3.0 wps)
     const words = spokenWordBudget(dur);
-    const prompt = vi
-      ? `Viết kịch bản voiceover TikTok faceless (~${words} từ, ĐỌC ĐỦ khoảng ${dur} giây — không rút ngắn) về: ${input.topic}.
-Nghiên cứu gợi ý: ${research || "(không có)"}${craft}${hookCraft}
-Trả về JSON thuần:
-{"hook":"1 câu mở gây chú ý","body":"các ý cụ thể đủ dài để đọc ~${dur}s (khoảng ${Math.max(30, words - 25)} từ), dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
-Chỉ lời thoại nói được — không emoji thừa, không tiêu đề. Body phải đủ dài cho ${dur}s.`
-      : `Write a faceless TikTok voiceover (~${words} words, MUST fill about ${dur}s spoken — do not undershoot) about: ${input.topic}.
-Research hints: ${research || "(none)"}${craft}${hookCraft}
-Return pure JSON:
-{"hook":"1 attention opener","body":"concrete tips long enough to speak ~${dur}s (~${Math.max(30, words - 25)} words)","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
-Spoken lines only — no titles. Body must support ${dur}s.`;
+    const rendered = renderProductionPrompt(
+      "scriptwriter",
+      {
+        words,
+        dur,
+        topic: input.topic,
+        research: research || (vi ? "(không có)" : "(none)"),
+        craft,
+        hookCraft,
+        bodyWords: Math.max(30, words - 25),
+      },
+      { language: input.language }
+    );
+    const prompt = rendered.text;
 
     const live = await freeAgentChat(prompt, { label: "ScriptwriterAgent", requireJson: true });
     if (live) {
@@ -89,12 +99,35 @@ Spoken lines only — no titles. Body must support ${dur}s.`;
           vi,
           research
         );
-        ctx.logger("info", "ScriptwriterAgent used free LLM", {
-          provider: live.provider,
-          estSpokenSec: estimateSpokenSec(`${script.hook} ${script.body} ${script.cta}`),
-          targetSec: dur,
+        const gates = gateScriptOutput({
+          hook: script.hook,
+          body: script.body,
+          cta: script.cta,
+          durationTargetSec: dur,
         });
-        return { script };
+        // Soft gates: reject only hard fabrication / broken hook — otherwise keep + pad
+        const hard = gates.failReasons.filter((r) =>
+          /no_fake_stats|broken_hook|list_coverage/.test(r)
+        );
+        if (hard.length) {
+          ctx.logger("warn", "ScriptwriterAgent FreeLLM failed quality gates — fallback", {
+            hard,
+            promptVersion: rendered.version,
+          });
+        } else {
+          ctx.logger("info", "ScriptwriterAgent used free LLM", {
+            provider: live.provider,
+            estSpokenSec: estimateSpokenSec(`${script.hook} ${script.body} ${script.cta}`),
+            targetSec: dur,
+            promptVersion: rendered.version,
+            gateFailReasons: gates.failReasons,
+          });
+          return {
+            script,
+            promptVersion: rendered.version,
+            gateFailReasons: gates.failReasons,
+          };
+        }
       }
       // Model returned prose — split heuristically
       if (live.content.trim().length > 40) {
@@ -110,11 +143,14 @@ Spoken lines only — no titles. Body must support ${dur}s.`;
           vi,
           research
         );
-        return { script };
+        return { script, promptVersion: rendered.version };
       }
     }
 
-    return { script: this.fallback(input, vi, research, dur) };
+    return {
+      script: this.fallback(input, vi, research, dur),
+      promptVersion: PRODUCTION_PROMPT_VERSION,
+    };
   }
 
   /** Expand body with research/filler beats when LLM undershoots word budget. */

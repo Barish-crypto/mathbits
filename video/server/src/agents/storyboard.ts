@@ -3,6 +3,11 @@ import { AgentContext, Storyboard, SceneSpec } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { getPromptHintsForAgents } from "../prompts/promptIntelligence.js";
 import {
+  PRODUCTION_PROMPT_VERSION,
+  renderProductionPrompt,
+} from "../prompts/productionPrompts.js";
+import { gateStoryboardScenes } from "../prompts/promptQualityGates.js";
+import {
   enrichVisualPromptForStock,
   normalizeSceneDurations,
   stockSearchQueryFromPrompt,
@@ -21,11 +26,13 @@ export interface StoryboardInput {
 
 export interface StoryboardOutput {
   storyboard: Storyboard;
+  promptVersion?: string;
+  gateFailReasons?: string[];
 }
 
 export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput> {
   name = "StoryboardAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -36,7 +43,6 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       8
     );
     const perScene = Math.round((durationTarget / sceneCount) * 10) / 10;
-    const vi = (input.language || "vi").toLowerCase().startsWith("vi");
     let visualHint = input.promptHints?.visualHint;
     if (!visualHint && input.topic) {
       try {
@@ -58,27 +64,25 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       sceneNumber: 1,
       role: "hook",
     });
-    const prompt = vi
-      ? `Chia kịch bản thành ${sceneCount} cảnh storyboard TikTok dọc 1080x1920.
-Topic: ${input.topic || "(từ script)"}
-Script: ${input.script.slice(0, 700)}${craft}
-Tổng thời lượng BẮT BUỘC = ${durationTarget}s (mỗi cảnh ~${perScene}s; cộng durationSec = ${durationTarget}).
-JSON thuần:
-{"scenes":[{"sceneNumber":1,"description":"1 câu","shotType":"close-up|medium|wide","durationSec":${perScene},"visualPrompt":"mô tả hình ảnh cụ thể + cụm tiếng Anh stock-search (vd: ${sampleQuery}), sáng, chủ thể rõ, không chữ trên ảnh, không màn hình đen","audioCue":"đoạn thoại cảnh"}],"totalDurationSec":${durationTarget}}
-visualPrompt phải cụ thể (đối tượng + bối cảnh + ánh sáng) và có cụm Anh để tìm Pixabay.`
-      : `Split into ${sceneCount} vertical TikTok storyboard scenes (1080x1920).
-Topic: ${input.topic || "(from script)"}
-Script: ${input.script.slice(0, 700)}${craft}
-REQUIRED total duration = ${durationTarget}s (≈${perScene}s each; sum of durationSec must equal ${durationTarget}).
-Pure JSON:
-{"scenes":[{"sceneNumber":1,"description":"one line","shotType":"close-up|medium|wide","durationSec":${perScene},"visualPrompt":"concrete bright image + English stock keywords (e.g. ${sampleQuery}), clear subject, no on-image text, no black frame","audioCue":"spoken bit"}],"totalDurationSec":${durationTarget}}
-visualPrompt must be specific (subject + setting + light) and Pixabay-searchable.`;
+    const rendered = renderProductionPrompt(
+      "storyboard",
+      {
+        sceneCount,
+        topic: input.topic || "(from script)",
+        script: input.script.slice(0, 700),
+        craft,
+        dur: durationTarget,
+        perScene,
+        sampleQuery,
+      },
+      { language: input.language }
+    );
+    const prompt = rendered.text;
 
     const live = await freeAgentChat(prompt, { label: "StoryboardAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ scenes?: SceneSpec[]; totalDurationSec?: number }>(live.content);
       if (Array.isArray(parsed?.scenes) && parsed!.scenes!.length > 0) {
-        ctx.logger("info", "StoryboardAgent used free LLM", { provider: live.provider });
         let scenes = parsed!.scenes!.slice(0, sceneCount).map((s, i) => {
           const rawPrompt = String(
             s.visualPrompt ||
@@ -104,16 +108,27 @@ visualPrompt must be specific (subject + setting + light) and Pixabay-searchable
           scenes.push(this.templateScene(scenes.length + 1, { ...input, durationTarget }, sceneCount));
         }
         scenes = normalizeSceneDurations(scenes, durationTarget);
+        const gates = gateStoryboardScenes({ scenes, durationTargetSec: durationTarget });
+        ctx.logger("info", "StoryboardAgent used free LLM", {
+          provider: live.provider,
+          promptVersion: rendered.version,
+          gateFailReasons: gates.failReasons,
+        });
         return {
           storyboard: {
             scenes,
             totalDurationSec: durationTarget,
           },
+          promptVersion: rendered.version,
+          gateFailReasons: gates.failReasons,
         };
       }
     }
 
-    return { storyboard: this.fallback({ ...input, durationTarget }, sceneCount) };
+    return {
+      storyboard: this.fallback({ ...input, durationTarget }, sceneCount),
+      promptVersion: PRODUCTION_PROMPT_VERSION,
+    };
   }
 
   private templateScene(n: number, input: StoryboardInput, total: number): SceneSpec {

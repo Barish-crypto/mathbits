@@ -6,6 +6,11 @@ import {
   durationWithinTolerance,
   normalizeRequestedDurationSec,
 } from "../pipeline/durationIntegrity.js";
+import {
+  PRODUCTION_PROMPT_VERSION,
+  renderProductionPrompt,
+} from "../prompts/productionPrompts.js";
+import { gateQaIntegrity } from "../prompts/promptQualityGates.js";
 
 export interface QAInspectorInput {
   videoJobId: string;
@@ -25,16 +30,20 @@ export interface QAInspectorInput {
   contentPassed?: boolean;
   subtitleEndSec?: number;
   mediaDurationSec?: number;
+  /** Content Intelligence fail reasons (hook/stats) — folded into QA. */
+  contentFailReasons?: string[];
+  language?: string;
 }
 
 export interface QAInspectorOutput {
   results: QualityCheckResult[];
   passed: boolean;
+  promptVersion?: string;
 }
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 60000;
   maxRetries = 1;
 
@@ -42,6 +51,22 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
     input: QAInspectorInput,
     ctx: AgentContext
   ): Promise<QAInspectorOutput> {
+    const checklist = renderProductionPrompt(
+      "qa",
+      {
+        dur:
+          typeof input.expectedDurationSec === "number"
+            ? normalizeRequestedDurationSec(input.expectedDurationSec)
+            : 60,
+      },
+      { language: input.language || "en" }
+    );
+    ctx.logger("info", "QAInspectorAgent checklist", {
+      promptVersion: checklist.version,
+      gates: checklist.qualityGates,
+      spendCents: 0,
+    });
+
     // Prefer real pipeline QualityChecker results
     if (Array.isArray(input.liveResults) && input.liveResults.length > 0) {
       const results = [...input.liveResults];
@@ -55,8 +80,9 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
       ctx.logger("info", "QAInspectorAgent used liveResults", {
         count: results.length,
         passed,
+        promptVersion: PRODUCTION_PROMPT_VERSION,
       });
-      return { results, passed };
+      return { results, passed, promptVersion: PRODUCTION_PROMPT_VERSION };
     }
 
     const results: QualityCheckResult[] = [];
@@ -65,7 +91,7 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
     }
     this.appendIntegrityChecks(input, results);
     const passed = results.every((r) => r.passed);
-    return { results, passed };
+    return { results, passed, promptVersion: PRODUCTION_PROMPT_VERSION };
   }
 
   private appendIntegrityChecks(input: QAInspectorInput, results: QualityCheckResult[]): void {
@@ -97,6 +123,26 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
           ? `subtitleEnd=${input.subtitleEndSec} ≤ media=${input.mediaDurationSec}`
           : `subtitle_past_media end=${input.subtitleEndSec} media=${input.mediaDurationSec}`,
       });
+    }
+
+    if (!has("content_hook_gates") && Array.isArray(input.contentFailReasons)) {
+      const bundle = gateQaIntegrity({
+        expectedDurationSec: input.expectedDurationSec,
+        actualDurationSec: input.actualDurationSec,
+        subtitleEndSec: input.subtitleEndSec,
+        mediaDurationSec: input.mediaDurationSec,
+        productionSuccess: input.productionSuccess,
+        contentFailReasons: input.contentFailReasons,
+        hasLiveResults: Array.isArray(input.liveResults) && input.liveResults.length > 0,
+      });
+      const contentGate = bundle.results.find((r) => r.gateId === "content_hook_gates");
+      if (contentGate) {
+        results.push({
+          checkType: "content_hook_gates",
+          passed: contentGate.passed,
+          details: contentGate.details,
+        });
+      }
     }
   }
 
