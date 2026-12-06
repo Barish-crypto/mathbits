@@ -1205,11 +1205,15 @@ export class ApiRouter {
                 contentPassed?: boolean;
                 scores?: { overall?: number };
               };
+              const overallRaw = r.scores?.overall;
               history.push({
                 jobId: r.jobId || dir,
                 topic: r.selectedTopic?.title,
                 contentPassed: r.contentPassed,
-                overall: r.scores?.overall,
+                overall:
+                  typeof overallRaw === "number" && Number.isFinite(overallRaw)
+                    ? overallRaw
+                    : undefined,
               });
             } catch {
               /* skip */

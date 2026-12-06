@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { getFFmpegCommand } from "../utils/platform.js";
-import { runEncodeLoadLevel } from "./loadHarness.js";
+import { clampLoadEncodeDurationSec, runEncodeLoadLevel } from "./loadHarness.js";
 
 function hasFfmpeg(): boolean {
   try {
@@ -16,6 +16,14 @@ function hasFfmpeg(): boolean {
 }
 
 describe("loadHarness", () => {
+  it("clampLoadEncodeDurationSec rejects NaN/Infinity", () => {
+    assert.equal(clampLoadEncodeDurationSec(1.5), 1.5);
+    assert.equal(clampLoadEncodeDurationSec(Number.NaN), 2);
+    assert.equal(clampLoadEncodeDurationSec(Number.POSITIVE_INFINITY), 2);
+    assert.equal(clampLoadEncodeDurationSec(0), 2);
+    assert.equal(clampLoadEncodeDurationSec(-1, 3), 3);
+  });
+
   it(
     "level=1 reports queued vs completed for synthetic encode",
     { skip: !hasFfmpeg() },

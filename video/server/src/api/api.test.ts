@@ -313,12 +313,43 @@ describe("ApiRouter", () => {
       contentScorePass: number;
       features: { multiScriptAbc: boolean; noFabricatedTrends: boolean; scoresNotViewPredictors: boolean };
       disclaimer: string;
+      history?: Array<{ overall?: number }>;
     };
     assert.ok(body.contentScorePass >= 50);
     assert.equal(body.features.multiScriptAbc, true);
     assert.equal(body.features.noFabricatedTrends, true);
     assert.equal(body.features.scoresNotViewPredictors, true);
     assert.match(body.disclaimer, /do not predict TikTok views/i);
+  });
+
+  it("GET /api/content/status omits non-finite history overall", async () => {
+    const dir = path.resolve(process.cwd(), "outputs", "free", "overnight-nan-overall");
+    fs.mkdirSync(dir, { recursive: true });
+    const reportPath = path.join(dir, "content_report.json");
+    fs.writeFileSync(
+      reportPath,
+      JSON.stringify({
+        jobId: "overnight-nan-overall",
+        selectedTopic: { title: "t" },
+        contentPassed: false,
+        scores: { overall: Number.POSITIVE_INFINITY },
+      })
+    );
+    try {
+      const out = await call(router, { method: "GET", path: "/api/content/status" });
+      assert.equal(out.statusCode, 200);
+      const body = out.payload as { history?: Array<{ jobId?: string; overall?: number }> };
+      const row = (body.history || []).find((h) => h.jobId === "overnight-nan-overall");
+      assert.ok(row, "history should include planted job");
+      assert.equal(row!.overall, undefined);
+    } finally {
+      try {
+        fs.unlinkSync(reportPath);
+        fs.rmdirSync(dir);
+      } catch {
+        /* ignore */
+      }
+    }
   });
 
   it("POST /api/content/plan returns scripts hooks and scores", async () => {
