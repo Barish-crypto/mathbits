@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 
 interface SocialAccount {
   id: string;
@@ -68,7 +69,20 @@ export default function PublishingPage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-6">Publishing Center</h1>
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-6">
+        <div>
+          <h1 className="text-3xl font-bold">Publishing Center</h1>
+          <p className="text-sm text-gray-400 mt-1">
+            Free path never posts TikTok — use Settings dry-run to smoke OAuth without publish.
+          </p>
+        </div>
+        <Link
+          href="/settings"
+          className="rounded-lg bg-slate-600 hover:bg-slate-500 px-4 py-2 text-sm font-medium"
+        >
+          Settings → Publisher dry-run
+        </Link>
+      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         {/* Social Accounts */}
@@ -125,7 +139,7 @@ export default function PublishingPage() {
                       }`}>
                         {job.status}
                       </span>
-                      <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-purple-600">
+                      <span className="inline-block px-3 py-1 rounded-full text-xs font-medium bg-slate-600 capitalize">
                         {job.platform}
                       </span>
                     </div>
