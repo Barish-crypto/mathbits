@@ -48,8 +48,12 @@ export function buildSceneSvg(opts: {
   height?: number;
   seed?: string;
 }): string {
-  const w = opts.width ?? 1080;
-  const h = opts.height ?? 1920;
+  const wRaw = opts.width ?? 1080;
+  const hRaw = opts.height ?? 1920;
+  const w =
+    typeof wRaw === "number" && Number.isFinite(wRaw) && wRaw > 0 ? Math.floor(wRaw) : 1080;
+  const h =
+    typeof hRaw === "number" && Number.isFinite(hRaw) && hRaw > 0 ? Math.floor(hRaw) : 1920;
   const seed = opts.seed || opts.label || opts.intent || "scene";
   const pal = PALETTES[hash(seed) % PALETTES.length];
   const label = escapeXml((opts.label || "AI Reel").trim() || "AI Reel");
@@ -163,8 +167,12 @@ export async function localSvgGenerate(
   outPngPath: string,
   opts?: { label?: string; intent?: string; seed?: string; width?: number; height?: number }
 ): Promise<{ localPath: string; svgPath: string; provider: "local_svg"; attribution: AssetAttribution }> {
-  const w = opts?.width ?? 1080;
-  const h = opts?.height ?? 1920;
+  const wRaw = opts?.width ?? 1080;
+  const hRaw = opts?.height ?? 1920;
+  const w =
+    typeof wRaw === "number" && Number.isFinite(wRaw) && wRaw > 0 ? Math.floor(wRaw) : 1080;
+  const h =
+    typeof hRaw === "number" && Number.isFinite(hRaw) && hRaw > 0 ? Math.floor(hRaw) : 1920;
   fs.mkdirSync(path.dirname(outPngPath), { recursive: true });
   const svgPath = outPngPath.replace(/\.png$/i, ".svg");
   const seed = opts?.seed || opts?.label || opts?.intent || "scene";

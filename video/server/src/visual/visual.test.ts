@@ -284,6 +284,18 @@ describe("localSvgAdapter", () => {
     assert.ok(svg.includes("Tech"));
   });
 
+  it("buildSceneSvg rejects NaN width/height", () => {
+    const svg = buildSceneSvg({
+      label: "Tech",
+      width: Number.NaN,
+      height: Number.NaN,
+      seed: "nan",
+    });
+    assert.match(svg, /width="1080"/);
+    assert.match(svg, /height="1920"/);
+    assert.ok(!svg.includes("NaN"));
+  });
+
   it("rasterizes SVG to PNG via FFmpeg", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vis-svg-"));
     const out = path.join(tmp, "scene.png");

@@ -208,6 +208,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(prompts, /setPlanNote\(null\)/);
   });
 
+  it("Prompts ranked scores guard NaN relevance/fit/safety", () => {
+    const prompts = read("prompts/page.tsx");
+    assert.match(prompts, /Number\.isFinite\(h\.relevanceScore\)/);
+    assert.match(prompts, /Number\.isFinite\(h\.shortFormFit\)/);
+    assert.match(prompts, /Number\.isFinite\(h\.safetyScore\)/);
+  });
+
   it("Publisher dry-run treats !view.ok as error (no silent live success)", () => {
     const settings = read("settings/page.tsx");
     assert.match(settings, /if \(!view\.ok\)/);

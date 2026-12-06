@@ -30,8 +30,16 @@ export async function pollinationsGenerateImage(
   outPath: string,
   opts?: { width?: number; height?: number }
 ): Promise<PollinationsImageResult> {
-  const width = opts?.width ?? 768;
-  const height = opts?.height ?? 1344; // ~9:16
+  const widthRaw = opts?.width ?? 768;
+  const heightRaw = opts?.height ?? 1344; // ~9:16
+  const width =
+    typeof widthRaw === "number" && Number.isFinite(widthRaw) && widthRaw > 0
+      ? Math.floor(widthRaw)
+      : 768;
+  const height =
+    typeof heightRaw === "number" && Number.isFinite(heightRaw) && heightRaw > 0
+      ? Math.floor(heightRaw)
+      : 1344;
   const encoded = encodeURIComponent(prompt.slice(0, 400));
   const url = `${getPollinationsBaseUrl()}/prompt/${encoded}?width=${width}&height=${height}&nologo=true`;
 

@@ -231,8 +231,18 @@ export default function PromptsPage() {
                 <div>
                   <div className="font-medium">{h.title}</div>
                   <div className="text-xs text-gray-500 mt-1">
-                    {h.role} · {h.source} · score {h.relevanceScore} · fit {h.shortFormFit} · safety{" "}
-                    {h.safetyScore}
+                    {h.role} · {h.source} · score{" "}
+                    {typeof h.relevanceScore === "number" && Number.isFinite(h.relevanceScore)
+                      ? h.relevanceScore
+                      : "—"}{" "}
+                    · fit{" "}
+                    {typeof h.shortFormFit === "number" && Number.isFinite(h.shortFormFit)
+                      ? h.shortFormFit
+                      : "—"}{" "}
+                    · safety{" "}
+                    {typeof h.safetyScore === "number" && Number.isFinite(h.safetyScore)
+                      ? h.safetyScore
+                      : "—"}
                   </div>
                   {h.description && <p className="text-sm text-gray-300 mt-2">{h.description}</p>}
                 </div>
