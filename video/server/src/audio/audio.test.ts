@@ -327,6 +327,7 @@ describe("musicLibrary", () => {
     assert.equal(clampMusicDurationSec(Number.NaN), 15);
     assert.equal(clampMusicDurationSec(0), 15);
     assert.equal(clampMusicDurationSec(-3, 8), 8);
+    assert.equal(clampMusicDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 15);
   });
 
   it("clampSfxDurationSec rejects NaN/Infinity", () => {

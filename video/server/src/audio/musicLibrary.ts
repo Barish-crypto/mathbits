@@ -24,9 +24,11 @@ function attribution(title: string): AudioAttribution {
 
 /** lavfi duration — NaN/≤0 → fallback (never pass duration=NaN to ffmpeg). */
 export function clampMusicDurationSec(durationSec: number, fallback = 15): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 15;
   return typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
     ? durationSec
-    : fallback;
+    : fb;
 }
 
 /** Short SFX lavfi duration — NaN/Infinity → safe 0.12–1.2s window. */
