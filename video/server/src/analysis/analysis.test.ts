@@ -5,7 +5,7 @@ import path from "node:path";
 import { AnalysisIntelligenceEngine } from "./analysisEngine.js";
 import { createExperiment, listExperiments } from "./experiments.js";
 import { parsePerformanceCsv, notConnected, realPerformanceScore } from "./performance.js";
-import { modulesForMode } from "./orchestrator.js";
+import { modulesForMode, resolveModuleTimeoutMs } from "./orchestrator.js";
 import { buildRecommendations, buildSeparateScores } from "./feedback.js";
 import { loadJob, listJobs } from "./analysisStore.js";
 import { SCORE_DISCLAIMER } from "./types.js";
@@ -36,6 +36,14 @@ describe("Analysis Intelligence M15.3", () => {
     assert.ok(modulesForMode("full").includes("performance"));
     assert.ok(modulesForMode("script").includes("hook"));
     assert.ok(!modulesForMode("visual").includes("fact"));
+  });
+
+  it("resolveModuleTimeoutMs rejects NaN/Infinity", () => {
+    assert.equal(resolveModuleTimeoutMs(45_000), 45_000);
+    assert.equal(resolveModuleTimeoutMs(Number.NaN), 60_000);
+    assert.equal(resolveModuleTimeoutMs(Number.POSITIVE_INFINITY), 60_000);
+    assert.equal(resolveModuleTimeoutMs(0), 60_000);
+    assert.equal(resolveModuleTimeoutMs(-1, Number.NaN), 60_000);
   });
 
   it("performance CSV parse + NOT_CONNECTED honesty", () => {

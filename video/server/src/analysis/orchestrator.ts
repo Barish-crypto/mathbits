@@ -36,13 +36,23 @@ export function modulesForMode(mode: AnalysisMode): ModuleName[] {
   return MODE_MODULES[mode] || MODE_MODULES.quick;
 }
 
+/** Module abort budget — NaN/≤0 → 60s (never setTimeout(NaN/Infinity)). */
+export function resolveModuleTimeoutMs(ms: unknown, fallback = 60_000): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? Math.floor(fallback)
+      : 60_000;
+  return typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : fb;
+}
+
 async function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  const budget = resolveModuleTimeoutMs(ms);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       p,
       new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`timeout:${label}:${ms}ms`)), ms);
+        timer = setTimeout(() => reject(new Error(`timeout:${label}:${budget}ms`)), budget);
       }),
     ]);
   } finally {
