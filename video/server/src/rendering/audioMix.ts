@@ -27,11 +27,11 @@ export function buildVoiceMusicMixFilter(opts?: {
   ].join(";");
 }
 
-/** Burn-in subtitle force_style — compact type, bottom-safe on 1080×1920. */
+/** Burn-in subtitle force_style — small type, flush bottom on 1080×1920. */
 export function burnInSubtitleStyle(): string {
   return [
     "FontName=Arial",
-    "FontSize=15",
+    "FontSize=11",
     "PrimaryColour=&H00FFFFFF",
     "OutlineColour=&H80000000",
     "BackColour=&H80000000",
@@ -39,8 +39,8 @@ export function burnInSubtitleStyle(): string {
     "Outline=1",
     "Shadow=0",
     "Alignment=2",
-    "MarginV=160",
-    "MarginL=48",
-    "MarginR=48",
+    "MarginV=36",
+    "MarginL=40",
+    "MarginR=40",
   ].join(",");
 }
