@@ -656,6 +656,9 @@ export class ApiRouter {
         (path === "/api/providers/status" || path === "/api/stats/providers") &&
         method === "GET"
       ) {
+        const { quotaStore } = await import("../providers/quotaStore.js");
+        // Drop stale cooldown timestamps so the board does not look permanently stuck
+        quotaStore.clearExpiredCooldowns();
         const { providerManager } = await import("../providers/providerManager.js");
         const board = await providerManager.getStatusBoard();
         res.json(board);
@@ -786,7 +789,28 @@ export class ApiRouter {
         const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
         const pipeline = new FreeProductionPipeline();
         const owner = user?.id || "free-pipeline";
+        // Default async — sync HTTP waits 3–5+ phút and browsers/proxies time out.
+        // Pass async:false for callers that need the full result body.
+        const wantAsync = req.body?.async !== false;
         try {
+          if (wantAsync) {
+            const accepted = await pipeline.produceAsync({
+              topic,
+              language,
+              userId: owner,
+              styleHint: req.body?.styleHint || "faceless vertical bright",
+              sceneCount: req.body?.sceneCount,
+              durationTargetSec,
+              preferPollinations: req.body?.preferPollinations !== false,
+            });
+            res.status(202).json({
+              ...accepted,
+              topic,
+              topicAutoPicked,
+              auto: true,
+            });
+            return;
+          }
           const result = await pipeline.produce({
             topic,
             language,

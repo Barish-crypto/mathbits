@@ -44,6 +44,17 @@ export interface FreeProduceResult {
   live: true;
 }
 
+/** Immediate ack for async free-produce (HTTP 202) — poll GET /api/jobs/:id. */
+export interface FreeProduceAccepted {
+  jobId: string;
+  workflowId: string;
+  status: "scripting";
+  async: true;
+  topic: string;
+  durationTargetSec: number;
+  note: string;
+}
+
 /**
  * Free production entry — creates a video job + workflow, then runs the full
  * 12-agent chain via WorkflowEngine.executePipeline({ freeOnlyLive: true }).
@@ -63,13 +74,72 @@ export class FreeProductionPipeline {
     // Reserve slot up front so concurrent free-produce / scheduler cannot overshoot daily target.
     this.quotas.beginProduceAttempt();
     try {
-      return await this.produceReserved(input);
+      const started = await this.createJobAndWorkflow(input);
+      return await this.runPipeline(started);
     } finally {
       this.quotas.endProduceAttempt();
     }
   }
 
-  private async produceReserved(input: FreeProduceInput): Promise<FreeProduceResult> {
+  /**
+   * Create job+workflow immediately, continue pipeline in background.
+   * Avoids browser/proxy ~30–120s timeouts on the sync free-produce path (3–5+ phút).
+   */
+  async produceAsync(input: FreeProduceInput): Promise<FreeProduceAccepted> {
+    this.quotas.assertZeroSpend();
+    this.quotas.beginProduceAttempt();
+    let started: Awaited<ReturnType<FreeProductionPipeline["createJobAndWorkflow"]>>;
+    try {
+      started = await this.createJobAndWorkflow(input);
+    } catch (e) {
+      this.quotas.endProduceAttempt();
+      throw e;
+    }
+
+    void this.runPipeline(started)
+      .catch((e) => {
+        const msg = e instanceof Error ? e.message : String(e);
+        logger.error("Async free-produce failed", { jobId: started.jobId, error: msg });
+        try {
+          const db = getDb(started.dbPath);
+          db.prepare(
+            `UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status NOT IN ('completed','qa_failed')`
+          ).run("failed", started.jobId);
+        } catch (dbErr) {
+          logger.warn("Failed to mark async job failed", {
+            jobId: started.jobId,
+            error: dbErr instanceof Error ? dbErr.message : String(dbErr),
+          });
+        }
+      })
+      .finally(() => {
+        this.quotas.endProduceAttempt();
+      });
+
+    return {
+      jobId: started.jobId,
+      workflowId: started.workflowId,
+      status: "scripting",
+      async: true,
+      topic: input.topic,
+      durationTargetSec: started.durationTargetSec,
+      note: "Pipeline running in background — poll GET /api/jobs/:jobId (scripting → generating_* → completed|qa_failed)",
+    };
+  }
+
+  private async createJobAndWorkflow(input: FreeProduceInput): Promise<{
+    jobId: string;
+    workflowId: string;
+    userId: string;
+    language: string;
+    sceneCount: number;
+    preferPollinations: boolean;
+    durationTargetSec: number;
+    styleHint?: string;
+    workDir: string;
+    dbPath: string;
+    engine: WorkflowEngine;
+  }> {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
     const sceneCount = Math.min(Math.max(input.sceneCount || 3, 2), 6);
@@ -111,18 +181,49 @@ export class FreeProductionPipeline {
       costMode: process.env.COST_MODE || "free_only",
     });
 
-    // Daily counter is incremented inside freeLivePipeline after successful render.
-    // Slot reservation above only gates concurrency; do not double-increment here.
-    const pipelineResult = (await engine.executePipeline(workflowId, userId, {
-      freeOnlyLive: true,
-      skipPublish: true,
-      styleHint: input.styleHint,
+    return {
+      jobId,
+      workflowId,
+      userId,
+      language,
       sceneCount,
-      durationTargetSec: durationTargetSec ?? undefined,
       preferPollinations,
+      durationTargetSec,
+      styleHint: input.styleHint,
       workDir,
       dbPath,
-    })) as PipelineExecuteResult;
+      engine,
+    };
+  }
+
+  private async runPipeline(started: {
+    jobId: string;
+    workflowId: string;
+    userId: string;
+    sceneCount: number;
+    preferPollinations: boolean;
+    durationTargetSec: number;
+    styleHint?: string;
+    workDir: string;
+    dbPath: string;
+    engine: WorkflowEngine;
+  }): Promise<FreeProduceResult> {
+    // Daily counter is incremented inside freeLivePipeline after successful render.
+    // Slot reservation above only gates concurrency; do not double-increment here.
+    const pipelineResult = (await started.engine.executePipeline(
+      started.workflowId,
+      started.userId,
+      {
+        freeOnlyLive: true,
+        skipPublish: true,
+        styleHint: started.styleHint,
+        sceneCount: started.sceneCount,
+        durationTargetSec: started.durationTargetSec,
+        preferPollinations: started.preferPollinations,
+        workDir: started.workDir,
+        dbPath: started.dbPath,
+      }
+    )) as PipelineExecuteResult;
 
     if (!pipelineResult?.outputPath || !fs.existsSync(pipelineResult.outputPath)) {
       throw new Error(
@@ -135,8 +236,8 @@ export class FreeProductionPipeline {
     const skipped = agents.filter((a) => a.status === "skipped").map((a) => `${a.agent} (${a.reason})`);
 
     logger.info("Free production complete via 12-agent pipeline", {
-      jobId,
-      workflowId,
+      jobId: started.jobId,
+      workflowId: started.workflowId,
       outputPath: pipelineResult.outputPath,
       providersUsed: pipelineResult.providersUsed,
       agentsRan: ran,
@@ -145,15 +246,15 @@ export class FreeProductionPipeline {
     });
 
     // Surface renderJobId from workflow state if present
-    const wf = await engine.getWorkflow(workflowId);
+    const wf = await started.engine.getWorkflow(started.workflowId);
     const renderJobId =
       typeof (wf?.data as { renderJobId?: string } | undefined)?.renderJobId === "string"
         ? (wf!.data as { renderJobId: string }).renderJobId
         : undefined;
 
     return {
-      jobId,
-      workflowId,
+      jobId: started.jobId,
+      workflowId: started.workflowId,
       renderJobId,
       outputPath: pipelineResult.outputPath,
       script: pipelineResult.script || "",

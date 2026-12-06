@@ -7,6 +7,10 @@ import type { KenBurnsMotion, SafeZoneSpec } from "../visual/types.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
 import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
+import {
+  XFADE_DURATION_SEC,
+  compensateSceneDurationsForXfade,
+} from "../pipeline/sceneTiming.js";
 
 const execFileAsync = promisify(execFile);
 const FFMPEG = getFFmpegCommand();
@@ -83,7 +87,16 @@ function xfadeName(t: string | undefined): string {
 
 export class FFmpegRenderer {
   async render(config: RenderJobConfig, onProgress?: (pct: number) => void): Promise<string> {
-    const { width, height, fps, scenes, audio, subtitles, outputPath } = config;
+    const { width, height, fps, audio, subtitles, outputPath } = config;
+    // Compensate xfade overlap so final concat ≈ planned timeline (fixes ±1s gate flake).
+    const compensatedDurs = compensateSceneDurationsForXfade(
+      config.scenes.map((s) => s.durationSec),
+      config.scenes.map((s) => s.transition)
+    );
+    const scenes: RenderScene[] = config.scenes.map((s, i) => ({
+      ...s,
+      durationSec: compensatedDurs[i] ?? s.durationSec,
+    }));
 
     const outDir = path.dirname(outputPath);
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
@@ -203,7 +216,7 @@ export class FFmpegRenderer {
     }
 
     // Build xfade chain — short fade reduces seam risk on Windows encoders
-    const td = 0.28;
+    const td = XFADE_DURATION_SEC;
     const inputs: string[] = [];
     for (const p of clipPaths) {
       inputs.push("-i", p);

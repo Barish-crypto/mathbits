@@ -14,7 +14,8 @@ import {
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
 import { renderMoodMusic } from "./musicLibrary.js";
 import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
-import { formatEdgeRate } from "../providers/adapters/edgeTtsAdapter.js";
+import { formatEdgeRate, splitTextForEdgeTts } from "../providers/adapters/edgeTtsAdapter.js";
+import { TTS_TEXT_MAX_CHARS } from "./pronunciation.js";
 
 describe("voicePlanner", () => {
   it("selects Vietnamese male voice for tech content", () => {
@@ -58,6 +59,32 @@ describe("pronunciation", () => {
     const s = prepareTtsText("Đây là tiếng Việt có dấu.", "vi");
     assert.match(s, /Việt/);
     assert.match(s, /đây|Đây/i);
+  });
+
+  it("prepareTtsText allows long scripts beyond legacy 1400 cap", () => {
+    const long = "Mẹo nhỏ mỗi ngày. ".repeat(120);
+    const s = prepareTtsText(long, "vi");
+    assert.ok(s.length > 1400, `len=${s.length}`);
+    assert.ok(s.length <= TTS_TEXT_MAX_CHARS);
+  });
+});
+
+describe("edgeTts chunking", () => {
+  it("formatEdgeRate keeps negative rates as single token", () => {
+    assert.equal(formatEdgeRate(-4), "-4%");
+    assert.equal(formatEdgeRate(0), "+0%");
+  });
+
+  it("splitTextForEdgeTts chunks long copy without hard truncate", () => {
+    const long = Array.from({ length: 40 }, (_, i) => `Câu số ${i + 1} về thói quen tốt mỗi sáng.`).join(
+      " "
+    );
+    assert.ok(long.length > 1400);
+    const chunks = splitTextForEdgeTts(long, 1200);
+    assert.ok(chunks.length >= 2);
+    const rejoined = chunks.join(" ");
+    assert.ok(rejoined.length >= long.length - chunks.length);
+    for (const c of chunks) assert.ok(c.length <= 1200);
   });
 });
 

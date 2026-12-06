@@ -42,11 +42,13 @@ export function pickDurationTargetFromBody(body: Record<string, unknown> | null 
 
 /**
  * Approximate speakable word budget for target seconds.
- * ~2.6 words/sec Vietnamese/English short-form average.
+ * Measured ~3.2 wps for vi-VN-HoaiMyNeural (space-separated syllables count as
+ * "words"). Use 3.4 so TTS tends to land ≥ target after pauses / rate −4%.
+ * Legacy 2.6 (and brief 2.35) systematically undershot 60–90s targets.
  */
 export function wordBudgetForDurationSec(durationSec: number): number {
   const d = normalizeRequestedDurationSec(durationSec);
-  return Math.max(40, Math.round(d * 2.6));
+  return Math.max(40, Math.round(d * 3.4));
 }
 
 /** True when |actual − target| ≤ tolerance. */
@@ -158,7 +160,9 @@ export function ensureSpokenWordBudget(
       ];
 
   let i = 0;
-  while (wc() < Math.floor(budget * 0.92) && i < lines.length * 4) {
+  // Enough iterations for 120s budgets (~280 words) without early stop
+  const maxIter = Math.max(lines.length * 8, Math.ceil(budget / 8));
+  while (wc() < Math.floor(budget * 0.92) && i < maxIter) {
     text = `${text} ${lines[i % lines.length]}`.replace(/\s+/g, " ").trim();
     i += 1;
   }

@@ -194,6 +194,13 @@ describe("durationIntegrity M15.4", () => {
     assert.ok(s.length > 80);
     assert.doesNotMatch(s, /\bTODO\b|lorem ipsum|\[\s*silence\s*\]|black screen/i);
   });
+
+  it("ensureSpokenWordBudget reaches ~92% of 90s word budget", () => {
+    const budget = wordBudgetForDurationSec(90);
+    const s = ensureSpokenWordBudget("Hook.", 90, { language: "vi", topic: "ngủ ngon" });
+    const wc = s.split(/\s+/).filter(Boolean).length;
+    assert.ok(wc >= Math.floor(budget * 0.92), `wc=${wc} budget=${budget}`);
+  });
 });
 
 describe("durationIntegrity ffprobe ±1s gate", () => {

@@ -403,21 +403,26 @@ export async function executeFreeLivePipeline(
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
   let voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
 
-  // One re-TTS pass if voice still short of request (script undershot speaking time)
-  if (
-    voiceDurationSec > 0 &&
-    voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC
-  ) {
+  // Up to 2 re-TTS passes if voice still short of request (script/TTS undershoot)
+  for (let attempt = 0; attempt < 2; attempt++) {
+    if (
+      !(voiceDurationSec > 0) ||
+      voiceDurationSec >= requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC
+    ) {
+      break;
+    }
+    const deficit = requestedDurationSec - voiceDurationSec;
+    const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 8;
     const boost = ensureSpokenWordBudget(
       `${spokenText} ${spokenText}`,
-      requestedDurationSec + Math.ceil(requestedDurationSec - voiceDurationSec),
+      boostTarget,
       { language, topic: angledTopic }
     );
     spokenText = boost;
-    const retryDir = path.join(workDir, "tts_retry");
+    const retryDir = path.join(workDir, `tts_retry_${attempt}`);
     fs.mkdirSync(retryDir, { recursive: true });
     const retry = await audioEngine.resolveAll({
-      jobId: `${state.jobId}-dur-retry`,
+      jobId: `${state.jobId}-dur-retry-${attempt}`,
       topic: angledTopic,
       script: spokenText,
       language,

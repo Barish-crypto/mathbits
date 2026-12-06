@@ -68,6 +68,7 @@ export default function CreatePage() {
           language: formData.language,
           durationTarget: formData.durationTarget,
           styleHint: "faceless vertical bright",
+          async: true,
         }),
       });
       const text = await res.text();
@@ -77,6 +78,8 @@ export default function CreatePage() {
         outputPath?: string;
         topic?: string;
         topicAutoPicked?: boolean;
+        async?: boolean;
+        status?: string;
         agents?: Array<{ agent: string; status: string; reason?: string }>;
         error?: string;
       };
@@ -85,27 +88,36 @@ export default function CreatePage() {
       } catch {
         throw new Error(text || `HTTP ${res.status}`);
       }
+      // 202 = async accepted; 201 = legacy sync complete
       if (!res.ok) throw new Error(data.error || `Produce failed (${res.status})`);
       if (!data.jobId) throw new Error("API did not return jobId");
 
       setCreatedJobId(data.jobId);
       setStepIndex(PROGRESS_STEPS.length - 1);
-      const ran = (data.agents || []).filter((a) => a.status === "ran").length;
-      const skipped = (data.agents || []).filter((a) => a.status === "skipped").length;
-      setProgressNote(
-        data.topicAutoPicked
-          ? `Xong — topic tự chọn: “${data.topic}” · agents ran ${ran} / skip ${skipped}`
-          : `Xong — agents ran ${ran} / skip ${skipped}`
-      );
-      router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1`);
+      if (data.async || res.status === 202) {
+        setProgressNote(
+          data.topicAutoPicked
+            ? `Đã nhận job — topic tự chọn: “${data.topic}” · đang chạy nền (${data.status || "scripting"})`
+            : `Đã nhận job — đang chạy nền (${data.status || "scripting"}). Theo dõi trang job.`
+        );
+        router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1&async=1`);
+      } else {
+        const ran = (data.agents || []).filter((a) => a.status === "ran").length;
+        const skipped = (data.agents || []).filter((a) => a.status === "skipped").length;
+        setProgressNote(
+          data.topicAutoPicked
+            ? `Xong — topic tự chọn: “${data.topic}” · agents ran ${ran} / skip ${skipped}`
+            : `Xong — agents ran ${ran} / skip ${skipped}`
+        );
+        router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1`);
+      }
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Unknown error";
-      // free-produce is sync and often >3–5 phút — browser/proxy may drop while BE continues.
       const looksNetwork =
         /failed to fetch|networkerror|fetch failed|aborted|timeout|econnreset|socket/i.test(msg);
       setError(
         looksNetwork
-          ? `${msg} — job có thể vẫn chạy trên server. Kiểm tra /jobs (status scripting/generating_*).`
+          ? `${msg} — nếu job đã tạo, kiểm tra /jobs (status scripting/generating_*).`
           : msg
       );
       setProgressNote("");

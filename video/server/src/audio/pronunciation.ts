@@ -69,14 +69,21 @@ export function expandPronunciation(text: string, language: string): string {
   return s;
 }
 
+/**
+ * Soft cap for prepared TTS text. Legacy 1400 chars ≈ ~30–35s VN neural speech —
+ * that silently undershot 60/90/120 targets. 4800 covers ~120s with headroom;
+ * edge-tts chunks above ~1200 chars per request.
+ */
+export const TTS_TEXT_MAX_CHARS = 4800;
+
 /** Prepare spoken text for TTS: sanitize-friendly expansions + optional pauses. */
 export function prepareTtsText(
   spoken: string,
   language: string,
-  opts?: { insertPauses?: boolean }
+  opts?: { insertPauses?: boolean; maxChars?: number }
 ): string {
   let s = expandPronunciation(spoken, language);
   if (opts?.insertPauses !== false) s = insertPacingPauses(s, language);
-  // Keep length reasonable for free TTS providers
-  return s.slice(0, 1400);
+  const max = opts?.maxChars ?? TTS_TEXT_MAX_CHARS;
+  return s.slice(0, Math.max(200, max));
 }

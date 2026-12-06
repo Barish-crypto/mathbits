@@ -1,9 +1,12 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
+  XFADE_DURATION_SEC,
   allocateSceneDurations,
   buildSceneImagePrompt,
   clampTargetDurationSec,
+  compensateSceneDurationsForXfade,
+  countXfadeTransitions,
   sceneRoleForIndex,
   wrapCaption,
 } from "./sceneTiming.js";
@@ -38,6 +41,18 @@ describe("sceneTiming", () => {
     const sum = durs.reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - 20) < 0.05, `sum=${sum}`);
     for (const d of durs) assert.ok(d >= 3 - 0.01, `scene too short: ${d}`);
+  });
+
+  it("compensates xfade overlap so post-fade length ≈ planned voice", () => {
+    const planned = [10, 10, 9.3]; // 29.3 like flake job
+    const transitions = ["none", "fade", "fade"];
+    assert.equal(countXfadeTransitions(transitions), 2);
+    const compensated = compensateSceneDurationsForXfade(planned, transitions);
+    const sumComp = compensated.reduce((a, b) => a + b, 0);
+    const afterXfade = sumComp - 2 * XFADE_DURATION_SEC;
+    assert.ok(Math.abs(afterXfade - 29.3) < 0.02, `afterXfade=${afterXfade}`);
+    // Without compensation, 2×0.28 would drop ffprobe ~0.56 below voice → ±1s flake
+    assert.ok(compensated[2] > planned[2]);
   });
 
   it("prefers storyboard visualPrompt when provided", () => {

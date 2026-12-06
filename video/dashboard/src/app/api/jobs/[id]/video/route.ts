@@ -1,4 +1,4 @@
-import { BACKEND_URL } from "../../../../../lib/backend";
+import { resolveBackendUrl } from "../../../../../lib/backend";
 
 function resolveBackendToken(): string | undefined {
   return (
@@ -20,7 +20,8 @@ export async function GET(
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
   try {
-    const res = await fetch(`${BACKEND_URL}/api/jobs/${id}/video`, {
+    const base = await resolveBackendUrl();
+    const res = await fetch(`${base}/api/jobs/${id}/video`, {
       headers,
       cache: "no-store",
     });

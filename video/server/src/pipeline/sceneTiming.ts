@@ -7,6 +7,41 @@ import { FREE_DURATION_MAX_SEC, FREE_DURATION_MIN_SEC } from "./durationIntegrit
 
 export type SceneRole = "hook" | "visual" | "cta";
 
+/**
+ * FFmpeg xfade overlap used by FFmpegRenderer.concatWithTransitions.
+ * Output duration = sum(sceneDurations) − (fadeCount × XFADE_DURATION_SEC).
+ * Without compensation, 2 fades (~0.56s) push near-tolerance jobs past the ±1s gate.
+ */
+export const XFADE_DURATION_SEC = 0.28;
+
+/** Count mid-timeline fades (index 0 is never a transition-in). */
+export function countXfadeTransitions(transitions: Array<string | undefined | null>): number {
+  let n = 0;
+  for (let i = 1; i < transitions.length; i++) {
+    const t = transitions[i];
+    if (t && t !== "none") n += 1;
+  }
+  return n;
+}
+
+/**
+ * Pad scene durations so after xfade overlap the concat length ≈ intended sum.
+ * Extra time is added to the last scene (keeps early hooks/CTAs intact).
+ */
+export function compensateSceneDurationsForXfade(
+  durations: number[],
+  transitions: Array<string | undefined | null>,
+  xfadeSec = XFADE_DURATION_SEC
+): number[] {
+  if (!durations.length) return [];
+  const fades = countXfadeTransitions(transitions);
+  const out = durations.map((d) => d);
+  if (fades <= 0 || !(xfadeSec > 0)) return out;
+  const pad = fades * xfadeSec;
+  out[out.length - 1] = Math.round((out[out.length - 1] + pad) * 1000) / 1000;
+  return out;
+}
+
 export function sceneRoleForIndex(index: number, total: number): SceneRole {
   if (index <= 0) return "hook";
   if (index >= total - 1) return "cta";
