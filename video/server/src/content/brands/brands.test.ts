@@ -3,6 +3,9 @@
  */
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   XAM_NHUNG_CO_TAM,
   XAM_PILOT_TOPIC,
@@ -10,6 +13,13 @@ import {
   pickXamNicheTopic,
   renderXamHook,
   renderXamScript,
+  listBrandSummaries,
+  getBrandPack,
+  buildBrandStyleHint,
+  resolveBrandTopic,
+  parseBrandHintTokens,
+  readBrandPreference,
+  writeBrandPreference,
 } from "./index.js";
 import { buildBrandAwareScripts } from "./brandScripts.js";
 
@@ -81,5 +91,61 @@ describe("Xàm nhưng có tâm brand pack", () => {
       assert.ok(!/100%|bác sĩ ghét|guaranteed/i.test(s.fullText));
     }
     assert.ok(scripts.some((s) => /xàm|xam|nghe hơi|suýt|2 ý/i.test(s.hook + s.body)));
+  });
+
+  it("registry lists pack and builds style hints", () => {
+    const summaries = listBrandSummaries();
+    assert.ok(summaries.some((b) => b.id === "xam-nhung-co-tam"));
+    const pack = getBrandPack("xam-nhung-co-tam");
+    assert.ok(pack);
+    assert.equal(pack!.displayName, "Xàm nhưng có tâm");
+    const hint = buildBrandStyleHint({
+      brandId: "xam-nhung-co-tam",
+      nicheId: "tien-tui",
+      hookStyle: "xam_mo",
+      scriptTemplateId: "xam-lat-tip",
+    });
+    assert.match(hint, /xam-nhung-co-tam/);
+    assert.match(hint, /niche:tien-tui/);
+    assert.match(hint, /hook:xam_mo/);
+    const tokens = parseBrandHintTokens(hint);
+    assert.equal(tokens.brandId, "xam-nhung-co-tam");
+    assert.equal(tokens.nicheId, "tien-tui");
+    assert.equal(tokens.hookStyle, "xam_mo");
+    assert.equal(tokens.scriptTemplateId, "xam-lat-tip");
+    const topic = resolveBrandTopic({ brandId: "xam-nhung-co-tam", nicheId: "tien-tui" });
+    assert.ok(topic && topic.length > 10);
+  });
+
+  it("brand preference read/write round-trip", () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "brand-pref-"));
+    const dbPath = path.join(dir, "dummy.db");
+    const pref = writeBrandPreference(
+      {
+        brandId: "xam-nhung-co-tam",
+        nicheId: "nao-va-cam-xuc",
+        hookStyle: "cau_hoi",
+        scriptTemplateId: "tu-thu-co-tam",
+      },
+      dbPath
+    );
+    assert.equal(pref.nicheId, "nao-va-cam-xuc");
+    assert.equal(pref.hookStyle, "cau_hoi");
+    const loaded = readBrandPreference(dbPath);
+    assert.equal(loaded.scriptTemplateId, "tu-thu-co-tam");
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+
+  it("honors preferred hook style in brand scripts", () => {
+    const scripts = buildBrandAwareScripts({
+      topic: "Rule 24 giờ trước khi mua đồ cần gấp",
+      language: "vi",
+      brandId: "xam-nhung-co-tam",
+      hookStyle: "cau_hoi",
+      scriptTemplateId: "hai-y-nho",
+    });
+    assert.equal(scripts.length, 3);
+    assert.equal(scripts[0]!.style, "educational");
+    assert.match(scripts[0]!.hook, /Bạn có hay|Ba giây/i);
   });
 });

@@ -813,14 +813,50 @@ export class ApiRouter {
 
       if (path === "/api/pipeline/free-produce" && method === "POST") {
         const language = String(req.body?.language || "vi");
+        const {
+          buildBrandStyleHint,
+          resolveBrandTopic,
+          readBrandPreference,
+        } = await import("../content/brands/index.js");
+        const pref = readBrandPreference();
+        const brandId = String(req.body?.brandId || pref.brandId || "").trim() || undefined;
+        const nicheId =
+          req.body?.nicheId != null
+            ? String(req.body.nicheId || "").trim() || null
+            : pref.nicheId;
+        const hookStyle =
+          req.body?.hookStyle != null
+            ? String(req.body.hookStyle || "").trim() || null
+            : pref.hookStyle;
+        const scriptTemplateId =
+          req.body?.scriptTemplateId != null
+            ? String(req.body.scriptTemplateId || "").trim() || null
+            : pref.scriptTemplateId;
         let topic = String(req.body?.topic || "").trim();
         let topicAutoPicked = false;
         if (!topic) {
-          // Hands-off: scheduler picks next free topic — no human prompt required
-          const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
-          topic = dailyQuotaScheduler.pickTopic();
-          topicAutoPicked = true;
+          const fromBrand = resolveBrandTopic({
+            brandId,
+            nicheId: nicheId || undefined,
+          });
+          if (fromBrand) {
+            topic = fromBrand;
+            topicAutoPicked = true;
+          } else {
+            // Hands-off: scheduler picks next free topic — no human prompt required
+            const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+            topic = dailyQuotaScheduler.pickTopic();
+            topicAutoPicked = true;
+          }
         }
+        const styleHint =
+          String(req.body?.styleHint || "").trim() ||
+          buildBrandStyleHint({
+            brandId,
+            nicheId: nicheId || undefined,
+            hookStyle: hookStyle || undefined,
+            scriptTemplateId: scriptTemplateId || undefined,
+          });
         const { pickDurationTargetFromBody } = await import("../pipeline/durationIntegrity.js");
         const durationTargetSec = pickDurationTargetFromBody(
           (req.body || {}) as Record<string, unknown>
@@ -837,7 +873,7 @@ export class ApiRouter {
               topic,
               language,
               userId: owner,
-              styleHint: req.body?.styleHint || "faceless vertical bright",
+              styleHint,
               sceneCount: req.body?.sceneCount,
               durationTargetSec,
               preferPollinations: req.body?.preferPollinations !== false,
@@ -846,6 +882,11 @@ export class ApiRouter {
               ...accepted,
               topic,
               topicAutoPicked,
+              brandId: brandId || null,
+              nicheId: nicheId || null,
+              hookStyle: hookStyle || null,
+              scriptTemplateId: scriptTemplateId || null,
+              styleHint,
               auto: true,
             });
             return;
@@ -854,7 +895,7 @@ export class ApiRouter {
             topic,
             language,
             userId: owner,
-            styleHint: req.body?.styleHint || "faceless vertical bright",
+            styleHint,
             sceneCount: req.body?.sceneCount,
             durationTargetSec,
             preferPollinations: req.body?.preferPollinations !== false,
@@ -863,6 +904,11 @@ export class ApiRouter {
             ...result,
             topic,
             topicAutoPicked,
+            brandId: brandId || null,
+            nicheId: nicheId || null,
+            hookStyle: hookStyle || null,
+            scriptTemplateId: scriptTemplateId || null,
+            styleHint,
             auto: true,
             note: "Free 12-agent pipeline (executePipeline freeOnlyLive); no TikTok publish",
           });
@@ -904,6 +950,50 @@ export class ApiRouter {
       if (path === "/api/settings/budgets" && method === "GET") {
         const stmt = this.db.prepare("SELECT * FROM budget_policies ORDER BY created_at DESC");
         res.json(stmt.all());
+        return;
+      }
+
+      // Brand packs — list + detail (no render)
+      if (path === "/api/brands" && method === "GET") {
+        const { listBrandSummaries } = await import("../content/brands/index.js");
+        res.json({ brands: listBrandSummaries() });
+        return;
+      }
+
+      if (path.startsWith("/api/brands/") && method === "GET") {
+        const id = decodeURIComponent(path.replace("/api/brands/", "").split("/")[0] || "");
+        const { getBrandPack } = await import("../content/brands/index.js");
+        const pack = getBrandPack(id);
+        if (!pack) {
+          res.status(404).json({ error: `Unknown brand: ${id}` });
+          return;
+        }
+        res.json({ brand: pack });
+        return;
+      }
+
+      // Default brand / niche / hook / template preference (Create + Settings)
+      if (path === "/api/settings/brand" && method === "GET") {
+        const { readBrandPreference, getBrandPack } = await import("../content/brands/index.js");
+        const preference = readBrandPreference();
+        const brand = getBrandPack(preference.brandId);
+        res.json({ preference, brand: brand || null });
+        return;
+      }
+
+      if (path === "/api/settings/brand" && (method === "PUT" || method === "POST")) {
+        const { writeBrandPreference, getBrandPack } = await import("../content/brands/index.js");
+        try {
+          const preference = writeBrandPreference({
+            brandId: req.body?.brandId,
+            nicheId: req.body?.nicheId,
+            hookStyle: req.body?.hookStyle,
+            scriptTemplateId: req.body?.scriptTemplateId,
+          });
+          res.json({ preference, brand: getBrandPack(preference.brandId) });
+        } catch (e) {
+          res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+        }
         return;
       }
 
@@ -1132,7 +1222,34 @@ export class ApiRouter {
 
       if (path === "/api/content/plan" && method === "POST") {
         const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
-        const topic = String(req.body?.topic || "demo topic").trim();
+        const {
+          buildBrandStyleHint,
+          resolveBrandTopic,
+          readBrandPreference,
+        } = await import("../content/brands/index.js");
+        const pref = readBrandPreference();
+        const brandId = String(req.body?.brandId || pref.brandId || "").trim() || undefined;
+        const nicheId =
+          req.body?.nicheId != null
+            ? String(req.body.nicheId || "").trim() || undefined
+            : pref.nicheId || undefined;
+        const hookStyle =
+          req.body?.hookStyle != null
+            ? String(req.body.hookStyle || "").trim() || undefined
+            : pref.hookStyle || undefined;
+        const scriptTemplateId =
+          req.body?.scriptTemplateId != null
+            ? String(req.body.scriptTemplateId || "").trim() || undefined
+            : pref.scriptTemplateId || undefined;
+        let topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          topic =
+            resolveBrandTopic({ brandId, nicheId }) ||
+            "demo topic";
+        }
+        const styleHint =
+          String(req.body?.styleHint || "").trim() ||
+          buildBrandStyleHint({ brandId, nicheId, hookStyle, scriptTemplateId });
         const language = String(req.body?.language || "vi");
         const workDir = nodePath.join(
           nodePath.resolve(process.cwd(), "outputs", "free", "_content_preview"),
@@ -1143,8 +1260,12 @@ export class ApiRouter {
           jobId: `preview_${Date.now()}`,
           topic,
           language,
-          category: req.body?.category || req.body?.styleHint,
-          styleHint: req.body?.styleHint,
+          category: req.body?.category || styleHint,
+          styleHint,
+          brandId,
+          nicheId,
+          hookStyle,
+          scriptTemplateId,
           researchSummary: req.body?.researchSummary,
           durationTargetSec: Number(req.body?.durationTargetSec) || 22,
           workDir,
@@ -1152,6 +1273,11 @@ export class ApiRouter {
         res.json({
           topic,
           language,
+          brandId: brandId || null,
+          nicheId: nicheId || null,
+          hookStyle: hookStyle || null,
+          scriptTemplateId: scriptTemplateId || null,
+          styleHint,
           report: {
             selectedTopic: report.selectedTopic,
             topicIdeas: report.topicIdeas,

@@ -23,6 +23,10 @@ export interface ResolveContentInput {
   language?: string;
   category?: string;
   styleHint?: string;
+  brandId?: string;
+  nicheId?: string;
+  hookStyle?: string;
+  scriptTemplateId?: string;
   researchSummary?: string;
   researchClaims?: Array<{ claim: string; confidence?: number; sources?: string[]; verified?: boolean }>;
   durationTargetSec?: number;
@@ -71,6 +75,7 @@ Do NOT invent trend %, views, or statistics.`;
       .map((c) => c.claim)
       .filter((c) => c && !isMetaResearchText(c));
     const brandId = resolveBrandId({
+      brandId: input.brandId,
       styleHint: input.styleHint,
       category: input.category,
     });
@@ -79,6 +84,8 @@ Do NOT invent trend %, views, or statistics.`;
       language,
       brandId: brandId || undefined,
       styleHint: input.styleHint,
+      hookStyle: input.hookStyle,
+      scriptTemplateId: input.scriptTemplateId,
       researchSummary: safeSummary,
       claims: claimsForScripts,
     });
@@ -95,9 +102,12 @@ Do NOT invent trend %, views, or statistics.`;
     // Optional FreeLLM rewrite of the three styles (still validated locally)
     scripts = await this.maybeEnrichScripts(scripts, selectedTopic.title, language, input.researchSummary);
 
+    const lockedTpl = input.scriptTemplateId
+      ? XAM_NHUNG_CO_TAM.scriptTemplates.find((t) => t.id === input.scriptTemplateId)
+      : undefined;
     const preferStyle =
       brandId === "xam-nhung-co-tam"
-        ? XAM_NHUNG_CO_TAM.scriptTemplates[0]?.preferStyle
+        ? lockedTpl?.preferStyle || XAM_NHUNG_CO_TAM.scriptTemplates[0]?.preferStyle
         : undefined;
     const selectedScript = selectStrongestScript(scripts, {
       niche: selectedTopic.niche,

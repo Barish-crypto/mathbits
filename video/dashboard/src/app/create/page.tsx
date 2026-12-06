@@ -1,8 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import {
+  type BrandPick,
+  type ChannelBrand,
+  defaultPickFromBrand,
+  fetchBrand,
+  fetchBrandPreference,
+  fetchBrandSummaries,
+} from "@/lib/brands";
 
 type CreateForm = {
   topic: string;
@@ -27,11 +35,48 @@ export default function CreatePage() {
     language: "vi",
     durationTarget: 30,
   });
+  const [brand, setBrand] = useState<ChannelBrand | null>(null);
+  const [pick, setPick] = useState<BrandPick | null>(null);
+  const [brandError, setBrandError] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [createdJobId, setCreatedJobId] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [summaries, prefWrap] = await Promise.all([
+          fetchBrandSummaries(),
+          fetchBrandPreference().catch(() => null),
+        ]);
+        const preferredId = prefWrap?.preference.brandId || summaries[0]?.id;
+        if (!preferredId) {
+          if (!cancelled) setBrandError("Chưa có brand pack trên server");
+          return;
+        }
+        const pack = await fetchBrand(preferredId);
+        if (cancelled) return;
+        setBrand(pack);
+        setPick(defaultPickFromBrand(pack, prefWrap?.preference || null));
+      } catch (e) {
+        if (!cancelled) setBrandError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const selectedNiche = brand?.niches.find((n) => n.id === pick?.nicheId);
+  const selectedHook = brand?.hooks.find((h) => h.style === pick?.hookStyle);
+  const selectedTemplate = brand?.scriptTemplates.find((t) => t.id === pick?.scriptTemplateId);
+
+  const applySampleTopic = (topic: string) => {
+    setFormData((f) => ({ ...f, topic }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,7 +97,7 @@ export default function CreatePage() {
     setProgressNote(
       topic
         ? "Running free 12-agent pipeline…"
-        : "No topic — app auto-picks, then full free pipeline…"
+        : "No topic — app auto-picks (brand niche nếu có), then full free pipeline…"
     );
 
     const tick = window.setInterval(() => {
@@ -67,7 +112,10 @@ export default function CreatePage() {
           topic: topic || undefined,
           language: formData.language,
           durationTarget: formData.durationTarget,
-          styleHint: "faceless vertical bright",
+          brandId: pick?.brandId,
+          nicheId: pick?.nicheId || undefined,
+          hookStyle: pick?.hookStyle || undefined,
+          scriptTemplateId: pick?.scriptTemplateId || undefined,
           async: true,
         }),
       });
@@ -131,14 +179,143 @@ export default function CreatePage() {
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <h1 className="text-3xl font-bold mb-2">Create New Video</h1>
       <p className="text-sm text-gray-400 mb-2">
-        App tự làm: topic (nếu trống) → 12 agents free_only → MP4. Không cần viết prompt.
+        Chọn brand / niche / hook / template → app tự làm 12 agents free_only → MP4.
       </p>
       <p className="text-xs text-gray-500 mb-6">
-        <code>POST /api/pipeline/free-produce</code> →{" "}
-        <code>executePipeline(freeOnlyLive)</code>
+        <code>POST /api/pipeline/free-produce</code> kèm <code>brandId</code> · mặc định lấy từ Settings → Brand
       </p>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
+        <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-4">
+          <div>
+            <h2 className="text-lg font-semibold">Brand pack</h2>
+            {brand ? (
+              <p className="text-sm text-gray-400 mt-1">
+                {brand.displayName} — {brand.tagline}
+              </p>
+            ) : (
+              <p className="text-sm text-gray-500 mt-1">Đang tải brand…</p>
+            )}
+            {brandError && <p className="text-sm text-red-300 mt-2">{brandError}</p>}
+          </div>
+
+          {brand && pick && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium mb-2" htmlFor="brand">
+                  Brand
+                </label>
+                <select
+                  id="brand"
+                  value={pick.brandId}
+                  onChange={async (e) => {
+                    const id = e.target.value;
+                    try {
+                      const pack = await fetchBrand(id);
+                      setBrand(pack);
+                      setPick(defaultPickFromBrand(pack));
+                    } catch (err) {
+                      setBrandError(err instanceof Error ? err.message : String(err));
+                    }
+                  }}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
+                >
+                  <option value={brand.id}>{brand.displayName}</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2" htmlFor="niche">
+                  Niche
+                </label>
+                <select
+                  id="niche"
+                  value={pick.nicheId}
+                  onChange={(e) => setPick({ ...pick, nicheId: e.target.value })}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
+                >
+                  {brand.niches.map((n) => (
+                    <option key={n.id} value={n.id}>
+                      {n.labelVi}
+                    </option>
+                  ))}
+                </select>
+                {selectedNiche && (
+                  <p className="text-xs text-gray-500 mt-1">{selectedNiche.audience}</p>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-2" htmlFor="hookStyle">
+                  Hook style
+                </label>
+                <select
+                  id="hookStyle"
+                  value={pick.hookStyle}
+                  onChange={(e) => setPick({ ...pick, hookStyle: e.target.value })}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
+                >
+                  {brand.hooks.map((h) => (
+                    <option key={h.style} value={h.style}>
+                      {h.style}
+                    </option>
+                  ))}
+                </select>
+                {selectedHook && (
+                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{selectedHook.example}</p>
+                )}
+              </div>
+
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium mb-2" htmlFor="template">
+                  Script template
+                </label>
+                <select
+                  id="template"
+                  value={pick.scriptTemplateId}
+                  onChange={(e) => setPick({ ...pick, scriptTemplateId: e.target.value })}
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  disabled={loading}
+                >
+                  {brand.scriptTemplates.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.nameVi} ({t.preferStyle})
+                    </option>
+                  ))}
+                </select>
+                {selectedTemplate && (
+                  <p className="text-xs text-gray-500 mt-1">
+                    Beats: {selectedTemplate.beats.join(" → ")}
+                  </p>
+                )}
+              </div>
+
+              {selectedNiche && selectedNiche.sampleTopics.length > 0 && (
+                <div className="md:col-span-2">
+                  <p className="text-sm font-medium mb-2">Sample topics (bấm để điền)</p>
+                  <ul className="flex flex-wrap gap-2">
+                    {selectedNiche.sampleTopics.map((t) => (
+                      <li key={t}>
+                        <button
+                          type="button"
+                          onClick={() => applySampleTopic(t)}
+                          disabled={loading}
+                          className="text-left text-xs bg-gray-900 border border-gray-600 hover:border-blue-500 rounded-lg px-3 py-2 max-w-full"
+                        >
+                          {t}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
         <div>
           <label className="block text-sm font-medium mb-2" htmlFor="topic">
             Topic <span className="text-gray-500 font-normal">(optional)</span>
@@ -149,7 +326,7 @@ export default function CreatePage() {
             value={formData.topic}
             onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Leave empty — app picks topic automatically"
+            placeholder="Trống = lấy sample topic của niche / brand"
             maxLength={500}
             disabled={loading}
           />
@@ -260,7 +437,7 @@ export default function CreatePage() {
 
         <button
           type="submit"
-          disabled={loading}
+          disabled={loading || !pick}
           className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg py-3 font-medium text-lg"
         >
           {loading ? "Producing automatically…" : "Produce video automatically"}
@@ -275,7 +452,7 @@ export default function CreatePage() {
           View jobs
         </Link>
         <Link href="/settings" className="text-blue-400 hover:text-blue-300">
-          Daily auto (Settings)
+          Brand defaults (Settings)
         </Link>
       </div>
     </main>

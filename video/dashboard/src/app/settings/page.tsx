@@ -1,6 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import {
+  type BrandPick,
+  type ChannelBrand,
+  defaultPickFromBrand,
+  fetchBrand,
+  fetchBrandPreference,
+  saveBrandPreference,
+} from "@/lib/brands";
 
 interface ProviderRow {
   id: string;
@@ -68,13 +76,17 @@ export default function SettingsPage() {
   const [board, setBoard] = useState<StatusBoard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<"free" | "providers" | "budgets" | "system">("free");
+  const [activeTab, setActiveTab] = useState<"free" | "brand" | "providers" | "budgets" | "system">("free");
   const [keyProvider, setKeyProvider] = useState("freellmapi");
   const [keyValue, setKeyValue] = useState("");
   const [keyBaseUrl, setKeyBaseUrl] = useState("http://127.0.0.1:3040/v1");
   const [keyMsg, setKeyMsg] = useState("");
   const [autoBusy, setAutoBusy] = useState(false);
   const [autoMsg, setAutoMsg] = useState("");
+  const [brand, setBrand] = useState<ChannelBrand | null>(null);
+  const [brandPick, setBrandPick] = useState<BrandPick | null>(null);
+  const [brandMsg, setBrandMsg] = useState("");
+  const [brandBusy, setBrandBusy] = useState(false);
   const [dailyPlan, setDailyPlan] = useState<{
     canProduce?: boolean;
     paused?: boolean;
@@ -90,10 +102,11 @@ export default function SettingsPage() {
 
   const fetchData = async () => {
     try {
-      const [providersRes, budgetsRes, statusRes] = await Promise.all([
+      const [providersRes, budgetsRes, statusRes, brandWrap] = await Promise.all([
         fetch("/api/settings/providers"),
         fetch("/api/settings/budgets"),
         fetch("/api/providers/status"),
+        fetchBrandPreference().catch(() => null),
       ]);
       if (!providersRes.ok) throw new Error("Failed to fetch providers");
       if (!budgetsRes.ok) throw new Error("Failed to fetch budgets");
@@ -101,6 +114,14 @@ export default function SettingsPage() {
       setProviders(providersData);
       setBudgets(budgetsData);
       if (statusRes.ok) setBoard(await statusRes.json());
+      if (brandWrap?.brand) {
+        setBrand(brandWrap.brand);
+        setBrandPick(defaultPickFromBrand(brandWrap.brand, brandWrap.preference));
+      } else if (brandWrap?.preference?.brandId) {
+        const pack = await fetchBrand(brandWrap.preference.brandId);
+        setBrand(pack);
+        setBrandPick(defaultPickFromBrand(pack, brandWrap.preference));
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
@@ -140,6 +161,7 @@ export default function SettingsPage() {
           {(
             [
               ["free", "Free Providers"],
+              ["brand", "Brand"],
               ["providers", "DB Providers"],
               ["budgets", "Budget Policies"],
               ["system", "System"],
@@ -310,6 +332,134 @@ export default function SettingsPage() {
             </button>
             {keyMsg ? <p className="mt-3 text-sm text-gray-300">{keyMsg}</p> : null}
           </div>
+        </section>
+      )}
+
+      {activeTab === "brand" && (
+        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
+          <div>
+            <h2 className="text-xl font-bold">Brand mặc định</h2>
+            <p className="text-sm text-gray-400 mt-1">
+              Create sẽ load brand / niche / hook / template này. Không render video từ tab này —
+              chỉ lưu preference.
+            </p>
+          </div>
+          {!brand || !brandPick ? (
+            <p className="text-gray-400">Đang tải brand pack…</p>
+          ) : (
+            <>
+              <p className="text-sm text-blue-200">
+                {brand.displayName} — {brand.tagline}
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm mb-1" htmlFor="settings-brand">
+                    Brand
+                  </label>
+                  <select
+                    id="settings-brand"
+                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                    value={brandPick.brandId}
+                    onChange={async (e) => {
+                      const pack = await fetchBrand(e.target.value);
+                      setBrand(pack);
+                      setBrandPick(defaultPickFromBrand(pack));
+                    }}
+                  >
+                    <option value={brand.id}>{brand.displayName}</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm mb-1" htmlFor="settings-niche">
+                    Niche
+                  </label>
+                  <select
+                    id="settings-niche"
+                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                    value={brandPick.nicheId}
+                    onChange={(e) => setBrandPick({ ...brandPick, nicheId: e.target.value })}
+                  >
+                    {brand.niches.map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.labelVi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm mb-1" htmlFor="settings-hook">
+                    Hook style
+                  </label>
+                  <select
+                    id="settings-hook"
+                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                    value={brandPick.hookStyle}
+                    onChange={(e) => setBrandPick({ ...brandPick, hookStyle: e.target.value })}
+                  >
+                    {brand.hooks.map((h) => (
+                      <option key={h.style} value={h.style}>
+                        {h.style}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-sm mb-1" htmlFor="settings-template">
+                    Script template
+                  </label>
+                  <select
+                    id="settings-template"
+                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
+                    value={brandPick.scriptTemplateId}
+                    onChange={(e) =>
+                      setBrandPick({ ...brandPick, scriptTemplateId: e.target.value })
+                    }
+                  >
+                    {brand.scriptTemplates.map((t) => (
+                      <option key={t.id} value={t.id}>
+                        {t.nameVi}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="text-xs text-gray-400 space-y-1">
+                <p>
+                  Hook ví dụ:{" "}
+                  {brand.hooks.find((h) => h.style === brandPick.hookStyle)?.example || "—"}
+                </p>
+                <p>
+                  Tone: {brand.tone.energy} · {brand.tone.voice[0]}
+                </p>
+              </div>
+              <button
+                type="button"
+                disabled={brandBusy}
+                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-sm"
+                onClick={async () => {
+                  setBrandBusy(true);
+                  setBrandMsg("");
+                  try {
+                    const saved = await saveBrandPreference(brandPick);
+                    if (saved.brand) {
+                      setBrand(saved.brand);
+                      setBrandPick(defaultPickFromBrand(saved.brand, saved.preference));
+                    }
+                    setBrandMsg(
+                      `Đã lưu · ${saved.preference.brandId} / ${saved.preference.nicheId} / ${saved.preference.hookStyle} / ${saved.preference.scriptTemplateId}`
+                    );
+                  } catch (e) {
+                    setBrandMsg(e instanceof Error ? e.message : String(e));
+                  } finally {
+                    setBrandBusy(false);
+                  }
+                }}
+              >
+                Lưu brand preference
+              </button>
+              {brandMsg && <p className="text-sm text-blue-200">{brandMsg}</p>}
+            </>
+          )}
         </section>
       )}
 

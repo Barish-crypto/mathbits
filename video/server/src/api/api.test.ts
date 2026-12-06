@@ -342,6 +342,88 @@ describe("ApiRouter", () => {
     assert.ok(Array.isArray(budgets.payload));
   });
 
+  it("GET /api/brands lists Xàm nhưng có tâm pack", async () => {
+    const out = await call(router, { method: "GET", path: "/api/brands" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { brands: Array<{ id: string; displayName: string }> };
+    assert.ok(body.brands.some((b) => b.id === "xam-nhung-co-tam"));
+  });
+
+  it("GET /api/brands/:id returns niches hooks templates", async () => {
+    const out = await call(router, {
+      method: "GET",
+      path: "/api/brands/xam-nhung-co-tam",
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      brand: {
+        niches: unknown[];
+        hooks: unknown[];
+        scriptTemplates: unknown[];
+        tagline: string;
+      };
+    };
+    assert.ok(body.brand.niches.length >= 4);
+    assert.ok(body.brand.hooks.length >= 4);
+    assert.ok(body.brand.scriptTemplates.length >= 3);
+    assert.match(body.brand.tagline, /xàm|tâm/i);
+  });
+
+  it("PUT /api/settings/brand persists preference", async () => {
+    const put = await call(router, {
+      method: "PUT",
+      path: "/api/settings/brand",
+      body: {
+        brandId: "xam-nhung-co-tam",
+        nicheId: "tien-tui",
+        hookStyle: "doi_lap",
+        scriptTemplateId: "xam-lat-tip",
+      },
+    });
+    assert.equal(put.statusCode, 200);
+    const saved = put.payload as {
+      preference: { nicheId: string; hookStyle: string; scriptTemplateId: string };
+    };
+    assert.equal(saved.preference.nicheId, "tien-tui");
+    assert.equal(saved.preference.hookStyle, "doi_lap");
+
+    const get = await call(router, { method: "GET", path: "/api/settings/brand" });
+    assert.equal(get.statusCode, 200);
+    const body = get.payload as {
+      preference: { brandId: string; nicheId: string };
+      brand: { id: string } | null;
+    };
+    assert.equal(body.preference.brandId, "xam-nhung-co-tam");
+    assert.equal(body.preference.nicheId, "tien-tui");
+    assert.equal(body.brand?.id, "xam-nhung-co-tam");
+  });
+
+  it("POST /api/content/plan with brandId stays preview-only", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/content/plan",
+      body: {
+        brandId: "xam-nhung-co-tam",
+        nicheId: "tien-tui",
+        hookStyle: "xam_mo",
+        scriptTemplateId: "xam-lat-tip",
+        language: "vi",
+        durationTargetSec: 22,
+      },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      brandId: string;
+      topic: string;
+      note: string;
+      report: { scripts: unknown[]; contentPassed: boolean };
+    };
+    assert.equal(body.brandId, "xam-nhung-co-tam");
+    assert.ok(body.topic.length > 5);
+    assert.match(body.note, /no video render/i);
+    assert.equal(body.report.scripts.length, 3);
+  });
+
   it("GET /api/stats/providers aliases provider status board", async () => {
     const out = await call(router, { method: "GET", path: "/api/stats/providers" });
     assert.equal(out.statusCode, 200);
