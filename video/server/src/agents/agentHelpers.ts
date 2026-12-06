@@ -97,7 +97,8 @@ export function spokenWordBudget(durationTargetSec: number): number {
 export function estimateSpokenSec(script: string, wordsPerSec = 3.2): number {
   const words = (script || "").trim().split(/\s+/).filter(Boolean).length;
   if (words <= 0) return 0;
-  return Math.round((words / wordsPerSec) * 10) / 10;
+  const rate = typeof wordsPerSec === "number" && Number.isFinite(wordsPerSec) && wordsPerSec > 0 ? wordsPerSec : 3.2;
+  return Math.round((words / rate) * 10) / 10;
 }
 
 export function raceWithTimeout<T>(promise: Promise<T>, timeoutMs: number, label: string): Promise<T> {

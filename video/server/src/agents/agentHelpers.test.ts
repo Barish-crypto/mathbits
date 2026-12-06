@@ -82,6 +82,13 @@ describe("agentHelpers", () => {
     assert.ok(long > short);
   });
 
+  it("estimateSpokenSec rejects NaN wordsPerSec", () => {
+    const ok = estimateSpokenSec("one two three four five");
+    const nanRate = estimateSpokenSec("one two three four five", Number.NaN);
+    assert.equal(nanRate, ok);
+    assert.ok(Number.isFinite(nanRate) && nanRate > 0);
+  });
+
   it("raceWithTimeout rejects when slow", async () => {
     await assert.rejects(
       () =>
