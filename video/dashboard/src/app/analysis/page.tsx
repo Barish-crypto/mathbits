@@ -1,6 +1,17 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  confidenceRows,
+  evidencePreview,
+  extractDurationSubtitleIntegrity,
+  extractTimelineCoverage,
+  formatConfidence,
+  lifecycleHonesty,
+  moduleStatusTone,
+  type AnalysisEvidenceJob,
+  type EvidenceModule,
+} from "../../lib/analysisEvidence";
 
 type ScoreBlock = {
   technical: number | null;
@@ -11,28 +22,10 @@ type ScoreBlock = {
   disclaimer?: string;
 };
 
-type ModuleRow = {
-  module: string;
-  status: string;
-  kind: string;
-  score?: number | null;
-  summary: string;
-  findings: string[];
-  evidence: string[];
-  warnings?: string[];
-  limitations?: string[];
-  calibratedStatus?: string;
+type ModuleRow = EvidenceModule & {
   analyzerVersion?: string;
   rubricVersion?: string;
   analyzedAt?: string;
-  qualityPassed?: boolean | null;
-  breakdown?: Array<{
-    id: string;
-    score: number | null;
-    reason: string;
-    evidence: string[];
-    confidence: number;
-  }>;
   provenance: {
     model: string;
     promptVersion: string;
@@ -69,6 +62,15 @@ type AnalysisJob = {
     note: string;
     views?: number;
     likes?: number;
+    jobMetrics?: Array<{
+      jobId?: string;
+      requestedDurationSec?: number;
+      voiceDurationSec?: number;
+      ffprobeDurationSec?: number;
+      subtitleEndSec?: number;
+      renderTimelineSec?: number;
+      firstDivergenceStage?: string;
+    }>;
   };
   experiments?: Array<{
     id: string;
@@ -77,13 +79,7 @@ type AnalysisJob = {
     significanceNote: string;
     variants: Array<{ id: string; label: string }>;
   }>;
-  mp4?: {
-    bytes?: number;
-    durationSec?: number;
-    gatePassed?: boolean;
-    frameSamplePaths?: string[];
-    frameFindings?: Array<{ timestamp: number; visualFinding: string; severity: string }>;
-  };
+  mp4?: AnalysisEvidenceJob["mp4"];
 };
 
 type StatusPayload = {
@@ -113,6 +109,29 @@ function scoreLabel(kind: string): string {
   if (kind === "REAL_PERFORMANCE") return "REAL PERFORMANCE";
   if (kind === "HEURISTIC") return "HEURISTIC";
   return kind;
+}
+
+function toneClass(
+  tone: "pass" | "fail" | "failed" | "partial" | "unknown" | "completed" | "other"
+): string {
+  if (tone === "pass" || tone === "completed") return "bg-emerald-900 text-emerald-200";
+  if (tone === "fail" || tone === "failed") return "bg-red-900 text-red-200";
+  if (tone === "partial") return "bg-amber-900 text-amber-100";
+  return "bg-gray-700 text-gray-200";
+}
+
+function integrityToneClass(label: string): string {
+  if (label === "OK") return "bg-emerald-900 text-emerald-200";
+  if (label === "FAIL") return "bg-red-900 text-red-200";
+  if (label === "WARN") return "bg-amber-900 text-amber-100";
+  return "bg-gray-700 text-gray-200";
+}
+
+function coverageToneClass(label: string): string {
+  if (label === "ok") return "bg-emerald-900 text-emerald-200";
+  if (label === "low") return "bg-amber-900 text-amber-100";
+  if (label === "none") return "bg-red-900 text-red-200";
+  return "bg-gray-700 text-gray-200";
 }
 
 export default function AnalysisPage() {
@@ -148,6 +167,11 @@ export default function AnalysisPage() {
     void loadStatus();
   }, [loadStatus]);
 
+  const life = useMemo(() => (job ? lifecycleHonesty(job) : null), [job]);
+  const integrity = useMemo(() => (job ? extractDurationSubtitleIntegrity(job) : null), [job]);
+  const coverage = useMemo(() => (job ? extractTimelineCoverage(job) : null), [job]);
+  const confRows = useMemo(() => (job ? confidenceRows(job) : []), [job]);
+
   const runAnalysis = async () => {
     setBusy(true);
     setError(null);
@@ -172,8 +196,9 @@ export default function AnalysisPage() {
       if (!res.ok && !data?.job) throw new Error(data?.error || `HTTP ${res.status}`);
       setJob(data.job as AnalysisJob);
       setSelectedModule(null);
+      const qs = data.job?.qualityStatus || data.qualityStatus || "?";
       setProgress(
-        `Job ${data.job?.status} · quality ${data.job?.qualityStatus || data.qualityStatus || "?"} · cacheHit=${data.job?.cache?.hit ?? false}`
+        `Job ${data.job?.status} · quality ${qs} · cacheHit=${data.job?.cache?.hit ?? false} · (COMPLETED ≠ PASS)`
       );
       await loadStatus();
     } catch (e) {
@@ -210,8 +235,9 @@ export default function AnalysisPage() {
       <div>
         <h1 className="text-3xl font-bold">Analysis Intelligence</h1>
         <p className="text-gray-400 mt-2">
-          TECHNICAL · EDITORIAL · FACT · HEURISTIC retention · REAL PERFORMANCE — never one misleading
-          number. Missing platform metrics stay <span className="text-amber-300">NOT_CONNECTED</span>.
+          Evidence-first: duration/subtitle integrity · PARTIAL vs COMPLETED · timeline coverage ·
+          confidence. Separate TECHNICAL · EDITORIAL · FACT · HEURISTIC · REAL PERFORMANCE — never one
+          misleading number. No fake retention charts.
         </p>
       </div>
 
@@ -300,7 +326,8 @@ export default function AnalysisPage() {
         </div>
         {progress && <div className="text-sm text-amber-200">Progress: {progress}</div>}
         <p className="text-xs text-gray-500">
-          Job completed does not mean quality pass. Green is not used for job-only completion.
+          Job <code>completed</code> ≠ quality <code>PASS</code> / module <code>COMPLETED</code>. Green
+          is never used for job-only completion.
         </p>
       </section>
 
@@ -308,6 +335,7 @@ export default function AnalysisPage() {
         <h2 className="text-lg font-semibold">Performance CSV import</h2>
         <p className="text-xs text-gray-400">
           Real user-entered metrics only. Set demo=true to label DEMO. Platform APIs remain NOT_CONNECTED.
+          E2E job-metrics CSV (ffprobe / voice / subtitle_end) is REAL_METRIC — not a chart.
         </p>
         <textarea
           className="w-full h-24 bg-gray-900 border border-gray-600 rounded p-2 font-mono text-xs"
@@ -324,21 +352,18 @@ export default function AnalysisPage() {
         </button>
       </section>
 
-      {job && (
+      {job && life && integrity && coverage && (
         <section className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-lg font-semibold">Result {job.id}</h2>
-            <span className="text-xs px-2 py-1 rounded bg-gray-700">job:{job.status}</span>
+            <span className="text-xs px-2 py-1 rounded bg-gray-700" title="Job lifecycle only">
+              job:{life.jobStatus}
+            </span>
             <span
-              className={`text-xs px-2 py-1 rounded ${
-                job.qualityStatus === "PASS"
-                  ? "bg-emerald-900 text-emerald-200"
-                  : job.qualityStatus === "FAIL"
-                    ? "bg-red-900 text-red-200"
-                    : "bg-amber-900 text-amber-100"
-              }`}
+              className={`text-xs px-2 py-1 rounded ${toneClass(life.qualityTone)}`}
+              title="Quality from modules — independent of job lifecycle"
             >
-              quality:{job.qualityStatus || "UNKNOWN"}
+              quality:{life.qualityStatus}
             </span>
             {job.cache && (
               <span className="text-xs px-2 py-1 rounded bg-gray-700">
@@ -348,7 +373,122 @@ export default function AnalysisPage() {
             )}
             {job.demo && <span className="text-xs px-2 py-1 rounded bg-amber-900 text-amber-100">DEMO</span>}
           </div>
+          <div className="text-sm text-amber-100/90 border border-amber-900/60 rounded-lg px-3 py-2 bg-amber-950/30">
+            {life.note}
+          </div>
           {job.error && <div className="text-sm text-red-300">{job.error}</div>}
+
+          {/* Evidence panels — text/metrics only, no fake charts */}
+          <div className="grid md:grid-cols-3 gap-3">
+            <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-sm">Duration / subtitle integrity</h3>
+                <span className={`text-[10px] px-2 py-0.5 rounded ${integrityToneClass(integrity.integrityLabel)}`}>
+                  {integrity.integrityLabel}
+                </span>
+              </div>
+              <p className="text-sm text-gray-200">{integrity.headline}</p>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-400">
+                <dt>mediaDurationSec</dt>
+                <dd className="font-mono text-gray-200">{integrity.mediaDurationSec ?? "—"}</dd>
+                <dt>lastCueEnd</dt>
+                <dd className="font-mono text-gray-200">{integrity.lastCueEnd ?? "—"}</dd>
+                <dt>voiceEnd</dt>
+                <dd className="font-mono text-gray-200">{integrity.voiceEndSec ?? "—"}</dd>
+                <dt>maxOverrunSec</dt>
+                <dd className="font-mono text-gray-200">{integrity.maxOverrunSec ?? "—"}</dd>
+                <dt>module</dt>
+                <dd className="font-mono text-gray-200">{integrity.sourceModuleStatus ?? "—"}</dd>
+              </dl>
+              <ul className="text-[11px] text-gray-500 space-y-0.5">
+                <li>cue_past_media: {integrity.cuePastMedia ? "yes" : "no"}</li>
+                <li>words_past_media: {integrity.wordsPastMedia ? "yes" : "no"}</li>
+                <li>subtitle_audio_end_mismatch: {integrity.subtitleAudioEndMismatch ? "yes" : "no"}</li>
+              </ul>
+              {integrity.details.length > 0 && (
+                <div className="text-[11px] text-gray-500 break-all">{integrity.details.join(" · ")}</div>
+              )}
+            </div>
+
+            <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-semibold text-sm">Timeline coverage</h3>
+                <span className={`text-[10px] px-2 py-0.5 rounded ${coverageToneClass(coverage.coverageLabel)}`}>
+                  {coverage.coverageLabel.toUpperCase()}
+                </span>
+              </div>
+              <p className="text-sm text-gray-200">{coverage.headline}</p>
+              <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-400">
+                <dt>samples</dt>
+                <dd className="font-mono text-gray-200">{coverage.sampleCount}</dd>
+                <dt>insufficient</dt>
+                <dd className="font-mono text-gray-200">{coverage.insufficientCoverage ? "yes" : "no"}</dd>
+              </dl>
+              {coverage.stamps.length > 0 ? (
+                <div className="text-[11px] font-mono text-gray-400 break-all">
+                  stamps: {coverage.stamps.map((t) => t.toFixed(2)).join(", ")}
+                </div>
+              ) : (
+                <div className="text-[11px] text-gray-500">No stamp list — not inventing a coverage chart.</div>
+              )}
+              <div className="text-[11px] text-gray-500">{coverage.details.join(" · ")}</div>
+            </div>
+
+            <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 space-y-2">
+              <h3 className="font-semibold text-sm">Confidence (numeric)</h3>
+              <p className="text-xs text-gray-400">
+                Provenance confidence per module — plain % text, not a fake gauge.
+              </p>
+              <ul className="space-y-1 max-h-48 overflow-y-auto text-xs">
+                {confRows.map((r) => (
+                  <li key={r.module} className="flex justify-between gap-2 border-b border-gray-800 py-1">
+                    <span>
+                      <span className="font-medium text-gray-200">{r.module}</span>{" "}
+                      <span className={`text-[10px] px-1 rounded ${toneClass(moduleStatusTone(r.calibratedStatus))}`}>
+                        {r.calibratedStatus}
+                      </span>
+                    </span>
+                    <span className="font-mono text-gray-300">{formatConfidence(r.confidence)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+
+          {job.performance?.jobMetrics && job.performance.jobMetrics.length > 0 && (
+            <div className="bg-gray-900 border border-gray-700 rounded-lg p-4 text-sm space-y-2">
+              <h3 className="font-semibold">E2E job metrics (REAL_METRIC rows)</h3>
+              <p className="text-xs text-gray-500">From imported CSV — not scraped, not charted.</p>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-xs">
+                  <thead>
+                    <tr className="text-gray-400 border-b border-gray-800">
+                      <th className="py-1">job</th>
+                      <th>requested</th>
+                      <th>voice</th>
+                      <th>ffprobe</th>
+                      <th>subtitle_end</th>
+                      <th>render</th>
+                      <th>first_divergence</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {job.performance.jobMetrics.map((row, i) => (
+                      <tr key={`${row.jobId || i}`} className="border-b border-gray-900 font-mono">
+                        <td className="py-1">{row.jobId || "—"}</td>
+                        <td>{row.requestedDurationSec ?? "—"}</td>
+                        <td>{row.voiceDurationSec ?? "—"}</td>
+                        <td>{row.ffprobeDurationSec ?? "—"}</td>
+                        <td>{row.subtitleEndSec ?? "—"}</td>
+                        <td>{row.renderTimelineSec ?? "—"}</td>
+                        <td>{row.firstDivergenceStage ?? "—"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="grid md:grid-cols-5 gap-3">
             {(
@@ -382,43 +522,41 @@ export default function AnalysisPage() {
                 <tr className="border-b border-gray-700 text-gray-400">
                   <th className="py-2">Module</th>
                   <th>Kind</th>
-                  <th>Status</th>
+                  <th>Calibrated</th>
                   <th>Score</th>
+                  <th>Conf</th>
                   <th>Evidence</th>
-                  <th>Provenance</th>
                 </tr>
               </thead>
               <tbody>
-                {job.modules.map((m) => (
-                  <tr
-                    key={m.module}
-                    className="border-b border-gray-800 align-top cursor-pointer hover:bg-gray-800/60"
-                    onClick={() => setSelectedModule(m.module)}
-                  >
-                    <td className="py-2 font-medium">{m.module}</td>
-                    <td>
-                      {scoreLabel(m.kind)}
-                      {m.kind === "HEURISTIC" ? (
-                        <span className="ml-1 text-[10px] px-1 rounded bg-amber-900/80 text-amber-100">
-                          ≠ watch time
+                {job.modules.map((m) => {
+                  const cal = (m.calibratedStatus || m.status || "").toUpperCase();
+                  return (
+                    <tr
+                      key={m.module}
+                      className="border-b border-gray-800 align-top cursor-pointer hover:bg-gray-800/60"
+                      onClick={() => setSelectedModule(m.module)}
+                    >
+                      <td className="py-2 font-medium">{m.module}</td>
+                      <td>
+                        {scoreLabel(m.kind || "")}
+                        {m.kind === "HEURISTIC" ? (
+                          <span className="ml-1 text-[10px] px-1 rounded bg-amber-900/80 text-amber-100">
+                            ≠ watch time
+                          </span>
+                        ) : null}
+                      </td>
+                      <td>
+                        <span className={`text-[10px] px-1.5 py-0.5 rounded ${toneClass(moduleStatusTone(cal))}`}>
+                          {cal || "—"}
                         </span>
-                      ) : null}
-                    </td>
-                    <td>{m.calibratedStatus || m.status}</td>
-                    <td>{m.score == null ? "null" : m.score}</td>
-                    <td className="text-xs text-gray-400 max-w-xs">
-                      {(m.findings || [])
-                        .filter((f) => /cue_past_media|HEURISTIC|mediaDuration|lastCueEnd/.test(f))
-                        .slice(0, 2)
-                        .join(" · ") ||
-                        (m.evidence || []).slice(0, 3).join(" · ") ||
-                        "—"}
-                    </td>
-                    <td className="text-xs text-gray-500">
-                      {m.analyzerVersion || m.provenance?.model} · conf {m.provenance?.confidence}
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                      <td>{m.score == null ? "null" : m.score}</td>
+                      <td className="font-mono text-xs">{formatConfidence(m.provenance?.confidence)}</td>
+                      <td className="text-xs text-gray-400 max-w-xs">{evidencePreview(m, 3)}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -433,18 +571,34 @@ export default function AnalysisPage() {
               </div>
               {(() => {
                 const m = job.modules.find((x) => x.module === selectedModule)!;
+                const cal = (m.calibratedStatus || m.status || "").toUpperCase();
                 return (
                   <>
-                    <div>status: {m.calibratedStatus || m.status}</div>
-                    <div>score: {m.score == null ? "null" : m.score}</div>
-                    <div>analyzer: {m.analyzerVersion} · rubric: {m.rubricVersion}</div>
-                    <div>analyzedAt: {m.analyzedAt || "—"}</div>
+                    <div className="flex flex-wrap gap-2 items-center">
+                      <span className={`text-[10px] px-1.5 py-0.5 rounded ${toneClass(moduleStatusTone(cal))}`}>
+                        {cal}
+                      </span>
+                      <span className="text-xs text-gray-400">
+                        score: {m.score == null ? "null" : m.score} · conf{" "}
+                        {formatConfidence(m.provenance?.confidence)}
+                      </span>
+                    </div>
+                    <div className="text-xs text-gray-500">
+                      analyzer: {m.analyzerVersion} · rubric: {m.rubricVersion} · analyzedAt:{" "}
+                      {m.analyzedAt || "—"}
+                    </div>
                     <div>warnings: {(m.warnings || []).join(" · ") || "—"}</div>
                     <div>limitations: {(m.limitations || []).join(" · ") || "—"}</div>
                     {(m.findings || []).some((f) => /cue_past_media_duration/.test(f)) && (
                       <div className="text-amber-200 border border-amber-800 rounded p-2">
-                        Timeline integrity: subtitle cue(s) past media duration — see{" "}
+                        Timeline integrity FAIL: subtitle cue(s) past media duration —{" "}
                         <code>cue_past_media_duration</code>
+                      </div>
+                    )}
+                    {(m.findings || []).some((f) => /words_past_media_duration/.test(f)) && (
+                      <div className="text-amber-100 border border-amber-900/70 rounded p-2 text-xs">
+                        Voice/words past media (cue may already be clipped):{" "}
+                        <code>words_past_media_duration</code>
                       </div>
                     )}
                     {((m.findings || []).some((f) => /HEURISTIC/.test(f)) ||
@@ -461,7 +615,7 @@ export default function AnalysisPage() {
                           <li key={b.id} className="border border-gray-800 rounded p-2">
                             <div className="font-medium">
                               {b.id}: {b.score == null ? "null" : b.score}{" "}
-                              <span className="text-gray-500">conf {b.confidence}</span>
+                              <span className="text-gray-500">conf {formatConfidence(b.confidence)}</span>
                               {b.evidence?.includes("kind=HEURISTIC") ? (
                                 <span className="ml-2 text-[10px] px-1 rounded bg-amber-900/80">HEURISTIC</span>
                               ) : null}
@@ -490,6 +644,7 @@ export default function AnalysisPage() {
                       <span className="text-xs bg-indigo-900 px-2 py-0.5 rounded">{r.kind}</span>
                       <span className="text-xs text-gray-400">{r.impact}</span>
                       <span className="text-xs text-gray-500">{r.source}</span>
+                      <span className="text-xs font-mono text-gray-500">conf {formatConfidence(r.confidence)}</span>
                     </div>
                     <div>{r.message}</div>
                     <div className="text-xs text-gray-500 mt-1">evidence: {r.evidence.join(" · ")}</div>
@@ -532,7 +687,7 @@ export default function AnalysisPage() {
               <li key={h.id} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 flex flex-wrap gap-3">
                 <span className="font-mono text-xs">{h.id}</span>
                 <span>{h.mode}</span>
-                <span>{h.status}</span>
+                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700">job:{h.status}</span>
                 <span className="text-gray-400">{h.topic || h.videoJobId || "—"}</span>
                 <span className="text-amber-200/80 text-xs">{h.performanceStatus}</span>
               </li>
