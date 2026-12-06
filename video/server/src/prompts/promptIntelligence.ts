@@ -71,7 +71,9 @@ function rankRemote(
       for (const t of qTokens) if (hay.includes(t)) relevance += 10;
       const role = preferredRole === "general" ? inferRole(hay) : preferredRole;
       if (role === preferredRole) relevance += 8;
-      relevance += Math.min(15, (p.votes || 0) / 5);
+      const votes =
+        typeof p.votes === "number" && Number.isFinite(p.votes) && p.votes > 0 ? p.votes : 0;
+      relevance += Math.min(15, votes / 5);
       const preview = p.contentPreview || p.description || p.title;
       const san = sanitizeExternalPrompt(preview, 420);
       const fit = shortFormFit(p);

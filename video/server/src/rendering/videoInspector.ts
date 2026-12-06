@@ -53,8 +53,17 @@ export class VideoInspector {
 
       if (vStream) {
         report.hasVideo = true;
-        report.resolution = { width: vStream.width || 0, height: vStream.height || 0 };
-        report.fps = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+        const w =
+          typeof vStream.width === "number" && Number.isFinite(vStream.width)
+            ? vStream.width
+            : 0;
+        const h =
+          typeof vStream.height === "number" && Number.isFinite(vStream.height)
+            ? vStream.height
+            : 0;
+        report.resolution = { width: w, height: h };
+        const fpsRaw = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+        report.fps = Number.isFinite(fpsRaw) ? fpsRaw : 0;
       } else report.errors.push("No video stream");
 
       if (aStream) report.hasAudio = true;

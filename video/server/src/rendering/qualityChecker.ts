@@ -113,6 +113,15 @@ export class QualityChecker {
 
     // 4. Visual intelligence gate — low score = not production success
     if (visualGate) {
+      const visualScoreLabel =
+        typeof visualGate.visualScore === "number" && Number.isFinite(visualGate.visualScore)
+          ? String(visualGate.visualScore)
+          : "n/a";
+      const solidLabel =
+        typeof visualGate.solidFallbackCount === "number" &&
+        Number.isFinite(visualGate.solidFallbackCount)
+          ? String(visualGate.solidFallbackCount)
+          : "?";
       results.push({
         checkId: "visual_score_gate",
         checkType: "content",
@@ -120,7 +129,7 @@ export class QualityChecker {
         passed: visualGate.visualPassed,
         severity: visualGate.visualPassed ? "info" : "failure",
         severity_score: visualGate.visualPassed ? 0 : 80,
-        details: `Visual score ${visualGate.visualScore}/100; solidFallbacks=${visualGate.solidFallbackCount ?? "?"}; ${(visualGate.failReasons || []).join(",") || "ok"}`,
+        details: `Visual score ${visualScoreLabel}/100; solidFallbacks=${solidLabel}; ${(visualGate.failReasons || []).join(",") || "ok"}`,
         evidence: visualGate.failReasons || [],
         suggested_action: visualGate.visualPassed
           ? null
@@ -131,6 +140,9 @@ export class QualityChecker {
     // 5. Audio intelligence gate
     if (visualGate && typeof visualGate.audioScore === "number") {
       const audioOk = visualGate.audioPassed === true;
+      const audioScoreLabel = Number.isFinite(visualGate.audioScore)
+        ? String(visualGate.audioScore)
+        : "n/a";
       results.push({
         checkId: "audio_score_gate",
         checkType: "content",
@@ -138,7 +150,7 @@ export class QualityChecker {
         passed: audioOk,
         severity: audioOk ? "info" : "failure",
         severity_score: audioOk ? 0 : 80,
-        details: `Audio score ${visualGate.audioScore}/100; ${(visualGate.audioFailReasons || []).join(",") || "ok"}`,
+        details: `Audio score ${audioScoreLabel}/100; ${(visualGate.audioFailReasons || []).join(",") || "ok"}`,
         evidence: visualGate.audioFailReasons || [],
         suggested_action: audioOk
           ? null
@@ -149,6 +161,9 @@ export class QualityChecker {
     // 6. Content intelligence gate
     if (visualGate && typeof visualGate.contentScore === "number") {
       const contentOk = visualGate.contentPassed === true;
+      const contentScoreLabel = Number.isFinite(visualGate.contentScore)
+        ? String(visualGate.contentScore)
+        : "n/a";
       results.push({
         checkId: "content_score_gate",
         checkType: "content",
@@ -156,7 +171,7 @@ export class QualityChecker {
         passed: contentOk,
         severity: contentOk ? "info" : "failure",
         severity_score: contentOk ? 0 : 80,
-        details: `Content score ${visualGate.contentScore}/100; ${(visualGate.contentFailReasons || []).join(",") || "ok"}`,
+        details: `Content score ${contentScoreLabel}/100; ${(visualGate.contentFailReasons || []).join(",") || "ok"}`,
         evidence: visualGate.contentFailReasons || [],
         suggested_action: contentOk
           ? null
