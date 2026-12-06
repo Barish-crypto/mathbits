@@ -1,5 +1,5 @@
 /**
- * Analysis Intelligence Engine — M15.3.1 calibrated entrypoint.
+ * Analysis Intelligence Engine — M15.3.2 timeline-integrity calibrated entrypoint.
  */
 import path from "node:path";
 import {

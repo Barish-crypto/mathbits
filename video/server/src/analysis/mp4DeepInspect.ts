@@ -1,5 +1,6 @@
 /**
- * M15.3.1 deep MP4 inspection — timeline sampling, black/freeze/dup/silence.
+ * M15.3.2 deep MP4 inspection — timeline sampling, black/freeze/dup/silence.
+ * Freeze / duplicate / placeholder detections are HEURISTIC (byte+luma), not optical flow.
  * No hardcoded success score (no automatic 90).
  */
 import fs from "node:fs";
@@ -53,14 +54,18 @@ export interface DeepMp4Report {
   failReasons: string[];
 }
 
-function sampleTimestamps(durationSec: number): number[] {
+/** ≥4 samples; prefer ~1 / max(1.5s, duration/10) plus start/mid/end for coverage. */
+export function sampleTimestamps(durationSec: number): number[] {
   const dur = Math.max(0.5, durationSec || 1);
-  const step = Math.max(2, dur / 8);
+  const target = Math.max(6, Math.min(14, Math.ceil(dur / Math.max(1.5, dur / 10))));
+  const step = dur / Math.max(4, target - 1);
   const stamps = new Set<number>();
-  stamps.add(0.15);
-  for (let t = step; t < dur - 0.2; t += step) stamps.add(Math.round(t * 100) / 100);
-  stamps.add(Math.max(0.2, dur / 2));
-  stamps.add(Math.max(0.3, dur - 0.35));
+  stamps.add(Math.min(0.15, dur * 0.02));
+  for (let i = 1; i < target - 1; i++) {
+    stamps.add(Math.round(Math.min(dur - 0.2, i * step) * 100) / 100);
+  }
+  stamps.add(Math.max(0.2, Math.round((dur / 2) * 100) / 100));
+  stamps.add(Math.max(0.3, Math.round((dur - 0.35) * 100) / 100));
   return [...stamps].filter((t) => t >= 0 && t < dur).sort((a, b) => a - b);
 }
 
@@ -181,7 +186,7 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
   const warnings: string[] = [];
   const limitations: string[] = [
     "Luma via signalstats/size heuristic — not full perceptual QA",
-    "Freeze/dup via consecutive frame byte+luma proximity",
+    "Freeze/dup/placeholder = HEURISTIC (byte+luma proximity), not optical flow / OCR",
     "Subtitle burn-in visibility not OCR'd in this inspector",
   ];
 
@@ -300,9 +305,10 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
         visualFinding = "black_or_near_black";
         severity = "critical";
       } else if (bytes < 12000 && (luma == null || luma < 40)) {
-        visualFinding = "placeholder_or_low_detail_suspect";
+        visualFinding = "HEURISTIC:placeholder_or_low_detail_suspect";
         severity = "warning";
         report.placeholderSuspects++;
+        evidence.push("kind=HEURISTIC");
       }
       frames.push({ timestamp: ts, framePath: out, visualFinding, severity, evidence, meanLuma: luma, bytes });
     } catch {
@@ -339,7 +345,7 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     failReasons.push("black_segment_mid_video");
   }
 
-  // Freeze / duplicate: consecutive similar bytes + luma
+  // Freeze / duplicate HEURISTIC: consecutive similar bytes + luma (not optical flow)
   for (let i = 1; i < frames.length; i++) {
     const a = frames[i - 1];
     const b = frames[i];
@@ -349,17 +355,26 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
       a.meanLuma != null && b.meanLuma != null ? Math.abs(a.meanLuma - b.meanLuma) < 3 : false;
     if (byteRatio > 0.98 && (lumaClose || a.bytes < 15000)) {
       report.duplicatePairs++;
+      b.visualFinding =
+        b.timestamp - a.timestamp >= 1.5
+          ? "HEURISTIC:freeze_suspect"
+          : "HEURISTIC:duplicate_frame_suspect";
+      b.evidence = [...b.evidence, "kind=HEURISTIC", `byteRatio=${byteRatio.toFixed(3)}`];
       if (b.timestamp - a.timestamp >= 1.5) report.freezeEvents++;
     }
   }
+  // HEURISTIC only — never sole hard gate fail (slideshow/edu stills trip byte+luma proximity)
   if (report.freezeEvents >= 2) {
-    failReasons.push("frozen_frames");
-    warnings.push(`freezeEvents=${report.freezeEvents}`);
+    warnings.push(`HEURISTIC:freezeEvents=${report.freezeEvents}`);
   } else if (report.duplicatePairs >= 3) {
-    warnings.push(`duplicatePairs=${report.duplicatePairs}`);
+    warnings.push(`HEURISTIC:duplicatePairs=${report.duplicatePairs}`);
   }
   if (report.placeholderSuspects >= Math.max(2, Math.floor(frames.length * 0.4))) {
-    failReasons.push("placeholder_stretch_suspect");
+    warnings.push(`HEURISTIC:placeholderSuspects=${report.placeholderSuspects}`);
+    // stretch suspicion stays warning unless combined with mostly_black
+    if ((report.blackRatio || 0) >= 0.35) {
+      failReasons.push("placeholder_stretch_suspect_HEURISTIC");
+    }
   }
 
   // Breakdown scoring — no pretty defaults
@@ -417,9 +432,13 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
       ? Math.max(0, 100 - report.freezeEvents * 25 - Math.max(0, report.duplicatePairs - 1) * 8)
       : null,
     weight: 15,
-    reason: `freezeEvents=${report.freezeEvents} duplicatePairs=${report.duplicatePairs}`,
-    evidence: [`freezeEvents=${report.freezeEvents}`, `duplicatePairs=${report.duplicatePairs}`],
-    confidence: frames.length >= 4 ? 0.7 : 0.35,
+    reason: `HEURISTIC freezeEvents=${report.freezeEvents} duplicatePairs=${report.duplicatePairs}`,
+    evidence: [
+      "kind=HEURISTIC",
+      `freezeEvents=${report.freezeEvents}`,
+      `duplicatePairs=${report.duplicatePairs}`,
+    ],
+    confidence: frames.length >= 4 ? 0.55 : 0.3,
   });
 
   parts.push({
@@ -428,11 +447,12 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
       ? Math.max(0, 100 - report.placeholderSuspects * Math.round(100 / Math.max(1, frames.length)))
       : null,
     weight: 10,
-    reason: `placeholderSuspects=${report.placeholderSuspects}`,
-    evidence: frames
-      .filter((f) => f.visualFinding.includes("placeholder"))
-      .map((f) => `t=${f.timestamp}`),
-    confidence: 0.55,
+    reason: `HEURISTIC placeholderSuspects=${report.placeholderSuspects}`,
+    evidence: [
+      "kind=HEURISTIC",
+      ...frames.filter((f) => f.visualFinding.includes("placeholder")).map((f) => `t=${f.timestamp}`),
+    ],
+    confidence: 0.45,
   });
 
   parts.push({

@@ -3,8 +3,8 @@
  * Scores are technical/editorial/fact/heuristic — never invented view predictors.
  */
 
-export const ANALYSIS_ENGINE_VERSION = "analysis-calibrated-1.0.0";
-export const ANALYSIS_PROMPT_VERSION = "rubric-v1.1";
+export const ANALYSIS_ENGINE_VERSION = "analysis-calibrated-1.1.0";
+export const ANALYSIS_PROMPT_VERSION = "rubric-v1.2";
 
 export type AnalysisMode =
   | "quick"

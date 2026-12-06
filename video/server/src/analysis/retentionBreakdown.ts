@@ -143,16 +143,23 @@ export function retentionBreakdown(opts: {
     dragFactors.push(`issue:${i.kind}:${i.detail.slice(0, 80)}`);
   }
 
+  const status = parts.some((p) => p.score == null) ? ("PARTIAL" as const) : ("COMPLETED" as const);
+
   return {
     ...envelope({
       score,
-      status: parts.some((p) => p.score == null) ? "PARTIAL" : "COMPLETED",
+      status,
       confidence: meanConfidence(parts),
       evidence: [
+        "kind=HEURISTIC",
         `heuristic_score=${score}`,
         `warnings=${warnIssues.length}`,
         "NOT_predicted_watch_time",
-        ...dragFactors.slice(0, 6),
+        "NOT_real_AWT",
+        `calibration:repetition=${reps.length}`,
+        `calibration:long_sentence=${longs.length}`,
+        `calibration:filler=${fillers.length}`,
+        ...dragFactors.slice(0, 8),
       ],
       warnings: warnIssues.map((i) => `${i.kind}:${i.detail.slice(0, 60)}`),
       limitations,

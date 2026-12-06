@@ -1271,7 +1271,7 @@ export class ApiRouter {
           performanceStatus: j.performance.status,
         }));
         res.json({
-          milestone: "M15.3.1",
+          milestone: "M15.3.2",
           engineVersion: ANALYSIS_ENGINE_VERSION,
           promptVersion: ANALYSIS_PROMPT_VERSION,
           disclaimer: SCORE_DISCLAIMER,

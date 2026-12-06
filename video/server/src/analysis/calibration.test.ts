@@ -4,8 +4,9 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { scoreFacts, calibrateClaims } from "./factCalibrated.js";
-import { analyzeSubtitlesCalibrated } from "./subtitleCalibrated.js";
-import { deepInspectMp4 } from "./mp4DeepInspect.js";
+import { analyzeSubtitlesCalibrated, loadWordEndSec } from "./subtitleCalibrated.js";
+import { deepInspectMp4, sampleTimestamps } from "./mp4DeepInspect.js";
+import { retentionBreakdown } from "./retentionBreakdown.js";
 import { buildAnalysisCacheKey, readCache, writeCache } from "./analysisCache.js";
 import { cacheKey, fileContentHash, ANALYZER_VERSION, RUBRIC_VERSION } from "./calibration.js";
 import { AnalysisIntelligenceEngine } from "./analysisEngine.js";
@@ -18,7 +19,7 @@ function ffmpeg(args: string[]) {
   execFileSync(getFFmpegCommand(), args, { stdio: "ignore" });
 }
 
-describe("M15.3.1 calibration — no vanity defaults", () => {
+describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () => {
   it("fact claims without sources are UNVERIFIED and score null", () => {
     const claims = calibrateClaims(
       "WebAssembly is always 100% faster than JavaScript. You should use it. Maybe it helps."
@@ -39,9 +40,19 @@ describe("M15.3.1 calibration — no vanity defaults", () => {
       `1\n00:00:00,000 --> 00:00:01,200\nXin chào bạn\n\n2\n00:00:01,200 --> 00:00:02,400\nĐây là phụ đề thử\n`,
       "utf8"
     );
-    const a = analyzeSubtitlesCalibrated({ subsPath: srt, workDir: TMP });
+    const words = path.join(TMP, "words.json");
+    fs.writeFileSync(
+      words,
+      JSON.stringify([
+        { word: "Xin", startSec: 0, endSec: 0.5 },
+        { word: "chào", startSec: 0.5, endSec: 2.4 },
+      ]),
+      "utf8"
+    );
+    const a = analyzeSubtitlesCalibrated({ subsPath: srt, workDir: TMP, mediaDurationSec: 2.5 });
     assert.notEqual(a.score, 85);
     assert.ok(typeof a.score === "number");
+    assert.ok(a.status === "COMPLETED" || a.status === "PARTIAL");
 
     const bad = path.join(TMP, "overlap.srt");
     fs.writeFileSync(
@@ -49,9 +60,53 @@ describe("M15.3.1 calibration — no vanity defaults", () => {
       `1\n00:00:00,000 --> 00:00:02,000\nMột\n\n2\n00:00:01,000 --> 00:00:03,000\nHai overlapping\n`,
       "utf8"
     );
-    const b = analyzeSubtitlesCalibrated({ subsPath: bad, workDir: TMP });
+    const b = analyzeSubtitlesCalibrated({ subsPath: bad, workDir: TMP, mediaDurationSec: 5 });
     assert.ok((b.score ?? 100) < (a.score ?? 0) || b.status === "PARTIAL");
     assert.ok(b.issues.some((i) => i.issue === "overlapping_cues"));
+  });
+
+  it("P0: cue past media duration (edu-style 33.774 > 29.16) is critical", () => {
+    fs.mkdirSync(TMP, { recursive: true });
+    const srt = path.join(TMP, "overrun.srt");
+    fs.writeFileSync(
+      srt,
+      `1\n00:00:00,000 --> 00:00:02,000\nMở đầu trong media\n\n2\n00:00:28,000 --> 00:00:30,000\nGần cuối\n\n3\n00:00:33,774 --> 00:00:35,484\nCue past media\n\n4\n00:00:35,484 --> 00:00:36,167\nStill past\n`,
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(TMP, "words.json"),
+      JSON.stringify([
+        { word: "Mở", startSec: 0, endSec: 1 },
+        { word: "đầu", startSec: 1, endSec: 36.168 },
+      ]),
+      "utf8"
+    );
+    const r = analyzeSubtitlesCalibrated({
+      subsPath: srt,
+      workDir: TMP,
+      mediaDurationSec: 29.166667,
+    });
+    assert.ok(r.issues.some((i) => i.issue === "cue_past_media_duration" && i.timestamp === 33.774));
+    assert.ok(r.issues.some((i) => i.severity === "critical" && i.issue === "cue_past_media_duration"));
+    assert.ok(r.issues.some((i) => i.issue === "words_past_media_duration"));
+    assert.ok((r.maxOverrunSec ?? 0) > 4);
+    assert.ok(r.status === "FAILED" || r.status === "PARTIAL");
+    assert.ok((r.score ?? 100) < 70);
+    // status consistency: not COMPLETED with past-media criticals
+    assert.notEqual(r.status, "COMPLETED");
+  });
+
+  it("reads words.json endSec array format for voice end", () => {
+    fs.mkdirSync(TMP, { recursive: true });
+    fs.writeFileSync(
+      path.join(TMP, "words.json"),
+      JSON.stringify([
+        { word: "a", startSec: 0, endSec: 1.2 },
+        { word: "b", startSec: 1.2, endSec: 4.5 },
+      ]),
+      "utf8"
+    );
+    assert.equal(loadWordEndSec(TMP), 4.5);
   });
 
   it("cache keys differ across content hashes and reject version mismatch", () => {
@@ -173,5 +228,60 @@ describe("M15.3.1 calibration — no vanity defaults", () => {
     fs.writeFileSync(f1, "alpha");
     fs.writeFileSync(f2, "beta-different");
     assert.notEqual(fileContentHash(f1), fileContentHash(f2));
+  });
+
+  it("MP4 sampleTimestamps covers duration with >=4 stamps", () => {
+    const stamps = sampleTimestamps(29.166667);
+    assert.ok(stamps.length >= 6);
+    assert.ok(stamps[0]! < 1);
+    assert.ok(stamps[stamps.length - 1]! > 25);
+  });
+
+  it("MP4 freeze/dup/placeholder findings are HEURISTIC-labeled in limitations", async () => {
+    fs.mkdirSync(TMP, { recursive: true });
+    const clip = path.join(TMP, "color.mp4");
+    ffmpeg([
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=green:s=720x1280:d=4",
+      "-f",
+      "lavfi",
+      "-i",
+      "sine=f=440:d=4",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-shortest",
+      clip,
+    ]);
+    const r = await deepInspectMp4(clip, path.join(TMP, "color_frames"));
+    assert.ok(r.envelope.limitations.some((l) => /HEURISTIC/i.test(l)));
+    assert.ok(r.envelope.breakdown.some((b) => b.id === "freeze_dup" && b.evidence.includes("kind=HEURISTIC")));
+    assert.ok(r.envelope.breakdown.some((b) => b.id === "sample_coverage"));
+    assert.ok(r.frames.length >= 4);
+  });
+
+  it("retention breakdown evidence is HEURISTIC and includes calibration counters", () => {
+    const r = retentionBreakdown({
+      script:
+        "Câu hỏi nhanh: bạn đang dùng 3 quy tắc vàng sai chỗ nào? Áp dụng quy tắc vàng: 1️⃣ Đặt mục tiêu thời gian ngắn – chỉ 10‑15 phút mỗi buổi; 2️⃣ Chọn sách. Ví dụ: áp dụng 1 bước nhỏ liên quan 3 quy tắc vàng. Bắt đầu ngay hôm nay.",
+      language: "vi",
+      beats: [
+        { role: "hook", text: "Câu hỏi" },
+        { role: "body", text: "Áp dụng" },
+        { role: "example", text: "Ví dụ" },
+        { role: "cta", text: "Bắt đầu" },
+      ],
+      sceneCount: 4,
+    });
+    assert.ok(r.evidence.some((e) => e === "kind=HEURISTIC"));
+    assert.ok(r.evidence.some((e) => /NOT_predicted_watch_time|NOT_real_AWT/.test(e)));
+    assert.ok(r.breakdown.length >= 8);
+    assert.ok(r.limitations.some((l) => /HEURISTIC/i.test(l)));
   });
 });

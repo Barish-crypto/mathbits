@@ -3,7 +3,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 import { evaluateFinalMp4Gate } from "../rendering/finalMp4Gate.js";
+import { getFFprobeCommand } from "../utils/platform.js";
 import { calibrateClaims, scoreFacts } from "./factCalibrated.js";
 import { analyzeSubtitlesCalibrated } from "./subtitleCalibrated.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
@@ -18,6 +20,23 @@ import {
   type Provenance,
   type ScoreKind,
 } from "./types.js";
+
+/** Sync ffprobe duration for subtitle timeline integrity (no regenerate). */
+export function probeMediaDurationSec(mp4Path?: string): number | null {
+  if (!mp4Path || !fs.existsSync(mp4Path)) return null;
+  try {
+    const stdout = execFileSync(
+      getFFprobeCommand(),
+      ["-v", "error", "-show_entries", "format=duration", "-of", "json", mp4Path],
+      { encoding: "utf8", timeout: 20_000 }
+    );
+    const data = JSON.parse(stdout) as { format?: { duration?: string } };
+    const n = Number(data.format?.duration);
+    return Number.isFinite(n) && n > 0 ? n : null;
+  } catch {
+    return null;
+  }
+}
 
 function mapStatus(s: CalibratedStatus): ModuleStatus {
   switch (s) {
@@ -436,8 +455,14 @@ export function analyzeAudio(art: JobArtifacts): ModuleResult {
 export function analyzeSubtitle(art: JobArtifacts): ModuleResult {
   const t0 = Date.now();
   try {
-    const scored = analyzeSubtitlesCalibrated({ subsPath: art.subsPath, workDir: art.workDir });
+    const mediaDurationSec = probeMediaDurationSec(art.mp4Path);
+    const scored = analyzeSubtitlesCalibrated({
+      subsPath: art.subsPath,
+      workDir: art.workDir,
+      mediaDurationSec,
+    });
     const status = mapStatus(scored.status);
+    const past = scored.issues.filter((i) => i.issue === "cue_past_media_duration");
     return {
       module: "subtitle",
       status,
@@ -446,11 +471,22 @@ export function analyzeSubtitle(art: JobArtifacts): ModuleResult {
       summary:
         scored.score == null
           ? `Subtitle ${scored.status}`
-          : `Subtitle score ${scored.score} · cues=${scored.cues}`,
+          : past.length
+            ? `Subtitle score ${scored.score} · TIMELINE FAIL cuesPastMedia=${past.length} maxOverrun=${scored.maxOverrunSec?.toFixed?.(2) ?? "?"}`
+            : `Subtitle score ${scored.score} · cues=${scored.cues}`,
       findings: [
         `cues=${scored.cues}`,
         `vi=${scored.hasVietnamese}`,
-        ...scored.issues.slice(0, 12).map((i) => `t=${i.timestamp}:${i.issue}`),
+        `mediaDurationSec=${mediaDurationSec ?? "FILE_NOT_FOUND_OR_UNAVAILABLE"}`,
+        `lastCueEnd=${scored.lastCueEnd ?? "?"}`,
+        // Prefer critical timeline issues in the head (e.g. cue_past @33.774)
+        ...[...scored.issues]
+          .sort((a, b) => {
+            const rank = (s: string) => (s === "critical" ? 0 : s === "warning" ? 1 : 2);
+            return rank(a.severity) - rank(b.severity);
+          })
+          .slice(0, 14)
+          .map((i) => `t=${i.timestamp}:${i.issue}`),
       ],
       evidence: scored.evidence,
       warnings: scored.warnings,
@@ -466,9 +502,16 @@ export function analyzeSubtitle(art: JobArtifacts): ModuleResult {
         confidence: scored.confidence,
         evidence: scored.evidence,
         durationMs: Date.now() - t0,
-        model: "subtitleCalibrated/rubric-sub-v1.1",
+        model: "subtitleCalibrated/rubric-sub-v1.2",
       }),
-      data: { cues: scored.cues, issues: scored.issues, hasVietnamese: scored.hasVietnamese },
+      data: {
+        cues: scored.cues,
+        issues: scored.issues,
+        hasVietnamese: scored.hasVietnamese,
+        mediaDurationSec,
+        lastCueEnd: scored.lastCueEnd,
+        maxOverrunSec: scored.maxOverrunSec,
+      },
     };
   } catch (e) {
     return failed("subtitle", "TECHNICAL", e instanceof Error ? e.message : String(e));
@@ -536,8 +579,12 @@ export async function analyzeMp4(art: JobArtifacts, sampleDir: string): Promise<
       `codec=${deep.videoCodec}/${deep.audioCodec}`,
       `fps=${deep.fps ?? "?"}`,
       `frames=${deep.frames.length}`,
+      `sampleCoverage=${deep.frames.length >= 4 ? "ok" : "low"}`,
       `blackRatio=${deep.blackRatio?.toFixed?.(2) ?? "?"}`,
       `gateFailed=${deep.gateFailed}`,
+      `HEURISTIC:freezeEvents=${deep.freezeEvents}`,
+      `HEURISTIC:duplicatePairs=${deep.duplicatePairs}`,
+      `HEURISTIC:placeholderSuspects=${deep.placeholderSuspects}`,
       ...deep.failReasons.map((r) => `fail:${r}`),
       ...deep.frames.slice(0, 10).map((f) => `t=${f.timestamp}:${f.visualFinding}`),
     ];
@@ -565,13 +612,19 @@ export async function analyzeMp4(art: JobArtifacts, sampleDir: string): Promise<
         confidence: deep.envelope.confidence,
         evidence: deep.envelope.evidence,
         durationMs: Date.now() - t0,
-        model: "mp4DeepInspect/rubric-mp4-v1.1",
+        model: "mp4DeepInspect/rubric-mp4-v1.2",
       }),
       data: {
         ...insp,
         deepFailReasons: deep.failReasons,
         freezeEvents: deep.freezeEvents,
         duplicatePairs: deep.duplicatePairs,
+        placeholderSuspects: deep.placeholderSuspects,
+        heuristicVisualFlags: {
+          freeze: "HEURISTIC",
+          duplicate: "HEURISTIC",
+          placeholder: "HEURISTIC",
+        },
       } as unknown as Record<string, unknown>,
     };
   } catch (e) {
@@ -618,9 +671,15 @@ export function analyzeHeuristicRetention(art: JobArtifacts): ModuleResult {
         confidence: scored.confidence,
         evidence: scored.evidence,
         durationMs: Date.now() - t0,
-        model: "retentionBreakdown/rubric-ret-v1.1",
+        model: "retentionBreakdown/rubric-ret-v1.2",
       }),
-      data: { issues: scored.issues, dragFactors: scored.dragFactors, breakdown: scored.breakdown },
+      data: {
+        issues: scored.issues,
+        dragFactors: scored.dragFactors,
+        breakdown: scored.breakdown,
+        kind: "HEURISTIC",
+        notRealWatchTime: true,
+      },
     };
   } catch (e) {
     return failed("feedback", "HEURISTIC", e instanceof Error ? e.message : String(e));

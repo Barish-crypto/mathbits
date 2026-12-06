@@ -1,5 +1,6 @@
 /**
- * Subtitle calibrated analysis — timing evidence, no fixed VN=85.
+ * Subtitle calibrated analysis — timing vs media duration + words.json.
+ * M15.3.2: detect cue_past_media_duration (e.g. edu 33.774 > 29.16).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -37,30 +38,49 @@ function parseSrt(text: string): Array<{ idx: number; start: number; end: number
   return out;
 }
 
-function loadWordEndSec(workDir: string): number | null {
+/** words.json may be `{words,durationSec}` or a bare array of `{word,startSec,endSec}`. */
+export function loadWordEndSec(workDir: string): number | null {
   const wp = path.join(workDir, "words.json");
   if (!fs.existsSync(wp)) return null;
   try {
-    const raw = JSON.parse(fs.readFileSync(wp, "utf8")) as {
-      words?: Array<{ end?: number }>;
-      durationSec?: number;
-    };
-    if (typeof raw.durationSec === "number") return raw.durationSec;
+    const raw = JSON.parse(fs.readFileSync(wp, "utf8")) as
+      | {
+          words?: Array<{ end?: number; endSec?: number }>;
+          durationSec?: number;
+        }
+      | Array<{ end?: number; endSec?: number }>;
+
+    if (Array.isArray(raw)) {
+      if (!raw.length) return null;
+      return Math.max(...raw.map((w) => Number(w.endSec ?? w.end) || 0));
+    }
+    if (typeof raw.durationSec === "number" && Number.isFinite(raw.durationSec)) return raw.durationSec;
     const words = raw.words || [];
     if (!words.length) return null;
-    return Math.max(...words.map((w) => Number(w.end) || 0));
+    return Math.max(...words.map((w) => Number(w.endSec ?? w.end) || 0));
   } catch {
     return null;
   }
 }
 
+const MEDIA_SLACK_SEC = 0.35;
+
 export function analyzeSubtitlesCalibrated(opts: {
   subsPath?: string;
   workDir: string;
-}): ScoreEnvelope & { cues: number; issues: SubtitleCueIssue[]; hasVietnamese: boolean } {
+  /** final.mp4 / container duration from ffprobe — required for timeline integrity */
+  mediaDurationSec?: number | null;
+}): ScoreEnvelope & {
+  cues: number;
+  issues: SubtitleCueIssue[];
+  hasVietnamese: boolean;
+  mediaDurationSec?: number | null;
+  lastCueEnd?: number | null;
+  maxOverrunSec?: number | null;
+} {
   const limitations = [
     "Safe-zone check is geometric heuristic for 9:16 burn-in, not OCR of final MP4",
-    "Timing sync uses words.json end when available",
+    "Timing sync uses words.json endSec/end when available + mediaDurationSec from ffprobe",
   ];
   if (!opts.subsPath || !fs.existsSync(opts.subsPath)) {
     return {
@@ -76,6 +96,9 @@ export function analyzeSubtitlesCalibrated(opts: {
       cues: 0,
       issues: [],
       hasVietnamese: false,
+      mediaDurationSec: opts.mediaDurationSec ?? null,
+      lastCueEnd: null,
+      maxOverrunSec: null,
     };
   }
 
@@ -84,6 +107,10 @@ export function analyzeSubtitlesCalibrated(opts: {
   const hasVietnamese = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(text);
   const issues: SubtitleCueIssue[] = [];
   const voiceEnd = loadWordEndSec(opts.workDir);
+  const mediaDur =
+    typeof opts.mediaDurationSec === "number" && Number.isFinite(opts.mediaDurationSec)
+      ? opts.mediaDurationSec
+      : null;
 
   if (!cues.length) {
     issues.push({
@@ -96,6 +123,9 @@ export function analyzeSubtitlesCalibrated(opts: {
 
   let maxChars = 0;
   let dense = 0;
+  let maxOverrunSec = 0;
+  let pastMediaCount = 0;
+
   for (let i = 0; i < cues.length; i++) {
     const c = cues[i];
     const dur = Math.max(0.01, c.end - c.start);
@@ -130,7 +160,6 @@ export function analyzeSubtitlesCalibrated(opts: {
         severity: "warning",
       });
     }
-    // cut mid-word heuristic
     if (/\S-$|\s[a-zà-ỹ]{1,2}$/i.test(c.body.trim()) && i < cues.length - 1) {
       issues.push({
         timestamp: c.start,
@@ -156,6 +185,40 @@ export function analyzeSubtitlesCalibrated(opts: {
         severity: "critical",
       });
     }
+
+    // P0 timeline integrity: cue past final media duration
+    if (mediaDur != null) {
+      const overrunStart = c.start - (mediaDur + MEDIA_SLACK_SEC);
+      const overrunEnd = c.end - (mediaDur + MEDIA_SLACK_SEC);
+      if (overrunStart > 0 || overrunEnd > 0) {
+        pastMediaCount++;
+        const overrun = Math.max(0, overrunStart, overrunEnd);
+        maxOverrunSec = Math.max(maxOverrunSec, overrun);
+        issues.push({
+          timestamp: c.start,
+          end: c.end,
+          issue: "cue_past_media_duration",
+          evidence: [
+            `cueStart=${c.start}`,
+            `cueEnd=${c.end}`,
+            `mediaDurationSec=${mediaDur}`,
+            `overrunSec=${overrun.toFixed(3)}`,
+          ],
+          severity: "critical",
+        });
+      }
+    }
+  }
+
+  const lastCueEnd = cues.length ? cues[cues.length - 1].end : null;
+
+  if (mediaDur != null && voiceEnd != null && voiceEnd > mediaDur + MEDIA_SLACK_SEC) {
+    issues.push({
+      timestamp: voiceEnd,
+      issue: "words_past_media_duration",
+      evidence: [`voiceEnd=${voiceEnd}`, `mediaDurationSec=${mediaDur}`, `drift=${(voiceEnd - mediaDur).toFixed(3)}`],
+      severity: "critical",
+    });
   }
 
   if (voiceEnd != null && cues.length) {
@@ -169,7 +232,6 @@ export function analyzeSubtitlesCalibrated(opts: {
         severity: "warning",
       });
     }
-    // early/late first cue
     if (cues[0].start > 2.5) {
       issues.push({
         timestamp: cues[0].start,
@@ -178,42 +240,69 @@ export function analyzeSubtitlesCalibrated(opts: {
         severity: "info",
       });
     }
-  } else {
+  } else if (voiceEnd == null) {
     issues.push({
       timestamp: 0,
       issue: "timing_sync_insufficient_evidence",
-      evidence: ["words.json missing or unreadable"],
+      evidence: ["words.json missing, unreadable, or no endSec/end"],
       severity: "info",
+    });
+  }
+
+  if (mediaDur == null) {
+    issues.push({
+      timestamp: 0,
+      issue: "media_duration_unavailable",
+      evidence: ["mediaDurationSec not provided — cannot assert cue_past_media_duration"],
+      severity: "warning",
     });
   }
 
   const warnN = issues.filter((i) => i.severity === "warning").length;
   const critN = issues.filter((i) => i.severity === "critical").length;
+  const pastIssues = issues.filter((i) => i.issue === "cue_past_media_duration");
+
+  const timingScore = (() => {
+    if (mediaDur == null && voiceEnd == null) return null;
+    let s = 100;
+    s -= warnN * 10;
+    s -= Math.max(0, critN - pastMediaCount) * 20;
+    if (pastMediaCount > 0) {
+      s -= 40 + Math.min(40, Math.round(maxOverrunSec * 8)) + pastMediaCount * 5;
+    }
+    if (issues.some((i) => i.issue.includes("mismatch"))) s -= 15;
+    return Math.max(0, s);
+  })();
 
   const parts: BreakdownPart[] = [
     {
       id: "presence",
       score: cues.length === 0 ? 0 : Math.min(100, 40 + Math.min(60, cues.length * 8)),
-      weight: 25,
+      weight: 20,
       reason: `cues=${cues.length} bytes=${Buffer.byteLength(text)} vi=${hasVietnamese}`,
       evidence: [opts.subsPath, `cues=${cues.length}`],
       confidence: 0.95,
     },
     {
       id: "timing",
-      score:
-        voiceEnd == null
-          ? null
-          : Math.max(0, 100 - warnN * 12 - critN * 25 - (issues.some((i) => i.issue.includes("mismatch")) ? 20 : 0)),
-      weight: 30,
-      reason: voiceEnd == null ? "No words.json — timing INSUFFICIENT" : `voiceEnd=${voiceEnd}`,
-      evidence: issues.filter((i) => /timing|mismatch|late|overlap/i.test(i.issue)).flatMap((i) => i.evidence),
-      confidence: voiceEnd == null ? 0.2 : 0.75,
+      score: timingScore,
+      weight: 40,
+      reason:
+        mediaDur == null && voiceEnd == null
+          ? "No mediaDurationSec/words.json — timing INSUFFICIENT"
+          : `mediaDur=${mediaDur ?? "n/a"} voiceEnd=${voiceEnd ?? "n/a"} pastMedia=${pastMediaCount} maxOverrun=${maxOverrunSec.toFixed(3)}`,
+      evidence: [
+        ...(mediaDur != null ? [`mediaDurationSec=${mediaDur}`] : []),
+        ...(voiceEnd != null ? [`voiceEnd=${voiceEnd}`] : []),
+        ...(lastCueEnd != null ? [`lastCueEnd=${lastCueEnd}`] : []),
+        ...pastIssues.slice(0, 6).flatMap((i) => i.evidence),
+      ],
+      confidence: mediaDur != null ? 0.9 : voiceEnd != null ? 0.7 : 0.2,
     },
     {
       id: "density",
       score: Math.max(0, 100 - dense * 15 - Math.max(0, maxChars - 70) * 2),
-      weight: 25,
+      weight: 20,
       reason: `denseCues=${dense} maxChars=${maxChars}`,
       evidence: [`dense=${dense}`, `maxChars=${maxChars}`],
       confidence: 0.7,
@@ -222,8 +311,7 @@ export function analyzeSubtitlesCalibrated(opts: {
       id: "duplication_cuts",
       score: Math.max(
         0,
-        100 -
-          issues.filter((i) => i.issue.includes("duplicate") || i.issue.includes("cut")).length * 12
+        100 - issues.filter((i) => i.issue.includes("duplicate") || i.issue.includes("cut")).length * 12
       ),
       weight: 20,
       reason: "duplicate/cut heuristics",
@@ -237,18 +325,29 @@ export function analyzeSubtitlesCalibrated(opts: {
   const score = weightedScore(parts);
   let status: ScoreEnvelope["status"] = "COMPLETED";
   if (cues.length === 0) status = "FAILED";
-  else if (voiceEnd == null) status = "PARTIAL";
-  else if (critN > 0) status = "PARTIAL";
+  else if (mediaDur == null && voiceEnd == null) status = "PARTIAL";
+  else if (pastMediaCount > 0 && maxOverrunSec > 2) status = "FAILED";
+  else if (critN > 0 || pastMediaCount > 0) status = "PARTIAL";
+  else if (warnN > 0) status = "PARTIAL";
 
-  // If timing component null and others exist → PARTIAL not pretty COMPLETED-only
+  // Score/status consistency: no COMPLETED with null timing or critical past-media
   if (parts.some((p) => p.score == null) && status === "COMPLETED") status = "PARTIAL";
+  if (status === "FAILED" && pastMediaCount > 0) {
+    // keep numeric diagnostic score but never vanity-high
+  }
 
   return {
     ...envelope({
       score,
       status,
       confidence: meanConfidence(parts),
-      evidence: [opts.subsPath, `cues=${cues.length}`, ...issues.slice(0, 8).map((i) => `t=${i.timestamp}:${i.issue}`)],
+      evidence: [
+        opts.subsPath,
+        `cues=${cues.length}`,
+        ...(mediaDur != null ? [`mediaDurationSec=${mediaDur}`] : ["mediaDurationSec=unavailable"]),
+        ...(lastCueEnd != null ? [`lastCueEnd=${lastCueEnd}`] : []),
+        ...issues.slice(0, 10).map((i) => `t=${i.timestamp}:${i.issue}`),
+      ],
       warnings: issues.filter((i) => i.severity !== "info").map((i) => `${i.issue}@${i.timestamp}`),
       limitations,
       breakdown: parts,
@@ -256,5 +355,8 @@ export function analyzeSubtitlesCalibrated(opts: {
     cues: cues.length,
     issues,
     hasVietnamese,
+    mediaDurationSec: mediaDur,
+    lastCueEnd,
+    maxOverrunSec: pastMediaCount ? maxOverrunSec : mediaDur != null ? 0 : null,
   };
 }

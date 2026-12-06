@@ -1,11 +1,11 @@
 /**
- * M15.3.1 calibrated score envelope — no default pretty scores.
+ * M15.3.2 calibrated score envelope — timeline integrity + no vanity defaults.
  */
 import { createHash } from "node:crypto";
 import fs from "node:fs";
 
-export const ANALYZER_VERSION = "analysis-calibrated-1.0.0";
-export const RUBRIC_VERSION = "rubric-v1.1";
+export const ANALYZER_VERSION = "analysis-calibrated-1.1.0";
+export const RUBRIC_VERSION = "rubric-v1.2";
 
 export type CalibratedStatus =
   | "COMPLETED"

@@ -396,11 +396,23 @@ export default function AnalysisPage() {
                     onClick={() => setSelectedModule(m.module)}
                   >
                     <td className="py-2 font-medium">{m.module}</td>
-                    <td>{scoreLabel(m.kind)}</td>
+                    <td>
+                      {scoreLabel(m.kind)}
+                      {m.kind === "HEURISTIC" ? (
+                        <span className="ml-1 text-[10px] px-1 rounded bg-amber-900/80 text-amber-100">
+                          ≠ watch time
+                        </span>
+                      ) : null}
+                    </td>
                     <td>{m.calibratedStatus || m.status}</td>
                     <td>{m.score == null ? "null" : m.score}</td>
                     <td className="text-xs text-gray-400 max-w-xs">
-                      {(m.evidence || []).slice(0, 3).join(" · ") || "—"}
+                      {(m.findings || [])
+                        .filter((f) => /cue_past_media|HEURISTIC|mediaDuration|lastCueEnd/.test(f))
+                        .slice(0, 2)
+                        .join(" · ") ||
+                        (m.evidence || []).slice(0, 3).join(" · ") ||
+                        "—"}
                     </td>
                     <td className="text-xs text-gray-500">
                       {m.analyzerVersion || m.provenance?.model} · conf {m.provenance?.confidence}
@@ -429,6 +441,19 @@ export default function AnalysisPage() {
                     <div>analyzedAt: {m.analyzedAt || "—"}</div>
                     <div>warnings: {(m.warnings || []).join(" · ") || "—"}</div>
                     <div>limitations: {(m.limitations || []).join(" · ") || "—"}</div>
+                    {(m.findings || []).some((f) => /cue_past_media_duration/.test(f)) && (
+                      <div className="text-amber-200 border border-amber-800 rounded p-2">
+                        Timeline integrity: subtitle cue(s) past media duration — see{" "}
+                        <code>cue_past_media_duration</code>
+                      </div>
+                    )}
+                    {((m.findings || []).some((f) => /HEURISTIC/.test(f)) ||
+                      (m.evidence || []).some((e) => e === "kind=HEURISTIC")) && (
+                      <div className="text-xs text-amber-100/90">
+                        Visual/retention flags marked HEURISTIC (not optical flow / not real AWT).
+                      </div>
+                    )}
+                    <div className="text-gray-400">findings: {(m.findings || []).join(" · ")}</div>
                     <div className="text-gray-400">evidence: {(m.evidence || []).join(" · ")}</div>
                     {m.breakdown && m.breakdown.length > 0 && (
                       <ul className="space-y-1 mt-2">
@@ -437,6 +462,9 @@ export default function AnalysisPage() {
                             <div className="font-medium">
                               {b.id}: {b.score == null ? "null" : b.score}{" "}
                               <span className="text-gray-500">conf {b.confidence}</span>
+                              {b.evidence?.includes("kind=HEURISTIC") ? (
+                                <span className="ml-2 text-[10px] px-1 rounded bg-amber-900/80">HEURISTIC</span>
+                              ) : null}
                             </div>
                             <div className="text-xs text-gray-400">{b.reason}</div>
                             <div className="text-xs text-gray-500">{b.evidence.join(" · ")}</div>
