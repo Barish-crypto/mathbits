@@ -452,7 +452,9 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
     id: "streams",
     score: streamScore,
     weight: 20,
-    reason: `codec=${probe.videoCodec}/${probe.audioCodec} ${probe.width}x${probe.height} @${probe.fps?.toFixed?.(1) ?? "?"}fps`,
+    reason: `codec=${probe.videoCodec}/${probe.audioCodec} ${probe.width}x${probe.height} @${
+      typeof probe.fps === "number" && Number.isFinite(probe.fps) ? probe.fps.toFixed(1) : "?"
+    }fps`,
     evidence: [`videoCodec=${probe.videoCodec}`, `audioCodec=${probe.audioCodec}`, `res=${probe.width}x${probe.height}`],
     confidence: probe.hasVideo ? 0.95 : 0,
   });
