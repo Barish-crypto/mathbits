@@ -342,7 +342,9 @@ export function confidenceRows(job: AnalysisEvidenceJob): ConfidenceRow[] {
 /** Format confidence as plain percent text — no fake gauge/chart. */
 export function formatConfidence(c: number | null | undefined): string {
   if (c == null || !Number.isFinite(c)) return "—";
-  return `${Math.round(c * 100)}%`;
+  // Accept 0–1 fractions or already-percent values (>1) without inventing 7900%.
+  const pct = c > 1 ? c : c * 100;
+  return `${Math.round(pct)}%`;
 }
 
 export function moduleStatusTone(status: string): "completed" | "partial" | "failed" | "other" {

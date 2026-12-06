@@ -214,7 +214,10 @@ describe("analysisEvidence — confidence + previews (no fake charts)", () => {
     const rows = confidenceRows(vp60LikeJob());
     assert.ok(rows.some((r) => r.module === "subtitle" && r.confidence === 0.79));
     assert.equal(formatConfidence(0.79), "79%");
+    assert.equal(formatConfidence(79), "79%");
+    assert.equal(formatConfidence(1), "100%");
     assert.equal(formatConfidence(null), "—");
+    assert.equal(formatConfidence(Number.NaN), "—");
   });
 
   it("evidencePreview prefers integrity findings", () => {
