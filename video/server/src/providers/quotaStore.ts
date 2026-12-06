@@ -144,6 +144,26 @@ export class QuotaStore {
     return q.used >= q.limitValue;
   }
 
+  /** Ensure a soft daily limit is persisted so the board can show remaining. */
+  ensureLimit(providerId: string, capability: string, limitValue: number): void {
+    if (!Number.isFinite(limitValue) || limitValue <= 0) return;
+    const day = todayLocal();
+    this.db
+      .prepare(
+        `INSERT INTO provider_quota (provider_id, capability, window_day, used, limit_value)
+         VALUES (?, ?, ?, 0, ?)
+         ON CONFLICT(provider_id, capability, window_day) DO UPDATE SET
+           limit_value = COALESCE(provider_quota.limit_value, excluded.limit_value)`
+      )
+      .run(providerId, capability, day, Math.floor(limitValue));
+  }
+
+  remaining(providerId: string, capability: string): number | null {
+    const q = this.getProviderQuota(providerId, capability);
+    if (q.limitValue == null) return null;
+    return Math.max(0, q.limitValue - q.used);
+  }
+
   getDailyOutput(day = todayLocal()): {
     windowDay: string;
     produced: number;

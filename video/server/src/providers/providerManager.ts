@@ -16,6 +16,9 @@ import {
   isRateLimitedError,
   cooldownMsForProviderError,
   redactSecrets,
+  freeLlmImageDailyLimit,
+  freeLlmImageNearRemaining,
+  isNearQuota,
 } from "./providerUtils.js";
 import { QuotaStore, quotaStore } from "./quotaStore.js";
 import { ollamaHealth, ollamaChat } from "./adapters/ollamaAdapter.js";
@@ -32,6 +35,17 @@ import {
 import { ffmpegHealth, ffmpegMakeStill, ffmpegMakeTone } from "./adapters/localFfmpegAssets.js";
 import { logger } from "../utils/logger.js";
 
+export interface ProviderCapQuotaView {
+  capability: string;
+  used: number;
+  limitValue: number | null;
+  remaining: number | null;
+  cooldownUntil: string | null;
+  nearExhaustion: boolean;
+  lastSuccessAt: string | null;
+  lastError: string | null;
+}
+
 export interface ProviderStatusView {
   id: string;
   name: string;
@@ -44,6 +58,7 @@ export interface ProviderStatusView {
   baseUrl: string;
   freeQuotaNotes: string;
   remainingQuotaHint: string | null;
+  quotas: ProviderCapQuotaView[];
   lastSuccessAt: string | null;
   lastError: string | null;
   docsUrl: string;
@@ -101,6 +116,15 @@ export class ProviderManager {
     if (!entry) return "unverified";
     if (!isCostTierAllowed(entry.costTier, this.costMode)) return "disabled";
 
+    // Surface cooldown/exhausted from quota before live probes when relevant
+    const primaryCap = entry.capabilities[0] || "chat";
+    if (this.quotas.isInCooldown(providerId, primaryCap)) return "cooldown";
+    if (providerId === "freellmapi" && this.quotas.isInCooldown(providerId, "image")) {
+      // Image cooldown alone does not disable chat/tts — continue probe
+    } else if (this.quotas.isExhausted(providerId, primaryCap)) {
+      return "exhausted";
+    }
+
     switch (providerId) {
       case "freellmapi": {
         if (!isFreeLlmConfigured()) return "needs_key";
@@ -114,6 +138,7 @@ export class ProviderManager {
         return h.ok ? "ready" : "unhealthy";
       }
       case "pollinations": {
+        if (this.quotas.isInCooldown("pollinations", "image")) return "cooldown";
         const h = await pollinationsHealth();
         return h.ok ? "ready" : "unhealthy";
       }
@@ -139,19 +164,80 @@ export class ProviderManager {
     }
   }
 
+  /**
+   * Prefer Pollinations for image when FreeLLM is near daily quota, cooling down
+   * after 429, exhausted, or last error was rate-limited — still free_only ($0).
+   */
+  shouldPreferPollinationsForImage(): boolean {
+    this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+    const q = this.quotas.getProviderQuota("freellmapi", "image");
+    if (this.quotas.isInCooldown("freellmapi", "image")) return true;
+    if (this.quotas.isExhausted("freellmapi", "image")) return true;
+    if (isNearQuota(q.used, q.limitValue, freeLlmImageNearRemaining())) return true;
+    if (q.lastError && isRateLimitedError(q.lastError)) return true;
+    return false;
+  }
+
+  /** Free image chain under free_only — never includes paid providers. */
+  resolveImageProviderOrder(): string[] {
+    if (this.shouldPreferPollinationsForImage()) {
+      return ["pollinations", "freellmapi", "ffmpeg_local"];
+    }
+    return ["freellmapi", "pollinations", "ffmpeg_local"];
+  }
+
+  private buildCapQuotas(entry: ProviderCatalogEntry): ProviderCapQuotaView[] {
+    if (entry.id === "freellmapi" && entry.capabilities.includes("image")) {
+      this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+    }
+    return entry.capabilities.map((cap) => {
+      const q = this.quotas.getProviderQuota(entry.id, cap);
+      const remaining = q.limitValue != null ? Math.max(0, q.limitValue - q.used) : null;
+      return {
+        capability: cap,
+        used: q.used,
+        limitValue: q.limitValue,
+        remaining,
+        cooldownUntil: q.cooldownUntil,
+        nearExhaustion: isNearQuota(q.used, q.limitValue),
+        lastSuccessAt: q.lastSuccessAt,
+        lastError: q.lastError,
+      };
+    });
+  }
+
   async getStatusBoard(): Promise<{
     costMode: CostMode;
-    daily: ReturnType<QuotaStore["getDailyOutput"]>;
+    daily: ReturnType<QuotaStore["getDailyOutput"]> & { remaining: number };
+    imageOrder: string[];
+    preferPollinations: boolean;
     providers: ProviderStatusView[];
   }> {
+    // Soft FreeLLM image cap so remaining is visible on the board
+    this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+
     const providers: ProviderStatusView[] = [];
     for (const entry of PROVIDER_CATALOG) {
-      const status = await this.healthCheck(entry.id);
-      const caps = entry.capabilities;
-      const q = this.quotas.getProviderQuota(entry.id, caps[0] || "chat");
+      let status = await this.healthCheck(entry.id);
+      const quotas = this.buildCapQuotas(entry);
+      const imageQ = quotas.find((c) => c.capability === "image");
+      // Prefer showing image cooldown on FreeLLM when image is the constrained media path
+      if (
+        entry.id === "freellmapi" &&
+        status === "ready" &&
+        imageQ?.cooldownUntil &&
+        Date.parse(imageQ.cooldownUntil) > Date.now()
+      ) {
+        status = "cooldown";
+      }
       const configured = keyConfigured(entry);
-      const remaining =
-        q.limitValue != null ? String(Math.max(0, q.limitValue - q.used)) : null;
+      const hintParts = quotas
+        .filter((c) => c.limitValue != null)
+        .map((c) => `${c.capability}:${c.remaining}/${c.limitValue}`);
+      const primary =
+        quotas.find((c) => c.capability === "image") ||
+        quotas.find((c) => c.lastError || c.lastSuccessAt) ||
+        quotas[0];
 
       providers.push({
         id: entry.id,
@@ -164,9 +250,10 @@ export class ProviderManager {
         keyFingerprint: entry.keyEnv ? keyFingerprint(process.env[entry.keyEnv]) : null,
         baseUrl: resolveBaseUrl(entry),
         freeQuotaNotes: entry.freeQuotaNotes,
-        remainingQuotaHint: remaining,
-        lastSuccessAt: q.lastSuccessAt,
-        lastError: q.lastError,
+        remainingQuotaHint: hintParts.length > 0 ? hintParts.join(" · ") : null,
+        quotas,
+        lastSuccessAt: primary?.lastSuccessAt ?? null,
+        lastError: primary?.lastError ?? null,
         docsUrl: entry.docsUrl,
         onboarding: entry.onboarding,
         allowedUnderCostMode: isCostTierAllowed(entry.costTier, this.costMode),
@@ -174,9 +261,16 @@ export class ProviderManager {
     }
 
     this.quotas.assertZeroSpend();
+    const daily = this.quotas.getDailyOutput();
+    const preferPollinations = this.shouldPreferPollinationsForImage();
     return {
       costMode: this.costMode,
-      daily: this.quotas.getDailyOutput(),
+      daily: {
+        ...daily,
+        remaining: Math.max(0, daily.target - daily.produced),
+      },
+      imageOrder: this.resolveImageProviderOrder(),
+      preferPollinations,
       providers,
     };
   }
@@ -230,15 +324,22 @@ export class ProviderManager {
   }
 
   /**
-   * Free image chain under free_only: FreeLLM/NovAI → Pollinations → FFmpeg still.
-   * On 429/402/quota: no paid fallback; long cooldown on the failing provider; continue.
+   * Free image chain under free_only: FreeLLM/NovAI ↔ Pollinations → FFmpeg still.
+   * Near FreeLLM quota / 429 → prefer Pollinations first. Never paid fallback.
    */
   async generateSceneImage(
     prompt: string,
     outPath: string
   ): Promise<{ localPath: string; provider: string }> {
     // Never include paid OpenAI ImageProvider here — free_only must stay $0.
-    const order = ["freellmapi", "pollinations", "ffmpeg_local"];
+    this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+    const preferPollinations = this.shouldPreferPollinationsForImage();
+    const order = this.resolveImageProviderOrder();
+    logger.info("image provider order", {
+      order,
+      preferPollinations,
+      free_only: this.costMode === "free_only",
+    });
     let lastErr: unknown;
     for (const id of order) {
       try {
@@ -248,16 +349,22 @@ export class ProviderManager {
           logger.info("image provider skipped (cooldown/exhausted)", { id });
           continue;
         }
-        const status = await this.healthCheck(id);
-        // Always allow ffmpeg_local as last-resort still even if health probe flaky
-        if (status !== "ready" && id !== "ffmpeg_local") {
-          logger.info("image provider skipped (not ready)", { id, status });
-          continue;
+        if (id === "ffmpeg_local") {
+          // last-resort local still — proceed even if health probe flaky
+        } else if (id === "freellmapi") {
+          if (!isFreeLlmConfigured()) continue;
+          // Image-specific cooldown already checked above; chat-level health may still be ready
+        } else {
+          const status = await this.healthCheck(id);
+          if (status !== "ready") {
+            logger.info("image provider skipped (not ready)", { id, status });
+            continue;
+          }
         }
 
         if (id === "freellmapi" && isFreeLlmConfigured()) {
           const r = await freeLlmImageGenerate(prompt, outPath);
-          this.quotas.recordSuccess(id, "image");
+          this.quotas.recordSuccess(id, "image", freeLlmImageDailyLimit());
           return { localPath: r.localPath, provider: id };
         }
         if (id === "freellmapi") {

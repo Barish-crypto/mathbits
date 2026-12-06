@@ -66,6 +66,29 @@ export function isRateLimitedError(error: unknown): boolean {
   );
 }
 
+/** Soft daily cap for FreeLLM image (NovAI-style upstream). Override via env. */
+export function freeLlmImageDailyLimit(): number {
+  const n = Number(process.env.FREELLM_IMAGE_DAILY_LIMIT || 60);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 60;
+}
+
+/** Prefer Pollinations when FreeLLM image remaining ≤ this threshold. */
+export function freeLlmImageNearRemaining(): number {
+  const n = Number(process.env.FREELLM_IMAGE_NEAR_REMAINING || 5);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 5;
+}
+
+/** True when remaining quota is at/under the near-exhaustion threshold. */
+export function isNearQuota(
+  used: number,
+  limitValue: number | null | undefined,
+  nearRemaining = freeLlmImageNearRemaining()
+): boolean {
+  if (limitValue == null || !Number.isFinite(limitValue) || limitValue <= 0) return false;
+  const remaining = Math.max(0, limitValue - used);
+  return remaining <= nearRemaining;
+}
+
 /** Cooldown after rate-limit: rest of local day (capped), else short default. */
 export function cooldownMsForProviderError(error: unknown, defaultMs = 60_000): number {
   if (!isRateLimitedError(error)) return defaultMs;

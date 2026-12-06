@@ -22,6 +22,16 @@ interface BudgetPolicy {
   created_at: string;
 }
 
+interface CapQuota {
+  capability: string;
+  used: number;
+  limitValue: number | null;
+  remaining: number | null;
+  cooldownUntil: string | null;
+  nearExhaustion: boolean;
+  lastError: string | null;
+}
+
 interface StatusProvider {
   id: string;
   name: string;
@@ -31,6 +41,7 @@ interface StatusProvider {
   keyConfigured: boolean;
   keyFingerprint: string | null;
   remainingQuotaHint: string | null;
+  quotas?: CapQuota[];
   lastSuccessAt: string | null;
   lastError: string | null;
   allowedUnderCostMode: boolean;
@@ -39,7 +50,15 @@ interface StatusProvider {
 
 interface StatusBoard {
   costMode: string;
-  daily: { produced: number; target: number; spentCents: number; paused: boolean };
+  daily: {
+    produced: number;
+    target: number;
+    remaining?: number;
+    spentCents: number;
+    paused: boolean;
+  };
+  imageOrder?: string[];
+  preferPollinations?: boolean;
   providers: StatusProvider[];
 }
 
@@ -132,28 +151,44 @@ export default function SettingsPage() {
       {activeTab === "free" && (
         <section className="space-y-6">
           <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <h2 className="text-xl font-bold mb-2">$0 Free production board</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h2 className="text-xl font-bold">$0 Free production board</h2>
+              {board?.preferPollinations ? (
+                <span className="text-xs text-orange-300">Prefer Pollinations (FreeLLM image low/429)</span>
+              ) : null}
+            </div>
             {board ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 text-sm">
-                <div className="bg-gray-700 rounded p-3">
-                  <div className="text-gray-400">Cost mode</div>
-                  <div className="font-bold">{board.costMode}</div>
-                </div>
-                <div className="bg-gray-700 rounded p-3">
-                  <div className="text-gray-400">Daily output</div>
-                  <div className="font-bold">
-                    {board.daily.produced}/{board.daily.target}
+              <>
+                <p className="text-xs text-gray-500 font-mono mb-4">
+                  image order: {(board.imageOrder || []).join(" → ") || "—"}
+                </p>
+                <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 text-sm">
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="text-gray-400">Cost mode</div>
+                    <div className="font-bold">{board.costMode}</div>
+                  </div>
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="text-gray-400">Daily output</div>
+                    <div className="font-bold">
+                      {board.daily.produced}/{board.daily.target}
+                    </div>
+                  </div>
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="text-gray-400">Daily remaining</div>
+                    <div className="font-bold text-emerald-300">
+                      {board.daily.remaining ?? Math.max(0, board.daily.target - board.daily.produced)}
+                    </div>
+                  </div>
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="text-gray-400">Spending</div>
+                    <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
+                  </div>
+                  <div className="bg-gray-700 rounded p-3">
+                    <div className="text-gray-400">Paused</div>
+                    <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
                   </div>
                 </div>
-                <div className="bg-gray-700 rounded p-3">
-                  <div className="text-gray-400">Spending</div>
-                  <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
-                </div>
-                <div className="bg-gray-700 rounded p-3">
-                  <div className="text-gray-400">Paused</div>
-                  <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
-                </div>
-              </div>
+              </>
             ) : (
               <p className="text-gray-400 mb-4">Status board unavailable</p>
             )}
@@ -172,34 +207,49 @@ export default function SettingsPage() {
                   </tr>
                 </thead>
                 <tbody>
-                  {(board?.providers || []).map((p) => (
-                    <tr key={p.id} className="border-b border-gray-800 align-top">
-                      <td className="py-2 font-medium">{p.name}</td>
-                      <td className="py-2 text-gray-400">{p.capabilities.join(", ")}</td>
-                      <td className="py-2">{p.costTier}</td>
-                      <td className="py-2">
-                        <span
-                          className={`px-2 py-1 rounded text-xs ${
-                            p.status === "ready"
-                              ? "bg-green-700"
-                              : p.status === "needs_key" || p.status === "needs_registration"
-                                ? "bg-yellow-700"
-                                : "bg-gray-600"
-                          }`}
-                        >
-                          {p.status}
-                        </span>
-                      </td>
-                      <td className="py-2 font-mono text-xs">
-                        {p.keyFingerprint || (p.keyConfigured ? "n/a" : "missing")}
-                      </td>
-                      <td className="py-2">{p.remainingQuotaHint ?? "—"}</td>
-                      <td className="py-2 text-xs text-gray-400">
-                        {p.lastSuccessAt || "—"}
-                        {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
-                      </td>
-                    </tr>
-                  ))}
+                  {(board?.providers || []).map((p) => {
+                    const imageQ = p.quotas?.find((q) => q.capability === "image");
+                    return (
+                      <tr key={p.id} className="border-b border-gray-800 align-top">
+                        <td className="py-2 font-medium">{p.name}</td>
+                        <td className="py-2 text-gray-400">{p.capabilities.join(", ")}</td>
+                        <td className="py-2">{p.costTier}</td>
+                        <td className="py-2">
+                          <span
+                            className={`px-2 py-1 rounded text-xs ${
+                              p.status === "ready"
+                                ? "bg-green-700"
+                                : p.status === "cooldown" || p.status === "exhausted"
+                                  ? "bg-orange-700"
+                                  : p.status === "needs_key" || p.status === "needs_registration"
+                                    ? "bg-yellow-700"
+                                    : "bg-gray-600"
+                            }`}
+                          >
+                            {p.status}
+                          </span>
+                          {imageQ?.nearExhaustion ? (
+                            <div className="text-xs text-orange-300 mt-1">image near limit</div>
+                          ) : null}
+                        </td>
+                        <td className="py-2 font-mono text-xs">
+                          {p.keyFingerprint || (p.keyConfigured ? "n/a" : "missing")}
+                        </td>
+                        <td className="py-2 font-mono text-xs">
+                          {p.remainingQuotaHint ?? "—"}
+                          {imageQ?.cooldownUntil && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
+                            <div className="text-orange-300 mt-1">
+                              cooldown {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-2 text-xs text-gray-400">
+                          {p.lastSuccessAt || "—"}
+                          {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             </div>

@@ -9,9 +9,59 @@ type Stats = {
   failed: number;
 };
 
+type CapQuota = {
+  capability: string;
+  used: number;
+  limitValue: number | null;
+  remaining: number | null;
+  cooldownUntil: string | null;
+  nearExhaustion: boolean;
+  lastError: string | null;
+};
+
+type StatusProvider = {
+  id: string;
+  name: string;
+  capabilities: string[];
+  costTier: string;
+  status: string;
+  keyConfigured: boolean;
+  keyFingerprint: string | null;
+  remainingQuotaHint: string | null;
+  quotas?: CapQuota[];
+  lastSuccessAt: string | null;
+  lastError: string | null;
+  allowedUnderCostMode: boolean;
+};
+
+type StatusBoard = {
+  costMode: string;
+  daily: {
+    produced: number;
+    target: number;
+    remaining: number;
+    spentCents: number;
+    paused: boolean;
+    windowDay?: string;
+  };
+  imageOrder?: string[];
+  preferPollinations?: boolean;
+  providers: StatusProvider[];
+};
+
+function statusClass(status: string): string {
+  if (status === "ready") return "bg-green-700";
+  if (status === "cooldown" || status === "exhausted") return "bg-orange-700";
+  if (status === "needs_key" || status === "needs_registration") return "bg-yellow-700";
+  if (status === "disabled") return "bg-gray-600";
+  return "bg-red-800";
+}
+
 export default function Home() {
   const [stats, setStats] = useState<Stats | null>(null);
+  const [board, setBoard] = useState<StatusBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [boardError, setBoardError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -19,12 +69,20 @@ export default function Home() {
       try {
         const res = await fetch("/api/stats");
         const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data?.error || `HTTP ${res.status}`);
-        }
+        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
         if (!cancelled) setStats(data as Stats);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      }
+    })();
+    (async () => {
+      try {
+        const res = await fetch("/api/providers/status");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        if (!cancelled) setBoard(data as StatusBoard);
+      } catch (e) {
+        if (!cancelled) setBoardError(e instanceof Error ? e.message : String(e));
       }
     })();
     return () => {
@@ -39,12 +97,21 @@ export default function Home() {
     { label: "Failed", value: stats?.failed ?? "—", color: "bg-red-600" },
   ];
 
+  const freeProviders = (board?.providers || []).filter(
+    (p) => p.allowedUnderCostMode && !["openai", "elevenlabs", "gemini"].includes(p.id)
+  );
+  const dailyRemaining =
+    board?.daily?.remaining ??
+    (board ? Math.max(0, board.daily.target - board.daily.produced) : null);
+
   return (
-    <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-6">AI Reel Factory</h1>
-      <p className="text-gray-400 mb-8">Personal AI Video Studio — live job counts from SQLite</p>
+    <div className="text-white">
+      <h1 className="text-3xl font-bold mb-2">Dashboard</h1>
+      <p className="text-gray-400 mb-8">Free production board — status, quota, daily remaining</p>
+
       {error ? <p className="text-red-400 mb-4 text-sm">Stats unavailable: {error}</p> : null}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {cards.map((stat) => (
           <div key={stat.label} className={`${stat.color} rounded-lg p-4`}>
             <div className="text-sm opacity-80">{stat.label}</div>
@@ -52,7 +119,116 @@ export default function Home() {
           </div>
         ))}
       </div>
-      <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-4">
+
+      <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <h2 className="text-xl font-bold">Free Providers</h2>
+          {board ? (
+            <span className="text-xs text-gray-400 font-mono">
+              image order: {(board.imageOrder || []).join(" → ") || "—"}
+              {board.preferPollinations ? " · prefer Pollinations" : ""}
+            </span>
+          ) : null}
+        </div>
+
+        {boardError ? (
+          <p className="text-red-400 text-sm mb-4">Provider board unavailable: {boardError}</p>
+        ) : null}
+
+        {board ? (
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-sm">
+            <div className="bg-gray-700/80 rounded p-3">
+              <div className="text-gray-400">Cost mode</div>
+              <div className="font-bold">{board.costMode}</div>
+            </div>
+            <div className="bg-gray-700/80 rounded p-3">
+              <div className="text-gray-400">Daily produced</div>
+              <div className="font-bold">
+                {board.daily.produced}/{board.daily.target}
+              </div>
+            </div>
+            <div className="bg-gray-700/80 rounded p-3">
+              <div className="text-gray-400">Daily remaining</div>
+              <div className="font-bold text-emerald-300">{dailyRemaining ?? "—"}</div>
+            </div>
+            <div className="bg-gray-700/80 rounded p-3">
+              <div className="text-gray-400">Spending</div>
+              <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
+            </div>
+            <div className="bg-gray-700/80 rounded p-3">
+              <div className="text-gray-400">Paused</div>
+              <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
+            </div>
+          </div>
+        ) : !boardError ? (
+          <p className="text-gray-400 mb-4 text-sm">Loading free provider board…</p>
+        ) : null}
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-gray-700 text-gray-400">
+                <th className="pb-2 pr-3">Provider</th>
+                <th className="pb-2 pr-3">Caps</th>
+                <th className="pb-2 pr-3">Status</th>
+                <th className="pb-2 pr-3">Quota remaining</th>
+                <th className="pb-2">Last OK / error</th>
+              </tr>
+            </thead>
+            <tbody>
+              {freeProviders.map((p) => {
+                const imageQ = p.quotas?.find((q) => q.capability === "image");
+                return (
+                  <tr key={p.id} className="border-b border-gray-800 align-top">
+                    <td className="py-2.5 pr-3">
+                      <div className="font-medium">{p.name}</div>
+                      <div className="text-xs text-gray-500 font-mono">{p.id}</div>
+                    </td>
+                    <td className="py-2.5 pr-3 text-gray-400">{p.capabilities.join(", ")}</td>
+                    <td className="py-2.5 pr-3">
+                      <span className={`px-2 py-1 rounded text-xs ${statusClass(p.status)}`}>
+                        {p.status}
+                      </span>
+                      {imageQ?.nearExhaustion ? (
+                        <div className="text-xs text-orange-300 mt-1">image near limit</div>
+                      ) : null}
+                    </td>
+                    <td className="py-2.5 pr-3 font-mono text-xs">
+                      {p.remainingQuotaHint ?? "—"}
+                      {imageQ?.cooldownUntil && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
+                        <div className="text-orange-300 mt-1">
+                          cooldown until {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="py-2.5 text-xs text-gray-400">
+                      {p.lastSuccessAt || "—"}
+                      {p.lastError ? <div className="text-red-400 mt-1">{p.lastError}</div> : null}
+                    </td>
+                  </tr>
+                );
+              })}
+              {!board && !boardError ? (
+                <tr>
+                  <td colSpan={5} className="py-4 text-gray-500">
+                    —
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+        <p className="text-xs text-gray-500 mt-4">
+          free_only: không dùng paid. Khi FreeLLM image gần hết quota hoặc 429 → ưu tiên Pollinations, rồi FFmpeg
+          still. Chi tiết key setup tại{" "}
+          <a href="/settings" className="text-blue-400 hover:underline">
+            Settings → Free Providers
+          </a>
+          .
+        </p>
+      </section>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <a href="/create" className="bg-blue-600 hover:bg-blue-700 rounded-lg p-4 text-center font-medium">
           Create New Video
         </a>
@@ -60,6 +236,6 @@ export default function Home() {
           View Jobs
         </a>
       </div>
-    </main>
+    </div>
   );
 }

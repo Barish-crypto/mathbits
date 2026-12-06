@@ -16,10 +16,14 @@ import {
   redactSecrets,
   isRateLimitedError,
   cooldownMsForProviderError,
+  isNearQuota,
+  freeLlmImageDailyLimit,
+  freeLlmImageNearRemaining,
 } from "./providerUtils.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/free_providers_test.db");
+const TEST_DB_NEAR = path.resolve("C:/Project/video/server/data/free_providers_near_test.db");
 const IMG_OUT = path.resolve("C:/Project/video/server/data/testassets/fallback_still.png");
 
 function ffmpegOnPath(): boolean {
@@ -105,6 +109,88 @@ describe("rate-limit helpers", () => {
     const long = cooldownMsForProviderError(new Error("HTTP 429 daily limit"), 60_000);
     assert.ok(long >= 60_000);
     assert.ok(long <= 12 * 60 * 60 * 1000);
+  });
+
+  it("detects near-quota for FreeLLM image soft cap", () => {
+    assert.equal(isNearQuota(0, 60, 5), false);
+    assert.equal(isNearQuota(54, 60, 5), false);
+    assert.equal(isNearQuota(55, 60, 5), true);
+    assert.equal(isNearQuota(60, 60, 5), true);
+    assert.equal(isNearQuota(10, null, 5), false);
+    assert.ok(freeLlmImageDailyLimit() > 0);
+    assert.ok(freeLlmImageNearRemaining() >= 0);
+  });
+});
+
+describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
+  before(() => {
+    if (fs.existsSync(TEST_DB_NEAR)) fs.unlinkSync(TEST_DB_NEAR);
+  });
+
+  it("reorders to Pollinations first when FreeLLM image near daily limit", () => {
+    const prevCost = process.env.COST_MODE;
+    const prevLimit = process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    const prevNear = process.env.FREELLM_IMAGE_NEAR_REMAINING;
+    process.env.COST_MODE = "free_only";
+    process.env.FREELLM_IMAGE_DAILY_LIMIT = "10";
+    process.env.FREELLM_IMAGE_NEAR_REMAINING = "3";
+    try {
+      const q = new QuotaStore(TEST_DB_NEAR);
+      q.ensureLimit("freellmapi", "image", 10);
+      for (let i = 0; i < 8; i++) q.recordSuccess("freellmapi", "image", 10);
+      const pm = new ProviderManager(TEST_DB_NEAR);
+      assert.equal(pm.shouldPreferPollinationsForImage(), true);
+      assert.deepEqual(pm.resolveImageProviderOrder(), [
+        "pollinations",
+        "freellmapi",
+        "ffmpeg_local",
+      ]);
+      assert.equal(q.getProviderQuota("freellmapi", "image").used, 8);
+      assert.equal(q.remaining("freellmapi", "image"), 2);
+    } finally {
+      if (prevCost === undefined) delete process.env.COST_MODE;
+      else process.env.COST_MODE = prevCost;
+      if (prevLimit === undefined) delete process.env.FREELLM_IMAGE_DAILY_LIMIT;
+      else process.env.FREELLM_IMAGE_DAILY_LIMIT = prevLimit;
+      if (prevNear === undefined) delete process.env.FREELLM_IMAGE_NEAR_REMAINING;
+      else process.env.FREELLM_IMAGE_NEAR_REMAINING = prevNear;
+    }
+  });
+
+  it("reorders to Pollinations first after FreeLLM image 429 cooldown", () => {
+    const prevCost = process.env.COST_MODE;
+    process.env.COST_MODE = "free_only";
+    try {
+      const q = new QuotaStore(TEST_DB_NEAR);
+      q.recordFailure("freellmapi", "image", "images HTTP 429: NovAI daily limit", 3_600_000);
+      const pm = new ProviderManager(TEST_DB_NEAR);
+      assert.equal(pm.shouldPreferPollinationsForImage(), true);
+      assert.equal(pm.resolveImageProviderOrder()[0], "pollinations");
+      assert.ok(!pm.resolveImageProviderOrder().includes("openai"));
+    } finally {
+      if (prevCost === undefined) delete process.env.COST_MODE;
+      else process.env.COST_MODE = prevCost;
+    }
+  });
+
+  it("status board exposes daily remaining + imageOrder", async () => {
+    const prevCost = process.env.COST_MODE;
+    process.env.COST_MODE = "free_only";
+    try {
+      const pm = new ProviderManager(TEST_DB_NEAR);
+      const board = await pm.getStatusBoard();
+      assert.equal(board.costMode, "free_only");
+      assert.ok(typeof board.daily.remaining === "number");
+      assert.ok(Array.isArray(board.imageOrder));
+      assert.equal(board.imageOrder.includes("openai"), false);
+      const free = board.providers.find((p) => p.id === "freellmapi");
+      assert.ok(free);
+      assert.ok(free!.quotas?.some((c) => c.capability === "image"));
+      assert.match(String(free!.remainingQuotaHint || ""), /image:/);
+    } finally {
+      if (prevCost === undefined) delete process.env.COST_MODE;
+      else process.env.COST_MODE = prevCost;
+    }
   });
 });
 
