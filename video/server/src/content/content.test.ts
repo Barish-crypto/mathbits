@@ -184,6 +184,17 @@ describe("retention + factCheck + score", () => {
     assert.equal(scored.scores.disclaimer, SCORE_DISCLAIMER);
     assert.match(SCORE_DISCLAIMER, /do not predict TikTok views/i);
     assert.ok(CONTENT_SCORE_PASS >= 50);
+
+    const nanScored = scoreContent({
+      hook: { ...hook, strengthScore: Number.NaN, misleadingRisk: Number.NaN },
+      script: { ...script, hook: hook.text, wordCount: Number.NaN },
+      story,
+      retentionIssues: retention.issues,
+      claims,
+    });
+    assert.ok(Number.isFinite(nanScored.scores.overall));
+    assert.ok(nanScored.scores.overall >= 0 && nanScored.scores.overall <= 100);
+    assert.ok(Number.isFinite(nanScored.scores.hookStrength));
   });
 });
 
