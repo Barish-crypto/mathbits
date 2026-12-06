@@ -247,6 +247,26 @@ describe("ApiRouter", () => {
     assert.ok(Array.isArray(pub.payload));
   });
 
+  it("GET /api/jobs list nulls non-finite duration_target", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "dur-target-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(`UPDATE video_jobs SET duration_target = ? WHERE id = ?`).run(
+      Number.POSITIVE_INFINITY,
+      jobId
+    );
+    const out = await call(router, { method: "GET", path: "/api/jobs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; duration_target: number | null }>;
+    const row = rows.find((r) => r.id === jobId);
+    assert.ok(row);
+    assert.equal(row!.duration_target, null);
+  });
+
   it("GET /api/qa-runs nulls non-finite overall_score", async () => {
     const created = await call(router, {
       method: "POST",

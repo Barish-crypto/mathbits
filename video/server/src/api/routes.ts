@@ -5,7 +5,7 @@ import { getDb } from "../db/index.js";
 import { getWorkflowEngine } from "../workflows/engine.js";
 import { RenderJobManager, normalizeRenderProgress } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
-import { AnalyticsService } from "../analytics/analyticsService.js";
+import { AnalyticsService, coerceAnalyticsCount } from "../analytics/analyticsService.js";
 import { checkHealth } from "../security/healthCheck.js";
 import { logger } from "../utils/logger.js";
 import { withTransaction } from "../db/transaction.js";
@@ -193,15 +193,23 @@ export class ApiRouter {
           /* non-fatal */
         }
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const jobRows = scope.admin
+          ? (this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC").all() as Array<
+              Record<string, unknown>
+            >)
+          : (this.db
               .prepare("SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC")
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          jobRows.map((r) => {
+            const dt = r.duration_target;
+            return {
+              ...r,
+              duration_target:
+                typeof dt === "number" && Number.isFinite(dt) && dt > 0 ? dt : null,
+            };
+          })
+        );
         return;
       }
 
@@ -398,9 +406,14 @@ export class ApiRouter {
                 production = { workflowId: wfRow.id, currentStage: wfRow.current_stage };
               }
             }
+            const dt = job.duration_target;
             res.json({
               ...job,
-              render: render || null,
+              duration_target:
+                typeof dt === "number" && Number.isFinite(dt) && dt > 0 ? dt : null,
+              render: render
+                ? { ...render, progress: normalizeRenderProgress(render.progress) }
+                : null,
               production: production || null,
               videoUrl: production?.hasVideo ? `/api/jobs/${id}/video` : null,
             });
@@ -673,13 +686,11 @@ export class ApiRouter {
       // Analytics snapshots — tenant scoped via published_posts → publishing_jobs → video_jobs
       if (path === "/api/analytics/snapshots" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(
-            this.db.prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC").all()
-          );
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db
+              .prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC")
+              .all() as Array<Record<string, unknown>>)
+          : (this.db
               .prepare(
                 `SELECT a.* FROM analytics_snapshots a
                  JOIN published_posts pp ON pp.id = a.published_post_id
@@ -688,9 +699,16 @@ export class ApiRouter {
                  WHERE vj.user_id = ?
                  ORDER BY a.captured_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => ({
+            ...r,
+            views: coerceAnalyticsCount(r.views),
+            likes: coerceAnalyticsCount(r.likes),
+            comments: coerceAnalyticsCount(r.comments),
+            shares: coerceAnalyticsCount(r.shares),
+          }))
+        );
         return;
       }
 
