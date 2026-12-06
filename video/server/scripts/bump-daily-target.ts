@@ -8,6 +8,7 @@
  */
 import { QuotaStore } from "../src/providers/quotaStore.js";
 import { freeLlmImageDailyLimit } from "../src/providers/providerUtils.js";
+import { positiveIntOr } from "../src/utils/finiteNumber.js";
 
 const dbPath = process.env.DATABASE_PATH || "./data/reel_factory.db";
 const quotas = new QuotaStore(dbPath);
@@ -16,14 +17,17 @@ quotas.clearExpiredCooldowns();
 quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
 
 const before = quotas.getDailyOutput();
-const absolute = Number(process.env.DAILY_VIDEO_TARGET || NaN);
+const absoluteRaw = process.env.DAILY_VIDEO_TARGET;
+const absolute =
+  absoluteRaw != null && String(absoluteRaw).trim() !== ""
+    ? positiveIntOr(absoluteRaw, Number.NaN)
+    : Number.NaN;
 let after;
 if (Number.isFinite(absolute) && absolute > 0) {
   const next = Math.max(Math.floor(absolute), before.produced + 1);
   after = quotas.extendDailyTarget(Math.max(1, next - before.target));
 } else {
-  const extendBy = Number(process.env.EXTEND_BY || 5);
-  after = quotas.extendDailyTarget(Number.isFinite(extendBy) && extendBy > 0 ? extendBy : 5);
+  after = quotas.extendDailyTarget(positiveIntOr(process.env.EXTEND_BY, 5));
 }
 
 console.log(

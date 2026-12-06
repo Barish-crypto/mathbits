@@ -1,4 +1,5 @@
 import { logger } from "../utils/logger.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 
 export type ProviderMode = "real" | "mock";
 
@@ -72,13 +73,13 @@ export function isRateLimitedError(error: unknown): boolean {
  * Pollinations earlier. Override via FREELLM_IMAGE_DAILY_LIMIT.
  */
 export function freeLlmImageDailyLimit(): number {
-  const n = Number(process.env.FREELLM_IMAGE_DAILY_LIMIT || 10);
-  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 10;
+  return positiveIntOr(process.env.FREELLM_IMAGE_DAILY_LIMIT, 10);
 }
 
 /** Prefer Pollinations when FreeLLM image remaining ≤ this threshold. */
 export function freeLlmImageNearRemaining(): number {
   const n = Number(process.env.FREELLM_IMAGE_NEAR_REMAINING || 5);
+  // 0 is valid (always prefer Pollinations when remaining ≤ 0)
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 5;
 }
 
