@@ -288,4 +288,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("qa/page.tsx"), /Number\.isFinite\(run\.overall_score\)/);
     assert.match(read("rendering/page.tsx"), /Number\.isFinite\(job\.progress\)/);
   });
+
+  it("Audio status/plan guard NaN pass threshold and rate", () => {
+    const audio = read("audio/page.tsx");
+    assert.match(audio, /Number\.isFinite\(status\.audioScorePass\)/);
+    assert.match(audio, /Number\.isFinite\(plan\.ratePercent\)/);
+  });
 });

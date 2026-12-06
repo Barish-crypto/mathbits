@@ -100,7 +100,11 @@ export default function AudioPage() {
           <section className="grid md:grid-cols-3 gap-4">
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="text-sm text-gray-400">Audio pass threshold</div>
-              <div className="text-2xl font-semibold mt-1">{status.audioScorePass}</div>
+              <div className="text-2xl font-semibold mt-1">
+                {typeof status.audioScorePass === "number" && Number.isFinite(status.audioScorePass)
+                  ? status.audioScorePass
+                  : "—"}
+              </div>
               <div className="text-xs text-gray-500 mt-2">Fail = not production success</div>
             </div>
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
@@ -181,7 +185,10 @@ export default function AudioPage() {
               <span className="text-gray-400">persona/mood:</span> {plan.persona} · {plan.mood}
             </div>
             <div>
-              <span className="text-gray-400">voice:</span> {plan.voiceId} · rate {plan.ratePercent}%
+              <span className="text-gray-400">voice:</span> {plan.voiceId} · rate{" "}
+              {typeof plan.ratePercent === "number" && Number.isFinite(plan.ratePercent)
+                ? `${plan.ratePercent}%`
+                : "—"}
             </div>
             <div>
               <span className="text-gray-400">providers:</span> {plan.providerPreference.join(" → ")}
