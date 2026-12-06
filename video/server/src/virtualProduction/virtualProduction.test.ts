@@ -1,0 +1,184 @@
+/**
+ * M15.6V Virtual Production — unit + integration tests.
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, it } from "node:test";
+import {
+  assertNoThirteenthAgent,
+  VIRTUAL_PRODUCTION_AGENT_MAP,
+  storyboardCameraPlanHints,
+  toVideoGeneratorInput,
+} from "./agentMapping.js";
+import {
+  assertCameraPlanValid,
+  buildFallbackCameraPlan,
+  normalizeCameraPlan,
+} from "./cameraPlan.js";
+import { evaluateCamera, projectPoint } from "./cinemaCamera.js";
+import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
+import { render25dFrame } from "./render25d.js";
+import { renderTrue3dFrame } from "./renderTrue3d.js";
+import { buildTimeline, frameCountFor } from "./timeline.js";
+import { buildDefaultWorld } from "./world.js";
+import { writePpmFile } from "./ppm.js";
+import { expectedAgentCount } from "../agents/agentRegistry.js";
+import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
+
+describe("M15.6V CameraPlan schema (C)", () => {
+  it("builds fallback with coverage", () => {
+    const plan = buildFallbackCameraPlan({ topic: "test", durationSec: 9, mode: "2.5d" });
+    assertCameraPlanValid(plan);
+    assert.equal(plan.shots.length, 3);
+    assert.equal(plan.shots[0].startSec, 0);
+    assert.equal(plan.shots[plan.shots.length - 1].endSec, 9);
+    assert.equal(plan.source, "fallback");
+  });
+
+  it("normalizes messy JSON", () => {
+    const plan = normalizeCameraPlan({
+      durationSec: 5,
+      mode: "true3d",
+      shots: [
+        {
+          id: "a",
+          startSec: 0,
+          endSec: 2,
+          camera: { move: "orbit", position: { x: 0, y: 1, z: 3 }, lookAt: { x: 0, y: 1, z: 0 } },
+        },
+        {
+          id: "b",
+          startSec: 2,
+          endSec: 5,
+          camera: { move: "dolly_in", fovDeg: 40 },
+        },
+      ],
+    });
+    assert.equal(plan.mode, "true3d");
+    assert.equal(plan.version, "1.0");
+    assert.ok(plan.shots.length >= 2);
+  });
+});
+
+describe("M15.6V cinema camera (B)", () => {
+  it("evaluates dolly_in toward lookAt", () => {
+    const base = {
+      position: { x: 0, y: 1, z: 4 },
+      lookAt: { x: 0, y: 1, z: 0 },
+      fovDeg: 45,
+      move: "dolly_in" as const,
+    };
+    const end = evaluateCamera(base, 1);
+    assert.ok(end.position.z < base.position.z);
+  });
+
+  it("projects a visible point", () => {
+    const p = projectPoint(
+      { x: 0, y: 1, z: 0 },
+      {
+        position: { x: 0, y: 1.2, z: 4 },
+        lookAt: { x: 0, y: 1, z: 0 },
+        fovDeg: 45,
+        move: "static",
+      },
+      9 / 16
+    );
+    assert.equal(p.visible, true);
+  });
+});
+
+describe("M15.6V world + renderers (A/E/F/G)", () => {
+  it("builds world layers and meshes", () => {
+    const w = buildDefaultWorld({ topic: "xam", mode: "true3d" });
+    assert.ok(w.layers.length >= 3);
+    assert.ok(w.meshes.length >= 2);
+  });
+
+  it("timeline frame count matches duration*fps", () => {
+    const plan = buildFallbackCameraPlan({ topic: "t", durationSec: 4, fps: 24 });
+    assert.equal(frameCountFor(plan), 96);
+    const frames = buildTimeline(plan);
+    assert.equal(frames.length, 96);
+    assert.ok(frames[0].camera.position.z > 0);
+  });
+
+  it("2.5D and true3D write RGB buffers", () => {
+    const plan = buildFallbackCameraPlan({
+      topic: "buf",
+      durationSec: 2,
+      mode: "2.5d",
+      width: 64,
+      height: 96,
+      fps: 24,
+    });
+    const world = buildDefaultWorld({ topic: "buf" });
+    const frame = buildTimeline(plan)[0];
+    const a = render25dFrame(world, frame, 64, 96);
+    assert.equal(a.length, 64 * 96 * 3);
+    const b = renderTrue3dFrame(world, frame, 64, 96);
+    assert.equal(b.length, 64 * 96 * 3);
+  });
+});
+
+describe("M15.6V agent mapping (J) — no 13th agent", () => {
+  it("catalog stays at 12 and mapping resolves", () => {
+    assert.equal(expectedAgentCount(), 12);
+    assertNoThirteenthAgent();
+    assert.equal(VIRTUAL_PRODUCTION_AGENT_MAP.composeMp4, "VideoGeneratorAgent");
+  });
+
+  it("VideoGeneratorAgent accepts VP composedOutput", async () => {
+    const plan = buildFallbackCameraPlan({ topic: "map", durationSec: 3 });
+    const fake = {
+      jobId: "vp-test",
+      plan,
+      outputPath: "C:/tmp/fake.mp4",
+      frameCount: 10,
+      mode: "2.5d" as const,
+      durationSec: 3,
+      providerHints: ["test"],
+      workDir: "C:/tmp",
+    };
+    const input = toVideoGeneratorInput(fake);
+    const hints = storyboardCameraPlanHints(plan);
+    assert.equal(hints.shotCount, 3);
+    const agent = new VideoGeneratorAgent();
+    const out = await agent.execute(input, {
+      jobId: "j",
+      workflowId: "w",
+      userId: "u",
+      budgetCents: 0,
+      spentCents: 0,
+      logger: () => {},
+    });
+    assert.equal(out.success, true);
+    assert.ok(out.data?.clips[0].clipUrl.includes("fake.mp4"));
+    assert.equal(out.data?.clips[0].provider, "virtual_studio_ffmpeg");
+  });
+});
+
+describe("M15.6V FFmpeg frames→MP4 (H)", () => {
+  it("encodes a short PPM sequence and ffprobes", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "vp-frames-"));
+    const w = 64;
+    const h = 96;
+    const fps = 24;
+    const n = 24; // 1s
+    for (let i = 0; i < n; i++) {
+      const buf = Buffer.alloc(w * h * 3);
+      for (let p = 0; p < buf.length; p += 3) {
+        buf[p] = (i * 10) % 255;
+        buf[p + 1] = 80;
+        buf[p + 2] = 160;
+      }
+      writePpmFile(path.join(dir, `frame_${String(i).padStart(6, "0")}.ppm`), w, h, buf);
+    }
+    const out = path.join(dir, "out.mp4");
+    await encodeFramesToMp4({ framesDir: dir, outputPath: out, fps });
+    assert.ok(fs.existsSync(out));
+    const dur = await ffprobeDurationSec(out);
+    assert.ok(dur != null && dur >= 0.8 && dur <= 1.4, `ffprobe=${dur}`);
+  });
+});

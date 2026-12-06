@@ -696,7 +696,7 @@ export async function executeFreeLivePipeline(
     );
   }
 
-  // ── 8. Video generation (FFmpeg compose — free local) ──
+  // ── 8. Video generation (FFmpeg compose — free local, or M15.6V Virtual Studio) ──
   await ensureActive();
   db.prepare(`UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(
     "generating_video",
@@ -704,52 +704,97 @@ export async function executeFreeLivePipeline(
   );
 
   const outputPath = path.join(workDir, "final.mp4");
-  const scenes: RenderScene[] = sceneAssets.map((s, idx) => ({
-    sceneNumber: idx + 1,
-    type: "image" as const,
-    mediaPath: s.imagePath,
-    durationSec: s.durationSec,
-    transition: s.transitionIn || (idx === 0 ? "none" : "fade"),
-    kenBurns: s.kenBurns,
-    overlayText: s.overlayText,
-    overlayStyle: s.overlayStyle,
-    safeZone: s.safeZone,
-  }));
-  durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
-
   const mixHints = AudioIntelligenceEngine.mixFilterFor(audioReport);
-  const renders = new RenderJobManager();
-  const renderJobId = await renders.createJob(state.jobId, {
-    width: 1080,
-    height: 1920,
-    fps: 30,
-    scenes,
-    audio: {
-      voiceoverPath: voice.localPath,
+
+  let renderJobId = `vp-${state.jobId}`;
+  let videoComposeProvider = "ffmpeg_local";
+
+  if (options.virtualStudioMode) {
+    const vpMode =
+      options.virtualStudioMode === "true3d"
+        ? "true3d"
+        : options.virtualStudioMode === "2.5d"
+          ? "2.5d"
+          : "2.5d";
+    const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
+    const { muxAudioOntoVideo } = await import("../virtualProduction/framesToMp4.js");
+    const vpDur = Math.min(Math.max(4, Math.round(requestedDurationSec)), 12);
+    const vp = await produceViaVirtualStudio(
+      {
+        topic: angledTopic,
+        durationSec: vpDur,
+        mode: vpMode,
+        script: spokenText,
+        jobId: `vp-${state.jobId}`,
+        useFreeLlm: true,
+      },
+      ctx
+    );
+    durationTrace.renderTimelineSec = vp.result.plan.durationSec;
+    await muxAudioOntoVideo({
+      videoPath: vp.result.outputPath,
+      outputPath,
+      voicePath: voice.localPath,
       musicPath,
       musicVolume: mixHints.musicVolume,
-      duckUnderVoice: mixHints.duckUnderVoice,
-      voiceDurationSec,
-      advancedMix: true,
-    },
-    subtitles: voiceSyncedSubs,
-    outputPath,
-  });
+    });
+    renderJobId = vp.result.jobId;
+    videoComposeProvider = "virtual_studio_ffmpeg";
+    providersUsed.virtualStudio = vpMode;
+    markStageReady(orch.collab, {
+      fromAgent: "StoryboardAgent",
+      toAgent: "VideoGeneratorAgent",
+      key: "cameraPlanHints",
+      payload: vp.storyboardHints,
+    });
+  } else {
+    const scenes: RenderScene[] = sceneAssets.map((s, idx) => ({
+      sceneNumber: idx + 1,
+      type: "image" as const,
+      mediaPath: s.imagePath,
+      durationSec: s.durationSec,
+      transition: s.transitionIn || (idx === 0 ? "none" : "fade"),
+      kenBurns: s.kenBurns,
+      overlayText: s.overlayText,
+      overlayStyle: s.overlayStyle,
+      safeZone: s.safeZone,
+    }));
+    durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
 
-  const deadline = Date.now() + 180_000;
-  let status = "queued";
-  while (Date.now() < deadline) {
-    const row = db
-      .prepare(`SELECT status, error, output_url FROM render_jobs WHERE id = ?`)
-      .get(renderJobId) as { status: string; error: string | null; output_url: string | null } | undefined;
-    status = row?.status || "missing";
-    if (status === "completed") break;
-    if (status === "failed" || status === "cancelled") {
-      throw new Error(`Render failed: ${row?.error || status}`);
+    const renders = new RenderJobManager();
+    renderJobId = await renders.createJob(state.jobId, {
+      width: 1080,
+      height: 1920,
+      fps: 30,
+      scenes,
+      audio: {
+        voiceoverPath: voice.localPath,
+        musicPath,
+        musicVolume: mixHints.musicVolume,
+        duckUnderVoice: mixHints.duckUnderVoice,
+        voiceDurationSec,
+        advancedMix: true,
+      },
+      subtitles: voiceSyncedSubs,
+      outputPath,
+    });
+
+    const deadline = Date.now() + 180_000;
+    let status = "queued";
+    while (Date.now() < deadline) {
+      const row = db
+        .prepare(`SELECT status, error, output_url FROM render_jobs WHERE id = ?`)
+        .get(renderJobId) as { status: string; error: string | null; output_url: string | null } | undefined;
+      status = row?.status || "missing";
+      if (status === "completed") break;
+      if (status === "failed" || status === "cancelled") {
+        throw new Error(`Render failed: ${row?.error || status}`);
+      }
+      await new Promise((r) => setTimeout(r, 1000));
     }
-    await new Promise((r) => setTimeout(r, 1000));
+    if (status !== "completed") throw new Error(`Render timeout status=${status}`);
   }
-  if (status !== "completed") throw new Error(`Render timeout status=${status}`);
+
   if (!fs.existsSync(outputPath)) {
     throw new Error(`Output MP4 missing at ${outputPath}`);
   }
@@ -761,14 +806,14 @@ export async function executeFreeLivePipeline(
         assets: liveAssets.map((a) => ({ sceneNumber: a.sceneNumber, url: a.url })),
         composedOutput: {
           path: outputPath,
-          provider: "ffmpeg_local",
+          provider: videoComposeProvider,
           jobId: renderJobId,
         },
         liveClips: [
           {
             sceneNumber: 1,
             clipUrl: `file://${outputPath}`,
-            provider: "ffmpeg_local",
+            provider: videoComposeProvider,
             jobId: renderJobId,
           },
         ],
@@ -793,7 +838,10 @@ export async function executeFreeLivePipeline(
     stage: "video_generation",
     agent: "VideoGeneratorAgent",
     status: "ran",
-    providerHints: ["ffmpeg_local", providersUsed.music || "ffmpeg_local"],
+    providerHints: [
+      videoComposeProvider,
+      providersUsed.virtualStudio || providersUsed.music || "ffmpeg_local",
+    ],
   });
 
   // ── 9. Voice (already generated via Audio Intelligence — record stage) ──

@@ -877,6 +877,7 @@ export class ApiRouter {
               sceneCount: req.body?.sceneCount,
               durationTargetSec,
               preferPollinations: req.body?.preferPollinations !== false,
+              virtualStudioMode: req.body?.virtualStudioMode,
             });
             res.status(202).json({
               ...accepted,
@@ -899,6 +900,7 @@ export class ApiRouter {
             sceneCount: req.body?.sceneCount,
             durationTargetSec,
             preferPollinations: req.body?.preferPollinations !== false,
+            virtualStudioMode: req.body?.virtualStudioMode,
           });
           res.status(201).json({
             ...result,
@@ -1667,6 +1669,88 @@ export class ApiRouter {
         } catch (e) {
           res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
         }
+        return;
+      }
+
+      // ── M15.6V Virtual Studio ──
+      if (path === "/api/virtual-studio/status" && method === "GET") {
+        const { assertNoThirteenthAgent, VIRTUAL_PRODUCTION_AGENT_MAP } = await import(
+          "../virtualProduction/agentMapping.js"
+        );
+        const { listVirtualStudioOutputs } = await import("../virtualProduction/studio.js");
+        try {
+          assertNoThirteenthAgent();
+        } catch (e) {
+          res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+          return;
+        }
+        res.json({
+          milestone: "M15.6V",
+          modules: ["A-world", "B-camera", "C-plan", "D-freellm", "E-2.5d", "F-true3d", "G-timeline", "H-ffmpeg", "I-ui", "J-agents"],
+          agentMap: VIRTUAL_PRODUCTION_AGENT_MAP,
+          agentCount: 12,
+          outputs: listVirtualStudioOutputs().slice(0, 20),
+        });
+        return;
+      }
+
+      if (path === "/api/virtual-studio/plan" && method === "POST") {
+        const { previewCameraPlan } = await import("../virtualProduction/studio.js");
+        try {
+          const plan = await previewCameraPlan({
+            topic: String(req.body?.topic || "virtual studio"),
+            durationSec: req.body?.durationSec != null ? Number(req.body.durationSec) : 6,
+            mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
+            fps: req.body?.fps != null ? Number(req.body.fps) : 24,
+            width: req.body?.width != null ? Number(req.body.width) : 540,
+            height: req.body?.height != null ? Number(req.body.height) : 960,
+            script: req.body?.script ? String(req.body.script) : undefined,
+            useFreeLlm: req.body?.useFreeLlm !== false,
+          });
+          res.json({ plan });
+        } catch (e) {
+          res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path === "/api/virtual-studio/produce" && method === "POST") {
+        const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
+        try {
+          const out = await produceViaVirtualStudio({
+            topic: String(req.body?.topic || "virtual studio"),
+            durationSec: req.body?.durationSec != null ? Number(req.body.durationSec) : 4,
+            mode: req.body?.mode === "true3d" ? "true3d" : "2.5d",
+            fps: req.body?.fps != null ? Number(req.body.fps) : 24,
+            width: req.body?.width != null ? Number(req.body.width) : 540,
+            height: req.body?.height != null ? Number(req.body.height) : 960,
+            script: req.body?.script ? String(req.body.script) : undefined,
+            useFreeLlm: req.body?.useFreeLlm !== false,
+            jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
+          });
+          res.status(201).json({
+            jobId: out.result.jobId,
+            outputPath: out.result.outputPath,
+            mode: out.result.mode,
+            durationSec: out.result.durationSec,
+            ffprobeDurationSec: out.result.ffprobeDurationSec,
+            frameCount: out.result.frameCount,
+            plan: out.result.plan,
+            storyboardHints: out.storyboardHints,
+            videoClips: out.videoGeneratorOutput.data?.clips || [],
+            providerHints: out.result.providerHints,
+            mappedAgent: "VideoGeneratorAgent",
+            spentCents: 0,
+          });
+        } catch (e) {
+          res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path === "/api/virtual-studio/outputs" && method === "GET") {
+        const { listVirtualStudioOutputs } = await import("../virtualProduction/studio.js");
+        res.json({ outputs: listVirtualStudioOutputs() });
         return;
       }
 

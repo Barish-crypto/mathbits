@@ -25,6 +25,11 @@ export interface PipelineExecuteOptions {
   /** Absolute work directory for assets/final.mp4. Created if missing. */
   workDir?: string;
   dbPath?: string;
+  /**
+   * M15.6V: compose via Virtual Studio (2.5D/true3D frames→MP4) instead of Ken Burns stills.
+   * Maps onto VideoGeneratorAgent — does not add a 13th agent.
+   */
+  virtualStudioMode?: boolean | "2.5d" | "true3d";
 }
 
 export interface PipelineExecuteResult {

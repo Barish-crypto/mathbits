@@ -19,6 +19,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                 <a href="/create" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Create Video</a>
                 <a href="/jobs" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Jobs</a>
                 <a href="/rendering" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Rendering</a>
+                <a href="/virtual-studio" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Virtual Studio</a>
                 <a href="/qa" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">QA</a>
                 <a href="/visual" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Visual</a>
                 <a href="/audio" className="text-gray-300 hover:text-white px-3 py-2 rounded-lg">Audio</a>

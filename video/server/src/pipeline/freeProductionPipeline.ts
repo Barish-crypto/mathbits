@@ -18,6 +18,8 @@ export interface FreeProduceInput {
   dbPath?: string;
   /** Prefer Pollinations first for this job (free_only). Default true. */
   preferPollinations?: boolean;
+  /** M15.6V Virtual Studio compose (2.5d | true3d | true). */
+  virtualStudioMode?: boolean | "2.5d" | "true3d";
 }
 
 export interface FreeProduceResult {
@@ -136,6 +138,7 @@ export class FreeProductionPipeline {
     preferPollinations: boolean;
     durationTargetSec: number;
     styleHint?: string;
+    virtualStudioMode?: boolean | "2.5d" | "true3d";
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -190,6 +193,7 @@ export class FreeProductionPipeline {
       preferPollinations,
       durationTargetSec,
       styleHint: input.styleHint,
+      virtualStudioMode: input.virtualStudioMode,
       workDir,
       dbPath,
       engine,
@@ -204,6 +208,7 @@ export class FreeProductionPipeline {
     preferPollinations: boolean;
     durationTargetSec: number;
     styleHint?: string;
+    virtualStudioMode?: boolean | "2.5d" | "true3d";
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -222,6 +227,7 @@ export class FreeProductionPipeline {
         preferPollinations: started.preferPollinations,
         workDir: started.workDir,
         dbPath: started.dbPath,
+        virtualStudioMode: started.virtualStudioMode,
       }
     )) as PipelineExecuteResult;
 

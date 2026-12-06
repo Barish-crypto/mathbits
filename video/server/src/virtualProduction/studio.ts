@@ -1,0 +1,147 @@
+/**
+ * Virtual Studio orchestrator — CameraPlan → frames → MP4.
+ */
+import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { planCameraPlanWithFreeLlm } from "./cameraPlanLlm.js";
+import { assertCameraPlanValid, normalizeCameraPlan } from "./cameraPlan.js";
+import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
+import { render25dSequence } from "./render25d.js";
+import { renderTrue3dSequence } from "./renderTrue3d.js";
+import { buildTimeline } from "./timeline.js";
+import { buildDefaultWorld } from "./world.js";
+import type { CameraPlan, VirtualStudioJobRequest, VirtualStudioJobResult } from "./types.js";
+import { logger } from "../utils/logger.js";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const SERVER_ROOT = path.resolve(__dirname, "../..");
+
+export function defaultVirtualStudioOutRoot(): string {
+  return path.join(SERVER_ROOT, "outputs", "virtual_studio");
+}
+
+export function defaultVirtualStudioWorkRoot(): string {
+  return path.join(SERVER_ROOT, "data", "virtual_studio");
+}
+
+export async function runVirtualStudioJob(
+  req: VirtualStudioJobRequest,
+  onProgress?: (pct: number, phase: string) => void
+): Promise<VirtualStudioJobResult> {
+  const jobId = req.jobId || `vp-${randomUUID().slice(0, 8)}`;
+  const workDir = path.join(req.outDir || defaultVirtualStudioWorkRoot(), jobId);
+  const framesDir = path.join(workDir, "frames");
+  const outRoot = path.join(defaultVirtualStudioOutRoot());
+  fs.mkdirSync(framesDir, { recursive: true });
+  fs.mkdirSync(outRoot, { recursive: true });
+
+  onProgress?.(5, "plan");
+  const plan = await planCameraPlanWithFreeLlm({
+    topic: req.topic,
+    durationSec: req.durationSec,
+    mode: req.mode,
+    fps: req.fps,
+    width: req.width ?? 540,
+    height: req.height ?? 960,
+    script: req.script,
+    useFreeLlm: req.useFreeLlm !== false,
+  });
+  assertCameraPlanValid(plan);
+
+  const world = buildDefaultWorld({
+    worldId: plan.worldId,
+    topic: req.topic,
+    mode: plan.mode,
+  });
+
+  onProgress?.(15, "timeline");
+  const frames = buildTimeline(plan);
+  const providerHints: string[] = [
+    plan.source === "freellm" ? "freellm_camera_plan" : "fallback_camera_plan",
+    plan.mode === "true3d" ? "true3d_raster" : "2.5d_parallax",
+    "ffmpeg_frames",
+  ];
+
+  onProgress?.(20, "render");
+  if (plan.mode === "true3d") {
+    await renderTrue3dSequence(world, plan, frames, framesDir, (p) =>
+      onProgress?.(20 + Math.round(p * 0.55), "render_true3d")
+    );
+  } else {
+    await render25dSequence(world, plan, frames, framesDir, (p) =>
+      onProgress?.(20 + Math.round(p * 0.55), "render_25d")
+    );
+  }
+
+  const outputPath = path.join(outRoot, `${jobId}.mp4`);
+  onProgress?.(80, "encode");
+  await encodeFramesToMp4({ framesDir, outputPath, fps: plan.fps });
+
+  onProgress?.(92, "ffprobe");
+  const probed = await ffprobeDurationSec(outputPath);
+
+  const metaPath = path.join(outRoot, `${jobId}.json`);
+  const result: VirtualStudioJobResult = {
+    jobId,
+    plan,
+    outputPath,
+    frameCount: frames.length,
+    mode: plan.mode,
+    durationSec: plan.durationSec,
+    ffprobeDurationSec: probed,
+    providerHints,
+    workDir,
+  };
+  fs.writeFileSync(metaPath, JSON.stringify(result, null, 2), "utf8");
+  logger.info("Virtual studio job done", {
+    jobId,
+    mode: plan.mode,
+    frames: frames.length,
+    ffprobe: probed,
+  });
+  onProgress?.(100, "done");
+  return result;
+}
+
+/** Plan-only (no render) for UI preview. */
+export async function previewCameraPlan(req: VirtualStudioJobRequest): Promise<CameraPlan> {
+  const plan = await planCameraPlanWithFreeLlm({
+    topic: req.topic,
+    durationSec: req.durationSec,
+    mode: req.mode,
+    fps: req.fps,
+    width: req.width ?? 540,
+    height: req.height ?? 960,
+    script: req.script,
+    useFreeLlm: req.useFreeLlm !== false,
+  });
+  return normalizeCameraPlan(plan);
+}
+
+export function listVirtualStudioOutputs(): Array<{
+  jobId: string;
+  outputPath: string;
+  metaPath?: string;
+  mtimeMs: number;
+}> {
+  const root = defaultVirtualStudioOutRoot();
+  if (!fs.existsSync(root)) return [];
+  return fs
+    .readdirSync(root)
+    .filter((f) => f.endsWith(".mp4"))
+    .map((f) => {
+      const outputPath = path.join(root, f);
+      const jobId = f.replace(/\.mp4$/i, "");
+      const metaPath = path.join(root, `${jobId}.json`);
+      const st = fs.statSync(outputPath);
+      return {
+        jobId,
+        outputPath,
+        metaPath: fs.existsSync(metaPath) ? metaPath : undefined,
+        mtimeMs: st.mtimeMs,
+      };
+    })
+    .sort((a, b) => b.mtimeMs - a.mtimeMs);
+}
