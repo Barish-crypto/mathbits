@@ -285,6 +285,12 @@ describe("durationWithinTolerance float epsilon", () => {
     assert.equal(durationWithinTolerance(61.2, 60), false);
     assert.equal(durationWithinTolerance(58.98, 60), true);
   });
+
+  it("falls back when toleranceSec is NaN", async () => {
+    const { durationWithinTolerance } = await import("./durationIntegrity.js");
+    assert.equal(durationWithinTolerance(60, 60, Number.NaN), true);
+    assert.equal(durationWithinTolerance(30, 60, Number.NaN), false);
+  });
 });
 
 describe("durationIntegrity ffprobe ±1s gate", () => {
