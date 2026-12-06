@@ -5,8 +5,20 @@ import { TikTokOAuthAdapter } from "./tiktok.js";
 import { InstagramOAuthAdapter } from "./instagram.js";
 import { YouTubeOAuthAdapter } from "./youtube.js";
 import { getAllOAuthAdapters, getPublishMode } from "./index.js";
+import { expiresAtFromExpiresIn } from "./types.js";
 import { Publisher } from "../publisher.js";
 import { closeDb, getDb } from "../../db/index.js";
+
+describe("expiresAtFromExpiresIn", () => {
+  it("rejects NaN/Infinity expires_in", () => {
+    const now = 1_700_000_000_000;
+    assert.equal(expiresAtFromExpiresIn(3600, now), now + 3600 * 1000);
+    assert.equal(expiresAtFromExpiresIn(Number.NaN, now), undefined);
+    assert.equal(expiresAtFromExpiresIn(Number.POSITIVE_INFINITY, now), undefined);
+    assert.equal(expiresAtFromExpiresIn(0, now), undefined);
+    assert.equal(expiresAtFromExpiresIn(-5, now), undefined);
+  });
+});
 
 function ensureVideoJob(id: string): void {
   const dbPath = path.resolve("C:/Project/video/server/data/oauth_authz_fk_test.db");

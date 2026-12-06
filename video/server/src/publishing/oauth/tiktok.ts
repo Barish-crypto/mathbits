@@ -1,11 +1,12 @@
 import { logger } from "../../utils/logger.js";
 import { isUsableSecret, withRetryAndTimeout } from "../../providers/providerUtils.js";
-import type {
-  OAuthAccountProfile,
-  OAuthTokens,
-  PublishRequest,
-  PublishResult,
-  SocialOAuthAdapter,
+import {
+  expiresAtFromExpiresIn,
+  type OAuthAccountProfile,
+  type OAuthTokens,
+  type PublishRequest,
+  type PublishResult,
+  type SocialOAuthAdapter,
 } from "./types.js";
 
 /**
@@ -77,7 +78,7 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
         return {
           accessToken: data.access_token,
           refreshToken: data.refresh_token,
-          expiresAt: data.expires_in ? Date.now() + data.expires_in * 1000 : undefined,
+          expiresAt: expiresAtFromExpiresIn(data.expires_in),
           scope: data.scope,
           tokenType: data.token_type,
           raw: data as Record<string, unknown>,
