@@ -87,9 +87,19 @@ export function buildVoiceSyncedSubtitles(
   voiceDurationSec: number,
   opts?: { maxChars?: number; minCueSec?: number; maxCueSec?: number }
 ): SubtitleCue[] {
-  const maxChars = opts?.maxChars ?? 28;
-  const minCue = opts?.minCueSec ?? 0.7;
-  const maxCue = opts?.maxCueSec ?? 3.2;
+  const maxCharsRaw = opts?.maxChars ?? 28;
+  const maxChars =
+    typeof maxCharsRaw === "number" && Number.isFinite(maxCharsRaw) && maxCharsRaw >= 8
+      ? Math.floor(maxCharsRaw)
+      : 28;
+  const minCueRaw = opts?.minCueSec ?? 0.7;
+  const maxCueRaw = opts?.maxCueSec ?? 3.2;
+  const minCue =
+    typeof minCueRaw === "number" && Number.isFinite(minCueRaw) && minCueRaw > 0 ? minCueRaw : 0.7;
+  const maxCue =
+    typeof maxCueRaw === "number" && Number.isFinite(maxCueRaw) && maxCueRaw >= minCue
+      ? maxCueRaw
+      : Math.max(3.2, minCue);
   const total = Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : 15;
 
   const rawChunks = splitIntoCaptionChunks(sanitizeSpokenScript(script), maxChars);

@@ -44,4 +44,18 @@ describe("subtitleTiming", () => {
       assert.ok(c.text.split("\n").length <= 2);
     }
   });
+
+  it("buildVoiceSyncedSubtitles ignores NaN cue bounds", () => {
+    const script = "Một câu ngắn. Hai câu ngắn. Ba câu ngắn về thói quen tốt.";
+    const cues = buildVoiceSyncedSubtitles(script, 12, {
+      maxChars: Number.NaN,
+      minCueSec: Number.NaN,
+      maxCueSec: Number.NaN,
+    });
+    assert.ok(cues.length >= 1);
+    for (const c of cues) {
+      assert.ok(Number.isFinite(c.startSec) && Number.isFinite(c.endSec));
+      assert.ok(c.endSec > c.startSec);
+    }
+  });
 });
