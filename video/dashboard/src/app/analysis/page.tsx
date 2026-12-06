@@ -594,7 +594,9 @@ export default function AnalysisPage() {
                           {cal || "—"}
                         </span>
                       </td>
-                      <td>{m.score == null ? "null" : m.score}</td>
+                      <td>
+                        {typeof m.score === "number" && Number.isFinite(m.score) ? m.score : "—"}
+                      </td>
                       <td className="font-mono text-xs">{formatConfidence(m.provenance?.confidence)}</td>
                       <td className="text-xs text-gray-400 max-w-xs">{evidencePreview(m, 3)}</td>
                     </tr>
@@ -622,8 +624,9 @@ export default function AnalysisPage() {
                         {cal}
                       </span>
                       <span className="text-xs text-gray-400">
-                        score: {m.score == null ? "null" : m.score} · conf{" "}
-                        {formatConfidence(m.provenance?.confidence)}
+                        score:{" "}
+                        {typeof m.score === "number" && Number.isFinite(m.score) ? m.score : "—"} ·
+                        conf {formatConfidence(m.provenance?.confidence)}
                       </span>
                     </div>
                     <div className="text-xs text-gray-500">

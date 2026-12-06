@@ -8,11 +8,13 @@ import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMid
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
 import { auditSecrets, isDemoAuthEnabled, isProductionEnv } from "./security/secrets.js";
+import { finiteOr } from "./utils/finiteNumber.js";
 
 /** Resolve CORS origin: unset → loopback dashboard; explicit * allowed but audited. */
 function resolveCorsOrigin(): string {
   const raw = process.env.CORS_ORIGIN?.trim();
-  if (!raw) return "http://127.0.0.1:3001";
+  // Default matches MO-DASHBOARD.bat FE :3002 (legacy :3001 override via CORS_ORIGIN).
+  if (!raw) return "http://127.0.0.1:3002";
   return raw;
 }
 
@@ -33,7 +35,10 @@ function applySecurityHeaders(res: ServerResponse, corsOrigin: string): void {
   res.setHeader("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
 }
 
-const MAX_BODY_BYTES = Number(process.env.MAX_BODY_BYTES || 2_000_000);
+const MAX_BODY_BYTES = Math.max(
+  1024,
+  Math.floor(finiteOr(process.env.MAX_BODY_BYTES, 2_000_000))
+);
 /** C1: AuthN on by default. Set AUTH_REQUIRED=false only for local open debugging. */
 const AUTH_REQUIRED = (process.env.AUTH_REQUIRED || "true").toLowerCase() !== "false";
 const RATE_LIMIT_ENABLED = (process.env.RATE_LIMIT_ENABLED || "true").toLowerCase() !== "false";
@@ -268,7 +273,7 @@ async function main() {
     }
   };
 
-  const PORT = Number(process.env.PORT || 3000);
+  const PORT = Math.min(65535, Math.max(1, Math.floor(finiteOr(process.env.PORT, 3000))));
   const HOST = process.env.HOST?.trim() || "0.0.0.0";
   const server = createServer(handler);
 
