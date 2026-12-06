@@ -184,6 +184,7 @@ def version_label(filename, params):
 
 def collect():
     paths = sorted(glob.glob(os.path.join(REPORT_DIR, "*.htm")))
+    paths += sorted(glob.glob(os.path.join(REPORT_DIR, "**", "wf_*.htm"), recursive=True))
     return [parse_report(p) for p in paths]
 
 
@@ -200,6 +201,8 @@ def short_label(report):
 def build_markdown(reports):
     lines = []
     add = lines.append
+    main = [r for r in reports if not r["file"].startswith("wf_")]
+    wf = [r for r in reports if r["file"].startswith("wf_")]
     add("# Audit báo cáo backtest")
     add("")
     add("Sinh tự động bởi `build/report_audit.py` từ các file `.htm` trong `backtests/reports/`.")
@@ -214,15 +217,15 @@ def build_markdown(reports):
     add("")
     add("| File | Profile | Lệnh | Net | PF | DD cân bằng | Win |")
     add("|---|---|---:|---:|---:|---:|---:|")
-    for r in sorted(reports, key=lambda x: (x["profile"], x["file"])):
+    for r in sorted(main, key=lambda x: (x["profile"], x["file"])):
         m = r["metrics"]
         add("| %s | %s | %d | %s | %.2f | %.2f%% | %.2f%% |" % (
             r["file"], r["profile"], m["trades"], fmt_money(m["net"]),
             m["pf"], m["max_dd_pct"], m["win_rate"]))
     add("")
 
-    safe = [r for r in reports if r["profile"] == "safe" and r["metrics"]["trades"] > 0]
-    basket = [r for r in reports if r["profile"] == "basket" and r["metrics"]["trades"] > 0]
+    safe = [r for r in main if r["profile"] == "safe" and r["metrics"]["trades"] > 0]
+    basket = [r for r in main if r["profile"] == "basket" and r["metrics"]["trades"] > 0]
     sample = max(safe, key=lambda r: r["metrics"]["trades"]) if safe else None
 
     if sample:
@@ -310,6 +313,58 @@ def build_markdown(reports):
     add("Kết luận tổng: chuỗi `InpSkipHours=11,12,14` hiện dựa trên mẫu rất nhỏ và không ổn định. "
         "Không nên siết thêm giờ; việc cần làm là chạy lại **có và không có** bộ lọc này trên cùng "
         "một walk-forward đủ dài rồi so sánh, thay vì thêm giờ dựa trên vài lệnh lẻ.")
+    add("")
+    add("## 7. A/B bộ lọc giờ trên từng cửa sổ")
+    add("")
+    if not wf:
+        add("Chưa có báo cáo walk-forward. Sinh cấu hình rồi chạy một lần:")
+        add("")
+        add("```bash")
+        add("python build/make_walk_forward_configs.py")
+        add("backtests\\wf\\run_all.bat")
+        add("python build/report_audit.py")
+        add("```")
+        add("")
+        return "\n".join(lines) + "\n"
+
+    pairs = {}
+    for r in wf:
+        m = re.match(r"wf_(skip_on|skip_off)_(\d{4}-\d{2})", r["file"])
+        if m:
+            pairs.setdefault(m.group(2), {})[m.group(1)] = r
+
+    add("| Cửa sổ | Có lọc (net / PF / lệnh) | Không lọc (net / PF / lệnh) | Chênh lệch | Bộ lọc |")
+    add("|---|---|---|---:|---|")
+    wins = losses = 0
+    for month in sorted(pairs):
+        on = pairs[month].get("skip_on")
+        off = pairs[month].get("skip_off")
+        if not (on and off):
+            add("| %s | thiếu một vế | thiếu một vế | — | — |" % month)
+            continue
+        a, b = on["metrics"], off["metrics"]
+        delta = a["net"] - b["net"]
+        if delta > 0:
+            wins += 1
+            verdict = "có ích"
+        elif delta < 0:
+            losses += 1
+            verdict = "có hại"
+        else:
+            verdict = "trung tính"
+        add("| %s | %s / %.2f / %d | %s / %.2f / %d | %s | %s |" % (
+            month, fmt_money(a["net"]), a["pf"], a["trades"],
+            fmt_money(b["net"]), b["pf"], b["trades"], fmt_money(delta), verdict))
+    add("")
+    if wins + losses:
+        add("- Bộ lọc có ích ở **%d/%d** cửa sổ." % (wins, wins + losses))
+        if wins == wins + losses:
+            add("- Kết luận: bộ lọc thắng ở mọi cửa sổ → giữ `InpSkipHours=11,12,14`.")
+        elif losses == wins + losses:
+            add("- Kết luận: bộ lọc thua ở mọi cửa sổ → bỏ `InpSkipHours`, đặt về chuỗi rỗng.")
+        else:
+            add("- Kết luận: kết quả lẫn lộn → bộ lọc chưa được chứng minh. Không siết thêm giờ; "
+                "hoặc bỏ hẳn, hoặc giữ nguyên nhưng ghi rõ là giả định chưa kiểm chứng.")
     add("")
     return "\n".join(lines) + "\n"
 

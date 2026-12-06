@@ -99,3 +99,13 @@ Cùng một giờ nhưng khác phiên bản cho dấu khác nhau nghĩa là mẫ
 
 Kết luận tổng: chuỗi `InpSkipHours=11,12,14` hiện dựa trên mẫu rất nhỏ và không ổn định. Không nên siết thêm giờ; việc cần làm là chạy lại **có và không có** bộ lọc này trên cùng một walk-forward đủ dài rồi so sánh, thay vì thêm giờ dựa trên vài lệnh lẻ.
 
+## 7. A/B bộ lọc giờ trên từng cửa sổ
+
+Chưa có báo cáo walk-forward. Sinh cấu hình rồi chạy một lần:
+
+```bash
+python build/make_walk_forward_configs.py
+backtests\wf\run_all.bat
+python build/report_audit.py
+```
+

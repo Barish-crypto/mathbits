@@ -97,6 +97,22 @@ v6.21 đổi `InpBOSLookback` 8 → 7 trong EA, ba preset và cấu hình tester
 
 v6.22 đổi `InpTrailStepR` 0,25 → 0,05 trong EA, ba preset và cấu hình tester (chỉ siết bước trail sau khi đã có lãi). Chín cấu hình trail cùng dữ liệu 1:500 được thử: 0,05 cho +38,73 USD/PF 4,30/DD 5,62%, 0,08 +38,52 USD/PF 4,28, 0,10 +37,86 USD/PF 4,22, 0,12 +37,13 USD, 0,15 +36,61 USD, 0,18 +37,05 USD, 0,30 +36,48 USD; 0,20 làm net tụt về +33,48 USD. Verify lại bằng cấu hình tester chính thức xác nhận baseline 0,25 là +34,65 USD/PF 3,95/DD 5,76%, còn 0,05 là +38,73 USD/PF 4,30/DD 5,62% với cùng 22 lệnh, win 77,27%, lỗ lớn nhất −2,94 USD, chuỗi 2 lỗ −4,96 USD, OOS 11.11 +3,16 USD thay vì +2,70 USD. Basket không đi qua nhánh trailing nên giữ +5,55 USD/PF 1,30/DD 15,25%. Báo cáo v6.21 được giữ thành `GSV2_safe_v6.21.htm` và `GSV2_basket_v6.21.htm`. Đây chỉ là siết trail: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS quá ít lệnh và basket stop 15% số dư (tới 18,60 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
 
+## Walk-forward A/B bộ lọc giờ
+
+Audit cho thấy `InpSkipHours=11,12,14` không đứng vững, nên cần một thí nghiệm đối chứng: cùng mã, cùng dữ liệu, chỉ khác bộ lọc giờ.
+
+```bash
+python build/make_walk_forward_configs.py      # 8 config: 4 cửa sổ tháng x (có lọc / không lọc)
+backtests\wf\run_all.bat                       # chạy lần lượt, thu báo cáo vào backtests/reports/
+python build/report_audit.py                   # mục 7 của audit.md tự ghép cặp và kết luận
+```
+
+Mỗi cửa sổ là một tháng (08, 09, 10, 11/2026) để một bộ lọc chỉ tốt trong một chế độ thị trường sẽ hiện ra thành một tháng lỗ, thay vì bị trung bình hoá.
+
+**Cảnh báo khi chạy:** MT5 chỉ đọc file `.ini` dạng **UTF-16LE**. Nếu đưa file UTF-8, terminal **bỏ qua im lặng** và nạp `startup.ini` ở thư mục dự án — tức là gắn EA lên chart demo thật thay vì chạy tester. `run_all.bat` đã tạm đổi tên `startup.ini` trong lúc chạy để chặn đúng trường hợp này.
+
+Nếu MT5 đang có bản cập nhật chờ, nó sẽ tự khởi động lại giữa lượt chạy và làm mất tham số `/config`. Hãy để terminal cập nhật xong trước khi chạy `run_all.bat`.
+
 ## Audit báo cáo backtest
 
 ```bash
@@ -116,7 +132,7 @@ Lưu ý: DD trong audit là drawdown trên **đường cân bằng** (chỉ lệ
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 65 test, gồm static guard test đọc trực tiếp mã nguồn MQL5, test cấu hình backtest, test bộ phân tích báo cáo và test lịch tin — để tránh basket path bị tụt guard, parser đọc sai cột, hoặc file tin bị ghi sai định dạng mà không ai biết.
+Bộ test hiện có 69 test, gồm static guard test đọc trực tiếp mã nguồn MQL5, test cấu hình backtest, test bộ phân tích báo cáo và test lịch tin — để tránh basket path bị tụt guard, parser đọc sai cột, hoặc file tin bị ghi sai định dạng mà không ai biết.
 
 Biên dịch lại bằng MetaEditor:
 

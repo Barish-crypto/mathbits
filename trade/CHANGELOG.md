@@ -10,7 +10,9 @@
 - **Offset broker được xác định, không đoán:** journal terminal ghi `GMT+7` cho máy, và cặp `previous successful authorization ... on <giờ server>` khớp **−5 giờ** trên 309 mẫu. Broker = **GMT+2**.
 - `news_blackout.csv` từ 0 event chuyển thành 6 mốc active (FOMC 09/12 20:30–22:00 broker, CPI 10/12 15:00–16:00 broker). Bản chặn toàn bộ giữ nguyên tại `news_blackout.csv.blank` để quay lại bằng một lệnh copy.
 - **Phát hiện từ audit:** chuỗi `InpSkipHours=11,12,14` không đứng vững trên dữ liệu. Ở mẫu lớn nhất chưa lọc giờ (v6.13, 103 lệnh) 11h là **+1,72** và 12h là **+0,22**; dấu của cả 11h, 12h, 14h đổi giữa các bản. Trong cùng mẫu đó giờ lỗ thật là 08h (−14,48) và 19h (−8,63). Kết luận: **không siết thêm giờ**; việc cần làm là chạy walk-forward có và không có bộ lọc rồi so sánh. Không đổi `InpSkipHours` trong bản này vì chưa có bằng chứng thay thế.
-- Verify: 65 unittest pass (48 cũ + 17 mới); MetaEditor 0 errors, 0 warnings. Blocker còn lại vẫn là OOS 11/2026 quá ít lệnh và basket stop 15% > daily loss 9 USD.
+- Thêm `build/make_walk_forward_configs.py` + `backtests/wf/run_all.bat`: sinh 8 cấu hình (4 cửa sổ tháng × có/không lọc giờ) để chạy đối chứng, và `report_audit.py` mục 7 tự ghép cặp, in chênh lệch từng cửa sổ rồi kết luận giữ hay bỏ `InpSkipHours`.
+- Ghi chú vận hành phát hiện trong lúc dựng harness: MT5 chỉ đọc `.ini` dạng **UTF-16LE**. File UTF-8 bị bỏ qua **im lặng**, terminal quay về `startup.ini` và gắn EA lên chart demo thật thay vì chạy tester. `run_all.bat` tạm đổi tên `startup.ini` để chặn; bản cập nhật MT5 đang chờ cũng làm mất `/config` giữa lượt chạy.
+- Verify: 69 unittest pass (48 cũ + 21 mới); MetaEditor 0 errors, 0 warnings. Blocker còn lại vẫn là OOS 11/2026 quá ít lệnh và basket stop 15% > daily loss 9 USD.
 
 ## v6.22 — 2026-12-06
 
