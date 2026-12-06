@@ -51,6 +51,27 @@ describe("virtualStudioHonesty", () => {
     assert.equal(view.error, "boom");
   });
 
+  it("does not treat jobId-only payload as COMPLETED", () => {
+    const view = parseProduceHonesty({ jobId: "vp-pending" }, true);
+    assert.equal(view.lifecycle, "unknown");
+    assert.equal(view.ok, false);
+    assert.equal(view.label, "UNKNOWN");
+  });
+
+  it("labels multi-reason failures as PARTIAL (still not success)", () => {
+    const view = parseProduceHonesty(
+      {
+        ok: false,
+        status: "failed",
+        failReasons: ["not_h264:mpeg4", "duration_short"],
+      },
+      false
+    );
+    assert.equal(view.lifecycle, "failed");
+    assert.equal(view.label, "PARTIAL");
+    assert.equal(view.ok, false);
+  });
+
   it("badge class maps tone", () => {
     assert.match(honestyBadgeClass("success"), /teal/);
     assert.match(honestyBadgeClass("danger"), /red/);

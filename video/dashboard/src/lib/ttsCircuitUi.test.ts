@@ -20,4 +20,15 @@ describe("ttsCircuitUi", () => {
     assert.match(lines!.detail, /transient_exhausted/);
     assert.match(lines!.detail, /12s|13s/);
   });
+
+  it("NaN remainingMs does not print NaNs left", () => {
+    const lines = ttsCircuitAlertLines({
+      open: true,
+      remainingMs: Number.NaN,
+      reason: "ip_rate",
+    });
+    assert.ok(lines);
+    assert.match(lines!.detail, /~0s left/);
+    assert.doesNotMatch(lines!.detail, /NaN/);
+  });
 });

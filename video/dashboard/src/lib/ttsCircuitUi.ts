@@ -17,7 +17,8 @@ export function ttsCircuitAlertLines(c: TtsCircuitSnap | null | undefined): {
 } | null {
   if (!ttsCircuitIsOpen(c) || !c) return null;
   const until = c.openUntil ? new Date(c.openUntil).toLocaleString("vi-VN") : "—";
-  const left = Math.ceil((c.remainingMs || 0) / 1000);
+  const rem = typeof c.remainingMs === "number" && Number.isFinite(c.remainingMs) ? c.remainingMs : 0;
+  const left = Math.max(0, Math.ceil(rem / 1000));
   return {
     title: "Edge TTS circuit open — prefer SAPI",
     detail: `reason=${c.reason || "unknown"} · until ${until} · ~${left}s left`,

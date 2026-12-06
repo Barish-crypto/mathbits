@@ -52,8 +52,15 @@ export function parseProduceHonesty(
   let lifecycle: VirtualStudioLifecycle = "unknown";
   if (explicitFail || (!httpOk && !explicitOk)) lifecycle = "failed";
   else if (explicitOk && httpOk) lifecycle = "completed";
-  else if (httpOk && data && (data.outputPath || data.jobId)) lifecycle = "completed";
-  else if (!httpOk) lifecycle = "failed";
+  else if (
+    httpOk &&
+    data?.ok !== false &&
+    typeof data?.outputPath === "string" &&
+    data.outputPath.trim()
+  ) {
+    // outputPath present without ok:false — treat as completed; jobId alone is not enough
+    lifecycle = "completed";
+  } else if (!httpOk) lifecycle = "failed";
 
   const error =
     typeof data?.error === "string" && data.error.trim()
@@ -69,9 +76,8 @@ export function parseProduceHonesty(
     tone = "success";
     summary = "Compose + ffprobe gate passed";
   } else if (lifecycle === "failed") {
+    // PARTIAL = multiple fail reasons (still lifecycle=failed, never success)
     label = failReasons.length > 1 ? "PARTIAL" : "FAILED";
-    // PARTIAL only as honesty cue when multiple fail reasons; still lifecycle=failed
-    if (failReasons.length <= 1) label = "FAILED";
     tone = "danger";
     summary = error || "Compose/gate failed — not a success";
   }
