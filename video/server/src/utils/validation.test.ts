@@ -117,6 +117,16 @@ describe("validateCreateRenderJob", () => {
     assert.equal(result.width, 1080);
     assert.equal(result.height, 1920);
   });
+
+  it("drops non-finite musicVolume instead of storing NaN", () => {
+    const result = validateCreateRenderJob({
+      videoJobId: "job-1",
+      scenes: [{ sceneNumber: 1, type: "image", mediaPath: "/a.png", durationSec: 1 }],
+      audio: { musicVolume: Number.NaN },
+      outputPath: "/out/v.mp4",
+    });
+    assert.equal(result.audio?.musicVolume, undefined);
+  });
 });
 
 describe("validatePublishVideo", () => {
