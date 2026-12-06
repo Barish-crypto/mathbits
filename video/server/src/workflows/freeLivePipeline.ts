@@ -12,6 +12,7 @@ import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { QualityChecker } from "../rendering/qualityChecker.js";
 import { getFFprobeCommand } from "../utils/platform.js";
 import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
+import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { logger } from "../utils/logger.js";
 import { getDb } from "../db/index.js";
 import type { RenderScene } from "../rendering/types.js";
@@ -270,10 +271,10 @@ export async function executeFreeLivePipeline(
     workDir,
     lessonPatches: uniqueLessonPatches,
   });
-  durationTrace.contentPlanDurationSec = contentReport.story.reduce(
-    (a, b) => a + (b.targetSec || 0),
-    0
-  );
+  durationTrace.contentPlanDurationSec = contentReport.story.reduce((a, b) => {
+    const t = b.targetSec;
+    return a + (typeof t === "number" && Number.isFinite(t) && t > 0 ? t : 0);
+  }, 0);
   // Keep ScriptwriterAgent for stage compatibility / enrichment log
   const scriptOut = assertSuccess(
     "script",
@@ -685,25 +686,19 @@ export async function executeFreeLivePipeline(
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];
-    const fmt = (sec: number) => {
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = Math.floor(sec % 60);
-      const ms = Math.floor((sec % 1) * 1000);
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
-    };
     voiceSyncedSubs.forEach((c, i) => {
       lines.push(String(i + 1));
-      lines.push(`${fmt(c.startSec)} --> ${fmt(c.endSec)}`);
+      lines.push(`${formatSrtTimestamp(c.startSec)} --> ${formatSrtTimestamp(c.endSec)}`);
       lines.push(c.text);
       lines.push("");
     });
     fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
   }
-  durationTrace.subtitleEndSec = voiceSyncedSubs.reduce(
-    (m, c) => Math.max(m, c.endSec || 0),
-    0
-  );
+  durationTrace.subtitleEndSec = voiceSyncedSubs.reduce((m, c) => {
+    const e = c.endSec;
+    const end = typeof e === "number" && Number.isFinite(e) && e > 0 ? e : 0;
+    return Math.max(m, end);
+  }, 0);
   // Word-level highlight track (JSON) for dashboard / future ASS karaoke
   if (audioReport.voice?.words?.length) {
     fs.writeFileSync(

@@ -8,6 +8,7 @@ import {
   buildVoiceSyncedSubtitles,
   sanitizeSpokenScript,
 } from "../pipeline/subtitleTiming.js";
+import { formatSrtTimestamp } from "../utils/srtTime.js";
 
 export interface VoiceEditorInput {
   script: string;
@@ -42,17 +43,10 @@ function writeSrt(
   cues: { text: string; startSec: number; endSec: number }[],
   srtPath: string
 ): void {
-  const fmt = (sec: number) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = Math.floor(sec % 60);
-    const ms = Math.floor((sec % 1) * 1000);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
-  };
   const lines: string[] = [];
   cues.forEach((c, i) => {
     lines.push(String(i + 1));
-    lines.push(`${fmt(c.startSec)} --> ${fmt(c.endSec)}`);
+    lines.push(`${formatSrtTimestamp(c.startSec)} --> ${formatSrtTimestamp(c.endSec)}`);
     lines.push(c.text);
     lines.push("");
   });

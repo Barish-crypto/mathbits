@@ -6,6 +6,7 @@ import type { RenderJobConfig, RenderScene } from "./types.js";
 import type { KenBurnsMotion, SafeZoneSpec } from "../visual/types.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
+import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
 import {
   XFADE_DURATION_SEC,
@@ -489,10 +490,6 @@ export class FFmpegRenderer {
   }
 
   private formatTime(sec: number): string {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = Math.floor(sec % 60);
-    const ms = Math.round((sec % 1) * 1000);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+    return formatSrtTimestamp(sec);
   }
 }
