@@ -3,7 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { isJobInFlight } from "@/lib/jobsStatus";
+import {
+  isJobInFlight,
+  jobDetailPollIntervalMs,
+  jobStatusBadgeClass,
+} from "@/lib/jobsStatus";
 
 interface AgentLog {
   stage?: string;
@@ -41,20 +45,6 @@ interface JobDetail {
     output_url?: string | null;
     local_path?: string | null;
   } | null;
-}
-
-function statusColor(status: string): string {
-  switch (status) {
-    case "completed":
-      return "bg-green-600";
-    case "failed":
-    case "qa_failed":
-      return "bg-red-600";
-    case "created":
-      return "bg-gray-600";
-    default:
-      return isJobInFlight(status) ? "bg-amber-700" : "bg-yellow-600";
-  }
 }
 
 export default function JobDetailPage() {
@@ -103,14 +93,11 @@ export default function JobDetailPage() {
 
   useEffect(() => {
     if (!job) return;
-    // qa_failed is a real terminal outcome (MP4 may still exist for inspection)
-    const terminal = /^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(
-      job.status || ""
-    );
-    if (terminal) return;
+    const ms = jobDetailPollIntervalMs(job.status || "");
+    if (ms == null) return;
     const t = setInterval(() => {
       void load();
-    }, 2500);
+    }, ms);
     return () => clearInterval(t);
   }, [job, load]);
 
@@ -166,7 +153,7 @@ export default function JobDetailPage() {
         <div className="max-w-3xl space-y-6">
           <div className="flex items-center gap-3">
             <span
-              className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${statusColor(job.status)}`}
+              className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${jobStatusBadgeClass(job.status)}`}
             >
               {job.status}
               {isJobInFlight(job.status) ? " · async" : ""}

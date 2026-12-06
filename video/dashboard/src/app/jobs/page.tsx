@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   countInFlightJobs,
   inFlightBannerText,
-  isJobInFlight,
+  jobStatusBadgeClass,
   jobsPollIntervalMs,
 } from "@/lib/jobsStatus";
 
@@ -68,18 +68,6 @@ export default function JobsPage() {
     };
   }, []);
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "completed":
-        return "bg-green-600";
-      case "failed":
-      case "qa_failed":
-        return "bg-red-600";
-      default:
-        return isJobInFlight(status) ? "bg-amber-700" : "bg-gray-600";
-    }
-  };
-
   const inFlight = countInFlightJobs(jobs);
   const banner = inFlightBannerText(inFlight);
 
@@ -133,7 +121,7 @@ export default function JobsPage() {
                   <td className="py-3 capitalize">{job.mode}</td>
                   <td className="py-3">{job.language}</td>
                   <td className="py-3">
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${getStatusColor(job.status)}`}>
+                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${jobStatusBadgeClass(job.status)}`}>
                       {job.status}
                       {isJobInFlight(job.status) ? " · async" : ""}
                     </span>

@@ -18,6 +18,7 @@ import {
   scopedUserFilter,
 } from "../security/ownership.js";
 import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
+import { videoJobInProgressSqlList } from "../utils/videoJobStatuses.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
 export interface ApiRequest {
@@ -149,8 +150,7 @@ export class ApiRouter {
           this.db
             .prepare(
               `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (
-                 'queued','processing','running','in_progress',
-                 'scripting','generating_video','storyboarding','rendering'
+                 ${videoJobInProgressSqlList()}
                )`
             )
             .get(...params) as { c: number }

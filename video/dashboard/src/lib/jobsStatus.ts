@@ -1,4 +1,4 @@
-/** Pure helpers for Jobs list async / in-flight UX. */
+/** Pure helpers for Jobs list / detail async / in-flight UX. */
 
 const IN_FLIGHT = new Set([
   "processing",
@@ -14,8 +14,23 @@ const IN_FLIGHT = new Set([
   "publishing",
 ]);
 
+const TERMINAL = new Set([
+  "completed",
+  "failed",
+  "qa_failed",
+  "cancelled",
+  "canceled",
+  "error",
+  "done",
+  "published",
+]);
+
 export function isJobInFlight(status: string): boolean {
   return IN_FLIGHT.has(String(status || "").toLowerCase());
+}
+
+export function isJobTerminal(status: string): boolean {
+  return TERMINAL.has(String(status || "").toLowerCase());
 }
 
 export function countInFlightJobs(jobs: Array<{ status: string }>): number {
@@ -25,6 +40,22 @@ export function countInFlightJobs(jobs: Array<{ status: string }>): number {
 /** Poll faster while anything is still producing. */
 export function jobsPollIntervalMs(inFlightCount: number): number {
   return inFlightCount > 0 ? 2500 : 8000;
+}
+
+/** Detail page: poll while not terminal (same cadence as list in-flight). */
+export function jobDetailPollIntervalMs(status: string): number | null {
+  if (isJobTerminal(status)) return null;
+  return 2500;
+}
+
+export function jobStatusBadgeClass(status: string): string {
+  const s = String(status || "").toLowerCase();
+  if (s === "completed" || s === "published" || s === "done") return "bg-green-600";
+  if (s === "failed" || s === "qa_failed" || s === "error" || s === "cancelled" || s === "canceled") {
+    return "bg-red-600";
+  }
+  if (isJobInFlight(s)) return "bg-amber-700";
+  return "bg-gray-600";
 }
 
 export function inFlightBannerText(count: number): string {

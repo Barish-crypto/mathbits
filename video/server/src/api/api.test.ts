@@ -98,6 +98,9 @@ describe("ApiRouter", () => {
     ).run("job-stats-gen", "user-1", "stats-gen", "generating_video", "faceless", "vi");
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
+    ).run("job-stats-assets", "user-1", "stats-assets", "generating_assets", "faceless", "vi");
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
     ).run("job-stats-qa", "user-1", "stats-qa", "qa_failed", "faceless", "vi");
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
@@ -111,7 +114,7 @@ describe("ApiRouter", () => {
       completed: number;
       failed: number;
     };
-    assert.ok(body.inProgress >= 1, "generating_video should count as inProgress");
+    assert.ok(body.inProgress >= 2, "generating_video + generating_assets should count as inProgress");
     assert.ok(body.failed >= 1, "qa_failed should count as failed");
     // Idle created drafts must not inflate inProgress
     const createdOnly = (

@@ -335,14 +335,16 @@ Do NOT invent statistics, %, or view counts.`;
       });
       if (!extras.length) return hooks;
       const style = (hooks[0]?.style || "curiosity") as import("./types.js").ScriptStyle;
+      const hintBody = (scriptHint || "").trim().slice(0, 240);
       return generateHooks({
         topic,
         script: {
           style,
           label: style,
           hook: extras[0],
-          body: "Tip body placeholder for hook enrichment.",
-          cta: "Follow for more!",
+          // Hook-only enrichment: reuse script hint, never invent filler body copy.
+          body: hintBody || extras[0],
+          cta: "",
           fullText: extras[0],
           wordCount: extras[0].split(/\s+/).length,
         },

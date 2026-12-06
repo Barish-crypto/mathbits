@@ -260,3 +260,12 @@ describe("ContentIntelligenceEngine", () => {
     assert.ok(fs.existsSync(path.join(workDir, "content_report.json")));
   });
 });
+
+describe("hook enrichment honesty", () => {
+  it("does not ship Tip body placeholder filler in contentEngine", async () => {
+    const { fileURLToPath } = await import("node:url");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, "contentEngine.ts"), "utf8");
+    assert.equal(src.includes("Tip body placeholder for hook enrichment."), false);
+  });
+});
