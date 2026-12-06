@@ -18,7 +18,11 @@ import {
   scopedUserFilter,
 } from "../security/ownership.js";
 import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
-import { videoJobInProgressSqlList } from "../utils/videoJobStatuses.js";
+import {
+  videoJobCompletedSqlList,
+  videoJobFailedSqlList,
+  videoJobInProgressSqlList,
+} from "../utils/videoJobStatuses.js";
 import { finiteOr } from "../utils/finiteNumber.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
@@ -159,14 +163,14 @@ export class ApiRouter {
         const completed = (
           this.db
             .prepare(
-              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN ('completed','published','done')`
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (${videoJobCompletedSqlList()})`
             )
             .get(...params) as { c: number }
         ).c;
         const failed = (
           this.db
             .prepare(
-              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN ('failed','error','cancelled','qa_failed')`
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (${videoJobFailedSqlList()})`
             )
             .get(...params) as { c: number }
         ).c;
@@ -341,6 +345,16 @@ export class ApiRouter {
       if (path.startsWith("/api/jobs/") && method === "GET") {
         const id = path.split("/").pop();
         if (id) {
+          // Same heal path as list — detail poll after restart should flip stuck free jobs
+          try {
+            const { reconcileStaleFreeJobs } = await import("../pipeline/staleJobReconcile.js");
+            reconcileStaleFreeJobs(this.db, {
+              cwd: process.cwd(),
+              maxAgeMs: 2 * 60_000,
+            });
+          } catch {
+            /* non-fatal */
+          }
           const job = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?").get(id) as
             | Record<string, unknown> & { user_id: string }
             | undefined;
@@ -1313,12 +1327,12 @@ export class ApiRouter {
       // Prompt Intelligence — prompts.chat MCP (M15.2)
       if (path === "/api/prompts/status" && method === "GET") {
         const { promptsKeyStatus } = await import("../prompts/promptsKey.js");
-        const { getPromptsChatMcp } = await import("../prompts/promptsChatMcp.js");
+        const { getPromptsChatMcp, resolvePromptsMcpMock } = await import(
+          "../prompts/promptsChatMcp.js"
+        );
         const { loadLocalLibrary } = await import("../prompts/localLibrary.js");
         const ks = promptsKeyStatus();
-        const mock =
-          (req.query?.mock || "").toLowerCase() === "1" ||
-          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const mock = resolvePromptsMcpMock({ queryMock: req.query?.mock });
         const client = getPromptsChatMcp(mock ? { mock: true } : undefined);
         const survey = await client.survey();
         res.json({
@@ -1352,7 +1366,9 @@ export class ApiRouter {
 
       if (path === "/api/prompts/search" && method === "GET") {
         const { PromptIntelligenceEngine } = await import("../prompts/promptIntelligence.js");
-        const { getPromptsChatMcp } = await import("../prompts/promptsChatMcp.js");
+        const { getPromptsChatMcp, resolvePromptsMcpMock } = await import(
+          "../prompts/promptsChatMcp.js"
+        );
         const q = String(req.query?.q || req.query?.query || "short form script").trim();
         const role = String(req.query?.role || "script") as
           | "script"
@@ -1361,21 +1377,21 @@ export class ApiRouter {
           | "visual"
           | "research"
           | "general";
-        const mock =
-          (req.query?.mock || "").toLowerCase() === "1" ||
-          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const mock = resolvePromptsMcpMock({ queryMock: req.query?.mock });
+        const client = getPromptsChatMcp(mock ? { mock: true } : undefined);
         const engine = new PromptIntelligenceEngine();
         const report = await engine.resolve({
           query: q,
           role,
           language: String(req.query?.language || "vi"),
           limit: Number(req.query?.limit) || 8,
-          client: getPromptsChatMcp(mock ? { mock: true } : undefined),
+          client,
           cacheToLocal: true,
         });
         res.json({
           query: q,
           role,
+          mock: client.isMock(),
           mcpConnected: report.mcpConnected,
           keyFingerprint: report.keyFingerprint,
           spendCents: 0,
@@ -1408,11 +1424,10 @@ export class ApiRouter {
 
       if (path === "/api/prompts/plan" && method === "POST") {
         const { runAllPromptWorkflows } = await import("../prompts/workflows.js");
+        const { resolvePromptsMcpMock } = await import("../prompts/promptsChatMcp.js");
         const topic = String(req.body?.topic || req.body?.query || "short form hook").trim();
         const language = String(req.body?.language || "vi");
-        const mock =
-          Boolean(req.body?.mock) ||
-          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const mock = resolvePromptsMcpMock({ bodyMock: req.body?.mock });
         const { results, outPath, spendCents } = await runAllPromptWorkflows({
           topic,
           language,
@@ -1422,6 +1437,7 @@ export class ApiRouter {
         res.json({
           topic,
           language,
+          mock,
           spendCents,
           outPath,
           workflows: results.map((r) => ({

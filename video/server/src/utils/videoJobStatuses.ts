@@ -19,8 +19,30 @@ export const VIDEO_JOB_IN_PROGRESS_STATUSES = [
   "rendering",
 ] as const;
 
+export const VIDEO_JOB_COMPLETED_STATUSES = ["completed", "published", "done"] as const;
+
+export const VIDEO_JOB_FAILED_STATUSES = [
+  "failed",
+  "error",
+  "cancelled",
+  "canceled",
+  "qa_failed",
+] as const;
+
+function sqlList(statuses: readonly string[]): string {
+  return statuses.map((s) => `'${s}'`).join(",");
+}
+
 export function videoJobInProgressSqlList(): string {
-  return VIDEO_JOB_IN_PROGRESS_STATUSES.map((s) => `'${s}'`).join(",");
+  return sqlList(VIDEO_JOB_IN_PROGRESS_STATUSES);
+}
+
+export function videoJobCompletedSqlList(): string {
+  return sqlList(VIDEO_JOB_COMPLETED_STATUSES);
+}
+
+export function videoJobFailedSqlList(): string {
+  return sqlList(VIDEO_JOB_FAILED_STATUSES);
 }
 
 export function isVideoJobInProgress(status: string): boolean {

@@ -235,11 +235,13 @@ describe("API /api/prompts/*", () => {
     assert.equal(out.statusCode, 200);
     const body = out.payload as {
       liveOk: boolean;
+      mock?: boolean;
       toolCount: number;
       keyFingerprint?: string;
       features: { workflows: string[] };
     };
     assert.equal(body.liveOk, true);
+    assert.equal(body.mock, true);
     assert.ok(body.toolCount >= 2);
     assert.ok(body.features.workflows.includes("discoverAndRank"));
     if (body.keyFingerprint) {

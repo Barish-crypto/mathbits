@@ -48,6 +48,16 @@ function isMockMode(opts?: PromptsChatMcpOptions): boolean {
   return false;
 }
 
+/** Shared mock flag for /api/prompts/* routes (query/body + env). */
+export function resolvePromptsMcpMock(opts?: {
+  queryMock?: string | null;
+  bodyMock?: unknown;
+}): boolean {
+  if (opts?.bodyMock === true || opts?.bodyMock === 1 || opts?.bodyMock === "1") return true;
+  if (String(opts?.queryMock || "").toLowerCase() === "1") return true;
+  return isMockMode();
+}
+
 export class PromptsChatMcpClient {
   readonly endpoint: string;
   private readonly mock: boolean;
