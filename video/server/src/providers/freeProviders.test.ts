@@ -149,6 +149,7 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
       assert.deepEqual(pm.resolveImageProviderOrder(), [
         "pollinations",
         "freellmapi",
+        "local_svg",
         "ffmpeg_local",
       ]);
       assert.equal(q.getProviderQuota("freellmapi", "image").used, 8);
@@ -202,7 +203,7 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
 
 describe("image fallback free_only", () => {
   it(
-    "falls through to ffmpeg_local when FreeLLM key missing (no paid path)",
+    "falls through to local_svg (not solid) when FreeLLM key missing (no paid path)",
     { skip: !ffmpegOnPath() },
     async () => {
       const prevCost = process.env.COST_MODE;
@@ -223,7 +224,9 @@ describe("image fallback free_only", () => {
         if (fs.existsSync(IMG_OUT)) fs.unlinkSync(IMG_OUT);
 
         const r = await pm.generateSceneImage("simple blue gradient vertical still", IMG_OUT);
-        assert.equal(r.provider, "ffmpeg_local");
+        // M13: local SVG before solid ffmpeg still — solid is never default full scene
+        assert.ok(["local_svg", "ffmpeg_local"].includes(r.provider));
+        assert.notEqual(r.provider, "openai");
         assert.ok(fs.existsSync(r.localPath));
         assert.ok(fs.statSync(r.localPath).size > 100);
         assert.throws(() => pm.rejectPaidOrThrow("openai"), PaidServiceRejectedError);

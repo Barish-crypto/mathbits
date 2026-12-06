@@ -165,6 +165,35 @@ describe("ApiRouter", () => {
     assert.ok(body.recommendations.length > 0);
   });
 
+  it("GET /api/visual/status returns providers and score gate", async () => {
+    const out = await call(router, { method: "GET", path: "/api/visual/status" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      visualScorePass: number;
+      solidColorIsDefault: boolean;
+      providers: Record<string, { configured: boolean }>;
+      features: { kenBurns: boolean };
+    };
+    assert.ok(body.visualScorePass >= 50);
+    assert.equal(body.solidColorIsDefault, false);
+    assert.ok(body.providers.local_svg?.configured);
+    assert.equal(body.features.kenBurns, true);
+  });
+
+  it("POST /api/visual/plan returns scene plans", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/visual/plan",
+      body: { topic: "Rust ownership", language: "en" },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { plans: Array<{ motion: string; rejectSolidAsPrimary: boolean }> };
+    assert.ok(Array.isArray(body.plans));
+    assert.ok(body.plans.length >= 3);
+    assert.ok(body.plans[0].motion);
+    assert.equal(body.plans[0].rejectSolidAsPrimary, true);
+  });
+
   it("GET /api/settings/providers and budgets return arrays", async () => {
     const providers = await call(router, { method: "GET", path: "/api/settings/providers" });
     const budgets = await call(router, { method: "GET", path: "/api/settings/budgets" });

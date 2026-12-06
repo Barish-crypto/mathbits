@@ -1,9 +1,16 @@
+import type { KenBurnsMotion, OverlayStyle, SafeZoneSpec, SceneTransition } from "../visual/types.js";
+
 export interface RenderScene {
   sceneNumber: number;
   type: "image" | "video" | "mixed";
   mediaPath: string;
   durationSec: number;
-  transition?: "fade" | "none";
+  transition?: SceneTransition | "fade" | "none";
+  /** Ken Burns camera move — solid stills without motion score poorly. */
+  kenBurns?: KenBurnsMotion;
+  overlayText?: string;
+  overlayStyle?: OverlayStyle;
+  safeZone?: SafeZoneSpec;
 }
 
 export interface RenderAudio {
@@ -53,4 +60,6 @@ export interface QualityCheckReport {
   codec: string;
   audioCodec: string;
   errors: string[];
+  visualScore?: number;
+  visualPassed?: boolean;
 }

@@ -26,12 +26,23 @@ export interface QualityReport {
   warnings: number;
   overallScore: number;
   results: QualityCheckResult[];
+  visualScore?: number;
+  visualPassed?: boolean;
+  /** True only when technical + visual gates pass — file existence alone is not success. */
+  productionSuccess: boolean;
+}
+
+export interface VisualGateInput {
+  visualScore: number;
+  visualPassed: boolean;
+  solidFallbackCount?: number;
+  failReasons?: string[];
 }
 
 export class QualityChecker {
   constructor(private inspector?: VideoInspector) {}
 
-  async check(videoPath: string): Promise<QualityReport> {
+  async check(videoPath: string, visualGate?: VisualGateInput): Promise<QualityReport> {
     const results: QualityCheckResult[] = [];
 
     if (!fs.existsSync(videoPath)) {
@@ -46,7 +57,7 @@ export class QualityChecker {
         evidence: [],
         suggested_action: "Verify file path and availability",
       });
-      return this.aggregate(results);
+      return this.aggregate(results, visualGate);
     }
 
     // 1. Technical FFprobe checks
@@ -87,7 +98,24 @@ export class QualityChecker {
       });
     }
 
-    return this.aggregate(results);
+    // 4. Visual intelligence gate — low score = not production success
+    if (visualGate) {
+      results.push({
+        checkId: "visual_score_gate",
+        checkType: "content",
+        category: "visual",
+        passed: visualGate.visualPassed,
+        severity: visualGate.visualPassed ? "info" : "failure",
+        severity_score: visualGate.visualPassed ? 0 : 80,
+        details: `Visual score ${visualGate.visualScore}/100; solidFallbacks=${visualGate.solidFallbackCount ?? "?"}; ${(visualGate.failReasons || []).join(",") || "ok"}`,
+        evidence: visualGate.failReasons || [],
+        suggested_action: visualGate.visualPassed
+          ? null
+          : "Improve stock/SVG/AI assets; avoid solid-color full scenes",
+      });
+    }
+
+    return this.aggregate(results, visualGate);
   }
 
   private async technicalCheck(videoPath: string): Promise<QualityCheckResult[]> {
@@ -175,12 +203,17 @@ export class QualityChecker {
     return results;
   }
 
-  private aggregate(results: QualityCheckResult[]): QualityReport {
+  private aggregate(results: QualityCheckResult[], visualGate?: VisualGateInput): QualityReport {
     const passedChecks = results.filter((r) => r.passed).length;
     const failedChecks = results.filter((r) => !r.passed).length;
     const warnings = results.filter((r) => r.severity === "warning").length;
     const total = results.length;
     const overallScore = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+    const hardFails = results.filter(
+      (r) => !r.passed && (r.severity === "failure" || r.severity === "rejected")
+    );
+    const visualPassed = visualGate ? visualGate.visualPassed : true;
+    const productionSuccess = hardFails.length === 0 && visualPassed && overallScore >= 50;
 
     return {
       totalChecks: total,
@@ -189,6 +222,9 @@ export class QualityChecker {
       warnings,
       overallScore,
       results,
+      visualScore: visualGate?.visualScore,
+      visualPassed,
+      productionSuccess,
     };
   }
 }

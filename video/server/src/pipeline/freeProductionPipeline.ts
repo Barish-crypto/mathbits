@@ -28,6 +28,9 @@ export interface FreeProduceResult {
   script: string;
   providersUsed: Record<string, string>;
   qualityScore?: number;
+  visualScore?: number;
+  visualPassed?: boolean;
+  productionSuccess?: boolean;
   ffprobe?: Record<string, unknown>;
   voiceDurationSec?: number;
   sceneDurationsSec?: number[];
@@ -146,6 +149,9 @@ export class FreeProductionPipeline {
       script: pipelineResult.script || "",
       providersUsed: pipelineResult.providersUsed || {},
       qualityScore: pipelineResult.qualityScore,
+      visualScore: pipelineResult.visualScore,
+      visualPassed: pipelineResult.visualPassed,
+      productionSuccess: pipelineResult.productionSuccess,
       voiceDurationSec: pipelineResult.voiceDurationSec,
       sceneDurationsSec: pipelineResult.sceneDurationsSec,
       agents,

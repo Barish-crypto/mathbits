@@ -33,6 +33,9 @@ import {
   freeLlmSpeech,
 } from "./adapters/freeLlmApiAdapter.js";
 import { ffmpegHealth, ffmpegMakeStill, ffmpegMakeTone } from "./adapters/localFfmpegAssets.js";
+import { isPexelsConfigured, pexelsHealth } from "./adapters/pexelsAdapter.js";
+import { isPixabayConfigured, pixabayHealth } from "./adapters/pixabayAdapter.js";
+import { localSvgHealth, localSvgGenerate } from "./adapters/localSvgAdapter.js";
 import { logger } from "../utils/logger.js";
 
 export interface ProviderCapQuotaView {
@@ -152,6 +155,24 @@ export class ProviderManager {
         const h = await ffmpegHealth();
         return h.ok ? "ready" : "unhealthy";
       }
+      case "local_svg": {
+        const h = await localSvgHealth();
+        return h.ok ? "ready" : "unhealthy";
+      }
+      case "pexels": {
+        if (!isPexelsConfigured()) return "needs_key";
+        if (this.quotas.isInCooldown("pexels", "image")) return "cooldown";
+        if (this.quotas.isExhausted("pexels", "image")) return "exhausted";
+        const h = await pexelsHealth();
+        return h.ok ? "ready" : "unhealthy";
+      }
+      case "pixabay": {
+        if (!isPixabayConfigured()) return "needs_key";
+        if (this.quotas.isInCooldown("pixabay", "image")) return "cooldown";
+        if (this.quotas.isExhausted("pixabay", "image")) return "exhausted";
+        const h = await pixabayHealth();
+        return h.ok ? "ready" : "unhealthy";
+      }
       case "openai":
       case "elevenlabs":
         if (!keyConfigured(entry)) return "needs_key";
@@ -178,12 +199,19 @@ export class ProviderManager {
     return false;
   }
 
-  /** Free image chain under free_only — never includes paid providers. */
+  /**
+   * Free image chain under free_only — never includes paid providers.
+   * Stock (Pexels/Pixabay) + AI + local SVG before solid FFmpeg still.
+   * Solid color is NOT the default full-scene visual.
+   */
   resolveImageProviderOrder(): string[] {
+    const stock: string[] = [];
+    if (isPexelsConfigured()) stock.push("pexels");
+    if (isPixabayConfigured()) stock.push("pixabay");
     if (this.shouldPreferPollinationsForImage()) {
-      return ["pollinations", "freellmapi", "ffmpeg_local"];
+      return [...stock, "pollinations", "freellmapi", "local_svg", "ffmpeg_local"];
     }
-    return ["freellmapi", "pollinations", "ffmpeg_local"];
+    return [...stock, "freellmapi", "pollinations", "local_svg", "ffmpeg_local"];
   }
 
   private buildCapQuotas(entry: ProviderCatalogEntry): ProviderCapQuotaView[] {
@@ -333,7 +361,8 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
   }
 
   /**
-   * Free image chain under free_only: FreeLLM/NovAI ↔ Pollinations → FFmpeg still.
+   * Free image chain: stock (if keyed) → FreeLLM/Pollinations → local SVG → FFmpeg still.
+   * Solid color is last resort only — never the default full-scene visual.
    * Near FreeLLM quota / 429 → prefer Pollinations first. Never paid fallback.
    */
   async generateSceneImage(
@@ -345,8 +374,16 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
     this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
     const preferPollinations =
       opts?.preferPollinations === true || this.shouldPreferPollinationsForImage();
+    // When caller forces preferPollinations, still keep SVG before solid
     const order = preferPollinations
-      ? (["pollinations", "freellmapi", "ffmpeg_local"] as const)
+      ? ([
+          ...(isPexelsConfigured() ? ["pexels"] : []),
+          ...(isPixabayConfigured() ? ["pixabay"] : []),
+          "pollinations",
+          "freellmapi",
+          "local_svg",
+          "ffmpeg_local",
+        ] as string[])
       : this.resolveImageProviderOrder();
     logger.info("image provider order", {
       order,
@@ -356,17 +393,21 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
     let lastErr: unknown;
     for (const id of order) {
       try {
-        const entry = PROVIDER_CATALOG.find((p) => p.id === id)!;
+        const entry = PROVIDER_CATALOG.find((p) => p.id === id);
+        if (!entry) continue;
         assertCostAllowed(id, entry.costTier, this.costMode);
         if (this.quotas.isInCooldown(id, "image") || this.quotas.isExhausted(id, "image")) {
           logger.info("image provider skipped (cooldown/exhausted)", { id });
           continue;
         }
-        if (id === "ffmpeg_local") {
-          // last-resort local still — proceed even if health probe flaky
+        if (id === "ffmpeg_local" || id === "local_svg") {
+          // local last-resorts — proceed even if health probe flaky
         } else if (id === "freellmapi") {
           if (!isFreeLlmConfigured()) continue;
-          // Image-specific cooldown already checked above; chat-level health may still be ready
+        } else if (id === "pexels" || id === "pixabay") {
+          // Stock is resolved via VisualIntelligenceEngine; skip here to avoid double-fetch
+          // when generateSceneImage is used as AI/local fallback only.
+          continue;
         } else {
           const status = await this.healthCheck(id);
           if (status !== "ready") {
@@ -381,15 +422,29 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
           return { localPath: r.localPath, provider: id };
         }
         if (id === "freellmapi") {
-          continue; // configured=false — try next free provider
+          continue;
         }
         if (id === "pollinations") {
           const r = await pollinationsGenerateImage(prompt, outPath);
           this.quotas.recordSuccess(id, "image");
           return { localPath: r.localPath, provider: id };
         }
+        if (id === "local_svg") {
+          const label = prompt
+            .replace(/\b(bright|vertical|photoreal|no black|daylight|tiktok)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 40);
+          const r = await localSvgGenerate(outPath, {
+            label: label || prompt.slice(0, 32),
+            intent: prompt.slice(0, 36),
+            seed: prompt.slice(0, 64),
+          });
+          this.quotas.recordSuccess(id, "image");
+          return { localPath: r.localPath, provider: id };
+        }
         if (id === "ffmpeg_local") {
-          // Bright labeled still — never black; used only after free AI images fail/cooldown
+          // Bright labeled still — never black; used only after SVG/AI fail
           const label = prompt
             .replace(/\b(bright|vertical|photoreal|no black|daylight|tiktok)\b/gi, " ")
             .replace(/\s+/g, " ")
@@ -402,8 +457,6 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
       } catch (e) {
         lastErr = e;
         const msg = e instanceof Error ? e.message : String(e);
-        // Pollinations 402 is often transient for anonymous — short cool so later scenes can retry.
-        // FreeLLM NovAI daily 10-call limit keeps the long cooldown via helper.
         const cool =
           id === "pollinations" && /\b402\b/.test(msg)
             ? 120_000

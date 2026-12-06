@@ -1,0 +1,20 @@
+[
+  {
+    "topic": "WebAssembly vs JavaScript: when WASM actually helps",
+    "style": "tech explainer bright vertical",
+    "language": "en",
+    "category": "tech_explainer"
+  },
+  {
+    "topic": "5 scientific facts about sleep that change how you rest",
+    "style": "educational facts clean",
+    "language": "en",
+    "category": "educational_facts"
+  },
+  {
+    "topic": "Cursor AI coding: 3 workflows that save real hours",
+    "style": "product tool demo desk",
+    "language": "en",
+    "category": "product_tool"
+  }
+]

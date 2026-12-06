@@ -340,15 +340,37 @@ export async function executeFreeLivePipeline(
   );
   const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
 
-  // ── 7. Visual generation (storyboard visual prompts → free images) ──
+  // ── 7. Visual Intelligence (plan → free stock/AI/SVG → match/cache) ──
+  const { VisualIntelligenceEngine } = await import("../visual/visualEngine.js");
+  const visualEngine = new VisualIntelligenceEngine({ dbPath });
+  const visualReport = await visualEngine.resolveAll({
+    jobId: state.jobId,
+    topic: angledTopic,
+    language,
+    styleHint: options.styleHint,
+    scenes: sceneTexts.map((text, i) => ({
+      text,
+      role: sceneRoleForIndex(i, sceneTexts.length),
+    })),
+    workDir,
+    preferPollinations,
+    dbPath,
+  });
+
   const sceneAssets: Array<{
     text: string;
     imagePath: string;
     durationSec: number;
     role: string;
     prompt: string;
-  }> = [];
-  for (let i = 0; i < sceneTexts.length; i++) {
+    kenBurns: (typeof visualReport.scenes)[0]["motion"];
+    transitionIn: (typeof visualReport.scenes)[0]["transitionIn"];
+    overlayText?: string;
+    overlayStyle: (typeof visualReport.scenes)[0]["overlayStyle"];
+    safeZone: (typeof visualReport.scenes)[0]["safeZone"];
+    assetKind: string;
+  }> = visualReport.scenes.map((vs, i) => {
+    providersUsed[`image_${i + 1}`] = vs.asset.provider;
     const role = sceneRoleForIndex(i, sceneTexts.length);
     const prompt =
       alignedScenes[i]?.visualPrompt ||
@@ -359,17 +381,20 @@ export async function executeFreeLivePipeline(
         styleHint: options.styleHint,
         language,
       });
-    const imgPath = path.join(workDir, `scene_${i + 1}.png`);
-    const img = await managers.generateSceneImage(prompt, imgPath, { preferPollinations });
-    providersUsed[`image_${i + 1}`] = img.provider;
-    sceneAssets.push({
+    return {
       text: sceneTexts[i],
-      imagePath: img.localPath,
+      imagePath: vs.asset.localPath,
       durationSec: sceneDurations[i],
       role,
       prompt,
-    });
-  }
+      kenBurns: vs.motion,
+      transitionIn: vs.transitionIn,
+      overlayText: vs.overlayText,
+      overlayStyle: vs.overlayStyle,
+      safeZone: vs.safeZone,
+      assetKind: vs.asset.kind,
+    };
+  });
 
   const visualOut = assertSuccess(
     "visual_generation",
@@ -383,15 +408,27 @@ export async function executeFreeLivePipeline(
       ctx
     )
   );
-  // Overlay live asset URLs
   const liveAssets = sceneAssets.map((s, i) => ({
     sceneNumber: i + 1,
     url: `file://${s.imagePath}`,
     prompt: s.prompt,
     provider: providersUsed[`image_${i + 1}`],
+    kind: s.assetKind,
+    motion: s.kenBurns,
+    attribution: visualReport.scenes[i]?.asset.attribution,
   }));
   await engine.updateStage(workflowId, "visual_generation", {
     visuals: { assets: liveAssets },
+    visualReport: {
+      visualScore: visualReport.visualScore,
+      visualPassed: visualReport.visualPassed,
+      solidFallbackCount: visualReport.solidFallbackCount,
+      stockCount: visualReport.stockCount,
+      svgCount: visualReport.svgCount,
+      aiCount: visualReport.aiCount,
+      failReasons: visualReport.failReasons,
+      attributions: visualReport.attributions,
+    },
     mockVisuals: visualOut,
   });
   logAgent(agents, ctx, {
@@ -445,7 +482,11 @@ export async function executeFreeLivePipeline(
     type: "image" as const,
     mediaPath: s.imagePath,
     durationSec: s.durationSec,
-    transition: idx === 0 ? "none" : "fade",
+    transition: s.transitionIn || (idx === 0 ? "none" : "fade"),
+    kenBurns: s.kenBurns,
+    overlayText: s.overlayText,
+    overlayStyle: s.overlayStyle,
+    safeZone: s.safeZone,
   }));
 
   const renders = new RenderJobManager();
@@ -537,14 +578,21 @@ export async function executeFreeLivePipeline(
     providerHints: [voice.provider],
   });
 
-  // ── 10. QA (real quality check on rendered file) ──
+  // ── 10. QA (technical + visual score gate — fail ≠ success) ──
   await ensureActive();
   let qualityScore: number | undefined;
+  let productionSuccess = false;
   let qaResults: Array<{ checkType: string; passed: boolean; details: string }> = [];
   try {
     const qc = new QualityChecker();
-    const report = await qc.check(outputPath);
+    const report = await qc.check(outputPath, {
+      visualScore: visualReport.visualScore,
+      visualPassed: visualReport.visualPassed,
+      solidFallbackCount: visualReport.solidFallbackCount,
+      failReasons: visualReport.failReasons,
+    });
     qualityScore = report.overallScore;
+    productionSuccess = report.productionSuccess === true;
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,
@@ -554,11 +602,17 @@ export async function executeFreeLivePipeline(
     logger.warn("Quality check soft-failed", {
       error: e instanceof Error ? e.message : String(e),
     });
+    productionSuccess = false;
     qaResults = [
       {
         checkType: "file_exists",
         passed: fs.existsSync(outputPath),
-        details: "QualityChecker unavailable; file presence only",
+        details: "QualityChecker unavailable; file presence alone is NOT success",
+      },
+      {
+        checkType: "visual_score_gate",
+        passed: visualReport.visualPassed,
+        details: `visualScore=${visualReport.visualScore}`,
       },
     ];
   }
@@ -567,23 +621,29 @@ export async function executeFreeLivePipeline(
     await new QAInspectorAgent().execute(
       {
         videoJobId: state.jobId,
-        checks: ["resolution", "fps", "audio", "duration", "black_frames"],
+        checks: ["resolution", "fps", "audio", "duration", "black_frames", "visual_score"],
       },
       ctx
     )
   );
+  const qaPassed =
+    productionSuccess &&
+    (qaResults.length ? qaResults.every((r) => r.passed) : qaAgentOut.passed);
   await engine.updateStage(workflowId, "qa", {
     qa: {
       results: qaResults.length ? qaResults : qaAgentOut.results,
-      passed: qaResults.length ? qaResults.every((r) => r.passed) : qaAgentOut.passed,
+      passed: qaPassed,
       qualityScore,
+      visualScore: visualReport.visualScore,
+      visualPassed: visualReport.visualPassed,
+      productionSuccess,
     },
   });
   logAgent(agents, ctx, {
     stage: "qa",
     agent: "QAInspectorAgent",
     status: "ran",
-    providerHints: ["ffmpeg_ffprobe"],
+    providerHints: ["ffmpeg_ffprobe", "visual_score"],
   });
 
   // ── 11. Metadata / Growth ──
@@ -635,10 +695,14 @@ export async function executeFreeLivePipeline(
     status: "ran",
   });
 
-  quotas.incrementDailyProduced();
   quotas.assertZeroSpend();
+  // Visual/quality fail = not success (MP4 may exist for inspection, status reflects gate)
+  const finalStatus = productionSuccess ? "completed" : "qa_failed";
+  if (productionSuccess) {
+    quotas.incrementDailyProduced();
+  }
   db.prepare(`UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(
-    "completed",
+    finalStatus,
     state.jobId
   );
 
@@ -656,6 +720,11 @@ export async function executeFreeLivePipeline(
         providersUsed,
         outputPath,
         qualityScore,
+        visualScore: visualReport.visualScore,
+        visualPassed: visualReport.visualPassed,
+        productionSuccess,
+        solidFallbackCount: visualReport.solidFallbackCount,
+        attributions: visualReport.attributions,
         voiceDurationSec,
         sceneDurationsSec: sceneDurations,
         agentLog: agents,
@@ -669,10 +738,13 @@ export async function executeFreeLivePipeline(
     "utf8"
   );
 
-  logger.info("Free live 12-agent pipeline completed", {
+  logger.info("Free live 12-agent pipeline finished", {
     workflowId,
     jobId: state.jobId,
     outputPath,
+    productionSuccess,
+    visualScore: visualReport.visualScore,
+    status: finalStatus,
     agents: agents.map((a) => `${a.agent}:${a.status}`),
     providersUsed,
   });
@@ -684,6 +756,9 @@ export async function executeFreeLivePipeline(
     outputPath,
     providersUsed,
     qualityScore,
+    visualScore: visualReport.visualScore,
+    visualPassed: visualReport.visualPassed,
+    productionSuccess,
     script: scriptText,
     spentCents: 0,
     voiceDurationSec,

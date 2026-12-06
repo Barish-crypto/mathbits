@@ -3,12 +3,84 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import type { RenderJobConfig, RenderScene } from "./types.js";
+import type { KenBurnsMotion, SafeZoneSpec } from "../visual/types.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
 import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
 
 const execFileAsync = promisify(execFile);
 const FFMPEG = getFFmpegCommand();
+
+function escapeDrawText(s: string): string {
+  return s
+    .replace(/\\/g, "")
+    .replace(/:/g, " ")
+    .replace(/'/g, "")
+    .replace(/%/g, "")
+    .replace(/\n/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 42);
+}
+
+function kenBurnsZoompan(
+  motion: KenBurnsMotion | undefined,
+  durationSec: number,
+  fps: number,
+  w: number,
+  h: number
+): string {
+  const frames = Math.max(1, Math.round(durationSec * fps));
+  const m = motion && motion !== "static" ? motion : "zoom_in";
+  // Start slightly zoomed so pan/zoom has headroom
+  if (m === "zoom_out") {
+    return `zoompan=z='if(eq(on,1),1.45,max(1.0,zoom-0.0018))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+  }
+  if (m === "pan_left") {
+    return `zoompan=z='1.25':x='if(eq(on,1),iw*0.2,max(0,x-1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+  }
+  if (m === "pan_right") {
+    return `zoompan=z='1.25':x='if(eq(on,1),0,min(iw*0.2,x+1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+  }
+  if (m === "pan_up") {
+    return `zoompan=z='1.2':x='iw/2-(iw/zoom/2)':y='if(eq(on,1),ih*0.15,max(0,y-0.9))':d=${frames}:s=${w}x${h}:fps=${fps}`;
+  }
+  // zoom_in default
+  return `zoompan=z='min(zoom+0.0015,1.4)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+}
+
+function safeZoneFilters(w: number, h: number, safe: SafeZoneSpec): string[] {
+  const topH = Math.floor(h * safe.topPct);
+  const botH = Math.floor(h * safe.bottomPct);
+  // drawbox only — no drawtext (Windows Fontconfig often missing; SVG/burn-in carry type)
+  return [
+    `drawbox=x=0:y=0:w=${w}:h=${topH}:color=black@0.18:t=fill`,
+    `drawbox=x=0:y=${h - botH}:w=${w}:h=${botH}:color=black@0.22:t=fill`,
+  ];
+}
+
+/** Optional drawtext — may fail without fonts; never required for a successful render. */
+function overlayDrawTextFilter(
+  scene: RenderScene,
+  h: number,
+  safe: SafeZoneSpec
+): string | null {
+  if (!scene.overlayStyle || scene.overlayStyle === "none" || !scene.overlayText) return null;
+  const text = escapeDrawText(scene.overlayText);
+  if (!text) return null;
+  const y =
+    scene.overlayStyle === "title"
+      ? Math.floor(h * (safe.topPct + 0.08))
+      : Math.floor(h * (1 - safe.bottomPct - 0.12));
+  return `drawtext=text='${text}':fontcolor=white:fontsize=48:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`;
+}
+
+function xfadeName(t: string | undefined): string {
+  if (t === "dissolve") return "dissolve";
+  if (t === "slide_left") return "slideleft";
+  if (t === "fade") return "fade";
+  return "fade";
+}
 
 export class FFmpegRenderer {
   async render(config: RenderJobConfig, onProgress?: (pct: number) => void): Promise<string> {
@@ -27,26 +99,12 @@ export class FFmpegRenderer {
         const clipPath = path.join(tempDir, `scene_${i}.mp4`);
         await this.renderScene(scene, clipPath, width, height, fps);
         clipPaths.push(clipPath);
-        onProgress?.(Math.round(((i + 1) / scenes.length) * 60));
+        onProgress?.(Math.round(((i + 1) / scenes.length) * 55));
       }
 
-      const concatList = path.join(tempDir, "concat.txt");
-      // FFmpeg concat demuxer is reliable with forward slashes even on Windows
-      fs.writeFileSync(
-        concatList,
-        clipPaths
-          .map((p) => {
-            const safe = p.replace(/\\/g, "/").replace(/'/g, "'\\''");
-            return `file '${safe}'`;
-          })
-          .join("\n")
-      );
-
       const concatPath = path.join(tempDir, "concat.mp4");
-      await execFileAsync(FFMPEG, [
-        "-y", "-f", "concat", "-safe", "0", "-i", concatList,
-        "-c", "copy", concatPath,
-      ]);
+      await this.concatWithTransitions(scenes, clipPaths, concatPath, fps);
+      onProgress?.(70);
 
       const audioArgs: string[] = [];
       if (audio.voiceoverPath && fs.existsSync(audio.voiceoverPath)) {
@@ -68,7 +126,6 @@ export class FFmpegRenderer {
 
       const finalArgs = ["-y", "-i", concatPath, ...audioArgs];
 
-      // Video path: optional burn-in captions
       if (hasSubs && srtPath) {
         const escaped = srtPath.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
         const style = burnInSubtitleStyle().replace(/:/g, "\\:");
@@ -85,7 +142,6 @@ export class FFmpegRenderer {
         try {
           await this.mixAndEncode(finalArgs, mix, fps, width, height, outputPath);
         } catch (e) {
-          // sidechaincompress may be unavailable on some builds — volume-only fallback
           logger.warn("Ducking mix failed; retrying volume-only bed", {
             error: e instanceof Error ? e.message : String(e),
           });
@@ -95,10 +151,7 @@ export class FFmpegRenderer {
           });
           await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath);
         }
-      } else if (hasVoice) {
-        finalArgs.push("-map", "1:a");
-        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
-      } else if (hasMusic) {
+      } else if (hasVoice || hasMusic) {
         finalArgs.push("-map", "1:a");
         await this.encodeMapped(finalArgs, fps, width, height, outputPath);
       } else {
@@ -116,6 +169,101 @@ export class FFmpegRenderer {
           error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
         });
       }
+    }
+  }
+
+  /** Concatenate clips with optional xfade transitions (synced to scene boundaries). */
+  private async concatWithTransitions(
+    scenes: RenderScene[],
+    clipPaths: string[],
+    outPath: string,
+    fps: number
+  ): Promise<void> {
+    if (clipPaths.length === 1) {
+      fs.copyFileSync(clipPaths[0], outPath);
+      return;
+    }
+
+    const hasXfade = scenes.some((s, i) => i > 0 && s.transition && s.transition !== "none");
+    if (!hasXfade) {
+      const concatList = path.join(path.dirname(outPath), "concat.txt");
+      fs.writeFileSync(
+        concatList,
+        clipPaths
+          .map((p) => {
+            const safe = p.replace(/\\/g, "/").replace(/'/g, "'\\''");
+            return `file '${safe}'`;
+          })
+          .join("\n")
+      );
+      await execFileAsync(FFMPEG, ["-y", "-f", "concat", "-safe", "0", "-i", concatList, "-c", "copy", outPath]);
+      return;
+    }
+
+    // Build xfade chain — offset accumulates scene durations minus transition overlap
+    const td = 0.45;
+    const inputs: string[] = [];
+    for (const p of clipPaths) {
+      inputs.push("-i", p);
+    }
+
+    let filter = "";
+    let lastLabel = "[0:v]";
+    let offset = Math.max(0, (scenes[0]?.durationSec || 3) - td);
+    for (let i = 1; i < clipPaths.length; i++) {
+      const trans = xfadeName(scenes[i]?.transition);
+      const outLabel = i === clipPaths.length - 1 ? "[vout]" : `[v${i}]`;
+      filter += `${lastLabel}[${i}:v]xfade=transition=${trans}:duration=${td}:offset=${offset.toFixed(3)}${outLabel};`;
+      lastLabel = outLabel;
+      offset += Math.max(0.2, (scenes[i]?.durationSec || 3) - td);
+    }
+    if (filter.endsWith(";")) filter = filter.slice(0, -1);
+
+    try {
+      await execFileAsync(
+        FFMPEG,
+        [
+          "-y",
+          ...inputs,
+          "-filter_complex",
+          filter,
+          "-map",
+          "[vout]",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "fast",
+          "-pix_fmt",
+          "yuv420p",
+          "-r",
+          String(fps),
+          outPath,
+        ],
+        { timeout: 300000 }
+      );
+    } catch (e) {
+      logger.warn("xfade concat failed; falling back to demuxer concat", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+      const concatList = path.join(path.dirname(outPath), "concat_fb.txt");
+      fs.writeFileSync(
+        concatList,
+        clipPaths
+          .map((p) => `file '${p.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`)
+          .join("\n")
+      );
+      await execFileAsync(FFMPEG, [
+        "-y",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        concatList,
+        "-c",
+        "copy",
+        outPath,
+      ]);
     }
   }
 
@@ -186,39 +334,132 @@ export class FFmpegRenderer {
     await execFileAsync(FFMPEG, args, { timeout: 300000 });
   }
 
-  private async renderScene(scene: RenderScene, outPath: string, w: number, h: number, fps: number): Promise<void> {
+  private async renderScene(
+    scene: RenderScene,
+    outPath: string,
+    w: number,
+    h: number,
+    fps: number
+  ): Promise<void> {
     const duration = scene.durationSec;
-    if (scene.type === "image" && fs.existsSync(scene.mediaPath)) {
+    const safe: SafeZoneSpec = scene.safeZone || {
+      topPct: 0.12,
+      bottomPct: 0.22,
+      sidePct: 0.06,
+    };
+    const zones = safeZoneFilters(w, h, safe);
+    const drawText = overlayDrawTextFilter(scene, h, safe);
+
+    const runImage = async (vf: string) => {
       await execFileAsync(FFMPEG, [
-        "-y", "-loop", "1", "-i", scene.mediaPath,
-        "-t", String(duration),
-        "-vf", `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,format=yuv420p`,
-        "-r", String(fps),
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-pix_fmt", "yuv420p",
+        "-y",
+        "-loop",
+        "1",
+        "-i",
+        scene.mediaPath,
+        "-t",
+        String(duration),
+        "-vf",
+        vf,
+        "-r",
+        String(fps),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
         outPath,
       ]);
+    };
+
+    if (scene.type === "image" && fs.existsSync(scene.mediaPath)) {
+      const zp = kenBurnsZoompan(scene.kenBurns, duration, fps, w, h);
+      const baseKb = `scale=${w * 2}:${h * 2}:force_original_aspect_ratio=increase,crop=${w * 2}:${h * 2},${zp}`;
+      const withZones = `${baseKb},${zones.join(",")},format=yuv420p`;
+      const withText = drawText
+        ? `${baseKb},${zones.join(",")},${drawText},format=yuv420p`
+        : withZones;
+
+      try {
+        await runImage(withText);
+        return;
+      } catch (e) {
+        logger.warn("Ken Burns+overlay failed; retry Ken Burns without drawtext", {
+          error: e instanceof Error ? e.message.slice(0, 180) : String(e),
+        });
+      }
+      try {
+        await runImage(withZones);
+        return;
+      } catch (e) {
+        logger.warn("Ken Burns failed; static scale fallback", {
+          error: e instanceof Error ? e.message.slice(0, 180) : String(e),
+        });
+      }
+      try {
+        await runImage(
+          `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,${zones.join(",")},format=yuv420p`
+        );
+        return;
+      } catch (e) {
+        logger.warn("Static scale failed; plain scale", {
+          error: e instanceof Error ? e.message.slice(0, 180) : String(e),
+        });
+      }
+      try {
+        await runImage(
+          `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,format=yuv420p`
+        );
+        return;
+      } catch {
+        // fall through to color plane
+      }
     } else if (scene.type === "video" && fs.existsSync(scene.mediaPath)) {
       await execFileAsync(FFMPEG, [
-        "-y", "-i", scene.mediaPath,
-        "-t", String(duration),
-        "-vf", `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2`,
-        "-r", String(fps),
-        "-c:v", "libx264",
-        "-preset", "ultrafast",
-        "-pix_fmt", "yuv420p",
+        "-y",
+        "-i",
+        scene.mediaPath,
+        "-t",
+        String(duration),
+        "-vf",
+        `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2,${zones.join(",")}`,
+        "-r",
+        String(fps),
+        "-c:v",
+        "libx264",
+        "-preset",
+        "ultrafast",
+        "-pix_fmt",
+        "yuv420p",
         "-an",
         outPath,
       ]);
-    } else {
-      // Avoid pure black — use a vivid fallback color plane if media missing
-      await execFileAsync(FFMPEG, [
-        "-y", "-f", "lavfi", "-i", `color=c=0x2a6fdb:s=${w}x${h}:r=${fps}:d=${duration}`,
-        "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
-        outPath,
-      ]);
+      return;
     }
+
+    // Last resort multi-band plane — still not a bare solid full scene (no drawtext)
+    const bandVf = [
+      `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.3)}:color=white@0.2:t=fill`,
+      `drawbox=x=0:y=${Math.floor(h * 0.7)}:w=${w}:h=${Math.floor(h * 0.3)}:color=black@0.15:t=fill`,
+      ...zones,
+    ].join(",");
+    await execFileAsync(FFMPEG, [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=0x2a6fdb:s=${w}x${h}:r=${fps}:d=${duration}`,
+      "-vf",
+      bandVf,
+      "-c:v",
+      "libx264",
+      "-preset",
+      "ultrafast",
+      "-pix_fmt",
+      "yuv420p",
+      outPath,
+    ]);
   }
 
   private writeSrt(subtitles: { text: string; startSec: number; endSec: number }[], outPath: string): void {

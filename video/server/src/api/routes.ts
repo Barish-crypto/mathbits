@@ -820,6 +820,73 @@ export class ApiRouter {
         return;
       }
 
+      // Visual Intelligence — asset cache / providers / scene plan preview / quality thresholds
+      if (path === "/api/visual/status" && method === "GET") {
+        const { VisualIntelligenceEngine } = await import("../visual/visualEngine.js");
+        const { VISUAL_SCORE_PASS } = await import("../visual/types.js");
+        const { isPexelsConfigured } = await import("../providers/adapters/pexelsAdapter.js");
+        const { isPixabayConfigured } = await import("../providers/adapters/pixabayAdapter.js");
+        const engine = new VisualIntelligenceEngine();
+        const cacheStats = engine.getCache().stats();
+        const recent = engine.getCache().list(20);
+        res.json({
+          visualScorePass: VISUAL_SCORE_PASS,
+          solidColorIsDefault: false,
+          providers: {
+            pexels: { configured: isPexelsConfigured(), license: "Pexels License", docs: "https://www.pexels.com/api/" },
+            pixabay: {
+              configured: isPixabayConfigured(),
+              license: "Pixabay Content License",
+              docs: "https://pixabay.com/api/docs/",
+            },
+            freellmapi: { configured: !!process.env.FREELLM_API_KEY, license: "upstream ToS" },
+            local_svg: { configured: true, license: "Generated locally" },
+            ffmpeg_local: { configured: true, license: "FFmpeg LGPL/GPL — last-resort stills only" },
+          },
+          cache: cacheStats,
+          recentAssets: recent.map((e) => ({
+            provider: e.provider,
+            kind: e.kind,
+            bytes: e.bytes,
+            createdAt: e.createdAt,
+            attribution: e.attribution
+              ? { author: e.attribution.author, license: e.attribution.license, sourceUrl: e.attribution.sourceUrl }
+              : null,
+          })),
+          features: {
+            kenBurns: true,
+            transitions: ["fade", "dissolve", "slide_left"],
+            overlays: true,
+            safeZones: true,
+            voiceSubSync: true,
+          },
+        });
+        return;
+      }
+
+      if (path === "/api/visual/plan" && method === "POST") {
+        const { planAllScenes } = await import("../visual/sceneVisualPlanner.js");
+        const topic = String(req.body?.topic || "demo topic").trim();
+        const language = String(req.body?.language || "vi");
+        const scenesIn = Array.isArray(req.body?.scenes)
+          ? req.body.scenes
+          : [
+              { text: topic, role: "hook" },
+              { text: `${topic} detail`, role: "visual" },
+              { text: "CTA follow", role: "cta" },
+            ];
+        const plans = planAllScenes(
+          scenesIn.map((s: { text?: string; role?: string }, i: number) => ({
+            text: String(s?.text || `scene ${i + 1}`),
+            role: String(s?.role || (i === 0 ? "hook" : i === scenesIn.length - 1 ? "cta" : "visual")),
+          })),
+          topic,
+          { language, styleHint: req.body?.styleHint }
+        );
+        res.json({ topic, language, plans, note: "Preview only — no network fetch" });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
     } catch (e) {
