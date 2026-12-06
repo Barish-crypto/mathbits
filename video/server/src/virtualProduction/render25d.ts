@@ -39,6 +39,7 @@ function drawVignette(buf: Buffer, w: number, h: number): void {
   const cx = w / 2;
   const cy = h / 2;
   const maxR = Math.sqrt(cx * cx + cy * cy);
+  if (!(Number.isFinite(maxR) && maxR > 0)) return;
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
       const d = Math.sqrt((x - cx) ** 2 + (y - cy) ** 2) / maxR;
