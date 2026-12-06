@@ -864,6 +864,90 @@ export class ApiRouter {
         return;
       }
 
+      // Audio Intelligence — providers / voice plan / quality thresholds
+      if (path === "/api/audio/status" && method === "GET") {
+        const { AUDIO_SCORE_PASS } = await import("../audio/types.js");
+        const { edgeTtsHealth, listVietnameseEdgeVoices } = await import(
+          "../providers/adapters/edgeTtsAdapter.js"
+        );
+        const { isFreeLlmConfigured, freeLlmListModels } = await import(
+          "../providers/adapters/freeLlmApiAdapter.js"
+        );
+        const edge = await edgeTtsHealth();
+        const viVoices = edge.ok ? await listVietnameseEdgeVoices() : [];
+        let freeLlmSpeech = { configured: isFreeLlmConfigured(), modelsHint: [] as string[] };
+        if (isFreeLlmConfigured()) {
+          const models = await freeLlmListModels(true);
+          freeLlmSpeech.modelsHint = (models.models || [])
+            .map((m) => m.id)
+            .filter((id) => /audio|speech|tts|omni|music/i.test(id))
+            .slice(0, 12);
+        }
+        res.json({
+          audioScorePass: AUDIO_SCORE_PASS,
+          features: {
+            voiceSelectionByContent: true,
+            pacingPauses: true,
+            pronunciationExpansion: true,
+            wordTimestamps: true,
+            moodMusic: true,
+            ducking: true,
+            loudnorm: true,
+            limiter: true,
+            subtitleSyncGates: true,
+          },
+          providers: {
+            edge_tts: {
+              configured: edge.ok,
+              error: edge.error,
+              vietnameseVoices: viVoices,
+              license: "Microsoft Edge read-aloud via edge-tts — verify ToS before commercial publish",
+            },
+            freellmapi: {
+              configured: freeLlmSpeech.configured,
+              audioRelatedModels: freeLlmSpeech.modelsHint,
+              endpoint: "/v1/audio/speech",
+              license: "Upstream FreeLLM TTS ToS",
+            },
+            sapi_tts: {
+              configured: process.platform === "win32",
+              license: "Windows SAPI local",
+            },
+            ffmpeg_local: {
+              configured: true,
+              role: "mood BGM/SFX lavfi beds — project-owned",
+              license: "Generated locally",
+            },
+            elevenlabs: {
+              configured: false,
+              blockedUnderFreeOnly: true,
+              note: "Paid/trial — never auto-selected under COST_MODE=free_only",
+            },
+          },
+          discoveredFreeLlmAudio: {
+            note: "Models matching audio/speech/tts/omni/music from ready list — speech uses /audio/speech; chat-only models are not claimed as TTS",
+            models: freeLlmSpeech.modelsHint,
+          },
+        });
+        return;
+      }
+
+      if (path === "/api/audio/plan" && method === "POST") {
+        const { planVoice } = await import("../audio/voicePlanner.js");
+        const topic = String(req.body?.topic || "demo").trim();
+        const script = String(req.body?.script || topic).trim();
+        const language = String(req.body?.language || "vi");
+        const plan = planVoice({
+          topic,
+          script,
+          language,
+          styleHint: req.body?.styleHint,
+          category: req.body?.category,
+        });
+        res.json({ topic, language, plan, note: "Preview only — no TTS network call" });
+        return;
+      }
+
       if (path === "/api/visual/plan" && method === "POST") {
         const { planAllScenes } = await import("../visual/sceneVisualPlanner.js");
         const topic = String(req.body?.topic || "demo topic").trim();

@@ -180,6 +180,37 @@ describe("ApiRouter", () => {
     assert.equal(body.features.kenBurns, true);
   });
 
+  it("GET /api/audio/status returns providers and score gate", async () => {
+    const out = await call(router, { method: "GET", path: "/api/audio/status" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      audioScorePass: number;
+      features: { ducking: boolean; loudnorm: boolean };
+      providers: Record<string, { blockedUnderFreeOnly?: boolean }>;
+    };
+    assert.ok(body.audioScorePass >= 50);
+    assert.equal(body.features.ducking, true);
+    assert.equal(body.features.loudnorm, true);
+    assert.equal(body.providers.elevenlabs?.blockedUnderFreeOnly, true);
+  });
+
+  it("POST /api/audio/plan returns voice plan", async () => {
+    const out = await call(router, {
+      method: "POST",
+      path: "/api/audio/plan",
+      body: {
+        topic: "WASM tips",
+        script: "Ba mẹo dùng WebAssembly hiệu quả.",
+        language: "vi",
+        category: "tech_explainer",
+      },
+    });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as { plan: { voiceId: string; ttsText: string } };
+    assert.ok(body.plan.voiceId);
+    assert.ok(body.plan.ttsText.length > 0);
+  });
+
   it("POST /api/visual/plan returns scene plans", async () => {
     const out = await call(router, {
       method: "POST",

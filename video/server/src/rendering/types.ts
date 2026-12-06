@@ -20,6 +20,10 @@ export interface RenderAudio {
   musicVolume?: number;
   /** Duck BGM under voice via sidechaincompress (falls back to volume mix). */
   duckUnderVoice?: boolean;
+  /** Used for fade-out alignment + loudnorm timing (M14). */
+  voiceDurationSec?: number;
+  /** Prefer advanced loudnorm/limiter mix filter. */
+  advancedMix?: boolean;
 }
 
 export interface RenderSubtitle {

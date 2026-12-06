@@ -138,16 +138,19 @@ export class FFmpegRenderer {
         const mix = buildVoiceMusicMixFilter({
           musicVolume: audio.musicVolume,
           duckUnderVoice: audio.duckUnderVoice !== false,
+          voiceDurationSec: audio.voiceDurationSec,
+          advanced: audio.advancedMix !== false,
         });
         try {
           await this.mixAndEncode(finalArgs, mix, fps, width, height, outputPath);
         } catch (e) {
-          logger.warn("Ducking mix failed; retrying volume-only bed", {
+          logger.warn("Advanced/ducking mix failed; retrying volume-only bed", {
             error: e instanceof Error ? e.message : String(e),
           });
           const fallback = buildVoiceMusicMixFilter({
             musicVolume: audio.musicVolume ?? 0.12,
             duckUnderVoice: false,
+            advanced: false,
           });
           await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath);
         }

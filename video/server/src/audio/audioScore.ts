@@ -1,0 +1,201 @@
+/**
+ * Audio quality gates + score (M14).
+ * Fail reasons mean the job must not claim production success on audio alone.
+ */
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import fs from "node:fs";
+import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import type { AudioJobReport, AudioQualityGate, PhraseTimestamp } from "./types.js";
+import { AUDIO_SCORE_PASS } from "./types.js";
+
+const execFileAsync = promisify(execFile);
+
+export async function probeDurationSec(mediaPath: string): Promise<number> {
+  try {
+    const { stdout } = await execFileAsync(getFFprobeCommand(), [
+      "-v",
+      "error",
+      "-show_entries",
+      "format=duration",
+      "-of",
+      "default=noprint_wrappers=1:nokey=1",
+      mediaPath,
+    ]);
+    const n = parseFloat(String(stdout).trim());
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+export async function detectSilenceRatio(
+  mediaPath: string,
+  durationSec: number
+): Promise<{ silenceSec: number; ratio: number }> {
+  if (!(durationSec > 0) || !fs.existsSync(mediaPath)) return { silenceSec: 0, ratio: 1 };
+  try {
+    const { stderr } = await execFileAsync(
+      getFFmpegCommand(),
+      ["-i", mediaPath, "-af", "silencedetect=noise=-35dB:d=0.4", "-f", "null", "-"],
+      { timeout: 60_000 }
+    );
+    const text = String(stderr || "");
+    const starts = [...text.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
+    const ends = [...text.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
+    let silenceSec = 0;
+    for (let i = 0; i < Math.min(starts.length, ends.length); i++) {
+      silenceSec += Math.max(0, ends[i] - starts[i]);
+    }
+    // trailing silence_start without end
+    if (starts.length > ends.length) {
+      silenceSec += Math.max(0, durationSec - starts[starts.length - 1]);
+    }
+    return { silenceSec, ratio: Math.min(1, silenceSec / durationSec) };
+  } catch {
+    return { silenceSec: 0, ratio: 0 };
+  }
+}
+
+export async function detectClipping(mediaPath: string): Promise<{ clipped: boolean; peak?: number }> {
+  try {
+    const { stderr } = await execFileAsync(
+      getFFmpegCommand(),
+      ["-i", mediaPath, "-af", "volumedetect", "-f", "null", "-"],
+      { timeout: 60_000 }
+    );
+    const text = String(stderr || "");
+    const max = text.match(/max_volume:\s*([-\d.]+)\s*dB/);
+    const peak = max ? parseFloat(max[1]) : undefined;
+    // Near 0 dB repeatedly → risk of clipping
+    const clipped = peak != null && peak > -0.3;
+    return { clipped, peak };
+  } catch {
+    return { clipped: false };
+  }
+}
+
+export function subtitleSyncDriftSec(
+  phrases: PhraseTimestamp[],
+  voiceDurationSec: number
+): number {
+  if (!phrases.length || !(voiceDurationSec > 0)) return 99;
+  const last = phrases[phrases.length - 1];
+  return Math.abs(last.endSec - voiceDurationSec);
+}
+
+export async function runAudioGates(opts: {
+  voicePath?: string;
+  mixedPath?: string;
+  voiceDurationSec?: number;
+  videoDurationSec?: number;
+  phrases?: PhraseTimestamp[];
+}): Promise<{ gates: AudioQualityGate[]; audioScore: number; audioPassed: boolean; failReasons: string[] }> {
+  const gates: AudioQualityGate[] = [];
+  const failReasons: string[] = [];
+
+  const voiceExists = !!(opts.voicePath && fs.existsSync(opts.voicePath));
+  gates.push({
+    checkId: "voice_present",
+    passed: voiceExists,
+    severity: voiceExists ? "info" : "failure",
+    details: voiceExists ? `voice at ${opts.voicePath}` : "missing voice file",
+  });
+  if (!voiceExists) failReasons.push("missing_voice");
+
+  const voiceDur =
+    opts.voiceDurationSec && opts.voiceDurationSec > 0
+      ? opts.voiceDurationSec
+      : voiceExists
+        ? await probeDurationSec(opts.voicePath!)
+        : 0;
+
+  gates.push({
+    checkId: "voice_duration",
+    passed: voiceDur >= 3,
+    severity: voiceDur >= 3 ? "info" : "failure",
+    details: `voiceDuration=${voiceDur.toFixed(2)}s`,
+    value: voiceDur,
+  });
+  if (voiceDur < 3) failReasons.push("voice_too_short");
+
+  if (voiceExists) {
+    const sil = await detectSilenceRatio(opts.voicePath!, voiceDur || 1);
+    const silenceOk = sil.ratio < 0.45;
+    gates.push({
+      checkId: "silence_ratio",
+      passed: silenceOk,
+      severity: silenceOk ? "info" : sil.ratio > 0.7 ? "failure" : "warning",
+      details: `silenceRatio=${sil.ratio.toFixed(2)} (${sil.silenceSec.toFixed(1)}s)`,
+      value: sil.ratio,
+    });
+    if (!silenceOk && sil.ratio > 0.7) failReasons.push("excessive_silence");
+
+    const clip = await detectClipping(opts.mixedPath && fs.existsSync(opts.mixedPath) ? opts.mixedPath : opts.voicePath!);
+    gates.push({
+      checkId: "clipping",
+      passed: !clip.clipped,
+      severity: clip.clipped ? "failure" : "info",
+      details: `max_volume=${clip.peak ?? "n/a"} dB`,
+      value: clip.peak,
+    });
+    if (clip.clipped) failReasons.push("clipping_detected");
+  }
+
+  if (opts.videoDurationSec && voiceDur > 0) {
+    const drift = Math.abs(opts.videoDurationSec - voiceDur);
+    const ok = drift <= 4.5;
+    gates.push({
+      checkId: "duration_mismatch",
+      passed: ok,
+      severity: ok ? "info" : "warning",
+      details: `video=${opts.videoDurationSec.toFixed(2)}s voice=${voiceDur.toFixed(2)}s drift=${drift.toFixed(2)}s`,
+      value: drift,
+    });
+    if (!ok) failReasons.push("duration_mismatch");
+  }
+
+  if (opts.phrases && opts.phrases.length > 0 && voiceDur > 0) {
+    const drift = subtitleSyncDriftSec(opts.phrases, voiceDur);
+    const ok = drift <= 1.25;
+    gates.push({
+      checkId: "subtitle_sync",
+      passed: ok,
+      severity: ok ? "info" : "warning",
+      details: `subtitleEndDrift=${drift.toFixed(2)}s cues=${opts.phrases.length}`,
+      value: drift,
+    });
+    if (!ok) failReasons.push("subtitle_sync_drift");
+  } else {
+    gates.push({
+      checkId: "subtitle_sync",
+      passed: false,
+      severity: "warning",
+      details: "no phrase timestamps for sync check",
+    });
+  }
+
+  const passed = gates.filter((g) => g.passed).length;
+  const hardFails = gates.filter((g) => !g.passed && g.severity === "failure").length;
+  let audioScore = Math.round((passed / Math.max(1, gates.length)) * 100);
+  audioScore -= hardFails * 15;
+  audioScore = Math.max(0, Math.min(100, audioScore));
+
+  if (audioScore < AUDIO_SCORE_PASS) failReasons.push(`audio_score_below_${AUDIO_SCORE_PASS}`);
+  const audioPassed = hardFails === 0 && audioScore >= AUDIO_SCORE_PASS && voiceExists;
+
+  return { gates, audioScore, audioPassed, failReasons: [...new Set(failReasons)] };
+}
+
+export function emptyAudioReport(jobId: string): AudioJobReport {
+  return {
+    jobId,
+    gates: [],
+    audioScore: 0,
+    audioPassed: false,
+    failReasons: ["not_run"],
+    attributions: [],
+  };
+}
+
+export { AUDIO_SCORE_PASS };

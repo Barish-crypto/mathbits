@@ -37,6 +37,9 @@ export interface VisualGateInput {
   visualPassed: boolean;
   solidFallbackCount?: number;
   failReasons?: string[];
+  audioScore?: number;
+  audioPassed?: boolean;
+  audioFailReasons?: string[];
 }
 
 export class QualityChecker {
@@ -112,6 +115,24 @@ export class QualityChecker {
         suggested_action: visualGate.visualPassed
           ? null
           : "Improve stock/SVG/AI assets; avoid solid-color full scenes",
+      });
+    }
+
+    // 5. Audio intelligence gate
+    if (visualGate && typeof visualGate.audioScore === "number") {
+      const audioOk = visualGate.audioPassed === true;
+      results.push({
+        checkId: "audio_score_gate",
+        checkType: "content",
+        category: "audio",
+        passed: audioOk,
+        severity: audioOk ? "info" : "failure",
+        severity_score: audioOk ? 0 : 80,
+        details: `Audio score ${visualGate.audioScore}/100; ${(visualGate.audioFailReasons || []).join(",") || "ok"}`,
+        evidence: visualGate.audioFailReasons || [],
+        suggested_action: audioOk
+          ? null
+          : "Fix voice presence, clipping, silence, or subtitle sync",
       });
     }
 
@@ -213,7 +234,10 @@ export class QualityChecker {
       (r) => !r.passed && (r.severity === "failure" || r.severity === "rejected")
     );
     const visualPassed = visualGate ? visualGate.visualPassed : true;
-    const productionSuccess = hardFails.length === 0 && visualPassed && overallScore >= 50;
+    const audioPassed =
+      visualGate && typeof visualGate.audioPassed === "boolean" ? visualGate.audioPassed : true;
+    const productionSuccess =
+      hardFails.length === 0 && visualPassed && audioPassed && overallScore >= 50;
 
     return {
       totalChecks: total,

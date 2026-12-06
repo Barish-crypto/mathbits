@@ -329,10 +329,29 @@ export async function executeFreeLivePipeline(
   const { sanitizeSpokenScript } = await import("../pipeline/subtitleTiming.js");
   const spokenText = sanitizeSpokenScript(scriptText) || scriptText;
 
-  const voicePath = path.join(workDir, "voice.mp3");
-  const voice = await managers.generateVoice(spokenText, voicePath, language);
+  // ── Audio Intelligence (voice plan → free TTS → mood BGM → timestamps) ──
+  const { AudioIntelligenceEngine } = await import("../audio/audioEngine.js");
+  const audioEngine = new AudioIntelligenceEngine({ dbPath });
+  const audioReport = await audioEngine.resolveAll({
+    jobId: state.jobId,
+    topic: angledTopic,
+    script: spokenText,
+    language,
+    styleHint: options.styleHint,
+    workDir,
+    dbPath,
+  });
+  if (!audioReport.voice?.localPath || !fs.existsSync(audioReport.voice.localPath)) {
+    throw new Error("AudioIntelligenceEngine failed to produce voice");
+  }
+  const voice = {
+    localPath: audioReport.voice.localPath,
+    provider: audioReport.voice.provider,
+  };
   providersUsed.tts = voice.provider;
-  const voiceDurationSec = probeAudioDurationSec(voice.localPath);
+  providersUsed.tts_voice = audioReport.voice.voiceId;
+  if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
+  const voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
   const targetDur = clampTargetDurationSec(
     voiceDurationSec || options.durationTargetSec || 20,
     15,
@@ -438,18 +457,31 @@ export async function executeFreeLivePipeline(
     providerHints: sceneAssets.map((_, i) => providersUsed[`image_${i + 1}`]),
   });
 
-  // Background music
+  // Background music from Audio Intelligence (mood-matched); fallback procedural
   const totalDur = sceneAssets.reduce((a, s) => a + s.durationSec, 0);
-  const musicPath = path.join(workDir, "bed.mp3");
-  const music = await managers.generateBackgroundAudio(musicPath, Math.max(totalDur, targetDur));
-  providersUsed.music = music.provider;
+  let musicPath = audioReport.music?.localPath || path.join(workDir, "bed.mp3");
+  if (!musicPath || !fs.existsSync(musicPath)) {
+    const music = await managers.generateBackgroundAudio(
+      path.join(workDir, "bed.mp3"),
+      Math.max(totalDur, targetDur)
+    );
+    musicPath = music.localPath;
+    providersUsed.music = music.provider;
+  }
 
-  // Captions: short cues timed to real TTS length (not one block per scene)
-  const voiceSyncedSubs = buildVoiceSyncedSubtitles(spokenText, voiceDurationSec || targetDur, {
-    maxChars: 28,
-    minCueSec: 0.7,
-    maxCueSec: 3.0,
-  });
+  // Captions: prefer phrase timestamps from TTS (edge VTT / word timeline)
+  const voiceSyncedSubs =
+    audioReport.voice?.phrases?.length
+      ? audioReport.voice.phrases.map((p) => ({
+          text: p.text,
+          startSec: p.startSec,
+          endSec: p.endSec,
+        }))
+      : buildVoiceSyncedSubtitles(spokenText, voiceDurationSec || targetDur, {
+          maxChars: 28,
+          minCueSec: 0.7,
+          maxCueSec: 3.0,
+        });
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];
@@ -467,6 +499,14 @@ export async function executeFreeLivePipeline(
       lines.push("");
     });
     fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
+  }
+  // Word-level highlight track (JSON) for dashboard / future ASS karaoke
+  if (audioReport.voice?.words?.length) {
+    fs.writeFileSync(
+      path.join(workDir, "words.json"),
+      JSON.stringify(audioReport.voice.words, null, 2),
+      "utf8"
+    );
   }
 
   // ── 8. Video generation (FFmpeg compose — free local) ──
@@ -489,6 +529,7 @@ export async function executeFreeLivePipeline(
     safeZone: s.safeZone,
   }));
 
+  const mixHints = AudioIntelligenceEngine.mixFilterFor(audioReport);
   const renders = new RenderJobManager();
   const renderJobId = await renders.createJob(state.jobId, {
     width: 1080,
@@ -497,9 +538,11 @@ export async function executeFreeLivePipeline(
     scenes,
     audio: {
       voiceoverPath: voice.localPath,
-      musicPath: music.localPath,
-      musicVolume: 0.14,
-      duckUnderVoice: true,
+      musicPath,
+      musicVolume: mixHints.musicVolume,
+      duckUnderVoice: mixHints.duckUnderVoice,
+      voiceDurationSec,
+      advancedMix: true,
     },
     subtitles: voiceSyncedSubs,
     outputPath,
@@ -551,10 +594,10 @@ export async function executeFreeLivePipeline(
     stage: "video_generation",
     agent: "VideoGeneratorAgent",
     status: "ran",
-    providerHints: ["ffmpeg_local", music.provider],
+    providerHints: ["ffmpeg_local", providersUsed.music || "ffmpeg_local"],
   });
 
-  // ── 9. Voice (already generated — record stage with live asset) ──
+  // ── 9. Voice (already generated via Audio Intelligence — record stage) ──
   await ensureActive();
   const voiceAgentOut = assertSuccess(
     "voice_generation",
@@ -566,7 +609,14 @@ export async function executeFreeLivePipeline(
         audioUrl: `file://${voice.localPath}`,
         subtitleUrl: `file://${srtPath}`,
         durationSec: voiceDurationSec || targetDur,
+        voiceId: audioReport.voice?.voiceId,
       },
+    },
+    audioReport: {
+      audioScore: audioReport.audioScore,
+      audioPassed: audioReport.audioPassed,
+      mix: audioReport.mix,
+      attributions: audioReport.attributions,
     },
     mockVoice: voiceAgentOut,
     voiceProvider: voice.provider,
@@ -575,11 +625,30 @@ export async function executeFreeLivePipeline(
     stage: "voice_generation",
     agent: "VoiceEditorAgent",
     status: "ran",
-    providerHints: [voice.provider],
+    providerHints: [voice.provider, audioReport.voice?.voiceId || "voice"],
   });
 
-  // ── 10. QA (technical + visual score gate — fail ≠ success) ──
+  // ── 10. QA (technical + visual + audio gates — fail ≠ success) ──
   await ensureActive();
+  // Re-score audio against final MP4 duration
+  const { runAudioGates } = await import("../audio/audioScore.js");
+  const finalAudioGates = await runAudioGates({
+    voicePath: voice.localPath,
+    mixedPath: outputPath,
+    voiceDurationSec,
+    videoDurationSec: probeAudioDurationSec(outputPath) || undefined,
+    phrases: audioReport.voice?.phrases,
+  });
+  audioReport.gates = finalAudioGates.gates;
+  audioReport.audioScore = finalAudioGates.audioScore;
+  audioReport.audioPassed = finalAudioGates.audioPassed;
+  audioReport.failReasons = finalAudioGates.failReasons;
+  fs.writeFileSync(
+    path.join(workDir, "audio_report.json"),
+    JSON.stringify(audioReport, null, 2),
+    "utf8"
+  );
+
   let qualityScore: number | undefined;
   let productionSuccess = false;
   let qaResults: Array<{ checkType: string; passed: boolean; details: string }> = [];
@@ -590,9 +659,15 @@ export async function executeFreeLivePipeline(
       visualPassed: visualReport.visualPassed,
       solidFallbackCount: visualReport.solidFallbackCount,
       failReasons: visualReport.failReasons,
+      audioScore: audioReport.audioScore,
+      audioPassed: audioReport.audioPassed,
+      audioFailReasons: audioReport.failReasons,
     });
     qualityScore = report.overallScore;
-    productionSuccess = report.productionSuccess === true;
+    productionSuccess =
+      report.productionSuccess === true &&
+      visualReport.visualPassed &&
+      audioReport.audioPassed;
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,
@@ -614,6 +689,11 @@ export async function executeFreeLivePipeline(
         passed: visualReport.visualPassed,
         details: `visualScore=${visualReport.visualScore}`,
       },
+      {
+        checkType: "audio_score_gate",
+        passed: audioReport.audioPassed,
+        details: `audioScore=${audioReport.audioScore}`,
+      },
     ];
   }
   const qaAgentOut = assertSuccess(
@@ -621,7 +701,15 @@ export async function executeFreeLivePipeline(
     await new QAInspectorAgent().execute(
       {
         videoJobId: state.jobId,
-        checks: ["resolution", "fps", "audio", "duration", "black_frames", "visual_score"],
+        checks: [
+          "resolution",
+          "fps",
+          "audio",
+          "duration",
+          "black_frames",
+          "visual_score",
+          "audio_score",
+        ],
       },
       ctx
     )
@@ -636,6 +724,8 @@ export async function executeFreeLivePipeline(
       qualityScore,
       visualScore: visualReport.visualScore,
       visualPassed: visualReport.visualPassed,
+      audioScore: audioReport.audioScore,
+      audioPassed: audioReport.audioPassed,
       productionSuccess,
     },
   });
@@ -643,7 +733,7 @@ export async function executeFreeLivePipeline(
     stage: "qa",
     agent: "QAInspectorAgent",
     status: "ran",
-    providerHints: ["ffmpeg_ffprobe", "visual_score"],
+    providerHints: ["ffmpeg_ffprobe", "visual_score", "audio_score"],
   });
 
   // ── 11. Metadata / Growth ──
@@ -722,9 +812,12 @@ export async function executeFreeLivePipeline(
         qualityScore,
         visualScore: visualReport.visualScore,
         visualPassed: visualReport.visualPassed,
+        audioScore: audioReport.audioScore,
+        audioPassed: audioReport.audioPassed,
         productionSuccess,
         solidFallbackCount: visualReport.solidFallbackCount,
-        attributions: visualReport.attributions,
+        attributions: [...visualReport.attributions, ...audioReport.attributions],
+        voiceId: audioReport.voice?.voiceId,
         voiceDurationSec,
         sceneDurationsSec: sceneDurations,
         agentLog: agents,
@@ -744,6 +837,7 @@ export async function executeFreeLivePipeline(
     outputPath,
     productionSuccess,
     visualScore: visualReport.visualScore,
+    audioScore: audioReport.audioScore,
     status: finalStatus,
     agents: agents.map((a) => `${a.agent}:${a.status}`),
     providersUsed,
@@ -758,6 +852,8 @@ export async function executeFreeLivePipeline(
     qualityScore,
     visualScore: visualReport.visualScore,
     visualPassed: visualReport.visualPassed,
+    audioScore: audioReport.audioScore,
+    audioPassed: audioReport.audioPassed,
     productionSuccess,
     script: scriptText,
     spentCents: 0,

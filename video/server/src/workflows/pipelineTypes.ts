@@ -36,7 +36,9 @@ export interface PipelineExecuteResult {
   qualityScore?: number;
   visualScore?: number;
   visualPassed?: boolean;
-  /** False when visual/quality gates fail — MP4 may exist but job is not success. */
+  audioScore?: number;
+  audioPassed?: boolean;
+  /** False when visual/audio/quality gates fail — MP4 may exist but job is not success. */
   productionSuccess?: boolean;
   script?: string;
   spentCents: number;
