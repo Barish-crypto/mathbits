@@ -276,6 +276,14 @@ describe("assetCache", () => {
     assert.ok(Number.isFinite(cache.stats().bytes));
     assert.ok(cache.stats().bytes > 0);
   });
+
+  it("list rejects non-finite limit (no slice(NaN/Infinity))", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "vis-cache-lim-"));
+    const cache = new AssetCache(root);
+    assert.deepEqual(cache.list(Number.NaN), []);
+    assert.deepEqual(cache.list(Number.POSITIVE_INFINITY), []);
+    assert.deepEqual(cache.list(-1), []);
+  });
 });
 
 describe("localSvgAdapter", () => {
