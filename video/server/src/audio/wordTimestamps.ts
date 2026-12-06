@@ -104,6 +104,7 @@ export function parseVttPhrases(vtt: string): PhraseTimestamp[] {
       Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000;
     const end =
       Number(m[5]) * 3600 + Number(m[6]) * 60 + Number(m[7]) + Number(m[8]) / 1000;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) continue;
     const textLines: string[] = [];
     for (let j = i + 1; j < lines.length; j++) {
       if (!lines[j].trim() || lines[j].includes("-->")) break;
@@ -125,18 +126,21 @@ export function buildSyncedSubtitleCues(
   // Fall back to caption chunks with proportional timing
   const chunks = splitIntoCaptionChunks(script, 28);
   if (!chunks.length) return [];
+  const total = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  if (!(total > 0)) return [];
   const weights = chunks.map((c) => Math.max(1, c.length));
   const sum = weights.reduce((a, b) => a + b, 0);
   let t = 0;
   return chunks.map((text, i) => {
-    const dur = (weights[i] / sum) * durationSec;
+    const dur = (weights[i] / sum) * total;
     const start = t;
-    const end = i === chunks.length - 1 ? durationSec : t + Math.max(0.6, dur);
+    const end = i === chunks.length - 1 ? total : t + Math.max(0.6, dur);
     t = end;
     return { text, startSec: round3(start), endSec: round3(end) };
   });
 }
 
 function round3(n: number): number {
+  if (!Number.isFinite(n)) return 0;
   return Math.round(n * 1000) / 1000;
 }
