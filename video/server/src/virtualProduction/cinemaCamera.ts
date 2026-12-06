@@ -101,12 +101,19 @@ export function viewBasis(cam: CameraState): { right: Vec3; up: Vec3; forward: V
 }
 
 export function normalize(v: Vec3): Vec3 {
-  const L = length(v) || 1;
-  return { x: v.x / L, y: v.y / L, z: v.z / L };
+  const L = length(v);
+  const den = Number.isFinite(L) && L > 0 ? L : 1;
+  const x = Number.isFinite(v.x) ? v.x / den : 0;
+  const y = Number.isFinite(v.y) ? v.y / den : 0;
+  const z = Number.isFinite(v.z) ? v.z / den : 0;
+  return { x, y, z };
 }
 
 export function length(v: Vec3): number {
-  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+  const x = Number.isFinite(v.x) ? v.x : 0;
+  const y = Number.isFinite(v.y) ? v.y : 0;
+  const z = Number.isFinite(v.z) ? v.z : 0;
+  return Math.sqrt(x * x + y * y + z * z);
 }
 
 export function cross(a: Vec3, b: Vec3): Vec3 {

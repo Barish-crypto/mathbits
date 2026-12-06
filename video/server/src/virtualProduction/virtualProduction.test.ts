@@ -17,7 +17,14 @@ import {
   buildFallbackCameraPlan,
   normalizeCameraPlan,
 } from "./cameraPlan.js";
-import { clampFovDeg, evaluateCamera, fovToFocalLength, projectPoint } from "./cinemaCamera.js";
+import {
+  clampFovDeg,
+  evaluateCamera,
+  fovToFocalLength,
+  length,
+  normalize,
+  projectPoint,
+} from "./cinemaCamera.js";
 import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
 import {
   evaluateSharedFfprobeGate,
@@ -115,6 +122,12 @@ describe("M15.6V cinema camera (B)", () => {
     const p = projectPoint({ x: 0, y: 1, z: 0 }, { ...base, fovDeg: Number.NaN }, Number.NaN);
     assert.equal(p.visible, true);
     assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+  });
+
+  it("normalize/length reject non-finite vector components", () => {
+    assert.equal(length({ x: Number.NaN, y: 0, z: 0 }), 0);
+    const n = normalize({ x: Number.POSITIVE_INFINITY, y: 0, z: 0 });
+    assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z));
   });
 });
 
