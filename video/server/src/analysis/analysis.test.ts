@@ -77,6 +77,33 @@ describe("Analysis Intelligence M15.3", () => {
     assert.ok(!recs.some((r) => /15%/.test(r.message)));
   });
 
+  it("separate scores ignore non-finite module scores", () => {
+    const scores = buildSeparateScores(
+      [
+        {
+          module: "hook",
+          kind: "EDITORIAL",
+          status: "ok",
+          summary: "bad",
+          findings: [],
+          evidence: [],
+          score: Number.POSITIVE_INFINITY,
+        },
+        {
+          module: "hook",
+          kind: "EDITORIAL",
+          status: "ok",
+          summary: "ok",
+          findings: [],
+          evidence: [],
+          score: 70,
+        },
+      ],
+      notConnected()
+    );
+    assert.equal(scores.editorial, 70);
+  });
+
   it("experiments have IDs and no fake significance", () => {
     const exp = createExperiment({
       name: "Hook length",
