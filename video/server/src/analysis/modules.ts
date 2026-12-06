@@ -581,11 +581,27 @@ export async function analyzeMp4(art: JobArtifacts, sampleDir: string): Promise<
       `fps=${deep.fps ?? "?"}`,
       `frames=${deep.frames.length}`,
       `sampleCoverage=${deep.frames.length >= 4 ? "ok" : "low"}`,
-      `blackRatio=${deep.blackRatio?.toFixed?.(2) ?? "?"}`,
+      `blackRatio=${
+        typeof deep.blackRatio === "number" && Number.isFinite(deep.blackRatio)
+          ? deep.blackRatio.toFixed(2)
+          : "?"
+      }`,
       `gateFailed=${deep.gateFailed}`,
-      `HEURISTIC:freezeEvents=${deep.freezeEvents}`,
-      `HEURISTIC:duplicatePairs=${deep.duplicatePairs}`,
-      `HEURISTIC:placeholderSuspects=${deep.placeholderSuspects}`,
+      `HEURISTIC:freezeEvents=${
+        typeof deep.freezeEvents === "number" && Number.isFinite(deep.freezeEvents)
+          ? deep.freezeEvents
+          : "?"
+      }`,
+      `HEURISTIC:duplicatePairs=${
+        typeof deep.duplicatePairs === "number" && Number.isFinite(deep.duplicatePairs)
+          ? deep.duplicatePairs
+          : "?"
+      }`,
+      `HEURISTIC:placeholderSuspects=${
+        typeof deep.placeholderSuspects === "number" && Number.isFinite(deep.placeholderSuspects)
+          ? deep.placeholderSuspects
+          : "?"
+      }`,
       ...deep.failReasons.map((r) => `fail:${r}`),
       ...deep.frames.slice(0, 10).map((f) => `t=${f.timestamp}:${f.visualFinding}`),
     ];
