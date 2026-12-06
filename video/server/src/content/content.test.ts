@@ -216,6 +216,13 @@ describe("researchSanitize", () => {
     assert.ok(!isMetaResearchText(safe));
   });
 
+  it("shortTopicLabel rejects Infinity maxWords", () => {
+    const long = "một hai ba bốn năm sáu bảy tám chín mười mười một mười hai";
+    const label = shortTopicLabel(long, Number.POSITIVE_INFINITY);
+    assert.ok(label.split(/\s+/).length <= 8);
+    assert.ok(!label.includes("Infinity"));
+  });
+
   it("shortTopicLabel avoids dangling fragments like tiết", () => {
     const label = shortTopicLabel("5 công cụ AI giúp bạn tiết kiệm 10 giờ làm việc", 7);
     assert.ok(!/tiết$/i.test(label));
