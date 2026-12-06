@@ -54,6 +54,17 @@ describe("sceneTiming", () => {
     assert.ok(Number.isFinite(sum) && sum >= 7.4, `sum=${sum}`);
   });
 
+  it("compensateSceneDurationsForXfade skips NaN scene durations", () => {
+    const out = compensateSceneDurationsForXfade(
+      [10, Number.NaN, 9],
+      ["none", "fade", "fade"],
+      Number.NaN
+    );
+    assert.deepEqual(out, [10, 0, 9]);
+    const ok = compensateSceneDurationsForXfade([10, 10, 9], ["none", "fade", "fade"]);
+    assert.ok(Number.isFinite(ok[2]!) && ok[2]! > 9);
+  });
+
   it("compensates xfade overlap so post-fade length ≈ planned voice", () => {
     const planned = [10, 10, 9.3]; // 29.3 like flake job
     const transitions = ["none", "fade", "fade"];

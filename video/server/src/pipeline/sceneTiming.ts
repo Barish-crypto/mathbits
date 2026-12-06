@@ -35,10 +35,12 @@ export function compensateSceneDurationsForXfade(
 ): number[] {
   if (!durations.length) return [];
   const fades = countXfadeTransitions(transitions);
-  const out = durations.map((d) => d);
-  if (fades <= 0 || !(xfadeSec > 0)) return out;
-  const pad = fades * xfadeSec;
-  out[out.length - 1] = Math.round((out[out.length - 1] + pad) * 1000) / 1000;
+  const out = durations.map((d) => (typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 0));
+  const xfade = typeof xfadeSec === "number" && Number.isFinite(xfadeSec) && xfadeSec > 0 ? xfadeSec : 0;
+  if (fades <= 0 || !(xfade > 0)) return out;
+  const pad = fades * xfade;
+  const last = out[out.length - 1] ?? 0;
+  out[out.length - 1] = Math.round((last + pad) * 1000) / 1000;
   return out;
 }
 
