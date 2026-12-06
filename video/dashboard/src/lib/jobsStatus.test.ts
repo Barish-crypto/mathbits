@@ -44,6 +44,8 @@ describe("jobsStatus async UX", () => {
     assert.equal(produceBannerTone({ jobStatus: "qa_failed", asyncProduce: true }), "failed");
     assert.equal(produceBannerTone({ jobStatus: "completed", asyncProduce: false }), "success");
     assert.match(produceBannerCopy("failed", "qa_failed"), /qa_failed/);
+    assert.match(produceBannerCopy("failed", "qa_failed"), /không đồng nghĩa quality pass|inspect/i);
+    assert.doesNotMatch(produceBannerCopy("failed", "qa_failed"), /xong — xem video/);
     assert.match(produceBannerClass("failed"), /red/);
     assert.doesNotMatch(produceBannerClass("failed"), /green/);
   });

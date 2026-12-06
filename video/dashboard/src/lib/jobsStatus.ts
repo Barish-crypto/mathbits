@@ -94,6 +94,10 @@ export function produceBannerCopy(tone: ProduceBannerTone, status?: string | nul
     return `Pipeline đang chạy nền (status: ${status || "…" }). Trang tự refresh mỗi 2.5s.`;
   }
   if (tone === "failed") {
+    const s = String(status || "failed").toLowerCase();
+    if (s === "qa_failed") {
+      return "Produce kết thúc qa_failed — MP4 có thể inspect được, không đồng nghĩa quality pass.";
+    }
     return `Produce kết thúc với status: ${status || "failed"} — xem log / video (nếu có) bên dưới.`;
   }
   return "Free 12-agent produce xong — xem video / agent log bên dưới.";
