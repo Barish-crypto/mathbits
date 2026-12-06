@@ -17,6 +17,16 @@ describe("viCaption", () => {
     assert.equal(/follow/i.test(s), false);
   });
 
+  it("wrap/split tolerate NaN maxChars", () => {
+    const text = "thử ngắn thay vì nhồi hết lý thuyết một lúc";
+    const w = wrapViCaption(text, Number.NaN);
+    assert.ok(w.length > 0);
+    assert.ok(!w.includes("undefined"));
+    const chunks = splitViCaptionChunks(text, Number.NaN);
+    assert.ok(chunks.length >= 1);
+    assert.ok(chunks.every((c) => c.length > 0));
+  });
+
   it("does not break thay vì / quy tắc / lý thuyết across lines", () => {
     const w = wrapViCaption("thử ngắn thay vì nhồi hết lý thuyết một lúc", 22);
     assert.equal(/thay\s*\n\s*vì/i.test(w), false);
