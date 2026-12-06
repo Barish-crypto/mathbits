@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { logger } from "../utils/logger.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 import { durationWithinTolerance } from "./durationIntegrity.js";
 
 /** Free-pipeline statuses eligible for stale MP4 reconcile (subset of in-progress). */
@@ -47,7 +48,9 @@ function traceIndicatesFailure(workDir: string): boolean {
     if (t.firstDivergenceStage) return true;
     if (
       typeof t.requestedDurationSec === "number" &&
+      Number.isFinite(t.requestedDurationSec) &&
       typeof t.ffprobeDurationSec === "number" &&
+      Number.isFinite(t.ffprobeDurationSec) &&
       !durationWithinTolerance(t.ffprobeDurationSec, t.requestedDurationSec)
     ) {
       return true;
@@ -90,9 +93,10 @@ export function reconcileStaleFreeJobs(
   db: Database.Database,
   opts?: { maxAgeMs?: number; cwd?: string; limit?: number }
 ): StaleReconcileResult {
-  const maxAgeMs = opts?.maxAgeMs ?? 8 * 60_000;
+  // NaN maxAge would throw in Date#toISOString; NaN limit could surprise SQLite.
+  const maxAgeMs = positiveIntOr(opts?.maxAgeMs, 8 * 60_000);
   const cwd = opts?.cwd ?? process.cwd();
-  const limit = opts?.limit ?? 40;
+  const limit = positiveIntOr(opts?.limit, 40);
   const cutoff = new Date(Date.now() - maxAgeMs).toISOString().replace("T", " ").slice(0, 19);
 
   const rows = db
