@@ -338,9 +338,10 @@ export async function edgeTtsSynthesize(
   opts?: { voice?: string; ratePercent?: number; writeSubtitles?: boolean }
 ): Promise<EdgeTtsResult> {
   if (isEdgeTtsCircuitOpen()) {
-    throw new Error(
-      `edge-tts circuit open (IP/rate soft-ban until ${new Date(edgeCircuitOpenUntil).toISOString()})`
-    );
+    const untilLabel = Number.isFinite(edgeCircuitOpenUntil)
+      ? new Date(edgeCircuitOpenUntil).toISOString()
+      : "unknown";
+    throw new Error(`edge-tts circuit open (IP/rate soft-ban until ${untilLabel})`);
   }
 
   const primaryVoice = pickEdgeVoice(language, opts?.voice);
