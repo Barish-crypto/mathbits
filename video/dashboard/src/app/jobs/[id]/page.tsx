@@ -195,7 +195,11 @@ export default function JobDetailPage() {
             </div>
             <div>
               <dt className="text-gray-400">Created</dt>
-              <dd>{new Date(job.created_at).toLocaleString()}</dd>
+              <dd>
+                {Number.isFinite(Date.parse(job.created_at))
+                  ? new Date(job.created_at).toLocaleString()
+                  : "—"}
+              </dd>
             </div>
           </dl>
 

@@ -85,9 +85,19 @@ export default function QAPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-sm text-gray-400">Created: {new Date(run.created_at).toLocaleString()}</div>
+                  <div className="text-sm text-gray-400">
+                    Created:{" "}
+                    {Number.isFinite(Date.parse(run.created_at))
+                      ? new Date(run.created_at).toLocaleString()
+                      : "—"}
+                  </div>
                   {run.completed_at && (
-                    <div className="text-sm text-gray-400">Completed: {new Date(run.completed_at).toLocaleString()}</div>
+                    <div className="text-sm text-gray-400">
+                      Completed:{" "}
+                      {Number.isFinite(Date.parse(run.completed_at))
+                        ? new Date(run.completed_at).toLocaleString()
+                        : "—"}
+                    </div>
                   )}
                 </div>
               </div>
