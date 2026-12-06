@@ -1,65 +1,159 @@
-@echo off
-setlocal
-title AI Reel Dashboard
+﻿@echo off
+setlocal EnableExtensions
+title AI Reel Factory - MO Dashboard
+
 set "PATH=C:\Program Files\nodejs;%PATH%"
 set "ROOT=C:\Project\video"
 set "DASH=%ROOT%\dashboard"
 set "SERVER=%ROOT%\server"
 set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
-set "PORT=3001"
+set "FREELLM_KEY_FILE=%SERVER%\data\.freellm_api_key"
+set "DB=%SERVER%\data\reel_factory.db"
+set "FE_PORT=3002"
 set "BE_PORT=3000"
-set "LAN=172.24.128.1"
-set "FE_URL=http://%LAN%:%PORT%"
-set "BE_URL=http://%LAN%:%BE_PORT%"
+set "FE_HOST=127.0.0.1"
+set "FE_URL=http://127.0.0.1:%FE_PORT%"
+set "BE_LOCAL=http://127.0.0.1:%BE_PORT%"
+set "BE_URL=%BE_LOCAL%"
+set "FORCE_FE_RESTART=0"
+set "COST_MODE=free_only"
+set "AUTO_SEED_DEMO=false"
+set "AUTH_REQUIRED=true"
+set "CORS_ORIGIN=http://127.0.0.1:3002"
+set "JWT_SECRET=local-nightly-jwt-secret-ai-reel-2026"
+set "ENCRYPTION_KEY=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
+set "FREELLM_BASE_URL=http://127.0.0.1:31415/v1"
+set "PROVIDER_MODE=real"
+set "LLM_PROVIDER=real"
 
 echo.
 echo ========================================
-echo  AI Reel Factory - Dashboard
+echo  AI Reel Factory - all-in-one
 echo  FE: %FE_URL%
-echo  BE: %BE_URL%/health
-echo  Use LAN URL - not localhost
+echo  BE prefer: %BE_LOCAL%/health
 echo ========================================
 echo.
 
+if not exist "%SERVER%\src\index.ts" (
+  echo [ERROR] Missing server: %SERVER%
+  pause
+  exit /b 1
+)
+if not exist "%DASH%\package.json" (
+  echo [ERROR] Missing dashboard: %DASH%
+  pause
+  exit /b 1
+)
 if not exist "%TOKEN_FILE%" (
-  echo [ERROR] Missing token file
-  echo %TOKEN_FILE%
+  echo [ERROR] Missing token file:
+  echo   %TOKEN_FILE%
   pause
   exit /b 1
 )
 
 set /p BACKEND_API_TOKEN=<"%TOKEN_FILE%"
+if not defined BACKEND_API_TOKEN (
+  echo [ERROR] Token file empty
+  pause
+  exit /b 1
+)
+
+set "FREELLM_API_KEY="
+if exist "%FREELLM_KEY_FILE%" (
+  set /p FREELLM_API_KEY=<"%FREELLM_KEY_FILE%"
+  echo [OK] FreeLLM key file found
+) else (
+  echo [..] No FreeLLM key file - continuing free_only
+)
+
+set "LAN_IP="
+for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' } | Select-Object -First 1 -ExpandProperty IPAddress)"`) do set "LAN_IP=%%I"
+if defined LAN_IP set "BE_LAN=http://%LAN_IP%:%BE_PORT%"
+if not defined LAN_IP set "BE_LAN="
+
+call :health_ok "%BE_LOCAL%"
+if not errorlevel 1 goto BE_READY
+
+echo [..] Backend not healthy on %BE_LOCAL%
+if not defined BE_LAN goto START_BE
+call :health_ok "%BE_LAN%"
+if not errorlevel 1 (
+  echo [WARN] Cursor holds 127.0.0.1:%BE_PORT% - BE already OK on LAN
+  set "BE_URL=%BE_LAN%"
+  set "FORCE_FE_RESTART=1"
+  goto BE_READY
+)
+
+:START_BE
+echo [..] Starting backend on 0.0.0.0:%BE_PORT% ...
+start "AI-Reel-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+
+set /a N=0
+:WAIT_BE
+call :sleep2
+call :health_ok "%BE_LOCAL%"
+if not errorlevel 1 goto BE_READY
+if defined BE_LAN (
+  call :health_ok "%BE_LAN%"
+  if not errorlevel 1 (
+    echo [WARN] Cursor holds 127.0.0.1:%BE_PORT% - using LAN BACKEND_URL
+    set "BE_URL=%BE_LAN%"
+    set "FORCE_FE_RESTART=1"
+    goto BE_READY
+  )
+)
+set /a N+=1
+if %N% LSS 45 goto WAIT_BE
+echo [ERROR] Backend /health not ready. See window AI-Reel-BE.
+pause
+exit /b 1
+
+:BE_READY
+echo [OK] Backend healthy: %BE_URL%/health
 set "BACKEND_URL=%BE_URL%"
 
-curl.exe -s -o NUL -w "%%{http_code}" --max-time 3 "%BE_URL%/health" > "%TEMP%\reel_be.txt" 2>nul
-set /p BE_CODE=<"%TEMP%\reel_be.txt"
-if "%BE_CODE%" == "200" goto CHECK_FE
-echo [..] Starting backend ...
-start "AI-Reel-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%SERVER%\data\reel_factory.db&& set COST_MODE=free_only&& set AUTH_REQUIRED=true&& npx tsx src/index.ts"
-timeout /t 5 /nobreak >nul
+if "%FORCE_FE_RESTART%"=="1" goto START_FE
+call :fe_ok
+if not errorlevel 1 goto FE_READY
 
-:CHECK_FE
-curl.exe -s -o NUL -w "%%{http_code}" --max-time 3 "%FE_URL%/" > "%TEMP%\reel_fe.txt" 2>nul
-set /p FE_CODE=<"%TEMP%\reel_fe.txt"
-if "%FE_CODE%" == "200" goto OPEN_BROWSER
-echo [..] Starting dashboard ...
-start "AI-Reel-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BE_URL%&& npm run dev -- -p %PORT% -H 0.0.0.0"
+:START_FE
+echo [..] Starting dashboard %FE_URL% BACKEND_URL=%BACKEND_URL%
+start "AI-Reel-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
+
 set /a N=0
-
 :WAIT_FE
-timeout /t 2 /nobreak >nul
-curl.exe -s -o NUL -w "%%{http_code}" --max-time 3 "%FE_URL%/" > "%TEMP%\reel_fe.txt" 2>nul
-set /p FE_CODE=<"%TEMP%\reel_fe.txt"
-if "%FE_CODE%" == "200" goto OPEN_BROWSER
+call :sleep2
+call :fe_ok
+if not errorlevel 1 goto FE_READY
 set /a N+=1
-if %N% LSS 30 goto WAIT_FE
+if %N% LSS 45 goto WAIT_FE
 echo [ERROR] Dashboard not ready. See window AI-Reel-FE.
 pause
 exit /b 1
 
-:OPEN_BROWSER
+:FE_READY
 echo [OK] Opening %FE_URL%
 start "" "%FE_URL%"
 echo Jobs: %FE_URL%/jobs
-timeout /t 4 >nul
+call :sleep2
 exit /b 0
+
+:sleep2
+ping -n 3 127.0.0.1 >nul
+exit /b 0
+
+:health_ok
+set "U=%~1"
+if "%U%"=="" exit /b 1
+curl.exe -s -o "%TEMP%\reel_be_health.json" -w "%%{http_code}" --max-time 3 "%U%/health" > "%TEMP%\reel_be_code.txt" 2>nul
+set /p HC=<"%TEMP%\reel_be_code.txt"
+if not "%HC%"=="200" exit /b 1
+findstr /i /c:"healthy" "%TEMP%\reel_be_health.json" >nul 2>nul
+if errorlevel 1 exit /b 1
+exit /b 0
+
+:fe_ok
+curl.exe -s -o NUL -w "%%{http_code}" --max-time 3 "%FE_URL%/" > "%TEMP%\reel_fe_code.txt" 2>nul
+set /p FC=<"%TEMP%\reel_fe_code.txt"
+if "%FC%"=="200" exit /b 0
+exit /b 1

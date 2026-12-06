@@ -269,10 +269,11 @@ async function main() {
   };
 
   const PORT = Number(process.env.PORT || 3000);
+  const HOST = process.env.HOST?.trim() || "0.0.0.0";
   const server = createServer(handler);
 
-  server.listen(PORT, () => {
-    logger.info(`API server running on http://localhost:${PORT}`);
+  server.listen(PORT, HOST, () => {
+    logger.info(`API server running on http://${HOST}:${PORT}`);
   });
 
   // Optional hands-off daily produce (free_only). Ticks skip / pause when quota exhausted.
