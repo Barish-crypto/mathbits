@@ -310,7 +310,9 @@ export function extractTimelineCoverage(job: AnalysisEvidenceJob): TimelineCover
   if (stamps.length) details.push(`stamps=${stamps.map((t) => t.toFixed(2)).join(",")}`);
   if (sampleCoverageVal) details.push(`sampleCoverage=${sampleCoverageVal}`);
   if (insufficientCoverage) details.push("insufficient_timeline_coverage");
-  if (typeof job.mp4?.durationSec === "number") details.push(`mp4DurationSec=${job.mp4.durationSec}`);
+  if (typeof job.mp4?.durationSec === "number" && Number.isFinite(job.mp4.durationSec)) {
+    details.push(`mp4DurationSec=${job.mp4.durationSec}`);
+  }
 
   let headline = "Chưa có module mp4 — không vẽ coverage giả.";
   if (mp4) {
