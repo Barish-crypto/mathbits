@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
+import { parsePositiveDurationSec } from "../../utils/finiteNumber.js";
 import { parseVttPhrases } from "../../audio/wordTimestamps.js";
 import type { PhraseTimestamp } from "../../audio/types.js";
 import { getFFmpegCommand } from "../../utils/platform.js";
@@ -434,19 +435,23 @@ async function edgeTtsSynthesizeWithVoice(
           ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", chunkMedia],
           { timeout: 30_000 }
         );
-        dur = Number(String(stdout).trim());
+        dur = parsePositiveDurationSec(String(stdout).trim());
       } catch {
         dur = 0;
       }
       if (!(dur > 0) && allPhrases.length) {
         const last = allPhrases[allPhrases.length - 1];
-        dur = Math.max(0, last.endSec - timeOffset);
+        const end =
+          typeof last.endSec === "number" && Number.isFinite(last.endSec) ? last.endSec : 0;
+        const offset = Number.isFinite(timeOffset) ? timeOffset : 0;
+        dur = Math.max(0, end - offset);
       }
       if (!(dur > 0)) {
         // ~bytes/16000 rough mp3 estimate
-        dur = Math.max(1, fs.statSync(chunkMedia).size / 16000);
+        const bytes = fs.statSync(chunkMedia).size;
+        dur = Number.isFinite(bytes) && bytes > 0 ? Math.max(1, bytes / 16000) : 1;
       }
-      timeOffset += dur;
+      timeOffset += Number.isFinite(dur) ? dur : 1;
     }
 
     await concatAudioFiles(chunkPaths, outPath);
