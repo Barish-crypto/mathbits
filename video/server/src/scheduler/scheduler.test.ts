@@ -63,6 +63,40 @@ describe("DailyQuotaScheduler", () => {
     assert.equal(plan.canProduce, true);
   });
 
+  it("resume with extendBy raises target after daily cap", async () => {
+    closeDb(TEST_DB);
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+    getDb(TEST_DB);
+    QuotaStore.resetInFlightForTests();
+    const quotas = new QuotaStore(TEST_DB);
+    quotas.ensureDailyRow();
+    const daily = quotas.getDailyOutput();
+    for (let i = daily.produced; i < daily.target; i++) quotas.incrementDailyProduced();
+    quotas.setDailyPaused(true);
+    const atCap = quotas.getDailyOutput();
+    assert.equal(atCap.produced, atCap.target);
+    assert.equal(atCap.paused, true);
+
+    const sched = new DailyQuotaScheduler(TEST_DB);
+    const stillBlocked = await sched.resume();
+    assert.equal(stillBlocked.canProduce, false);
+    assert.ok(/target reached/i.test(stillBlocked.reason || ""));
+
+    const plan = await sched.resume({ extendBy: 5 });
+    assert.equal(plan.paused, false);
+    assert.equal(plan.target, atCap.target + 5);
+    assert.equal(plan.remaining, 5);
+    assert.equal(plan.canProduce, true);
+  });
+
+  it("ensureLimit syncs soft cap downward for FreeLLM safety", () => {
+    const quotas = new QuotaStore(TEST_DB);
+    quotas.ensureLimit("freellmapi", "image", 60);
+    assert.equal(quotas.getProviderQuota("freellmapi", "image").limitValue, 60);
+    quotas.ensureLimit("freellmapi", "image", 10);
+    assert.equal(quotas.getProviderQuota("freellmapi", "image").limitValue, 10);
+  });
+
   it("auto loop start/stop respects DAILY_AUTO_PRODUCE flag", () => {
     const prev = process.env.DAILY_AUTO_PRODUCE;
     process.env.DAILY_AUTO_PRODUCE = "1";

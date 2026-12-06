@@ -1,15 +1,42 @@
-import { getDb } from "../src/db/index.js";
+/**
+ * Raise today's daily video target and clear pause so free production can continue ($0).
+ *
+ * Env:
+ *   DATABASE_PATH       — default ./data/reel_factory.db
+ *   DAILY_VIDEO_TARGET  — absolute target (optional; must be > produced)
+ *   EXTEND_BY           — relative bump when absolute unset (default 5)
+ */
+import { QuotaStore } from "../src/providers/quotaStore.js";
+import { freeLlmImageDailyLimit } from "../src/providers/providerUtils.js";
 
 const dbPath = process.env.DATABASE_PATH || "./data/reel_factory.db";
-const target = Number(process.env.DAILY_VIDEO_TARGET || 30);
-const db = getDb(dbPath);
-const r = db
-  .prepare(
-    `UPDATE daily_video_output SET target = ?, paused = 0, updated_at = CURRENT_TIMESTAMP
-     WHERE window_day = (SELECT window_day FROM daily_video_output ORDER BY window_day DESC LIMIT 1)`
+const quotas = new QuotaStore(dbPath);
+quotas.ensureDailyRow();
+quotas.clearExpiredCooldowns();
+quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+
+const before = quotas.getDailyOutput();
+const absolute = Number(process.env.DAILY_VIDEO_TARGET || NaN);
+let after;
+if (Number.isFinite(absolute) && absolute > 0) {
+  const next = Math.max(Math.floor(absolute), before.produced + 1);
+  after = quotas.extendDailyTarget(Math.max(1, next - before.target));
+} else {
+  const extendBy = Number(process.env.EXTEND_BY || 5);
+  after = quotas.extendDailyTarget(Number.isFinite(extendBy) && extendBy > 0 ? extendBy : 5);
+}
+
+console.log(
+  JSON.stringify(
+    {
+      dbPath,
+      before: { produced: before.produced, target: before.target, paused: before.paused },
+      after: { produced: after.produced, target: after.target, paused: after.paused },
+      freellmImageLimit: freeLlmImageDailyLimit(),
+      freellmImageQuota: quotas.getProviderQuota("freellmapi", "image"),
+      note: "paused cleared; FreeLLM soft cap synced; spentCents stays 0",
+    },
+    null,
+    2
   )
-  .run(target);
-const rows = db
-  .prepare(`SELECT window_day, produced, target, spent_cents, paused FROM daily_video_output ORDER BY window_day DESC LIMIT 3`)
-  .all();
-console.log(JSON.stringify({ updated: r.changes, target, rows }, null, 2));
+);

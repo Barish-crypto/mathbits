@@ -42,11 +42,15 @@ export class QuotaStore {
   beginProduceAttempt(day = todayLocal()): void {
     this.ensureDailyRow(day);
     const daily = this.getDailyOutput(day);
-    if (daily.paused) {
-      throw new Error("Daily production paused (quotas exhausted or manual pause)");
-    }
     if (daily.produced + QuotaStore.inFlightProduces >= daily.target) {
-      throw new Error(`Daily target reached (${daily.produced}/${daily.target})`);
+      throw new Error(
+        `Daily target reached (${daily.produced}/${daily.target}) — extend target or wait for next day`
+      );
+    }
+    if (daily.paused) {
+      throw new Error(
+        "Daily production paused (quotas exhausted or manual pause) — POST /api/scheduler/daily/resume"
+      );
     }
     QuotaStore.inFlightProduces += 1;
   }
@@ -182,18 +186,79 @@ export class QuotaStore {
     return q.used >= q.limitValue;
   }
 
-  /** Ensure a soft daily limit is persisted so the board can show remaining. */
+  /**
+   * Persist / sync a soft daily limit so the board shows remaining.
+   * Always aligns `limit_value` to the configured soft cap (allows lowering
+   * when env default is safer than a prior inflated value, e.g. FreeLLM 10).
+   */
   ensureLimit(providerId: string, capability: string, limitValue: number): void {
     if (!Number.isFinite(limitValue) || limitValue <= 0) return;
     const day = todayLocal();
+    const capped = Math.floor(limitValue);
     this.db
       .prepare(
         `INSERT INTO provider_quota (provider_id, capability, window_day, used, limit_value)
          VALUES (?, ?, ?, 0, ?)
          ON CONFLICT(provider_id, capability, window_day) DO UPDATE SET
-           limit_value = COALESCE(provider_quota.limit_value, excluded.limit_value)`
+           limit_value = excluded.limit_value`
       )
-      .run(providerId, capability, day, Math.floor(limitValue));
+      .run(providerId, capability, day, capped);
+  }
+
+  /** Clear cooldown (+ optional last_error) for a provider capability. */
+  clearCooldown(providerId: string, capability?: string): number {
+    if (capability) {
+      const r = this.db
+        .prepare(
+          `UPDATE provider_quota SET cooldown_until = NULL, last_error = NULL
+           WHERE provider_id = ? AND capability = ?`
+        )
+        .run(providerId, capability);
+      return Number(r.changes || 0);
+    }
+    const r = this.db
+      .prepare(
+        `UPDATE provider_quota SET cooldown_until = NULL, last_error = NULL WHERE provider_id = ?`
+      )
+      .run(providerId);
+    return Number(r.changes || 0);
+  }
+
+  /** Drop expired cooldown timestamps so the board stays clean. */
+  clearExpiredCooldowns(day = todayLocal()): number {
+    const nowIso = new Date().toISOString();
+    const r = this.db
+      .prepare(
+        `UPDATE provider_quota SET cooldown_until = NULL
+         WHERE window_day = ? AND cooldown_until IS NOT NULL AND cooldown_until <= ?`
+      )
+      .run(day, nowIso);
+    return Number(r.changes || 0);
+  }
+
+  /**
+   * Raise today's daily video target and clear pause (safe local continue).
+   * `delta` defaults to +5; never lowers target below produced+1.
+   */
+  extendDailyTarget(delta = 5, day = todayLocal()): {
+    windowDay: string;
+    produced: number;
+    target: number;
+    spentCents: number;
+    paused: boolean;
+  } {
+    this.ensureDailyRow(day);
+    const daily = this.getDailyOutput(day);
+    const bump = Number.isFinite(delta) && delta > 0 ? Math.floor(delta) : 5;
+    const next = Math.max(daily.target + bump, daily.produced + 1);
+    this.db
+      .prepare(
+        `UPDATE daily_video_output
+         SET target = ?, paused = 0, updated_at = CURRENT_TIMESTAMP
+         WHERE window_day = ?`
+      )
+      .run(next, day);
+    return this.getDailyOutput(day);
   }
 
   remaining(providerId: string, capability: string): number | null {

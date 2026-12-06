@@ -161,6 +161,9 @@ export class DailyQuotaScheduler {
   async plan(): Promise<SchedulerPlan> {
     this.quotas.ensureDailyRow();
     this.quotas.assertZeroSpend();
+    this.quotas.clearExpiredCooldowns();
+    // Keep FreeLLM soft cap aligned with env (default 10) so inflated DB values cannot hide exhaustion.
+    this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
     const daily = this.quotas.getDailyOutput();
     const board = await this.providers.getStatusBoard();
     const readyProviders = board.providers.filter((p) => p.status === "ready").map((p) => p.id);
@@ -172,31 +175,37 @@ export class DailyQuotaScheduler {
     let canProduce = !daily.paused && remaining > 0;
     let reason: string | undefined;
 
+    // Local free fallbacks: ffmpeg stills + Edge/SAPI TTS keep $0 production alive
+    // even when FreeLLM/Pollinations are cooling down after 429/402.
     const hasCompose = readyProviders.includes("ffmpeg_local");
     const hasImage =
       readyProviders.includes("pollinations") ||
       readyProviders.includes("ffmpeg_local") ||
-      readyProviders.includes("freellmapi");
+      readyProviders.includes("freellmapi") ||
+      readyProviders.includes("local_svg");
     const hasTts =
       readyProviders.includes("edge_tts") ||
       readyProviders.includes("sapi_tts") ||
       readyProviders.includes("freellmapi");
+    const freeFallbacksReady = hasCompose && hasImage && hasTts;
 
-    if (!hasCompose || !hasImage || !hasTts) {
+    if (!freeFallbacksReady) {
       canProduce = false;
       reason = "Missing ready free providers for image/tts/compose";
       this.quotas.setDailyPaused(true);
-    } else if (daily.paused) {
-      reason = "Paused";
     } else if (remaining <= 0) {
       canProduce = false;
-      reason = "Daily target reached";
+      reason = "Daily target reached — POST /api/scheduler/daily/resume with extendBy";
       this.quotas.setDailyPaused(true);
+    } else if (daily.paused) {
+      // Sticky pause from earlier quota events — keep blocked until explicit resume.
+      canProduce = false;
+      reason = "Paused";
     }
 
     return {
-      target: daily.target,
-      remaining,
+      target: this.quotas.getDailyOutput().target,
+      remaining: this.quotas.getEffectiveRemaining(),
       paused: this.quotas.getDailyOutput().paused,
       spentCents: daily.spentCents,
       readyProviders,
@@ -207,11 +216,20 @@ export class DailyQuotaScheduler {
     };
   }
 
-  /** Clear pause when under daily target (manual resume). */
-  resume(): SchedulerPlan | Promise<SchedulerPlan> {
+  /**
+   * Clear pause when under daily target. Pass `extendBy` to raise target and resume
+   * after a full day (produced >= target) without waiting for midnight.
+   */
+  async resume(opts?: { extendBy?: number }): Promise<SchedulerPlan> {
     const daily = this.quotas.getDailyOutput();
-    if (daily.produced < daily.target) {
+    const extendBy = opts?.extendBy;
+    if (extendBy != null && Number(extendBy) > 0) {
+      this.quotas.extendDailyTarget(Number(extendBy));
+    } else if (daily.produced < daily.target) {
       this.quotas.setDailyPaused(false);
+    } else if (daily.produced >= daily.target) {
+      // At cap with no extend — leave paused; plan() explains how to continue.
+      this.quotas.setDailyPaused(true);
     }
     return this.plan();
   }
@@ -274,9 +292,30 @@ export class DailyQuotaScheduler {
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
         logger.error("Scheduler production failed", { error: msg });
-        if (QUOTA_EXHAUST_RE.test(msg)) {
-          this.quotas.setDailyPaused(true);
+        // Only sticky-pause the whole day when free fallbacks are gone or daily target is done.
+        // Single-provider FreeLLM/Pollinations 429/402 must not freeze $0 production
+        // while ffmpeg_local / local_svg / edge_tts remain ready.
+        if (QUOTA_EXHAUST_RE.test(msg) || /Daily target reached/i.test(msg)) {
           plan = await this.plan();
+          const fallbacksStillReady =
+            plan.readyProviders.includes("ffmpeg_local") &&
+            (plan.readyProviders.includes("local_svg") ||
+              plan.readyProviders.includes("ffmpeg_local") ||
+              plan.readyProviders.includes("pollinations") ||
+              plan.readyProviders.includes("freellmapi")) &&
+            (plan.readyProviders.includes("edge_tts") ||
+              plan.readyProviders.includes("sapi_tts") ||
+              plan.readyProviders.includes("freellmapi"));
+          const targetDone = plan.remaining <= 0;
+          if (targetDone || !fallbacksStillReady || /Daily target reached|Missing ready/i.test(msg)) {
+            this.quotas.setDailyPaused(true);
+            plan = await this.plan();
+            return { produced, results, skippedReason: msg, plan };
+          }
+          logger.info("Quota-like error ignored for daily pause — free fallbacks still ready", {
+            error: msg.slice(0, 200),
+            readyProviders: plan.readyProviders,
+          });
           return { produced, results, skippedReason: msg, plan };
         }
         throw e;

@@ -461,7 +461,11 @@ export default function SettingsPage() {
                   const res = await fetch("/api/scheduler/daily/resume", { method: "POST" });
                   const data = await res.json();
                   setDailyPlan(data.plan || null);
-                  setAutoMsg(data.resumed ? "Resumed daily produce" : "Still paused (target reached?)");
+                  setAutoMsg(
+                    data.resumed
+                      ? "Resumed daily produce"
+                      : `Still paused — ${data.plan?.reason || "target reached? Use Extend +5"}`
+                  );
                 } catch (e) {
                   setAutoMsg(e instanceof Error ? e.message : String(e));
                 } finally {
@@ -470,6 +474,35 @@ export default function SettingsPage() {
               }}
             >
               Resume if paused
+            </button>
+            <button
+              type="button"
+              disabled={autoBusy}
+              className="px-4 py-2 rounded-lg bg-amber-700 hover:bg-amber-600 disabled:opacity-50 text-sm"
+              title="Raise daily target by 5 and clear pause (still $0 free_only)"
+              onClick={async () => {
+                setAutoBusy(true);
+                try {
+                  const res = await fetch("/api/scheduler/daily/resume", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ extendBy: 5 }),
+                  });
+                  const data = await res.json();
+                  setDailyPlan(data.plan || null);
+                  setAutoMsg(
+                    data.resumed
+                      ? `Extended +${data.extendedBy || 5} → remaining ${data.plan?.remaining}/${data.plan?.target}`
+                      : `Extend applied but still blocked — ${data.plan?.reason || "see plan"}`
+                  );
+                } catch (e) {
+                  setAutoMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setAutoBusy(false);
+                }
+              }}
+            >
+              Extend +5 & resume
             </button>
           </div>
           {autoMsg && <p className="text-sm text-blue-200">{autoMsg}</p>}

@@ -751,8 +751,21 @@ export class ApiRouter {
 
       if (path === "/api/scheduler/daily/resume" && method === "POST") {
         const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
-        const plan = await dailyQuotaScheduler.resume();
-        res.json({ resumed: !plan.paused, plan });
+        const extendRaw = req.body?.extendBy ?? req.body?.extend;
+        const extendBy =
+          typeof extendRaw === "number" && Number.isFinite(extendRaw)
+            ? Math.min(Math.max(Math.floor(extendRaw), 0), 50)
+            : extendRaw != null && String(extendRaw).trim() !== ""
+              ? Math.min(Math.max(Number(extendRaw) || 0, 0), 50)
+              : undefined;
+        const plan = await dailyQuotaScheduler.resume(
+          extendBy && extendBy > 0 ? { extendBy } : undefined
+        );
+        res.json({
+          resumed: !plan.paused && plan.canProduce,
+          extendedBy: extendBy && extendBy > 0 ? extendBy : 0,
+          plan,
+        });
         return;
       }
 
