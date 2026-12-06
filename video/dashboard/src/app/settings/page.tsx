@@ -147,6 +147,7 @@ export default function SettingsPage() {
     } catch (e) {
       setBrand(null);
       setBrandPick(null);
+      setBrandList([]);
       setBrandMsg(
         e instanceof Error
           ? `${e.message} — kiểm tra BE đã restart trên nhánh brand (GET /api/brands).`

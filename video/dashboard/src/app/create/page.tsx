@@ -75,6 +75,9 @@ export default function CreatePage() {
         setBrandError("");
       } catch (e) {
         if (!cancelled) {
+          setBrand(null);
+          setPick(null);
+          setBrandList([]);
           setBrandError(
             e instanceof Error
               ? `${e.message} — restart BE trên nhánh brand-dashboard rồi F5.`

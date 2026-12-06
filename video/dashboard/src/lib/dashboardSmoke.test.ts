@@ -197,4 +197,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /if \(!view\.ok\)/);
     assert.doesNotMatch(settings, /!view\.ok && !ok/);
   });
+
+  it("Create/Settings clear brand pack state on load error", () => {
+    const create = read("create/page.tsx");
+    assert.match(create, /setBrand\(null\)/);
+    assert.match(create, /setPick\(null\)/);
+    assert.match(create, /setBrandList\(\[\]\)/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /setBrandList\(\[\]\)/);
+    assert.match(settings, /setBrandPick\(null\)/);
+  });
 });
