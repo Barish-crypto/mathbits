@@ -30,7 +30,7 @@ Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
 - `executePipeline` runs the **full multi-agent chain** through analytics (PublisherAgent auto-run gated by `PIPELINE_AUTO_PUBLISH`, default off).
 - Free Create path uses `executePipeline({ freeOnlyLive: true })` — creative agents call FreeLLM when available (template fallback).
 - **Free image soft caps:** see `docs/FREE_IMAGE_SOFT_CAPS.md` (FreeLLM image soft daily default 10; Pollinations preferred near exhaustion; 402 → 120s cooldown; ffmpeg bright stills, never black).
-- Daily scheduler pauses on quota/429/402/exhausted; resume via `POST /api/scheduler/daily/resume`.
+- Daily scheduler pauses on quota/429/402/exhausted; resume via `POST /api/scheduler/daily/resume`. Background loop only when `DAILY_AUTO_PRODUCE=1`.
 
 ## Testing / performance
 

@@ -56,11 +56,97 @@ export class DailyQuotaScheduler {
   private quotas: QuotaStore;
   private providers: ProviderManager;
   private dbPath?: string;
+  private autoTimer: ReturnType<typeof setInterval> | null = null;
+  private autoBootTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoRunning = false;
+  private autoStopped = true;
 
   constructor(dbPath?: string) {
     this.dbPath = dbPath;
     this.quotas = dbPath ? new QuotaStore(dbPath) : quotaStore;
     this.providers = dbPath ? new ProviderManager(dbPath) : providerManager;
+  }
+
+  /** True when DAILY_AUTO_PRODUCE=1/true (background loop). */
+  static autoProduceEnabled(): boolean {
+    const v = (process.env.DAILY_AUTO_PRODUCE || "").trim().toLowerCase();
+    return v === "1" || v === "true" || v === "yes" || v === "on";
+  }
+
+  static autoIntervalMs(): number {
+    const n = Number(process.env.DAILY_AUTO_INTERVAL_MS || 1_800_000); // 30m
+    return Number.isFinite(n) && n >= 60_000 ? n : 1_800_000;
+  }
+
+  isAutoLoopActive(): boolean {
+    return this.autoTimer != null;
+  }
+
+  /**
+   * Background daily produce. Skips ticks when paused / quota exhausted
+   * (runBatch already pauses on 429/402/exhausted). Does not publish.
+   */
+  startAutoLoop(opts?: { intervalMs?: number; language?: string }): void {
+    if (this.autoTimer || this.autoBootTimer) return;
+    this.autoStopped = false;
+    const intervalMs = opts?.intervalMs ?? DailyQuotaScheduler.autoIntervalMs();
+    const language = opts?.language || process.env.DAILY_AUTO_LANGUAGE || "vi";
+    logger.info("Daily auto produce loop started", { intervalMs, language });
+    const tick = async () => {
+      if (this.autoStopped || this.autoRunning) return;
+      this.autoRunning = true;
+      try {
+        const plan = await this.plan();
+        if (!plan.canProduce) {
+          logger.info("Daily auto tick skipped", {
+            reason: plan.reason,
+            paused: plan.paused,
+            remaining: plan.remaining,
+          });
+          return;
+        }
+        const result = await this.runBatch(1, language);
+        if (result.skippedReason) {
+          logger.info("Daily auto tick paused/skipped", {
+            skippedReason: result.skippedReason,
+            paused: result.plan.paused,
+          });
+        } else {
+          logger.info("Daily auto tick produced", {
+            count: result.produced.length,
+            jobIds: result.results.map((r) => r.jobId),
+          });
+        }
+      } catch (e) {
+        if (this.autoStopped) return;
+        logger.error("Daily auto tick failed", {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      } finally {
+        this.autoRunning = false;
+      }
+    };
+    // First tick after a short delay so server can finish boot
+    this.autoBootTimer = setTimeout(() => {
+      this.autoBootTimer = null;
+      void tick();
+    }, 15_000);
+    if (typeof this.autoBootTimer.unref === "function") this.autoBootTimer.unref();
+    this.autoTimer = setInterval(() => void tick(), intervalMs);
+    if (typeof this.autoTimer.unref === "function") this.autoTimer.unref();
+  }
+
+  stopAutoLoop(): void {
+    this.autoStopped = true;
+    if (this.autoBootTimer) {
+      clearTimeout(this.autoBootTimer);
+      this.autoBootTimer = null;
+    }
+    if (this.autoTimer) {
+      clearInterval(this.autoTimer);
+      this.autoTimer = null;
+    }
+    logger.info("Daily auto produce loop stopped");
   }
 
   softCaps(): SchedulerSoftCaps {

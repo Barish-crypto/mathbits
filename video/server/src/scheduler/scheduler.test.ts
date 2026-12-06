@@ -62,4 +62,20 @@ describe("DailyQuotaScheduler", () => {
     assert.equal(plan.paused, false);
     assert.equal(plan.canProduce, true);
   });
+
+  it("auto loop start/stop respects DAILY_AUTO_PRODUCE flag", () => {
+    const prev = process.env.DAILY_AUTO_PRODUCE;
+    process.env.DAILY_AUTO_PRODUCE = "1";
+    assert.equal(DailyQuotaScheduler.autoProduceEnabled(), true);
+    process.env.DAILY_AUTO_PRODUCE = "0";
+    assert.equal(DailyQuotaScheduler.autoProduceEnabled(), false);
+    const sched = new DailyQuotaScheduler(TEST_DB);
+    assert.equal(sched.isAutoLoopActive(), false);
+    sched.startAutoLoop({ intervalMs: 60_000 });
+    assert.equal(sched.isAutoLoopActive(), true);
+    sched.stopAutoLoop();
+    assert.equal(sched.isAutoLoopActive(), false);
+    if (prev === undefined) delete process.env.DAILY_AUTO_PRODUCE;
+    else process.env.DAILY_AUTO_PRODUCE = prev;
+  });
 });

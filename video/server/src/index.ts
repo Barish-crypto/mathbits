@@ -275,6 +275,14 @@ async function main() {
     logger.info(`API server running on http://localhost:${PORT}`);
   });
 
+  // Optional hands-off daily produce (free_only). Ticks skip / pause when quota exhausted.
+  {
+    const { DailyQuotaScheduler, dailyQuotaScheduler } = await import("./scheduler/dailyQuotaScheduler.js");
+    if (process.env.COST_MODE !== "paid" && DailyQuotaScheduler.autoProduceEnabled()) {
+      dailyQuotaScheduler.startAutoLoop();
+    }
+  }
+
   logger.info("Server ready");
 }
 

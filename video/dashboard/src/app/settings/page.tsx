@@ -389,7 +389,10 @@ export default function SettingsPage() {
           <h2 className="text-xl font-bold">System / Daily auto</h2>
           <p className="text-gray-400 text-sm">
             COST_MODE=free_only · daily target ~20 · spentCents must stay $0 · no TikTok publish.
-            Soft caps: see <code className="text-gray-300">docs/FREE_IMAGE_SOFT_CAPS.md</code>
+            Soft caps: see <code className="text-gray-300">docs/FREE_IMAGE_SOFT_CAPS.md</code>.
+            Background loop: set <code className="text-gray-300">DAILY_AUTO_PRODUCE=1</code> (interval{" "}
+            <code className="text-gray-300">DAILY_AUTO_INTERVAL_MS</code>, default 30m) — skips/pauses when
+            quota exhausted.
           </p>
           <div className="flex flex-wrap gap-3">
             <button

@@ -23,4 +23,5 @@ Never falls through to paid OpenAI/etc.
 
 - Exhausted AI images → bright FFmpeg stills (colored bands + short label), not black frames.  
 - Daily video scheduler **pauses** on quota/429/exhausted signals so it does not burn loops.  
+- Background auto: `DAILY_AUTO_PRODUCE=1` starts a loop on API boot (`DAILY_AUTO_INTERVAL_MS`, default 30m). Ticks skip when paused / target reached.  
 - spentCents must stay **0**.
