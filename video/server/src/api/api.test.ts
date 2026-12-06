@@ -186,6 +186,33 @@ describe("ApiRouter", () => {
     assert.equal(missing.statusCode, 404);
   });
 
+  it("GET /api/jobs/:id nulls non-finite production qualityScore", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "qa-score-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const userId = (created.payload as { userId: string }).userId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO workflows (id, video_job_id, current_stage, state_json) VALUES (?, ?, ?, ?)`
+    ).run(
+      `wf-${jobId}`,
+      jobId,
+      "qa",
+      JSON.stringify({
+        completedStages: ["qa"],
+        data: { qa: { qualityScore: Number.POSITIVE_INFINITY }, outputPath: null },
+      })
+    );
+    void userId;
+    const found = await call(router, { method: "GET", path: `/api/jobs/${jobId}` });
+    assert.equal(found.statusCode, 200);
+    const body = found.payload as { production?: { qualityScore: number | null } };
+    assert.equal(body.production?.qualityScore, null);
+  });
+
   it("GET /api/render-jobs returns array", async () => {
     const out = await call(router, { method: "GET", path: "/api/render-jobs" });
     assert.equal(out.statusCode, 200);

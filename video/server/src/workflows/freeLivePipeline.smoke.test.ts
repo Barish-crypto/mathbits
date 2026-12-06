@@ -11,4 +11,10 @@ describe("freeLivePipeline smoke", () => {
     assert.match(src, /durationHint \/ Math\.max\(1, sceneTexts\.length\)/);
     assert.match(src, /Number\.isFinite\(durationHint\) && durationHint > 0/);
   });
+
+  it("QA qualityScore assignment rejects non-finite overallScore", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, "freeLivePipeline.ts"), "utf8");
+    assert.match(src, /Number\.isFinite\(report\.overallScore\)/);
+  });
 });

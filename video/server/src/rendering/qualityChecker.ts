@@ -302,7 +302,10 @@ export class QualityChecker {
     const failedChecks = results.filter((r) => !r.passed).length;
     const warnings = results.filter((r) => r.severity === "warning").length;
     const total = results.length;
-    const overallScore = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+    const overallScoreRaw = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+    const overallScore = Number.isFinite(overallScoreRaw)
+      ? Math.min(100, Math.max(0, overallScoreRaw))
+      : 0;
     const hardFails = results.filter(
       (r) => !r.passed && (r.severity === "failure" || r.severity === "rejected")
     );

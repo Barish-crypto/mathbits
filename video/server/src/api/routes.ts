@@ -380,6 +380,7 @@ export class ApiRouter {
                   data?: Record<string, unknown>;
                 };
                 const data = st.data || {};
+                const qaScoreRaw = (data.qa as { qualityScore?: number } | undefined)?.qualityScore;
                 production = {
                   workflowId: wfRow.id,
                   currentStage: wfRow.current_stage,
@@ -388,7 +389,9 @@ export class ApiRouter {
                   agents: data.agentLog || null,
                   providersUsed: data.providersUsed || null,
                   qualityScore:
-                    (data.qa as { qualityScore?: number } | undefined)?.qualityScore ?? null,
+                    typeof qaScoreRaw === "number" && Number.isFinite(qaScoreRaw)
+                      ? qaScoreRaw
+                      : null,
                   hasVideo: !!(data.outputPath || render?.local_path || render?.output_url),
                 };
               } catch {

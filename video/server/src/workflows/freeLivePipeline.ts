@@ -1010,7 +1010,10 @@ export async function executeFreeLivePipeline(
       finalMp4Passed: finalGate.passed && durationOk,
       finalMp4FailReasons: gateFails,
     });
-    qualityScore = report.overallScore;
+    qualityScore =
+      typeof report.overallScore === "number" && Number.isFinite(report.overallScore)
+        ? report.overallScore
+        : undefined;
     productionSuccess =
       report.productionSuccess === true &&
       visualReport.visualPassed &&
