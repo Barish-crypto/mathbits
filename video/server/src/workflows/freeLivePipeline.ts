@@ -463,7 +463,11 @@ export async function executeFreeLivePipeline(
   providersUsed.tts = voice.provider;
   providersUsed.tts_voice = audioReport.voice.voiceId;
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
-  let voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
+  const pickVoiceDur = (reported: unknown, mediaPath: string): number => {
+    if (typeof reported === "number" && Number.isFinite(reported) && reported > 0) return reported;
+    return probeAudioDurationSec(mediaPath);
+  };
+  let voiceDurationSec = pickVoiceDur(audioReport.voice.durationSec, voice.localPath);
 
   // Prefer slight TTS overshoot over undershoot:
   // render is capped at requested (±1s gate) and burn-in cues are clipped.
@@ -472,7 +476,7 @@ export async function executeFreeLivePipeline(
   // Do NOT double the script — sanitizeSpokenScript drops duplicate sentences.
   const severeOvershootSec = Math.max(15, requestedDurationSec * 0.35);
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (!(voiceDurationSec > 0)) break;
+    if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) break;
     const short =
       voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC;
     const severeLong = voiceDurationSec > requestedDurationSec + severeOvershootSec;
@@ -512,8 +516,8 @@ export async function executeFreeLivePipeline(
       dbPath,
     });
     if (!(retry.voice?.localPath && fs.existsSync(retry.voice.localPath))) continue;
-    const retryDur = retry.voice.durationSec || probeAudioDurationSec(retry.voice.localPath);
-    if (!(retryDur > 0)) continue;
+    const retryDur = pickVoiceDur(retry.voice.durationSec, retry.voice.localPath);
+    if (!(Number.isFinite(retryDur) && retryDur > 0)) continue;
     const improved = short
       ? retryDur >= voiceDurationSec
       : retryDur < voiceDurationSec;
@@ -536,7 +540,10 @@ export async function executeFreeLivePipeline(
   durationTrace.voiceDurationSec = voiceDurationSec;
   // Follow measured voice; cap at requested (15–120) — never legacy hard 30
   const targetDur = resolveRenderDurationSec({
-    voiceDurationSec: voiceDurationSec || requestedDurationSec,
+    voiceDurationSec:
+      Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+        ? voiceDurationSec
+        : requestedDurationSec,
     requestedDurationSec,
   });
   durationTrace.sceneAllocDurationSec = targetDur;
@@ -671,11 +678,18 @@ export async function executeFreeLivePipeline(
           startSec: p.startSec,
           endSec: p.endSec,
         }))
-      : buildVoiceSyncedSubtitles(spokenText, Math.min(voiceDurationSec || targetDur, mediaCapSec), {
-          maxChars: 28,
-          minCueSec: 0.7,
-          maxCueSec: 3.0,
-        });
+      : buildVoiceSyncedSubtitles(
+          spokenText,
+          Math.min(
+            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : targetDur,
+            mediaCapSec
+          ),
+          {
+            maxChars: 28,
+            minCueSec: 0.7,
+            maxCueSec: 3.0,
+          }
+        );
   const voiceSyncedSubs = voiceSyncedSubsRaw
     .map((c) => ({
       text: c.text,

@@ -83,7 +83,7 @@ describe("Analysis Intelligence M15.3", () => {
         {
           module: "hook",
           kind: "EDITORIAL",
-          status: "ok",
+          status: "completed",
           summary: "bad",
           findings: [],
           evidence: [],
@@ -92,7 +92,7 @@ describe("Analysis Intelligence M15.3", () => {
         {
           module: "hook",
           kind: "EDITORIAL",
-          status: "ok",
+          status: "completed",
           summary: "ok",
           findings: [],
           evidence: [],
