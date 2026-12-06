@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_3abca3cb0d5817ed60b3df1c.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_3abca3cb0d5817ed60b3df1c.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Firmbee",
+    "authorUrl": "https://pixabay.com/users/Firmbee-663163/",
+    "sourceUrl": "https://pixabay.com/photos/ux-design-webdesign-app-mobile-787968/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "787968",
+    "fetchedAt": "2026-12-06T11:42:48.161Z"
+  },
+  "createdAt": "2026-12-06T11:42:48.162Z",
+  "bytes": 162715
+}

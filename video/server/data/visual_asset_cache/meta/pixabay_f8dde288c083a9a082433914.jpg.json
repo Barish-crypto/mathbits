@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_f8dde288c083a9a082433914.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_f8dde288c083a9a082433914.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Pexels",
+    "authorUrl": "https://pixabay.com/users/Pexels-2286921/",
+    "sourceUrl": "https://pixabay.com/photos/books-feet-legs-person-reading-1841116/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "1841116",
+    "fetchedAt": "2026-12-06T10:42:29.591Z"
+  },
+  "createdAt": "2026-12-06T10:42:29.592Z",
+  "bytes": 202321
+}

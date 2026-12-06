@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_0559231c484121e40ef7e39b.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_0559231c484121e40ef7e39b.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "DUCTINH91",
+    "authorUrl": "https://pixabay.com/users/DUCTINH91-33702380/",
+    "sourceUrl": "https://pixabay.com/photos/nuns-rosary-prayer-colonnade-7810441/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "7810441",
+    "fetchedAt": "2026-12-06T20:11:58.381Z"
+  },
+  "createdAt": "2026-12-06T20:11:58.383Z",
+  "bytes": 334769
+}

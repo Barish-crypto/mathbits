@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_7c5920a53bec8cbd72b3aadc.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_7c5920a53bec8cbd72b3aadc.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Riverbum",
+    "authorUrl": "https://pixabay.com/users/Riverbum-47043491/",
+    "sourceUrl": "https://pixabay.com/photos/red-baron-squadron-smoke-air-show-9569430/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "9569430",
+    "fetchedAt": "2026-12-06T10:02:50.276Z"
+  },
+  "createdAt": "2026-12-06T10:02:50.278Z",
+  "bytes": 139361
+}

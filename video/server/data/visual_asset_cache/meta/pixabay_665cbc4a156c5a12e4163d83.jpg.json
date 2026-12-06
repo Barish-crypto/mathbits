@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_665cbc4a156c5a12e4163d83.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_665cbc4a156c5a12e4163d83.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Vassilis-Lappas",
+    "authorUrl": "https://pixabay.com/users/Vassilis-Lappas-30046026/",
+    "sourceUrl": "https://pixabay.com/photos/autumn-nature-book-reading-park-7644257/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "7644257",
+    "fetchedAt": "2026-12-06T03:34:36.169Z"
+  },
+  "createdAt": "2026-12-06T03:34:36.171Z",
+  "bytes": 331182
+}

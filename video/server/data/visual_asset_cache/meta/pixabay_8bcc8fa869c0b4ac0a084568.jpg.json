@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_8bcc8fa869c0b4ac0a084568.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_8bcc8fa869c0b4ac0a084568.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "RondellMelling",
+    "authorUrl": "https://pixabay.com/users/RondellMelling-57942/",
+    "sourceUrl": "https://pixabay.com/photos/woman-nun-beauty-sensual-girl-837150/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "837150",
+    "fetchedAt": "2026-12-06T11:57:31.296Z"
+  },
+  "createdAt": "2026-12-06T11:57:31.297Z",
+  "bytes": 129536
+}

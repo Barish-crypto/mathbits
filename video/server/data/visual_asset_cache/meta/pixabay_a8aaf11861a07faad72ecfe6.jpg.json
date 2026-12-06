@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_a8aaf11861a07faad72ecfe6.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_a8aaf11861a07faad72ecfe6.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "congerdesign",
+    "authorUrl": "https://pixabay.com/users/congerdesign-509903/",
+    "sourceUrl": "https://pixabay.com/photos/book-read-book-pages-literature-3964050/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "3964050",
+    "fetchedAt": "2026-12-06T03:34:29.238Z"
+  },
+  "createdAt": "2026-12-06T03:34:29.239Z",
+  "bytes": 229487
+}

@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_eb2d236177d2492375f9d9c3.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_eb2d236177d2492375f9d9c3.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "imissyou",
+    "authorUrl": "https://pixabay.com/users/imissyou-4034903/",
+    "sourceUrl": "https://pixabay.com/photos/coffee-notebook-pc-office-desk-4400408/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4400408",
+    "fetchedAt": "2026-12-06T14:28:48.125Z"
+  },
+  "createdAt": "2026-12-06T14:28:48.126Z",
+  "bytes": 139343
+}

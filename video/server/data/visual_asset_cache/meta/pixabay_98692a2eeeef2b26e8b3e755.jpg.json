@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_98692a2eeeef2b26e8b3e755.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_98692a2eeeef2b26e8b3e755.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "bongbabyhousevn",
+    "authorUrl": "https://pixabay.com/users/bongbabyhousevn-15950077/",
+    "sourceUrl": "https://pixabay.com/photos/baby-newborn-little-child-sleep-9304011/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "9304011",
+    "fetchedAt": "2026-12-06T03:01:42.010Z"
+  },
+  "createdAt": "2026-12-06T03:01:42.011Z",
+  "bytes": 219865
+}

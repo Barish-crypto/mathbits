@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_198afa298cee58f156a52c86.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_198afa298cee58f156a52c86.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "fotografierende",
+    "authorUrl": "https://pixabay.com/users/fotografierende-4558536/",
+    "sourceUrl": "https://pixabay.com/photos/write-notebook-pen-hand-paper-4491416/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4491416",
+    "fetchedAt": "2026-12-06T11:42:35.943Z"
+  },
+  "createdAt": "2026-12-06T11:42:35.945Z",
+  "bytes": 125174
+}

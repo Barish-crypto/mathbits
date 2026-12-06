@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_82e56ada90d04eb6f187822e.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_82e56ada90d04eb6f187822e.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Mahavir-Shah",
+    "authorUrl": "https://pixabay.com/users/Mahavir-Shah-32802908/",
+    "sourceUrl": "https://pixabay.com/photos/smartphone-screen-room-wall-sunset-8057248/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8057248",
+    "fetchedAt": "2026-12-06T03:04:40.590Z"
+  },
+  "createdAt": "2026-12-06T03:04:40.591Z",
+  "bytes": 285838
+}

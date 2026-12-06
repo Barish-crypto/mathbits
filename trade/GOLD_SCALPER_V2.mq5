@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.22"
-#property description "V6.21: guarded single-order and basket modes; 07-15 session minus 11-12-14, 7-bar M1 BOS, pullback entries, no counter-trend scalp, 0.25R trail, 20% basket target over spread."
+#property version   "6.23"
+#property description "V6.23: V6.22 strategy unchanged (07-15 session minus 11-12-14, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target). Adds a clock-offset log line and a basket risk-budget warning."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -3202,13 +3202,40 @@ bool StartWhenServerReady()
    g_logger.Log("INFO", StringFormat(
       "Stop stays within %.0f percent of the entry price.", InpMaxStopPercent));
    if(InpBasketEnabled)
+   {
       g_logger.Log("INFO", StringFormat(
          "Basket profile: %d x %.2f lot. Basket stop is %.0f%% of balance, NOT the %.2f USD single-order cap.",
          InpBasketOrders, InpBasketLot, InpBasketLossPercent, InpMaxLossPerTradeUSD));
+      double balance_now = AccountInfoDouble(ACCOUNT_BALANCE);
+      double basket_stop = balance_now * InpBasketLossPercent / 100.0;
+      g_logger.Log("INFO", StringFormat(
+         "Basket risk budget: stop %.2f USD (%.0f%% of balance %.2f) vs daily loss limit %.2f USD.",
+         basket_stop, InpBasketLossPercent, balance_now, InpDailyLossLimitUSD));
+      if(basket_stop > InpDailyLossLimitUSD)
+         g_logger.Log("WARNING", StringFormat(
+            "Basket stop %.2f USD exceeds the daily loss limit %.2f USD. One basket can spend the whole daily budget; do not change InpBasketLossPercent without a backtest.",
+            basket_stop, InpDailyLossLimitUSD));
+   }
    else
       g_logger.Log("INFO", StringFormat(
          "ATR stop is kept. If the minimum lot would lose more than %.2f USD, the EA stands aside.",
          InpMaxLossPerTradeUSD));
+   // Clock diagnostic. news_blackout.csv is written in broker server time, so the
+   // offset to local/GMT has to be readable from the log instead of guessed.
+   {
+      datetime srv = TimeCurrent();
+      datetime loc = TimeLocal();
+      datetime gmt = TimeGMT();
+      datetime sym = (datetime)SymbolInfoInteger(_Symbol, SYMBOL_TIME);
+      g_logger.Log("INFO", StringFormat(
+         "Clock: server=%s local=%s gmt=%s lastTick=%s | server-local=%+.1f h server-gmt=%+.1f h",
+         TimeToString(srv, TIME_DATE | TIME_MINUTES),
+         TimeToString(loc, TIME_DATE | TIME_MINUTES),
+         TimeToString(gmt, TIME_DATE | TIME_MINUTES),
+         TimeToString(sym, TIME_DATE | TIME_MINUTES),
+         (double)((long)srv - (long)loc) / 3600.0,
+         (double)((long)srv - (long)gmt) / 3600.0));
+   }
    LogAccountFit();
    if(InpDcaEnabled)
       g_logger.Log("INFO", StringFormat(
@@ -3218,7 +3245,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.18 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.23 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

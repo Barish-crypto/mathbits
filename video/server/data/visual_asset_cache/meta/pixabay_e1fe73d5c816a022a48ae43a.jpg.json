@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_e1fe73d5c816a022a48ae43a.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_e1fe73d5c816a022a48ae43a.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "tigerlily713",
+    "authorUrl": "https://pixabay.com/users/tigerlily713-194784/",
+    "sourceUrl": "https://pixabay.com/photos/code-hacker-data-security-707069/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "707069",
+    "fetchedAt": "2026-12-06T03:00:56.955Z"
+  },
+  "createdAt": "2026-12-06T03:00:56.957Z",
+  "bytes": 360644
+}

@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.22.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.23.
 
 ## Hồ sơ rủi ro
 
@@ -22,7 +22,22 @@ Có thể chọn trực tiếp: `GOLD.bat GSV2_BASKET.set` hoặc `GOLD.bat GSV2
 
 ## Lịch tin tức
 
-`news_blackout.csv` hiện không có event active. News guard sẽ chặn mọi entry ở cả hai chế độ thật. Để giao dịch, hãy thêm event thật theo giờ server broker, hoặc dùng `GSV2_SMOKE.set` cho demo test ngắn hạn.
+`news_blackout.csv` do `build/make_news_calendar.py` sinh ra từ `news_events.json`. Nguồn ghi bằng **giờ GMT+7**, script chuyển sang **giờ server broker**.
+
+Broker của tài khoản demo là **GMT+2**, tức lệch **−5 giờ** so với GMT+7. Offset này không phải giả định: nó được đối chiếu từ journal terminal (`previous successful authorization ... on`) với giờ máy trên hơn 300 lần đăng nhập.
+
+```bash
+python build/make_news_calendar.py --offset-hours -5      # sinh lại CSV
+python build/make_news_calendar.py --offset-hours -5 --dry-run   # xem trước
+```
+
+Event `high` impact được ghi thành **2 mốc lệch ±30 phút**. Cộng với `InpNewsBlackoutMin=30`, cửa sổ chặn phủ ±60 phút quanh giờ thật, nên nếu offset sai 1 giờ thì vẫn còn bảo vệ.
+
+Muốn quay lại trạng thái chặn toàn bộ (an toàn nhất): `copy news_blackout.csv.blank news_blackout.csv`.
+
+Đọc offset thực tế từ log EA, dòng bắt đầu bằng `Clock:` — nếu `server-gmt` khác `+2`, chạy lại script với `--offset-hours` tương ứng.
+
+Danh sách event hiện chỉ gồm những gì đã biết (FOMC 09–10/12, CPI 10/12). **Bổ sung từ lịch chính thức trước khi giao dịch thật.**
 
 ## Contract broker đã kiểm tra
 
@@ -82,13 +97,26 @@ v6.21 đổi `InpBOSLookback` 8 → 7 trong EA, ba preset và cấu hình tester
 
 v6.22 đổi `InpTrailStepR` 0,25 → 0,05 trong EA, ba preset và cấu hình tester (chỉ siết bước trail sau khi đã có lãi). Chín cấu hình trail cùng dữ liệu 1:500 được thử: 0,05 cho +38,73 USD/PF 4,30/DD 5,62%, 0,08 +38,52 USD/PF 4,28, 0,10 +37,86 USD/PF 4,22, 0,12 +37,13 USD, 0,15 +36,61 USD, 0,18 +37,05 USD, 0,30 +36,48 USD; 0,20 làm net tụt về +33,48 USD. Verify lại bằng cấu hình tester chính thức xác nhận baseline 0,25 là +34,65 USD/PF 3,95/DD 5,76%, còn 0,05 là +38,73 USD/PF 4,30/DD 5,62% với cùng 22 lệnh, win 77,27%, lỗ lớn nhất −2,94 USD, chuỗi 2 lỗ −4,96 USD, OOS 11.11 +3,16 USD thay vì +2,70 USD. Basket không đi qua nhánh trailing nên giữ +5,55 USD/PF 1,30/DD 15,25%. Báo cáo v6.21 được giữ thành `GSV2_safe_v6.21.htm` và `GSV2_basket_v6.21.htm`. Đây chỉ là siết trail: không đổi vốn, cap 3 USD, stop ATR ban đầu, daily/weekly halt, DD 15%, profit pause, margin check, basket opt-in hay guard nào. Blocker vẫn là OOS quá ít lệnh và basket stop 15% số dư (tới 18,60 USD) > daily loss 9 USD; muốn đổi cap cần xác nhận riêng.
 
+## Audit báo cáo backtest
+
+```bash
+python build/report_audit.py            # ghi backtests/reports/audit.md
+python build/report_audit.py --print    # kèm bảng tóm tắt ra màn hình
+```
+
+Script đọc trực tiếp các file `.htm` (UTF-16) trong `backtests/reports/`, lấy **bảng deals** chứ không lấy phần tóm tắt, rồi tính lại net, profit factor, drawdown trên đường cân bằng, win rate, PnL theo giờ vào lệnh và theo tháng.
+
+Mục đích là để mọi con số trong changelog kiểm chứng được: bản v6.22 ra đúng 22 lệnh, +38,73 USD, PF 4,30, win 77,27%; bản v6.13 ra đúng 103 lệnh, −8,78 USD, PF 0,92.
+
+Lưu ý: DD trong audit là drawdown trên **đường cân bằng** (chỉ lệnh đã đóng), nên thấp hơn DD trên equity mà tester báo — v6.22 là 3,66% cân bằng so với 5,62% equity.
+
 ## Kiểm tra
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 48 test, gồm static guard test đọc trực tiếp mã nguồn MQL5 và test cấu hình backtest để tránh basket path bị tụt guard trong tương lai.
+Bộ test hiện có 65 test, gồm static guard test đọc trực tiếp mã nguồn MQL5, test cấu hình backtest, test bộ phân tích báo cáo và test lịch tin — để tránh basket path bị tụt guard, parser đọc sai cột, hoặc file tin bị ghi sai định dạng mà không ai biết.
 
 Biên dịch lại bằng MetaEditor:
 

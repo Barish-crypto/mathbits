@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_718fc47f926ee45cea12466e.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_718fc47f926ee45cea12466e.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "anaterate",
+    "authorUrl": "https://pixabay.com/users/anaterate-2348028/",
+    "sourceUrl": "https://pixabay.com/photos/cyborg-artificial-intelligence-8026949/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8026949",
+    "fetchedAt": "2026-12-06T12:18:18.018Z"
+  },
+  "createdAt": "2026-12-06T12:18:18.019Z",
+  "bytes": 396038
+}

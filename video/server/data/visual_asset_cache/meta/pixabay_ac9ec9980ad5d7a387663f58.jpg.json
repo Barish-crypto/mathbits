@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_ac9ec9980ad5d7a387663f58.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_ac9ec9980ad5d7a387663f58.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Mylene2401",
+    "authorUrl": "https://pixabay.com/users/Mylene2401-10328767/",
+    "sourceUrl": "https://pixabay.com/photos/chrysanthemum-flower-purple-flower-8206709/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8206709",
+    "fetchedAt": "2026-12-06T10:38:16.946Z"
+  },
+  "createdAt": "2026-12-06T10:38:16.947Z",
+  "bytes": 93651
+}

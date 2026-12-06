@@ -27,8 +27,9 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_22(self):
-        self.assertIn('#property version   "6.22"', self.src)
+    def test_version_is_6_23(self):
+        self.assertIn('#property version   "6.23"', self.src)
+        self.assertNotIn('#property version   "6.22"', self.src)
         self.assertNotIn('#property version   "6.21"', self.src)
 
     def test_bos_lookback_is_seven(self):
@@ -103,6 +104,30 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("InpBasketEnabled", audit)
         self.assertIn("InpBasketLossPercent", audit)
         self.assertIn("InpBasketOrders", audit)
+
+    def test_description_matches_the_shipped_behaviour(self):
+        line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
+        self.assertIn("V6.23", line)
+        self.assertIn("0.05R trail", line)
+        self.assertIn("7-bar M1 BOS", line)
+        self.assertNotIn("0.25R trail", line)
+
+    def test_startup_log_does_not_advertise_an_old_version(self):
+        self.assertIn('"V6.23 preservation rules', self.src)
+        self.assertNotIn('"V6.18 preservation rules', self.src)
+
+    def test_startup_logs_the_server_clock_offset(self):
+        # The news calendar is written in broker time, so the offset has to be
+        # readable from the log instead of guessed.
+        self.assertIn("Clock: server=", self.src)
+        self.assertIn("TimeGMT()", self.src)
+        self.assertIn("server-gmt=", self.src)
+
+    def test_startup_warns_when_the_basket_stop_exceeds_the_daily_limit(self):
+        body = self.src[self.src.index("Basket risk budget"):]
+        self.assertIn("Basket risk budget", self.src)
+        self.assertIn("basket_stop > InpDailyLossLimitUSD", body)
+        self.assertIn("exceeds the daily loss limit", body)
 
 
 if __name__ == "__main__":

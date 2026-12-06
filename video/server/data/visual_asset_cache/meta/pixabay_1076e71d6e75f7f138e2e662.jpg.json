@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_1076e71d6e75f7f138e2e662.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_1076e71d6e75f7f138e2e662.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "monicore",
+    "authorUrl": "https://pixabay.com/users/monicore-1499084/",
+    "sourceUrl": "https://pixabay.com/photos/desk-tea-coffee-table-laptop-cup-4222025/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4222025",
+    "fetchedAt": "2026-12-06T12:10:05.535Z"
+  },
+  "createdAt": "2026-12-06T12:10:05.537Z",
+  "bytes": 180473
+}

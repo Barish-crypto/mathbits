@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_1f57e184d4b888d4b56e7c3a.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_1f57e184d4b888d4b56e7c3a.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Chuotanhls",
+    "authorUrl": "https://pixabay.com/users/Chuotanhls-12868140/",
+    "sourceUrl": "https://pixabay.com/photos/girl-portrait-school-student-10377109/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "10377109",
+    "fetchedAt": "2026-12-06T09:43:42.786Z"
+  },
+  "createdAt": "2026-12-06T09:43:42.787Z",
+  "bytes": 78189
+}

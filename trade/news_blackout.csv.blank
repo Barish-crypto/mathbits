@@ -1,0 +1,13 @@
+# news_blackout.csv - instructions (FILE_ANSI)
+# Any line NOT starting with # is treated as a news event to blackout.
+# Format: YYYY.MM.DD HH:MM  (BROKER SERVER TIME, not GMT+7)
+# Currently NO active event -> EA will BLOCK ALL ENTRIES (safe default).
+# To enable: remove the # after converting the times to your broker server time.
+# Verified events on 01/12/2026 (source times GMT+7 / Beijing):
+# 2026.12.01 21:45 GMT+7 / 22:45 Beijing - S&P Global Manufacturing PMI final
+# 2026.12.01 22:00 GMT+7 / 23:00 Beijing - ISM Manufacturing PMI (exp 55.05, prev 55.5)
+# 2026.12.01 22:00 GMT+7 / 23:00 Beijing - JOLTS job openings (exp 7.039M)
+# 2026.12.01 after 22:00 GMT+7 - Fed Governor Bowman testimony
+# 2026.12.04 20:30 GMT+7 / 21:30 Beijing - US Nov NFP (exp +90k, unemployment 4.1%)
+# 2026.12.09-10 - FOMC + SEP + dot plot (confirm exact time in official calendar)
+# 2026.12.10 - US CPI/PCE per some sources (verify with official calendar)

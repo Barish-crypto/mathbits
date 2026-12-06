@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_46eadb704015f4d5c15364bd.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_46eadb704015f4d5c15364bd.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "stewie012",
+    "authorUrl": "https://pixabay.com/users/stewie012-19703004/",
+    "sourceUrl": "https://pixabay.com/photos/christmas-tree-christmas-bokeh-5884606/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "5884606",
+    "fetchedAt": "2026-12-06T03:05:36.294Z"
+  },
+  "createdAt": "2026-12-06T03:05:36.295Z",
+  "bytes": 100286
+}

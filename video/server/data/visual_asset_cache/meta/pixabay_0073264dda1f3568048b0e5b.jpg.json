@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_0073264dda1f3568048b0e5b.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_0073264dda1f3568048b0e5b.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "mozlase__",
+    "authorUrl": "https://pixabay.com/users/mozlase__-1218014/",
+    "sourceUrl": "https://pixabay.com/photos/kids-book-apples-reading-girls-894787/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "894787",
+    "fetchedAt": "2026-12-06T10:34:41.634Z"
+  },
+  "createdAt": "2026-12-06T10:34:41.636Z",
+  "bytes": 449055
+}

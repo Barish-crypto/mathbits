@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_fcb51a19faa4d1e21030ebd3.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_fcb51a19faa4d1e21030ebd3.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Tumisu",
+    "authorUrl": "https://pixabay.com/users/Tumisu-148124/",
+    "sourceUrl": "https://pixabay.com/photos/checklist-list-hand-pen-business-1919292/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "1919292",
+    "fetchedAt": "2026-12-06T11:42:49.854Z"
+  },
+  "createdAt": "2026-12-06T11:42:49.856Z",
+  "bytes": 108870
+}

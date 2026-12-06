@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_8e232ab381ca994b8f5e9d02.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_8e232ab381ca994b8f5e9d02.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Alexandra_Koch",
+    "authorUrl": "https://pixabay.com/users/Alexandra_Koch-621802/",
+    "sourceUrl": "https://pixabay.com/photos/chat-bot-computer-digital-7720778/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "7720778",
+    "fetchedAt": "2026-12-06T03:00:49.027Z"
+  },
+  "createdAt": "2026-12-06T03:00:49.029Z",
+  "bytes": 57441
+}

@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_b3c995f37b85ff2bd693bbd4.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_b3c995f37b85ff2bd693bbd4.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "hyeok10_12",
+    "authorUrl": "https://pixabay.com/users/hyeok10_12-45206864/",
+    "sourceUrl": "https://pixabay.com/photos/books-library-story-literature-8934573/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8934573",
+    "fetchedAt": "2026-12-06T03:34:34.546Z"
+  },
+  "createdAt": "2026-12-06T03:34:34.548Z",
+  "bytes": 297493
+}
