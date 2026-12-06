@@ -51,4 +51,10 @@ describe("parseFraction", () => {
     assert.equal(parseFraction("1/0"), 0);
     assert.equal(parseFraction("1/2/3"), 0);
   });
+
+  it("returns 0 for non-numeric / NaN fragments", () => {
+    assert.equal(parseFraction("N/A"), 0);
+    assert.equal(parseFraction("abc/def"), 0);
+    assert.equal(parseFraction("30/NaN"), 0);
+  });
 });

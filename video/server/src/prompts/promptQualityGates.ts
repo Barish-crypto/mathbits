@@ -158,11 +158,24 @@ export function gateStoryboardScenes(opts: {
   durationTargetSec: number;
 }): GateBundle {
   const results: GateResult[] = [];
-  const sum = opts.scenes.reduce((a, s) => a + (s.durationSec || 0), 0);
+  const durations = opts.scenes.map((s) => s.durationSec);
+  const allFinite = durations.every((d) => typeof d === "number" && Number.isFinite(d) && d > 0);
+  const sum = allFinite ? durations.reduce((a, d) => a + d, 0) : Number.NaN;
+  const target =
+    typeof opts.durationTargetSec === "number" && Number.isFinite(opts.durationTargetSec)
+      ? opts.durationTargetSec
+      : Number.NaN;
   results.push(
-    Math.abs(sum - opts.durationTargetSec) <= 0.15
-      ? ok("duration_sum", `sum=${sum} target=${opts.durationTargetSec}`)
-      : fail("duration_sum", `sum=${sum} ≠ target=${opts.durationTargetSec}`)
+    allFinite && Number.isFinite(target) && Math.abs(sum - target) <= 0.15
+      ? ok("duration_sum", `sum=${sum} target=${target}`)
+      : fail(
+          "duration_sum",
+          !allFinite
+            ? "non-finite or ≤0 scene durationSec"
+            : Number.isFinite(target)
+              ? `sum=${sum} ≠ target=${target}`
+              : `sum=${sum} target=non-finite`
+        )
   );
   const stockOk = opts.scenes.every((s) => /[a-z]{4,}/i.test(s.visualPrompt || ""));
   results.push(
