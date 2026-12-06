@@ -201,6 +201,22 @@ export default function JobDetailPage() {
                   : "—"}
               </dd>
             </div>
+            <div>
+              <dt className="text-gray-400">Updated</dt>
+              <dd>
+                {job.updated_at && Number.isFinite(Date.parse(job.updated_at))
+                  ? new Date(job.updated_at).toLocaleString()
+                  : "—"}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-gray-400">Duration target</dt>
+              <dd>
+                {typeof job.duration_target === "number" && Number.isFinite(job.duration_target)
+                  ? `${job.duration_target}s`
+                  : "—"}
+              </dd>
+            </div>
           </dl>
 
           {showVideo && videoSrc && (

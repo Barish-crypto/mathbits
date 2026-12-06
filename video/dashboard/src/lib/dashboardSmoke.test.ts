@@ -237,6 +237,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(detail, /terminalWithoutVideo/);
     assert.match(detail, /hasVideo\/output_url/);
     assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.updated_at\)\)/);
+    assert.match(detail, /Number\.isFinite\(job\.duration_target\)/);
   });
 
   it("list pages guard Invalid Date timestamps", () => {
