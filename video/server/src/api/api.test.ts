@@ -323,6 +323,19 @@ describe("ApiRouter", () => {
     assert.ok(typeof body.daily.inFlight === "number");
   });
 
+  it("GET /api/providers/catalog returns cost-mode filtered catalog", async () => {
+    const out = await call(router, { method: "GET", path: "/api/providers/catalog" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      costMode: string;
+      providers: Array<{ id: string; allowedUnderCostMode?: boolean }>;
+    };
+    assert.ok(body.costMode);
+    assert.ok(Array.isArray(body.providers));
+    assert.ok(body.providers.some((p) => p.id === "pixabay"));
+    assert.ok(body.providers.every((p) => typeof p.allowedUnderCostMode === "boolean"));
+  });
+
   it("unknown route returns 404", async () => {
     const out = await call(router, { method: "GET", path: "/api/unknown" });
     assert.equal(out.statusCode, 404);

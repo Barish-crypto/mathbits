@@ -99,7 +99,15 @@ export default function CreatePage() {
       );
       router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unknown error");
+      const msg = err instanceof Error ? err.message : "Unknown error";
+      // free-produce is sync and often >3–5 phút — browser/proxy may drop while BE continues.
+      const looksNetwork =
+        /failed to fetch|networkerror|fetch failed|aborted|timeout|econnreset|socket/i.test(msg);
+      setError(
+        looksNetwork
+          ? `${msg} — job có thể vẫn chạy trên server. Kiểm tra /jobs (status scripting/generating_*).`
+          : msg
+      );
       setProgressNote("");
     } finally {
       window.clearInterval(tick);

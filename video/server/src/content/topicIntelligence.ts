@@ -181,10 +181,19 @@ export function generateTopicIdeas(input: TopicIntelInput): TopicIdea[] {
 export function selectBestTopic(ideas: TopicIdea[]): TopicIdea {
   const nonDup = ideas.filter((t) => !t.isDuplicate);
   const pool = nonDup.length ? nonDup : ideas;
-  // Prefer the seed when it is already specific enough — avoid decorative angle suffixes.
+  // Prefer the seed when it is already specific enough — avoid decorative / drifted angles.
   const seed = pool.find((t) => t.source === "seed");
-  if (seed && (seed.title.length >= 40 || /\d+|mẹo|tip|how|why|giải thích|như thế nào/i.test(seed.title))) {
+  if (!seed) return pool[0]!;
+  if (
+    seed.title.length >= 28 ||
+    /\d+|mẹo|tip|how|why|giải thích|như thế nào/i.test(seed.title)
+  ) {
     return seed;
   }
-  return pool[0]!;
+  const top = pool[0]!;
+  // Short seeds: only allow a higher-ranked angle when it still overlaps the seed.
+  if (top !== seed && topicSimilarity(top.title, seed.title) < 0.35) {
+    return seed;
+  }
+  return top;
 }

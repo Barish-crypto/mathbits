@@ -52,6 +52,18 @@ describe("topicIntelligence", () => {
     });
     assert.ok(ideas.some((i) => i.isDuplicate || i.duplicateOf));
   });
+
+  it("keeps specific seeds instead of drifted FreeLLM extras", () => {
+    const seed = "VP43 smoke free produce thói quen";
+    const ideas = generateTopicIdeas({
+      seedTopic: seed,
+      language: "vi",
+      extraIdeas: ["5 dấu hiệu nhận biết cơ thể đang hồi phục sau khi bỏ thuốc lá cùng VP43"],
+    });
+    const best = selectBestTopic(ideas);
+    assert.equal(best.title, seed);
+    assert.equal(best.source, "seed");
+  });
 });
 
 describe("multiScript + hooks + story", () => {

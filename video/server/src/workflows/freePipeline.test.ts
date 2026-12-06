@@ -5,6 +5,8 @@ import path from "node:path";
 import { closeDb, getDb } from "../db/index.js";
 import { WorkflowEngine } from "./engine.js";
 import {
+  isGenericSeedTopic,
+  pickAngledTopic,
   shouldSkipCharacterDesign,
   shouldSkipPublish,
   TWELVE_AGENTS,
@@ -34,6 +36,27 @@ describe("freePipelinePolicy", () => {
     assert.equal(TWELVE_AGENTS.length, 12);
     assert.ok(TWELVE_AGENTS.includes("PublisherAgent"));
     assert.ok(TWELVE_AGENTS.includes("CharacterDesignerAgent"));
+  });
+
+  it("keeps specific seeds; only angles generic topics with overlap", () => {
+    const specific = "VP43 smoke free produce thói quen";
+    assert.equal(isGenericSeedTopic(specific), false);
+    assert.equal(
+      pickAngledTopic(specific, [
+        { topic: "5 dấu hiệu bỏ thuốc lá cùng VP43", confidence: 0.95 },
+        { topic: "thói quen đọc sách buổi sáng", confidence: 0.9 },
+      ]),
+      specific
+    );
+
+    assert.equal(isGenericSeedTopic("đọc sách"), true);
+    assert.equal(
+      pickAngledTopic("đọc sách", [
+        { topic: "5 dấu hiệu bỏ thuốc lá", confidence: 0.99 },
+        { topic: "Thói quen đọc sách 10 phút mỗi sáng", confidence: 0.85 },
+      ]),
+      "Thói quen đọc sách 10 phút mỗi sáng"
+    );
   });
 
   it("scheduler pickTopic supports hands-off create (no human prompt)", async () => {

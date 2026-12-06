@@ -27,7 +27,11 @@ import type {
   PipelineExecuteOptions,
   PipelineExecuteResult,
 } from "./pipelineTypes.js";
-import { shouldSkipCharacterDesign, shouldSkipPublish } from "./freePipelinePolicy.js";
+import {
+  pickAngledTopic,
+  shouldSkipCharacterDesign,
+  shouldSkipPublish,
+} from "./freePipelinePolicy.js";
 import type { WorkflowEngine, WorkflowState } from "./engine.js";
 
 function splitScriptToScenes(script: string, count: number): string[] {
@@ -165,20 +169,8 @@ export async function executeFreeLivePipeline(
     "trend_hunt",
     await new TrendHunterAgent().execute({ topic, language }, ctx)
   );
-  // Prefer a sharper angle from trends when seed topic is generic
-  let angledTopic =
-    trendsOut.trends?.find((t) => {
-      const cand = (t.topic || "").trim();
-      if (!cand || cand === topic || t.confidence < 0.7) return false;
-      const lower = cand.toLowerCase();
-      const seed = topic.toLowerCase();
-      // Reject angles that only wrap/suffix the seed
-      const wrapPrefix = /^(3 mẹo|3 quick|sai lầm phổ biến|common mistakes)/i.test(cand);
-      const wrapSuffix = /:\s*(sai lầm|common pitfall|tips?)\b/i.test(cand) && lower.includes(seed);
-      const mostlySeed =
-        lower.includes(seed) && Math.abs(cand.length - topic.length) <= 28;
-      return !(wrapPrefix || wrapSuffix || mostlySeed);
-    })?.topic || topic;
+  // Prefer a sharper angle only for generic seeds (keeps specific user topics intact)
+  let angledTopic = pickAngledTopic(topic, trendsOut.trends);
   await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut, angledTopic });
   logAgent(agents, ctx, {
     stage: "trend_hunt",
