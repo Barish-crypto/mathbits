@@ -1,7 +1,7 @@
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
 import { getDb, closeDb } from "../db/index.js";
-import { AnalyticsService } from "./analyticsService.js";
+import { AnalyticsService, coerceAnalyticsCount } from "./analyticsService.js";
 
 describe("AnalyticsService", () => {
   before(() => {
@@ -14,6 +14,14 @@ describe("AnalyticsService", () => {
     db.prepare("INSERT OR IGNORE INTO published_posts (id, publishing_job_id, platform, platform_post_id, url, published_at) VALUES (?, ?, ?, ?, ?, ?)").run("pp1", "pj1", "tiktok", "post1", "https://tiktok.com/post1", "2024-01-01");
   });
 
+  it("coerceAnalyticsCount rejects NaN/Infinity/negative", () => {
+    assert.equal(coerceAnalyticsCount(12.9), 12);
+    assert.equal(coerceAnalyticsCount(Number.NaN), 0);
+    assert.equal(coerceAnalyticsCount(Number.POSITIVE_INFINITY), 0);
+    assert.equal(coerceAnalyticsCount(-3), 0);
+    assert.equal(coerceAnalyticsCount("9"), 0);
+  });
+
   it("captures metrics", async () => {
     const analytics = new AnalyticsService("/tmp/scratchpad/analytics_test.db");
     const snapshot = await analytics.captureMetrics("pp1", 1000, 100, 10, 5);
@@ -21,6 +29,21 @@ describe("AnalyticsService", () => {
     assert.equal(snapshot.likes, 100);
     assert.equal(snapshot.comments, 10);
     assert.equal(snapshot.shares, 5);
+  });
+
+  it("captureMetrics coerces non-finite counters to 0", async () => {
+    const analytics = new AnalyticsService("/tmp/scratchpad/analytics_test.db");
+    const snapshot = await analytics.captureMetrics(
+      "pp1",
+      Number.POSITIVE_INFINITY,
+      Number.NaN,
+      -1,
+      4.8
+    );
+    assert.equal(snapshot.views, 0);
+    assert.equal(snapshot.likes, 0);
+    assert.equal(snapshot.comments, 0);
+    assert.equal(snapshot.shares, 4);
   });
 
   it("gets metrics for post", async () => {

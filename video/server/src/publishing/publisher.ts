@@ -32,6 +32,13 @@ export interface PublishJob {
   error?: string;
 }
 
+/** SQLite/API progress — Infinity survives `x || 0`; clamp 0–100. */
+export function normalizePublishProgress(raw: unknown): number {
+  return typeof raw === "number" && Number.isFinite(raw)
+    ? Math.min(100, Math.max(0, raw))
+    : 0;
+}
+
 export class Publisher {
   private memoryAccounts = new Map<string, SocialAccount>();
   private memoryJobs = new Map<string, PublishJob>();
@@ -138,7 +145,9 @@ export class Publisher {
   }
 
   private persistPublishJob(job: PublishJob): void {
-    this.memoryJobs.set(job.id, job);
+    const progress = normalizePublishProgress(job.progress);
+    const safe = { ...job, progress };
+    this.memoryJobs.set(job.id, safe);
     try {
       this.db()
         .prepare(
@@ -150,7 +159,7 @@ export class Publisher {
              error=excluded.error,
              updated_at=CURRENT_TIMESTAMP`
         )
-        .run(job.id, job.videoJobId, job.platform, job.status, job.progress, job.error || null);
+        .run(safe.id, safe.videoJobId, safe.platform, safe.status, safe.progress, safe.error || null);
     } catch (e) {
       logger.warn("Failed to persist publishing_jobs row", {
         error: e instanceof Error ? e.message : String(e),
@@ -378,15 +387,16 @@ export class Publisher {
     progress: number,
     error?: string
   ): Promise<void> {
+    const pct = normalizePublishProgress(progress);
     const job = this.memoryJobs.get(jobId) || {
       id: jobId,
       videoJobId: "unknown",
       platform: "tiktok" as SocialPlatform,
       status,
-      progress,
+      progress: pct,
       error,
     };
-    const next = { ...job, status, progress, error };
+    const next = { ...job, status, progress: pct, error };
     this.persistPublishJob(next);
   }
 
