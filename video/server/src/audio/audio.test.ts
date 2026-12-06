@@ -256,6 +256,19 @@ describe("audioMixEngine", () => {
     assert.match(filterComplex, /ratio=14/);
     assert.match(filterComplex, /loudnorm=I=-14/);
     assert.match(filterComplex, /alimiter/);
+    const nanMix = buildAdvancedVoiceMusicMix({
+      musicVolume: Number.NaN,
+      targetLufs: Number.NaN,
+      fadeInSec: Number.NaN,
+      fadeOutSec: Number.NaN,
+      voiceDurationSec: Number.NaN,
+    });
+    assert.match(nanMix.filterComplex, /volume=0\.070/);
+    assert.match(nanMix.filterComplex, /loudnorm=I=-14/);
+    assert.equal(Number.isFinite(nanMix.report.fadeInSec), true);
+    const style = burnInSubtitleStyleAudioSafe({ fontSize: Number.NaN, marginV: Number.NaN });
+    assert.match(style, /FontSize=12/);
+    assert.match(style, /MarginV=42/);
     assert.match(filterComplex, /afade/);
     assert.equal(report.ducked, true);
     assert.equal(report.loudnormApplied, true);
