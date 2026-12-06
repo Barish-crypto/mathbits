@@ -175,6 +175,25 @@ describe("agent reliability upgrades", () => {
     assert.ok(result.data!.voice.durationSec! <= 120);
   });
 
+  it("QAInspectorAgent fails non-finite actualDurationSec", async () => {
+    const agent = new QAInspectorAgent();
+    const result = await agent.execute(
+      {
+        videoJobId: "j-nan-dur",
+        checks: ["duration"],
+        expectedDurationSec: 60,
+        actualDurationSec: Number.POSITIVE_INFINITY,
+        videoPath: undefined,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    const row = result.data!.results.find((r) => r.checkType === "duration_target");
+    assert.ok(row);
+    assert.equal(row!.passed, false);
+    assert.match(row!.details || "", /non-finite/);
+  });
+
   it("QAInspectorAgent fails duration_target mismatch", async () => {
     const agent = new QAInspectorAgent();
     const result = await agent.execute(

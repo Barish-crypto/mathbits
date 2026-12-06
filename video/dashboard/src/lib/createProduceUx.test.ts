@@ -42,4 +42,12 @@ describe("createProduceUx FreeLLM timeout copy", () => {
     assert.equal(parseDurationTargetInput("abc"), 30);
     assert.notEqual(parseDurationTargetInput("x"), 0);
   });
+
+  it("parseDurationTargetInput rejects 0 / Infinity fallback", () => {
+    assert.equal(parseDurationTargetInput("0"), 30);
+    assert.equal(parseDurationTargetInput("-5"), 30);
+    assert.equal(parseDurationTargetInput("Infinity"), 30);
+    assert.equal(parseDurationTargetInput("45", Number.NaN), 45);
+    assert.equal(parseDurationTargetInput("x", Number.POSITIVE_INFINITY), 30);
+  });
 });
