@@ -56,3 +56,8 @@ dashboard/.fe_restart_token.tmp
 
 server/data/.pixabay_api_key
 server/data/.pexels_api_key
+server/data/.prompts_chat_mcp_key
+server/data/prompts_mcp_*.json
+server/data/prompt_library.json
+server/data/m15_2_*.db
+server/data/m15_2_*.db-*

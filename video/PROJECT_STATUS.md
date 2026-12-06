@@ -1,28 +1,26 @@
 # AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-06 10:10 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 10:20 Asia/Saigon (UTC+7)
 
-**Session:** Milestone 15.1 Visual & Content Quality Repair  
-**Branch:** `cursor/m15-1-visual-content-quality-5f7b` — **not pushed**  
-**Verdict:** **M15.1 COMPLETE locally ($0)** — see `MILESTONE_15_1_REPORT.md`
+**Session:** Milestone 15.2 Prompt Intelligence & prompts.chat MCP  
+**Branch:** `cursor/m15-2-prompt-intelligence-mcp-5095` — **not pushed**  
+**Verdict:** **M15.2 COMPLETE locally ($0)** — [MILESTONE_15_2_REPORT.md](./MILESTONE_15_2_REPORT.md)
 
-## Doc links
-
-- [MILESTONE_15_1_REPORT.md](./MILESTONE_15_1_REPORT.md) — quality repair RCA fixes + 3 samples
-- [MILESTONE_15_REPORT.md](./MILESTONE_15_REPORT.md) — content intelligence
-- [MILESTONE_14_REPORT.md](./MILESTONE_14_REPORT.md) — audio
-- [MILESTONE_13_REPORT.md](./MILESTONE_13_REPORT.md) — visual
-
-## Security on branch (verified ancestors)
-
-`d0aa11b` AuthN · `1d853bd` AuthZ/CORS · `9186e7d` P0 demo admin · `ae97309` DEMO_AUTH · `805bad8` SECURITY docs · M13–M15 — present; no reset/rebase.
-
-## Milestone snapshot
+## Snapshot
 
 | Item | Status |
 |------|--------|
-| M7–M15 | ✅ |
-| **M15.1 Quality Repair** | ✅ |
-| 3 samples visual 100 / audio 100 / content 81–84 · Pixabay | ✅ |
-| Tests **221/221** + tsc 0 | ✅ |
+| Security hardening commits on branch | ✅ verified ancestors |
+| M13 Visual | ✅ |
+| M14 Audio | ✅ |
+| M15 Content | ✅ |
+| M15.1 Quality Repair | ✅ |
+| **M15.2 Prompt Intelligence MCP** | ✅ live MCP · 17 tools · fingerprint `pchat_f0fe…d4` |
+| Tests 239/239 · tsc 0 | ✅ |
 | Not pushed | ✅ |
+
+## Links
+
+- [MILESTONE_15_2_REPORT.md](./MILESTONE_15_2_REPORT.md) — prompts.chat MCP + Prompt Intelligence
+- [MILESTONE_15_1_REPORT.md](./MILESTONE_15_1_REPORT.md) — visual/content quality repair
+- [MILESTONE_15_REPORT.md](./MILESTONE_15_REPORT.md) — content intelligence

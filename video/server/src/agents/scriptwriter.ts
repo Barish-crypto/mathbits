@@ -1,12 +1,15 @@
 import { BaseAgent } from "./base.js";
 import { AgentContext, Script } from "./types.js";
 import { extractJson, freeAgentChat, splitHookBodyCta } from "./freeLlmAssist.js";
+import { getPromptHintsForAgents } from "../prompts/promptIntelligence.js";
 
 export interface ScriptwriterInput {
   topic: string;
   research: string;
   language: string;
   mode: string;
+  /** Optional Prompt Intelligence hints (M15.2); auto-fetched when absent. */
+  promptHints?: { scriptHint?: string; hookHint?: string };
 }
 
 export interface ScriptwriterOutput {
@@ -22,14 +25,32 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
   protected async executeInternal(input: ScriptwriterInput, ctx: AgentContext): Promise<ScriptwriterOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const research = (input.research || "").slice(0, 600);
+    let hints = input.promptHints;
+    if (!hints?.scriptHint) {
+      try {
+        const h = await getPromptHintsForAgents({
+          topic: input.topic,
+          language: input.language,
+          role: "script",
+        });
+        hints = { scriptHint: h.scriptHint, hookHint: h.hookHint };
+        ctx.logger("info", "ScriptwriterAgent Prompt Intelligence hints", {
+          hasScriptHint: Boolean(h.scriptHint),
+        });
+      } catch {
+        /* local fallback only */
+      }
+    }
+    const craft = hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "";
+    const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";
     const prompt = vi
       ? `Viết kịch bản voiceover TikTok faceless (~55–90 từ, đọc 15–30 giây) về: ${input.topic}.
-Nghiên cứu gợi ý: ${research || "(không có)"}
+Nghiên cứu gợi ý: ${research || "(không có)"}${craft}${hookCraft}
 Trả về JSON thuần:
 {"hook":"1 câu mở gây chú ý","body":"1-2 ý cụ thể, dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
 Chỉ lời thoại nói được — không emoji thừa, không tiêu đề.`
       : `Write a faceless TikTok voiceover (~55–90 words, 15–30s spoken) about: ${input.topic}.
-Research hints: ${research || "(none)"}
+Research hints: ${research || "(none)"}${craft}${hookCraft}
 Return pure JSON:
 {"hook":"1 attention opener","body":"1-2 concrete tips, speakable","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
 Spoken lines only — no titles.`;

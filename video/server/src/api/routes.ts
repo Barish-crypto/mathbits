@@ -1097,6 +1097,142 @@ export class ApiRouter {
         return;
       }
 
+      // Prompt Intelligence — prompts.chat MCP (M15.2)
+      if (path === "/api/prompts/status" && method === "GET") {
+        const { promptsKeyStatus } = await import("../prompts/promptsKey.js");
+        const { getPromptsChatMcp } = await import("../prompts/promptsChatMcp.js");
+        const { loadLocalLibrary } = await import("../prompts/localLibrary.js");
+        const ks = promptsKeyStatus();
+        const mock =
+          (req.query?.mock || "").toLowerCase() === "1" ||
+          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const client = getPromptsChatMcp(mock ? { mock: true } : undefined);
+        const survey = await client.survey();
+        res.json({
+          milestone: "M15.2",
+          endpoint: survey.endpoint,
+          transport: survey.transport,
+          protocolVersion: survey.protocolVersion,
+          liveOk: survey.liveOk,
+          mock: client.isMock(),
+          keyPresent: ks.present,
+          keyFingerprint: ks.fingerprint,
+          keySource: ks.source,
+          serverName: survey.serverName,
+          serverVersion: survey.serverVersion,
+          toolCount: survey.toolCount,
+          tools: survey.tools,
+          librarySize: loadLocalLibrary().length,
+          spendCents: 0,
+          features: {
+            mcpConnector: true,
+            promptIntelligence: true,
+            agentWiring: true,
+            localLibrary: true,
+            securityRedaction: true,
+            workflows: ["discoverAndRank", "enrichAgents", "curateLibrary"],
+          },
+          note: "API key never returned — fingerprint only",
+        });
+        return;
+      }
+
+      if (path === "/api/prompts/search" && method === "GET") {
+        const { PromptIntelligenceEngine } = await import("../prompts/promptIntelligence.js");
+        const { getPromptsChatMcp } = await import("../prompts/promptsChatMcp.js");
+        const q = String(req.query?.q || req.query?.query || "short form script").trim();
+        const role = String(req.query?.role || "script") as
+          | "script"
+          | "hook"
+          | "storyboard"
+          | "visual"
+          | "research"
+          | "general";
+        const mock =
+          (req.query?.mock || "").toLowerCase() === "1" ||
+          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const engine = new PromptIntelligenceEngine();
+        const report = await engine.resolve({
+          query: q,
+          role,
+          language: String(req.query?.language || "vi"),
+          limit: Number(req.query?.limit) || 8,
+          client: getPromptsChatMcp(mock ? { mock: true } : undefined),
+          cacheToLocal: true,
+        });
+        res.json({
+          query: q,
+          role,
+          mcpConnected: report.mcpConnected,
+          keyFingerprint: report.keyFingerprint,
+          spendCents: 0,
+          selected: report.selected,
+          discovered: report.discovered,
+          agentHints: report.agentHints,
+          warnings: report.warnings,
+        });
+        return;
+      }
+
+      if (path === "/api/prompts/library" && method === "GET") {
+        const { loadLocalLibrary } = await import("../prompts/localLibrary.js");
+        const lib = loadLocalLibrary();
+        res.json({
+          count: lib.length,
+          items: lib.map((e) => ({
+            id: e.id,
+            title: e.title,
+            role: e.role,
+            description: e.description,
+            tags: e.tags,
+            source: e.source,
+            curatedAt: e.curatedAt,
+            contentPreview: e.content.slice(0, 200),
+          })),
+        });
+        return;
+      }
+
+      if (path === "/api/prompts/plan" && method === "POST") {
+        const { runAllPromptWorkflows } = await import("../prompts/workflows.js");
+        const topic = String(req.body?.topic || req.body?.query || "short form hook").trim();
+        const language = String(req.body?.language || "vi");
+        const mock =
+          Boolean(req.body?.mock) ||
+          (process.env.PROMPTS_MCP_MODE || "").toLowerCase() === "mock";
+        const { results, outPath, spendCents } = await runAllPromptWorkflows({
+          topic,
+          language,
+          mock,
+          saveRemote: Boolean(req.body?.saveRemote),
+        });
+        res.json({
+          topic,
+          language,
+          spendCents,
+          outPath,
+          workflows: results.map((r) => ({
+            workflow: r.workflow,
+            ok: r.ok,
+            summary: r.summary,
+            curatedId: r.curatedId,
+            agentHints: r.agentHints,
+            selected: r.report?.selected
+              ? {
+                  id: r.report.selected.id,
+                  title: r.report.selected.title,
+                  role: r.report.selected.role,
+                  relevanceScore: r.report.selected.relevanceScore,
+                  source: r.report.selected.source,
+                }
+              : undefined,
+            error: r.error,
+          })),
+          note: "3 workflows · $0 · key fingerprint only in logs",
+        });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
     } catch (e) {

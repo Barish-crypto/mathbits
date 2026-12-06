@@ -1,6 +1,7 @@
 import { BaseAgent } from "./base.js";
 import { AgentContext, Storyboard, SceneSpec } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
+import { getPromptHintsForAgents } from "../prompts/promptIntelligence.js";
 
 export interface StoryboardInput {
   script: string;
@@ -8,6 +9,8 @@ export interface StoryboardInput {
   topic?: string;
   language?: string;
   sceneCount?: number;
+  /** Optional Prompt Intelligence visual hint (M15.2). */
+  promptHints?: { visualHint?: string };
 }
 
 export interface StoryboardOutput {
@@ -26,16 +29,30 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       6
     );
     const vi = (input.language || "vi").toLowerCase().startsWith("vi");
+    let visualHint = input.promptHints?.visualHint;
+    if (!visualHint && input.topic) {
+      try {
+        const h = await getPromptHintsForAgents({
+          topic: input.topic,
+          language: input.language,
+          role: "visual",
+        });
+        visualHint = h.visualHint;
+      } catch {
+        /* ignore */
+      }
+    }
+    const craft = visualHint ? `\nVisual craft (sanitized): ${visualHint.slice(0, 280)}` : "";
     const prompt = vi
       ? `Chia kịch bản thành ${sceneCount} cảnh storyboard TikTok dọc 1080x1920.
 Topic: ${input.topic || "(từ script)"}
-Script: ${input.script.slice(0, 700)}
+Script: ${input.script.slice(0, 700)}${craft}
 JSON thuần:
 {"scenes":[{"sceneNumber":1,"description":"1 câu","shotType":"close-up|medium|wide","durationSec":5,"visualPrompt":"mô tả hình ảnh cụ thể, sáng, có chủ thể rõ, không chữ trên ảnh, không màn hình đen","audioCue":"đoạn thoại cảnh"}],"totalDurationSec":${input.durationTarget}}
 visualPrompt phải cụ thể (đối tượng + bối cảnh + ánh sáng).`
       : `Split into ${sceneCount} vertical TikTok storyboard scenes (1080x1920).
 Topic: ${input.topic || "(from script)"}
-Script: ${input.script.slice(0, 700)}
+Script: ${input.script.slice(0, 700)}${craft}
 Pure JSON:
 {"scenes":[{"sceneNumber":1,"description":"one line","shotType":"close-up|medium|wide","durationSec":5,"visualPrompt":"concrete bright image, clear subject, no on-image text, no black frame","audioCue":"spoken bit"}],"totalDurationSec":${input.durationTarget}}
 visualPrompt must be specific (subject + setting + light).`;

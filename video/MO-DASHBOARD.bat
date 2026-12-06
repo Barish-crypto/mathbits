@@ -10,6 +10,7 @@ set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
 set "FREELLM_KEY_FILE=%SERVER%\data\.freellm_api_key"
 set "PIXABAY_KEY_FILE=%SERVER%\data\.pixabay_api_key"
 set "PEXELS_KEY_FILE=%SERVER%\data\.pexels_api_key"
+set "PROMPTS_CHAT_KEY_FILE=%SERVER%\data\.prompts_chat_mcp_key"
 set "DB=%SERVER%\data\reel_factory.db"
 set "FE_PORT=3002"
 set "BE_PORT=3000"
@@ -84,6 +85,14 @@ if exist "%PEXELS_KEY_FILE%" (
   echo [..] No Pexels key file
 )
 
+set "PROMPTS_API_KEY="
+if exist "%PROMPTS_CHAT_KEY_FILE%" (
+  set /p PROMPTS_API_KEY=<"%PROMPTS_CHAT_KEY_FILE%"
+  echo [OK] prompts.chat MCP key file found
+) else (
+  echo [..] No prompts.chat MCP key file
+)
+
 set "LAN_IP="
 for /f "usebackq delims=" %%I in (`powershell -NoProfile -Command "(Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' } | Select-Object -First 1 -ExpandProperty IPAddress)"`) do set "LAN_IP=%%I"
 if defined LAN_IP set "BE_LAN=http://%LAN_IP%:%BE_PORT%"
@@ -104,7 +113,7 @@ if not errorlevel 1 (
 
 :START_BE
 echo [..] Starting backend on 0.0.0.0:%BE_PORT% ...
-start "AI-Reel-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+start "AI-Reel-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE
