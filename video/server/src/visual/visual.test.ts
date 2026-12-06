@@ -47,6 +47,14 @@ describe("sceneVisualPlanner", () => {
     assert.ok(q1.length >= 2);
     assert.ok(q1.some((q) => /[a-z]/i.test(q) && !/vertical$/.test(q) || /laptop|code|developer|ai|workspace/i.test(q)));
     assert.notDeepEqual(q1, q2);
+    const qNan = extractKeywords("desk workspace", "AI tools", "en", {
+      role: "visual",
+      sceneNumber: Number.NaN,
+    });
+    assert.deepEqual(
+      qNan,
+      extractKeywords("desk workspace", "AI tools", "en", { role: "visual", sceneNumber: 1 })
+    );
   });
 
   it("maps reading-books niche to English stock queries", () => {

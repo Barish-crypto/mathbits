@@ -179,7 +179,11 @@ export function extractKeywords(text: string, topic: string, language: string, o
   sceneNumber?: number;
 }): string[] {
   const role = opts?.role || "visual";
-  const sceneNumber = opts?.sceneNumber ?? 1;
+  const sceneNumberRaw = opts?.sceneNumber ?? 1;
+  const sceneNumber =
+    typeof sceneNumberRaw === "number" && Number.isFinite(sceneNumberRaw) && sceneNumberRaw > 0
+      ? Math.floor(sceneNumberRaw)
+      : 1;
   const enTokens = toEnglishVisualTokens(`${topic} ${text}`);
   const primary = enTokens.slice(0, 3).join(" ") || nicheFallback(topic, role, sceneNumber);
   const secondary = enTokens.slice(1, 4).join(" ") || nicheFallback(topic, role, sceneNumber + 1);
