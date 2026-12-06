@@ -67,6 +67,8 @@ export default function PromptsPage() {
   const runSearch = async () => {
     setBusy(true);
     setError(null);
+    setHits([]);
+    setHints(null);
     try {
       const res = await fetch(
         `/api/prompts/search?q=${encodeURIComponent(query)}&role=script&language=vi`,

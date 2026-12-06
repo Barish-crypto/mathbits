@@ -247,6 +247,7 @@ export default function AnalysisPage() {
   const importCsv = async () => {
     setBusy(true);
     setError(null);
+    setProgress("");
     try {
       const res = await fetch("/api/analysis/performance/import", {
         method: "POST",
@@ -260,6 +261,7 @@ export default function AnalysisPage() {
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setProgress(`Imported metrics: ${data.metrics?.status} (${data.metrics?.source})`);
     } catch (e) {
+      setProgress("");
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
