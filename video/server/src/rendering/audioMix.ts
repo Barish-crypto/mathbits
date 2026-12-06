@@ -27,17 +27,20 @@ export function buildVoiceMusicMixFilter(opts?: {
   ].join(";");
 }
 
-/** Burn-in subtitle force_style for vertical TikTok readability. */
+/** Burn-in subtitle force_style — compact type, bottom-safe on 1080×1920. */
 export function burnInSubtitleStyle(): string {
   return [
     "FontName=Arial",
-    "FontSize=22",
+    "FontSize=15",
     "PrimaryColour=&H00FFFFFF",
-    "OutlineColour=&H00000000",
+    "OutlineColour=&H80000000",
+    "BackColour=&H80000000",
     "BorderStyle=3",
-    "Outline=2",
+    "Outline=1",
     "Shadow=0",
     "Alignment=2",
-    "MarginV=140",
+    "MarginV=160",
+    "MarginL=48",
+    "MarginR=48",
   ].join(",");
 }

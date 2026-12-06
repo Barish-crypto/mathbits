@@ -1,0 +1,93 @@
+/**
+ * Voice-synced burn-in captions: short cues timed by text weight across TTS duration.
+ */
+import { wrapCaption } from "./sceneTiming.js";
+
+export interface SubtitleCue {
+  text: string;
+  startSec: number;
+  endSec: number;
+}
+
+/** Pack spoken script into short on-screen chunks (1–2 short lines). */
+export function splitIntoCaptionChunks(script: string, maxChars = 28): string[] {
+  const cleaned = (script || "").replace(/\s+/g, " ").trim();
+  if (!cleaned) return [];
+
+  const sentences = cleaned
+    .split(/(?<=[.!?…,;:])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const units = sentences.length ? sentences : [cleaned];
+  const chunks: string[] = [];
+
+  for (const unit of units) {
+    if (unit.length <= maxChars) {
+      chunks.push(unit);
+      continue;
+    }
+    const words = unit.split(" ");
+    let cur = "";
+    for (const w of words) {
+      const next = cur ? `${cur} ${w}` : w;
+      if (next.length > maxChars && cur) {
+        chunks.push(cur);
+        cur = w;
+      } else {
+        cur = next;
+      }
+    }
+    if (cur) chunks.push(cur);
+  }
+
+  return chunks.length ? chunks : [cleaned.slice(0, maxChars * 2)];
+}
+
+/**
+ * Build subtitle cues whose timeline sums to voiceDurationSec (TTS length).
+ * Longer phrases get more screen time — closer sync than one block per scene.
+ */
+export function buildVoiceSyncedSubtitles(
+  script: string,
+  voiceDurationSec: number,
+  opts?: { maxChars?: number; minCueSec?: number; maxCueSec?: number }
+): SubtitleCue[] {
+  const maxChars = opts?.maxChars ?? 28;
+  const minCue = opts?.minCueSec ?? 0.7;
+  const maxCue = opts?.maxCueSec ?? 3.2;
+  const total = Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : 15;
+
+  const rawChunks = splitIntoCaptionChunks(script, maxChars);
+  if (rawChunks.length === 0) return [];
+
+  const texts = rawChunks.map((c) => wrapCaption(c, maxChars));
+  const weights = texts.map((t) => Math.max(1, t.replace(/\s+/g, " ").length));
+  const weightSum = weights.reduce((a, b) => a + b, 0);
+
+  // Proportional share then clamp
+  let durations = weights.map((w) => (w / weightSum) * total);
+  durations = durations.map((d) => Math.min(maxCue, Math.max(minCue, d)));
+
+  // Renormalize to exact total
+  let sum = durations.reduce((a, b) => a + b, 0);
+  if (sum > 0 && Math.abs(sum - total) > 0.01) {
+    const scale = total / sum;
+    durations = durations.map((d) => d * scale);
+    // fix drift on last
+    const drift = total - durations.reduce((a, b) => a + b, 0);
+    durations[durations.length - 1] += drift;
+  }
+
+  const cues: SubtitleCue[] = [];
+  let t = 0;
+  for (let i = 0; i < texts.length; i++) {
+    const start = Math.round(t * 1000) / 1000;
+    const end = Math.round((t + durations[i]) * 1000) / 1000;
+    cues.push({ text: texts[i], startSec: start, endSec: Math.max(start + 0.05, end) });
+    t = end;
+  }
+  // Ensure last cue ends at voice end
+  if (cues.length) cues[cues.length - 1].endSec = Math.round(total * 1000) / 1000;
+  return cues;
+}

@@ -20,8 +20,8 @@ import {
   buildSceneImagePrompt,
   clampTargetDurationSec,
   sceneRoleForIndex,
-  wrapCaption,
 } from "../pipeline/sceneTiming.js";
+import { buildVoiceSyncedSubtitles } from "../pipeline/subtitleTiming.js";
 import type {
   AgentStageLog,
   PipelineExecuteOptions,
@@ -69,28 +69,6 @@ function probeAudioDurationSec(mediaPath: string): number {
   } catch {
     return 0;
   }
-}
-
-function writeSrt(scenes: Array<{ text: string; durationSec: number }>, srtPath: string): void {
-  let t = 0;
-  const lines: string[] = [];
-  const fmt = (sec: number) => {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = Math.floor(sec % 60);
-    const ms = Math.floor((sec % 1) * 1000);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
-  };
-  scenes.forEach((sc, i) => {
-    const start = t;
-    const end = t + sc.durationSec;
-    lines.push(String(i + 1));
-    lines.push(`${fmt(start)} --> ${fmt(end)}`);
-    lines.push(wrapCaption(sc.text));
-    lines.push("");
-    t = end;
-  });
-  fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
 }
 
 function logAgent(
@@ -425,8 +403,30 @@ export async function executeFreeLivePipeline(
   const music = await managers.generateBackgroundAudio(musicPath, Math.max(totalDur, targetDur));
   providersUsed.music = music.provider;
 
+  // Captions: short cues timed to real TTS length (not one block per scene)
+  const voiceSyncedSubs = buildVoiceSyncedSubtitles(scriptText, voiceDurationSec || targetDur, {
+    maxChars: 28,
+    minCueSec: 0.7,
+    maxCueSec: 3.0,
+  });
   const srtPath = path.join(workDir, "subs.srt");
-  writeSrt(sceneAssets, srtPath);
+  {
+    const lines: string[] = [];
+    const fmt = (sec: number) => {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = Math.floor(sec % 60);
+      const ms = Math.floor((sec % 1) * 1000);
+      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+    };
+    voiceSyncedSubs.forEach((c, i) => {
+      lines.push(String(i + 1));
+      lines.push(`${fmt(c.startSec)} --> ${fmt(c.endSec)}`);
+      lines.push(c.text);
+      lines.push("");
+    });
+    fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
+  }
 
   // ── 8. Video generation (FFmpeg compose — free local) ──
   await ensureActive();
@@ -456,11 +456,7 @@ export async function executeFreeLivePipeline(
       musicVolume: 0.14,
       duckUnderVoice: true,
     },
-    subtitles: sceneAssets.map((s, i) => ({
-      text: wrapCaption(s.text),
-      startSec: sceneAssets.slice(0, i).reduce((a, x) => a + x.durationSec, 0),
-      endSec: sceneAssets.slice(0, i + 1).reduce((a, x) => a + x.durationSec, 0),
-    })),
+    subtitles: voiceSyncedSubs,
     outputPath,
   });
 

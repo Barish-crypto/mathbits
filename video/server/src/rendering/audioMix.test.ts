@@ -21,8 +21,8 @@ describe("audioMix", () => {
 
   it("exposes readable burn-in caption style", () => {
     const s = burnInSubtitleStyle();
-    assert.match(s, /FontSize=22/);
+    assert.match(s, /FontSize=15/);
     assert.match(s, /Alignment=2/);
-    assert.match(s, /MarginV=140/);
+    assert.match(s, /MarginV=160/);
   });
 });

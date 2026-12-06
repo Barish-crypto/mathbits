@@ -120,8 +120,8 @@ export function buildSceneImagePrompt(opts: {
   ].join(", ");
 }
 
-/** Wrap caption lines for burn-in (keep readable on 1080×1920). */
-export function wrapCaption(text: string, maxChars = 36): string {
+/** Wrap caption lines for burn-in (compact; default ~28 chars/line). */
+export function wrapCaption(text: string, maxChars = 28): string {
   const words = (text || "").replace(/\s+/g, " ").trim().split(" ");
   if (words.length === 0) return "";
   const lines: string[] = [];
