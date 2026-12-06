@@ -95,7 +95,11 @@ export default function QAPage() {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div className="bg-gray-700 rounded-lg p-4">
                   <div className="text-sm text-gray-400">Overall Score</div>
-                  <div className="text-3xl font-bold text-white">{run.overall_score ?? "N/A"}%</div>
+                  <div className="text-3xl font-bold text-white">
+                    {typeof run.overall_score === "number" && Number.isFinite(run.overall_score)
+                      ? `${run.overall_score}%`
+                      : "N/A"}
+                  </div>
                 </div>
                 <div className="bg-gray-700 rounded-lg p-4">
                   <div className="text-sm text-gray-400">Status</div>

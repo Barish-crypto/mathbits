@@ -119,11 +119,21 @@ export default function RenderingPage() {
                     job.status === "completed" ? "bg-green-500" :
                     job.status === "failed" ? "bg-red-500" : "bg-blue-500"
                   }`}
-                  style={{ width: `${job.progress}%` }}
+                  style={{
+                    width: `${
+                      typeof job.progress === "number" && Number.isFinite(job.progress)
+                        ? Math.min(100, Math.max(0, job.progress))
+                        : 0
+                    }%`,
+                  }}
                 ></div>
               </div>
               <div className="flex justify-between text-sm text-gray-400 mt-1">
-                <span>{job.progress}%</span>
+                <span>
+                  {typeof job.progress === "number" && Number.isFinite(job.progress)
+                    ? `${Math.min(100, Math.max(0, job.progress))}%`
+                    : "—"}
+                </span>
                 <span>{job.status}</span>
               </div>
 

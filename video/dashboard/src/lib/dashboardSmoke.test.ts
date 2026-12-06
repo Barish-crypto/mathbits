@@ -242,4 +242,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(home, /spentCents/);
     assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
   });
+
+  it("Settings/QA/Render guard NaN spend score progress", () => {
+    assert.match(read("settings/page.tsx"), /Number\.isFinite\(board\.daily\.spentCents\)/);
+    assert.match(read("qa/page.tsx"), /Number\.isFinite\(run\.overall_score\)/);
+    assert.match(read("rendering/page.tsx"), /Number\.isFinite\(job\.progress\)/);
+  });
 });

@@ -294,12 +294,21 @@ export default function SettingsPage() {
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">Daily remaining</div>
                     <div className="font-bold text-emerald-300">
-                      {board.daily.remaining ?? Math.max(0, board.daily.target - board.daily.produced)}
+                      {Number.isFinite(board.daily.remaining)
+                        ? board.daily.remaining
+                        : Number.isFinite(board.daily.target) &&
+                            Number.isFinite(board.daily.produced)
+                          ? Math.max(0, board.daily.target - board.daily.produced)
+                          : "—"}
                     </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">Spending</div>
-                    <div className="font-bold">${(board.daily.spentCents / 100).toFixed(2)}</div>
+                    <div className="font-bold">
+                      {Number.isFinite(board.daily.spentCents)
+                        ? `$${(board.daily.spentCents / 100).toFixed(2)}`
+                        : "—"}
+                    </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">Paused</div>
