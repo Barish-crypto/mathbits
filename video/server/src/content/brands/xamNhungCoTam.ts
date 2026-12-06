@@ -177,16 +177,21 @@ export function isXamBrandHint(hint?: string): boolean {
   );
 }
 
+function cycleIndex(index: number, length: number): number {
+  if (!(length > 0)) return 0;
+  const i = typeof index === "number" && Number.isFinite(index) ? Math.trunc(index) : 0;
+  return ((i % length) + length) % length;
+}
+
 export function pickXamNicheTopic(index = 0): string {
   const all = XAM_NHUNG_CO_TAM.niches.flatMap((n) => n.sampleTopics);
   if (!all.length) return XAM_PILOT_TOPIC;
-  const i = ((index % all.length) + all.length) % all.length;
-  return all[i]!;
+  return all[cycleIndex(index, all.length)]!;
 }
 
 export function renderXamHook(label: string, styleIndex = 0): string {
   const hooks = XAM_NHUNG_CO_TAM.hooks;
-  const tpl = hooks[((styleIndex % hooks.length) + hooks.length) % hooks.length]!;
+  const tpl = hooks[cycleIndex(styleIndex, hooks.length)]!;
   return tpl.templateVi.replace(/\{label\}/g, label).replace(/\{topic\}/g, label);
 }
 

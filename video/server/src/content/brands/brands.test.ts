@@ -77,6 +77,14 @@ describe("Xàm nhưng có tâm brand pack", () => {
     assert.notEqual(a, b);
   });
 
+  it("pickXamNicheTopic / renderXamHook tolerate NaN indexes", () => {
+    const t = pickXamNicheTopic(Number.NaN);
+    assert.ok(t.length > 10);
+    assert.equal(pickXamNicheTopic(Number.NaN), pickXamNicheTopic(0));
+    const h = renderXamHook("ngủ ngon", Number.NaN);
+    assert.ok(h.length > 5);
+  });
+
   it("buildBrandAwareScripts yields 3 VI variants with brand hooks", () => {
     const scripts = buildBrandAwareScripts({
       topic: "Rule 24 giờ trước khi mua đồ cần gấp",

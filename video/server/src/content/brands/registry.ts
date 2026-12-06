@@ -71,11 +71,17 @@ export function resolveBrandTopic(opts: {
     if (opts.nicheId) {
       const niche = brand.niches.find((n) => n.id === opts.nicheId);
       if (niche?.sampleTopics?.length) {
-        const i = ((opts.sampleIndex || 0) % niche.sampleTopics.length + niche.sampleTopics.length) % niche.sampleTopics.length;
+        const raw = opts.sampleIndex;
+        const i =
+          typeof raw === "number" && Number.isFinite(raw)
+            ? ((Math.trunc(raw) % niche.sampleTopics.length) + niche.sampleTopics.length) %
+              niche.sampleTopics.length
+            : 0;
         return niche.sampleTopics[i]!;
       }
     }
-    return pickXamNicheTopic(opts.sampleIndex || 0);
+    const raw = opts.sampleIndex;
+    return pickXamNicheTopic(typeof raw === "number" && Number.isFinite(raw) ? raw : 0);
   }
   const niche = opts.nicheId ? brand.niches.find((n) => n.id === opts.nicheId) : brand.niches[0];
   return niche?.sampleTopics?.[0] || null;
