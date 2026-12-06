@@ -36,6 +36,20 @@ describe("sharedFfprobeGate", () => {
     );
   });
 
+  it("NaN minBytes falls back to default size floor", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "shared-gate-nan-"));
+    const tiny = path.join(tmp, "tiny.mp4");
+    fs.writeFileSync(tiny, Buffer.alloc(100, 1));
+    const r = await evaluateSharedFfprobeGate({
+      videoPath: tiny,
+      minBytes: Number.NaN,
+      minWidth: Number.NaN,
+      minHeight: Number.NaN,
+    });
+    assert.equal(r.passed, false);
+    assert.ok(r.failReasons.includes("final_mp4_too_small"));
+  });
+
   it("passes a short H.264 VP-style encode (no audio required)", async () => {
     let ffmpegOk = true;
     try {

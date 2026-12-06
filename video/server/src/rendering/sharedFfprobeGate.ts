@@ -48,7 +48,11 @@ export async function evaluateSharedFfprobeGate(
   input: SharedFfprobeGateInput
 ): Promise<SharedFfprobeGateResult> {
   const failReasons: string[] = [];
-  const minBytes = input.minBytes ?? 2048;
+  const minBytesRaw = input.minBytes ?? 2048;
+  const minBytes =
+    typeof minBytesRaw === "number" && Number.isFinite(minBytesRaw) && minBytesRaw > 0
+      ? minBytesRaw
+      : 2048;
   const requireAudio = input.requireAudio === true;
   const requireH264 = input.requireH264 !== false;
 
@@ -135,7 +139,9 @@ export async function evaluateSharedFfprobeGate(
     }
     if (
       typeof input.minWidth === "number" &&
+      Number.isFinite(input.minWidth) &&
       typeof input.minHeight === "number" &&
+      Number.isFinite(input.minHeight) &&
       width != null &&
       height != null &&
       (width < input.minWidth || height < input.minHeight)
