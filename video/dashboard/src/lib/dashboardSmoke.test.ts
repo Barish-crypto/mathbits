@@ -53,6 +53,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
     assert.match(create, /FREE_PRODUCE_ACCEPT_TIMEOUT_MS|freeProduceProgressHint|async: true/);
+    assert.match(create, /parseDurationTargetInput/);
     assert.doesNotMatch(create, /Thường 30–90 giây/);
   });
 
@@ -87,6 +88,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(page, /COMPLETED ≠ PASS|jobCompletedMeansQualityPass|COMPLETED.*PASS/i);
     assert.match(page, /Number\.isFinite\(val\)/);
     assert.match(page, /Number\.isFinite\(b\.score\)/);
+    assert.match(page, /formatOptionalMetric/);
   });
 
   it("Jobs page shows async in-flight banner wiring", () => {

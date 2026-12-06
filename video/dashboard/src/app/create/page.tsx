@@ -18,6 +18,7 @@ import {
   freeProduceNetworkError,
   freeProduceProgressHint,
   isProduceNetworkFailure,
+  parseDurationTargetInput,
 } from "@/lib/createProduceUx";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
@@ -431,10 +432,9 @@ export default function CreatePage() {
               type="number"
               value={formData.durationTarget}
               onChange={(e) => {
-                const n = parseInt(e.target.value, 10);
                 setFormData({
                   ...formData,
-                  durationTarget: Number.isFinite(n) ? n : 0,
+                  durationTarget: parseDurationTargetInput(e.target.value, 30),
                 });
               }}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"

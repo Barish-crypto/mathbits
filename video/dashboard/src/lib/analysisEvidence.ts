@@ -352,6 +352,12 @@ export function formatConfidence(c: number | null | undefined): string {
   return `${Math.round(pct)}%`;
 }
 
+/** Optional metric cell — never print `NaN` from corrupt CSV/job rows. */
+export function formatOptionalMetric(v: unknown, empty = "—"): string {
+  if (typeof v !== "number" || !Number.isFinite(v)) return empty;
+  return String(v);
+}
+
 export function moduleStatusTone(status: string): "completed" | "partial" | "failed" | "other" {
   const s = normalizeCalibratedStatus(status);
   if (s === "COMPLETED" || s === "PASS") return "completed";

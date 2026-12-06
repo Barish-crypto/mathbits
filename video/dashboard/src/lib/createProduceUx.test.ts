@@ -5,6 +5,7 @@ import {
   freeProduceNetworkError,
   freeProduceProgressHint,
   isProduceNetworkFailure,
+  parseDurationTargetInput,
 } from "./createProduceUx.js";
 
 describe("createProduceUx FreeLLM timeout copy", () => {
@@ -33,5 +34,12 @@ describe("createProduceUx FreeLLM timeout copy", () => {
   it("progress hint clamps NaN/negative elapsed", () => {
     assert.match(freeProduceProgressHint(Number.NaN), /async|FreeLLM/i);
     assert.match(freeProduceProgressHint(-5), /async|FreeLLM/i);
+  });
+
+  it("parseDurationTargetInput rejects NaN (never 0)", () => {
+    assert.equal(parseDurationTargetInput("60"), 60);
+    assert.equal(parseDurationTargetInput(""), 30);
+    assert.equal(parseDurationTargetInput("abc"), 30);
+    assert.notEqual(parseDurationTargetInput("x"), 0);
   });
 });
