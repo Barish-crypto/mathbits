@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import type Database from "better-sqlite3";
 import { logger } from "../utils/logger.js";
+import { durationWithinTolerance } from "./durationIntegrity.js";
 
 const STALE_STATUSES = new Set([
   "scripting",
@@ -30,9 +31,37 @@ function resolveFreeOutputDir(jobId: string, cwd = process.cwd()): string {
   return path.resolve(cwd, "outputs", "free", jobId);
 }
 
-function decideStatus(workDir: string): "completed" | "qa_failed" | null {
+/** True when duration_trace proves a failed gate (divergence / mismatch). */
+function traceIndicatesFailure(workDir: string): boolean {
+  const tracePath = path.join(workDir, "duration_trace.json");
+  if (!fs.existsSync(tracePath)) return false;
+  try {
+    const t = JSON.parse(fs.readFileSync(tracePath, "utf8")) as {
+      firstDivergenceStage?: string;
+      requestedDurationSec?: number;
+      ffprobeDurationSec?: number;
+    };
+    if (t.firstDivergenceStage) return true;
+    if (
+      typeof t.requestedDurationSec === "number" &&
+      typeof t.ffprobeDurationSec === "number" &&
+      !durationWithinTolerance(t.ffprobeDurationSec, t.requestedDurationSec)
+    ) {
+      return true;
+    }
+  } catch {
+    /* ignore corrupt trace */
+  }
+  return false;
+}
+
+/** Exported for unit honesty tests (manifest vs duration_trace). */
+export function decideStatus(workDir: string): "completed" | "qa_failed" | null {
   const finalMp4 = path.join(workDir, "final.mp4");
   if (!fs.existsSync(finalMp4) || fs.statSync(finalMp4).size < 50_000) return null;
+
+  // Duration divergence always wins over a stale/optimistic productionSuccess flag.
+  if (traceIndicatesFailure(workDir)) return "qa_failed";
 
   const manifestPath = path.join(workDir, "manifest.json");
   if (fs.existsSync(manifestPath)) {
@@ -42,27 +71,6 @@ function decideStatus(workDir: string): "completed" | "qa_failed" | null {
       };
       if (m.productionSuccess === true) return "completed";
       if (m.productionSuccess === false) return "qa_failed";
-    } catch {
-      /* fall through */
-    }
-  }
-
-  const tracePath = path.join(workDir, "duration_trace.json");
-  if (fs.existsSync(tracePath)) {
-    try {
-      const t = JSON.parse(fs.readFileSync(tracePath, "utf8")) as {
-        firstDivergenceStage?: string;
-        requestedDurationSec?: number;
-        ffprobeDurationSec?: number;
-      };
-      if (t.firstDivergenceStage) return "qa_failed";
-      if (
-        typeof t.requestedDurationSec === "number" &&
-        typeof t.ffprobeDurationSec === "number" &&
-        Math.abs(t.ffprobeDurationSec - t.requestedDurationSec) > 1
-      ) {
-        return "qa_failed";
-      }
     } catch {
       /* fall through */
     }

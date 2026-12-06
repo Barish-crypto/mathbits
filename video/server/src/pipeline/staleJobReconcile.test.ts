@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
 import { getDb } from "../db/index.js";
-import { reconcileStaleFreeJobs } from "./staleJobReconcile.js";
+import { decideStatus, reconcileStaleFreeJobs } from "./staleJobReconcile.js";
 
 describe("staleJobReconcile", () => {
   let tmp = "";
@@ -92,5 +92,24 @@ describe("staleJobReconcile", () => {
       status: string;
     };
     assert.equal(row.status, "completed");
+  });
+
+  it("decideStatus prefers duration_trace failure over productionSuccess=true", () => {
+    const workDir = path.join(tmp, "decide-honesty");
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "manifest.json"),
+      JSON.stringify({ productionSuccess: true })
+    );
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify({
+        requestedDurationSec: 30,
+        ffprobeDurationSec: 21.8,
+        firstDivergenceStage: "voice",
+      })
+    );
+    assert.equal(decideStatus(workDir), "qa_failed");
   });
 });
