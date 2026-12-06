@@ -510,18 +510,6 @@ export async function executeFreeLivePipeline(
     };
   });
 
-  const visualOut = assertSuccess(
-    "visual_generation",
-    await new VisualGeneratorAgent().execute(
-      {
-        scenes: sceneAssets.map((s, i) => ({
-          sceneNumber: i + 1,
-          visualPrompt: s.prompt,
-        })),
-      },
-      ctx
-    )
-  );
   const liveAssets = sceneAssets.map((s, i) => ({
     sceneNumber: i + 1,
     url: `file://${s.imagePath}`,
@@ -531,6 +519,27 @@ export async function executeFreeLivePipeline(
     motion: s.kenBurns,
     attribution: visualReport.scenes[i]?.asset.attribution,
   }));
+  const visualOut = assertSuccess(
+    "visual_generation",
+    await new VisualGeneratorAgent().execute(
+      {
+        scenes: sceneAssets.map((s, i) => ({
+          sceneNumber: i + 1,
+          visualPrompt: s.prompt,
+          role: s.role,
+        })),
+        topic: angledTopic,
+        language,
+        workDir,
+        liveAssets: liveAssets.map((a) => ({
+          sceneNumber: a.sceneNumber,
+          url: a.url,
+          prompt: a.prompt,
+        })),
+      },
+      ctx
+    )
+  );
   await engine.updateStage(workflowId, "visual_generation", {
     visuals: { assets: liveAssets },
     visualReport: {
@@ -543,7 +552,7 @@ export async function executeFreeLivePipeline(
       failReasons: visualReport.failReasons,
       attributions: visualReport.attributions,
     },
-    mockVisuals: visualOut,
+    agentVisuals: visualOut,
   });
   logAgent(agents, ctx, {
     stage: "visual_generation",
@@ -701,7 +710,22 @@ export async function executeFreeLivePipeline(
   await ensureActive();
   const voiceAgentOut = assertSuccess(
     "voice_generation",
-    await new VoiceEditorAgent().execute({ script: scriptText, language }, ctx)
+    await new VoiceEditorAgent().execute(
+      {
+        script: spokenText,
+        language,
+        durationTargetSec: requestedDurationSec,
+        workDir,
+        liveVoice: {
+          audioUrl: `file://${voice.localPath}`,
+          subtitleUrl: `file://${srtPath}`,
+          durationSec: voiceDurationSec || targetDur,
+          provider: voice.provider,
+          voiceId: audioReport.voice?.voiceId,
+        },
+      },
+      ctx
+    )
   );
   await engine.updateStage(workflowId, "voice_generation", {
     voice: {
@@ -718,7 +742,7 @@ export async function executeFreeLivePipeline(
       mix: audioReport.mix,
       attributions: audioReport.attributions,
     },
-    mockVoice: voiceAgentOut,
+    agentVoice: voiceAgentOut,
     voiceProvider: voice.provider,
   });
   logAgent(agents, ctx, {
@@ -855,14 +879,26 @@ export async function executeFreeLivePipeline(
           "black_frames",
           "visual_score",
           "audio_score",
+          "content_score",
         ],
+        videoPath: outputPath,
+        expectedDurationSec: requestedDurationSec,
+        actualDurationSec: durationTrace.ffprobeDurationSec ?? voiceDurationSec,
+        liveResults: qaResults,
+        productionSuccess,
+        visualPassed: visualReport.visualPassed,
+        audioPassed: audioReport.audioPassed,
+        contentPassed: contentReport.contentPassed,
+        subtitleEndSec: durationTrace.subtitleEndSec,
+        mediaDurationSec: durationTrace.ffprobeDurationSec ?? voiceDurationSec,
       },
       ctx
     )
   );
   const qaPassed =
     productionSuccess &&
-    (qaResults.length ? qaResults.every((r) => r.passed) : qaAgentOut.passed);
+    qaAgentOut.passed &&
+    (qaResults.length ? qaResults.every((r) => r.passed) : true);
   await engine.updateStage(workflowId, "qa", {
     qa: {
       results: qaResults.length ? qaResults : qaAgentOut.results,

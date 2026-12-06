@@ -13,7 +13,7 @@ export interface TrendHunterOutput {
 
 export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOutput> {
   name = "TrendHunterAgent";
-  version = "1.1.0";
+  version = "1.2.0";
   timeoutMs = 60000;
   maxRetries = 3;
 
@@ -27,7 +27,7 @@ confidence 0.6-0.9. topic phải cụ thể, có số hoặc khung list nếu h�
 Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth","whyNow":"..."}}]}
 confidence 0.6-0.9. Make angles specific (numbers/lists when useful).`;
 
-    const live = await freeAgentChat(prompt, { label: "TrendHunterAgent" });
+    const live = await freeAgentChat(prompt, { label: "TrendHunterAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ trends?: TrendItem[] }>(live.content);
       if (Array.isArray(parsed?.trends) && parsed!.trends!.length > 0) {

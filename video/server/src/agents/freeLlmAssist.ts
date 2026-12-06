@@ -66,12 +66,38 @@ export function splitHookBodyCta(script: string): { hook: string; body: string; 
 
 export async function freeAgentChat(
   prompt: string,
-  opts?: { label?: string }
+  opts?: { label?: string; /** When true, one repair turn if JSON extract fails. */ requireJson?: boolean }
 ): Promise<{ content: string; provider: string; model?: string } | null> {
   if (!agentLlmEnabled()) return null;
   try {
     const r = await freeLlmChat([{ role: "user", content: prompt }]);
-    return { content: r.content, provider: "freellmapi", model: r.model };
+    let content = r.content || "";
+    if (opts?.requireJson && content.trim() && !extractJson(content)) {
+      try {
+        const repair = await freeLlmChat([
+          { role: "user", content: prompt },
+          { role: "assistant", content },
+          {
+            role: "user",
+            content:
+              "Reply again with ONLY valid minified JSON matching the schema. No markdown fences, no commentary.",
+          },
+        ]);
+        if (repair.content?.trim() && extractJson(repair.content)) {
+          content = repair.content;
+        }
+      } catch (repairErr) {
+        logger.warn("freeAgentChat JSON repair failed", {
+          label: opts?.label || "agent",
+          error: repairErr instanceof Error ? repairErr.message : String(repairErr),
+        });
+      }
+    }
+    if (!content.trim()) {
+      logger.warn("freeAgentChat empty content — template fallback", { label: opts?.label || "agent" });
+      return null;
+    }
+    return { content, provider: "freellmapi", model: r.model };
   } catch (e) {
     logger.warn("freeAgentChat failed — agent will use template fallback", {
       label: opts?.label || "agent",

@@ -26,4 +26,9 @@ describe("freeLlmAssist", () => {
     if (prev === undefined) delete process.env.AGENT_LLM;
     else process.env.AGENT_LLM = prev;
   });
+
+  it("extractJson recovers object from noisy prefix", () => {
+    const r = extractJson<{ hook: string }>('Sure!\n{"hook":"Go","body":"Do it"}');
+    assert.equal(r?.hook, "Go");
+  });
 });

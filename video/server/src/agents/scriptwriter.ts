@@ -2,6 +2,8 @@ import { BaseAgent } from "./base.js";
 import { AgentContext, Script } from "./types.js";
 import { extractJson, freeAgentChat, splitHookBodyCta } from "./freeLlmAssist.js";
 import { getPromptHintsForAgents } from "../prompts/promptIntelligence.js";
+import { estimateSpokenSec, spokenWordBudget } from "./agentHelpers.js";
+import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 
 export interface ScriptwriterInput {
   topic: string;
@@ -20,7 +22,7 @@ export interface ScriptwriterOutput {
 
 export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, ScriptwriterOutput> {
   name = "ScriptwriterAgent";
-  version = "1.1.0";
+  version = "1.2.0";
   timeoutMs = 90000;
   maxRetries = 3;
 
@@ -45,24 +47,24 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     }
     const craft = hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "";
     const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";
-    const dur =
-      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
-        ? Math.min(120, Math.max(15, Math.round(input.durationTargetSec)))
-        : 30;
-    const words = Math.max(55, Math.round(dur * 2.6));
+    const dur = normalizeRequestedDurationSec(
+      typeof input.durationTargetSec === "number" ? input.durationTargetSec : 30
+    );
+    // Align with M15.4 durationIntegrity.wordBudgetForDurationSec (~3.4 wps)
+    const words = spokenWordBudget(dur);
     const prompt = vi
-      ? `Viết kịch bản voiceover TikTok faceless (~${words} từ, đọc khoảng ${dur} giây) về: ${input.topic}.
+      ? `Viết kịch bản voiceover TikTok faceless (~${words} từ, ĐỌC ĐỦ khoảng ${dur} giây — không rút ngắn) về: ${input.topic}.
 Nghiên cứu gợi ý: ${research || "(không có)"}${craft}${hookCraft}
 Trả về JSON thuần:
-{"hook":"1 câu mở gây chú ý","body":"các ý cụ thể đủ dài để đọc ~${dur}s, dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
-Chỉ lời thoại nói được — không emoji thừa, không tiêu đề.`
-      : `Write a faceless TikTok voiceover (~${words} words, about ${dur}s spoken) about: ${input.topic}.
+{"hook":"1 câu mở gây chú ý","body":"các ý cụ thể đủ dài để đọc ~${dur}s (khoảng ${Math.max(30, words - 25)} từ), dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
+Chỉ lời thoại nói được — không emoji thừa, không tiêu đề. Body phải đủ dài cho ${dur}s.`
+      : `Write a faceless TikTok voiceover (~${words} words, MUST fill about ${dur}s spoken — do not undershoot) about: ${input.topic}.
 Research hints: ${research || "(none)"}${craft}${hookCraft}
 Return pure JSON:
-{"hook":"1 attention opener","body":"concrete tips long enough to speak ~${dur}s","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
-Spoken lines only — no titles.`;
+{"hook":"1 attention opener","body":"concrete tips long enough to speak ~${dur}s (~${Math.max(30, words - 25)} words)","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
+Spoken lines only — no titles. Body must support ${dur}s.`;
 
-    const live = await freeAgentChat(prompt, { label: "ScriptwriterAgent" });
+    const live = await freeAgentChat(prompt, { label: "ScriptwriterAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{
         hook?: string;
@@ -72,9 +74,8 @@ Spoken lines only — no titles.`;
         script?: string;
       }>(live.content);
       if (parsed?.hook && parsed?.body) {
-        ctx.logger("info", "ScriptwriterAgent used free LLM", { provider: live.provider });
-        return {
-          script: {
+        const script = this.padIfShort(
+          {
             hook: parsed.hook.trim(),
             body: parsed.body.trim(),
             cta: (parsed.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!")).trim(),
@@ -84,44 +85,124 @@ Spoken lines only — no titles.`;
                 : [`${parsed.hook}`, vi ? `Bạn đã thử ${input.topic}?` : `Tried ${input.topic}?`],
             language: input.language,
           },
-        };
+          dur,
+          vi,
+          research
+        );
+        ctx.logger("info", "ScriptwriterAgent used free LLM", {
+          provider: live.provider,
+          estSpokenSec: estimateSpokenSec(`${script.hook} ${script.body} ${script.cta}`),
+          targetSec: dur,
+        });
+        return { script };
       }
       // Model returned prose — split heuristically
       if (live.content.trim().length > 40) {
         const parts = splitHookBodyCta(live.content.replace(/\n+/g, " ").trim());
-        return {
-          script: {
+        const script = this.padIfShort(
+          {
             ...parts,
             cta: parts.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!"),
             variants: [parts.hook],
             language: input.language,
           },
-        };
+          dur,
+          vi,
+          research
+        );
+        return { script };
       }
     }
 
-    return { script: this.fallback(input, vi, research) };
+    return { script: this.fallback(input, vi, research, dur) };
   }
 
-  private fallback(input: ScriptwriterInput, vi: boolean, research: string): Script {
+  /** Expand body with research/filler beats when LLM undershoots word budget. */
+  private padIfShort(script: Script, dur: number, vi: boolean, research: string): Script {
+    const joined = `${script.hook} ${script.body} ${script.cta}`;
+    const need = spokenWordBudget(dur);
+    const have = joined.trim().split(/\s+/).filter(Boolean).length;
+    if (have >= need * 0.85) return script;
+    const extraBits = vi
+      ? [
+          research.slice(0, 220),
+          `Tiếp theo, áp dụng ngay một bước nhỏ liên quan ${script.language === "vi" ? "chủ đề này" : "this topic"} trong năm phút.`,
+          `Ghi lại kết quả, so sánh với cách cũ, rồi lặp lại ngày mai để tạo đà.`,
+          `Tránh làm quá nhiều việc cùng lúc — một thói quen rõ ràng thắng danh sách dài.`,
+        ]
+      : [
+          research.slice(0, 220),
+          `Next, apply one small step on this topic for five focused minutes.`,
+          `Write down the result, compare with your old approach, then repeat tomorrow.`,
+          `Avoid doing everything at once — one clear habit beats a long checklist.`,
+        ];
+    let body = script.body;
+    for (const bit of extraBits) {
+      if (!bit.trim()) continue;
+      if (body.split(/\s+/).length >= need - 15) break;
+      body = `${body} ${bit.trim()}`.replace(/\s+/g, " ").trim();
+    }
+    return { ...script, body };
+  }
+
+  private fallback(input: ScriptwriterInput, vi: boolean, research: string, dur: number): Script {
+    const need = spokenWordBudget(dur);
+    const topic = input.topic;
+    const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
     if (vi) {
+      const hook = `Dừng lại vài giây nếu bạn đang vướng ${topic}.`;
+      const cta = "Save clip này và follow để nhận mẹo tiếp theo!";
+      let body = research
+        ? `${research.slice(0, 280)} `
+        : `Với ${topic}: chọn 1 việc nhỏ, làm đúng 5 phút, rồi ghi lại kết quả. `;
+      const pads = [
+        `Chia nhỏ mục tiêu thành bước rõ ràng, dễ làm trong một phiên ngắn.`,
+        `Loại bỏ xao nhãng trước khi bắt đầu — điện thoại im lặng, tab thừa đóng hết.`,
+        `Sau khi xong, tự hỏi: bước nào hiệu quả nhất để lặp lại ngày mai?`,
+        `Nhớ: tiến bộ đều đặn quan trọng hơn cố gắng một lần rồi bỏ cuộc.`,
+        `Thử đo thời gian thực tế bạn dành cho ${topic} trong một ngày bình thường.`,
+        `Giữ môi trường sẵn sàng: dụng cụ để sẵn, không phải tìm lúc bắt đầu.`,
+        `Nếu lệch kế hoạch, quay lại bước nhỏ nhất thay vì bỏ cả chuỗi thói quen.`,
+        `Cuối tuần, ôn lại ba điểm đã làm tốt và một điểm cần chỉnh.`,
+      ];
+      let i = 0;
+      while (countWords(`${hook} ${body} ${cta}`) < need && i < 40) {
+        body += ` ${pads[i % pads.length]}`;
+        i++;
+      }
       return {
-        hook: `Dừng lại 10 giây nếu bạn đang vướng ${input.topic}.`,
-        body: research
-          ? `${research.slice(0, 180)} Làm 1 bước nhỏ hôm nay là đủ.`
-          : `Với ${input.topic}: chọn 1 việc nhỏ, làm đúng 5 phút, rồi ghi lại kết quả.`,
-        cta: "Save clip này và follow để nhận mẹo tiếp theo!",
-        variants: [`Bạn hay trì hoãn ${input.topic}?`, `3 giây nữa đổi cách làm ${input.topic}.`],
+        hook,
+        body: body.trim(),
+        cta,
+        variants: [`Bạn hay trì hoãn ${topic}?`, `Đổi cách làm ${topic} chỉ trong vài phút.`],
         language: input.language,
       };
     }
+    const hook = `Stop scrolling if ${topic} keeps failing you.`;
+    const cta = "Save this and follow for the next tip!";
+    let body = research
+      ? `${research.slice(0, 280)} `
+      : `For ${topic}: pick one tiny action, do it for 5 minutes, then note the result. `;
+    const pads = [
+      `Break the goal into one clear step you can finish in a short session.`,
+      `Remove distractions first — silence the phone, close extra tabs.`,
+      `After you finish, ask which step worked best so you can repeat tomorrow.`,
+      `Steady progress beats one intense attempt you never continue.`,
+      `Track how much real time you spend on ${topic} on a normal day.`,
+      `Prepare the environment: tools ready so you do not hunt for them later.`,
+      `If you slip, return to the smallest step instead of quitting the habit.`,
+      `Once a week, review three wins and one adjustment for ${topic}.`,
+    ];
+    let i = 0;
+    while (countWords(`${hook} ${body} ${cta}`) < need && i < 40) {
+      body += ` ${pads[i % pads.length]}`;
+      i++;
+    }
     return {
-      hook: `Stop scrolling if ${input.topic} keeps failing you.`,
-      body: research
-        ? `${research.slice(0, 180)} One small step today is enough.`
-        : `For ${input.topic}: pick one tiny action, do it for 5 minutes, then note the result.`,
-      cta: "Save this and follow for the next tip!",
-      variants: [`Stuck on ${input.topic}?`, `Change how you handle ${input.topic} in 3 seconds.`],
+      hook,
+      body: body.trim(),
+      cta,
+      variants: [`Stuck on ${topic}?`, `Change how you handle ${topic} in minutes.`],
       language: input.language,
     };
   }

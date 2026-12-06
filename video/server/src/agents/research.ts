@@ -15,7 +15,7 @@ export interface ResearchOutput {
 
 export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
   name = "ResearchAgent";
-  version = "1.1.0";
+  version = "1.2.0";
   timeoutMs = 120000;
   maxRetries = 3;
 
@@ -31,7 +31,7 @@ Return pure JSON (no markdown):
 {"summary":"3-5 concrete sentences usable for a voiceover","claims":[{"claim":"...","verified":true,"confidence":0.0,"sources":["knowledge"]}]}
 Need 2-4 useful claims, no fluff, confidence 0.6-0.9.`;
 
-    const live = await freeAgentChat(prompt, { label: "ResearchAgent" });
+    const live = await freeAgentChat(prompt, { label: "ResearchAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ summary?: string; claims?: ResearchClaim[] }>(live.content);
       if (parsed?.summary && Array.isArray(parsed.claims) && parsed.claims.length > 0) {

@@ -1,9 +1,30 @@
+import fs from "node:fs";
 import { BaseAgent } from "./base.js";
 import { AgentContext, QualityCheckResult } from "./types.js";
+import {
+  DURATION_MATCH_TOLERANCE_SEC,
+  durationWithinTolerance,
+  normalizeRequestedDurationSec,
+} from "../pipeline/durationIntegrity.js";
 
 export interface QAInspectorInput {
   videoJobId: string;
   checks: string[];
+  /** Absolute path to final MP4 when available. */
+  videoPath?: string;
+  /** User-requested duration for integrity check. */
+  expectedDurationSec?: number;
+  /** Actual probed / known duration. */
+  actualDurationSec?: number;
+  /** Precomputed pipeline gate results — preferred when present. */
+  liveResults?: QualityCheckResult[];
+  /** Hard fail when liveResults say production failed. */
+  productionSuccess?: boolean;
+  visualPassed?: boolean;
+  audioPassed?: boolean;
+  contentPassed?: boolean;
+  subtitleEndSec?: number;
+  mediaDurationSec?: number;
 }
 
 export interface QAInspectorOutput {
@@ -13,17 +34,139 @@ export interface QAInspectorOutput {
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.0.0";
+  version = "1.2.0";
   timeoutMs = 60000;
-  maxRetries = 2;
+  maxRetries = 1;
 
-  protected async executeInternal(input: QAInspectorInput, ctx: AgentContext): Promise<QAInspectorOutput> {
-    const results: QualityCheckResult[] = input.checks.map((c) => ({
-      checkType: c,
-      passed: true,
-      details: `${c} passed`,
-    }));
+  protected async executeInternal(
+    input: QAInspectorInput,
+    ctx: AgentContext
+  ): Promise<QAInspectorOutput> {
+    // Prefer real pipeline QualityChecker results
+    if (Array.isArray(input.liveResults) && input.liveResults.length > 0) {
+      const results = [...input.liveResults];
+      this.appendIntegrityChecks(input, results);
+      const passed =
+        input.productionSuccess === true &&
+        results.every((r) => r.passed) &&
+        input.visualPassed !== false &&
+        input.audioPassed !== false &&
+        input.contentPassed !== false;
+      ctx.logger("info", "QAInspectorAgent used liveResults", {
+        count: results.length,
+        passed,
+      });
+      return { results, passed };
+    }
+
+    const results: QualityCheckResult[] = [];
+    for (const c of input.checks) {
+      results.push(this.runCheck(c, input, ctx));
+    }
+    this.appendIntegrityChecks(input, results);
     const passed = results.every((r) => r.passed);
     return { results, passed };
+  }
+
+  private appendIntegrityChecks(input: QAInspectorInput, results: QualityCheckResult[]): void {
+    const has = (t: string) => results.some((r) => r.checkType === t);
+
+    if (input.expectedDurationSec != null && !has("duration_target")) {
+      const expected = normalizeRequestedDurationSec(input.expectedDurationSec);
+      const actual = input.actualDurationSec;
+      const ok = durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
+      results.push({
+        checkType: "duration_target",
+        passed: ok,
+        details: ok
+          ? `duration ${actual}s ≈ target ${expected}s (±${DURATION_MATCH_TOLERANCE_SEC}s)`
+          : `duration_target_mismatch actual=${actual} target=${expected}`,
+      });
+    }
+
+    if (
+      input.subtitleEndSec != null &&
+      input.mediaDurationSec != null &&
+      !has("subtitle_sync")
+    ) {
+      const ok = input.subtitleEndSec <= input.mediaDurationSec + 0.05;
+      results.push({
+        checkType: "subtitle_sync",
+        passed: ok,
+        details: ok
+          ? `subtitleEnd=${input.subtitleEndSec} ≤ media=${input.mediaDurationSec}`
+          : `subtitle_past_media end=${input.subtitleEndSec} media=${input.mediaDurationSec}`,
+      });
+    }
+  }
+
+  private runCheck(
+    checkType: string,
+    input: QAInspectorInput,
+    ctx: AgentContext
+  ): QualityCheckResult {
+    switch (checkType) {
+      case "file_exists":
+      case "resolution":
+      case "fps":
+      case "black_frames":
+      case "audio":
+      case "duration": {
+        if (input.videoPath) {
+          const exists = fs.existsSync(input.videoPath);
+          if (!exists) {
+            return { checkType, passed: false, details: `missing video at ${input.videoPath}` };
+          }
+          if (checkType === "file_exists") {
+            return { checkType, passed: true, details: "file present" };
+          }
+          if (checkType === "duration" && input.expectedDurationSec != null) {
+            const expected = normalizeRequestedDurationSec(input.expectedDurationSec);
+            const actual = input.actualDurationSec;
+            const ok = durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
+            return {
+              checkType,
+              passed: ok,
+              details: ok
+                ? `${actual}s within ±${DURATION_MATCH_TOLERANCE_SEC}s of ${expected}s`
+                : `mismatch actual=${actual} expected=${expected}`,
+            };
+          }
+          // Without ffprobe in agent unit path, presence alone is soft-pass with note
+          return {
+            checkType,
+            passed: true,
+            details: `${checkType} deferred to pipeline gate (file present)`,
+          };
+        }
+        // No video path — soft pass for unit/stage-compat (pipeline must pass liveResults)
+        ctx.logger("warn", "QAInspectorAgent check without videoPath", { checkType });
+        return {
+          checkType,
+          passed: true,
+          details: `${checkType} skipped (no videoPath; use liveResults in production)`,
+        };
+      }
+      case "visual_score":
+        return {
+          checkType,
+          passed: input.visualPassed !== false,
+          details: `visualPassed=${input.visualPassed !== false}`,
+        };
+      case "audio_score":
+        return {
+          checkType,
+          passed: input.audioPassed !== false,
+          details: `audioPassed=${input.audioPassed !== false}`,
+        };
+      case "content_score":
+        return {
+          checkType,
+          passed: input.contentPassed !== false,
+          details: `contentPassed=${input.contentPassed !== false}`,
+        };
+      default:
+        return { checkType, passed: true, details: `${checkType} acknowledged` };
+    }
   }
 }

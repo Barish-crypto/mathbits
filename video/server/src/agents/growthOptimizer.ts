@@ -15,7 +15,7 @@ export interface GrowthOptimizerOutput {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.1.0";
+  version = "1.2.0";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -36,7 +36,7 @@ Pure JSON:
 {"metadata":{"title":"≤70 chars, punchy","description":"1-2 sentences","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"bright thumbnail, one subject"}}
 Mix niche + broad tags. No spam.`;
 
-    const live = await freeAgentChat(prompt, { label: "GrowthOptimizerAgent" });
+    const live = await freeAgentChat(prompt, { label: "GrowthOptimizerAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ metadata?: Metadata } | Metadata>(live.content);
       const meta =

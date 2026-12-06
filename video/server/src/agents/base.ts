@@ -1,4 +1,5 @@
 import { AgentContract, AgentContext, AgentResult } from "./types.js";
+import { isNonRetryableAgentError, raceWithTimeout } from "./agentHelpers.js";
 
 export abstract class BaseAgent<I, O> implements AgentContract<I, O> {
   abstract name: string;
@@ -13,7 +14,11 @@ export abstract class BaseAgent<I, O> implements AgentContract<I, O> {
 
     while (retries <= this.maxRetries) {
       try {
-        const result = await this.executeInternal(input, ctx);
+        const result = await raceWithTimeout(
+          this.executeInternal(input, ctx),
+          this.timeoutMs,
+          this.name
+        );
         return {
           success: true,
           data: result,
@@ -22,10 +27,16 @@ export abstract class BaseAgent<I, O> implements AgentContract<I, O> {
         };
       } catch (e) {
         lastError = e instanceof Error ? e.message : String(e);
+        const nonRetry = isNonRetryableAgentError(e);
         retries++;
-        ctx.logger("warn", `${this.name} attempt ${retries} failed`, { error: lastError });
-        if (retries > this.maxRetries) break;
-        await new Promise((r) => setTimeout(r, 100 * retries));
+        ctx.logger("warn", `${this.name} attempt ${retries} failed`, {
+          error: lastError,
+          nonRetryable: nonRetry,
+        });
+        if (nonRetry || retries > this.maxRetries) break;
+        // Exponential backoff with small jitter (still deterministic-ish)
+        const delay = Math.min(2000, 100 * Math.pow(2, retries - 1));
+        await new Promise((r) => setTimeout(r, delay));
       }
     }
 

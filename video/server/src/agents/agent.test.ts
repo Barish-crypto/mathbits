@@ -67,6 +67,8 @@ describe("All 12 Agents", () => {
     assert.equal(result.success, true);
     const scenes = result.data?.storyboard?.scenes;
     assert.ok(Array.isArray(scenes) && scenes.length >= 3);
+    const sum = scenes!.reduce((a, s) => a + s.durationSec, 0);
+    assert.ok(Math.abs(sum - 30) < 0.1, `scene durations must sum to target, got ${sum}`);
   });
 
   it("CharacterDesignerAgent", async () => {
@@ -92,16 +94,34 @@ describe("All 12 Agents", () => {
 
   it("VoiceEditorAgent", async () => {
     const agent = new VoiceEditorAgent();
-    const result = await agent.execute({ script: "test script", language: "en" }, ctx);
+    const result = await agent.execute(
+      { script: "test script for voice", language: "en", durationTargetSec: 20 },
+      ctx
+    );
     assert.equal(result.success, true);
     assert.ok(result.data?.voice?.audioUrl);
+    assert.equal(result.data?.voice?.durationSec, 20);
   });
 
   it("QAInspectorAgent", async () => {
     const agent = new QAInspectorAgent();
-    const result = await agent.execute({ videoJobId: "j1", checks: ["resolution", "audio"] }, ctx);
+    const result = await agent.execute(
+      {
+        videoJobId: "j1",
+        checks: ["resolution", "audio"],
+        liveResults: [
+          { checkType: "resolution", passed: true, details: "ok" },
+          { checkType: "audio", passed: true, details: "ok" },
+        ],
+        productionSuccess: true,
+        expectedDurationSec: 30,
+        actualDurationSec: 30,
+      },
+      ctx
+    );
     assert.equal(result.success, true);
     assert.ok(result.data?.results?.length);
+    assert.equal(result.data?.passed, true);
   });
 
   it("GrowthOptimizerAgent", async () => {
