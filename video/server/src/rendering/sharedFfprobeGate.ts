@@ -93,8 +93,14 @@ export async function evaluateSharedFfprobeGate(
     };
     durationSec = parsePositiveDurationSec(data.format?.duration);
     const v = data.streams?.find((s) => s.codec_type === "video");
-    width = v?.width;
-    height = v?.height;
+    width =
+      typeof v?.width === "number" && Number.isFinite(v.width) && v.width > 0
+        ? Math.floor(v.width)
+        : undefined;
+    height =
+      typeof v?.height === "number" && Number.isFinite(v.height) && v.height > 0
+        ? Math.floor(v.height)
+        : undefined;
     videoCodec = v?.codec_name;
     hasAudio = !!data.streams?.some((s) => s.codec_type === "audio");
 
