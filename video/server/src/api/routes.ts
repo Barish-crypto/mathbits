@@ -3,7 +3,7 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { getDb } from "../db/index.js";
 import { getWorkflowEngine } from "../workflows/engine.js";
-import { RenderJobManager } from "../rendering/renderJobManager.js";
+import { RenderJobManager, normalizeRenderProgress } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
 import { AnalyticsService } from "../analytics/analyticsService.js";
 import { checkHealth } from "../security/healthCheck.js";
@@ -438,20 +438,24 @@ export class ApiRouter {
       // Render jobs - LIST (tenant scoped via video_jobs)
       if (path === "/api/render-jobs" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM render_jobs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db.prepare("SELECT * FROM render_jobs ORDER BY created_at DESC").all() as Array<
+              Record<string, unknown>
+            >)
+          : (this.db
               .prepare(
                 `SELECT rj.* FROM render_jobs rj
                  JOIN video_jobs vj ON vj.id = rj.video_job_id
                  WHERE vj.user_id = ?
                  ORDER BY rj.created_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => ({
+            ...r,
+            progress: normalizeRenderProgress(r.progress),
+          }))
+        );
         return;
       }
 
@@ -563,40 +567,52 @@ export class ApiRouter {
       // QA runs - LIST (tenant scoped)
       if (path === "/api/qa-runs" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC").all() as Array<
+              Record<string, unknown>
+            >)
+          : (this.db
               .prepare(
                 `SELECT q.* FROM qa_runs q
                  JOIN video_jobs vj ON vj.id = q.video_job_id
                  WHERE vj.user_id = ?
                  ORDER BY q.created_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => {
+            const score = r.overall_score;
+            return {
+              ...r,
+              overall_score:
+                typeof score === "number" && Number.isFinite(score) ? score : null,
+            };
+          })
+        );
         return;
       }
 
       // Publishing jobs - LIST (tenant scoped)
       if (path === "/api/publishing-jobs" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db
+              .prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC")
+              .all() as Array<Record<string, unknown>>)
+          : (this.db
               .prepare(
                 `SELECT pj.* FROM publishing_jobs pj
                  JOIN video_jobs vj ON vj.id = pj.video_job_id
                  WHERE vj.user_id = ?
                  ORDER BY pj.created_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => ({
+            ...r,
+            progress: normalizeRenderProgress(r.progress),
+          }))
+        );
         return;
       }
 

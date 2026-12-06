@@ -219,6 +219,25 @@ describe("ApiRouter", () => {
     assert.ok(Array.isArray(out.payload));
   });
 
+  it("GET /api/render-jobs coerces non-finite progress", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "render-progress-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO render_jobs (id, video_job_id, status, progress) VALUES (?, ?, ?, ?)`
+    ).run(`rj-${jobId}`, jobId, "queued", Number.POSITIVE_INFINITY);
+    const out = await call(router, { method: "GET", path: "/api/render-jobs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; progress: number }>;
+    const row = rows.find((r) => r.id === `rj-${jobId}`);
+    assert.ok(row);
+    assert.equal(row!.progress, 0);
+  });
+
   it("GET /api/qa-runs and /api/publishing-jobs return arrays", async () => {
     const qa = await call(router, { method: "GET", path: "/api/qa-runs" });
     const pub = await call(router, { method: "GET", path: "/api/publishing-jobs" });
@@ -226,6 +245,25 @@ describe("ApiRouter", () => {
     assert.equal(pub.statusCode, 200);
     assert.ok(Array.isArray(qa.payload));
     assert.ok(Array.isArray(pub.payload));
+  });
+
+  it("GET /api/qa-runs nulls non-finite overall_score", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "qa-overall-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO qa_runs (id, video_job_id, status, overall_score) VALUES (?, ?, ?, ?)`
+    ).run(`qa-${jobId}`, jobId, "failed", Number.NaN);
+    const out = await call(router, { method: "GET", path: "/api/qa-runs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; overall_score: number | null }>;
+    const row = rows.find((r) => r.id === `qa-${jobId}`);
+    assert.ok(row);
+    assert.equal(row!.overall_score, null);
   });
 
   it("GET /api/analytics/recommendations returns evidence-based RECOMMEND objects", async () => {

@@ -86,10 +86,31 @@ export class QualityChecker {
         category: "visual",
         passed: insp.blackFrames === 0,
         severity: insp.blackFrames > 5 ? "failure" : "warning",
-        severity_score: Math.min(insp.blackFrames * 10, 50),
-        details: `Black frames detected: ${insp.blackFrames}`,
-        evidence: [`${insp.blackFrames} black frames`],
-        suggested_action: insp.blackFrames > 0 ? "Review video content for visual artifacts" : null,
+        severity_score: (() => {
+          const n =
+            typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+              ? Math.max(0, insp.blackFrames)
+              : 0;
+          return Math.min(n * 10, 50);
+        })(),
+        details: `Black frames detected: ${
+          typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+            ? insp.blackFrames
+            : 0
+        }`,
+        evidence: [
+          `${
+            typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+              ? insp.blackFrames
+              : 0
+          } black frames`,
+        ],
+        suggested_action:
+          typeof insp.blackFrames === "number" &&
+          Number.isFinite(insp.blackFrames) &&
+          insp.blackFrames > 0
+            ? "Review video content for visual artifacts"
+            : null,
       });
     }
 
