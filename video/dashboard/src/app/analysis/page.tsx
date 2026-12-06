@@ -189,6 +189,8 @@ export default function AnalysisPage() {
         `Loaded job ${loaded.status} · quality ${loaded.qualityStatus || "?"} · (COMPLETED ≠ PASS)`
       );
     } catch (e) {
+      setJob(null);
+      setSelectedModule(null);
       setError(e instanceof Error ? e.message : String(e));
       setProgress("");
     } finally {

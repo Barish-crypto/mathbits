@@ -40,6 +40,7 @@ export default function RenderingPage() {
       setJobs(Array.isArray(data) ? data : []);
       setError("");
     } catch (e) {
+      setJobs([]);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);

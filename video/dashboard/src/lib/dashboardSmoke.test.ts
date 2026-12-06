@@ -87,6 +87,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(jobs, /jobsPollIntervalMs/);
     assert.match(jobs, /async/);
     assert.match(jobs, /parseFetchJson/);
+    assert.match(jobs, /setJobs\(\[\]\)/);
   });
 
   it("QA/Publishing/Audio use parseFetchJson + show errors", () => {
@@ -129,5 +130,15 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(content, /durationSec/);
     assert.match(content, /durationTargetSec/);
     assert.match(content, /15.*120|min=\{15\}/);
+  });
+
+  it("poll pages clear stale data on fetch error", () => {
+    assert.match(read("jobs/page.tsx"), /jobsRef\.current = \[\]/);
+    assert.match(read("analysis/page.tsx"), /setJob\(null\)/);
+    assert.match(read("virtual-studio/page.tsx"), /setStatus\(null\)/);
+    assert.match(read("prompts/page.tsx"), /setHits\(\[\]\)/);
+    assert.match(read("rendering/page.tsx"), /setJobs\(\[\]\)/);
+    assert.match(read("qa/page.tsx"), /setRuns\(\[\]\)/);
+    assert.match(read("publishing/page.tsx"), /setAccounts\(\[\]\)/);
   });
 });

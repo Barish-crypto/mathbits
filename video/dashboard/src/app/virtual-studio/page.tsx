@@ -75,6 +75,7 @@ export default function VirtualStudioPage() {
       setStatus(data as StatusBoard);
       setError("");
     } catch (e) {
+      setStatus(null);
       setError(e instanceof Error ? e.message : String(e));
     }
   }, []);

@@ -38,6 +38,7 @@ export default function QAPage() {
       setRuns(Array.isArray(data) ? data : []);
       setError("");
     } catch (e) {
+      setRuns([]);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);

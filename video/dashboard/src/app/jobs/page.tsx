@@ -43,6 +43,8 @@ export default function JobsPage() {
       setLastRefresh(new Date().toLocaleTimeString("vi-VN"));
       setError("");
     } catch (e) {
+      jobsRef.current = [];
+      setJobs([]);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       if (!opts?.quiet) setLoading(false);

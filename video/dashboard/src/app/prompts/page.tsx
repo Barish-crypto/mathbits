@@ -80,6 +80,8 @@ export default function PromptsPage() {
       setHints((data.agentHints as Record<string, string> | null) || null);
       if (data.mock) setPlanNote("Search via MOCK MCP · not live prompts.chat");
     } catch (e) {
+      setHits([]);
+      setHints(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);

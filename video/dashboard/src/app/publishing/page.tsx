@@ -64,6 +64,8 @@ export default function PublishingPage() {
       setJobs(Array.isArray(jobsParsed.data) ? jobsParsed.data : []);
       setError("");
     } catch (e) {
+      setAccounts([]);
+      setJobs([]);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       setLoading(false);

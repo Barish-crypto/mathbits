@@ -73,9 +73,15 @@ export default function Home() {
         const res = await fetch("/api/stats", { cache: "no-store" });
         const { ok, status, data } = await parseFetchJson<Stats & { error?: string }>(res);
         if (!ok) throw new Error(data?.error || `HTTP ${status}`);
-        if (!cancelled) setStats(data as Stats);
+        if (!cancelled) {
+          setStats(data as Stats);
+          setError(null);
+        }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          setStats(null);
+          setError(e instanceof Error ? e.message : String(e));
+        }
       }
     })();
     (async () => {
@@ -83,9 +89,15 @@ export default function Home() {
         const res = await fetch("/api/providers/status", { cache: "no-store" });
         const { ok, status, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
         if (!ok) throw new Error(data?.error || `HTTP ${status}`);
-        if (!cancelled) setBoard(data as StatusBoard);
+        if (!cancelled) {
+          setBoard(data as StatusBoard);
+          setBoardError(null);
+        }
       } catch (e) {
-        if (!cancelled) setBoardError(e instanceof Error ? e.message : String(e));
+        if (!cancelled) {
+          setBoard(null);
+          setBoardError(e instanceof Error ? e.message : String(e));
+        }
       }
     })();
     return () => {

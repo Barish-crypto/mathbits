@@ -811,11 +811,9 @@ export class ApiRouter {
         const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
         const extendRaw = req.body?.extendBy ?? req.body?.extend;
         const extendBy =
-          typeof extendRaw === "number" && Number.isFinite(extendRaw)
-            ? Math.min(Math.max(Math.floor(extendRaw), 0), 50)
-            : extendRaw != null && String(extendRaw).trim() !== ""
-              ? Math.min(Math.max(Number(extendRaw) || 0, 0), 50)
-              : undefined;
+          extendRaw == null || extendRaw === ""
+            ? undefined
+            : Math.min(Math.max(Math.floor(finiteOr(extendRaw, 0)), 0), 50);
         const plan = await dailyQuotaScheduler.resume(
           extendBy && extendBy > 0 ? { extendBy } : undefined
         );
