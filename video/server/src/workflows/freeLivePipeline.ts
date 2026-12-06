@@ -361,7 +361,10 @@ export async function executeFreeLivePipeline(
       sceneNumber: i + 1,
       description: board?.description || text,
       shotType: board?.shotType || "medium",
-      durationSec: durationHint / sceneTexts.length,
+      durationSec:
+        Number.isFinite(durationHint) && durationHint > 0
+          ? durationHint / Math.max(1, sceneTexts.length)
+          : 3,
       visualPrompt: buildSceneImagePrompt({
         topic: angledTopic,
         sceneText: text,
