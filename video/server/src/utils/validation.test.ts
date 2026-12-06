@@ -53,6 +53,11 @@ describe("validateCreateVideoJob", () => {
       /durationTarget/
     );
   });
+
+  it("drops NaN durationTarget instead of throwing", () => {
+    const result = validateCreateVideoJob({ topic: "x", durationTarget: Number.NaN });
+    assert.equal(result.durationTarget, undefined);
+  });
 });
 
 describe("validateCreateRenderJob", () => {
@@ -126,6 +131,20 @@ describe("validateCreateRenderJob", () => {
       outputPath: "/out/v.mp4",
     });
     assert.equal(result.audio?.musicVolume, undefined);
+  });
+
+  it("NaN width/height/fps fall back to defaults", () => {
+    const result = validateCreateRenderJob({
+      videoJobId: "job-1",
+      width: Number.NaN,
+      height: Number.NaN,
+      fps: Number.NaN,
+      scenes: [{ sceneNumber: 1, type: "image", mediaPath: "/a.png", durationSec: 1 }],
+      outputPath: "/out/v.mp4",
+    });
+    assert.equal(result.width, 1080);
+    assert.equal(result.height, 1920);
+    assert.equal(result.fps, 30);
   });
 
   it("rejects subtitle cues with endSec before startSec", () => {

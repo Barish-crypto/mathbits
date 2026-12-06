@@ -108,17 +108,32 @@ export function validateCreateVideoJob(data: unknown): CreateVideoJobInput {
     topic: validateString(obj.topic, "topic"),
     mode: castEnum(obj.mode, "mode", ["faceless", "avatar", "cinematic"]),
     language: castEnum(obj.language, "language", ["en", "vi"]),
-    durationTarget: obj.durationTarget
-      ? validateNumber(
-          obj.durationTarget,
-          "durationTarget",
-          FREE_DURATION_MIN_SEC,
-          FREE_DURATION_MAX_SEC
-        )
-      : undefined,
+    durationTarget:
+      obj.durationTarget == null || obj.durationTarget === ""
+        ? undefined
+        : typeof obj.durationTarget === "number" && !Number.isFinite(obj.durationTarget)
+          ? undefined
+          : validateNumber(
+              obj.durationTarget,
+              "durationTarget",
+              FREE_DURATION_MIN_SEC,
+              FREE_DURATION_MAX_SEC
+            ),
     userId: obj.userId ? validateString(obj.userId, "userId") : undefined,
     projectId: obj.projectId ? validateString(obj.projectId, "projectId") : undefined,
   };
+}
+
+function optionalIntOr(
+  raw: unknown,
+  field: string,
+  min: number,
+  max: number,
+  fallback: number
+): number {
+  if (raw == null || raw === "") return fallback;
+  if (typeof raw === "number" && !Number.isFinite(raw)) return fallback;
+  return validateNumber(raw, field, min, max);
 }
 
 export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
@@ -126,9 +141,9 @@ export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
   const obj = data as Record<string, unknown>;
   return {
     videoJobId: validateString(obj.videoJobId, "videoJobId"),
-    width: obj.width ? validateNumber(obj.width, "width", 1, 7680) : 1080,
-    height: obj.height ? validateNumber(obj.height, "height", 1, 4320) : 1920,
-    fps: obj.fps ? validateNumber(obj.fps, "fps", 1, 120) : 30,
+    width: optionalIntOr(obj.width, "width", 1, 7680, 1080),
+    height: optionalIntOr(obj.height, "height", 1, 4320, 1920),
+    fps: optionalIntOr(obj.fps, "fps", 1, 120, 30),
     scenes: (obj.scenes as unknown[] || []).map((s, i) => {
       if (typeof s !== "object" || s === null) throw new Error(`scenes[${i}]: must be object`);
       const scene = s as Record<string, unknown>;
