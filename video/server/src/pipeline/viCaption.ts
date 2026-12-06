@@ -148,9 +148,13 @@ function shouldKeepWithNext(token: string, next?: string): boolean {
  * Wrap caption to ≤2 lines without breaking VN keep-phrases / loanword pairs.
  */
 function clampCaptionMaxChars(maxChars: number, fallback = 28): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 8
+      ? Math.floor(fallback)
+      : 28;
   return typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
     ? Math.floor(maxChars)
-    : fallback;
+    : fb;
 }
 
 export function wrapViCaption(text: string, maxChars = 28): string {

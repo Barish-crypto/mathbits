@@ -75,6 +75,8 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(normalizeRequestedDurationSec(Number.NaN), 30);
     assert.equal(normalizeRequestedDurationSec(Number.POSITIVE_INFINITY), 30);
     assert.equal(normalizeRequestedDurationSec(Number.NEGATIVE_INFINITY, 22), 22);
+    assert.equal(normalizeRequestedDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 30);
+    assert.equal(normalizeRequestedDurationSec(undefined, Number.NaN), 30);
   });
 
   it("picks duration from body aliases durationTarget|durationTargetSec|durationSec", () => {

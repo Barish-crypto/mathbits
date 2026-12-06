@@ -27,8 +27,12 @@ export type DurationStageTrace = {
 
 /** Clamp / normalize user request into free-path window (15–120). */
 export function normalizeRequestedDurationSec(raw: unknown, fallback = 30): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 30;
   const n = typeof raw === "number" ? raw : Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
+  if (!Number.isFinite(n) || n <= 0) {
+    return Math.min(FREE_DURATION_MAX_SEC, Math.max(FREE_DURATION_MIN_SEC, Math.round(fb)));
+  }
   const rounded = Math.round(n);
   return Math.min(FREE_DURATION_MAX_SEC, Math.max(FREE_DURATION_MIN_SEC, rounded));
 }
