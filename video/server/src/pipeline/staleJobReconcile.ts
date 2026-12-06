@@ -4,7 +4,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import type Database from "better-sqlite3";
+import type { DatabaseSync } from "node:sqlite";
 import { logger } from "../utils/logger.js";
 import { positiveIntOr } from "../utils/finiteNumber.js";
 import { durationWithinTolerance } from "./durationIntegrity.js";
@@ -90,7 +90,7 @@ export function decideStatus(workDir: string): "completed" | "qa_failed" | null 
  * @param maxAgeMs Only touch rows whose updated_at is older than this (default 8 min).
  */
 export function reconcileStaleFreeJobs(
-  db: Database.Database,
+  db: DatabaseSync,
   opts?: { maxAgeMs?: number; cwd?: string; limit?: number }
 ): StaleReconcileResult {
   // NaN maxAge would throw in Date#toISOString; NaN limit could surprise SQLite.
@@ -123,6 +123,54 @@ export function reconcileStaleFreeJobs(
     out.updated += 1;
     out.jobs.push({ id: row.id, from: row.status, to: next });
     logger.info("reconciled stale free job", { jobId: row.id, from: row.status, to: next });
+  }
+
+  return out;
+}
+
+/**
+ * M16: Fail free-pipeline jobs stuck in-progress with no usable final.mp4
+ * after maxAge (default 30 min). Prevents infinite "generating_*" zombies.
+ */
+export function abandonStaleFreeJobs(
+  db: DatabaseSync,
+  opts?: { maxAgeMs?: number; cwd?: string; limit?: number }
+): StaleReconcileResult {
+  const maxAgeMs = positiveIntOr(opts?.maxAgeMs, 30 * 60_000);
+  const cwd = opts?.cwd ?? process.cwd();
+  const limit = positiveIntOr(opts?.limit, 40);
+  const cutoff = new Date(Date.now() - maxAgeMs).toISOString().replace("T", " ").slice(0, 19);
+
+  const rows = db
+    .prepare(
+      `SELECT id, status, updated_at FROM video_jobs
+       WHERE status IN (${staleStatusSqlList()})
+         AND id LIKE 'job-free-%'
+         AND updated_at <= ?
+       ORDER BY updated_at ASC
+       LIMIT ?`
+    )
+    .all(cutoff, limit) as Array<{ id: string; status: string; updated_at: string }>;
+
+  const out: StaleReconcileResult = { scanned: rows.length, updated: 0, jobs: [] };
+
+  for (const row of rows) {
+    if (!STALE_STATUSES.has(row.status)) continue;
+    const workDir = resolveFreeOutputDir(row.id, cwd);
+    // If reconcile can heal via MP4, leave for reconcileStaleFreeJobs
+    if (decideStatus(workDir) != null) continue;
+
+    const next = "failed";
+    db.prepare(
+      `UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?`
+    ).run(next, row.id, row.status);
+    out.updated += 1;
+    out.jobs.push({ id: row.id, from: row.status, to: next });
+    logger.info("abandoned stale free job without final.mp4", {
+      jobId: row.id,
+      from: row.status,
+      maxAgeMs,
+    });
   }
 
   return out;

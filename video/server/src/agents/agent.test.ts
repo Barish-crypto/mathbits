@@ -198,13 +198,14 @@ describe("All 12 Agents", () => {
 
   it("VideoGeneratorAgent prefers liveClips", async () => {
     const agent = new VideoGeneratorAgent();
+    // mock:// skips local existence check; file:// paths must exist on disk.
     const result = await agent.execute(
       {
         assets: [{ sceneNumber: 1, url: "mock://x.png" }],
         liveClips: [
           {
             sceneNumber: 1,
-            clipUrl: "file:///tmp/out.mp4",
+            clipUrl: "mock://out.mp4",
             provider: "ffmpeg_local",
             jobId: "r1",
           },

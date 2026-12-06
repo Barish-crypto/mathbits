@@ -80,6 +80,15 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /Number\.isFinite\(t\)/);
   });
 
+  it("Settings System shows real /api/ops/resources readout", () => {
+    assert.match(read("api/ops/resources/route.ts"), /\/api\/ops\/resources/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Host resources \(\/api\/ops\/resources\)/);
+    assert.match(settings, /Refresh resources/);
+    assert.match(settings, /gpuClaim/);
+    assert.doesNotMatch(settings, /fake.?gauge|placeholder.?%|99% GPU/i);
+  });
+
   it("Analysis FE proxies + evidence honesty wiring", () => {
     assert.match(read("api/analysis/status/route.ts"), /\/api\/analysis\/status/);
     assert.match(read("api/analysis/jobs/route.ts"), /\/api\/analysis\/jobs/);

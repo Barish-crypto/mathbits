@@ -1,4 +1,4 @@
-import assert from "node:assert/strict";
+﻿import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
@@ -13,6 +13,14 @@ describe("proxy auth smoke", () => {
     assert.match(src, /Authorization/);
     assert.match(src, /Bearer/);
     assert.match(src, /headers\.set\("Authorization"/);
+  });
+
+  it("proxy remints on expired JWT via /api/auth/token", () => {
+    const src = fs.readFileSync(path.join(here, "backend.ts"), "utf8");
+    assert.match(src, /remintBackendToken|ensureBackendToken/);
+    assert.match(src, /\/api\/auth\/token/);
+    assert.match(src, /authFailureNeedsRemint|isJwtExpiredOrStale/);
+    assert.match(src, /\.nightly_api_token/);
   });
 
   it("jobs/video + VS video proxies forward Authorization", () => {

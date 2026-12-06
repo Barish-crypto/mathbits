@@ -70,6 +70,33 @@ Returns DB connectivity status.
 }
 ```
 
+### `GET /api/ops/resources`
+
+Auth-protected (same as other `/api/*` when `AUTH_REQUIRED=true`). Returns **real** host/process readings — no fake gauges.
+
+```json
+{
+  "freemem": 8589934592,
+  "totalmem": 17179869184,
+  "rss": 89456640,
+  "diskFreeBytes": 214748364800,
+  "diskFreeMb": 204800,
+  "diskPath": "C:\\Project\\video\\server",
+  "diskSource": "statfs",
+  "diskReason": null,
+  "uptime": 123.45,
+  "node": "v24.22.3",
+  "gpuClaim": "unproven",
+  "preflightEnabled": true,
+  "thresholds": { "minFreeDiskMb": 1024, "maxRssMb": 0, "memoryFailClosed": false },
+  "timestamp": "2026-12-07T00:00:00.000Z"
+}
+```
+
+- `diskFreeBytes` / `diskFreeMb` may be `null` when probes are unavailable (`diskSource: "skipped"` + `diskReason`).
+- `gpuClaim` is `"unproven"` or `"cpu-only"` only (never invents GPU wins). Override with `GPU_CLAIM=cpu-only` if desired.
+- Render preflight env: `RESOURCE_PREFLIGHT=0` skips gates; `MIN_FREE_DISK_MB` (default 1024) fail-closed; `MAX_RSS_MB` (default 0 = off); `MEMORY_FAIL_CLOSED=1` promotes RSS over max to throw.
+
 ## Video jobs
 
 ### `GET /api/jobs`

@@ -7,6 +7,7 @@ import { RenderJobManager } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
 import { AnalyticsService } from "../analytics/analyticsService.js";
 import { checkHealth } from "../security/healthCheck.js";
+import { getResourceSnapshot } from "../utils/resourcePreflight.js";
 import { logger } from "../utils/logger.js";
 import { withTransaction } from "../db/transaction.js";
 import { validateCreateVideoJob, validateCreateRenderJob, validatePublishVideo } from "../utils/validation.js";
@@ -79,6 +80,28 @@ export class ApiRouter {
       if (path === "/health" && method === "GET") {
         const health = checkHealth();
         res.json(health);
+        return;
+      }
+
+      // M16 ops: real host resource snapshot (auth-protected like other /api/*)
+      if (path === "/api/ops/resources" && method === "GET") {
+        const snap = getResourceSnapshot(process.env.DATABASE_PATH || process.cwd());
+        res.json({
+          freemem: snap.freemem,
+          totalmem: snap.totalmem,
+          rss: snap.rss,
+          diskFreeBytes: snap.diskFreeBytes,
+          diskFreeMb: snap.diskFreeMb,
+          diskPath: snap.diskPath,
+          diskSource: snap.diskSource,
+          diskReason: snap.diskReason ?? null,
+          uptime: snap.uptime,
+          node: snap.node,
+          gpuClaim: snap.gpuClaim,
+          preflightEnabled: snap.preflightEnabled,
+          thresholds: snap.thresholds,
+          timestamp: new Date().toISOString(),
+        });
         return;
       }
 
@@ -183,11 +206,17 @@ export class ApiRouter {
       if (path === "/api/jobs" && method === "GET") {
         // Heal free jobs stuck in generating_* after BE restart / killed process
         try {
-          const { reconcileStaleFreeJobs } = await import("../pipeline/staleJobReconcile.js");
+          const { reconcileStaleFreeJobs, abandonStaleFreeJobs } = await import(
+            "../pipeline/staleJobReconcile.js"
+          );
           reconcileStaleFreeJobs(this.db, {
             cwd: process.cwd(),
             // Allow immediate heal when final.mp4 already on disk (smoke / mid-restart)
             maxAgeMs: 2 * 60_000,
+          });
+          abandonStaleFreeJobs(this.db, {
+            cwd: process.cwd(),
+            maxAgeMs: 30 * 60_000,
           });
         } catch {
           /* non-fatal */
@@ -348,10 +377,16 @@ export class ApiRouter {
         if (id) {
           // Same heal path as list — detail poll after restart should flip stuck free jobs
           try {
-            const { reconcileStaleFreeJobs } = await import("../pipeline/staleJobReconcile.js");
+            const { reconcileStaleFreeJobs, abandonStaleFreeJobs } = await import(
+              "../pipeline/staleJobReconcile.js"
+            );
             reconcileStaleFreeJobs(this.db, {
               cwd: process.cwd(),
               maxAgeMs: 2 * 60_000,
+            });
+            abandonStaleFreeJobs(this.db, {
+              cwd: process.cwd(),
+              maxAgeMs: 30 * 60_000,
             });
           } catch {
             /* non-fatal */

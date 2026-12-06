@@ -6,6 +6,7 @@ import os from "node:os";
 import { getDb } from "../db/index.js";
 import { VIDEO_JOB_IN_PROGRESS_STATUSES } from "../utils/videoJobStatuses.js";
 import {
+  abandonStaleFreeJobs,
   decideStatus,
   reconcileStaleFreeJobs,
   STALE_RECONCILE_STATUSES,
@@ -152,5 +153,31 @@ describe("staleJobReconcile", () => {
       })
     );
     assert.equal(decideStatus(workDir), "completed");
+  });
+
+  it("abandonStaleFreeJobs marks generating_* → failed when no final.mp4", () => {
+    const db = getDb(dbPath);
+    const jobId = `job-free-abandon-${Date.now()}`;
+    db.prepare(
+      `INSERT INTO users (id, email, name, role) VALUES (?, ?, ?, ?)`
+    ).run("u-abandon", "abandon@test.local", "t", "owner");
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(jobId, "u-abandon", "abandon", "generating_video", "faceless", "vi", 30);
+    // Force old updated_at
+    db.prepare(`UPDATE video_jobs SET updated_at = datetime('now', '-2 hours') WHERE id = ?`).run(
+      jobId
+    );
+
+    const result = abandonStaleFreeJobs(db, {
+      cwd: tmp,
+      maxAgeMs: 60_000,
+    });
+    assert.ok(result.updated >= 1);
+    const row = db.prepare(`SELECT status FROM video_jobs WHERE id = ?`).get(jobId) as {
+      status: string;
+    };
+    assert.equal(row.status, "failed");
   });
 });

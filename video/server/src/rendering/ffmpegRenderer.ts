@@ -1,18 +1,19 @@
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import type { RenderJobConfig, RenderScene } from "./types.js";
 import type { KenBurnsMotion, SafeZoneSpec } from "../visual/types.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
+import { assertResourcesForRender } from "../utils/resourcePreflight.js";
+import { trackedExecFile } from "../utils/trackedExec.js";
 import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
 import {
   XFADE_DURATION_SEC,
   compensateSceneDurationsForXfade,
 } from "../pipeline/sceneTiming.js";
 
-const execFileAsync = promisify(execFile);
+/** M16: all FFmpeg calls go through trackedExec so cancel/SIGTERM can kill children. */
+const execFileAsync = trackedExecFile;
 const FFMPEG = getFFmpegCommand();
 
 function escapeDrawText(s: string): string {
@@ -99,6 +100,8 @@ export class FFmpegRenderer {
     }));
 
     const outDir = path.dirname(outputPath);
+    // M16: fail-closed disk / optional RSS gate (no-op when RESOURCE_PREFLIGHT=0)
+    assertResourcesForRender(outDir || process.cwd());
     if (!fs.existsSync(outDir)) fs.mkdirSync(outDir, { recursive: true });
 
     const tempDir = path.join(outDir, `.tmp_${Date.now()}`);

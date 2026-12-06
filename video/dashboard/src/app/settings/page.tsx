@@ -121,6 +121,19 @@ export default function SettingsPage() {
     startedAt?: string;
   } | null>(null);
   const [healthMsg, setHealthMsg] = useState("");
+  const [opsResources, setOpsResources] = useState<{
+    freemem?: number;
+    totalmem?: number;
+    rss?: number;
+    diskFreeMb?: number | null;
+    diskSource?: string;
+    diskReason?: string | null;
+    uptime?: number;
+    node?: string;
+    gpuClaim?: string;
+    preflightEnabled?: boolean;
+  } | null>(null);
+  const [opsMsg, setOpsMsg] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -732,6 +745,83 @@ export default function SettingsPage() {
               <p className="text-xs text-gray-500">Chưa probe — bấm Refresh health.</p>
             )}
             {healthMsg && <p className="text-xs text-blue-200">{healthMsg}</p>}
+          </div>
+          <div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3 text-sm space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-medium">Host resources (/api/ops/resources)</h3>
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs"
+                onClick={async () => {
+                  setOpsMsg("");
+                  try {
+                    const res = await fetch("/api/ops/resources", { cache: "no-store" });
+                    const { ok, status, data } = await parseFetchJson<{
+                      error?: string;
+                      freemem?: number;
+                      totalmem?: number;
+                      rss?: number;
+                      diskFreeMb?: number | null;
+                      diskSource?: string;
+                      diskReason?: string | null;
+                      uptime?: number;
+                      node?: string;
+                      gpuClaim?: string;
+                      preflightEnabled?: boolean;
+                    }>(res);
+                    if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+                    setOpsResources(data);
+                    setOpsMsg("Live readings from BE");
+                  } catch (e) {
+                    setOpsResources(null);
+                    setOpsMsg(e instanceof Error ? e.message : String(e));
+                  }
+                }}
+              >
+                Refresh resources
+              </button>
+            </div>
+            {opsResources ? (
+              <dl className="grid gap-1 font-mono text-xs text-gray-300 sm:grid-cols-2">
+                <div>
+                  freemem:{" "}
+                  {Number.isFinite(opsResources.freemem)
+                    ? `${(opsResources.freemem! / (1024 * 1024)).toFixed(0)} MB`
+                    : "—"}
+                </div>
+                <div>
+                  totalmem:{" "}
+                  {Number.isFinite(opsResources.totalmem)
+                    ? `${(opsResources.totalmem! / (1024 * 1024)).toFixed(0)} MB`
+                    : "—"}
+                </div>
+                <div>
+                  rss:{" "}
+                  {Number.isFinite(opsResources.rss)
+                    ? `${(opsResources.rss! / (1024 * 1024)).toFixed(0)} MB`
+                    : "—"}
+                </div>
+                <div>
+                  disk free:{" "}
+                  {opsResources.diskFreeMb != null && Number.isFinite(opsResources.diskFreeMb)
+                    ? `${opsResources.diskFreeMb.toFixed(0)} MB`
+                    : opsResources.diskReason || "unknown"}
+                </div>
+                <div>disk source: {opsResources.diskSource || "—"}</div>
+                <div>
+                  uptime:{" "}
+                  {Number.isFinite(opsResources.uptime)
+                    ? `${Math.floor(opsResources.uptime!)}s`
+                    : "—"}
+                </div>
+                <div>node: {opsResources.node || "—"}</div>
+                <div>gpuClaim: {opsResources.gpuClaim || "—"}</div>
+                <div>preflight: {String(opsResources.preflightEnabled ?? "—")}</div>
+              </dl>
+            ) : (
+              <p className="text-xs text-gray-500">Chưa probe — bấm Refresh resources.</p>
+            )}
+            {opsMsg && <p className="text-xs text-blue-200">{opsMsg}</p>}
           </div>
           <div className="flex flex-wrap gap-3">
             <button

@@ -302,14 +302,26 @@ function start() {
   });
 }
 
-process.on("SIGINT", () => {
-  logger.info("Received SIGINT, shutting down gracefully...");
+async function gracefulShutdown(signal: string): Promise<void> {
+  logger.info(`Received ${signal}, shutting down gracefully...`);
+  try {
+    const { killAllTracked } = await import("./utils/childProcessRegistry.js");
+    const killed = killAllTracked("SIGTERM");
+    if (killed > 0) logger.info("Signaled tracked child processes", { killed });
+  } catch (e) {
+    logger.warn("child process cleanup skipped", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
   process.exit(0);
+}
+
+process.on("SIGINT", () => {
+  void gracefulShutdown("SIGINT");
 });
 
 process.on("SIGTERM", () => {
-  logger.info("Received SIGTERM, shutting down gracefully...");
-  process.exit(0);
+  void gracefulShutdown("SIGTERM");
 });
 
 process.on("uncaughtException", (err) => {

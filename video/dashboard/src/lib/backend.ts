@@ -1,4 +1,10 @@
+﻿import fs from "node:fs";
 import os from "node:os";
+import path from "node:path";
+import {
+  authFailureNeedsRemint,
+  isJwtExpiredOrStale,
+} from "./backendAuth";
 import {
   clearBackendUrlCacheState,
   emptyBackendUrlCache,
@@ -89,7 +95,7 @@ export async function resolveBackendUrl(): Promise<string> {
 }
 
 /** Prefer explicit token; falls back to bootstrap token file/env set by nightly restart. */
-function resolveBackendToken(): string | undefined {
+export function resolveBackendToken(): string | undefined {
   return (
     process.env.BACKEND_API_TOKEN ||
     process.env.API_BEARER_TOKEN ||
@@ -98,35 +104,119 @@ function resolveBackendToken(): string | undefined {
   );
 }
 
-export async function proxyToBackend(
-  path: string,
-  init?: RequestInit
+function persistBackendToken(token: string): void {
+  process.env.BACKEND_API_TOKEN = token;
+  const file =
+    process.env.NIGHTLY_API_TOKEN_FILE?.trim() ||
+    path.resolve(process.cwd(), "..", "server", "data", ".nightly_api_token");
+  try {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, `${token}\n`, "utf8");
+  } catch {
+    /* best-effort — env update alone unblocks the running FE */
+  }
+}
+
+function clearStaleBackendTokenEnv(): void {
+  delete process.env.BACKEND_API_TOKEN;
+  delete process.env.API_BEARER_TOKEN;
+  delete process.env.BOOTSTRAP_API_TOKEN;
+}
+
+let remintInFlight: Promise<string | undefined> | null = null;
+
+/** Mint a fresh local demo JWT via POST /api/auth/token (no Authorization). */
+export async function remintBackendToken(base: string): Promise<string | undefined> {
+  if (!remintInFlight) {
+    remintInFlight = (async () => {
+      try {
+        const res = await fetch(`${base.replace(/\/$/, "")}/api/auth/token`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ userId: "user-1", role: "owner" }),
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!res.ok) return undefined;
+        const data = (await res.json()) as { token?: unknown };
+        if (typeof data.token !== "string" || data.token.length < 10) return undefined;
+        persistBackendToken(data.token);
+        return data.token;
+      } catch {
+        return undefined;
+      } finally {
+        remintInFlight = null;
+      }
+    })();
+  }
+  return remintInFlight;
+}
+
+/** Return a non-stale Bearer token; remint when JWT exp is past/near. */
+export async function ensureBackendToken(base: string): Promise<string | undefined> {
+  const current = resolveBackendToken();
+  if (current && !isJwtExpiredOrStale(current)) return current;
+  if (current) clearStaleBackendTokenEnv();
+  return remintBackendToken(base);
+}
+
+function responseFromBackend(text: string, res: Response): Response {
+  const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
+  return new Response(text, {
+    status: res.status,
+    headers: {
+      "Content-Type": /charset=/i.test(contentType)
+        ? contentType
+        : contentType.includes("json")
+          ? "application/json; charset=utf-8"
+          : contentType,
+    },
+  });
+}
+
+async function fetchBackend(
+  base: string,
+  apiPath: string,
+  init: RequestInit | undefined,
+  token: string | undefined,
+  allowRemintRetry: boolean
 ): Promise<Response> {
-  const base = await resolveBackendUrl();
-  const url = `${base}${path}`;
+  const url = `${base}${apiPath}`;
   const headers = new Headers(init?.headers);
   if (init?.body && !headers.has("Content-Type")) {
     headers.set("Content-Type", "application/json");
   }
-  const token = resolveBackendToken();
-  if (token && !headers.has("Authorization")) {
+  // Never forward a caller Authorization for remint; for normal calls attach our token.
+  if (!headers.has("Authorization") && token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
+  const res = await fetch(url, { ...init, headers, cache: "no-store" });
+  const text = await res.text();
+  if (allowRemintRetry && authFailureNeedsRemint(res.status, text)) {
+    clearStaleBackendTokenEnv();
+    const fresh = await remintBackendToken(base);
+    if (fresh && fresh !== token) {
+      const retryHeaders = new Headers(init?.headers);
+      if (init?.body && !retryHeaders.has("Content-Type")) {
+        retryHeaders.set("Content-Type", "application/json");
+      }
+      retryHeaders.set("Authorization", `Bearer ${fresh}`);
+      const retry = await fetch(url, { ...init, headers: retryHeaders, cache: "no-store" });
+      return responseFromBackend(await retry.text(), retry);
+    }
+  }
+  return responseFromBackend(text, res);
+}
+
+export async function proxyToBackend(
+  apiPath: string,
+  init?: RequestInit
+): Promise<Response> {
+  const base = await resolveBackendUrl();
+  const token = await ensureBackendToken(base);
 
   try {
-    const res = await fetch(url, { ...init, headers, cache: "no-store" });
-    const text = await res.text();
-    const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
-    return new Response(text, {
-      status: res.status,
-      headers: {
-        "Content-Type": /charset=/i.test(contentType)
-          ? contentType
-          : contentType.includes("json")
-            ? "application/json; charset=utf-8"
-            : contentType,
-      },
-    });
+    return await fetchBackend(base, apiPath, init, token, true);
   } catch (e) {
     // Drop sticky cache and retry LAN if loopback failed hard (Cursor occupying :3000)
     clearBackendUrlCache();
@@ -134,21 +224,10 @@ export async function proxyToBackend(
     if (/127\.0\.0\.1:3000|localhost:3000/i.test(base) || /127\.0\.0\.1:3000|localhost:3000/i.test(primary)) {
       for (const alt of lanBackendCandidates(primary)) {
         try {
-          const retryUrl = `${alt}${path}`;
-          const res = await fetch(retryUrl, { ...init, headers, cache: "no-store" });
+          const altToken = await ensureBackendToken(alt);
+          const res = await fetchBackend(alt, apiPath, init, altToken, true);
           cache = rememberBackendUrl(cache, alt, true, Date.now());
-          const text = await res.text();
-          const contentType = res.headers.get("Content-Type") || "application/json; charset=utf-8";
-          return new Response(text, {
-            status: res.status,
-            headers: {
-              "Content-Type": /charset=/i.test(contentType)
-                ? contentType
-                : contentType.includes("json")
-                  ? "application/json; charset=utf-8"
-                  : contentType,
-            },
-          });
+          return res;
         } catch {
           /* try next */
         }

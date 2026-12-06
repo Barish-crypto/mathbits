@@ -91,6 +91,34 @@ describe("ApiRouter", () => {
     assert.equal(body.build.version, body.version);
   });
 
+  it("GET /api/ops/resources returns real host readings (no fake gauges)", async () => {
+    const out = await call(router, { method: "GET", path: "/api/ops/resources" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      freemem: number;
+      totalmem: number;
+      rss: number;
+      diskFreeBytes: number | null;
+      diskFreeMb: number | null;
+      uptime: number;
+      node: string;
+      gpuClaim: string;
+      preflightEnabled: boolean;
+      thresholds: { minFreeDiskMb: number; maxRssMb: number; memoryFailClosed: boolean };
+    };
+    assert.ok(Number.isFinite(body.freemem) && body.freemem >= 0);
+    assert.ok(Number.isFinite(body.totalmem) && body.totalmem > 0);
+    assert.ok(Number.isFinite(body.rss) && body.rss > 0);
+    assert.ok(Number.isFinite(body.uptime) && body.uptime >= 0);
+    assert.match(body.node, /^v\d+/);
+    assert.ok(body.gpuClaim === "unproven" || body.gpuClaim === "cpu-only");
+    assert.equal(typeof body.preflightEnabled, "boolean");
+    assert.ok(body.thresholds.minFreeDiskMb >= 1);
+    if (body.diskFreeMb != null) {
+      assert.ok(Number.isFinite(body.diskFreeMb) && body.diskFreeMb >= 0);
+    }
+  });
+
   it("GET /api/stats counts free-pipeline statuses (not idle created)", async () => {
     const db = getDb(TEST_DB);
     db.prepare(

@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-07 ~02:51 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 ~03:30 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -12,7 +12,7 @@ Updated: 2026-12-07 ~02:51 Asia/Saigon (UTC+7)
 ## Platform
 
 - **Windows**: Supported; use absolute `DATABASE_PATH`. FFmpeg via winget user-scope is auto-discovered.
-- **Docker**: Compose/Dockerfile present; treat as optional — validate secrets/volumes before prod.
+- **Docker**: Optional Hybrid companion only — Native `MO-DASHBOARD.bat` stays first-class (do not force Native→Docker). Hardened multi-stage `server/Dockerfile` (`npm ci` fail-closed, `tsc` → `CMD node dist/index.js`, apt ffmpeg, `/data|/outputs|/uploads`) + root/`server` `.dockerignore` + compose `/health` healthcheck + `COST_MODE=free_only` default. Volumes: `server/data|outputs|uploads`. FE not containerized (Hybrid: Native Next → Docker BE). **GPU/NVENC / in-container `nvidia-smi`: unproven** — no nvidia device block; CPU `libx264` only. **Compose runtime validated only after `scripts/docker-smoke.ps1` (or checklist in `scripts/docker-smoke.md`) has been run on the host** — static file hardening alone is not a smoke pass. See `docs/HYBRID_RUNTIME.md`. SQLite: `scripts/backup-sqlite.ps1` / `scripts/restore-sqlite.ps1` (restore always writes `.bak` before replace).
 - **AuthN**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
 - **AuthZ**: Multi-tenant scoping by JWT `sub` on jobs / render / qa / publishing / stats / social accounts / analytics snapshots. Cross-tenant → **404**. Role `admin` bypasses tenant filter; demo mint cannot issue admin unless `DEMO_AUTH_ALLOW_ADMIN=true`. Open mode (`AUTH_REQUIRED=false`) remains global for local debug.
 - **Secrets**: Startup `auditSecrets()` warns on placeholder JWT/ENCRYPTION, `DEMO_AUTH_ENABLED`, `DEMO_AUTH_ALLOW_ADMIN`, explicit `CORS_ORIGIN=*`. Providers API redacts ciphertext. Prefer 64-hex `ENCRYPTION_KEY`. Never commit `.env`.

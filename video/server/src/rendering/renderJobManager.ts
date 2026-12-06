@@ -3,6 +3,8 @@ import { randomUUID } from "node:crypto";
 import { FFmpegRenderer } from "./ffmpegRenderer.js";
 import type { RenderJobConfig, RenderJobState } from "./types.js";
 import { logger } from "../utils/logger.js";
+import { killScope } from "../utils/childProcessRegistry.js";
+import { runWithProcessScope } from "../utils/trackedExec.js";
 
 export class RenderJobManager {
   private db = getDb();
@@ -120,18 +122,49 @@ export class RenderJobManager {
 
     try {
       update("processing", 0);
-      const outputPath = await this.renderer.render(config, (pct) => {
-        if (this.cancelled.has(id)) return;
-        update("processing", pct);
-      });
+      // M16 resource preflight — fail-closed on disk; skip when RESOURCE_PREFLIGHT=0
+      try {
+        const { assertResourcesForRender } = await import("../utils/resourcePreflight.js");
+        const diskPath =
+          typeof config.outputPath === "string" && config.outputPath
+            ? config.outputPath
+            : process.cwd();
+        assertResourcesForRender(diskPath);
+      } catch (preErr) {
+        const msg = preErr instanceof Error ? preErr.message : String(preErr);
+        if (/Cannot find module|ERR_MODULE_NOT_FOUND/i.test(msg)) {
+          logger.warn("resource preflight module missing — continuing", { id });
+        } else {
+          update("failed", 0, msg);
+          return;
+        }
+      }
+
+      const outputPath = await runWithProcessScope(id, () =>
+        this.renderer.render(config, (pct) => {
+          if (this.cancelled.has(id)) {
+            killScope(id, "SIGTERM");
+            return;
+          }
+          update("processing", pct);
+        })
+      );
       if (this.cancelled.has(id)) {
         this.cancelled.delete(id);
+        killScope(id, "SIGKILL");
         update("cancelled", 0);
         return;
       }
       update("completed", 100, undefined, outputPath);
     } catch (e) {
+      if (this.cancelled.has(id)) {
+        this.cancelled.delete(id);
+        update("cancelled", 0);
+        return;
+      }
       update("failed", 0, e instanceof Error ? e.message : String(e));
+    } finally {
+      killScope(id, "SIGTERM");
     }
   }
 
@@ -155,6 +188,10 @@ export class RenderJobManager {
     this.cancelled.add(id);
     // Remove from pending in-memory queue if still waiting
     this.queue = this.queue.filter((item) => item.id !== id);
+    const killed = killScope(id, "SIGTERM");
+    if (killed > 0) {
+      logger.info("Cancelled render job — signaled FFmpeg children", { id, killed });
+    }
     const stmt = this.db.prepare(
       "UPDATE render_jobs SET status='cancelled', updated_at=CURRENT_TIMESTAMP WHERE id=?"
     );

@@ -1,4 +1,12 @@
-version: "3.8"
+# AI Reel Factory — optional Docker backend (Hybrid companion).
+#
+# Recommended Hybrid (does NOT replace Native MO-DASHBOARD.bat):
+#   1) docker compose up --build        → API on :3000 (CPU / libx264 only)
+#   2) Native dashboard via MO-DASHBOARD.bat FE path, or:
+#        cd dashboard && set BACKEND_URL=http://127.0.0.1:3000 && npm run dev -- -p 3002
+#
+# GPU/NVENC: omitted on purpose — nvidia-smi inside the container is unproven.
+# Paid API secrets: optional env passthrough only; COST_MODE defaults to free_only.
 
 services:
   app:
@@ -8,40 +16,66 @@ services:
     ports:
       - "3000:3000"
     environment:
+      # Persistence (host paths under server/ — same trees Native uses)
       - DATABASE_PATH=/data/reel_factory.db
       - NODE_ENV=production
-      - OPENAI_API_KEY=${OPENAI_API_KEY}
-      - GEMINI_API_KEY=${GEMINI_API_KEY}
-      - FREELLM_API_KEY=${FREELLM_API_KEY}
-      - FREELLM_BASE_URL=${FREELLM_BASE_URL}
-      - IMAGE_API_KEY=${IMAGE_API_KEY}
-      - VIDEO_API_KEY=${VIDEO_API_KEY}
-      - VOICE_API_KEY=${VOICE_API_KEY}
-      - S3_ENDPOINT=${S3_ENDPOINT}
-      - S3_ACCESS_KEY=${S3_ACCESS_KEY}
-      - S3_SECRET_KEY=${S3_SECRET_KEY}
-      - S3_BUCKET=${S3_BUCKET}
-      - TIKTOK_CLIENT_KEY=${TIKTOK_CLIENT_KEY}
-      - TIKTOK_CLIENT_SECRET=${TIKTOK_CLIENT_SECRET}
-      - INSTAGRAM_APP_ID=${INSTAGRAM_APP_ID}
-      - INSTAGRAM_APP_SECRET=${INSTAGRAM_APP_SECRET}
-      - YOUTUBE_CLIENT_ID=${YOUTUBE_CLIENT_ID}
-      - YOUTUBE_CLIENT_SECRET=${YOUTUBE_CLIENT_SECRET}
-      - JWT_SECRET=${JWT_SECRET}
-      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
-      - DAILY_COST_CEILING_USD=${DAILY_COST_CEILING_USD:-50}
+      - HOST=0.0.0.0
+      - PORT=3000
+      - COST_MODE=${COST_MODE:-free_only}
+      - AUTH_REQUIRED=${AUTH_REQUIRED:-true}
+      - CORS_ORIGIN=${CORS_ORIGIN:-http://127.0.0.1:3002}
+      - PROVIDER_MODE=${PROVIDER_MODE:-real}
+      - LLM_PROVIDER=${LLM_PROVIDER:-real}
+      # Optional free-tier keys (not required to boot)
+      - FREELLM_API_KEY=${FREELLM_API_KEY:-}
+      - FREELLM_BASE_URL=${FREELLM_BASE_URL:-}
+      - PEXELS_API_KEY=${PEXELS_API_KEY:-}
+      - PIXABAY_API_KEY=${PIXABAY_API_KEY:-}
+      # Optional local secrets (compose does not require paid keys)
+      - JWT_SECRET=${JWT_SECRET:-}
+      - ENCRYPTION_KEY=${ENCRYPTION_KEY:-}
+      # Optional paid / cloud keys — unused under free_only; never required to start
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - GEMINI_API_KEY=${GEMINI_API_KEY:-}
+      - IMAGE_API_KEY=${IMAGE_API_KEY:-}
+      - VIDEO_API_KEY=${VIDEO_API_KEY:-}
+      - VOICE_API_KEY=${VOICE_API_KEY:-}
+      - S3_ENDPOINT=${S3_ENDPOINT:-}
+      - S3_ACCESS_KEY=${S3_ACCESS_KEY:-}
+      - S3_SECRET_KEY=${S3_SECRET_KEY:-}
+      - S3_BUCKET=${S3_BUCKET:-}
     volumes:
-      - ./data:/data
-      - ./outputs:/outputs
-      - ./uploads:/uploads
+      # Align with Native: server/data, server/outputs (+ uploads for future)
+      - ./server/data:/data
+      - ./server/outputs:/outputs
+      - ./server/uploads:/uploads
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r)=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 25s
     restart: unless-stopped
+    # Plain `docker compose` may ignore Swarm-style deploy; kept as soft guidance.
     deploy:
       resources:
         limits:
           cpus: "4"
           memory: 8G
+    # No nvidia device / runtime block — GPU passthrough unproven.
 
-  # Optional: PostgreSQL for production
+  # Dashboard FE is intentionally NOT containerized here.
+  # Prefer Hybrid: Native Next.js (MO-DASHBOARD.bat / npm run dev) → this Docker BE.
+  # Adding a production `next start` service would pull a heavy Node+Next image and
+  # duplicate the proven Native FE path without improving free_only smoke.
+
+  # Optional: PostgreSQL for production HA (not enabled)
   # postgres:
   #   image: postgres:15-alpine
   #   environment:
@@ -54,7 +88,7 @@ services:
   #     - "5432:5432"
   #   restart: unless-stopped
 
-  # Optional: Redis for caching/queue
+  # Optional: Redis for caching/queue (not enabled)
   # redis:
   #   image: redis:7-alpine
   #   ports:
