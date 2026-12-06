@@ -130,7 +130,7 @@ export class ApiRouter {
           res.status(201).json({
             token,
             tokenType: "Bearer",
-            expiresIn: Number(process.env.JWT_EXPIRES_SEC || 86_400),
+            expiresIn: Math.max(60, Math.floor(finiteOr(process.env.JWT_EXPIRES_SEC, 86_400))),
             user: { id: userId, email, role },
           });
         } catch (e) {

@@ -186,7 +186,12 @@ export default function JobDetailPage() {
             </div>
             <div>
               <dt className="text-gray-400">Quality</dt>
-              <dd>{job.production?.qualityScore != null ? job.production.qualityScore : "—"}</dd>
+              <dd>
+                {typeof job.production?.qualityScore === "number" &&
+                Number.isFinite(job.production.qualityScore)
+                  ? job.production.qualityScore
+                  : "—"}
+              </dd>
             </div>
             <div>
               <dt className="text-gray-400">Created</dt>
