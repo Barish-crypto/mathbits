@@ -237,6 +237,24 @@ describe("analysisEvidence — confidence + previews (no fake charts)", () => {
     assert.equal(formatConfidence(Number.NaN), "—");
   });
 
+  it("confidenceRows drops non-finite module scores", () => {
+    const rows = confidenceRows({
+      status: "completed",
+      qualityStatus: "PARTIAL",
+      modules: [
+        {
+          module: "mp4",
+          status: "partial",
+          calibratedStatus: "PARTIAL",
+          score: Number.NaN,
+          provenance: { confidence: 0.5 },
+        },
+      ],
+    });
+    assert.equal(rows[0]!.score, null);
+    assert.equal(rows[0]!.confidence, 0.5);
+  });
+
   it("evidencePreview prefers integrity findings", () => {
     const sub = vp60LikeJob().modules!.find((m) => m.module === "subtitle")!;
     const preview = evidencePreview(sub, 2);

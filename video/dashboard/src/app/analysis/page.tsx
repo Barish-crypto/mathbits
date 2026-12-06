@@ -550,12 +550,12 @@ export default function AnalysisPage() {
               <div key={label} className="bg-gray-800 border border-gray-700 rounded-lg p-3">
                 <div className="text-xs text-gray-400">{label}</div>
                 <div className="text-2xl font-semibold mt-1">
-                  {val == null ? (
+                  {typeof val === "number" && Number.isFinite(val) ? (
+                    val
+                  ) : (
                     <span className="text-amber-300 text-base">
                       {label === "REAL PERFORMANCE" ? job.performance.status : "—"}
                     </span>
-                  ) : (
-                    val
                   )}
                 </div>
               </div>
@@ -664,7 +664,8 @@ export default function AnalysisPage() {
                         {m.breakdown.map((b) => (
                           <li key={b.id} className="border border-gray-800 rounded p-2">
                             <div className="font-medium">
-                              {b.id}: {b.score == null ? "null" : b.score}{" "}
+                              {b.id}:{" "}
+                              {typeof b.score === "number" && Number.isFinite(b.score) ? b.score : "—"}{" "}
                               <span className="text-gray-500">conf {formatConfidence(b.confidence)}</span>
                               {b.evidence?.includes("kind=HEURISTIC") ? (
                                 <span className="ml-2 text-[10px] px-1 rounded bg-amber-900/80">HEURISTIC</span>

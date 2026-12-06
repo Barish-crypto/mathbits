@@ -85,6 +85,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(page, /PARTIAL/);
     assert.match(page, /qualityStatus/);
     assert.match(page, /COMPLETED ≠ PASS|jobCompletedMeansQualityPass|COMPLETED.*PASS/i);
+    assert.match(page, /Number\.isFinite\(val\)/);
+    assert.match(page, /Number\.isFinite\(b\.score\)/);
   });
 
   it("Jobs page shows async in-flight banner wiring", () => {

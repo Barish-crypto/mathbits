@@ -339,7 +339,7 @@ export function confidenceRows(job: AnalysisEvidenceJob): ConfidenceRow[] {
       typeof m.provenance?.confidence === "number" && Number.isFinite(m.provenance.confidence)
         ? m.provenance.confidence
         : null,
-    score: m.score == null ? null : m.score,
+    score: typeof m.score === "number" && Number.isFinite(m.score) ? m.score : null,
     kind: m.kind || "?",
   }));
 }
