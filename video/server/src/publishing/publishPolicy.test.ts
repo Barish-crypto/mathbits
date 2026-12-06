@@ -28,4 +28,12 @@ describe("shouldDryRunPublish", () => {
     const r = shouldDryRunPublish({ costMode: "allow_paid", dryRun: false });
     assert.equal(r.dryRun, false);
   });
+
+  it("fail-closed: unknown / typo cost modes stay dry-run", () => {
+    for (const costMode of ["free", "FREE", "paid_oops", "allow-paid", "prod", ""]) {
+      const r = shouldDryRunPublish({ costMode, dryRun: false });
+      assert.equal(r.dryRun, true, costMode);
+      assert.match(r.reason, /COST_MODE|TikTok/i);
+    }
+  });
 });

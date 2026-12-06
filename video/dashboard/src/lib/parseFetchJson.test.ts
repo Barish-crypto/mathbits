@@ -23,4 +23,13 @@ describe("parseFetchJson", () => {
       /bad gateway|html/i
     );
   });
+
+  it("empty body becomes {} with ok from status", async () => {
+    const out = await parseFetchJson(fakeRes(204, ""));
+    assert.equal(out.ok, true);
+    assert.deepEqual(out.data, {});
+    const err = await parseFetchJson(fakeRes(500, ""));
+    assert.equal(err.ok, false);
+    assert.deepEqual(err.data, {});
+  });
 });
