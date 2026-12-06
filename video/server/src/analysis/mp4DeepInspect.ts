@@ -124,10 +124,18 @@ async function probeFull(mp4Path: string): Promise<{
     };
     const durationSec = parsePositiveDurationSec(data.format?.duration ?? v?.duration);
     const audioDurationSec = a?.duration != null ? parsePositiveDurationSec(a.duration) : 0;
+    const width =
+      typeof v?.width === "number" && Number.isFinite(v.width) && v.width > 0
+        ? Math.floor(v.width)
+        : undefined;
+    const height =
+      typeof v?.height === "number" && Number.isFinite(v.height) && v.height > 0
+        ? Math.floor(v.height)
+        : undefined;
     return {
       durationSec: durationSec > 0 ? durationSec : undefined,
-      width: v?.width,
-      height: v?.height,
+      width,
+      height,
       fps: parseFps(v?.avg_frame_rate || v?.r_frame_rate),
       videoCodec: v?.codec_name,
       audioCodec: a?.codec_name,
@@ -261,10 +269,18 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
 
   if (!probe.hasVideo) failReasons.push("no_video_stream");
   if (!probe.hasAudio) failReasons.push("no_audio_stream");
-  if (probe.width && probe.height && (probe.width < 720 || probe.height < 1280)) {
+  if (
+    typeof probe.width === "number" &&
+    Number.isFinite(probe.width) &&
+    typeof probe.height === "number" &&
+    Number.isFinite(probe.height) &&
+    (probe.width < 720 || probe.height < 1280)
+  ) {
     failReasons.push("resolution_below_720x1280");
   }
-  if (probe.fps && probe.fps < 23) failReasons.push("fps_below_23");
+  if (typeof probe.fps === "number" && Number.isFinite(probe.fps) && probe.fps < 23) {
+    failReasons.push("fps_below_23");
+  }
   if (
     typeof probe.durationSec === "number" &&
     Number.isFinite(probe.durationSec) &&
