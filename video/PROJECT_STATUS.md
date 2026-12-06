@@ -1,17 +1,17 @@
 ﻿# AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-06 23:40 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 00:20 Asia/Saigon (UTC+7)
 
 **Session:** VP-71 / Overnight autonomous fixes  
-**Tip:** `cursor/p0-review-fixes-9e3b` @ `fb48760` — **not pushed**  
-**Verdict:** Waves 1–17 local ($0) — store OVERNIGHT_FIXES_LOG
+**Tip:** `cursor/p0-review-fixes-9e3b` @ `76f9c9b` — **not pushed**  
+**Verdict:** Waves 1–19 local ($0) — store OVERNIGHT_FIXES_LOG
 
 ## Snapshot
 
 | Item | Status |
 |------|--------|
-| Tip HEAD | ✅ `fb48760` |
-| Waves 1–17 | ✅ |
+| Tip HEAD | ✅ `76f9c9b` |
+| Waves 1–19 | ✅ |
 | $0 · no push/deploy/publish/M16 | ✅ |
 
 ## Links
