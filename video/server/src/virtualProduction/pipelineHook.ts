@@ -12,6 +12,7 @@ import {
 } from "./agentMapping.js";
 import { runVirtualStudioJob } from "./studio.js";
 import type { RenderMode, VirtualStudioJobResult } from "./types.js";
+import { VirtualStudioComposeError } from "./types.js";
 
 export interface VirtualStudioPipelineOpts {
   topic: string;
@@ -50,6 +51,17 @@ export async function produceViaVirtualStudio(
     fps: opts.fps ?? 24,
   });
 
+  if (result.gatePassed === false) {
+    throw new VirtualStudioComposeError(
+      `vp_ffprobe_gate_failed:${(result.gateFailReasons || []).join(",")}`,
+      {
+        jobId: result.jobId,
+        outputPath: result.outputPath,
+        failReasons: result.gateFailReasons || ["gate_failed"],
+      }
+    );
+  }
+
   const videoGeneratorInput = toVideoGeneratorInput(result);
   const agent = new VideoGeneratorAgent();
   const agentCtx: AgentContext = ctx || {
@@ -64,6 +76,16 @@ export async function produceViaVirtualStudio(
   };
 
   const videoGeneratorOutput = await agent.execute(videoGeneratorInput, agentCtx);
+  if (!videoGeneratorOutput.success) {
+    throw new VirtualStudioComposeError(
+      `video_generator_failed:${videoGeneratorOutput.error || "unknown"}`,
+      {
+        jobId: result.jobId,
+        outputPath: result.outputPath,
+        failReasons: [`video_generator_failed:${videoGeneratorOutput.error || "unknown"}`],
+      }
+    );
+  }
   ctx?.logger?.("info", "produceViaVirtualStudio mapped to VideoGeneratorAgent", {
     jobId: result.jobId,
     providers: virtualStudioProviderHints(result),

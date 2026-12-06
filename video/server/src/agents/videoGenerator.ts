@@ -1,5 +1,19 @@
+import fs from "node:fs";
 import { BaseAgent } from "./base.js";
 import { AgentContext, VideoClip } from "./types.js";
+
+/** file:// or absolute paths must exist + non-empty; mock:// / remote URLs skipped. */
+function assertLocalClipPresent(urlOrPath: string): void {
+  if (!urlOrPath || /^(mock|vp|https?):\/\//i.test(urlOrPath)) return;
+  const rawPath = urlOrPath.replace(/^file:\/\//i, "");
+  if (!fs.existsSync(rawPath)) {
+    throw new Error(`composed_output_missing:${rawPath}`);
+  }
+  const st = fs.statSync(rawPath);
+  if (st.size < 64) {
+    throw new Error(`composed_output_empty:${rawPath}`);
+  }
+}
 
 export interface VideoGeneratorInput {
   assets: { sceneNumber: number; url: string }[];
@@ -27,6 +41,9 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
     ctx: AgentContext
   ): Promise<VideoGeneratorOutput> {
     if (Array.isArray(input.liveClips) && input.liveClips.length > 0) {
+      for (const clip of input.liveClips) {
+        assertLocalClipPresent(clip.clipUrl);
+      }
       ctx.logger("info", "VideoGeneratorAgent used liveClips", { count: input.liveClips.length });
       return {
         clips: input.liveClips,
@@ -35,6 +52,7 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
     }
 
     if (input.composedOutput?.path) {
+      assertLocalClipPresent(input.composedOutput.path);
       const clip: VideoClip = {
         sceneNumber: 1,
         clipUrl: input.composedOutput.path.startsWith("file://")

@@ -7,8 +7,9 @@ AI Reel Factory is a personal AI video studio that generates short-form vertical
 ## Architecture Layers
 
 ### 1. Frontend (Dashboard)
-- React + Vite (legacy; Next.js migration planned)
+- Next.js 14 App Router (`dashboard/`) — primary UI
 - TypeScript, Tailwind CSS
+- Legacy Vite React app (`client/`) retained but not the active surface
 - Dark-mode responsive UI
 
 ### 2. Backend (API + Workflow Engine)

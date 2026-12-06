@@ -19,6 +19,10 @@ import {
 } from "./cameraPlan.js";
 import { evaluateCamera, projectPoint } from "./cinemaCamera.js";
 import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
+import {
+  evaluateSharedFfprobeGate,
+  virtualStudioFfprobeGateOpts,
+} from "../rendering/sharedFfprobeGate.js";
 import { render25dFrame } from "./render25d.js";
 import { renderTrue3dFrame } from "./renderTrue3d.js";
 import { buildTimeline, frameCountFor } from "./timeline.js";
@@ -26,6 +30,7 @@ import { buildDefaultWorld } from "./world.js";
 import { writePpmFile } from "./ppm.js";
 import { expectedAgentCount } from "../agents/agentRegistry.js";
 import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
+import { VirtualStudioComposeError } from "./types.js";
 
 describe("M15.6V CameraPlan schema (C)", () => {
   it("builds fallback with coverage", () => {
@@ -139,15 +144,19 @@ describe("M15.6V agent mapping (J) — no 13th agent", () => {
 
   it("VideoGeneratorAgent accepts VP composedOutput", async () => {
     const plan = buildFallbackCameraPlan({ topic: "map", durationSec: 3 });
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "vp-compose-"));
+    const outputPath = path.join(tmp, "fake.mp4");
+    fs.writeFileSync(outputPath, Buffer.alloc(128, 1));
     const fake = {
       jobId: "vp-test",
       plan,
-      outputPath: "C:/tmp/fake.mp4",
+      outputPath,
       frameCount: 10,
       mode: "2.5d" as const,
       durationSec: 3,
       providerHints: ["test"],
-      workDir: "C:/tmp",
+      workDir: tmp,
+      gatePassed: true,
     };
     const input = toVideoGeneratorInput(fake);
     const hints = storyboardCameraPlanHints(plan);
@@ -164,6 +173,31 @@ describe("M15.6V agent mapping (J) — no 13th agent", () => {
     assert.equal(out.success, true);
     assert.ok(out.data?.clips[0].clipUrl.includes("fake.mp4"));
     assert.equal(out.data?.clips[0].provider, "virtual_studio_ffmpeg");
+  });
+
+  it("VideoGeneratorAgent fails when composedOutput path is missing", async () => {
+    const plan = buildFallbackCameraPlan({ topic: "miss", durationSec: 2 });
+    const fake = {
+      jobId: "vp-miss",
+      plan,
+      outputPath: path.join(os.tmpdir(), "vp-definitely-missing-compose.mp4"),
+      frameCount: 1,
+      mode: "2.5d" as const,
+      durationSec: 2,
+      providerHints: ["test"],
+      workDir: os.tmpdir(),
+    };
+    const agent = new VideoGeneratorAgent();
+    const out = await agent.execute(toVideoGeneratorInput(fake), {
+      jobId: "j",
+      workflowId: "w",
+      userId: "u",
+      budgetCents: 0,
+      spentCents: 0,
+      logger: () => {},
+    });
+    assert.equal(out.success, false);
+    assert.ok(String(out.error || "").includes("composed_output_missing"));
   });
 });
 
@@ -188,5 +222,20 @@ describe("M15.6V FFmpeg frames→MP4 (H)", () => {
     assert.ok(fs.existsSync(out));
     const dur = await ffprobeDurationSec(out);
     assert.ok(dur != null && dur >= 0.8 && dur <= 1.4, `ffprobe=${dur}`);
+    const gate = await evaluateSharedFfprobeGate(virtualStudioFfprobeGateOpts(out, 1));
+    assert.equal(gate.passed, true, gate.failReasons.join(","));
+  });
+});
+
+describe("P0 VS compose honesty", () => {
+  it("VirtualStudioComposeError carries failed status + reasons", () => {
+    const err = new VirtualStudioComposeError("vp_ffprobe_gate_failed:not_h264:mpeg4", {
+      jobId: "vp-x",
+      outputPath: "C:/tmp/x.mp4",
+      failReasons: ["not_h264:mpeg4"],
+    });
+    assert.equal(err.status, "failed");
+    assert.equal(err.jobId, "vp-x");
+    assert.deepEqual(err.failReasons, ["not_h264:mpeg4"]);
   });
 });

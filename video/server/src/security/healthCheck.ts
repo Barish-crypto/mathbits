@@ -1,10 +1,20 @@
 import { getDb } from "../db/index.js";
+import { getBuildStamp, type BuildStamp } from "./buildStamp.js";
 
 export interface HealthStatus {
   status: "healthy" | "degraded" | "unhealthy";
   timestamp: string;
   database: "ok" | "error";
   details: string;
+  /** Package + git tip so FE can detect stale BE after route adds. */
+  version: string;
+  commit: string | null;
+  commitShort: string | null;
+  branch: string | null;
+  dirty: boolean | null;
+  node: string;
+  startedAt: string;
+  build: BuildStamp;
 }
 
 export function checkHealth(): HealthStatus {
@@ -20,10 +30,20 @@ export function checkHealth(): HealthStatus {
     details = e instanceof Error ? e.message : String(e);
   }
 
+  const build = getBuildStamp();
+
   return {
     status: dbStatus === "ok" ? "healthy" : "unhealthy",
     timestamp: new Date().toISOString(),
     database: dbStatus,
     details,
+    version: build.version,
+    commit: build.commit,
+    commitShort: build.commitShort,
+    branch: build.branch,
+    dirty: build.dirty,
+    node: build.node,
+    startedAt: build.startedAt,
+    build,
   };
 }

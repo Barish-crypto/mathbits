@@ -7,12 +7,17 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { planCameraPlanWithFreeLlm } from "./cameraPlanLlm.js";
 import { assertCameraPlanValid, normalizeCameraPlan } from "./cameraPlan.js";
-import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
+import { encodeFramesToMp4 } from "./framesToMp4.js";
+import {
+  evaluateSharedFfprobeGate,
+  virtualStudioFfprobeGateOpts,
+} from "../rendering/sharedFfprobeGate.js";
 import { render25dSequence } from "./render25d.js";
 import { renderTrue3dSequence } from "./renderTrue3d.js";
 import { buildTimeline } from "./timeline.js";
 import { buildDefaultWorld } from "./world.js";
 import type { CameraPlan, VirtualStudioJobRequest, VirtualStudioJobResult } from "./types.js";
+import { VirtualStudioComposeError } from "./types.js";
 import { logger } from "../utils/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -77,10 +82,42 @@ export async function runVirtualStudioJob(
 
   const outputPath = path.join(outRoot, `${jobId}.mp4`);
   onProgress?.(80, "encode");
-  await encodeFramesToMp4({ framesDir, outputPath, fps: plan.fps });
+  try {
+    await encodeFramesToMp4({ framesDir, outputPath, fps: plan.fps });
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    throw new VirtualStudioComposeError(`compose_encode_failed:${msg.slice(0, 160)}`, {
+      jobId,
+      outputPath,
+      failReasons: [`compose_encode_failed:${msg.slice(0, 80)}`],
+    });
+  }
 
-  onProgress?.(92, "ffprobe");
-  const probed = await ffprobeDurationSec(outputPath);
+  onProgress?.(92, "ffprobe_gate");
+  const gate = await evaluateSharedFfprobeGate(
+    virtualStudioFfprobeGateOpts(outputPath, plan.durationSec)
+  );
+  if (!gate.passed) {
+    const metaFail: VirtualStudioJobResult = {
+      jobId,
+      plan,
+      outputPath,
+      frameCount: frames.length,
+      mode: plan.mode,
+      durationSec: plan.durationSec,
+      ffprobeDurationSec: gate.durationSec,
+      providerHints,
+      workDir,
+      gatePassed: false,
+      gateFailReasons: gate.failReasons,
+    };
+    const metaPath = path.join(outRoot, `${jobId}.json`);
+    fs.writeFileSync(metaPath, JSON.stringify(metaFail, null, 2), "utf8");
+    throw new VirtualStudioComposeError(
+      `vp_ffprobe_gate_failed:${gate.failReasons.join(",")}`,
+      { jobId, outputPath, failReasons: gate.failReasons }
+    );
+  }
 
   const metaPath = path.join(outRoot, `${jobId}.json`);
   const result: VirtualStudioJobResult = {
@@ -90,16 +127,19 @@ export async function runVirtualStudioJob(
     frameCount: frames.length,
     mode: plan.mode,
     durationSec: plan.durationSec,
-    ffprobeDurationSec: probed,
+    ffprobeDurationSec: gate.durationSec,
     providerHints,
     workDir,
+    gatePassed: true,
+    gateFailReasons: [],
   };
   fs.writeFileSync(metaPath, JSON.stringify(result, null, 2), "utf8");
   logger.info("Virtual studio job done", {
     jobId,
     mode: plan.mode,
     frames: frames.length,
-    ffprobe: probed,
+    ffprobe: gate.durationSec,
+    codec: gate.videoCodec,
   });
   onProgress?.(100, "done");
   return result;

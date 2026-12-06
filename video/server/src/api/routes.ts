@@ -1721,6 +1721,7 @@ export class ApiRouter {
 
       if (path === "/api/virtual-studio/produce" && method === "POST") {
         const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
+        const { VirtualStudioComposeError } = await import("../virtualProduction/types.js");
         const finiteOr = (raw: unknown, fallback: number): number => {
           if (raw == null || raw === "") return fallback;
           const n = Number(raw);
@@ -1739,6 +1740,8 @@ export class ApiRouter {
             jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
           });
           res.status(201).json({
+            ok: true,
+            status: "completed",
             jobId: out.result.jobId,
             outputPath: out.result.outputPath,
             mode: out.result.mode,
@@ -1750,10 +1753,27 @@ export class ApiRouter {
             videoClips: out.videoGeneratorOutput.data?.clips || [],
             providerHints: out.result.providerHints,
             mappedAgent: "VideoGeneratorAgent",
+            gatePassed: out.result.gatePassed !== false,
             spentCents: 0,
           });
         } catch (e) {
-          res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+          if (e instanceof VirtualStudioComposeError) {
+            res.status(422).json({
+              ok: false,
+              status: "failed",
+              error: e.message,
+              failReasons: e.failReasons,
+              jobId: e.jobId,
+              outputPath: e.outputPath,
+              spentCents: 0,
+            });
+            return;
+          }
+          res.status(500).json({
+            ok: false,
+            status: "failed",
+            error: e instanceof Error ? e.message : String(e),
+          });
         }
         return;
       }

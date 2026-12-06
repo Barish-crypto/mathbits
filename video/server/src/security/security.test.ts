@@ -207,6 +207,10 @@ describe("Health check", () => {
     assert.equal(health.database, "ok");
     assert.equal(health.status, "healthy");
     assert.ok(health.timestamp);
+    assert.ok(typeof health.version === "string" && health.version.length > 0);
+    assert.ok(health.build);
+    assert.equal(health.build.version, health.version);
+    assert.ok(typeof health.startedAt === "string");
     closeDb(dbPath);
     if (previous === undefined) delete process.env.DATABASE_PATH;
     else process.env.DATABASE_PATH = previous;

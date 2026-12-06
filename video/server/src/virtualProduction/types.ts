@@ -107,4 +107,26 @@ export interface VirtualStudioJobResult {
   ffprobeDurationSec?: number;
   providerHints: string[];
   workDir: string;
+  /** Structural ffprobe gate — produce must not claim success when false. */
+  gatePassed?: boolean;
+  gateFailReasons?: string[];
+}
+
+/** Thrown when FFmpeg/compose or shared ffprobe gate fails — maps to non-success API. */
+export class VirtualStudioComposeError extends Error {
+  readonly status = "failed" as const;
+  readonly jobId?: string;
+  readonly outputPath?: string;
+  readonly failReasons: string[];
+
+  constructor(
+    message: string,
+    opts?: { jobId?: string; outputPath?: string; failReasons?: string[] }
+  ) {
+    super(message);
+    this.name = "VirtualStudioComposeError";
+    this.jobId = opts?.jobId;
+    this.outputPath = opts?.outputPath;
+    this.failReasons = opts?.failReasons ?? [message];
+  }
 }

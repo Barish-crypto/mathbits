@@ -1,13 +1,8 @@
 /**
  * Final MP4 quality gate (M15.1) — file existence alone is never success.
- * Checks duration/streams + visual diversity / stock usage signals.
+ * Structural checks shared via evaluateSharedFfprobeGate; then visual/stock signals.
  */
-import { execFile } from "node:child_process";
-import { promisify } from "node:util";
-import fs from "node:fs";
-import { getFFprobeCommand } from "../utils/platform.js";
-
-const execFileAsync = promisify(execFile);
+import { evaluateSharedFfprobeGate } from "./sharedFfprobeGate.js";
 
 export interface FinalMp4GateInput {
   videoPath: string;
@@ -35,64 +30,28 @@ export interface FinalMp4GateResult {
 }
 
 export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<FinalMp4GateResult> {
-  const failReasons: string[] = [];
   const minDur = input.minDurationSec ?? 8;
   const maxDur = input.maxDurationSec ?? 90;
 
-  if (!input.videoPath || !fs.existsSync(input.videoPath)) {
-    return { passed: false, failReasons: ["missing_final_mp4"] };
-  }
-  const st = fs.statSync(input.videoPath);
-  if (st.size < 50_000) failReasons.push("final_mp4_too_small");
+  const structural = await evaluateSharedFfprobeGate({
+    videoPath: input.videoPath,
+    minBytes: 50_000,
+    minDurationSec: minDur,
+    maxDurationSec: maxDur,
+    targetDurationSec: input.targetDurationSec,
+    durationToleranceSec: input.durationToleranceSec,
+    requireAudio: true,
+    requireH264: true,
+    minWidth: 720,
+    minHeight: 1280,
+  });
 
-  let durationSec: number | undefined;
-  let width: number | undefined;
-  let height: number | undefined;
-  let hasAudio = false;
-
-  try {
-    const { stdout } = await execFileAsync(getFFprobeCommand(), [
-      "-v",
-      "error",
-      "-show_entries",
-      "stream=codec_type,width,height",
-      "-show_entries",
-      "format=duration,size",
-      "-of",
-      "json",
-      input.videoPath,
-    ]);
-    const data = JSON.parse(stdout) as {
-      format?: { duration?: string };
-      streams?: Array<{ codec_type?: string; width?: number; height?: number }>;
-    };
-    durationSec = Number(data.format?.duration || 0);
-    const v = data.streams?.find((s) => s.codec_type === "video");
-    width = v?.width;
-    height = v?.height;
-    hasAudio = !!data.streams?.some((s) => s.codec_type === "audio");
-    if (!v) failReasons.push("no_video_stream");
-    if (!hasAudio) failReasons.push("no_audio_stream");
-    if (!(durationSec >= minDur)) failReasons.push("duration_too_short");
-    if (durationSec > maxDur) failReasons.push("duration_too_long");
-    if (
-      typeof input.targetDurationSec === "number" &&
-      Number.isFinite(input.targetDurationSec) &&
-      input.targetDurationSec > 0
-    ) {
-      const tol =
-        typeof input.durationToleranceSec === "number" && Number.isFinite(input.durationToleranceSec)
-          ? Math.max(0.25, input.durationToleranceSec)
-          : 1;
-      if (!Number.isFinite(durationSec) || Math.abs(durationSec - input.targetDurationSec) > tol) {
-        failReasons.push(
-          `duration_target_mismatch:actual=${durationSec}:target=${input.targetDurationSec}:tol=${tol}`
-        );
-      }
+  const failReasons = [...structural.failReasons];
+  // Map shared resolution reason to classic label used by existing tests/callers
+  for (let i = 0; i < failReasons.length; i++) {
+    if (failReasons[i] === "resolution_below_720x1280") {
+      failReasons[i] = "resolution_below_720x1280";
     }
-    if (width && height && (width < 720 || height < 1280)) failReasons.push("resolution_below_720x1280");
-  } catch (e) {
-    failReasons.push(`ffprobe_failed:${e instanceof Error ? e.message.slice(0, 80) : "err"}`);
   }
 
   if (input.visualPassed === false) failReasons.push("visual_gate_failed");
@@ -122,9 +81,9 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
   return {
     passed: failReasons.length === 0,
     failReasons: [...new Set(failReasons)],
-    durationSec,
-    width,
-    height,
-    hasAudio,
+    durationSec: structural.durationSec,
+    width: structural.width,
+    height: structural.height,
+    hasAudio: structural.hasAudio,
   };
 }

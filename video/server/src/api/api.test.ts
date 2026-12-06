@@ -70,12 +70,25 @@ describe("ApiRouter", () => {
     if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
   });
 
-  it("GET /health returns healthy status", async () => {
+  it("GET /health returns healthy status with version stamp", async () => {
     const out = await call(router, { method: "GET", path: "/health" });
     assert.equal(out.statusCode, 200);
-    const body = out.payload as { status: string; database: string };
+    const body = out.payload as {
+      status: string;
+      database: string;
+      version: string;
+      commit: string | null;
+      commitShort: string | null;
+      branch: string | null;
+      startedAt: string;
+      build: { version: string; commit: string | null };
+    };
     assert.equal(body.database, "ok");
     assert.equal(body.status, "healthy");
+    assert.ok(typeof body.version === "string" && body.version.length > 0);
+    assert.ok(body.commitShort == null || /^[0-9a-f]{7}$/i.test(body.commitShort));
+    assert.ok(typeof body.startedAt === "string");
+    assert.equal(body.build.version, body.version);
   });
 
   it("GET /api/stats counts free-pipeline statuses (not idle created)", async () => {
