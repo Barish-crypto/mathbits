@@ -1,0 +1,15 @@
+export {
+  ensureTables,
+  startHeartbeat,
+  beat,
+  listWorkers,
+  findStaleWorkers,
+  markDead,
+  recoverStaleWorkers,
+  defaultWorkerId,
+  resetHeartbeatSingletonForTests,
+  type WorkerHeartbeatStatus,
+  type WorkerHeartbeatRow,
+  type StartHeartbeatOpts,
+  type HeartbeatHandle,
+} from "./workerHeartbeat.js";
