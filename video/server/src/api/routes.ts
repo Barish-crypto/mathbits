@@ -1061,14 +1061,18 @@ export class ApiRouter {
       // Audio Intelligence — providers / voice plan / quality thresholds
       if (path === "/api/audio/status" && method === "GET") {
         const { AUDIO_SCORE_PASS } = await import("../audio/types.js");
-        const { edgeTtsHealth, listVietnameseEdgeVoices } = await import(
-          "../providers/adapters/edgeTtsAdapter.js"
-        );
+        const {
+          edgeTtsHealth,
+          listVietnameseEdgeVoices,
+          getEdgeTtsCircuitSnapshot,
+          isEdgeTtsCircuitOpen,
+        } = await import("../providers/adapters/edgeTtsAdapter.js");
         const { isFreeLlmConfigured, freeLlmListModels } = await import(
           "../providers/adapters/freeLlmApiAdapter.js"
         );
         const edge = await edgeTtsHealth();
-        const viVoices = edge.ok ? await listVietnameseEdgeVoices() : [];
+        const circuit = getEdgeTtsCircuitSnapshot();
+        const viVoices = edge.ok && !isEdgeTtsCircuitOpen() ? await listVietnameseEdgeVoices() : [];
         let freeLlmSpeech = { configured: isFreeLlmConfigured(), modelsHint: [] as string[] };
         if (isFreeLlmConfigured()) {
           const models = await freeLlmListModels(true);
@@ -1079,6 +1083,7 @@ export class ApiRouter {
         }
         res.json({
           audioScorePass: AUDIO_SCORE_PASS,
+          ttsCircuit: circuit,
           features: {
             voiceSelectionByContent: true,
             pacingPauses: true,
@@ -1093,7 +1098,11 @@ export class ApiRouter {
           providers: {
             edge_tts: {
               configured: edge.ok,
-              error: edge.error,
+              circuitOpen: circuit.open,
+              circuit: circuit,
+              error: circuit.open
+                ? `circuit open until ${circuit.openUntil} (${circuit.reason || "unknown"})`
+                : edge.error,
               vietnameseVoices: viVoices,
               license: "Microsoft Edge read-aloud via edge-tts — verify ToS before commercial publish",
             },

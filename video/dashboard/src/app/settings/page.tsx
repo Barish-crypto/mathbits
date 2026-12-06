@@ -56,6 +56,13 @@ interface StatusProvider {
   onboarding?: string;
 }
 
+interface TtsCircuit {
+  open: boolean;
+  openUntil: string | null;
+  remainingMs: number;
+  reason: "ip_rate" | "transient_exhausted" | null;
+}
+
 interface StatusBoard {
   costMode: string;
   daily: {
@@ -67,6 +74,7 @@ interface StatusBoard {
   };
   imageOrder?: string[];
   preferPollinations?: boolean;
+  ttsCircuit?: TtsCircuit;
   providers: StatusProvider[];
 }
 
@@ -212,6 +220,18 @@ export default function SettingsPage() {
                 <p className="text-xs text-gray-500 font-mono mb-4">
                   image order: {(board.imageOrder || []).join(" → ") || "—"}
                 </p>
+                {board.ttsCircuit?.open ? (
+                  <div className="mb-4 rounded-lg border border-orange-700/70 bg-orange-950/40 px-4 py-3 text-sm text-orange-100">
+                    <div className="font-medium">Edge TTS circuit open — prefer SAPI</div>
+                    <div className="mt-1 text-xs text-orange-200/90">
+                      reason={board.ttsCircuit.reason || "unknown"} · until{" "}
+                      {board.ttsCircuit.openUntil
+                        ? new Date(board.ttsCircuit.openUntil).toLocaleString("vi-VN")
+                        : "—"}{" "}
+                      · ~{Math.ceil((board.ttsCircuit.remainingMs || 0) / 1000)}s left
+                    </div>
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 text-sm">
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">Cost mode</div>

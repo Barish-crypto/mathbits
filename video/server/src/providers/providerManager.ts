@@ -28,6 +28,7 @@ import {
   edgeTtsSynthesize,
   isEdgeTtsCircuitOpen,
   cooldownMsForEdgeError,
+  getEdgeTtsCircuitSnapshot,
 } from "./adapters/edgeTtsAdapter.js";
 import { sapiTtsSynthesize } from "./adapters/sapiTtsAdapter.js";
 import {
@@ -245,6 +246,8 @@ export class ProviderManager {
     daily: ReturnType<QuotaStore["getDailyOutput"]> & { remaining: number; inFlight: number };
     imageOrder: string[];
     preferPollinations: boolean;
+    /** Edge TTS process-local soft-ban — prefer SAPI while open. */
+    ttsCircuit: ReturnType<typeof getEdgeTtsCircuitSnapshot>;
     providers: ProviderStatusView[];
   }> {
     // Soft FreeLLM image cap so remaining is visible on the board
@@ -297,6 +300,7 @@ export class ProviderManager {
     this.quotas.assertZeroSpend();
     const daily = this.quotas.getDailyOutput();
     const preferPollinations = this.shouldPreferPollinationsForImage();
+    const ttsCircuit = getEdgeTtsCircuitSnapshot();
     return {
       costMode: this.costMode,
       daily: {
@@ -306,6 +310,7 @@ export class ProviderManager {
       },
       imageOrder: this.resolveImageProviderOrder(),
       preferPollinations,
+      ttsCircuit,
       providers,
     };
   }

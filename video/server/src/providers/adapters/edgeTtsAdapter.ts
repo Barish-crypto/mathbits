@@ -224,19 +224,47 @@ export function cooldownMsForEdgeError(err: unknown): number {
 
 /** Process-local soft ban so concurrent jobs do not hammer a blocked Microsoft IP. */
 const EDGE_IP_CIRCUIT_MS = 120_000;
+/** After all voices exhaust on plain 1006/websocket flakes — brief pause before retry. */
+export const EDGE_TRANSIENT_CIRCUIT_MS = 15_000;
 let edgeCircuitOpenUntil = 0;
+let edgeCircuitReason: "ip_rate" | "transient_exhausted" | null = null;
 
 export function isEdgeTtsCircuitOpen(now = Date.now()): boolean {
   return now < edgeCircuitOpenUntil;
 }
 
-export function tripEdgeTtsCircuit(ms = EDGE_IP_CIRCUIT_MS, now = Date.now()): void {
+export function tripEdgeTtsCircuit(
+  ms = EDGE_IP_CIRCUIT_MS,
+  now = Date.now(),
+  reason: "ip_rate" | "transient_exhausted" = "ip_rate"
+): void {
   edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, now + ms);
+  edgeCircuitReason = reason;
+}
+
+/** Snapshot for Settings / status board — never claims ready while soft-banned. */
+export function getEdgeTtsCircuitSnapshot(now = Date.now()): {
+  open: boolean;
+  openUntil: string | null;
+  remainingMs: number;
+  reason: "ip_rate" | "transient_exhausted" | null;
+} {
+  const open = now < edgeCircuitOpenUntil;
+  if (!open) {
+    return { open: false, openUntil: null, remainingMs: 0, reason: null };
+  }
+  return {
+    open: true,
+    openUntil: new Date(edgeCircuitOpenUntil).toISOString(),
+    remainingMs: Math.max(0, edgeCircuitOpenUntil - now),
+    reason: edgeCircuitReason,
+  };
 }
 
 /** Test helper — clears process-local soft ban. */
 export function resetEdgeTtsCircuit(): void {
   edgeCircuitOpenUntil = 0;
+  edgeCircuitReason = null;
 }
 
 function sleep(ms: number): Promise<void> {
@@ -316,6 +344,7 @@ export async function edgeTtsSynthesize(
   }
 
   let lastErr: unknown;
+  let sawTransient = false;
   for (let vi = 0; vi < voices.length; vi++) {
     const voice = voices[vi];
     try {
@@ -323,7 +352,7 @@ export async function edgeTtsSynthesize(
     } catch (e) {
       lastErr = e;
       if (isEdgeIpBlockError(e)) {
-        tripEdgeTtsCircuit();
+        tripEdgeTtsCircuit(EDGE_IP_CIRCUIT_MS, Date.now(), "ip_rate");
         logger.warn("edge-tts IP/rate block — fail fast to local TTS", {
           voice,
           error: e instanceof Error ? e.message.slice(0, 160) : String(e),
@@ -332,6 +361,7 @@ export async function edgeTtsSynthesize(
         throw e instanceof Error ? e : new Error(String(e));
       }
       if (!isTransientEdgeError(e)) throw e;
+      sawTransient = true;
       logger.warn("edge-tts transient failure; trying alternate voice", {
         voice,
         error: e instanceof Error ? e.message.slice(0, 160) : String(e),
@@ -340,6 +370,13 @@ export async function edgeTtsSynthesize(
         await sleep(CHUNK_RETRY_BASE_MS);
       }
     }
+  }
+  // Exhausted voices on 1006/websocket flakes — brief soft-ban so next job prefers SAPI.
+  if (sawTransient) {
+    tripEdgeTtsCircuit(EDGE_TRANSIENT_CIRCUIT_MS, Date.now(), "transient_exhausted");
+    logger.warn("edge-tts transient exhausted — short circuit open", {
+      ms: EDGE_TRANSIENT_CIRCUIT_MS,
+    });
   }
   throw lastErr instanceof Error ? lastErr : new Error("edge-tts failed");
 }

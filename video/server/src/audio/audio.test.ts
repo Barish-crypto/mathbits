@@ -175,6 +175,23 @@ describe("edge-tts 1006/IP hardening", () => {
     resetEdgeTtsCircuit();
     assert.equal(isEdgeTtsCircuitOpen(), false);
   });
+
+  it("circuit snapshot reports reason + remaining while open", async () => {
+    const { getEdgeTtsCircuitSnapshot, EDGE_TRANSIENT_CIRCUIT_MS } = await import(
+      "../providers/adapters/edgeTtsAdapter.js"
+    );
+    resetEdgeTtsCircuit();
+    const closed = getEdgeTtsCircuitSnapshot();
+    assert.equal(closed.open, false);
+    assert.equal(closed.reason, null);
+    tripEdgeTtsCircuit(EDGE_TRANSIENT_CIRCUIT_MS, Date.now(), "transient_exhausted");
+    const snap = getEdgeTtsCircuitSnapshot();
+    assert.equal(snap.open, true);
+    assert.equal(snap.reason, "transient_exhausted");
+    assert.ok((snap.remainingMs || 0) > 0);
+    assert.ok(snap.openUntil);
+    resetEdgeTtsCircuit();
+  });
 });
 
 describe("wordTimestamps", () => {
