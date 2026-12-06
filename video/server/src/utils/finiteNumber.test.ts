@@ -15,6 +15,12 @@ describe("finiteOr", () => {
     assert.equal(finiteOr("", 7), 7);
     assert.equal(finiteOr(undefined, 7), 7);
   });
+
+  it("rejects non-finite fallback (never returns Infinity)", () => {
+    assert.equal(finiteOr(Number.NaN, Number.POSITIVE_INFINITY), 0);
+    assert.equal(finiteOr(null, Number.NaN), 0);
+    assert.equal(finiteOr(5, Number.POSITIVE_INFINITY), 5);
+  });
 });
 
 describe("positiveIntOr", () => {
@@ -26,6 +32,12 @@ describe("positiveIntOr", () => {
     assert.equal(positiveIntOr(-2, 3), 3);
     assert.equal(positiveIntOr("abc", 3), 3);
   });
+
+  it("rejects non-finite / non-positive fallback", () => {
+    assert.equal(positiveIntOr(Number.NaN, Number.POSITIVE_INFINITY), 1);
+    assert.equal(positiveIntOr("x", 0), 1);
+    assert.equal(positiveIntOr("x", -3), 1);
+  });
 });
 
 describe("nonNegativeIntOr", () => {
@@ -34,6 +46,11 @@ describe("nonNegativeIntOr", () => {
     assert.equal(nonNegativeIntOr("3", 5), 3);
     assert.equal(nonNegativeIntOr(Number.NaN, 5), 5);
     assert.equal(nonNegativeIntOr(-1, 5), 5);
+  });
+
+  it("rejects non-finite fallback", () => {
+    assert.equal(nonNegativeIntOr(Number.NaN, Number.NaN), 0);
+    assert.equal(nonNegativeIntOr("x", Number.POSITIVE_INFINITY), 0);
   });
 });
 
@@ -50,5 +67,6 @@ describe("parsePositiveDurationSec", () => {
     assert.equal(parsePositiveDurationSec("N/A"), 0);
     assert.equal(parsePositiveDurationSec(undefined), 0);
     assert.equal(parsePositiveDurationSec(null), 0);
+    assert.equal(parsePositiveDurationSec(Number.POSITIVE_INFINITY), 0);
   });
 });
