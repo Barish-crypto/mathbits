@@ -75,6 +75,42 @@ const SEED: LocalPromptEntry[] = [
     category: "local",
     curatedAt: "2026-12-06T00:00:00.000Z",
   },
+  {
+    id: "local-audio-1",
+    title: "Short-form voice pacing",
+    description: "Clear TTS pacing matched to target duration",
+    content:
+      "Clear voiceover pacing with short pauses between beats. No LLM meta labels. Match target duration; prefer slight overshoot over undershoot for TTS.",
+    role: "audio",
+    source: "local",
+    tags: ["audio", "voice", "tts"],
+    category: "local",
+    curatedAt: "2026-12-07T00:00:00.000Z",
+  },
+  {
+    id: "local-growth-1",
+    title: "Short-form metadata pack",
+    description: "Title / description / hashtags / thumbnail concept",
+    content:
+      "Title ≤70 chars naming the tip, 1–2 sentence description, 5 hashtags mixing niche + broad, bright single-subject thumbnail concept. No spam tags.",
+    role: "growth",
+    source: "local",
+    tags: ["growth", "metadata", "hashtags"],
+    category: "local",
+    curatedAt: "2026-12-07T00:00:00.000Z",
+  },
+  {
+    id: "local-vs-camera-1",
+    title: "Vertical camera plan craft",
+    description: "2–4 shots with allowed Virtual Studio moves",
+    content:
+      "2–4 vertical shots covering full duration; moves in static|dolly_in|dolly_out|pan_left|pan_right|orbit|crane_up; subject-centered FOV; mood matches topic.",
+    role: "vs_camera",
+    source: "local",
+    tags: ["virtual-studio", "camera", "vs_camera"],
+    category: "local",
+    curatedAt: "2026-12-07T00:00:00.000Z",
+  },
   // --- M15.3 Analysis Intelligence prompts (versioned; do not silently rewrite) ---
   {
     id: "analysis-prompts-v1-overview",

@@ -150,6 +150,13 @@ describe("PromptIntelligenceEngine", () => {
     assert.ok(lib.length >= 4);
     const hooks = searchLocalLibrary("hook", "hook");
     assert.ok(hooks.length >= 1);
+    const ids = new Set(lib.map((e) => e.id));
+    assert.ok(ids.has("local-audio-1"));
+    assert.ok(ids.has("local-growth-1"));
+    assert.ok(ids.has("local-vs-camera-1"));
+    assert.ok(searchLocalLibrary("pacing", "audio").length >= 1);
+    assert.ok(searchLocalLibrary("hashtag", "growth").length >= 1);
+    assert.ok(searchLocalLibrary("dolly", "vs_camera").length >= 1);
   });
 
   it("promptIntelMode defaults to auto", () => {
@@ -250,16 +257,31 @@ describe("API /api/prompts/*", () => {
     );
     assert.equal(out.statusCode, 200);
     const body = out.payload as {
+      milestone?: string;
       liveOk: boolean;
       mock?: boolean;
       toolCount: number;
       keyFingerprint?: string;
-      features: { workflows: string[] };
+      features: {
+        workflows: string[];
+        promptIntelligenceCore?: boolean;
+        freeProduceWiring?: boolean;
+        verifiedCache?: boolean;
+        circuitBreaker?: boolean;
+      };
+      note?: string;
     };
+    assert.equal(out.statusCode, 200);
+    assert.equal(body.milestone, "M17.1");
     assert.equal(body.liveOk, true);
     assert.equal(body.mock, true);
     assert.ok(body.toolCount >= 2);
     assert.ok(body.features.workflows.includes("discoverAndRank"));
+    assert.equal(body.features.promptIntelligenceCore, true);
+    assert.equal(body.features.freeProduceWiring, true);
+    assert.equal(body.features.verifiedCache, true);
+    assert.equal(body.features.circuitBreaker, true);
+    assert.ok(String(body.note || "").includes("mock≠live") || String(body.note || "").includes("mcp_mock"));
     if (body.keyFingerprint) {
       assert.ok(!String(body.keyFingerprint).includes("deadbeef"));
     }

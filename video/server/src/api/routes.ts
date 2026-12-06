@@ -1468,7 +1468,7 @@ export class ApiRouter {
         const client = getPromptsChatMcp(mock ? { mock: true } : undefined);
         const survey = await client.survey();
         res.json({
-          milestone: "M15.2",
+          milestone: "M17.1",
           endpoint: survey.endpoint,
           transport: survey.transport,
           protocolVersion: survey.protocolVersion,
@@ -1486,12 +1486,16 @@ export class ApiRouter {
           features: {
             mcpConnector: true,
             promptIntelligence: true,
+            promptIntelligenceCore: true,
+            freeProduceWiring: true,
+            verifiedCache: true,
+            circuitBreaker: true,
             agentWiring: true,
             localLibrary: true,
             securityRedaction: true,
             workflows: ["discoverAndRank", "enrichAgents", "curateLibrary"],
           },
-          note: "API key never returned — fingerprint only",
+          note: "API key never returned — fingerprint only. mock≠live: PROMPTS_MCP_MODE=mock|offline is labeled mcp_mock, never mcp_live.",
         });
         return;
       }
@@ -1508,6 +1512,9 @@ export class ApiRouter {
           | "storyboard"
           | "visual"
           | "research"
+          | "audio"
+          | "growth"
+          | "vs_camera"
           | "general";
         const mock = resolvePromptsMcpMock({ queryMock: req.query?.mock });
         const client = getPromptsChatMcp(mock ? { mock: true } : undefined);

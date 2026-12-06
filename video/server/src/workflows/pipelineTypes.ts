@@ -1,5 +1,7 @@
 /** Shared types for WorkflowEngine.executePipeline (mock + free_only live). */
 
+import type { PromptProvenance, PromptSourceUsed } from "../prompts/types.js";
+
 export type AgentStageStatus = "ran" | "skipped";
 
 export interface AgentStageLog {
@@ -8,6 +10,8 @@ export interface AgentStageLog {
   status: AgentStageStatus;
   reason?: string;
   providerHints?: string[];
+  /** M17.1: Prompt Intelligence fallback tier evidence for this stage. */
+  promptSourceUsed?: PromptSourceUsed;
 }
 
 export interface PipelineExecuteOptions {
@@ -51,4 +55,6 @@ export interface PipelineExecuteResult {
   spentCents: number;
   voiceDurationSec?: number;
   sceneDurationsSec?: number[];
+  /** M17.1: PromptIntelligenceCore provenance for free-produce. */
+  promptIntelligence?: PromptProvenance;
 }

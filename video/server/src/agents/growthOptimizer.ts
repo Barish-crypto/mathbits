@@ -7,6 +7,8 @@ export interface GrowthOptimizerInput {
   script: string;
   platform: string;
   language?: string;
+  /** M17.1 Prompt Intelligence growth/metadata craft hint. */
+  promptHints?: { growthHint?: string };
 }
 
 export interface GrowthOptimizerOutput {
@@ -24,14 +26,17 @@ export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, Growth
     ctx: AgentContext
   ): Promise<GrowthOptimizerOutput> {
     const vi = (input.language || "vi").toLowerCase().startsWith("vi");
+    const craft = input.promptHints?.growthHint
+      ? `\nCraft guidance (sanitized): ${input.promptHints.growthHint.slice(0, 360)}`
+      : "";
     const prompt = vi
       ? `Metadata đăng ${input.platform} cho video về "${input.topic}".
-Script: ${input.script.slice(0, 400)}
+Script: ${input.script.slice(0, 400)}${craft}
 JSON thuần:
 {"metadata":{"title":"≤70 ký tự, hấp dẫn","description":"1-2 câu","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"mô tả thumbnail sáng, 1 chủ thể"}}
 Hashtag mix: niche + broad. Không spam.`
       : `Write ${input.platform} metadata for a video about "${input.topic}".
-Script: ${input.script.slice(0, 400)}
+Script: ${input.script.slice(0, 400)}${craft}
 Pure JSON:
 {"metadata":{"title":"≤70 chars, punchy","description":"1-2 sentences","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"bright thumbnail, one subject"}}
 Mix niche + broad tags. No spam.`;

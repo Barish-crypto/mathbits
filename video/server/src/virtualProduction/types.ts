@@ -95,6 +95,8 @@ export interface VirtualStudioJobRequest {
   /** Optional output directory override */
   outDir?: string;
   jobId?: string;
+  /** M17.1 Prompt Intelligence Virtual Studio camera/scene craft. */
+  promptCraftHint?: string;
 }
 
 export interface VirtualStudioJobResult {

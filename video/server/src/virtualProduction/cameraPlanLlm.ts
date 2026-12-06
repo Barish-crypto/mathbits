@@ -16,6 +16,8 @@ export interface PlanCameraOpts {
   height?: number;
   script?: string;
   useFreeLlm?: boolean;
+  /** M17.1 Prompt Intelligence camera craft hint. */
+  promptCraftHint?: string;
 }
 
 function buildPrompt(opts: PlanCameraOpts): string {
@@ -25,10 +27,13 @@ function buildPrompt(opts: PlanCameraOpts): string {
   const height = finiteOr(opts.height, 960);
   const mode = opts.mode === "true3d" ? "true3d" : "2.5d";
   const scriptBit = opts.script ? `\nScript excerpt: ${opts.script.slice(0, 400)}` : "";
+  const craftBit = opts.promptCraftHint
+    ? `\nCamera craft (sanitized): ${opts.promptCraftHint.slice(0, 360)}`
+    : "";
   return `You are a virtual production DP. Return ONLY minified JSON CameraPlan v1:
 {"version":"1.0","worldId":"studio-default","durationSec":${dur},"fps":${fps},"width":${width},"height":${height},"mode":"${mode}","shots":[{"id":"s1","startSec":0,"endSec":${(dur / 3).toFixed(1)},"subject":"...","mood":"...","camera":{"position":{"x":0,"y":1.2,"z":4},"lookAt":{"x":0,"y":1,"z":0},"fovDeg":45,"move":"dolly_in"}}]}
 Rules: 2-4 shots covering 0..${dur}; move in static|dolly_in|dolly_out|pan_left|pan_right|orbit|crane_up; mode=${mode}.
-Topic: ${opts.topic}${scriptBit}`;
+Topic: ${opts.topic}${scriptBit}${craftBit}`;
 }
 
 export async function planCameraPlanWithFreeLlm(opts: PlanCameraOpts): Promise<CameraPlan> {

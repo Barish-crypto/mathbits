@@ -1,5 +1,5 @@
 /**
- * M15.2 Prompt Intelligence types — prompts.chat MCP + local library.
+ * M15.2 / M17.1 Prompt Intelligence types — prompts.chat MCP + local library.
  */
 
 export type PromptRole =
@@ -8,7 +8,20 @@ export type PromptRole =
   | "storyboard"
   | "visual"
   | "research"
+  | "audio"
+  | "growth"
+  | "vs_camera"
   | "general";
+
+/** Transparent fallback evidence — recorded on free-produce + Core packs. */
+export type PromptSourceUsed =
+  | "verified_cache"
+  | "mcp_live"
+  | "mcp_mock"
+  | "local_library"
+  | "safe_default";
+
+export const PROMPT_INTEL_CORE_VERSION = "prompt-intel-core-v1.0";
 
 export interface PromptSummary {
   id: string;
@@ -41,6 +54,50 @@ export interface RankedPrompt extends PromptSummary {
   sanitizedHint?: string;
 }
 
+export interface PromptAgentHints {
+  scriptHint?: string;
+  visualHint?: string;
+  hookHint?: string;
+  researchHint?: string;
+  audioHint?: string;
+  growthHint?: string;
+  /** Future-compatible Virtual Studio camera/scene craft. */
+  vsCameraHint?: string;
+  storyboardHint?: string;
+}
+
+export interface PromptProvenance {
+  sourceUsed: PromptSourceUsed;
+  /** Per-role source when composed from mixed tiers. */
+  roleSources?: Partial<Record<PromptRole, PromptSourceUsed>>;
+  promptIds: string[];
+  coreVersion: string;
+  mcpMock: boolean;
+  mcpAttempted: boolean;
+  mcpConnected: boolean;
+  keyFingerprint?: string;
+  cacheHit: boolean;
+  circuitOpen: boolean;
+  evaluatedAt: string;
+  warnings: string[];
+  spendCents: 0;
+}
+
+export interface ComposedPromptPack {
+  topic: string;
+  language: string;
+  hints: PromptAgentHints;
+  selectedByRole: Partial<Record<PromptRole, RankedPrompt>>;
+  provenance: PromptProvenance;
+  evaluation: {
+    overallFit: number;
+    shortFormFit: number;
+    safetyScore: number;
+    passed: boolean;
+    notes: string[];
+  };
+}
+
 export interface PromptIntelReport {
   query: string;
   language: string;
@@ -49,11 +106,9 @@ export interface PromptIntelReport {
   keyFingerprint?: string;
   discovered: RankedPrompt[];
   selected?: RankedPrompt;
-  agentHints: {
-    scriptHint?: string;
-    visualHint?: string;
-    hookHint?: string;
-  };
+  agentHints: PromptAgentHints;
+  /** M17.1: which fallback tier supplied the selected/composed result. */
+  sourceUsed?: PromptSourceUsed;
   librarySize: number;
   spendCents: number;
   warnings: string[];

@@ -20,8 +20,8 @@ export interface StoryboardInput {
   topic?: string;
   language?: string;
   sceneCount?: number;
-  /** Optional Prompt Intelligence visual hint (M15.2). */
-  promptHints?: { visualHint?: string };
+  /** Optional Prompt Intelligence visual/storyboard hints (M15.2 / M17.1). */
+  promptHints?: { visualHint?: string; storyboardHint?: string };
   /** Prior QA self-improve patches for visual/duration lessons. */
   lessonPatches?: string[];
 }
@@ -45,7 +45,7 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       8
     );
     const perScene = Math.round((durationTarget / sceneCount) * 10) / 10;
-    let visualHint = input.promptHints?.visualHint;
+    let visualHint = input.promptHints?.visualHint || input.promptHints?.storyboardHint;
     if (!visualHint && input.topic) {
       try {
         const h = await getPromptHintsForAgents({
@@ -53,7 +53,7 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
           language: input.language,
           role: "visual",
         });
-        visualHint = h.visualHint;
+        visualHint = h.visualHint || h.storyboardHint;
       } catch {
         /* ignore */
       }
@@ -65,6 +65,10 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       .join(" | ");
     const craft =
       (visualHint ? `\nVisual craft (sanitized): ${visualHint.slice(0, 280)}` : "") +
+      (input.promptHints?.storyboardHint &&
+      input.promptHints.storyboardHint !== visualHint
+        ? `\nStoryboard craft: ${input.promptHints.storyboardHint.slice(0, 200)}`
+        : "") +
       (lessonBit ? `\nPrior QA lessons (apply): ${lessonBit.slice(0, 400)}` : "");
     const sampleQuery = stockSearchQueryFromPrompt({
       visualPrompt: input.script.slice(0, 120),

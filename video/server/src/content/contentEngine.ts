@@ -14,6 +14,7 @@ import { isMetaResearchText } from "./researchSanitize.js";
 import { buildBrandAwareScripts, resolveBrandId } from "./brands/brandScripts.js";
 import { XAM_NHUNG_CO_TAM } from "./brands/xamNhungCoTam.js";
 import type { ContentJobReport, ScriptVariant } from "./types.js";
+import type { PromptAgentHints } from "../prompts/types.js";
 import { logger } from "../utils/logger.js";
 import { freeAgentChat, extractJson } from "../agents/freeLlmAssist.js";
 
@@ -34,6 +35,8 @@ export interface ResolveContentInput {
   historyTitles?: string[];
   /** Prior QA self-improve patches injected into creative prompts. */
   lessonPatches?: string[];
+  /** M17.1 Prompt Intelligence craft hints for topic/script/hook enrich. */
+  promptHints?: PromptAgentHints;
 }
 
 export class ContentIntelligenceEngine {
@@ -50,13 +53,18 @@ export class ContentIntelligenceEngine {
         .filter(Boolean)
         .slice(0, 4)
         .join(" | ");
+      const researchCraft = input.promptHints?.researchHint
+        ? vi
+          ? `\nGợi ý research: ${input.promptHints.researchHint.slice(0, 240)}`
+          : `\nResearch craft: ${input.promptHints.researchHint.slice(0, 240)}`
+        : "";
       const prompt = vi
         ? `Đề xuất 3 góc topic short-form cho: "${input.topic}".
 Chỉ trả JSON: {"ideas":["...","...","..."]}
-Không bịa % trend, view, thống kê.${lessonBit ? `\nBài học QA trước: ${lessonBit.slice(0, 360)}` : ""}`
+Không bịa % trend, view, thống kê.${lessonBit ? `\nBài học QA trước: ${lessonBit.slice(0, 360)}` : ""}${researchCraft}`
         : `Suggest 3 short-form topic angles for: "${input.topic}".
 JSON only: {"ideas":["...","...","..."]}
-Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: ${lessonBit.slice(0, 360)}` : ""}`;
+Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: ${lessonBit.slice(0, 360)}` : ""}${researchCraft}`;
       const live = await freeAgentChat(prompt, { label: "ContentTopicIntel" });
       if (live) {
         const parsed = extractJson<{ ideas?: string[] }>(live.content);
@@ -107,7 +115,13 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
           });
 
     // Optional FreeLLM rewrite of the three styles (still validated locally)
-    scripts = await this.maybeEnrichScripts(scripts, selectedTopic.title, language, input.researchSummary);
+    scripts = await this.maybeEnrichScripts(
+      scripts,
+      selectedTopic.title,
+      language,
+      input.researchSummary,
+      input.promptHints
+    );
 
     const lockedTpl = input.scriptTemplateId
       ? XAM_NHUNG_CO_TAM.scriptTemplates.find((t) => t.id === input.scriptTemplateId)
@@ -136,7 +150,13 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
         ...brandHookExtras,
       ],
     });
-    hooks = await this.maybeEnrichHooks(hooks, selectedTopic.title, language, selectedScript.hook);
+    hooks = await this.maybeEnrichHooks(
+      hooks,
+      selectedTopic.title,
+      language,
+      selectedScript.hook,
+      input.promptHints
+    );
     const selectedHook = selectBestHook(hooks);
 
     const story = buildStoryBeats({
@@ -263,16 +283,20 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
     scripts: ScriptVariant[],
     topic: string,
     language: string,
-    research?: string
+    research?: string,
+    promptHints?: PromptAgentHints
   ): Promise<ScriptVariant[]> {
     const vi = language.startsWith("vi");
+    const craft = promptHints?.scriptHint
+      ? `\nCraft guidance: ${promptHints.scriptHint.slice(0, 280)}`
+      : "";
     const prompt = vi
       ? `Viết 3 biến thể voiceover ngắn (mỗi cái hook+body+cta) về "${topic}".
-Research: ${(research || "").slice(0, 200)}
+Research: ${(research || "").slice(0, 200)}${craft}
 JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
 Không bịa số liệu/%/view.`
       : `Write 3 short voiceover variants (hook+body+cta each) about "${topic}".
-Research: ${(research || "").slice(0, 200)}
+Research: ${(research || "").slice(0, 200)}${craft}
 JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
 Do NOT invent statistics, %, or view counts.`;
     try {
@@ -312,17 +336,21 @@ Do NOT invent statistics, %, or view counts.`;
     hooks: import("./types.js").HookCandidate[],
     topic: string,
     language: string,
-    scriptHint: string
+    scriptHint: string,
+    promptHints?: PromptAgentHints
   ): Promise<import("./types.js").HookCandidate[]> {
     try {
       const { renderProductionPrompt } = await import("../prompts/productionPrompts.js");
       const { gateHookText } = await import("../prompts/promptQualityGates.js");
+      const hookCraft = promptHints?.hookHint
+        ? `\nHook craft: ${promptHints.hookHint.slice(0, 240)}`
+        : "";
       const rendered = renderProductionPrompt(
         "hook",
         { topic, scriptHint: (scriptHint || "").slice(0, 120) },
         { language }
       );
-      const live = await freeAgentChat(rendered.text, {
+      const live = await freeAgentChat(`${rendered.text}${hookCraft}`, {
         label: "ContentHookIntel",
         requireJson: true,
       });

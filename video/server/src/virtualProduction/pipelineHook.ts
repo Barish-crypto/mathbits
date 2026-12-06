@@ -24,6 +24,8 @@ export interface VirtualStudioPipelineOpts {
   width?: number;
   height?: number;
   fps?: number;
+  /** M17.1 Prompt Intelligence VS camera craft — passed to FreeLLM planner. */
+  promptCraftHint?: string;
 }
 
 /**
@@ -49,6 +51,7 @@ export async function produceViaVirtualStudio(
     width: opts.width ?? 540,
     height: opts.height ?? 960,
     fps: opts.fps ?? 24,
+    promptCraftHint: opts.promptCraftHint,
   });
 
   if (result.gatePassed === false) {

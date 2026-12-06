@@ -52,6 +52,7 @@ export async function runVirtualStudioJob(
     height: req.height ?? 960,
     script: req.script,
     useFreeLlm: req.useFreeLlm !== false,
+    promptCraftHint: req.promptCraftHint,
   });
   assertCameraPlanValid(plan);
 
@@ -156,6 +157,7 @@ export async function previewCameraPlan(req: VirtualStudioJobRequest): Promise<C
     height: req.height ?? 960,
     script: req.script,
     useFreeLlm: req.useFreeLlm !== false,
+    promptCraftHint: req.promptCraftHint,
   });
   return normalizeCameraPlan(plan);
 }

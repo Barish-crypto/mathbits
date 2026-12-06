@@ -11,6 +11,8 @@ import { gateResearchOutput } from "../prompts/promptQualityGates.js";
 export interface ResearchInput {
   topic: string;
   language: string;
+  /** M17.1 Prompt Intelligence research craft hint. */
+  promptHints?: { researchHint?: string };
 }
 
 export interface ResearchOutput {
@@ -28,12 +30,15 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
 
   protected async executeInternal(input: ResearchInput, ctx: AgentContext): Promise<ResearchOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
+    const craft = input.promptHints?.researchHint
+      ? `\nCraft guidance (sanitized): ${input.promptHints.researchHint.slice(0, 360)}`
+      : "";
     const rendered = renderProductionPrompt(
       "research",
       { topic: input.topic },
       { language: input.language }
     );
-    const prompt = rendered.text;
+    const prompt = `${rendered.text}${craft}`;
 
     const live = await freeAgentChat(prompt, { label: "ResearchAgent", requireJson: true });
     if (live) {

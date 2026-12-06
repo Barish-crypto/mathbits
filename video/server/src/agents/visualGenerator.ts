@@ -20,6 +20,8 @@ export interface VisualGeneratorInput {
   liveAssets?: VisualAsset[];
   /** Force live stock fetch when Pixabay is configured (default: only if workDir set). */
   preferPixabay?: boolean;
+  /** M17.1 Prompt Intelligence visual craft hint appended into prompts. */
+  promptHints?: { visualHint?: string };
 }
 
 export interface VisualGeneratorOutput {
@@ -47,8 +49,12 @@ export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, Visual
     input: VisualGeneratorInput,
     ctx: AgentContext
   ): Promise<VisualGeneratorOutput> {
+    const visualHint = (input.promptHints?.visualHint || "").trim();
     const enrichedScenes = input.scenes.map((s) => {
-      const prompt = enrichVisualPromptForStock(s.visualPrompt, {
+      const withHint = visualHint
+        ? `${s.visualPrompt}\nVisual craft: ${visualHint.slice(0, 280)}`
+        : s.visualPrompt;
+      const prompt = enrichVisualPromptForStock(withHint, {
         topic: input.topic,
         language: input.language,
         sceneNumber: s.sceneNumber,

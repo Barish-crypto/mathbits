@@ -16,12 +16,18 @@ const ROLE_QUERIES: Record<PromptRole, string[]> = {
   storyboard: ["storyboard scene", "vertical video scenes", "shot list short form"],
   visual: ["vertical image prompt", "cinematic still prompt", "product showcase visual"],
   research: ["fact check research", "explain simply", "educational summary"],
+  audio: ["voiceover pacing", "narration tone short form", "tiktok voice delivery"],
+  growth: ["tiktok title hashtags", "short form metadata seo", "viral caption craft"],
+  vs_camera: ["cinematic camera move", "vertical video camera plan", "dolly pan orbit shot"],
   general: ["ai prompt best practices", "content creation"],
 };
 
 function inferRole(text: string): PromptRole {
   const t = text.toLowerCase();
   if (/hook|opener|scroll/.test(t)) return "hook";
+  if (/vs_?camera|camera.?plan|dolly|orbit|crane|virtual.?studio/.test(t)) return "vs_camera";
+  if (/audio|voiceover pacing|narration tone|tts|voice delivery/.test(t)) return "audio";
+  if (/growth|hashtag|metadata|caption|thumbnail seo/.test(t)) return "growth";
   if (/visual|image|photo|still|cinematic/.test(t)) return "visual";
   if (/storyboard|scene|shot/.test(t)) return "storyboard";
   if (/research|fact|educat/.test(t)) return "research";
@@ -161,6 +167,15 @@ export class PromptIntelligenceEngine {
 
     const agentHints = this.buildAgentHints(ranked, language, role);
 
+    let sourceUsed: PromptIntelReport["sourceUsed"];
+    if (selected?.source === "prompts.chat") {
+      sourceUsed = client.isMock() ? "mcp_mock" : "mcp_live";
+    } else if (selected?.source === "local") {
+      sourceUsed = "local_library";
+    } else if (!selected) {
+      sourceUsed = "safe_default";
+    }
+
     const report: PromptIntelReport = {
       query: input.query,
       language,
@@ -170,6 +185,7 @@ export class PromptIntelligenceEngine {
       discovered: ranked,
       selected,
       agentHints,
+      sourceUsed,
       librarySize: loadLocalLibrary().length,
       spendCents: 0,
       warnings,
@@ -195,9 +211,15 @@ export class PromptIntelligenceEngine {
   ): PromptIntelReport["agentHints"] {
     const vi = language.startsWith("vi");
     const byRole = (r: PromptRole) => ranked.find((x) => x.role === r);
-    const script = byRole("script") || (role === "script" ? ranked[0] : undefined);
-    const visual = byRole("visual") || byRole("storyboard");
-    const hook = byRole("hook") || script;
+    const pick = (r: PromptRole) => byRole(r) || (role === r ? ranked[0] : undefined);
+    const script = pick("script");
+    const visual = byRole("visual") || byRole("storyboard") || (role === "visual" ? ranked[0] : undefined);
+    const hook = byRole("hook") || script || (role === "hook" ? ranked[0] : undefined);
+    const research = pick("research");
+    const audio = pick("audio");
+    const growth = pick("growth");
+    const vsCamera = pick("vs_camera");
+    const storyboard = byRole("storyboard") || visual || (role === "storyboard" ? ranked[0] : undefined);
 
     const wrap = (hint?: string, fallback?: string) => {
       const raw = hint || fallback || "";
@@ -224,6 +246,34 @@ export class PromptIntelligenceEngine {
         vi
           ? "Một câu mở ≤18 từ, gọi đúng nỗi đau, không clickbait giả."
           : "One opener ≤18 words naming a felt pain — no fake clickbait."
+      ),
+      researchHint: wrap(
+        research?.sanitizedHint,
+        vi
+          ? "3–4 fact nói được; đánh dấu ý kiến vs sự kiện; cấm bịa thống kê/citation."
+          : "3–4 speakable facts; mark opinion vs fact; never invent stats/citations."
+      ),
+      audioHint: wrap(
+        audio?.sanitizedHint,
+        vi
+          ? "Giọng rõ, nhịp vừa, nghỉ ngắn giữa ý; tránh đọc meta/nhãn LLM; khớp thời lượng mục tiêu."
+          : "Clear pacing, short pauses between beats; no LLM meta labels; match target duration."
+      ),
+      growthHint: wrap(
+        growth?.sanitizedHint,
+        vi
+          ? "Title ≤70 ký tự, mô tả 1–2 câu, 5 hashtag niche+broad, thumbnail 1 chủ thể sáng."
+          : "Title ≤70 chars, 1–2 sentence description, 5 niche+broad hashtags, bright single-subject thumb."
+      ),
+      vsCameraHint: wrap(
+        vsCamera?.sanitizedHint,
+        "2–4 shots; moves in static|dolly_in|dolly_out|pan_left|pan_right|orbit|crane_up; vertical FOV; subject-centered."
+      ),
+      storyboardHint: wrap(
+        storyboard?.sanitizedHint,
+        vi
+          ? "4 cảnh dọc: hook cận → ngữ cảnh rộng → mẹo trung → CTA. visualPrompt cụ thể, không chữ trên ảnh."
+          : "4 vertical beats: hook CU → context wide → tip medium → CTA. Concrete visualPrompt, no on-image text."
       ),
     };
   }
@@ -253,6 +303,13 @@ export async function getPromptHintsForAgents(opts: {
     scriptHint: "Hook → tip → example → CTA. Speakable only. No invented statistics.",
     visualHint: "Bright vertical still, clear subject, daylight, no text overlay.",
     hookHint: "Concrete pain opener ≤18 words.",
+    researchHint: "3–4 speakable facts; mark opinion vs fact; never invent stats/citations.",
+    audioHint: "Clear pacing, short pauses between beats; no LLM meta labels; match target duration.",
+    growthHint: "Title ≤70 chars, 1–2 sentence description, 5 niche+broad hashtags, bright single-subject thumb.",
+    vsCameraHint:
+      "2–4 shots; moves in static|dolly_in|dolly_out|pan_left|pan_right|orbit|crane_up; vertical FOV; subject-centered.",
+    storyboardHint:
+      "4 vertical beats: hook CU → context wide → tip medium → CTA. Concrete visualPrompt, no on-image text.",
   };
   if (mode === "off") return fallback;
 

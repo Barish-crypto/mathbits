@@ -96,6 +96,7 @@ function logAgent(
     reason: entry.reason,
     providers: entry.providerHints,
   };
+  if (entry.promptSourceUsed) meta.promptSourceUsed = entry.promptSourceUsed;
   if (entry.status === "skipped") {
     ctx.logger("info", `Agent SKIPPED: ${entry.agent}`, meta);
     logger.info("Pipeline agent skipped", meta);
@@ -223,11 +224,47 @@ export async function executeFreeLivePipeline(
     providerHints: [(process.env.AGENT_LLM || "") === "off" ? "template" : "freellmapi_or_template"],
   });
 
+  // ── 2b. Prompt Intelligence Core (M17.1) — before research / creative stages ──
+  await ensureActive();
+  const mcpMode = (process.env.PROMPTS_MCP_MODE || "").toLowerCase();
+  const forcePromptMock = mcpMode === "mock" || mcpMode === "offline";
+  const { getPromptIntelligenceCore } = await import("../prompts/promptIntelligenceCore.js");
+  const promptPack = await getPromptIntelligenceCore().resolveForPipeline({
+    topic: angledTopic,
+    language,
+    forceMock: forcePromptMock || undefined,
+  });
+  const promptHints = promptPack.hints;
+  const promptSourceUsed = promptPack.provenance.sourceUsed;
+  providersUsed.prompt_intelligence = promptSourceUsed;
+  await engine.updateStage(workflowId, "prompt_intelligence", {
+    promptIntelligence: promptPack.provenance,
+    hints: {
+      hasScript: Boolean(promptHints.scriptHint),
+      hasResearch: Boolean(promptHints.researchHint),
+      hasVisual: Boolean(promptHints.visualHint),
+      hasAudio: Boolean(promptHints.audioHint),
+      hasGrowth: Boolean(promptHints.growthHint),
+      hasVsCamera: Boolean(promptHints.vsCameraHint),
+    },
+    evaluation: promptPack.evaluation,
+  });
+  logAgent(agents, ctx, {
+    stage: "prompt_intelligence",
+    agent: "PromptIntelligenceCore",
+    status: "ran",
+    providerHints: [promptSourceUsed, promptPack.provenance.coreVersion],
+    promptSourceUsed,
+  });
+
   // ── 3. Research ──
   await ensureActive();
   const researchOut = assertSuccess(
     "research",
-    await new ResearchAgent().execute({ topic: angledTopic, language }, ctx)
+    await new ResearchAgent().execute(
+      { topic: angledTopic, language, promptHints },
+      ctx
+    )
   );
   await engine.updateStage(workflowId, "research", { research: researchOut });
   logAgent(agents, ctx, {
@@ -235,6 +272,7 @@ export async function executeFreeLivePipeline(
     agent: "ResearchAgent",
     status: "ran",
     providerHints: ["freellmapi_or_template"],
+    promptSourceUsed,
   });
 
   // ── 4. Content Intelligence (topics → 3 scripts → hook → story → facts → gate) ──
@@ -268,6 +306,7 @@ export async function executeFreeLivePipeline(
     durationTargetSec: requestedDurationSec,
     workDir,
     lessonPatches: uniqueLessonPatches,
+    promptHints,
   });
   durationTrace.contentPlanDurationSec = contentReport.story.reduce(
     (a, b) => a + (b.targetSec || 0),
@@ -284,6 +323,7 @@ export async function executeFreeLivePipeline(
         mode,
         durationTargetSec: requestedDurationSec,
         lessonPatches: uniqueLessonPatches,
+        promptHints,
       },
       ctx
     )
@@ -320,6 +360,7 @@ export async function executeFreeLivePipeline(
     agent: "ContentIntelligenceEngine",
     status: "ran",
     providerHints: ["content_intelligence", contentReport.selectedScript.style],
+    promptSourceUsed,
   });
 
   // Prefer story beats as scene texts when available (drives M13 visuals)
@@ -344,6 +385,7 @@ export async function executeFreeLivePipeline(
         language,
         sceneCount,
         lessonPatches: uniqueLessonPatches,
+        promptHints,
       },
       ctx
     )
@@ -380,6 +422,7 @@ export async function executeFreeLivePipeline(
     agent: "StoryboardAgent",
     status: "ran",
     providerHints: ["freellmapi_or_template"],
+    promptSourceUsed,
   });
 
   // ── 6. CharacterDesign — skip for faceless free path ──
@@ -442,12 +485,16 @@ export async function executeFreeLivePipeline(
   // ── Audio Intelligence (voice plan → free TTS → mood BGM → timestamps) ──
   const { AudioIntelligenceEngine } = await import("../audio/audioEngine.js");
   const audioEngine = new AudioIntelligenceEngine({ dbPath });
+  const audioStyleHint = [options.styleHint, promptHints.audioHint]
+    .map((s) => String(s || "").trim())
+    .filter(Boolean)
+    .join(" | ");
   let audioReport = await audioEngine.resolveAll({
     jobId: state.jobId,
     topic: angledTopic,
     script: spokenText,
     language,
-    styleHint: options.styleHint,
+    styleHint: audioStyleHint || options.styleHint,
     workDir,
     dbPath,
   });
@@ -505,7 +552,7 @@ export async function executeFreeLivePipeline(
       topic: angledTopic,
       script: spokenText,
       language,
-      styleHint: options.styleHint,
+      styleHint: audioStyleHint || options.styleHint,
       workDir: retryDir,
       dbPath,
     });
@@ -622,6 +669,7 @@ export async function executeFreeLivePipeline(
           url: a.url,
           prompt: a.prompt,
         })),
+        promptHints,
       },
       ctx
     )
@@ -645,6 +693,7 @@ export async function executeFreeLivePipeline(
     agent: "VisualGeneratorAgent",
     status: "ran",
     providerHints: sceneAssets.map((_, i) => providersUsed[`image_${i + 1}`]),
+    promptSourceUsed,
   });
 
   // Background music from Audio Intelligence (mood-matched); fallback procedural
@@ -743,6 +792,7 @@ export async function executeFreeLivePipeline(
         script: spokenText,
         jobId: `vp-${state.jobId}`,
         useFreeLlm: true,
+        promptCraftHint: promptPack.hints.vsCameraHint,
       },
       ctx
     );
@@ -908,6 +958,7 @@ export async function executeFreeLivePipeline(
     agent: "VoiceEditorAgent",
     status: "ran",
     providerHints: [voice.provider, audioReport.voice?.voiceId || "voice"],
+    promptSourceUsed,
   });
 
   // ── 10. QA (technical + visual + audio + content gates — fail ≠ success) ──
@@ -1105,7 +1156,7 @@ export async function executeFreeLivePipeline(
   const metaOut = assertSuccess(
     "metadata",
     await new GrowthOptimizerAgent().execute(
-      { topic: angledTopic, script: scriptText, platform: "tiktok", language },
+      { topic: angledTopic, script: scriptText, platform: "tiktok", language, promptHints },
       ctx
     )
   );
@@ -1115,6 +1166,7 @@ export async function executeFreeLivePipeline(
     agent: "GrowthOptimizerAgent",
     status: "ran",
     providerHints: ["free_local"],
+    promptSourceUsed,
   });
 
   // ── 12. Publishing — always skip / dry-run on free path (no TikTok) ──
@@ -1202,6 +1254,7 @@ export async function executeFreeLivePipeline(
         mode,
         script: scriptText,
         providersUsed,
+        promptIntelligence: promptPack.provenance,
         outputPath,
         qualityScore,
         visualScore: visualReport.visualScore,
@@ -1261,5 +1314,6 @@ export async function executeFreeLivePipeline(
     spentCents: 0,
     voiceDurationSec,
     sceneDurationsSec: sceneDurations,
+    promptIntelligence: promptPack.provenance,
   };
 }
