@@ -207,6 +207,23 @@ describe("analysisEvidence — timeline coverage", () => {
     assert.equal(c.coverageLabel, "low");
     assert.equal(c.insufficientCoverage, true);
   });
+
+  it("skips non-finite frame timestamps in stamp list", () => {
+    const job: AnalysisEvidenceJob = {
+      status: "completed",
+      qualityStatus: "PARTIAL",
+      modules: [{ module: "mp4", status: "partial", calibratedStatus: "PARTIAL", findings: ["frames=1"] }],
+      mp4: {
+        frameFindings: [
+          { timestamp: Number.NaN, visualFinding: "x", severity: "info" },
+          { timestamp: 1.5, visualFinding: "ok", severity: "info" },
+        ],
+      },
+    };
+    const c = extractTimelineCoverage(job);
+    assert.deepEqual(c.stamps, [1.5]);
+    assert.match(c.details.join(" "), /stamps=1\.50/);
+  });
 });
 
 describe("analysisEvidence — confidence + previews (no fake charts)", () => {

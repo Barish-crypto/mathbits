@@ -7,6 +7,7 @@ import {
   ProviderNotConfiguredError,
   resolveProviderMode,
   withRetryAndTimeout,
+  resolveRetryOptions,
 } from "./providerUtils.js";
 import { LLMGateway } from "./llmGateway.js";
 import { ImageProvider } from "./imageProvider.js";
@@ -97,6 +98,17 @@ describe("providerUtils", () => {
       /429/
     );
     assert.equal(attempts, 1);
+  });
+
+  it("resolveRetryOptions rejects NaN timeout/retries (env Number fail-open)", () => {
+    const bad = resolveRetryOptions({ retries: Number("x"), timeoutMs: Number("y"), baseDelayMs: Number("z") });
+    assert.equal(bad.retries, 2);
+    assert.equal(bad.timeoutMs, 30_000);
+    assert.equal(bad.baseDelayMs, 400);
+    const ok = resolveRetryOptions({ retries: 1, timeoutMs: 5_000, baseDelayMs: 10 });
+    assert.equal(ok.retries, 1);
+    assert.equal(ok.timeoutMs, 5_000);
+    assert.equal(ok.baseDelayMs, 10);
   });
 });
 

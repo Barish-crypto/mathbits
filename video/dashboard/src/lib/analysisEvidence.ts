@@ -280,11 +280,16 @@ export function extractTimelineCoverage(job: AnalysisEvidenceJob): TimelineCover
   if (coveragePart?.evidence?.length) {
     for (const e of coveragePart.evidence) {
       const m = e.match(/^t=(-?\d+(?:\.\d+)?)$/);
-      if (m) stamps.push(Number(m[1]));
+      if (m) {
+        const t = Number(m[1]);
+        if (Number.isFinite(t)) stamps.push(t);
+      }
     }
   }
   if (!stamps.length && job.mp4?.frameFindings?.length) {
-    for (const f of job.mp4.frameFindings) stamps.push(f.timestamp);
+    for (const f of job.mp4.frameFindings) {
+      if (typeof f.timestamp === "number" && Number.isFinite(f.timestamp)) stamps.push(f.timestamp);
+    }
   }
 
   const sampleCoverageFinding = findings.find((f) => f.startsWith("sampleCoverage="));

@@ -128,14 +128,26 @@ export function redactSecrets<T extends Record<string, unknown>>(obj: T): T {
   return out as T;
 }
 
+/** Coerce retry/timeout opts; NaN env Number() must not disable abort or loop forever. */
+export function resolveRetryOptions(options: RetryOptions = {}): Required<
+  Pick<RetryOptions, "retries" | "timeoutMs" | "baseDelayMs">
+> & { label: string } {
+  const retriesRaw = options.retries ?? 2;
+  const timeoutRaw = options.timeoutMs ?? 30_000;
+  const delayRaw = options.baseDelayMs ?? 400;
+  return {
+    retries: Number.isFinite(retriesRaw) && retriesRaw >= 0 ? Math.floor(retriesRaw) : 2,
+    timeoutMs: Number.isFinite(timeoutRaw) && timeoutRaw > 0 ? Math.floor(timeoutRaw) : 30_000,
+    baseDelayMs: Number.isFinite(delayRaw) && delayRaw >= 0 ? Math.floor(delayRaw) : 400,
+    label: options.label || "provider-call",
+  };
+}
+
 export async function withRetryAndTimeout<T>(
   fn: (signal: AbortSignal) => Promise<T>,
   options: RetryOptions = {}
 ): Promise<T> {
-  const retries = options.retries ?? 2;
-  const timeoutMs = options.timeoutMs ?? 30_000;
-  const baseDelayMs = options.baseDelayMs ?? 400;
-  const label = options.label || "provider-call";
+  const { retries, timeoutMs, baseDelayMs, label } = resolveRetryOptions(options);
 
   let lastError: unknown;
   for (let attempt = 0; attempt <= retries; attempt++) {
