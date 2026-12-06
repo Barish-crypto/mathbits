@@ -89,6 +89,19 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.doesNotMatch(settings, /fake.?gauge|placeholder.?%|99% GPU/i);
   });
 
+  it("Settings System wires M18 Autonomous Ops proxies (real-data control plane)", () => {
+    assert.match(read("api/ops/autonomous/route.ts"), /\/api\/ops\/autonomous/);
+    assert.match(read("api/ops/pause/route.ts"), /\/api\/ops\/pause/);
+    assert.match(read("api/ops/emergency-stop/route.ts"), /\/api\/ops\/emergency-stop/);
+    assert.match(read("api/ops/backup-verify/route.ts"), /\/api\/ops\/backup-verify/);
+    assert.match(read("api/scheduler/daily/pause/route.ts"), /\/api\/scheduler\/daily\/pause/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Autonomous Ops \(\/api\/ops\/autonomous\)/);
+    assert.match(settings, /emergencyStopped|Emergency Stop/);
+    assert.match(settings, /mocked/i);
+    assert.doesNotMatch(settings, /20 videos\/day sustained|dual.?xeon.?120/i);
+  });
+
   it("Analysis FE proxies + evidence honesty wiring", () => {
     assert.match(read("api/analysis/status/route.ts"), /\/api\/analysis\/status/);
     assert.match(read("api/analysis/jobs/route.ts"), /\/api\/analysis\/jobs/);

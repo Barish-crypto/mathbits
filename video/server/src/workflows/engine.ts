@@ -82,6 +82,32 @@ export class WorkflowEngine {
       "UPDATE workflows SET current_stage = ?, state_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?"
     );
     stmt.run(stage, JSON.stringify(newState), workflowId);
+    // M18: durable idempotent checkpoint for selective resume / duplicate prevention
+    try {
+      const { markStageCompleted } = await import("../ops/jobCheckpoints.js");
+      markStageCompleted(current.jobId, workflowId, stage, {
+        keys: Object.keys(stateData || {}),
+      }, this.db);
+    } catch (e) {
+      logger.warn("job checkpoint persist skipped", {
+        workflowId,
+        stage,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+
+  /** True when stage already completed for this workflow's job (M18 selective skip). */
+  async shouldSkipCompletedStage(workflowId: string, stage: string): Promise<boolean> {
+    const current = await this.getWorkflow(workflowId);
+    if (!current) return false;
+    if (current.completedStages.includes(stage)) return true;
+    try {
+      const { shouldSkipStage } = await import("../ops/jobCheckpoints.js");
+      return shouldSkipStage(current.jobId, stage, this.db);
+    } catch {
+      return false;
+    }
   }
 
   async pause(workflowId: string): Promise<void> {
