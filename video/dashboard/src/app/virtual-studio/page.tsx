@@ -220,7 +220,11 @@ export default function VirtualStudioPage() {
                 max={12}
                 className="ml-2 w-20 rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white"
                 value={durationSec}
-                onChange={(e) => setDurationSec(Number(e.target.value) || 4)}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  const clamped = Number.isFinite(n) ? Math.min(12, Math.max(2, n)) : 4;
+                  setDurationSec(clamped);
+                }}
               />
             </label>
           </div>

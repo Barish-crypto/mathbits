@@ -70,7 +70,9 @@ function validateNumber(value: unknown, field: string, min = 1, max = 300): numb
 }
 
 function validateNumberFloat(value: unknown, field: string, min = 0, max = 1): number {
-  if (typeof value !== "number") throw new Error(`${field}: must be a number`);
+  if (typeof value !== "number" || !Number.isFinite(value)) {
+    throw new Error(`${field}: must be a finite number`);
+  }
   if (value < min || value > max) throw new Error(`${field}: must be ${min}-${max}`);
   return value;
 }
@@ -94,7 +96,7 @@ function validateAudio(obj: Record<string, unknown> | undefined): { voiceoverPat
     musicPath: obj.musicPath ? validateString(obj.musicPath, "musicPath") : undefined,
     musicVolume:
       typeof obj.musicVolume === "number" && Number.isFinite(obj.musicVolume)
-        ? obj.musicVolume
+        ? validateNumberFloat(obj.musicVolume, "musicVolume", 0, 1)
         : undefined,
   };
 }
@@ -134,7 +136,12 @@ export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
         sceneNumber: validateNumber(scene.sceneNumber, `scenes[${i}].sceneNumber`),
         type: validateEnum(scene.type as string, `scenes[${i}].type`, ["image", "video", "mixed"]),
         mediaPath: validateString(scene.mediaPath, `scenes[${i}].mediaPath`),
-        durationSec: validateNumber(scene.durationSec, `scenes[${i}].durationSec`, 0.1),
+        durationSec: validateNumberFloat(
+          scene.durationSec,
+          `scenes[${i}].durationSec`,
+          0.1,
+          600
+        ),
         transition: scene.transition ? castEnum(scene.transition, `scenes[${i}].transition`, ["fade", "none"]) : undefined,
       };
     }),
@@ -144,8 +151,8 @@ export function validateCreateRenderJob(data: unknown): CreateRenderJobInput {
       const sub = s as Record<string, unknown>;
       return {
         text: validateString(sub.text, `subtitles[${i}].text`),
-        startSec: validateNumber(sub.startSec, `subtitles[${i}].startSec`, 0),
-        endSec: validateNumber(sub.endSec, `subtitles[${i}].endSec`, 0),
+        startSec: validateNumberFloat(sub.startSec, `subtitles[${i}].startSec`, 0, 36_000),
+        endSec: validateNumberFloat(sub.endSec, `subtitles[${i}].endSec`, 0, 36_000),
       };
     }),
     outputPath: validateString(obj.outputPath, "outputPath"),

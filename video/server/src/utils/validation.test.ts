@@ -127,6 +127,29 @@ describe("validateCreateRenderJob", () => {
     });
     assert.equal(result.audio?.musicVolume, undefined);
   });
+
+  it("accepts fractional scene/subtitle seconds; clamps musicVolume 0–1", () => {
+    const result = validateCreateRenderJob({
+      videoJobId: "job-1",
+      scenes: [{ sceneNumber: 1, type: "image", mediaPath: "/a.png", durationSec: 2.5 }],
+      subtitles: [{ text: "Hi", startSec: 0.25, endSec: 1.75 }],
+      audio: { musicVolume: 0.4 },
+      outputPath: "/out/v.mp4",
+    });
+    assert.equal(result.scenes[0].durationSec, 2.5);
+    assert.equal(result.subtitles?.[0]?.startSec, 0.25);
+    assert.equal(result.audio?.musicVolume, 0.4);
+    assert.throws(
+      () =>
+        validateCreateRenderJob({
+          videoJobId: "job-1",
+          scenes: [{ sceneNumber: 1, type: "image", mediaPath: "/a.png", durationSec: 1 }],
+          audio: { musicVolume: 1.5 },
+          outputPath: "/out/v.mp4",
+        }),
+      /musicVolume/
+    );
+  });
 });
 
 describe("validatePublishVideo", () => {

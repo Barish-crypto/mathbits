@@ -225,4 +225,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("analytics/page.tsx"), /formatAnalyticsCount/);
     assert.match(read("analytics/page.tsx"), /Number\.isFinite\(s\.views\)/);
   });
+
+  it("Virtual Studio duration input clamps finite 2–12", () => {
+    const vs = read("virtual-studio/page.tsx");
+    assert.match(vs, /Number\.isFinite\(n\)/);
+    assert.match(vs, /Math\.min\(12,\s*Math\.max\(2,/);
+  });
 });
