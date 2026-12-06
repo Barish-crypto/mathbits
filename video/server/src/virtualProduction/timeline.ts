@@ -43,8 +43,12 @@ export function buildTimeline(plan: CameraPlan): TimelineFrame[] {
 }
 
 export function shotAtTime(plan: CameraPlan, timeSec: number) {
+  const t = typeof timeSec === "number" && Number.isFinite(timeSec) ? timeSec : 0;
   return (
-    plan.shots.find((s) => timeSec >= s.startSec && timeSec < s.endSec) ||
-    plan.shots[plan.shots.length - 1]
+    plan.shots.find((s) => {
+      const start = typeof s.startSec === "number" && Number.isFinite(s.startSec) ? s.startSec : 0;
+      const end = typeof s.endSec === "number" && Number.isFinite(s.endSec) ? s.endSec : start;
+      return t >= start && t < end;
+    }) || plan.shots[plan.shots.length - 1]
   );
 }

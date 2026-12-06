@@ -32,7 +32,7 @@ import {
 } from "../rendering/sharedFfprobeGate.js";
 import { render25dFrame } from "./render25d.js";
 import { renderTrue3dFrame } from "./renderTrue3d.js";
-import { buildTimeline, frameCountFor } from "./timeline.js";
+import { buildTimeline, frameCountFor, shotAtTime } from "./timeline.js";
 import { buildDefaultWorld } from "./world.js";
 import { writePpmFile } from "./ppm.js";
 import { expectedAgentCount } from "../agents/agentRegistry.js";
@@ -172,6 +172,23 @@ describe("M15.6V world + renderers (A/E/F/G)", () => {
     assert.equal(plan.fps, 24);
     assert.equal(plan.width, 540);
     assert.equal(plan.height, 960);
+  });
+
+  it("shotAtTime rejects non-finite time / shot bounds", () => {
+    const plan = buildFallbackCameraPlan({ topic: "shot-t", durationSec: 6, fps: 24 });
+    const ok = shotAtTime(plan, 1.5);
+    assert.ok(ok?.id);
+    const nanT = shotAtTime(plan, Number.NaN);
+    assert.ok(nanT?.id);
+    const messy = {
+      ...plan,
+      shots: [
+        { ...plan.shots[0], startSec: Number.NaN, endSec: Number.POSITIVE_INFINITY },
+        ...plan.shots.slice(1),
+      ],
+    };
+    const fallback = shotAtTime(messy, 2);
+    assert.ok(fallback?.id);
   });
 
   it("2.5D and true3D write RGB buffers", () => {
