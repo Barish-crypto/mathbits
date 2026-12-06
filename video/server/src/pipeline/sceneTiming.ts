@@ -45,8 +45,10 @@ export function compensateSceneDurationsForXfade(
 }
 
 export function sceneRoleForIndex(index: number, total: number): SceneRole {
-  if (index <= 0) return "hook";
-  if (index >= total - 1) return "cta";
+  const i = typeof index === "number" && Number.isFinite(index) ? index : 0;
+  const n = typeof total === "number" && Number.isFinite(total) && total > 0 ? total : 1;
+  if (i <= 0) return "hook";
+  if (i >= n - 1) return "cta";
   return "visual";
 }
 
@@ -56,9 +58,13 @@ export function clampTargetDurationSec(
   minSec = FREE_DURATION_MIN_SEC,
   maxSec = FREE_DURATION_MAX_SEC
 ): number {
-  if (!Number.isFinite(voiceSec) || voiceSec <= 0) return minSec;
-  const lo = Math.min(minSec, maxSec);
-  const hi = Math.max(minSec, maxSec);
+  const loRaw =
+    typeof minSec === "number" && Number.isFinite(minSec) ? minSec : FREE_DURATION_MIN_SEC;
+  const hiRaw =
+    typeof maxSec === "number" && Number.isFinite(maxSec) ? maxSec : FREE_DURATION_MAX_SEC;
+  const lo = Math.min(loRaw, hiRaw);
+  const hi = Math.max(loRaw, hiRaw);
+  if (!Number.isFinite(voiceSec) || voiceSec <= 0) return lo;
   return Math.min(hi, Math.max(lo, voiceSec));
 }
 
