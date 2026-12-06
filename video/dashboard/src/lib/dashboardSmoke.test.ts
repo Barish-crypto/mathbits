@@ -44,4 +44,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
   });
+
+  it("Publisher dry-run Settings button + /api/publish proxy", () => {
+    const publish = read("api/publish/route.ts");
+    assert.match(publish, /\/api\/publish/);
+    assert.match(publish, /POST/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Publisher dry-run/);
+    assert.match(settings, /Dry-run publish \(no TikTok\)/);
+    assert.match(settings, /buildPublisherDryRunBody/);
+  });
 });
