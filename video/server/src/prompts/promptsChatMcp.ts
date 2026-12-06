@@ -41,6 +41,18 @@ function nextId(): number {
   return rpcId++;
 }
 
+/** Search hit count — Infinity/`raw.count ?? length` must not survive into API JSON. */
+export function coercePromptSearchCount(rawCount: unknown, promptsLength: unknown): number {
+  if (typeof rawCount === "number" && Number.isFinite(rawCount) && rawCount >= 0) {
+    return Math.floor(rawCount);
+  }
+  const len =
+    typeof promptsLength === "number" && Number.isFinite(promptsLength) && promptsLength >= 0
+      ? Math.floor(promptsLength)
+      : 0;
+  return len;
+}
+
 function isMockMode(opts?: PromptsChatMcpOptions): boolean {
   if (opts?.mock) return true;
   const mode = (process.env.PROMPTS_MCP_MODE || "").toLowerCase();
@@ -307,7 +319,7 @@ export class PromptsChatMcpClient {
 
     return {
       query: raw.query || opts.query,
-      count: raw.count ?? (raw.prompts?.length || 0),
+      count: coercePromptSearchCount(raw.count, raw.prompts?.length),
       nextCursor: raw.nextCursor,
       prompts: (raw.prompts || []).map((p) => ({
         id: String(p.id || ""),

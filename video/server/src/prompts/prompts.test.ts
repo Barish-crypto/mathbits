@@ -14,6 +14,7 @@ import {
 } from "./promptSecurity.js";
 import {
   PromptsChatMcpClient,
+  coercePromptSearchCount,
   resolveMcpTimeoutMs,
   resetPromptsChatMcpForTests,
   resolvePromptsMcpMock,
@@ -186,6 +187,14 @@ describe("PromptIntelligenceEngine", () => {
     assert.equal(promptIntelMode(), "off");
     if (prev === undefined) delete process.env.AGENT_PROMPT_INTEL;
     else process.env.AGENT_PROMPT_INTEL = prev;
+  });
+
+  it("coercePromptSearchCount rejects Infinity raw.count", () => {
+    assert.equal(coercePromptSearchCount(12, 3), 12);
+    assert.equal(coercePromptSearchCount(Number.POSITIVE_INFINITY, 3), 3);
+    assert.equal(coercePromptSearchCount(Number.NaN, 5), 5);
+    assert.equal(coercePromptSearchCount(undefined, Number.POSITIVE_INFINITY), 0);
+    assert.equal(coercePromptSearchCount(-1, 4), 4);
   });
 
   it("clampPromptIntelLimit rejects NaN/Infinity", () => {
