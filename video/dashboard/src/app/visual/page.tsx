@@ -81,6 +81,7 @@ export default function VisualPage() {
 
   const runPlan = async () => {
     setPlanBusy(true);
+    setError(null);
     setPlans(null);
     try {
       const res = await fetch("/api/visual/plan", {

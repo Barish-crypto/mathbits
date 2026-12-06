@@ -54,6 +54,8 @@ export default function AudioPage() {
 
   const runPlan = async () => {
     setBusy(true);
+    setError(null);
+    setPlan(null);
     try {
       const res = await fetch("/api/audio/plan", {
         method: "POST",

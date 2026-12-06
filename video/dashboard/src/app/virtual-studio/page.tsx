@@ -110,6 +110,7 @@ export default function VirtualStudioPage() {
     setError("");
     setResult(null);
     setHonesty(null);
+    setPreviewJobId(null);
     try {
       const res = await fetch("/api/virtual-studio/produce", {
         method: "POST",
@@ -122,6 +123,7 @@ export default function VirtualStudioPage() {
       if (!view.ok) {
         setError(view.summary);
         setResult(null);
+        setPreviewJobId(null);
         return;
       }
       setResult(data as unknown as ProduceResult);
@@ -129,6 +131,7 @@ export default function VirtualStudioPage() {
       if (data.plan) setPlan(data.plan as CameraPlan);
       await refreshStatus();
     } catch (e) {
+      setPreviewJobId(null);
       setHonesty(
         parseProduceHonesty(
           { ok: false, status: "failed", error: e instanceof Error ? e.message : String(e) },

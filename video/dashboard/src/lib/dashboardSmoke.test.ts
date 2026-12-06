@@ -159,7 +159,15 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("VS plan and Prompts workflows clear prior output on error", () => {
     const vs = read("virtual-studio/page.tsx");
     assert.match(vs, /setPlan\(null\)/);
+    assert.match(vs, /setPreviewJobId\(null\)/);
     const prompts = read("prompts/page.tsx");
     assert.match(prompts, /setHints\(null\)/);
+  });
+
+  it("Audio/Visual plan clears error + prior plan at start", () => {
+    assert.match(read("audio/page.tsx"), /setError\(null\)/);
+    assert.match(read("audio/page.tsx"), /setPlan\(null\)/);
+    assert.match(read("visual/page.tsx"), /setError\(null\)/);
+    assert.match(read("visual/page.tsx"), /setPlans\(null\)/);
   });
 });
