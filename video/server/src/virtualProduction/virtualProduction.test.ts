@@ -17,7 +17,7 @@ import {
   buildFallbackCameraPlan,
   normalizeCameraPlan,
 } from "./cameraPlan.js";
-import { evaluateCamera, projectPoint } from "./cinemaCamera.js";
+import { clampFovDeg, evaluateCamera, fovToFocalLength, projectPoint } from "./cinemaCamera.js";
 import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
 import {
   evaluateSharedFfprobeGate,
@@ -99,6 +99,22 @@ describe("M15.6V cinema camera (B)", () => {
       9 / 16
     );
     assert.equal(p.visible, true);
+  });
+
+  it("camera math rejects NaN t/fov/aspect", () => {
+    assert.equal(clampFovDeg(Number.NaN), 45);
+    assert.ok(Number.isFinite(fovToFocalLength(Number.NaN)));
+    const base = {
+      position: { x: 0, y: 1.2, z: 4 },
+      lookAt: { x: 0, y: 1, z: 0 },
+      fovDeg: Number.NaN,
+      move: "dolly_in" as const,
+    };
+    const cam = evaluateCamera(base, Number.NaN);
+    assert.ok(Number.isFinite(cam.position.z));
+    const p = projectPoint({ x: 0, y: 1, z: 0 }, { ...base, fovDeg: Number.NaN }, Number.NaN);
+    assert.equal(p.visible, true);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
   });
 });
 

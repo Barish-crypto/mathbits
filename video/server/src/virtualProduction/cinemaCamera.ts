@@ -4,7 +4,10 @@
 import type { CameraMove, CameraState, Vec3 } from "./types.js";
 
 export function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+  const tt = Number.isFinite(t) ? t : 0;
+  const aa = Number.isFinite(a) ? a : 0;
+  const bb = Number.isFinite(b) ? b : aa;
+  return aa + (bb - aa) * tt;
 }
 
 export function lerpVec(a: Vec3, b: Vec3, t: number): Vec3 {
@@ -27,7 +30,7 @@ function rotateY(p: Vec3, pivot: Vec3, radians: number): Vec3 {
  * Evaluate camera at local shot progress t ∈ [0,1].
  */
 export function evaluateCamera(base: CameraState, t: number): CameraState {
-  const u = Math.min(1, Math.max(0, t));
+  const u = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
   const move: CameraMove = base.move || "static";
   const pos = { ...base.position };
   let lookAt = { ...base.lookAt };
@@ -72,9 +75,15 @@ export function evaluateCamera(base: CameraState, t: number): CameraState {
   }
 }
 
+export function clampFovDeg(fovDeg: number, fallback = 45): number {
+  const raw = Number.isFinite(fovDeg) ? fovDeg : fallback;
+  return Math.max(10, Math.min(120, raw));
+}
+
 export function fovToFocalLength(fovDeg: number, sensorHeight = 24): number {
-  const fov = (Math.max(10, Math.min(120, fovDeg)) * Math.PI) / 180;
-  return sensorHeight / (2 * Math.tan(fov / 2));
+  const sensor = Number.isFinite(sensorHeight) && sensorHeight > 0 ? sensorHeight : 24;
+  const fov = (clampFovDeg(fovDeg) * Math.PI) / 180;
+  return sensor / (2 * Math.tan(fov / 2));
 }
 
 /** Build look-at view basis (right, up, forward). */
@@ -128,8 +137,9 @@ export function projectPoint(
   const cy = dot(rel, up);
   const cz = dot(rel, forward);
   if (cz <= 0.05) return { x: 0, y: 0, z: cz, visible: false };
-  const fov = (Math.max(10, Math.min(120, cam.fovDeg)) * Math.PI) / 180;
+  const fov = (clampFovDeg(cam.fovDeg) * Math.PI) / 180;
+  const aspectSafe = Number.isFinite(aspect) && aspect > 0 ? aspect : 9 / 16;
   const sy = 1 / Math.tan(fov / 2);
-  const sx = sy / Math.max(0.1, aspect);
+  const sx = sy / Math.max(0.1, aspectSafe);
   return { x: (cx * sx) / cz, y: (cy * sy) / cz, z: cz, visible: true };
 }
