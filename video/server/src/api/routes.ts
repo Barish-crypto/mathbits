@@ -1001,8 +1001,22 @@ export class ApiRouter {
 
       // Settings - budgets
       if (path === "/api/settings/budgets" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM budget_policies ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const rows = this.db
+          .prepare("SELECT * FROM budget_policies ORDER BY created_at DESC")
+          .all() as Array<Record<string, unknown>>;
+        res.json(
+          rows.map((r) => {
+            const lim = r.limit_cents;
+            const warn = r.warning_threshold;
+            return {
+              ...r,
+              limit_cents:
+                typeof lim === "number" && Number.isFinite(lim) && lim >= 0 ? lim : null,
+              warning_threshold:
+                typeof warn === "number" && Number.isFinite(warn) ? warn : null,
+            };
+          })
+        );
         return;
       }
 

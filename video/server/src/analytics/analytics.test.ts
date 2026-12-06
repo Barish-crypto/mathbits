@@ -60,6 +60,7 @@ describe("AnalyticsService", () => {
     for (const r of recs) {
       assert.equal(r.kind, "RECOMMEND");
       assert.ok(Array.isArray(r.evidence) && r.evidence.length > 0);
+      assert.ok(Number.isFinite(r.confidence), "confidence must be finite");
       assert.ok(!/increase retention by 15%/i.test(r.message));
       assert.ok(!/peak hours/i.test(r.message) || r.evidence.length > 0);
     }

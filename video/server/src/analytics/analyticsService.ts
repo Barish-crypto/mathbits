@@ -158,7 +158,8 @@ export class AnalyticsService {
       message: r.message,
       impact: r.impact,
       evidence: r.evidence,
-      confidence: r.confidence,
+      confidence:
+        typeof r.confidence === "number" && Number.isFinite(r.confidence) ? r.confidence : 0,
       source: r.source,
     }));
 
