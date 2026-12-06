@@ -214,6 +214,8 @@ describe("ApiRouter", () => {
         performanceNotConnected?: boolean;
         noVanityDefaults?: boolean;
         forceReanalyze?: boolean;
+        historyTenantScoped?: boolean;
+        qualityStatusSeparateFromJob?: boolean;
       };
       liveVsMock: { performancePlatformApis?: string };
     };
@@ -222,6 +224,8 @@ describe("ApiRouter", () => {
     assert.equal(body.features.performanceNotConnected, true);
     assert.equal(body.features.noVanityDefaults, true);
     assert.equal(body.features.forceReanalyze, true);
+    assert.equal(body.features.historyTenantScoped, true);
+    assert.equal(body.features.qualityStatusSeparateFromJob, true);
     assert.equal(body.liveVsMock.performancePlatformApis, "NOT_CONNECTED");
   });
 

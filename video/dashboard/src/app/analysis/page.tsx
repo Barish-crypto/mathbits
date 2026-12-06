@@ -91,6 +91,7 @@ type StatusPayload = {
   history: Array<{
     id: string;
     status: string;
+    qualityStatus?: string;
     mode: string;
     topic?: string;
     videoJobId?: string;
@@ -166,6 +167,28 @@ export default function AnalysisPage() {
   useEffect(() => {
     void loadStatus();
   }, [loadStatus]);
+
+  const loadHistoryJob = async (id: string) => {
+    setBusy(true);
+    setError(null);
+    setProgress(`Loading ${id}…`);
+    try {
+      const res = await fetch(`/api/analysis/jobs/${encodeURIComponent(id)}`);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const loaded = (data.job ?? data) as AnalysisJob;
+      setJob(loaded);
+      setSelectedModule(null);
+      setProgress(
+        `Loaded job ${loaded.status} · quality ${loaded.qualityStatus || "?"} · (COMPLETED ≠ PASS)`
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+      setProgress("");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const life = useMemo(() => (job ? lifecycleHonesty(job) : null), [job]);
   const integrity = useMemo(() => (job ? extractDurationSubtitleIntegrity(job) : null), [job]);
@@ -683,15 +706,39 @@ export default function AnalysisPage() {
           </div>
         ) : (
           <ul className="space-y-2 text-sm">
-            {status!.history.map((h) => (
-              <li key={h.id} className="bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 flex flex-wrap gap-3">
-                <span className="font-mono text-xs">{h.id}</span>
-                <span>{h.mode}</span>
-                <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700">job:{h.status}</span>
-                <span className="text-gray-400">{h.topic || h.videoJobId || "—"}</span>
-                <span className="text-amber-200/80 text-xs">{h.performanceStatus}</span>
-              </li>
-            ))}
+            {status!.history.map((h) => {
+              const q = (h.qualityStatus || "UNKNOWN").toUpperCase();
+              return (
+                <li key={h.id}>
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => void loadHistoryJob(h.id)}
+                    className="w-full text-left bg-gray-800 border border-gray-700 rounded-lg px-3 py-2 flex flex-wrap gap-3 hover:bg-gray-800/80 hover:border-gray-500 disabled:opacity-50"
+                    title="Mở evidence panel cho job này"
+                  >
+                    <span className="font-mono text-xs">{h.id}</span>
+                    <span>{h.mode}</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded bg-gray-700">job:{h.status}</span>
+                    <span
+                      className={`text-xs px-1.5 py-0.5 rounded ${toneClass(
+                        q === "PASS" || q === "COMPLETED"
+                          ? "pass"
+                          : q === "FAIL" || q === "FAILED"
+                            ? "fail"
+                            : q === "PARTIAL" || q === "INSUFFICIENT_EVIDENCE" || q === "NOT_CONNECTED"
+                              ? "partial"
+                              : "unknown"
+                      )}`}
+                    >
+                      quality:{q}
+                    </span>
+                    <span className="text-gray-400">{h.topic || h.videoJobId || "—"}</span>
+                    <span className="text-amber-200/80 text-xs">{h.performanceStatus}</span>
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

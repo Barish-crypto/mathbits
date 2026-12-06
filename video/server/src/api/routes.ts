@@ -1315,9 +1315,16 @@ export class ApiRouter {
         const { ANALYSIS_ENGINE_VERSION, ANALYSIS_PROMPT_VERSION, SCORE_DISCLAIMER } = await import(
           "../analysis/types.js"
         );
-        const history = listJobs(20).map((j) => ({
+        // Match GET /api/analysis/jobs scoping — do not list cross-tenant history the client cannot open.
+        const scope = scopedUserFilter(user);
+        let scopedJobs = listJobs(40);
+        if (!scope.admin && scope.userId) {
+          scopedJobs = scopedJobs.filter((j) => !j.tenantUserId || j.tenantUserId === scope.userId);
+        }
+        const history = scopedJobs.slice(0, 20).map((j) => ({
           id: j.id,
           status: j.status,
+          qualityStatus: j.qualityStatus,
           mode: j.mode,
           topic: j.topic,
           videoJobId: j.videoJobId,
@@ -1359,6 +1366,7 @@ export class ApiRouter {
             forceReanalyze: true,
             analysisCache: true,
             qualityStatusSeparateFromJob: true,
+            historyTenantScoped: true,
           },
           learningMemoryCount: loadLearningMemory().length,
           experimentCount: listExperiments().length,
