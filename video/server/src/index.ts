@@ -289,6 +289,12 @@ async function main() {
     }
   }
 
+  // M18 Autonomous Ops: always start for heartbeat / stall visibility (does not produce videos).
+  {
+    const { autonomousOperationsCore } = await import("./ops/autonomousOperationsCore.js");
+    autonomousOperationsCore.start();
+  }
+
   logger.info("Server ready");
 }
 
@@ -304,6 +310,14 @@ function start() {
 
 async function gracefulShutdown(signal: string): Promise<void> {
   logger.info(`Received ${signal}, shutting down gracefully...`);
+  try {
+    const { autonomousOperationsCore } = await import("./ops/autonomousOperationsCore.js");
+    autonomousOperationsCore.stop();
+  } catch (e) {
+    logger.warn("autonomous ops stop skipped", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+  }
   try {
     const { killAllTracked } = await import("./utils/childProcessRegistry.js");
     const killed = killAllTracked("SIGTERM");

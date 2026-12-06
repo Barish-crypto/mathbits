@@ -40,3 +40,31 @@ export {
   type WalCheckpointResult,
   type RestoreRecommendation,
 } from "./backupVerify.js";
+
+export {
+  AutonomousOperationsCore,
+  autonomousOperationsCore,
+  assertOpsMutationAllowed,
+  type OpsActor,
+  type OpsAuthorizationRole,
+  type AutonomousOpsSnapshot,
+} from "./autonomousOperationsCore.js";
+
+export {
+  SelfHealingEngine,
+  selfHealingEngine,
+  type HealTrigger,
+  type HealAction,
+  type HealRequest,
+  type HealResult,
+} from "./selfHealingEngine.js";
+
+export {
+  OPS_SYSTEM_WORKFLOW_ID,
+  ensureOpsSystemWorkflow,
+  recordWorkflowEvent,
+  listWorkflowEvents,
+  type WorkflowEventType,
+  type WorkflowEventInput,
+  type WorkflowEventRow,
+} from "./workflowEvents.js";

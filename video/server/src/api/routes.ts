@@ -34,6 +34,27 @@ import {
   getActiveProducePipelines,
   getProduceWaiters,
 } from "../perf/produceConcurrencyGate.js";
+import {
+  autonomousOperationsCore,
+  type OpsActor,
+  type OpsAuthorizationRole,
+} from "../ops/autonomousOperationsCore.js";
+
+function opsActorFromRequest(user?: AuthUser): OpsActor {
+  const role: OpsAuthorizationRole =
+    user?.role === "owner" || user?.role === "admin" || user?.role === "viewer"
+      ? user.role
+      : "viewer";
+  return { id: user?.id || "unknown", role };
+}
+
+function httpStatusFromError(e: unknown, fallback = 500): number {
+  if (e && typeof e === "object" && "statusCode" in e) {
+    const code = Number((e as { statusCode?: unknown }).statusCode);
+    if (code === 403 || code === 409) return code;
+  }
+  return fallback;
+}
 
 export interface ApiRequest {
   method: string;
@@ -144,6 +165,132 @@ export class ApiRouter {
           note: "queued≠completed; preferNvenc requires RENDER_VIDEO_ENCODER=h264_nvenc + probe",
           timestamp: new Date().toISOString(),
         });
+        return;
+      }
+
+      // M18 Autonomous Ops control plane (mutations require owner/admin via assertOpsMutationAllowed)
+      if (path === "/api/ops/autonomous" && method === "GET") {
+        const snap = await autonomousOperationsCore.snapshot();
+        res.json(snap);
+        return;
+      }
+
+      if (path === "/api/ops/pause" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const reason =
+            req.body?.reason != null ? String(req.body.reason) : undefined;
+          const snap = await autonomousOperationsCore.globalPause(actor, reason);
+          res.json(snap);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/ops/resume" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const extendRaw = req.body?.extendBy ?? req.body?.extend;
+          const extendBy =
+            extendRaw == null || extendRaw === ""
+              ? undefined
+              : Math.min(Math.max(Math.floor(finiteOr(extendRaw, 0)), 0), 50);
+          const snap = await autonomousOperationsCore.globalResume(actor, {
+            extendBy: extendBy && extendBy > 0 ? extendBy : undefined,
+            restartAutoLoop: req.body?.restartAutoLoop === true,
+          });
+          res.json(snap);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/ops/emergency-stop" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const reason =
+            req.body?.reason != null ? String(req.body.reason) : undefined;
+          const snap = await autonomousOperationsCore.emergencyStop(actor, reason);
+          res.json(snap);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/ops/emergency-clear" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const snap = await autonomousOperationsCore.clearEmergencyStop(actor);
+          res.json(snap);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/ops/backup-verify" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const result = await autonomousOperationsCore.verifyBackup(actor);
+          res.json(result);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/ops/heal" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const body = (req.body || {}) as Record<string, unknown>;
+          const mocked = body.mocked === true;
+          const result = await autonomousOperationsCore.heal(actor, {
+            trigger: (typeof body.trigger === "string" ? body.trigger : "manual") as
+              | "stall"
+              | "worker_stale"
+              | "provider"
+              | "mcp"
+              | "ffmpeg"
+              | "qa"
+              | "db"
+              | "manual",
+            jobId: typeof body.jobId === "string" ? body.jobId : undefined,
+            workflowId: typeof body.workflowId === "string" ? body.workflowId : undefined,
+            findingId: typeof body.findingId === "string" ? body.findingId : undefined,
+            renderJobId: typeof body.renderJobId === "string" ? body.renderJobId : undefined,
+            strategy: typeof body.strategy === "string" ? (body.strategy as never) : undefined,
+            idempotencyKey:
+              typeof body.idempotencyKey === "string" ? body.idempotencyKey : undefined,
+            mocked,
+            reason: typeof body.reason === "string" ? body.reason : undefined,
+          });
+          // Never claim mocked heal demos as real recovery.
+          res.json({
+            ...result,
+            mocked: result.mocked === true || mocked,
+            note:
+              result.mocked || mocked
+                ? "MOCKED recovery demo — not a real heal"
+                : result.detail?.note,
+          });
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
         return;
       }
 
@@ -928,6 +1075,21 @@ export class ApiRouter {
         const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
         const plan = await dailyQuotaScheduler.plan();
         res.json(plan);
+        return;
+      }
+
+      if (path === "/api/scheduler/daily/pause" && method === "POST") {
+        try {
+          const actor = opsActorFromRequest(user);
+          const reason =
+            req.body?.reason != null ? String(req.body.reason) : "scheduler_daily_pause";
+          const snap = await autonomousOperationsCore.globalPause(actor, reason);
+          res.json(snap);
+        } catch (e) {
+          res.status(httpStatusFromError(e)).json({
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
         return;
       }
 
@@ -1979,12 +2141,14 @@ export class ApiRouter {
       // 404
       res.status(404).json({ error: "Not found" });
     } catch (e) {
+      const status = httpStatusFromError(e, 500);
       logger.error("API error", {
         error: e instanceof Error ? e.message : String(e),
         path: req.path,
         method: req.method,
+        status,
       });
-      res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+      res.status(status).json({ error: e instanceof Error ? e.message : String(e) });
     }
   }
 }

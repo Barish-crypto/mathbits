@@ -159,6 +159,13 @@ export class DailyQuotaScheduler {
     logger.info("Daily auto produce loop stopped");
   }
 
+  /** Sticky daily pause + stop background auto loop. Does not require AuthZ (caller gates). */
+  async pause(): Promise<SchedulerPlan> {
+    this.quotas.setDailyPaused(true);
+    this.stopAutoLoop();
+    return this.plan();
+  }
+
   softCaps(): SchedulerSoftCaps {
     return {
       freellmImageDailyLimit: freeLlmImageDailyLimit(),

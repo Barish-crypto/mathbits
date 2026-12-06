@@ -134,6 +134,17 @@ export default function SettingsPage() {
     preflightEnabled?: boolean;
   } | null>(null);
   const [opsMsg, setOpsMsg] = useState("");
+  const [autonomousSnap, setAutonomousSnap] = useState<{
+    emergencyStopped?: boolean;
+    globalPaused?: boolean;
+    autoLoopActive?: boolean;
+    dbIntegrity?: { ok?: boolean; result?: string };
+    workers?: unknown[];
+    scheduler?: { remaining?: number; paused?: boolean; target?: number };
+    hardware?: { cpuModel?: string; logicalCpus?: number };
+  } | null>(null);
+  const [autonomousMsg, setAutonomousMsg] = useState("");
+  const [autonomousBusy, setAutonomousBusy] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -823,6 +834,150 @@ export default function SettingsPage() {
             )}
             {opsMsg && <p className="text-xs text-blue-200">{opsMsg}</p>}
           </div>
+
+          <div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3 text-sm space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-medium">Autonomous Ops (/api/ops/autonomous)</h3>
+              <button
+                type="button"
+                disabled={autonomousBusy}
+                className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-xs"
+                onClick={async () => {
+                  setAutonomousBusy(true);
+                  setAutonomousMsg("");
+                  try {
+                    const res = await fetch("/api/ops/autonomous", { cache: "no-store" });
+                    const { ok, status, data } = await parseFetchJson<{
+                      error?: string;
+                      emergencyStopped?: boolean;
+                      globalPaused?: boolean;
+                      autoLoopActive?: boolean;
+                      dbIntegrity?: { ok?: boolean; result?: string };
+                      workers?: unknown[];
+                      scheduler?: { remaining?: number; paused?: boolean; target?: number };
+                      hardware?: { cpuModel?: string; logicalCpus?: number };
+                    }>(res);
+                    if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+                    setAutonomousSnap(data);
+                    setAutonomousMsg("Live snapshot from BE");
+                  } catch (e) {
+                    setAutonomousSnap(null);
+                    setAutonomousMsg(e instanceof Error ? e.message : String(e));
+                  } finally {
+                    setAutonomousBusy(false);
+                  }
+                }}
+              >
+                Refresh
+              </button>
+            </div>
+            <p className="text-xs text-gray-500">
+              Control plane for pause / emergency stop / backup verify. Heal demos with{" "}
+              <code className="text-gray-300">mocked=true</code> are labeled mocked — never claimed as
+              real recovery. Jobs page stays monitor-only.
+            </p>
+            {autonomousSnap ? (
+              <dl className="grid gap-1 font-mono text-xs text-gray-300 sm:grid-cols-2">
+                <div>emergencyStopped: {String(autonomousSnap.emergencyStopped ?? "—")}</div>
+                <div>globalPaused: {String(autonomousSnap.globalPaused ?? "—")}</div>
+                <div>autoLoopActive: {String(autonomousSnap.autoLoopActive ?? "—")}</div>
+                <div>
+                  dbIntegrity.ok:{" "}
+                  {autonomousSnap.dbIntegrity?.ok == null
+                    ? "—"
+                    : String(autonomousSnap.dbIntegrity.ok)}
+                </div>
+                <div>
+                  workers:{" "}
+                  {Array.isArray(autonomousSnap.workers) ? autonomousSnap.workers.length : "—"}
+                </div>
+                <div>
+                  scheduler.remaining:{" "}
+                  {typeof autonomousSnap.scheduler?.remaining === "number" &&
+                  Number.isFinite(autonomousSnap.scheduler.remaining)
+                    ? autonomousSnap.scheduler.remaining
+                    : "—"}
+                </div>
+                <div className="sm:col-span-2">
+                  cpu: {autonomousSnap.hardware?.cpuModel || "—"} (
+                  {autonomousSnap.hardware?.logicalCpus ?? "—"} logical)
+                </div>
+              </dl>
+            ) : (
+              <p className="text-xs text-gray-500">Chưa probe — bấm Refresh.</p>
+            )}
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["Pause", "/api/ops/pause", false],
+                  ["Resume", "/api/ops/resume", false],
+                  ["Emergency Stop", "/api/ops/emergency-stop", true],
+                  ["Clear Emergency", "/api/ops/emergency-clear", false],
+                  ["Backup Verify", "/api/ops/backup-verify", false],
+                ] as const
+              ).map(([label, endpoint, needsConfirm]) => (
+                <button
+                  key={endpoint}
+                  type="button"
+                  disabled={autonomousBusy}
+                  className={`px-3 py-1.5 rounded-lg text-xs disabled:opacity-50 ${
+                    needsConfirm
+                      ? "bg-red-800 hover:bg-red-700"
+                      : "bg-gray-700 hover:bg-gray-600"
+                  }`}
+                  onClick={async () => {
+                    if (
+                      needsConfirm &&
+                      !window.confirm(
+                        "Emergency Stop will pause quota, stop auto-loop, and kill tracked children. Continue?"
+                      )
+                    ) {
+                      return;
+                    }
+                    setAutonomousBusy(true);
+                    setAutonomousMsg("");
+                    try {
+                      const res = await fetch(endpoint, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(
+                          endpoint === "/api/ops/resume"
+                            ? { restartAutoLoop: false }
+                            : endpoint === "/api/ops/emergency-stop"
+                              ? { reason: "dashboard_settings" }
+                              : {}
+                        ),
+                      });
+                      const { ok, status, data } = await parseFetchJson<Record<string, unknown> & {
+                        error?: string;
+                        emergencyStopped?: boolean;
+                        integrity?: { ok?: boolean };
+                      }>(res);
+                      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+                      if (endpoint === "/api/ops/backup-verify") {
+                        setAutonomousMsg(
+                          `Backup verify · integrity.ok=${String(
+                            (data as { integrity?: { ok?: boolean } }).integrity?.ok ?? "—"
+                          )}`
+                        );
+                      } else {
+                        setAutonomousSnap(data as typeof autonomousSnap);
+                        setAutonomousMsg(`${label} ok`);
+                      }
+                    } catch (e) {
+                      setAutonomousMsg(e instanceof Error ? e.message : String(e));
+                    } finally {
+                      setAutonomousBusy(false);
+                    }
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {autonomousMsg && <p className="text-xs text-blue-200">{autonomousMsg}</p>}
+          </div>
+
           <div className="flex flex-wrap gap-3">
             <button
               type="button"
