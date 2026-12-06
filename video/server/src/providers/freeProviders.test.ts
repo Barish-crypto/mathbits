@@ -182,6 +182,9 @@ describe("rate-limit helpers", () => {
     assert.equal(isNearQuota(55, 60, 5), true);
     assert.equal(isNearQuota(60, 60, 5), true);
     assert.equal(isNearQuota(10, null, 5), false);
+    assert.equal(isNearQuota(Number.NaN, 60, 5), false);
+    assert.equal(isNearQuota(60, Number.NaN, 5), false);
+    assert.equal(isNearQuota(55, 60, Number.NaN), isNearQuota(55, 60, freeLlmImageNearRemaining()));
     assert.ok(freeLlmImageDailyLimit() > 0);
     // Default soft cap matches typical NovAI free tier unless env overrides
     const prev = process.env.FREELLM_IMAGE_DAILY_LIMIT;

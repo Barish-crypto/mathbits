@@ -89,8 +89,13 @@ export function isNearQuota(
   nearRemaining = freeLlmImageNearRemaining()
 ): boolean {
   if (limitValue == null || !Number.isFinite(limitValue) || limitValue <= 0) return false;
-  const remaining = Math.max(0, limitValue - used);
-  return remaining <= nearRemaining;
+  const usedSafe = typeof used === "number" && Number.isFinite(used) && used >= 0 ? used : 0;
+  const nearSafe =
+    typeof nearRemaining === "number" && Number.isFinite(nearRemaining) && nearRemaining >= 0
+      ? nearRemaining
+      : freeLlmImageNearRemaining();
+  const remaining = Math.max(0, limitValue - usedSafe);
+  return remaining <= nearSafe;
 }
 
 /** Cooldown after rate-limit: rest of local day (capped), else short default. */
