@@ -325,8 +325,12 @@ export async function executeFreeLivePipeline(
     state.jobId
   );
 
+  // Prefer cleaned spoken lines for TTS + captions (drop LLM labels/markdown)
+  const { sanitizeSpokenScript } = await import("../pipeline/subtitleTiming.js");
+  const spokenText = sanitizeSpokenScript(scriptText) || scriptText;
+
   const voicePath = path.join(workDir, "voice.mp3");
-  const voice = await managers.generateVoice(scriptText, voicePath, language);
+  const voice = await managers.generateVoice(spokenText, voicePath, language);
   providersUsed.tts = voice.provider;
   const voiceDurationSec = probeAudioDurationSec(voice.localPath);
   const targetDur = clampTargetDurationSec(
@@ -404,7 +408,7 @@ export async function executeFreeLivePipeline(
   providersUsed.music = music.provider;
 
   // Captions: short cues timed to real TTS length (not one block per scene)
-  const voiceSyncedSubs = buildVoiceSyncedSubtitles(scriptText, voiceDurationSec || targetDur, {
+  const voiceSyncedSubs = buildVoiceSyncedSubtitles(spokenText, voiceDurationSec || targetDur, {
     maxChars: 28,
     minCueSec: 0.7,
     maxCueSec: 3.0,

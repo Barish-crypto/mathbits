@@ -9,9 +9,35 @@ export interface SubtitleCue {
   endSec: number;
 }
 
+/** Strip LLM meta / markdown so captions match spoken voiceover only. */
+export function sanitizeSpokenScript(script: string): string {
+  let s = (script || "")
+    .replace(/\*\*/g, "")
+    .replace(/__/g, "")
+    .replace(/`+/g, "")
+    .replace(/\r/g, "\n");
+  // Drop preamble / label lines
+  s = s
+    .split("\n")
+    .map((l) => l.trim())
+    .filter((l) => {
+      if (!l) return false;
+      if (/^(dưới đây|here is|kịch bản|script|voiceover)\b/i.test(l)) return false;
+      if (/^(-{2,}|#{1,3})\s*/.test(l)) return false;
+      return true;
+    })
+    .join(" ");
+  s = s
+    .replace(/\b(HOOK|BODY|CTA|VISUAL)\s*[:：\-]?\s*/gi, " ")
+    .replace(/["“”]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  return s;
+}
+
 /** Pack spoken script into short on-screen chunks (1–2 short lines). */
 export function splitIntoCaptionChunks(script: string, maxChars = 28): string[] {
-  const cleaned = (script || "").replace(/\s+/g, " ").trim();
+  const cleaned = sanitizeSpokenScript(script);
   if (!cleaned) return [];
 
   const sentences = cleaned
@@ -58,7 +84,7 @@ export function buildVoiceSyncedSubtitles(
   const maxCue = opts?.maxCueSec ?? 3.2;
   const total = Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : 15;
 
-  const rawChunks = splitIntoCaptionChunks(script, maxChars);
+  const rawChunks = splitIntoCaptionChunks(sanitizeSpokenScript(script), maxChars);
   if (rawChunks.length === 0) return [];
 
   const texts = rawChunks.map((c) => wrapCaption(c, maxChars));

@@ -1,8 +1,22 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildVoiceSyncedSubtitles, splitIntoCaptionChunks } from "./subtitleTiming.js";
+import {
+  buildVoiceSyncedSubtitles,
+  sanitizeSpokenScript,
+  splitIntoCaptionChunks,
+} from "./subtitleTiming.js";
 
 describe("subtitleTiming", () => {
+  it("strips LLM meta from spoken script", () => {
+    const s = sanitizeSpokenScript(
+      'Dưới đây là kịch bản:\n**HOOK** "Xin chào!"\n**BODY** Mẹo 1: ngủ sớm.'
+    );
+    assert.equal(s.includes("HOOK"), false);
+    assert.equal(s.includes("**"), false);
+    assert.match(s, /Xin chào/i);
+    assert.match(s, /ngủ sớm/i);
+  });
+
   it("splits into short caption chunks", () => {
     const chunks = splitIntoCaptionChunks(
       "Hook mở đầu gây chú ý. Hai mẹo cụ thể giúp bạn ngủ ngon hơn mỗi đêm. Follow để xem tiếp!",
