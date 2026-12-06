@@ -21,5 +21,8 @@ describe("framesToMp4 clamps", () => {
     assert.equal(clampVpMusicVolume(undefined), 0.12);
     assert.equal(clampVpMusicVolume(0), 0.02);
     assert.equal(clampVpMusicVolume(2), 1);
+    assert.equal(clampVpMusicVolume(Number.POSITIVE_INFINITY), 0.12);
+    assert.equal(clampVpMusicVolume(0.5, Number.NaN), 0.5);
+    assert.equal(clampVpMusicVolume(undefined, Number.POSITIVE_INFINITY), 0.12);
   });
 });

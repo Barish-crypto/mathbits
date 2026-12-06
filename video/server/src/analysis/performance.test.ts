@@ -5,6 +5,7 @@ import {
   parsePerformanceCsv,
   loadPerformanceFromCsvPath,
   loadDefaultE2eJobMetrics,
+  manualPerformanceEntry,
   realPerformanceScore,
   summarizeProvenance,
   notConnected,
@@ -45,6 +46,22 @@ describe("performance CSV import provenance", () => {
       awtSec: Number.NaN,
     });
     assert.equal(score, null);
+  });
+
+  it("manualPerformanceEntry drops non-finite metrics", () => {
+    const empty = manualPerformanceEntry({ views: Number.POSITIVE_INFINITY, likes: Number.NaN });
+    assert.equal(empty.status, "NOT_CONNECTED");
+    const mixed = manualPerformanceEntry({
+      views: Number.POSITIVE_INFINITY,
+      likes: 12,
+      awtSec: Number.NaN,
+    });
+    assert.equal(mixed.status, "CONNECTED");
+    assert.equal(mixed.views, undefined);
+    assert.equal(mixed.likes, 12);
+    assert.equal(mixed.awtSec, undefined);
+    assert.equal(mixed.metricProvenance?.views, "ABSENT");
+    assert.equal(mixed.metricProvenance?.likes, "REAL_METRIC");
   });
 
   it("e2e job-metrics CSV keeps platform NOT_CONNECTED and tags REAL_METRIC vs HEURISTIC", () => {

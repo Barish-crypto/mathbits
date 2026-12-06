@@ -299,16 +299,16 @@ export function manualPerformanceEntry(input: {
   completionRate?: number;
   demo?: boolean;
 }): PerformanceMetrics {
-  const hasAny = [input.views, input.likes, input.comments, input.shares, input.awtSec, input.completionRate].some(
-    (v) => typeof v === "number" && Number.isFinite(v)
-  );
+  const finiteOrUndef = (v: unknown): number | undefined =>
+    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  const views = finiteOrUndef(input.views);
+  const likes = finiteOrUndef(input.likes);
+  const comments = finiteOrUndef(input.comments);
+  const shares = finiteOrUndef(input.shares);
+  const awtSec = finiteOrUndef(input.awtSec);
+  const completionRate = finiteOrUndef(input.completionRate);
+  const hasAny = [views, likes, comments, shares, awtSec, completionRate].some((v) => v != null);
   if (!hasAny) return notConnected("Manual entry empty");
-  const views = input.views;
-  const likes = input.likes;
-  const comments = input.comments;
-  const shares = input.shares;
-  const awtSec = input.awtSec;
-  const completionRate = input.completionRate;
   return {
     connected: true,
     status: input.demo ? "DEMO" : "CONNECTED",

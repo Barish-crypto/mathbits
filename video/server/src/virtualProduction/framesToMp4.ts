@@ -16,10 +16,12 @@ export function clampVpEncodeFps(fps: unknown): number {
   return typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : 24;
 }
 
-/** Bed volume for VP mux — NaN → 0.12, clamped to [0.02, 1]. */
+/** Bed volume for VP mux — NaN/Infinity → 0.12, clamped to [0.02, 1]. */
 export function clampVpMusicVolume(vol: unknown, fallback = 0.12): number {
-  const n = typeof vol === "number" && Number.isFinite(vol) ? vol : fallback;
-  return Math.min(1, Math.max(0.02, n));
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 0.12;
+  const n = typeof vol === "number" && Number.isFinite(vol) ? vol : fb;
+  const safe = Number.isFinite(n) ? n : 0.12;
+  return Math.min(1, Math.max(0.02, safe));
 }
 
 export async function encodeFramesToMp4(opts: {
