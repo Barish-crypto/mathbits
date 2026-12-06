@@ -208,11 +208,27 @@ export class ApiRouter {
             }
 
             db.prepare(
-              "INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
-            ).run(jobId, userId, input.topic, "created", input.mode || "faceless", input.language || "en");
+              "INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target) VALUES (?, ?, ?, ?, ?, ?, ?)"
+            ).run(
+              jobId,
+              userId,
+              input.topic,
+              "created",
+              input.mode || "faceless",
+              input.language || "en",
+              input.durationTarget ?? null
+            );
           });
           logger.info("Video job created", { jobId, topic: input.topic, userId });
-          res.status(201).json({ jobId, status: "created", userId });
+          res.status(201).json({
+            jobId,
+            status: "created",
+            userId,
+            topic: input.topic,
+            mode: input.mode || "faceless",
+            language: input.language || "en",
+            durationTarget: input.durationTarget ?? null,
+          });
         } catch (e) {
           res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
         }

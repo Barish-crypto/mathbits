@@ -18,22 +18,37 @@ export default function JobsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  useEffect(() => {
-    fetchJobs();
-  }, []);
-
-  const fetchJobs = async () => {
+  const fetchJobs = async (opts?: { quiet?: boolean }) => {
     try {
-      const res = await fetch("/api/jobs");
-      if (!res.ok) throw new Error("Failed to fetch jobs");
-      const data = await res.json();
-      setJobs(data);
+      const res = await fetch("/api/jobs", { cache: "no-store" });
+      const text = await res.text();
+      let data: Job[] | { error?: string };
+      try {
+        data = JSON.parse(text);
+      } catch {
+        throw new Error(text || `HTTP ${res.status}`);
+      }
+      if (!res.ok) {
+        throw new Error(
+          !Array.isArray(data) && data.error ? data.error : `Failed to fetch jobs (${res.status})`
+        );
+      }
+      setJobs(Array.isArray(data) ? data : []);
+      setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
-      setLoading(false);
+      if (!opts?.quiet) setLoading(false);
     }
   };
+
+  useEffect(() => {
+    void fetchJobs();
+    const t = setInterval(() => {
+      void fetchJobs({ quiet: true });
+    }, 5000);
+    return () => clearInterval(t);
+  }, []);
 
   const getStatusColor = (status: string) => {
     switch (status) {

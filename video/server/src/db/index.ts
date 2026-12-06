@@ -49,6 +49,11 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
   } catch {
     // column already exists
   }
+  try {
+    db.exec("ALTER TABLE video_jobs ADD COLUMN duration_target INTEGER");
+  } catch {
+    // column already exists
+  }
 
   // schema_migrations ledger for future additive migrations
   db.exec(`CREATE TABLE IF NOT EXISTS schema_migrations (
@@ -58,6 +63,7 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
   try {
     db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run("2026-12-06-render-config-json");
     db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run("2026-12-06-oauth-persist");
+    db.prepare("INSERT OR IGNORE INTO schema_migrations (id) VALUES (?)").run("2026-12-06-video-jobs-duration-target");
   } catch {
     // ignore
   }

@@ -73,12 +73,26 @@ describe("ApiRouter", () => {
     const out = await call(router, {
       method: "POST",
       path: "/api/jobs",
-      body: { topic: "API integration topic", mode: "faceless", language: "en" },
+      body: {
+        topic: "API integration topic",
+        mode: "faceless",
+        language: "en",
+        durationTarget: 45,
+      },
     });
     assert.equal(out.statusCode, 201);
-    const body = out.payload as { jobId: string; status: string };
+    const body = out.payload as {
+      jobId: string;
+      status: string;
+      durationTarget: number | null;
+    };
     assert.ok(body.jobId.startsWith("job-"));
     assert.equal(body.status, "created");
+    assert.equal(body.durationTarget, 45);
+
+    const found = await call(router, { method: "GET", path: `/api/jobs/${body.jobId}` });
+    assert.equal(found.statusCode, 200);
+    assert.equal((found.payload as { duration_target: number }).duration_target, 45);
   });
 
   it("GET /api/jobs lists created jobs", async () => {
