@@ -1,4 +1,4 @@
-/** M15.6V Virtual Production public exports. */
+/** M15.6V + M19 Virtual Production public exports. */
 export * from "./types.js";
 export * from "./world.js";
 export * from "./cinemaCamera.js";
@@ -11,3 +11,10 @@ export * from "./framesToMp4.js";
 export * from "./studio.js";
 export * from "./agentMapping.js";
 export * from "./pipelineHook.js";
+export * from "./scene/types.js";
+export * from "./scene/store.js";
+export * from "./engines/index.js";
+export * from "./hardwareCaps.js";
+export * from "./promptToWorld.js";
+export * from "./storyboardToScenes.js";
+export * from "./sceneStudio.js";

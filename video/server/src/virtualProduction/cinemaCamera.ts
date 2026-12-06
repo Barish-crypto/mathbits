@@ -72,9 +72,16 @@ export function evaluateCamera(base: CameraState, t: number): CameraState {
   }
 }
 
+export function clampFovDeg(fovDeg: number, fallback = 45): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 45;
+  const raw = Number.isFinite(fovDeg) ? fovDeg : fb;
+  return Math.max(10, Math.min(120, raw));
+}
+
 export function fovToFocalLength(fovDeg: number, sensorHeight = 24): number {
-  const fov = (Math.max(10, Math.min(120, fovDeg)) * Math.PI) / 180;
-  return sensorHeight / (2 * Math.tan(fov / 2));
+  const sensor = Number.isFinite(sensorHeight) && sensorHeight > 0 ? sensorHeight : 24;
+  const fov = (clampFovDeg(fovDeg) * Math.PI) / 180;
+  return sensor / (2 * Math.tan(fov / 2));
 }
 
 /** Build look-at view basis (right, up, forward). */

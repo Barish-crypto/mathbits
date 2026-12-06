@@ -2008,24 +2008,60 @@ export class ApiRouter {
         return;
       }
 
-      // ── M15.6V Virtual Studio ──
+      // ── M15.6V / M19 Virtual Studio ──
       if (path === "/api/virtual-studio/status" && method === "GET") {
         const { assertNoThirteenthAgent, VIRTUAL_PRODUCTION_AGENT_MAP } = await import(
           "../virtualProduction/agentMapping.js"
         );
         const { listVirtualStudioOutputs } = await import("../virtualProduction/studio.js");
+        const { listScenes } = await import("../virtualProduction/sceneStudio.js");
+        const { probeVpHardware } = await import("../virtualProduction/hardwareCaps.js");
         try {
           assertNoThirteenthAgent();
         } catch (e) {
           res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
           return;
         }
+        const hardware = probeVpHardware({
+          gpuName: process.env.VP_GPU_NAME || "NVIDIA GeForce GTX 1660",
+          gpuVramMiB: Number(process.env.VP_GPU_VRAM_MIB) || 6144,
+        });
         res.json({
-          milestone: "M15.6V",
-          modules: ["A-world", "B-camera", "C-plan", "D-freellm", "E-2.5d", "F-true3d", "G-timeline", "H-ffmpeg", "I-ui", "J-agents"],
+          milestone: "M19",
+          modules: [
+            "A-world",
+            "B-camera",
+            "C-plan",
+            "D-freellm",
+            "E-2.5d",
+            "F-true3d",
+            "G-timeline",
+            "H-ffmpeg",
+            "I-ui",
+            "J-agents",
+            "M19-engines",
+            "M19-scene-io",
+            "M19-prompt-to-world",
+          ],
+          engines: [
+            "VirtualWorldEngine",
+            "VirtualCameraEngine",
+            "VirtualLightingEngine",
+            "VirtualAssetSystem",
+            "VirtualRenderEngine",
+            "VirtualAnimationEngine",
+          ],
           agentMap: VIRTUAL_PRODUCTION_AGENT_MAP,
           agentCount: 12,
           outputs: listVirtualStudioOutputs().slice(0, 20),
+          scenes: listScenes().slice(0, 20),
+          hardware,
+          honesty: {
+            offlineRenderer: "cpu_software",
+            gpuOffline: "unimplemented",
+            interactiveViewport: "real_projection",
+            mode25d: "parallax_not_mesh_perspective",
+          },
         });
         return;
       }
@@ -2138,8 +2174,132 @@ export class ApiRouter {
         return;
       }
 
+      // ── M19 scene graph / engines ──
+      if (path === "/api/virtual-studio/scenes" && method === "GET") {
+        const { listScenes } = await import("../virtualProduction/sceneStudio.js");
+        res.json({ scenes: listScenes() });
+        return;
+      }
+
+      if (path === "/api/virtual-studio/scene" && method === "POST") {
+        const { createAndSaveScene, putScene } = await import("../virtualProduction/sceneStudio.js");
+        try {
+          if (req.body?.scene && typeof req.body.scene === "object") {
+            const out = putScene(req.body.scene);
+            res.status(201).json({ ok: true, scene: out.scene, path: out.path });
+            return;
+          }
+          const out = createAndSaveScene({
+            topic: String(req.body?.topic || "studio"),
+            mode: req.body?.mode === "2.5d" ? "2.5d" : "true3d",
+            durationSec: Number(req.body?.durationSec) || undefined,
+            width: Number(req.body?.width) || undefined,
+            height: Number(req.body?.height) || undefined,
+            fps: Number(req.body?.fps) || undefined,
+            name: req.body?.name ? String(req.body.name) : undefined,
+          });
+          res.status(201).json({ ok: true, scene: out.scene, path: out.path });
+        } catch (e) {
+          res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path.match(/^\/api\/virtual-studio\/scene\/[^/]+$/) && method === "GET") {
+        const id = decodeURIComponent(path.split("/").pop() || "");
+        const { getScene } = await import("../virtualProduction/sceneStudio.js");
+        try {
+          res.json({ ok: true, scene: getScene(id) });
+        } catch (e) {
+          res.status(404).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path.match(/^\/api\/virtual-studio\/scene\/[^/]+\/preview-frame$/) && method === "POST") {
+        const id = decodeURIComponent(path.split("/")[4] || "");
+        const { previewSceneFrame } = await import("../virtualProduction/sceneStudio.js");
+        try {
+          const frame = await previewSceneFrame({
+            sceneId: id,
+            scene: req.body?.scene,
+            timeSec: Number(req.body?.timeSec) || 0,
+            width: Number(req.body?.width) || undefined,
+            height: Number(req.body?.height) || undefined,
+          });
+          res.json({ ok: true, ...frame });
+        } catch (e) {
+          res.status(400).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path.match(/^\/api\/virtual-studio\/scene\/[^/]+\/render$/) && method === "POST") {
+        const id = decodeURIComponent(path.split("/")[4] || "");
+        const { renderSceneJob } = await import("../virtualProduction/sceneStudio.js");
+        const { VirtualStudioComposeError } = await import("../virtualProduction/types.js");
+        try {
+          const out = await renderSceneJob({
+            sceneId: id,
+            scene: req.body?.scene,
+            jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
+          });
+          res.status(201).json({ ok: true, status: "completed", ...out });
+        } catch (e) {
+          if (e instanceof VirtualStudioComposeError) {
+            res.status(422).json({
+              ok: false,
+              status: "failed",
+              error: e.message,
+              failReasons: e.failReasons,
+              jobId: e.jobId,
+              outputPath: e.outputPath,
+              spentCents: 0,
+            });
+            return;
+          }
+          res.status(500).json({ ok: false, status: "failed", error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path === "/api/virtual-studio/prompt-to-world" && method === "POST") {
+        const { promptToWorld } = await import("../virtualProduction/promptToWorld.js");
+        try {
+          const out = await promptToWorld({
+            prompt: String(req.body?.prompt || req.body?.topic || ""),
+            language: String(req.body?.language || "vi"),
+            durationSec: Number(req.body?.durationSec) || 4,
+            mode: req.body?.mode === "2.5d" ? "2.5d" : "true3d",
+            mock: req.body?.mock !== false,
+            persist: req.body?.persist !== false,
+          });
+          res.status(201).json({ ok: true, ...out, spentCents: 0 });
+        } catch (e) {
+          res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path === "/api/virtual-studio/storyboard-to-scenes" && method === "POST") {
+        const { storyboardToScenes } = await import("../virtualProduction/storyboardToScenes.js");
+        try {
+          const out = storyboardToScenes({
+            topic: String(req.body?.topic || "storyboard"),
+            beats: req.body?.beats,
+            mode: req.body?.mode === "2.5d" ? "2.5d" : "true3d",
+            persist: req.body?.persist !== false,
+          });
+          res.status(201).json({ ok: true, ...out, spentCents: 0 });
+        } catch (e) {
+          res.status(500).json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
+
     } catch (e) {
       const status = httpStatusFromError(e, 500);
       logger.error("API error", {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   formatFfprobeDuration,
   formatFovDeg,
@@ -11,6 +11,7 @@ import {
   type VirtualStudioHonestyView,
 } from "@/lib/virtualStudioHonesty";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { drawSceneViewport, type CameraState } from "@/lib/vpMath";
 
 type CameraPlan = {
   version: string;
@@ -41,23 +42,67 @@ type ProduceResult = {
   providerHints: string[];
   mappedAgent: string;
   spentCents: number;
-  error?: string;
-  ok?: boolean;
-  status?: string;
-  failReasons?: string[];
+};
+
+type SceneObject = {
+  id: string;
+  name: string;
+  kind: string;
+  visible: boolean;
+  color: [number, number, number];
+  transform: {
+    position: { x: number; y: number; z: number };
+    rotationDeg: { x: number; y: number; z: number };
+    scale: { x: number; y: number; z: number };
+  };
+  size: { x: number; y: number; z: number };
+};
+
+type SceneLight = {
+  id: string;
+  name: string;
+  kind: string;
+  intensity: number;
+  enabled: boolean;
+  color: [number, number, number];
+};
+
+type VirtualScene = {
+  version: string;
+  id: string;
+  name: string;
+  mode: "2.5d" | "true3d";
+  durationSec: number;
+  fps: number;
+  width: number;
+  height: number;
+  ambient: [number, number, number];
+  objects: SceneObject[];
+  lights: SceneLight[];
+  cameras: Array<{ id: string; name: string; active: boolean; state: CameraState }>;
+  meta?: { honesty?: { notes?: string[]; offlineRender?: string; gpuOffline?: string }; source?: string };
 };
 
 type StatusBoard = {
   milestone: string;
   modules: string[];
+  engines?: string[];
   agentCount: number;
   agentMap: Record<string, string>;
   outputs: Array<{ jobId: string; outputPath: string; mtimeMs: number }>;
+  scenes?: Array<{ id: string; name: string; mode: string; updatedAt: string }>;
+  hardware?: {
+    cpuModel: string;
+    totalMemGiB: number;
+    gpu: { name: string | null; vramMiB: number | null; provenForOfflineRender: boolean };
+    caps: Record<string, unknown>;
+  };
+  honesty?: Record<string, string>;
 };
 
 export default function VirtualStudioPage() {
-  const [topic, setTopic] = useState("AI virtual production demo");
-  const [mode, setMode] = useState<"2.5d" | "true3d">("2.5d");
+  const [topic, setTopic] = useState("AI cinematic world demo");
+  const [mode, setMode] = useState<"2.5d" | "true3d">("true3d");
   const [durationSec, setDurationSec] = useState(4);
   const [plan, setPlan] = useState<CameraPlan | null>(null);
   const [result, setResult] = useState<ProduceResult | null>(null);
@@ -66,16 +111,27 @@ export default function VirtualStudioPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [previewJobId, setPreviewJobId] = useState<string | null>(null);
+  const [scene, setScene] = useState<VirtualScene | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [scrub, setScrub] = useState(0);
+  const [panelNote, setPanelNote] = useState("");
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
   const videoSrc = previewJobId
     ? `/api/virtual-studio/video/${encodeURIComponent(previewJobId)}`
     : null;
 
+  const activeCam: CameraState = scene?.cameras.find((c) => c.active)?.state || {
+    position: { x: 0, y: 1.2, z: 4 },
+    lookAt: { x: 0, y: 1, z: 0 },
+    fovDeg: 45,
+  };
+
   const refreshStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/virtual-studio/status", { cache: "no-store" });
-      const { ok, status, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
-      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      const { ok, status: httpStatus, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${httpStatus}`);
       setStatus(data as StatusBoard);
       setError("");
     } catch (e) {
@@ -88,6 +144,151 @@ export default function VirtualStudioPage() {
     void refreshStatus();
   }, [refreshStatus]);
 
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || !scene) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    drawSceneViewport(ctx, canvas.width, canvas.height, activeCam, scene.objects, scene.ambient);
+  }, [scene, activeCam, scrub]);
+
+  const patchScene = (next: VirtualScene) => {
+    setScene(next);
+  };
+
+  const persistScene = async (next: VirtualScene) => {
+    const res = await fetch("/api/virtual-studio/scene", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scene: next }),
+    });
+    const { ok, data } = await parseFetchJson<{ scene?: VirtualScene; error?: string }>(res);
+    if (!ok || !data.scene) throw new Error(data.error || "save failed");
+    setScene(data.scene);
+    await refreshStatus();
+    return data.scene;
+  };
+
+  const createScene = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/virtual-studio/scene", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ topic, mode, durationSec }),
+      });
+      const { ok, data } = await parseFetchJson<{ scene?: VirtualScene; error?: string }>(res);
+      if (!ok || !data.scene) throw new Error(data.error || "create failed");
+      setScene(data.scene);
+      setSelectedId(data.scene.objects[0]?.id || null);
+      setPanelNote("Scene created + saved (reopen via list).");
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const loadScene = async (id: string) => {
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/virtual-studio/scene/${encodeURIComponent(id)}`);
+      const { ok, data } = await parseFetchJson<{ scene?: VirtualScene; error?: string }>(res);
+      if (!ok || !data.scene) throw new Error(data.error || "load failed");
+      setScene(data.scene);
+      setSelectedId(data.scene.objects[0]?.id || null);
+      setPanelNote(`Reopened scene ${id}`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runPromptToWorld = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/virtual-studio/prompt-to-world", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: topic, mode, durationSec, mock: true }),
+      });
+      const { ok, data } = await parseFetchJson<{ scene?: VirtualScene; error?: string; hints?: string[] }>(
+        res
+      );
+      if (!ok || !data.scene) throw new Error(data.error || "prompt-to-world failed");
+      setScene(data.scene);
+      setPanelNote(`Prompt→world via M17.1 · hints=${(data.hints || []).length}`);
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const runStoryboard = async () => {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/virtual-studio/storyboard-to-scenes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic,
+          mode,
+          beats: [
+            { title: "Hook", description: "dolly in", durationSec: 2 },
+            { title: "Value", description: "orbit", durationSec: 2 },
+            { title: "CTA", description: "crane up", durationSec: 2 },
+          ],
+        }),
+      });
+      const { ok, data } = await parseFetchJson<{ scenes?: VirtualScene[]; error?: string }>(res);
+      if (!ok || !data.scenes?.length) throw new Error(data.error || "storyboard failed");
+      setScene(data.scenes[0]);
+      setPanelNote(`Storyboard→${data.scenes.length} scenes (showing first)`);
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const renderSceneOffline = async () => {
+    if (!scene) return;
+    setBusy(true);
+    setError("");
+    setHonesty(null);
+    try {
+      const saved = await persistScene(scene);
+      const res = await fetch(`/api/virtual-studio/scene/${encodeURIComponent(saved.id)}/render`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ scene: saved }),
+      });
+      const { ok, data } = await parseFetchJson<Record<string, unknown>>(res);
+      const view = parseProduceHonesty(data, ok);
+      setHonesty(view);
+      if (!view.ok) {
+        setError(view.summary);
+        return;
+      }
+      if (typeof data.jobId === "string") setPreviewJobId(data.jobId);
+      setPanelNote(
+        `Offline CPU render · frames=${String(data.frameCount)} · gpu=${String(data.gpuOffline || "unimplemented")}`
+      );
+      await refreshStatus();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const runPlan = async () => {
     setBusy(true);
     setError("");
@@ -98,8 +299,8 @@ export default function VirtualStudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, mode, durationSec, useFreeLlm: true }),
       });
-      const { ok, status, data } = await parseFetchJson<{ plan?: CameraPlan; error?: string }>(res);
-      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      const { ok, status: httpStatus, data } = await parseFetchJson<{ plan?: CameraPlan; error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${httpStatus}`);
       setPlan(data.plan as CameraPlan);
     } catch (e) {
       setPlan(null);
@@ -148,16 +349,55 @@ export default function VirtualStudioPage() {
     }
   };
 
+  const setFov = (fovDeg: number) => {
+    if (!scene) return;
+    const cameras = scene.cameras.map((c) =>
+      c.active ? { ...c, state: { ...c.state, fovDeg } } : c
+    );
+    patchScene({ ...scene, cameras });
+  };
+
+  const setLightIntensity = (id: string, intensity: number) => {
+    if (!scene) return;
+    const lights = scene.lights.map((l) => (l.id === id ? { ...l, intensity } : l));
+    patchScene({ ...scene, lights });
+  };
+
+  const nudgeSelected = (axis: "x" | "y" | "z", delta: number) => {
+    if (!scene || !selectedId) return;
+    const objects = scene.objects.map((o) => {
+      if (o.id !== selectedId) return o;
+      return {
+        ...o,
+        transform: {
+          ...o.transform,
+          position: { ...o.transform.position, [axis]: o.transform.position[axis] + delta },
+        },
+      };
+    });
+    patchScene({ ...scene, objects });
+  };
+
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <p className="text-sm uppercase tracking-[0.2em] text-teal-400/80">M15.6V</p>
+        <p className="text-sm uppercase tracking-[0.2em] text-teal-400/80">M19</p>
         <h1 className="text-3xl font-semibold text-white">Virtual Studio</h1>
-        <p className="text-gray-400 max-w-2xl">
-          AI CameraPlan → 2.5D parallax or true3D raster → FFmpeg frames→MP4. Mapped onto the
-          existing 12 agents (VideoGenerator compose) — no 13th agent. Cost $0.
+        <p className="text-gray-400 max-w-3xl">
+          Cinematic world engine: structured scene save/reopen, real camera projection viewport,
+          lighting + transforms that affect offline CPU raster. GPU offline ={" "}
+          <span className="text-amber-300">UNIMPLEMENTED</span> unless proven. 12 agents · $0.
         </p>
       </header>
+
+      {status?.hardware && (
+        <div className="rounded-lg border border-gray-700 bg-gray-900/60 px-4 py-3 text-xs text-gray-300">
+          Host: {status.hardware.cpuModel} · ~{status.hardware.totalMemGiB} GiB · GPU{" "}
+          {status.hardware.gpu.name || "?"} ({status.hardware.gpu.vramMiB ?? "?"} MiB) · offline=
+          {String(status.honesty?.offlineRenderer || "cpu_software")} · gpuOffline=
+          {String(status.honesty?.gpuOffline || "unimplemented")}
+        </div>
+      )}
 
       {honesty && (
         <div
@@ -168,36 +408,130 @@ export default function VirtualStudioPage() {
           }`}
         >
           <div className="flex flex-wrap items-center gap-3">
-            <span
-              className={`inline-block rounded px-2 py-0.5 text-xs font-semibold tracking-wide ${honestyBadgeClass(
-                honesty.tone
-              )}`}
-            >
+            <span className={`inline-block rounded px-2 py-0.5 text-xs font-semibold ${honestyBadgeClass(honesty.tone)}`}>
               {honesty.label}
             </span>
             <span className="text-sm">{honesty.summary}</span>
           </div>
-          {honesty.failReasons.length > 0 && (
-            <ul className="mt-2 list-disc space-y-1 pl-5 font-mono text-xs text-red-200/90">
-              {honesty.failReasons.map((r) => (
-                <li key={r}>{r}</li>
-              ))}
-            </ul>
-          )}
         </div>
       )}
 
-      {error && !honesty && (
-        <div className="rounded-lg border border-red-700 bg-red-950/40 px-4 py-3 text-red-200">
-          {error}
-        </div>
+      {error && (
+        <div className="rounded-lg border border-red-700 bg-red-950/40 px-4 py-3 text-red-200">{error}</div>
       )}
+      {panelNote && <p className="text-sm text-teal-300/90">{panelNote}</p>}
+
+      <section className="grid gap-4 xl:grid-cols-[1.2fr_0.8fr]">
+        <div className="space-y-3 rounded-xl border border-gray-700 bg-gray-800/60 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-medium">Viewport (interactive · real projection)</h2>
+            <span className="text-xs text-gray-500">≠ offline encode path · shared camera math</span>
+          </div>
+          <canvas
+            ref={canvasRef}
+            width={360}
+            height={640}
+            className="mx-auto max-w-full rounded-lg border border-gray-700 bg-black"
+          />
+          <label className="block text-xs text-gray-400">
+            Timeline scrub (animation eval client-side pose uses saved keys after reopen/render)
+            <input
+              type="range"
+              min={0}
+              max={scene?.durationSec || 4}
+              step={0.05}
+              value={scrub}
+              onChange={(e) => setScrub(Number(e.target.value))}
+              className="mt-1 w-full"
+            />
+          </label>
+        </div>
+
+        <div className="space-y-4">
+          <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4 space-y-3">
+            <h2 className="text-lg font-medium">Outliner</h2>
+            {!scene && <p className="text-sm text-gray-500">Create or prompt-to-world a scene first.</p>}
+            <ul className="max-h-48 space-y-1 overflow-auto text-sm">
+              {scene?.objects.map((o) => (
+                <li key={o.id}>
+                  <button
+                    type="button"
+                    className={`w-full rounded px-2 py-1 text-left font-mono text-xs ${
+                      selectedId === o.id ? "bg-teal-900/50 text-teal-100" : "hover:bg-gray-700 text-gray-300"
+                    }`}
+                    onClick={() => setSelectedId(o.id)}
+                  >
+                    {o.name} · {o.kind}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {selectedId && (
+              <div className="flex flex-wrap gap-2 text-xs">
+                <button type="button" className="rounded bg-gray-700 px-2 py-1" onClick={() => nudgeSelected("x", 0.2)}>
+                  +X
+                </button>
+                <button type="button" className="rounded bg-gray-700 px-2 py-1" onClick={() => nudgeSelected("x", -0.2)}>
+                  −X
+                </button>
+                <button type="button" className="rounded bg-gray-700 px-2 py-1" onClick={() => nudgeSelected("y", 0.15)}>
+                  +Y
+                </button>
+                <button type="button" className="rounded bg-gray-700 px-2 py-1" onClick={() => nudgeSelected("z", 0.2)}>
+                  +Z
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4 space-y-3">
+            <h2 className="text-lg font-medium">Camera</h2>
+            <label className="block text-sm text-gray-400">
+              FOV {formatFovDeg(activeCam.fovDeg)}
+              <input
+                type="range"
+                min={20}
+                max={90}
+                value={activeCam.fovDeg}
+                disabled={!scene}
+                onChange={(e) => setFov(Number(e.target.value))}
+                className="mt-1 w-full"
+              />
+            </label>
+            <p className="text-xs text-gray-500">
+              Changing FOV updates viewport projection immediately and offline render after save.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4 space-y-3">
+            <h2 className="text-lg font-medium">Lighting</h2>
+            {scene?.lights.map((l) => (
+              <label key={l.id} className="block text-sm text-gray-400">
+                {l.name} ({l.kind}) · {l.intensity.toFixed(2)}
+                <input
+                  type="range"
+                  min={0}
+                  max={3}
+                  step={0.05}
+                  value={l.intensity}
+                  disabled={!l.enabled || l.kind === "ambient"}
+                  onChange={(e) => setLightIntensity(l.id, Number(e.target.value))}
+                  className="mt-1 w-full"
+                />
+              </label>
+            ))}
+            <p className="text-xs text-amber-200/80">
+              Note: interactive canvas is unlit wire/fill preview; lighting is proven on offline CPU frames.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-4 rounded-xl border border-gray-700 bg-gray-800/60 p-6">
-          <h2 className="text-lg font-medium">Produce</h2>
+          <h2 className="text-lg font-medium">World / Produce</h2>
           <label className="block text-sm text-gray-400">
-            Topic
+            Topic / prompt
             <input
               className="mt-1 w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white"
               value={topic}
@@ -212,42 +546,46 @@ export default function VirtualStudioPage() {
                 value={mode}
                 onChange={(e) => setMode(e.target.value as "2.5d" | "true3d")}
               >
-                <option value="2.5d">2.5D parallax</option>
-                <option value="true3d">True 3D</option>
+                <option value="true3d">True 3D (mesh perspective)</option>
+                <option value="2.5d">2.5D parallax (not mesh 3D)</option>
               </select>
             </label>
             <label className="text-sm text-gray-400">
-              Duration (sec)
+              Duration
               <input
                 type="number"
                 min={2}
-                max={12}
+                max={8}
                 className="ml-2 w-20 rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white"
                 value={durationSec}
                 onChange={(e) => {
                   const n = Number(e.target.value);
-                  const clamped = Number.isFinite(n) ? Math.min(12, Math.max(2, n)) : 4;
-                  setDurationSec(clamped);
+                  setDurationSec(Number.isFinite(n) ? Math.min(8, Math.max(2, n)) : 4);
                 }}
               />
             </label>
           </div>
-          <div className="flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={busy}
-              onClick={runPlan}
-              className="rounded-lg bg-gray-700 px-4 py-2 text-sm font-medium hover:bg-gray-600 disabled:opacity-50"
-            >
-              Preview CameraPlan
+          <div className="flex flex-wrap gap-2">
+            <button type="button" disabled={busy} onClick={createScene} className="rounded-lg bg-gray-700 px-3 py-2 text-sm disabled:opacity-50">
+              New scene
             </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={runProduce}
-              className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium hover:bg-teal-600 disabled:opacity-50"
-            >
-              {busy ? "Rendering…" : "Produce MP4"}
+            <button type="button" disabled={busy} onClick={runPromptToWorld} className="rounded-lg bg-indigo-800 px-3 py-2 text-sm disabled:opacity-50">
+              Prompt→world
+            </button>
+            <button type="button" disabled={busy} onClick={runStoryboard} className="rounded-lg bg-indigo-900 px-3 py-2 text-sm disabled:opacity-50">
+              Storyboard→scenes
+            </button>
+            <button type="button" disabled={busy || !scene} onClick={() => scene && persistScene(scene)} className="rounded-lg bg-gray-700 px-3 py-2 text-sm disabled:opacity-50">
+              Save scene
+            </button>
+            <button type="button" disabled={busy || !scene} onClick={renderSceneOffline} className="rounded-lg bg-teal-700 px-3 py-2 text-sm disabled:opacity-50">
+              {busy ? "Working…" : "Offline render"}
+            </button>
+            <button type="button" disabled={busy} onClick={runPlan} className="rounded-lg bg-gray-700 px-3 py-2 text-sm disabled:opacity-50">
+              Legacy CameraPlan
+            </button>
+            <button type="button" disabled={busy} onClick={runProduce} className="rounded-lg bg-teal-900 px-3 py-2 text-sm disabled:opacity-50">
+              Legacy produce
             </button>
           </div>
         </div>
@@ -263,6 +601,9 @@ export default function VirtualStudioPage() {
                 </li>
               ))}
               <li className="pt-2 text-gray-400">Catalog count: {status.agentCount}</li>
+              {status.engines && (
+                <li className="pt-2 text-xs text-gray-500">Engines: {status.engines.join(", ")}</li>
+              )}
             </ul>
           ) : (
             <p className="text-gray-500">Loading status…</p>
@@ -270,12 +611,29 @@ export default function VirtualStudioPage() {
         </div>
       </section>
 
+      {status?.scenes && status.scenes.length > 0 && (
+        <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6">
+          <h2 className="mb-3 text-lg font-medium">Saved scenes (reopen)</h2>
+          <ul className="space-y-2 text-sm">
+            {status.scenes.slice(0, 10).map((s) => (
+              <li key={s.id} className="flex flex-wrap items-center gap-3 text-xs text-gray-300">
+                <button type="button" className="rounded bg-gray-700 px-2 py-1 font-mono" onClick={() => loadScene(s.id)}>
+                  Open
+                </button>
+                <span className="font-mono text-teal-300">{s.id}</span>
+                <span>{s.name}</span>
+                <span className="text-gray-500">{s.mode}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {plan && (
         <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6">
-          <h2 className="mb-3 text-lg font-medium">CameraPlan</h2>
+          <h2 className="mb-3 text-lg font-medium">CameraPlan (legacy path)</h2>
           <p className="mb-3 text-sm text-gray-400">
-            {plan.mode} · {plan.durationSec}s · {plan.fps}fps · source={plan.source || "?"} ·{" "}
-            {plan.shots.length} shots
+            {plan.mode} · {plan.durationSec}s · {plan.fps}fps · source={plan.source || "?"} · {plan.shots.length} shots
           </p>
           <div className="overflow-x-auto">
             <table className="min-w-full text-left text-sm">
@@ -306,7 +664,7 @@ export default function VirtualStudioPage() {
 
       {result && (
         <section className="rounded-xl border border-teal-800/60 bg-teal-950/20 p-6">
-          <h2 className="mb-2 text-lg font-medium text-teal-200">Output</h2>
+          <h2 className="mb-2 text-lg font-medium text-teal-200">Legacy output</h2>
           <dl className="grid gap-2 text-sm text-gray-300 sm:grid-cols-2">
             <div>
               <dt className="text-gray-500">Job</dt>
@@ -316,30 +674,9 @@ export default function VirtualStudioPage() {
               <dt className="text-gray-500">ffprobe</dt>
               <dd>{formatFfprobeDuration(result.ffprobeDurationSec)}</dd>
             </div>
-            <div className="sm:col-span-2">
-              <dt className="text-gray-500">Path</dt>
-              <dd className="break-all font-mono text-xs">{result.outputPath}</dd>
-            </div>
-            <div>
-              <dt className="text-gray-500">Mapped agent</dt>
-              <dd>{result.mappedAgent}</dd>
-            </div>
             <div>
               <dt className="text-gray-500">Spend</dt>
               <dd>{formatSpendUsd(result.spentCents)}</dd>
-            </div>
-            <div className="sm:col-span-2">
-              <dt className="text-gray-500">Playback</dt>
-              <dd>
-                <a
-                  className="text-teal-300 underline hover:text-teal-200"
-                  href={`/api/virtual-studio/video/${encodeURIComponent(result.jobId)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Open MP4 deep-link
-                </a>
-              </dd>
             </div>
           </dl>
         </section>
@@ -348,17 +685,10 @@ export default function VirtualStudioPage() {
       {videoSrc && (
         <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-medium">Preview</h2>
+            <h2 className="text-lg font-medium">Render preview</h2>
             <span className="font-mono text-xs text-gray-500">{previewJobId}</span>
           </div>
-          <video
-            key={videoSrc}
-            className="w-full max-w-md rounded-lg bg-black"
-            controls
-            playsInline
-            preload="metadata"
-            src={videoSrc}
-          />
+          <video key={videoSrc} className="w-full max-w-md rounded-lg bg-black" controls playsInline preload="metadata" src={videoSrc} />
         </section>
       )}
 
@@ -368,22 +698,12 @@ export default function VirtualStudioPage() {
           <ul className="space-y-2 text-sm text-gray-300">
             {status.outputs.slice(0, 8).map((o) => (
               <li key={o.jobId} className="flex flex-wrap items-center gap-3 text-xs">
-                <button
-                  type="button"
-                  className="rounded bg-gray-700 px-2 py-1 font-mono hover:bg-gray-600"
-                  onClick={() => setPreviewJobId(o.jobId)}
-                >
+                <button type="button" className="rounded bg-gray-700 px-2 py-1 font-mono hover:bg-gray-600" onClick={() => setPreviewJobId(o.jobId)}>
                   Play
                 </button>
-                <a
-                  className="text-teal-300 underline hover:text-teal-200"
-                  href={`/api/virtual-studio/video/${encodeURIComponent(o.jobId)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                >
+                <a className="text-teal-300 underline" href={`/api/virtual-studio/video/${encodeURIComponent(o.jobId)}`} target="_blank" rel="noreferrer">
                   {o.jobId}
                 </a>
-                <span className="break-all text-gray-500">{o.outputPath}</span>
               </li>
             ))}
           </ul>
