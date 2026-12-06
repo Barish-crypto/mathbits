@@ -106,6 +106,15 @@ export default function SettingsPage() {
   const [dryRunJobId, setDryRunJobId] = useState("");
   const [dryRunBusy, setDryRunBusy] = useState(false);
   const [dryRunMsg, setDryRunMsg] = useState("");
+  const [healthStamp, setHealthStamp] = useState<{
+    status?: string;
+    version?: string;
+    commitShort?: string | null;
+    branch?: string | null;
+    dirty?: boolean;
+    startedAt?: string;
+  } | null>(null);
+  const [healthMsg, setHealthMsg] = useState("");
 
   useEffect(() => {
     fetchData();
@@ -597,6 +606,52 @@ export default function SettingsPage() {
             <code className="text-gray-300">DAILY_AUTO_INTERVAL_MS</code>, default 30m) — skips/pauses when
             quota exhausted.
           </p>
+          <div className="rounded-lg border border-gray-700 bg-gray-900/40 p-3 text-sm space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-medium">Backend /health stamp</h3>
+              <button
+                type="button"
+                className="px-3 py-1.5 rounded-lg bg-gray-700 hover:bg-gray-600 text-xs"
+                onClick={async () => {
+                  setHealthMsg("");
+                  try {
+                    const res = await fetch("/api/health");
+                    const data = await res.json();
+                    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+                    setHealthStamp(data);
+                    setHealthMsg(
+                      data?.dirty
+                        ? "BE reachable · working tree dirty"
+                        : "BE reachable"
+                    );
+                  } catch (e) {
+                    setHealthStamp(null);
+                    setHealthMsg(e instanceof Error ? e.message : String(e));
+                  }
+                }}
+              >
+                Refresh health
+              </button>
+            </div>
+            {healthStamp ? (
+              <dl className="grid gap-1 font-mono text-xs text-gray-300 sm:grid-cols-2">
+                <div>status: {healthStamp.status || "—"}</div>
+                <div>version: {healthStamp.version || "—"}</div>
+                <div>commit: {healthStamp.commitShort || "—"}</div>
+                <div>branch: {healthStamp.branch || "—"}</div>
+                <div>dirty: {String(healthStamp.dirty ?? "—")}</div>
+                <div>
+                  started:{" "}
+                  {healthStamp.startedAt
+                    ? new Date(healthStamp.startedAt).toLocaleString("vi-VN")
+                    : "—"}
+                </div>
+              </dl>
+            ) : (
+              <p className="text-xs text-gray-500">Chưa probe — bấm Refresh health.</p>
+            )}
+            {healthMsg && <p className="text-xs text-blue-200">{healthMsg}</p>}
+          </div>
           <div className="flex flex-wrap gap-3">
             <button
               type="button"

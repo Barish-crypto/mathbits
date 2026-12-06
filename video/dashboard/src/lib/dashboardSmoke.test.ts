@@ -57,4 +57,12 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /Dry-run publish \(no TikTok\)/);
     assert.match(settings, /buildPublisherDryRunBody/);
   });
+
+  it("Settings System shows /health stamp probe", () => {
+    assert.match(read("api/health/route.ts"), /\/health/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Backend \/health stamp/);
+    assert.match(settings, /commitShort/);
+    assert.match(settings, /Refresh health/);
+  });
 });
