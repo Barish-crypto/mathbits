@@ -39,9 +39,17 @@ describe("validateCreateVideoJob", () => {
     assert.throws(() => validateCreateVideoJob({ topic: "x", mode: "live" }), /mode/);
   });
 
-  it("rejects duration out of range", () => {
+  it("rejects duration out of free-path 15–120 range", () => {
     assert.throws(
       () => validateCreateVideoJob({ topic: "x", durationTarget: 999 }),
+      /durationTarget/
+    );
+    assert.throws(
+      () => validateCreateVideoJob({ topic: "x", durationTarget: 10 }),
+      /durationTarget/
+    );
+    assert.throws(
+      () => validateCreateVideoJob({ topic: "x", durationTarget: 200 }),
       /durationTarget/
     );
   });

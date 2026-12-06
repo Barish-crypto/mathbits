@@ -1,3 +1,5 @@
+import { FREE_DURATION_MAX_SEC, FREE_DURATION_MIN_SEC } from "../pipeline/durationIntegrity.js";
+
 export type VideoMode = "faceless" | "avatar" | "cinematic";
 export type Language = "en" | "vi";
 export type MediaType = "image" | "video" | "mixed";
@@ -101,7 +103,14 @@ export function validateCreateVideoJob(data: unknown): CreateVideoJobInput {
     topic: validateString(obj.topic, "topic"),
     mode: castEnum(obj.mode, "mode", ["faceless", "avatar", "cinematic"]),
     language: castEnum(obj.language, "language", ["en", "vi"]),
-    durationTarget: obj.durationTarget ? validateNumber(obj.durationTarget, "durationTarget", 1, 300) : undefined,
+    durationTarget: obj.durationTarget
+      ? validateNumber(
+          obj.durationTarget,
+          "durationTarget",
+          FREE_DURATION_MIN_SEC,
+          FREE_DURATION_MAX_SEC
+        )
+      : undefined,
     userId: obj.userId ? validateString(obj.userId, "userId") : undefined,
     projectId: obj.projectId ? validateString(obj.projectId, "projectId") : undefined,
   };
