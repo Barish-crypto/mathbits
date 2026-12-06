@@ -18,7 +18,11 @@ import {
   resetPromptsChatMcpForTests,
   resolvePromptsMcpMock,
 } from "./promptsChatMcp.js";
-import { PromptIntelligenceEngine, promptIntelMode } from "./promptIntelligence.js";
+import {
+  PromptIntelligenceEngine,
+  clampPromptIntelLimit,
+  promptIntelMode,
+} from "./promptIntelligence.js";
 import { searchLocalLibrary, loadLocalLibrary } from "./localLibrary.js";
 import {
   workflowDiscoverAndRank,
@@ -171,6 +175,15 @@ describe("PromptIntelligenceEngine", () => {
     assert.equal(promptIntelMode(), "off");
     if (prev === undefined) delete process.env.AGENT_PROMPT_INTEL;
     else process.env.AGENT_PROMPT_INTEL = prev;
+  });
+
+  it("clampPromptIntelLimit rejects NaN/Infinity", () => {
+    assert.equal(clampPromptIntelLimit(6), 6);
+    assert.equal(clampPromptIntelLimit(Number.NaN), 8);
+    assert.equal(clampPromptIntelLimit(Number.POSITIVE_INFINITY), 8);
+    assert.equal(clampPromptIntelLimit(0), 8);
+    assert.equal(clampPromptIntelLimit(100), 20);
+    assert.equal(clampPromptIntelLimit(1), 3);
   });
 });
 

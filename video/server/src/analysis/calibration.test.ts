@@ -5,7 +5,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { scoreFacts, calibrateClaims } from "./factCalibrated.js";
 import { analyzeSubtitlesCalibrated, loadWordEndSec } from "./subtitleCalibrated.js";
-import { deepInspectMp4, sampleTimestamps } from "./mp4DeepInspect.js";
+import { deepInspectMp4, finiteProbeDurationSec, sampleTimestamps } from "./mp4DeepInspect.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
 import { buildAnalysisCacheKey, readCache, writeCache } from "./analysisCache.js";
 import { cacheKey, fileContentHash, ANALYZER_VERSION, RUBRIC_VERSION } from "./calibration.js";
@@ -270,6 +270,14 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     const fromNaN = sampleTimestamps(Number.NaN);
     assert.ok(fromNaN.length >= 1);
     assert.ok(fromNaN.every((t) => Number.isFinite(t)));
+  });
+
+  it("finiteProbeDurationSec rejects NaN/Infinity", () => {
+    assert.equal(finiteProbeDurationSec(12.5), 12.5);
+    assert.equal(finiteProbeDurationSec(Number.NaN), 1);
+    assert.equal(finiteProbeDurationSec(Number.POSITIVE_INFINITY), 1);
+    assert.equal(finiteProbeDurationSec(0), 1);
+    assert.equal(finiteProbeDurationSec(-2, 3), 3);
   });
 
   it("MP4 freeze/dup/placeholder findings are HEURISTIC-labeled in limitations", async () => {

@@ -56,10 +56,15 @@ export interface DeepMp4Report {
   failReasons: string[];
 }
 
+/** Probe duration for mid-window math — Infinity/`|| 1` must not survive. */
+export function finiteProbeDurationSec(raw: unknown, fallback = 1): number {
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fallback;
+}
+
 /** ≥4 samples; prefer ~1 / max(1.5s, duration/10) plus start/mid/end for coverage. */
 export function sampleTimestamps(durationSec: number): number[] {
   // NaN duration must not invent a timeline of NaN stamps.
-  const raw = typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 1;
+  const raw = finiteProbeDurationSec(durationSec, 1);
   const dur = Math.max(0.5, raw);
   const target = Math.max(6, Math.min(14, Math.ceil(dur / Math.max(1.5, dur / 10))));
   const step = dur / Math.max(4, target - 1);
@@ -391,7 +396,7 @@ export async function deepInspectMp4(mp4Path: string, outDir: string): Promise<D
 
   // Mid-video black (not only edges)
   const mid = frames.filter((f) => {
-    const d = probe.durationSec || 1;
+    const d = finiteProbeDurationSec(probe.durationSec, 1);
     return f.timestamp > d * 0.2 && f.timestamp < d * 0.8;
   });
   if (mid.length && mid.filter((f) => f.visualFinding === "black_or_near_black").length / mid.length >= 0.5) {

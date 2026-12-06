@@ -29,6 +29,16 @@ function inferRole(text: string): PromptRole {
   return "general";
 }
 
+/** Resolve limit — Infinity/`|| 8` must not survive into MCP search. */
+export function clampPromptIntelLimit(limit: unknown, fallback = 8): number {
+  const raw =
+    typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? limit : fallback;
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 8;
+  const safe = Number.isFinite(raw) && raw > 0 ? raw : fb;
+  return Math.min(20, Math.max(3, safe));
+}
+
 function shortFormFit(p: {
   title: string;
   description?: string;
@@ -104,7 +114,7 @@ export class PromptIntelligenceEngine {
   async resolve(input: ResolvePromptIntelInput): Promise<PromptIntelReport> {
     const language = (input.language || "vi").toLowerCase();
     const role: PromptRole = input.role || inferRole(input.query) || "general";
-    const limit = Math.min(20, Math.max(3, input.limit || 8));
+    const limit = clampPromptIntelLimit(input.limit);
     const ks = promptsKeyStatus();
     const warnings: string[] = [];
     const client = input.client || getPromptsChatMcp();
