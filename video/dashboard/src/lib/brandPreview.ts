@@ -22,11 +22,21 @@ export type BrandPreviewView = {
   counts: string;
 };
 
+function countOrLen(
+  explicit: number | undefined,
+  list: unknown[] | undefined
+): number {
+  if (typeof explicit === "number" && Number.isFinite(explicit) && explicit >= 0) {
+    return Math.floor(explicit);
+  }
+  return Array.isArray(list) ? list.length : 0;
+}
+
 export function brandPreview(b: BrandPreviewInput | null | undefined): BrandPreviewView | null {
   if (!b?.id) return null;
-  const niches = b.nicheCount ?? b.niches?.length ?? 0;
-  const hooks = b.hookCount ?? b.hooks?.length ?? 0;
-  const templates = b.scriptTemplateCount ?? b.scriptTemplates?.length ?? 0;
+  const niches = countOrLen(b.nicheCount, b.niches);
+  const hooks = countOrLen(b.hookCount, b.hooks);
+  const templates = countOrLen(b.scriptTemplateCount, b.scriptTemplates);
   return {
     title: b.displayName || b.id,
     tagline: (b.tagline || "").trim() || "—",

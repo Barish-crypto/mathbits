@@ -24,4 +24,16 @@ describe("brandPreview", () => {
     assert.match(v!.counts, /2 niches/);
     assert.equal(v!.visual, "neon desk");
   });
+
+  it("ignores NaN counts and non-array lists", () => {
+    const v = brandPreview({
+      id: "b1",
+      displayName: "B",
+      nicheCount: Number.NaN,
+      niches: "oops" as unknown as unknown[],
+      hooks: [{}, {}],
+    });
+    assert.ok(v);
+    assert.match(v!.counts, /0 niches · 2 hooks · 0 templates/);
+  });
 });
