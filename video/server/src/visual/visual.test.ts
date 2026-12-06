@@ -116,6 +116,11 @@ describe("assetMatcher", () => {
           plan
         )
     );
+    const nanRel = scoreCandidate(
+      { localPath: photo, kind: "photo", provider: "pexels", relevance: Number.NaN },
+      plan
+    );
+    assert.ok(Number.isFinite(nanRel) && nanRel >= 0 && nanRel <= 100);
   });
 });
 
