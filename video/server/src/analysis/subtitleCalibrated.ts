@@ -50,14 +50,21 @@ export function loadWordEndSec(workDir: string): number | null {
         }
       | Array<{ end?: number; endSec?: number }>;
 
+    const maxFiniteEnd = (rows: Array<{ end?: number; endSec?: number }>): number | null => {
+      const ends = rows
+        .map((w) => Number(w.endSec ?? w.end))
+        .filter((n) => Number.isFinite(n) && n >= 0);
+      if (!ends.length) return null;
+      return Math.max(...ends);
+    };
     if (Array.isArray(raw)) {
       if (!raw.length) return null;
-      return Math.max(...raw.map((w) => Number(w.endSec ?? w.end) || 0));
+      return maxFiniteEnd(raw);
     }
     if (typeof raw.durationSec === "number" && Number.isFinite(raw.durationSec)) return raw.durationSec;
     const words = raw.words || [];
     if (!words.length) return null;
-    return Math.max(...words.map((w) => Number(w.endSec ?? w.end) || 0));
+    return maxFiniteEnd(words);
   } catch {
     return null;
   }

@@ -109,6 +109,28 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     assert.equal(loadWordEndSec(TMP), 4.5);
   });
 
+  it("loadWordEndSec ignores non-finite ends (no fake 0 voiceEnd)", () => {
+    fs.mkdirSync(TMP, { recursive: true });
+    fs.writeFileSync(
+      path.join(TMP, "words.json"),
+      JSON.stringify([
+        { word: "a", startSec: 0, endSec: Number.NaN },
+        { word: "b", startSec: 1, endSec: "nope" },
+      ]),
+      "utf8"
+    );
+    assert.equal(loadWordEndSec(TMP), null);
+    fs.writeFileSync(
+      path.join(TMP, "words.json"),
+      JSON.stringify([
+        { word: "a", endSec: Number.NaN },
+        { word: "b", endSec: 3.25 },
+      ]),
+      "utf8"
+    );
+    assert.equal(loadWordEndSec(TMP), 3.25);
+  });
+
   it("cache keys differ across content hashes and reject version mismatch", () => {
     const k1 = cacheKey({ contentHash: "aaa", analyzerType: "analysis-orchestrator" });
     const k2 = cacheKey({ contentHash: "bbb", analyzerType: "analysis-orchestrator" });
