@@ -13,4 +13,11 @@ describe("modules mp4 findings smoke", () => {
     assert.match(src, /Number\.isFinite\(deep\.duplicatePairs\)/);
     assert.match(src, /Number\.isFinite\(deep\.placeholderSuspects\)/);
   });
+
+  it("baseProv coerces non-finite confidence/durationMs", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, "modules.ts"), "utf8");
+    assert.match(src, /Number\.isFinite\(partial\.confidence\)/);
+    assert.match(src, /Number\.isFinite\(partial\.durationMs\)/);
+  });
 });

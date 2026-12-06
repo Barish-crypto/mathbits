@@ -64,11 +64,17 @@ function baseProv(partial: Partial<Provenance> & { status: Provenance["status"];
     promptVersion: ANALYSIS_PROMPT_VERSION,
     engineVersion: ANALYSIS_ENGINE_VERSION,
     provider: partial.provider || "local",
-    confidence: partial.confidence,
+    confidence:
+      typeof partial.confidence === "number" && Number.isFinite(partial.confidence)
+        ? partial.confidence
+        : 0,
     evidence: partial.evidence,
     status: partial.status,
     error: partial.error,
-    durationMs: partial.durationMs,
+    durationMs:
+      typeof partial.durationMs === "number" && Number.isFinite(partial.durationMs)
+        ? partial.durationMs
+        : undefined,
   };
 }
 
