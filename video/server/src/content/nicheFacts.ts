@@ -48,6 +48,20 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
         ];
   }
 
+  if (/mua|ví|tiền|chi tiêu|cafe|cần gấp|24 giờ|shopping|spend|budget/.test(blob)) {
+    return vi
+      ? [
+          "Rule 24 giờ: muốn mua đồ 'cần gấp' thì ghi vào notes và chờ đến ngày mai — hầu hết cơn gấp tự tắt.",
+          "Trước khi bấm mua, viết một câu lý do; sáng hôm sau nếu lý do vẫn vững mới mua.",
+          "Cafe mang đi mỗi ngày trông rẻ, nhưng cộng cả tháng thường đắt hơn gói tự pha có chủ đích.",
+        ]
+      : [
+          "24-hour rule: park 'urgent' buys in notes until tomorrow — most urges fade.",
+          "Before checkout, write one reason; buy only if it still holds the next morning.",
+          "Daily takeaway coffee looks cheap; monthly it often beats a deliberate home brew kit.",
+        ];
+  }
+
   return vi
     ? [
         `${topic}: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút.`,

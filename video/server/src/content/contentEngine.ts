@@ -11,6 +11,8 @@ import { analyzeRetention } from "./retentionEngine.js";
 import { extractClaimsFromScript } from "./factCheck.js";
 import { scoreContent } from "./contentScore.js";
 import { isMetaResearchText } from "./researchSanitize.js";
+import { buildBrandAwareScripts, resolveBrandId } from "./brands/brandScripts.js";
+import { XAM_NHUNG_CO_TAM } from "./brands/xamNhungCoTam.js";
 import type { ContentJobReport, ScriptVariant } from "./types.js";
 import { logger } from "../utils/logger.js";
 import { freeAgentChat, extractJson } from "../agents/freeLlmAssist.js";
@@ -65,27 +67,57 @@ Do NOT invent trend %, views, or statistics.`;
     const safeSummary = isMetaResearchText(input.researchSummary || "")
       ? undefined
       : input.researchSummary;
-    let scripts = buildThreeScripts({
+    const claimsForScripts = (input.researchClaims || [])
+      .map((c) => c.claim)
+      .filter((c) => c && !isMetaResearchText(c));
+    const brandId = resolveBrandId({
+      styleHint: input.styleHint,
+      category: input.category,
+    });
+    const brandScripts = buildBrandAwareScripts({
       topic: selectedTopic.title,
       language,
+      brandId: brandId || undefined,
+      styleHint: input.styleHint,
       researchSummary: safeSummary,
-      claims: (input.researchClaims || [])
-        .map((c) => c.claim)
-        .filter((c) => c && !isMetaResearchText(c)),
+      claims: claimsForScripts,
     });
+    let scripts =
+      brandScripts.length >= 3
+        ? brandScripts
+        : buildThreeScripts({
+            topic: selectedTopic.title,
+            language,
+            researchSummary: safeSummary,
+            claims: claimsForScripts,
+          });
 
     // Optional FreeLLM rewrite of the three styles (still validated locally)
     scripts = await this.maybeEnrichScripts(scripts, selectedTopic.title, language, input.researchSummary);
 
+    const preferStyle =
+      brandId === "xam-nhung-co-tam"
+        ? XAM_NHUNG_CO_TAM.scriptTemplates[0]?.preferStyle
+        : undefined;
     const selectedScript = selectStrongestScript(scripts, {
       niche: selectedTopic.niche,
+      preferStyle,
     });
 
+    const brandHookExtras =
+      brandId === "xam-nhung-co-tam"
+        ? XAM_NHUNG_CO_TAM.hooks.slice(0, 3).map((h) =>
+            h.templateVi.replace(/\{label\}/g, selectedTopic.title.slice(0, 40)).replace(/\{topic\}/g, selectedTopic.title.slice(0, 40))
+          )
+        : [];
     let hooks = generateHooks({
       topic: selectedTopic.title,
       script: selectedScript,
       language,
-      extra: selectedScript.style === "curiosity" ? undefined : [selectedScript.hook],
+      extra: [
+        ...(selectedScript.style === "curiosity" ? [] : [selectedScript.hook]),
+        ...brandHookExtras,
+      ],
     });
     hooks = await this.maybeEnrichHooks(hooks, selectedTopic.title, language, selectedScript.hook);
     const selectedHook = selectBestHook(hooks);
