@@ -15,6 +15,7 @@ import {
   ensureSpokenWordBudget,
   findFirstDurationDivergence,
   normalizeRequestedDurationSec,
+  pickDurationTargetFromBody,
   resolveRenderDurationSec,
   wordBudgetForDurationSec,
   type DurationStageTrace,
@@ -69,6 +70,16 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(normalizeRequestedDurationSec(12), 15);
     assert.equal(normalizeRequestedDurationSec(999), 120);
     assert.equal(normalizeRequestedDurationSec(undefined), 30);
+  });
+
+  it("picks duration from body aliases durationTarget|durationTargetSec|durationSec", () => {
+    assert.equal(pickDurationTargetFromBody({ durationTarget: 60 }), 60);
+    assert.equal(pickDurationTargetFromBody({ durationTargetSec: 45 }), 45);
+    assert.equal(pickDurationTargetFromBody({ durationSec: 90 }), 90);
+    assert.equal(pickDurationTargetFromBody({ durationSec: "75" }), 75);
+    assert.equal(pickDurationTargetFromBody({ durationTarget: 30, durationSec: 90 }), 30);
+    assert.equal(pickDurationTargetFromBody({}), undefined);
+    assert.equal(pickDurationTargetFromBody({ durationSec: "nope" }), undefined);
   });
 
   it("REGRESSION: 60s request must not resolve to ~30 at clamp/plan stages", () => {

@@ -86,13 +86,14 @@ export async function edgeTtsSynthesize(
 
   const run = (withSubs: boolean) =>
     new Promise<void>((resolve, reject) => {
+      // Use --rate=VALUE (not separate argv). Negative rates like "-4%" start with "-"
+      // and argparse treats them as a new flag → "argument --rate: expected one argument".
       const args = [
         "-m",
         "edge_tts",
         "--voice",
         voice,
-        "--rate",
-        rate,
+        `--rate=${rate}`,
         "--text",
         text.slice(0, 1400),
         "--write-media",

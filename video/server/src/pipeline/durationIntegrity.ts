@@ -29,6 +29,18 @@ export function normalizeRequestedDurationSec(raw: unknown, fallback = 30): numb
 }
 
 /**
+ * Read duration from free-produce / create body aliases.
+ * Accepts durationTarget | durationTargetSec | durationSec (number or numeric string).
+ */
+export function pickDurationTargetFromBody(body: Record<string, unknown> | null | undefined): number | undefined {
+  if (!body || typeof body !== "object") return undefined;
+  const raw = body.durationTarget ?? body.durationTargetSec ?? body.durationSec;
+  if (raw == null || raw === "") return undefined;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : undefined;
+}
+
+/**
  * Approximate speakable word budget for target seconds.
  * ~2.6 words/sec Vietnamese/English short-form average.
  */

@@ -39,9 +39,9 @@ export default function CreatePage() {
     if (
       !Number.isInteger(formData.durationTarget) ||
       formData.durationTarget < 15 ||
-      formData.durationTarget > 300
+      formData.durationTarget > 120
     ) {
-      setError("Duration must be an integer between 15 and 300 seconds");
+      setError("Duration must be an integer between 15 and 120 seconds (free path)");
       return;
     }
 
@@ -198,7 +198,7 @@ export default function CreatePage() {
               }}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               min={15}
-              max={300}
+              max={120}
               disabled={loading}
             />
           </div>

@@ -779,11 +779,10 @@ export class ApiRouter {
           topic = dailyQuotaScheduler.pickTopic();
           topicAutoPicked = true;
         }
-        const durationRaw = req.body?.durationTarget ?? req.body?.durationTargetSec;
-        const durationTargetSec =
-          typeof durationRaw === "number" && Number.isFinite(durationRaw)
-            ? durationRaw
-            : undefined;
+        const { pickDurationTargetFromBody } = await import("../pipeline/durationIntegrity.js");
+        const durationTargetSec = pickDurationTargetFromBody(
+          (req.body || {}) as Record<string, unknown>
+        );
         const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
         const pipeline = new FreeProductionPipeline();
         const owner = user?.id || "free-pipeline";

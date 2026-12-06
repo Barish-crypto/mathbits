@@ -120,6 +120,17 @@ describe("edge rate helper", () => {
     assert.equal(formatEdgeRate(8), "+8%");
     assert.equal(formatEdgeRate(-4), "-4%");
   });
+
+  it("CLI rate must use equals form so negative rates are not parsed as flags", () => {
+    // Mirrors edgeTtsAdapter spawn argv: `--rate=${formatEdgeRate(n)}`
+    for (const n of [0, 8, -2, -4, -50, 50]) {
+      const flag = `--rate=${formatEdgeRate(n)}`;
+      assert.match(flag, /^--rate=[+-]?\d+%$/);
+    }
+    assert.equal(`--rate=${formatEdgeRate(-4)}`, "--rate=-4%");
+    // Separate `--rate` + `-4%` argv is rejected by argparse (treated as a flag).
+    assert.ok(formatEdgeRate(-4).startsWith("-"));
+  });
 });
 
 describe("musicLibrary", () => {

@@ -87,9 +87,10 @@ export class FreeProductionPipeline {
       "owner"
     );
     const { normalizeRequestedDurationSec } = await import("./durationIntegrity.js");
-    const durationTargetSec = input.durationTargetSec != null
-      ? normalizeRequestedDurationSec(input.durationTargetSec)
-      : null;
+    // Always persist normalized target (default 30) so jobs UI / integrity match pipeline.
+    const durationTargetSec = normalizeRequestedDurationSec(
+      input.durationTargetSec != null ? input.durationTargetSec : 30
+    );
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target) VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(jobId, userId, input.topic, "scripting", "faceless", language, durationTargetSec);
