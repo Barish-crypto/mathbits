@@ -76,6 +76,16 @@ describe("promptSecurity", () => {
     assert.ok(r.safetyScore < 100);
   });
 
+  it("sanitizeExternalPrompt rejects non-finite maxChars", () => {
+    const long = "a".repeat(2000);
+    const r = sanitizeExternalPrompt(long, Number.POSITIVE_INFINITY);
+    assert.ok(r.flags.includes("truncated"));
+    assert.ok(r.text.length <= 902);
+    const r2 = sanitizeExternalPrompt(long, Number.NaN);
+    assert.ok(r2.flags.includes("truncated"));
+    assert.ok(r2.text.length <= 902);
+  });
+
   it("allowlists MCP tools", () => {
     assert.ok(ALLOWED_MCP_TOOLS.has("search_prompts"));
     assert.doesNotThrow(() => assertAllowedTool("get_prompt"));
