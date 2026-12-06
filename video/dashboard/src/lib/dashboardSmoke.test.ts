@@ -245,6 +245,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("jobs/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
     assert.match(read("rendering/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
     assert.match(read("publishing/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("publishing/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.updated_at\)\)/);
     assert.match(read("analytics/page.tsx"), /Number\.isFinite\(Date\.parse\(snap\.captured_at\)\)/);
   });
 
