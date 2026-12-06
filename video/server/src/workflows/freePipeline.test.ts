@@ -57,6 +57,14 @@ describe("freePipelinePolicy", () => {
       ]),
       "Thói quen đọc sách 10 phút mỗi sáng"
     );
+
+    assert.equal(
+      pickAngledTopic("đọc sách", [
+        { topic: "Thói quen đọc sách NaN conf", confidence: Number.NaN },
+        { topic: "Thói quen đọc sách tốt", confidence: 0.9 },
+      ]),
+      "Thói quen đọc sách tốt"
+    );
   });
 
   it("scheduler pickTopic supports hands-off create (no human prompt)", async () => {

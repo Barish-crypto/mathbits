@@ -95,7 +95,9 @@ export function pickAngledTopic(
   const seedTokens = new Set(normTokens(topic));
   const hit = (trends || []).find((t) => {
     const cand = (t.topic || "").trim();
-    if (!cand || cand === topic || (t.confidence ?? 0) < 0.7) return false;
+    const conf =
+      typeof t.confidence === "number" && Number.isFinite(t.confidence) ? t.confidence : 0;
+    if (!cand || cand === topic || conf < 0.7) return false;
     const lower = cand.toLowerCase();
     const seed = topic.toLowerCase();
     const candTokens = normTokens(cand);
