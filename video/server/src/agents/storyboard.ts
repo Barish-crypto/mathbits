@@ -40,10 +40,11 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
 
   protected async executeInternal(input: StoryboardInput, ctx: AgentContext): Promise<StoryboardOutput> {
     const durationTarget = normalizeRequestedDurationSec(input.durationTarget);
-    const sceneCount = Math.min(
-      Math.max(input.sceneCount || Math.max(3, Math.ceil(durationTarget / 8)), 2),
-      8
-    );
+    const rawScenes =
+      typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount) && input.sceneCount > 0
+        ? Math.floor(input.sceneCount)
+        : Math.max(3, Math.ceil(durationTarget / 8));
+    const sceneCount = Math.min(Math.max(rawScenes, 2), 8);
     const perScene = Math.round((durationTarget / sceneCount) * 10) / 10;
     let visualHint = input.promptHints?.visualHint;
     if (!visualHint && input.topic) {
@@ -156,7 +157,7 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       sceneNumber: n,
       description: `${role} beat`,
       shotType: role === "hook" ? "close-up" : role === "cta" ? "medium" : "wide",
-      durationSec: Math.max(3, input.durationTarget / total),
+      durationSec: Math.max(3, normalizeRequestedDurationSec(input.durationTarget) / Math.max(1, total)),
       visualPrompt: enrichVisualPromptForStock(raw, {
         topic: input.topic,
         language: input.language,

@@ -130,11 +130,17 @@ export class AudioIntelligenceEngine {
                 .split(/\s+/)
                 .filter(Boolean)
                 .map((word, i, arr) => {
-                  const span = Math.max(0.05, (p.endSec - p.startSec) / arr.length);
+                  const start =
+                    typeof p.startSec === "number" && Number.isFinite(p.startSec) ? p.startSec : 0;
+                  const end =
+                    typeof p.endSec === "number" && Number.isFinite(p.endSec) && p.endSec > start
+                      ? p.endSec
+                      : start + 0.05 * arr.length;
+                  const span = Math.max(0.05, (end - start) / arr.length);
                   return {
                     word,
-                    startSec: p.startSec + i * span,
-                    endSec: p.startSec + (i + 1) * span,
+                    startSec: start + i * span,
+                    endSec: start + (i + 1) * span,
                   };
                 })
             );
