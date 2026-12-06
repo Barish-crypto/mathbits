@@ -17,6 +17,7 @@ import {
   normalizeRequestedDurationSec,
   pickDurationTargetFromBody,
   resolveRenderDurationSec,
+  trimSpokenToWordBudget,
   wordBudgetForDurationSec,
   type DurationStageTrace,
 } from "./durationIntegrity.js";
@@ -211,8 +212,47 @@ describe("durationIntegrity M15.4", () => {
     });
     const cleaned = sanitizeSpokenScript(expanded);
     const wc = cleaned.split(/\s+/).filter(Boolean).length;
-    assert.ok(cleaned.length > 800, `len=${cleaned.length}`);
+    assert.ok(cleaned.length > 500, `len=${cleaned.length}`);
     assert.ok(wc >= Math.floor(budget * 0.9), `wc=${wc} budget=${budget}`);
+  });
+
+  it("trimSpokenToWordBudget caps overlong Content Intelligence scripts", () => {
+    const long = Array.from({ length: 40 }, (_, i) => `Mẹo số ${i + 1} giúp tập trung buổi sáng hiệu quả hơn.`).join(
+      " "
+    );
+    const budget = wordBudgetForDurationSec(60);
+    const trimmed = trimSpokenToWordBudget(long, 60);
+    const wc = trimmed.split(/\s+/).filter(Boolean).length;
+    assert.ok(wc <= Math.ceil(budget * 1.05), `wc=${wc} budget=${budget}`);
+    assert.ok(wc >= 40);
+  });
+
+  it("ensureSpokenWordBudget also trims when input already exceeds budget", () => {
+    const long = Array.from({ length: 50 }, (_, i) => `Bước ${i + 1} giữ nhịp tập trung rõ ràng.`).join(" ");
+    const budget = wordBudgetForDurationSec(60);
+    const out = ensureSpokenWordBudget(long, 60, { language: "vi", topic: "tập trung" });
+    const wc = out.split(/\s+/).filter(Boolean).length;
+    assert.ok(wc <= Math.ceil(budget * 1.05), `wc=${wc} budget=${budget}`);
+  });
+
+  it("undershoot boost uses unique lines that survive sanitize (no double-script)", async () => {
+    const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
+    const base = ensureSpokenWordBudget("Hook ngắn.", 45, { language: "vi", topic: "ngủ" });
+    const boost = ensureSpokenWordBudget(base, 70, {
+      language: "vi",
+      topic: "ngủ",
+      maxRatio: 1.15,
+    });
+    const cleaned = sanitizeSpokenScript(boost);
+    const baseWc = base.split(/\s+/).filter(Boolean).length;
+    const cleanWc = cleaned.split(/\s+/).filter(Boolean).length;
+    assert.ok(cleanWc > baseWc, `cleanWc=${cleanWc} baseWc=${baseWc}`);
+    // Doubling collapses under sanitize — must not be the boost strategy.
+    const doubled = sanitizeSpokenScript(`${base} ${base}`);
+    assert.ok(
+      doubled.split(/\s+/).filter(Boolean).length <= baseWc + 2,
+      "doubled script must collapse under sanitize"
+    );
   });
 });
 

@@ -27,6 +27,7 @@ import {
   findFirstDurationDivergence,
   normalizeRequestedDurationSec,
   resolveRenderDurationSec,
+  trimSpokenToWordBudget,
   type DurationStageTrace,
 } from "../pipeline/durationIntegrity.js";
 import { buildVoiceSyncedSubtitles } from "../pipeline/subtitleTiming.js";
@@ -446,26 +447,45 @@ export async function executeFreeLivePipeline(
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
   let voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
 
-  // Up to 2 re-TTS passes if voice still short of request (script/TTS undershoot)
-  for (let attempt = 0; attempt < 2; attempt++) {
-    if (
-      !(voiceDurationSec > 0) ||
-      voiceDurationSec >= requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC
-    ) {
-      break;
+  // Prefer slight TTS overshoot over undershoot:
+  // render is capped at requested (±1s gate) and burn-in cues are clipped.
+  // Aggressive trim↔boost oscillation left ~53–56s (qa_failed). Only trim when
+  // voice is severely long; always boost until within ±1s short of target.
+  // Do NOT double the script — sanitizeSpokenScript drops duplicate sentences.
+  const severeOvershootSec = Math.max(15, requestedDurationSec * 0.35);
+  for (let attempt = 0; attempt < 3; attempt++) {
+    if (!(voiceDurationSec > 0)) break;
+    const short =
+      voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC;
+    const severeLong = voiceDurationSec > requestedDurationSec + severeOvershootSec;
+    if (!short && !severeLong) break;
+
+    let label: string;
+    if (short) {
+      const deficit = requestedDurationSec - voiceDurationSec;
+      const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 10;
+      spokenText = ensureSpokenWordBudget(spokenText, boostTarget, {
+        language,
+        topic: angledTopic,
+        maxRatio: 1.2,
+      });
+      label = `tts_retry_${attempt}`;
+    } else {
+      const ratio = requestedDurationSec / voiceDurationSec;
+      const curWords = spokenText.split(/\s+/).filter(Boolean).length;
+      const keep = Math.max(40, Math.floor(curWords * ratio * 1.02));
+      spokenText = trimSpokenToWordBudget(
+        spokenText.split(/\s+/).filter(Boolean).slice(0, keep).join(" "),
+        requestedDurationSec,
+        { maxRatio: 1.12 }
+      );
+      label = `tts_trim_${attempt}`;
     }
-    const deficit = requestedDurationSec - voiceDurationSec;
-    const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 8;
-    const boost = ensureSpokenWordBudget(
-      `${spokenText} ${spokenText}`,
-      boostTarget,
-      { language, topic: angledTopic }
-    );
-    spokenText = boost;
-    const retryDir = path.join(workDir, `tts_retry_${attempt}`);
+
+    const retryDir = path.join(workDir, label);
     fs.mkdirSync(retryDir, { recursive: true });
     const retry = await audioEngine.resolveAll({
-      jobId: `${state.jobId}-dur-retry-${attempt}`,
+      jobId: `${state.jobId}-dur-fit-${attempt}`,
       topic: angledTopic,
       script: spokenText,
       language,
@@ -473,19 +493,26 @@ export async function executeFreeLivePipeline(
       workDir: retryDir,
       dbPath,
     });
-    if (retry.voice?.localPath && fs.existsSync(retry.voice.localPath)) {
-      const retryDur = retry.voice.durationSec || probeAudioDurationSec(retry.voice.localPath);
-      if (retryDur >= voiceDurationSec) {
-        audioReport = retry;
-        voice = { localPath: retry.voice.localPath, provider: retry.voice.provider };
-        voiceDurationSec = retryDur;
-        providersUsed.tts = voice.provider;
-        providersUsed.tts_voice = retry.voice.voiceId;
-        if (retry.music?.localPath) {
-          providersUsed.music = retry.music.provider;
-        }
-      }
-    }
+    if (!(retry.voice?.localPath && fs.existsSync(retry.voice.localPath))) continue;
+    const retryDur = retry.voice.durationSec || probeAudioDurationSec(retry.voice.localPath);
+    if (!(retryDur > 0)) continue;
+    const improved = short
+      ? retryDur >= voiceDurationSec
+      : retryDur < voiceDurationSec;
+    if (!improved) continue;
+    audioReport = retry;
+    voice = { localPath: retry.voice.localPath, provider: retry.voice.provider };
+    voiceDurationSec = retryDur;
+    providersUsed.tts = voice.provider;
+    providersUsed.tts_voice = retry.voice.voiceId;
+    if (retry.music?.localPath) providersUsed.music = retry.music.provider;
+    logger.info("Voice duration converge step", {
+      jobId: state.jobId,
+      attempt,
+      label,
+      voiceDurationSec,
+      requestedDurationSec,
+    });
   }
 
   durationTrace.voiceDurationSec = voiceDurationSec;
@@ -616,19 +643,28 @@ export async function executeFreeLivePipeline(
     providersUsed.music = music.provider;
   }
 
-  // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in
-  const voiceSyncedSubs =
+  // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in.
+  // Clip to render timeline so Analysis never sees cues past media when voice overshot.
+  const mediaCapSec = targetDur;
+  const voiceSyncedSubsRaw =
     audioReport.voice?.phrases?.length
       ? audioReport.voice.phrases.map((p) => ({
           text: formatBurnInCaption(p.text, 28),
           startSec: p.startSec,
           endSec: p.endSec,
         }))
-      : buildVoiceSyncedSubtitles(spokenText, voiceDurationSec || targetDur, {
+      : buildVoiceSyncedSubtitles(spokenText, Math.min(voiceDurationSec || targetDur, mediaCapSec), {
           maxChars: 28,
           minCueSec: 0.7,
           maxCueSec: 3.0,
         });
+  const voiceSyncedSubs = voiceSyncedSubsRaw
+    .map((c) => ({
+      text: c.text,
+      startSec: Math.max(0, Math.min(c.startSec, mediaCapSec)),
+      endSec: Math.max(0, Math.min(c.endSec, mediaCapSec)),
+    }))
+    .filter((c) => c.endSec > c.startSec + 0.05 && c.startSec < mediaCapSec - 0.02);
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];

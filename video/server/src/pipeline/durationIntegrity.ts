@@ -42,14 +42,46 @@ export function pickDurationTargetFromBody(body: Record<string, unknown> | null 
 
 /**
  * Approximate speakable word budget for target seconds.
- * ~3.4 token/s fits vi-VN-HoaiMyNeural at −4% when budget lines stay unique
- * through sanitizeSpokenScript. (Duplicate coaching lines used to be collapsed
- * → ~37s for a 60s request; uniqueness + this rate lands near target.)
- * Pipeline still re-TTS once if short. Legacy 2.6 systematically undershot.
+ * Live edge/SAPI rate varies ~2.5–3.1 w/s with pauses. Aim ~3.0 so first-pass
+ * lands near target; prefer mild overshoot (render caps at requested + clipped
+ * subs) over undershoot. Unique budget lines prevent sanitize collapse (~37s).
  */
+export const SPOKEN_WORDS_PER_SEC = 3.0;
+
 export function wordBudgetForDurationSec(durationSec: number): number {
   const d = normalizeRequestedDurationSec(durationSec);
-  return Math.max(40, Math.round(d * 3.4));
+  return Math.max(40, Math.round(d * SPOKEN_WORDS_PER_SEC));
+}
+
+/** Cap speakable copy near budget so TTS cannot run ~30% long of target. */
+export function trimSpokenToWordBudget(
+  script: string,
+  durationTargetSec: number,
+  opts?: { maxRatio?: number }
+): string {
+  const budget = wordBudgetForDurationSec(durationTargetSec);
+  const maxWords = Math.max(40, Math.ceil(budget * (opts?.maxRatio ?? 1.05)));
+  const text = (script || "").replace(/\s+/g, " ").trim();
+  if (!text) return text;
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length <= maxWords) return text;
+  const sentences = text
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length >= 2) {
+    const out: string[] = [];
+    let wc = 0;
+    for (const s of sentences) {
+      const sw = s.split(/\s+/).filter(Boolean).length;
+      if (wc + sw > maxWords && out.length > 0) break;
+      out.push(s);
+      wc += sw;
+      if (wc >= maxWords) break;
+    }
+    return out.join(" ").trim();
+  }
+  return words.slice(0, maxWords).join(" ");
 }
 
 /** True when |actual − target| ≤ tolerance. */
@@ -130,7 +162,7 @@ export function durationMismatchReason(
 export function ensureSpokenWordBudget(
   script: string,
   durationTargetSec: number,
-  opts?: { language?: string; topic?: string }
+  opts?: { language?: string; topic?: string; maxRatio?: number }
 ): string {
   const dur = normalizeRequestedDurationSec(durationTargetSec);
   const budget = wordBudgetForDurationSec(dur);
@@ -138,39 +170,48 @@ export function ensureSpokenWordBudget(
   const topic = (opts?.topic || (vi ? "chủ đề này" : "this topic")).trim();
   let text = (script || "").replace(/\s+/g, " ").trim();
   const wc = () => text.split(/\s+/).filter(Boolean).length;
-  if (wc() >= Math.floor(budget * 0.95)) return text;
 
-  const lines = vi
-    ? [
-        `Bước tiếp theo với ${topic}: chọn một hành động nhỏ đủ rõ để làm trong năm phút.`,
-        `Khi làm, nói to kết quả mong muốn để não ghi nhận mục tiêu.`,
-        `Nếu phân tâm, quay lại đúng một việc đã chọn thay vì mở việc mới.`,
-        `Ghi một dòng nhật ký: đã làm gì, cảm thấy thế nào, sẽ giữ hay chỉnh.`,
-        `Lặp lại nhịp này vài ngày trước khi tăng độ khó.`,
-        `Nhớ: tiến bộ đến từ nhịp đều, không phải cố hết sức một lần rồi bỏ.`,
-        `Cuối cùng, hẹn khung giờ cụ thể cho lần thử kế tiếp về ${topic}.`,
-      ]
-    : [
-        `Next with ${topic}: pick one small action clear enough to finish in five minutes.`,
-        `While doing it, say the desired outcome out loud so the goal sticks.`,
-        `If you drift, return to that one chosen action instead of opening a new one.`,
-        `Log one line: what you did, how it felt, keep or tweak.`,
-        `Repeat this loop for a few days before raising difficulty.`,
-        `Remember: progress comes from a steady rhythm, not one all-out try then quit.`,
-        `Finally, book a concrete time window for the next ${topic} attempt.`,
-      ];
+  if (wc() < Math.floor(budget * 0.95)) {
+    const lines = vi
+      ? [
+          `Bước tiếp theo với ${topic}: chọn một hành động nhỏ đủ rõ để làm trong năm phút.`,
+          `Khi làm, nói to kết quả mong muốn để não ghi nhận mục tiêu.`,
+          `Nếu phân tâm, quay lại đúng một việc đã chọn thay vì mở việc mới.`,
+          `Ghi một dòng nhật ký: đã làm gì, cảm thấy thế nào, sẽ giữ hay chỉnh.`,
+          `Lặp lại nhịp này vài ngày trước khi tăng độ khó.`,
+          `Nhớ: tiến bộ đến từ nhịp đều, không phải cố hết sức một lần rồi bỏ.`,
+          `Cuối cùng, hẹn khung giờ cụ thể cho lần thử kế tiếp về ${topic}.`,
+        ]
+      : [
+          `Next with ${topic}: pick one small action clear enough to finish in five minutes.`,
+          `While doing it, say the desired outcome out loud so the goal sticks.`,
+          `If you drift, return to that one chosen action instead of opening a new one.`,
+          `Log one line: what you did, how it felt, keep or tweak.`,
+          `Repeat this loop for a few days before raising difficulty.`,
+          `Remember: progress comes from a steady rhythm, not one all-out try then quit.`,
+          `Finally, book a concrete time window for the next ${topic} attempt.`,
+        ];
 
-  let i = 0;
-  // Enough iterations for 120s budgets (~600 tokens at 5.2/s) without early stop.
-  // Each append must be unique — sanitizeSpokenScript drops exact duplicate sentences.
-  const maxIter = Math.max(lines.length * 12, Math.ceil(budget / 6));
-  while (wc() < Math.floor(budget * 0.95) && i < maxIter) {
-    const base = lines[i % lines.length].replace(/\.\s*$/, "");
-    const unique = vi
-      ? `${base}, ghi nhận nhịp ${i + 1}.`
-      : `${base}, mark beat ${i + 1}.`;
-    text = `${text} ${unique}`.replace(/\s+/g, " ").trim();
-    i += 1;
+    // Continue beat indices past any already present — re-TTS undershoot boosts
+    // used to restart at 1 and sanitizeSpokenScript dropped the "new" duplicates.
+    const beatNums = [
+      ...text.matchAll(/\b(?:nhịp|beat)\s+(\d+)\b/gi),
+    ].map((m) => Number(m[1]));
+    let i = beatNums.length ? Math.max(...beatNums) : 0;
+    const startI = i;
+    // Enough iterations for 120s budgets without early stop.
+    // Each append must be unique — sanitizeSpokenScript drops exact duplicate sentences.
+    const maxIter = Math.max(lines.length * 12, Math.ceil(budget / 6));
+    while (wc() < Math.floor(budget * 0.95) && i - startI < maxIter) {
+      const base = lines[i % lines.length].replace(/\.\s*$/, "");
+      const beat = i + 1;
+      const unique = vi
+        ? `${base}, ghi nhận nhịp ${beat}.`
+        : `${base}, mark beat ${beat}.`;
+      text = `${text} ${unique}`.replace(/\s+/g, " ").trim();
+      i += 1;
+    }
   }
-  return text;
+  // Always cap — Content Intelligence can already exceed budget for 60s.
+  return trimSpokenToWordBudget(text, dur, { maxRatio: opts?.maxRatio ?? 1.05 });
 }

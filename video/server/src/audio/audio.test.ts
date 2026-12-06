@@ -124,13 +124,14 @@ describe("TTS provider duration integrity helpers", () => {
         language: "vi",
         category: "educational_facts",
       });
+      // Soft FreeLLM TTS cap (~500) is exceeded for 60–90s; SAPI stays before FreeLLM.
       assert.ok(p.ttsText.length > FREELLM_TTS_MAX_CHARS, `len@${target}=${p.ttsText.length}`);
       assert.ok(p.ttsText.length <= TTS_TEXT_MAX_CHARS, `cap@${target}=${p.ttsText.length}`);
       assert.deepEqual(p.providerPreference.slice(0, 3), ["edge_tts", "sapi_tts", "freellmapi"]);
       const edgeChunks = splitTextForEdgeTts(p.ttsText, 1200);
       assert.ok(edgeChunks.length >= 1, `edge chunks@${target}`);
-      // ~90s VN copy typically exceeds one edge request; 60s may still fit one chunk.
-      if (target >= 90 || p.ttsText.length > 1200) {
+      // ~2.55 w/s budget: 60–90s often fits one edge chunk; multi-chunk when >1200.
+      if (p.ttsText.length > 1200) {
         assert.ok(edgeChunks.length >= 2, `multi-chunk@${target} len=${p.ttsText.length}`);
       }
       for (const c of edgeChunks) assert.ok(c.length <= 1200);
