@@ -288,7 +288,9 @@ export default function SettingsPage() {
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">Daily output</div>
                     <div className="font-bold">
-                      {board.daily.produced}/{board.daily.target}
+                      {Number.isFinite(board.daily.produced) && Number.isFinite(board.daily.target)
+                        ? `${board.daily.produced}/${board.daily.target}`
+                        : "—"}
                     </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
@@ -749,9 +751,15 @@ export default function SettingsPage() {
                   }>(res);
                   if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   setDailyPlan(data);
+                  const rem =
+                    typeof data.remaining === "number" && Number.isFinite(data.remaining)
+                      ? data.remaining
+                      : "—";
+                  const tgt =
+                    typeof data.target === "number" && Number.isFinite(data.target) ? data.target : "—";
                   setAutoMsg(
                     data.canProduce
-                      ? `Ready — remaining ${data.remaining}/${data.target}`
+                      ? `Ready — remaining ${rem}/${tgt}`
                       : `Paused/blocked — ${data.reason || "see plan"}`
                   );
                 } catch (e) {
@@ -854,9 +862,21 @@ export default function SettingsPage() {
                   }>(res);
                   if (!ok) throw new Error(data.error || `HTTP ${status}`);
                   setDailyPlan(data.plan || null);
+                  const rem =
+                    typeof data.plan?.remaining === "number" && Number.isFinite(data.plan.remaining)
+                      ? data.plan.remaining
+                      : "—";
+                  const tgt =
+                    typeof data.plan?.target === "number" && Number.isFinite(data.plan.target)
+                      ? data.plan.target
+                      : "—";
+                  const ext =
+                    typeof data.extendedBy === "number" && Number.isFinite(data.extendedBy)
+                      ? data.extendedBy
+                      : 5;
                   setAutoMsg(
                     data.resumed
-                      ? `Extended +${data.extendedBy || 5} → remaining ${data.plan?.remaining}/${data.plan?.target}`
+                      ? `Extended +${ext} → remaining ${rem}/${tgt}`
                       : `Extend applied but still blocked — ${data.plan?.reason || "see plan"}`
                   );
                 } catch (e) {
