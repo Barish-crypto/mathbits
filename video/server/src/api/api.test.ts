@@ -10,6 +10,7 @@ const TEST_DB = path.resolve("C:/Project/video/server/data/m8_api_test.db");
 function mockResponse() {
   let statusCode = 200;
   let payload: unknown;
+  let filePath: string | undefined;
   const res: ApiResponse = {
     status(code: number) {
       statusCode = code;
@@ -17,6 +18,11 @@ function mockResponse() {
     },
     json(data: unknown) {
       payload = data;
+    },
+    sendFile(path: string) {
+      statusCode = 200;
+      filePath = path;
+      payload = { streamed: path };
     },
   };
   return {
@@ -26,6 +32,9 @@ function mockResponse() {
     },
     get payload() {
       return payload;
+    },
+    get filePath() {
+      return filePath;
     },
   };
 }

@@ -389,7 +389,13 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
           return { localPath: r.localPath, provider: id };
         }
         if (id === "ffmpeg_local") {
-          const p = await ffmpegMakeStill(outPath, { label: prompt.slice(0, 32) });
+          // Bright labeled still — never black; used only after free AI images fail/cooldown
+          const label = prompt
+            .replace(/\b(bright|vertical|photoreal|no black|daylight|tiktok)\b/gi, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 40);
+          const p = await ffmpegMakeStill(outPath, { label: label || prompt.slice(0, 32) });
           this.quotas.recordSuccess(id, "image");
           return { localPath: p, provider: id };
         }

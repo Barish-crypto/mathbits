@@ -3,6 +3,7 @@ import { workflowEngine } from "./workflows/engine.js";
 import { logger } from "./utils/logger.js";
 import { apiRouter } from "./api/routes.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
+import fs from "node:fs";
 import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
@@ -151,6 +152,17 @@ async function main() {
       res.writeHead(code, { "Content-Type": "application/json" });
       res.end(JSON.stringify(data));
     };
+    const sendFile = (filePath: string, contentType = "application/octet-stream") => {
+      if (headersSent) return;
+      headersSent = true;
+      const st = fs.statSync(filePath);
+      res.writeHead(200, {
+        "Content-Type": contentType,
+        "Content-Length": st.size,
+        "Cache-Control": "private, max-age=60",
+      });
+      fs.createReadStream(filePath).pipe(res);
+    };
 
     try {
       let bodyRaw = "";
@@ -237,9 +249,11 @@ async function main() {
         status: (code: number) => {
           return {
             json: (data: unknown) => sendJson(code, data),
+            sendFile,
           };
         },
         json: (data: unknown) => sendJson(200, data),
+        sendFile,
       };
 
       await apiRouter.handle(apiReq, apiRes as any);

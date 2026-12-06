@@ -73,6 +73,16 @@ export default function SettingsPage() {
   const [keyValue, setKeyValue] = useState("");
   const [keyBaseUrl, setKeyBaseUrl] = useState("http://127.0.0.1:3040/v1");
   const [keyMsg, setKeyMsg] = useState("");
+  const [autoBusy, setAutoBusy] = useState(false);
+  const [autoMsg, setAutoMsg] = useState("");
+  const [dailyPlan, setDailyPlan] = useState<{
+    canProduce?: boolean;
+    paused?: boolean;
+    remaining?: number;
+    target?: number;
+    reason?: string;
+    softCaps?: Record<string, unknown>;
+  } | null>(null);
 
   useEffect(() => {
     fetchData();
@@ -375,9 +385,96 @@ export default function SettingsPage() {
       )}
 
       {activeTab === "system" && (
-        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">System</h2>
-          <p className="text-gray-400">COST_MODE defaults to free_only. Daily target defaults to 20 videos. Spending must remain $0.</p>
+        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
+          <h2 className="text-xl font-bold">System / Daily auto</h2>
+          <p className="text-gray-400 text-sm">
+            COST_MODE=free_only · daily target ~20 · spentCents must stay $0 · no TikTok publish.
+            Soft caps: see <code className="text-gray-300">docs/FREE_IMAGE_SOFT_CAPS.md</code>
+          </p>
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="button"
+              disabled={autoBusy}
+              className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-sm"
+              onClick={async () => {
+                setAutoBusy(true);
+                setAutoMsg("");
+                try {
+                  const res = await fetch("/api/scheduler/daily");
+                  const data = await res.json();
+                  setDailyPlan(data);
+                  setAutoMsg(
+                    data.canProduce
+                      ? `Ready — remaining ${data.remaining}/${data.target}`
+                      : `Paused/blocked — ${data.reason || "see plan"}`
+                  );
+                } catch (e) {
+                  setAutoMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setAutoBusy(false);
+                }
+              }}
+            >
+              Refresh daily plan
+            </button>
+            <button
+              type="button"
+              disabled={autoBusy}
+              className="px-4 py-2 rounded-lg bg-green-700 hover:bg-green-600 disabled:opacity-50 text-sm"
+              onClick={async () => {
+                setAutoBusy(true);
+                setAutoMsg("Running 1 auto video (free 12-agent)…");
+                try {
+                  const res = await fetch("/api/scheduler/daily/run", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ count: 1, language: "vi" }),
+                  });
+                  const data = await res.json();
+                  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+                  const n = (data.produced || []).length;
+                  setDailyPlan(data.plan || null);
+                  setAutoMsg(
+                    n
+                      ? `Produced ${n}: ${(data.produced || [])[0] || ""}`
+                      : `No produce — ${data.skippedReason || data.plan?.reason || "paused"}`
+                  );
+                } catch (e) {
+                  setAutoMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setAutoBusy(false);
+                }
+              }}
+            >
+              Run 1 auto video
+            </button>
+            <button
+              type="button"
+              disabled={autoBusy}
+              className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm"
+              onClick={async () => {
+                setAutoBusy(true);
+                try {
+                  const res = await fetch("/api/scheduler/daily/resume", { method: "POST" });
+                  const data = await res.json();
+                  setDailyPlan(data.plan || null);
+                  setAutoMsg(data.resumed ? "Resumed daily produce" : "Still paused (target reached?)");
+                } catch (e) {
+                  setAutoMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setAutoBusy(false);
+                }
+              }}
+            >
+              Resume if paused
+            </button>
+          </div>
+          {autoMsg && <p className="text-sm text-blue-200">{autoMsg}</p>}
+          {dailyPlan && (
+            <pre className="text-xs text-gray-400 overflow-auto bg-gray-900/50 p-3 rounded-lg">
+              {JSON.stringify(dailyPlan, null, 2)}
+            </pre>
+          )}
         </section>
       )}
     </main>

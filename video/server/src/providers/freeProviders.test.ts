@@ -118,6 +118,12 @@ describe("rate-limit helpers", () => {
     assert.equal(isNearQuota(60, 60, 5), true);
     assert.equal(isNearQuota(10, null, 5), false);
     assert.ok(freeLlmImageDailyLimit() > 0);
+    // Default soft cap matches typical NovAI free tier unless env overrides
+    const prev = process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    delete process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    assert.equal(freeLlmImageDailyLimit(), 10);
+    if (prev === undefined) delete process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    else process.env.FREELLM_IMAGE_DAILY_LIMIT = prev;
     assert.ok(freeLlmImageNearRemaining() >= 0);
   });
 });

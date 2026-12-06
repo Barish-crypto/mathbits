@@ -31,6 +31,8 @@ export interface ApiRequest {
 export interface ApiResponse {
   status: (code: number) => ApiResponse;
   json: (data: any) => void;
+  /** Optional binary/file response (wired in index.ts). */
+  sendFile?: (filePath: string, contentType?: string) => void;
 }
 
 const VALID_PLATFORMS = new Set(["tiktok", "instagram", "youtube"]);
@@ -267,15 +269,103 @@ export class ApiRouter {
         return;
       }
 
-      // Video job - GET by ID (404 on IDOR)
+      // Video job media — stream local MP4 (tenant-scoped)
+      if (path.match(/^\/api\/jobs\/[^/]+\/video$/) && method === "GET") {
+        const id = path.split("/")[3];
+        const job = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?").get(id) as
+          | { id: string; user_id: string }
+          | undefined;
+        if (!job || canAccessResource(user, job.user_id) === "deny") {
+          res.status(404).json({ error: "Job not found" });
+          return;
+        }
+        const render = this.db
+          .prepare(
+            `SELECT local_path, output_url FROM render_jobs
+             WHERE video_job_id = ? AND status = 'completed'
+             ORDER BY created_at DESC LIMIT 1`
+          )
+          .get(id) as { local_path?: string | null; output_url?: string | null } | undefined;
+        const wf = this.db
+          .prepare(`SELECT state_json FROM workflows WHERE video_job_id = ? ORDER BY created_at DESC LIMIT 1`)
+          .get(id) as { state_json?: string } | undefined;
+        let outPath = render?.local_path || render?.output_url || "";
+        if ((!outPath || outPath.startsWith("http")) && wf?.state_json) {
+          try {
+            const st = JSON.parse(wf.state_json) as { data?: { outputPath?: string } };
+            if (st.data?.outputPath) outPath = st.data.outputPath;
+          } catch {
+            /* ignore */
+          }
+        }
+        const fs = await import("node:fs");
+        const pathMod = await import("node:path");
+        const resolved = pathMod.resolve(String(outPath || "").replace(/^file:\/\//, ""));
+        const outputsRoot = pathMod.resolve(process.cwd(), "outputs");
+        if (!resolved.startsWith(outputsRoot) || !fs.existsSync(resolved)) {
+          res.status(404).json({ error: "Video file not found" });
+          return;
+        }
+        if (typeof res.sendFile === "function") {
+          res.sendFile(resolved, "video/mp4");
+        } else {
+          res.status(200).json({
+            path: resolved,
+            note: "sendFile not wired — open path locally",
+          });
+        }
+        return;
+      }
+
+      // Video job - GET by ID (404 on IDOR) — includes production summary when available
       if (path.startsWith("/api/jobs/") && method === "GET") {
         const id = path.split("/").pop();
         if (id) {
           const job = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?").get(id) as
-            | { user_id: string }
+            | Record<string, unknown> & { user_id: string }
             | undefined;
           if (job && canAccessResource(user, job.user_id) === "allow") {
-            res.json(job);
+            const render = this.db
+              .prepare(
+                `SELECT id, status, progress, output_url, local_path, error, created_at
+                 FROM render_jobs WHERE video_job_id = ? ORDER BY created_at DESC LIMIT 1`
+              )
+              .get(id) as Record<string, unknown> | undefined;
+            const wfRow = this.db
+              .prepare(
+                `SELECT id, current_stage, state_json FROM workflows
+                 WHERE video_job_id = ? ORDER BY created_at DESC LIMIT 1`
+              )
+              .get(id) as { id: string; current_stage: string; state_json: string } | undefined;
+            let production: Record<string, unknown> | undefined;
+            if (wfRow?.state_json) {
+              try {
+                const st = JSON.parse(wfRow.state_json) as {
+                  completedStages?: string[];
+                  data?: Record<string, unknown>;
+                };
+                const data = st.data || {};
+                production = {
+                  workflowId: wfRow.id,
+                  currentStage: wfRow.current_stage,
+                  completedStages: st.completedStages || [],
+                  outputPath: data.outputPath || render?.local_path || render?.output_url || null,
+                  agents: data.agentLog || null,
+                  providersUsed: data.providersUsed || null,
+                  qualityScore:
+                    (data.qa as { qualityScore?: number } | undefined)?.qualityScore ?? null,
+                  hasVideo: !!(data.outputPath || render?.local_path || render?.output_url),
+                };
+              } catch {
+                production = { workflowId: wfRow.id, currentStage: wfRow.current_stage };
+              }
+            }
+            res.json({
+              ...job,
+              render: render || null,
+              production: production || null,
+              videoUrl: production?.hasVideo ? `/api/jobs/${id}/video` : null,
+            });
             return;
           }
         }
@@ -644,6 +734,13 @@ export class ApiRouter {
         const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
         const plan = await dailyQuotaScheduler.plan();
         res.json(plan);
+        return;
+      }
+
+      if (path === "/api/scheduler/daily/resume" && method === "POST") {
+        const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+        const plan = await dailyQuotaScheduler.resume();
+        res.json({ resumed: !plan.paused, plan });
         return;
       }
 

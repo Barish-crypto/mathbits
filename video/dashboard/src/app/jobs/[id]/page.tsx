@@ -4,6 +4,14 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 
+interface AgentLog {
+  stage?: string;
+  agent: string;
+  status: string;
+  reason?: string;
+  providerHints?: string[];
+}
+
 interface JobDetail {
   id: string;
   user_id: string;
@@ -15,6 +23,23 @@ interface JobDetail {
   created_at: string;
   updated_at?: string;
   error_message?: string | null;
+  videoUrl?: string | null;
+  production?: {
+    workflowId?: string;
+    currentStage?: string;
+    completedStages?: string[];
+    outputPath?: string | null;
+    agents?: AgentLog[] | null;
+    providersUsed?: Record<string, string> | null;
+    qualityScore?: number | null;
+    hasVideo?: boolean;
+  } | null;
+  render?: {
+    id?: string;
+    status?: string;
+    output_url?: string | null;
+    local_path?: string | null;
+  } | null;
 }
 
 function statusColor(status: string): string {
@@ -36,6 +61,12 @@ export default function JobDetailPage() {
   const [job, setJob] = useState<JobDetail | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
+  const [justProduced, setJustProduced] = useState(false);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    setJustProduced(new URLSearchParams(window.location.search).get("produced") === "1");
+  }, []);
 
   const load = useCallback(async () => {
     if (!jobId) return;
@@ -74,6 +105,10 @@ export default function JobDetailPage() {
     return () => clearInterval(t);
   }, [job, load]);
 
+  const agents = job?.production?.agents || [];
+  const videoSrc = jobId ? `/api/jobs/${encodeURIComponent(jobId)}/video` : null;
+  const showVideo = !!(job?.production?.hasVideo || job?.render?.output_url || job?.status === "completed");
+
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -88,6 +123,12 @@ export default function JobDetailPage() {
         </div>
       </div>
 
+      {justProduced && (
+        <div className="mb-6 bg-green-900/30 border border-green-700 rounded-lg p-4 text-green-200 text-sm">
+          Free 12-agent produce vừa xong — xem video / agent log bên dưới.
+        </div>
+      )}
+
       {loading && <div className="text-gray-400">Loading job…</div>}
       {error && (
         <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">
@@ -96,13 +137,16 @@ export default function JobDetailPage() {
       )}
 
       {job && (
-        <div className="max-w-2xl space-y-4">
+        <div className="max-w-3xl space-y-6">
           <div className="flex items-center gap-3">
             <span
               className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${statusColor(job.status)}`}
             >
               {job.status}
             </span>
+            {job.production?.currentStage && (
+              <span className="text-xs text-gray-400">stage: {job.production.currentStage}</span>
+            )}
             {job.status !== "completed" && job.status !== "failed" && (
               <span className="text-xs text-gray-400">Auto-refreshing…</span>
             )}
@@ -130,14 +174,68 @@ export default function JobDetailPage() {
               <dd>{job.language}</dd>
             </div>
             <div>
-              <dt className="text-gray-400">Duration target</dt>
-              <dd>{job.duration_target != null ? `${job.duration_target}s` : "—"}</dd>
+              <dt className="text-gray-400">Quality</dt>
+              <dd>{job.production?.qualityScore != null ? job.production.qualityScore : "—"}</dd>
             </div>
             <div>
               <dt className="text-gray-400">Created</dt>
               <dd>{new Date(job.created_at).toLocaleString()}</dd>
             </div>
           </dl>
+
+          {showVideo && videoSrc && (
+            <section className="space-y-2">
+              <h2 className="text-lg font-semibold">Output video</h2>
+              <video
+                key={videoSrc}
+                controls
+                playsInline
+                className="w-full max-w-sm rounded-lg bg-black border border-gray-700"
+                src={videoSrc}
+              />
+              {job.production?.outputPath && (
+                <p className="text-xs text-gray-500 font-mono break-all">{job.production.outputPath}</p>
+              )}
+            </section>
+          )}
+
+          {job.production?.providersUsed && (
+            <section>
+              <h2 className="text-lg font-semibold mb-2">Providers</h2>
+              <ul className="text-sm text-gray-300 space-y-1">
+                {Object.entries(job.production.providersUsed).map(([k, v]) => (
+                  <li key={k}>
+                    <span className="text-gray-500">{k}:</span> {v}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {agents.length > 0 && (
+            <section>
+              <h2 className="text-lg font-semibold mb-2">Agents</h2>
+              <ul className="space-y-1 text-sm">
+                {agents.map((a, i) => (
+                  <li key={`${a.agent}-${i}`} className="flex flex-wrap gap-2">
+                    <span
+                      className={
+                        a.status === "ran"
+                          ? "text-green-400"
+                          : a.status === "skipped"
+                            ? "text-yellow-400"
+                            : "text-gray-400"
+                      }
+                    >
+                      {a.status}
+                    </span>
+                    <span>{a.agent}</span>
+                    {a.reason && <span className="text-gray-500">— {a.reason}</span>}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {job.error_message && (
             <div className="bg-red-900/20 border border-red-700 rounded-lg p-3 text-red-200 text-sm">
@@ -146,8 +244,8 @@ export default function JobDetailPage() {
           )}
 
           <p className="text-xs text-gray-500">
-            Trang Create chạy <code>POST /api/pipeline/free-produce</code> → 12-agent{" "}
-            <code>freeOnlyLive</code> (topic trống = app tự chọn). Không cần viết prompt tay.
+            Create → <code>free-produce</code> → 12-agent <code>freeOnlyLive</code>. Soft caps:{" "}
+            <code>docs/FREE_IMAGE_SOFT_CAPS.md</code>
           </p>
         </div>
       )}

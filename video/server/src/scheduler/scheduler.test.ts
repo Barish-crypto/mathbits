@@ -1,0 +1,65 @@
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { closeDb, getDb } from "../db/index.js";
+import { DailyQuotaScheduler } from "./dailyQuotaScheduler.js";
+import { QuotaStore } from "../providers/quotaStore.js";
+import { freeLlmImageDailyLimit } from "../providers/providerUtils.js";
+
+const TEST_DB = path.resolve("C:/Project/video/server/data/scheduler_daily_test.db");
+
+describe("DailyQuotaScheduler", () => {
+  before(() => {
+    process.env.COST_MODE = "free_only";
+    process.env.AGENT_LLM = "off";
+    closeDb();
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+    getDb(TEST_DB);
+  });
+
+  after(() => {
+    closeDb(TEST_DB);
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+  });
+
+  it("exposes soft caps aligned with FreeLLM image default 10", () => {
+    const prev = process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    delete process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    assert.equal(freeLlmImageDailyLimit(), 10);
+    const sched = new DailyQuotaScheduler(TEST_DB);
+    const caps = sched.softCaps();
+    assert.equal(caps.freellmImageDailyLimit, 10);
+    assert.equal(caps.pollinations402CooldownSec, 120);
+    if (prev === undefined) delete process.env.FREELLM_IMAGE_DAILY_LIMIT;
+    else process.env.FREELLM_IMAGE_DAILY_LIMIT = prev;
+  });
+
+  it("plan includes softCaps and reports cannot produce when paused at target", async () => {
+    const quotas = new QuotaStore(TEST_DB);
+    quotas.ensureDailyRow();
+    const daily = quotas.getDailyOutput();
+    for (let i = daily.produced; i < daily.target; i++) quotas.incrementDailyProduced();
+    quotas.setDailyPaused(true);
+    const sched = new DailyQuotaScheduler(TEST_DB);
+    const plan = await sched.plan();
+    assert.equal(plan.canProduce, false);
+    assert.ok(plan.softCaps.freellmImageDailyLimit > 0);
+    assert.ok(plan.paused || plan.remaining === 0);
+  });
+
+  it("resume clears pause when under target", async () => {
+    closeDb(TEST_DB);
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+    getDb(TEST_DB);
+    const quotas = new QuotaStore(TEST_DB);
+    quotas.ensureDailyRow();
+    quotas.setDailyPaused(true);
+    const before = quotas.getDailyOutput();
+    assert.ok(before.produced < before.target);
+    const sched = new DailyQuotaScheduler(TEST_DB);
+    const plan = await sched.resume();
+    assert.equal(plan.paused, false);
+    assert.equal(plan.canProduce, true);
+  });
+});

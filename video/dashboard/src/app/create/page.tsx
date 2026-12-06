@@ -11,6 +11,14 @@ type CreateForm = {
   durationTarget: number;
 };
 
+const PROGRESS_STEPS = [
+  "Manager + trends + research",
+  "Script + storyboard (free LLM)",
+  "Voice + images (free providers)",
+  "FFmpeg render + QA",
+  "Metadata — almost done",
+];
+
 export default function CreatePage() {
   const router = useRouter();
   const [formData, setFormData] = useState<CreateForm>({
@@ -23,6 +31,7 @@ export default function CreatePage() {
   const [error, setError] = useState("");
   const [createdJobId, setCreatedJobId] = useState("");
   const [progressNote, setProgressNote] = useState("");
+  const [stepIndex, setStepIndex] = useState(0);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,15 +48,18 @@ export default function CreatePage() {
     setLoading(true);
     setError("");
     setCreatedJobId("");
+    setStepIndex(0);
     setProgressNote(
       topic
-        ? "Running free 12-agent pipeline (script → assets → render)…"
-        : "No topic given — app auto-picks topic, then runs full free pipeline…"
+        ? "Running free 12-agent pipeline…"
+        : "No topic — app auto-picks, then full free pipeline…"
     );
 
+    const tick = window.setInterval(() => {
+      setStepIndex((i) => Math.min(i + 1, PROGRESS_STEPS.length - 1));
+    }, 8000);
+
     try {
-      // Hands-off path: free-produce → WorkflowEngine.executePipeline(freeOnlyLive)
-      // Empty topic → backend scheduler.pickTopic(); agents write their own prompts.
       const res = await fetch("/api/pipeline/free-produce", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -77,16 +89,20 @@ export default function CreatePage() {
       if (!data.jobId) throw new Error("API did not return jobId");
 
       setCreatedJobId(data.jobId);
+      setStepIndex(PROGRESS_STEPS.length - 1);
+      const ran = (data.agents || []).filter((a) => a.status === "ran").length;
+      const skipped = (data.agents || []).filter((a) => a.status === "skipped").length;
       setProgressNote(
         data.topicAutoPicked
-          ? `Auto topic: “${data.topic}” — video ready`
-          : "Video ready"
+          ? `Xong — topic tự chọn: “${data.topic}” · agents ran ${ran} / skip ${skipped}`
+          : `Xong — agents ran ${ran} / skip ${skipped}`
       );
-      router.push(`/jobs/${encodeURIComponent(data.jobId)}`);
+      router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unknown error");
       setProgressNote("");
     } finally {
+      window.clearInterval(tick);
       setLoading(false);
     }
   };
@@ -95,12 +111,11 @@ export default function CreatePage() {
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <h1 className="text-3xl font-bold mb-2">Create New Video</h1>
       <p className="text-sm text-gray-400 mb-2">
-        App tự làm: chọn topic (nếu để trống) → 12 agents free_only → render MP4. Không cần viết
-        prompt.
+        App tự làm: topic (nếu trống) → 12 agents free_only → MP4. Không cần viết prompt.
       </p>
       <p className="text-xs text-gray-500 mb-6">
         <code>POST /api/pipeline/free-produce</code> →{" "}
-        <code>executePipeline(freeOnlyLive)</code> → job status
+        <code>executePipeline(freeOnlyLive)</code>
       </p>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
@@ -181,12 +196,35 @@ export default function CreatePage() {
           </div>
         </div>
 
+        {loading && (
+          <div className="bg-gray-800/80 border border-blue-800 rounded-lg p-4 space-y-3">
+            <p className="text-blue-200 text-sm font-medium">{progressNote}</p>
+            <ol className="space-y-2 text-sm">
+              {PROGRESS_STEPS.map((label, i) => (
+                <li
+                  key={label}
+                  className={
+                    i < stepIndex
+                      ? "text-green-400"
+                      : i === stepIndex
+                        ? "text-white"
+                        : "text-gray-500"
+                  }
+                >
+                  {i < stepIndex ? "✓" : i === stepIndex ? "→" : "·"} {label}
+                </li>
+              ))}
+            </ol>
+            <p className="text-xs text-gray-500">Thường 30–90 giây tùy FreeLLM / ảnh.</p>
+          </div>
+        )}
+
         {error && (
           <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300" role="alert">
             {error}
           </div>
         )}
-        {progressNote && !error && (
+        {progressNote && !error && !loading && (
           <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4 text-blue-200 text-sm">
             {progressNote}
           </div>
@@ -215,6 +253,9 @@ export default function CreatePage() {
         </Link>
         <Link href="/jobs" className="text-blue-400 hover:text-blue-300">
           View jobs
+        </Link>
+        <Link href="/settings" className="text-blue-400 hover:text-blue-300">
+          Daily auto (Settings)
         </Link>
       </div>
     </main>
