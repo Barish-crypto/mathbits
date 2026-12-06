@@ -92,7 +92,10 @@ function validateAudio(obj: Record<string, unknown> | undefined): { voiceoverPat
   return {
     voiceoverPath: obj.voiceoverPath ? validateString(obj.voiceoverPath, "voiceoverPath") : undefined,
     musicPath: obj.musicPath ? validateString(obj.musicPath, "musicPath") : undefined,
-    musicVolume: obj.musicVolume ? (typeof obj.musicVolume === "number" ? obj.musicVolume : undefined) : undefined,
+    musicVolume:
+      typeof obj.musicVolume === "number" && Number.isFinite(obj.musicVolume)
+        ? obj.musicVolume
+        : undefined,
   };
 }
 
