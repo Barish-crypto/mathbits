@@ -15,6 +15,8 @@ import {
 import {
   assertCameraPlanValid,
   buildFallbackCameraPlan,
+  clampDuration,
+  clampFps,
   normalizeCameraPlan,
   normalizeShotCoverage,
 } from "./cameraPlan.js";
@@ -86,6 +88,14 @@ describe("M15.6V CameraPlan schema (C)", () => {
     assert.ok(fromNaN.durationSec >= 2 && fromNaN.durationSec <= 60);
     const coerced = normalizeCameraPlan({ durationSec: "nope", shots: [] });
     assert.ok(Number.isFinite(coerced.durationSec));
+  });
+
+  it("clampFps/clampDuration reject Infinity", () => {
+    assert.equal(clampFps(Number.POSITIVE_INFINITY), 24);
+    assert.equal(clampFps(Number.NaN), 24);
+    assert.equal(clampFps(30), 30);
+    assert.equal(clampDuration(Number.POSITIVE_INFINITY), 8);
+    assert.equal(clampDuration(Number.NaN), 8);
   });
 
   it("normalizeShotCoverage rejects non-finite shot times / duration", () => {

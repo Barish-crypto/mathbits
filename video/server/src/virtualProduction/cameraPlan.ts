@@ -19,6 +19,7 @@ export function clampDuration(sec: number): number {
 }
 
 export function clampFps(fps: number): number {
+  if (!Number.isFinite(fps)) return 24;
   if (fps === 25 || fps === 30) return fps;
   return 24;
 }
