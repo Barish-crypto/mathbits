@@ -8,6 +8,7 @@ import { execFileSync } from "node:child_process";
 import { FreeProductionPipeline } from "../src/pipeline/freeProductionPipeline.js";
 import { QuotaStore } from "../src/providers/quotaStore.js";
 import { getFFprobeCommand } from "../src/utils/platform.js";
+import { parsePositiveDurationSec } from "../src/utils/finiteNumber.js";
 
 process.env.COST_MODE = process.env.COST_MODE || "free_only";
 process.env.DATABASE_PATH =
@@ -74,8 +75,8 @@ async function main() {
         preferPollinations: true,
       });
       const ff = probe(result.outputPath);
-      const dur = parseFloat(
-        String((ff as { format?: { duration?: string } }).format?.duration || "0")
+      const dur = parsePositiveDurationSec(
+        (ff as { format?: { duration?: string } }).format?.duration
       );
       const demo = {
         index: i + 1,
@@ -84,8 +85,8 @@ async function main() {
         workflowId: result.workflowId,
         outputPath: result.outputPath,
         targetSec,
-        ffprobeDurationSec: dur,
-        durationOk: Math.abs(dur - targetSec) <= 1.05,
+        ffprobeDurationSec: dur > 0 ? dur : null,
+        durationOk: dur > 0 && Math.abs(dur - targetSec) <= 1.05,
         qualityScore: result.qualityScore,
         voiceDurationSec: result.voiceDurationSec,
         providersUsed: result.providersUsed,
