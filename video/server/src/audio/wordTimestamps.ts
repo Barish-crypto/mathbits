@@ -20,7 +20,7 @@ export function proportionalWordTimestamps(
   durationSec: number
 ): WordTimestamp[] {
   const words = tokenizeWords(script);
-  if (words.length === 0 || !(durationSec > 0)) return [];
+  if (words.length === 0 || !Number.isFinite(durationSec) || durationSec <= 0) return [];
   const weights = words.map((w) => Math.max(1, [...w].length));
   const sum = weights.reduce((a, b) => a + b, 0);
   let t = 0;
@@ -40,6 +40,8 @@ export function phrasesFromWords(
   maxChars = 28
 ): PhraseTimestamp[] {
   if (words.length === 0) return [];
+  const cap =
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8 ? maxChars : 28;
   const phrases: PhraseTimestamp[] = [];
   let buf: WordTimestamp[] = [];
   const textOf = (ws: WordTimestamp[]) => ws.map((w) => w.word).join(" ");
@@ -57,7 +59,7 @@ export function phrasesFromWords(
     const w = words[i];
     const tentative = buf.length ? `${textOf(buf)} ${w.word}` : w.word;
     const nextLen = releaseViPhrases(tentative).length;
-    if (buf.length > 0 && nextLen > maxChars) {
+    if (buf.length > 0 && nextLen > cap) {
       // Never flush leaving a dangling keep-pair left half — current w is the right half
       if (endsWithBrokenViPair(textOf(buf))) {
         buf.push(w);
@@ -68,7 +70,7 @@ export function phrasesFromWords(
     }
     buf.push(w);
     const glued = protectViPhrases(textOf(buf));
-    const atBudget = releaseViPhrases(textOf(buf)).length >= maxChars;
+    const atBudget = releaseViPhrases(textOf(buf)).length >= cap;
     if (/[.!?…]$/.test(w.word)) flush();
     else if (atBudget && !endsWithBrokenViPair(textOf(buf)) && !glued.endsWith("\u00a0")) flush();
   }

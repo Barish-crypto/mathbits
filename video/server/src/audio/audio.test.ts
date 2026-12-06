@@ -243,6 +243,13 @@ describe("wordTimestamps", () => {
     assert.ok(phrases.length >= 1);
   });
 
+  it("proportionalWordTimestamps rejects non-finite duration", () => {
+    assert.deepEqual(proportionalWordTimestamps("one two", Number.NaN), []);
+    assert.deepEqual(proportionalWordTimestamps("one two", Number.POSITIVE_INFINITY), []);
+    const phrases = phrasesFromWords(proportionalWordTimestamps("one two three", 3), Number.NaN);
+    assert.ok(phrases.length >= 1); // NaN maxChars → fallback 28
+  });
+
   it("parses VTT cues", () => {
     const vtt = `WEBVTT
 
