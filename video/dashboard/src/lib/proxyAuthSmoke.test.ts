@@ -15,6 +15,14 @@ describe("proxy auth smoke", () => {
     assert.match(src, /headers\.set\("Authorization"/);
   });
 
+  it("proxy remints on expired JWT via /api/auth/token", () => {
+    const src = fs.readFileSync(path.join(here, "backend.ts"), "utf8");
+    assert.match(src, /remintBackendToken|ensureBackendToken/);
+    assert.match(src, /\/api\/auth\/token/);
+    assert.match(src, /authFailureNeedsRemint|isJwtExpiredOrStale/);
+    assert.match(src, /\.nightly_api_token/);
+  });
+
   it("jobs/video + VS video proxies forward Authorization", () => {
     const jobsVideo = fs.readFileSync(
       path.join(here, "../app/api/jobs/[id]/video/route.ts"),
