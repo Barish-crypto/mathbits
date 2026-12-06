@@ -6,7 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { planCameraPlanWithFreeLlm } from "./cameraPlanLlm.js";
-import { assertCameraPlanValid, normalizeCameraPlan } from "./cameraPlan.js";
+import { assertCameraPlanValid, clampDuration, clampFps, normalizeCameraPlan } from "./cameraPlan.js";
 import { encodeFramesToMp4 } from "./framesToMp4.js";
 import {
   evaluateSharedFfprobeGate,
@@ -18,6 +18,7 @@ import { buildTimeline } from "./timeline.js";
 import { buildDefaultWorld } from "./world.js";
 import type { CameraPlan, VirtualStudioJobRequest, VirtualStudioJobResult } from "./types.js";
 import { VirtualStudioComposeError } from "./types.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import { logger } from "../utils/logger.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -43,13 +44,17 @@ export async function runVirtualStudioJob(
   fs.mkdirSync(outRoot, { recursive: true });
 
   onProgress?.(5, "plan");
+  const durationSec = clampDuration(finiteOr(req.durationSec, 8));
+  const fps = clampFps(finiteOr(req.fps, 24));
+  const width = Math.min(1080, Math.max(320, Math.round(finiteOr(req.width, 540))));
+  const height = Math.min(1920, Math.max(480, Math.round(finiteOr(req.height, 960))));
   const plan = await planCameraPlanWithFreeLlm({
     topic: req.topic,
-    durationSec: req.durationSec,
+    durationSec,
     mode: req.mode,
-    fps: req.fps,
-    width: req.width ?? 540,
-    height: req.height ?? 960,
+    fps,
+    width,
+    height,
     script: req.script,
     useFreeLlm: req.useFreeLlm !== false,
   });
@@ -147,13 +152,17 @@ export async function runVirtualStudioJob(
 
 /** Plan-only (no render) for UI preview. */
 export async function previewCameraPlan(req: VirtualStudioJobRequest): Promise<CameraPlan> {
+  const durationSec = clampDuration(finiteOr(req.durationSec, 8));
+  const fps = clampFps(finiteOr(req.fps, 24));
+  const width = Math.min(1080, Math.max(320, Math.round(finiteOr(req.width, 540))));
+  const height = Math.min(1920, Math.max(480, Math.round(finiteOr(req.height, 960))));
   const plan = await planCameraPlanWithFreeLlm({
     topic: req.topic,
-    durationSec: req.durationSec,
+    durationSec,
     mode: req.mode,
-    fps: req.fps,
-    width: req.width ?? 540,
-    height: req.height ?? 960,
+    fps,
+    width,
+    height,
     script: req.script,
     useFreeLlm: req.useFreeLlm !== false,
   });

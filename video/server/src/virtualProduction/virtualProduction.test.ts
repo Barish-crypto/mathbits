@@ -117,6 +117,28 @@ describe("M15.6V world + renderers (A/E/F/G)", () => {
     assert.ok(frames[0].camera.position.z > 0);
   });
 
+  it("timeline + fallback reject NaN duration/fps/geometry", () => {
+    const broken = {
+      ...buildFallbackCameraPlan({ topic: "nan" }),
+      durationSec: Number.NaN,
+      fps: Number.NaN,
+    };
+    assert.equal(frameCountFor(broken), 192); // 8s * 24fps fallback
+    assert.equal(buildTimeline(broken).length, 192);
+
+    const plan = buildFallbackCameraPlan({
+      topic: "nan-geo",
+      durationSec: Number.NaN,
+      fps: Number.NaN,
+      width: Number.NaN,
+      height: Number.NaN,
+    });
+    assert.equal(plan.durationSec, 8);
+    assert.equal(plan.fps, 24);
+    assert.equal(plan.width, 540);
+    assert.equal(plan.height, 960);
+  });
+
   it("2.5D and true3D write RGB buffers", () => {
     const plan = buildFallbackCameraPlan({
       topic: "buf",
