@@ -45,6 +45,7 @@ export default function JobsPage() {
     } catch (e) {
       jobsRef.current = [];
       setJobs([]);
+      setLastRefresh("");
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       if (!opts?.quiet) setLoading(false);

@@ -228,7 +228,8 @@ export default function AnalysisPage() {
         qualityStatus?: string;
         error?: string;
       }>(res);
-      if (!ok && !data?.job) throw new Error(data?.error || `HTTP ${status}`);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      if (!data?.job) throw new Error("Analysis response missing job");
       setJob(data.job as AnalysisJob);
       setSelectedModule(null);
       const qs = data.job?.qualityStatus || data.qualityStatus || "?";
@@ -237,6 +238,8 @@ export default function AnalysisPage() {
       );
       await loadStatus();
     } catch (e) {
+      setJob(null);
+      setSelectedModule(null);
       setError(e instanceof Error ? e.message : String(e));
       setProgress("");
     } finally {

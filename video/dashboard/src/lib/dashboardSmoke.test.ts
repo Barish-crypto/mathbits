@@ -170,4 +170,18 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("visual/page.tsx"), /setError\(null\)/);
     assert.match(read("visual/page.tsx"), /setPlans\(null\)/);
   });
+
+  it("Analysis rejects non-ok run even if job blob present", () => {
+    const analysis = read("analysis/page.tsx");
+    assert.match(analysis, /if \(!ok\) throw/);
+    assert.match(analysis, /missing job/);
+    assert.doesNotMatch(analysis, /!ok && !data\?\.job/);
+  });
+
+  it("Jobs clears lastRefresh on poll error; render retry clears notice on fail", () => {
+    assert.match(read("jobs/page.tsx"), /setLastRefresh\(""\)/);
+    const rendering = read("rendering/page.tsx");
+    assert.match(rendering, /setError\(""\)/);
+    assert.match(rendering, /setNotice\(""\)/);
+  });
 });

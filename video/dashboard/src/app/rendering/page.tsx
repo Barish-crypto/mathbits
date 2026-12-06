@@ -50,6 +50,7 @@ export default function RenderingPage() {
   const retryJob = async (id: string) => {
     setRetrying(id);
     setNotice("");
+    setError("");
     try {
       const res = await fetch(`/api/render-jobs/${encodeURIComponent(id)}/retry`, {
         method: "POST",
@@ -61,6 +62,7 @@ export default function RenderingPage() {
       setNotice(`Re-queued render job ${id}`);
       await fetchJobs();
     } catch (e) {
+      setNotice("");
       setError(e instanceof Error ? e.message : "Retry failed");
     } finally {
       setRetrying(null);
