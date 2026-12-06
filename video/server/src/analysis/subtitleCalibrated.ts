@@ -20,7 +20,12 @@ function parseSrt(text: string): Array<{ idx: number; start: number; end: number
   const toSec = (t: string) => {
     const m = t.trim().match(/(\d+):(\d+):(\d+)[,.](\d+)/);
     if (!m) return 0;
-    return Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000;
+    const h = Number(m[1]);
+    const min = Number(m[2]);
+    const sec = Number(m[3]);
+    const ms = Number(m[4]);
+    if (![h, min, sec, ms].every((n) => Number.isFinite(n))) return 0;
+    return h * 3600 + min * 60 + sec + ms / 1000;
   };
   for (const b of blocks) {
     const lines = b.split("\n").filter(Boolean);
@@ -135,6 +140,16 @@ export function analyzeSubtitlesCalibrated(opts: {
 
   for (let i = 0; i < cues.length; i++) {
     const c = cues[i];
+    if (!Number.isFinite(c.start) || !Number.isFinite(c.end)) {
+      issues.push({
+        timestamp: Number.isFinite(c.start) ? c.start : 0,
+        end: Number.isFinite(c.end) ? c.end : undefined,
+        issue: "non_finite_cue_timing",
+        evidence: [`start=${c.start}`, `end=${c.end}`],
+        severity: "critical",
+      });
+      continue;
+    }
     const dur = Math.max(0.01, c.end - c.start);
     const chars = c.body.length;
     maxChars = Math.max(maxChars, chars);

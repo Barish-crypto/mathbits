@@ -63,6 +63,15 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     const b = analyzeSubtitlesCalibrated({ subsPath: bad, workDir: TMP, mediaDurationSec: 5 });
     assert.ok((b.score ?? 100) < (a.score ?? 0) || b.status === "PARTIAL");
     assert.ok(b.issues.some((i) => i.issue === "overlapping_cues"));
+
+    const nanDur = analyzeSubtitlesCalibrated({
+      subsPath: srt,
+      workDir: TMP,
+      mediaDurationSec: Number.NaN,
+    });
+    assert.equal(nanDur.mediaDurationSec, null);
+    assert.ok(!nanDur.issues.some((i) => i.issue === "cue_past_media_duration"));
+    assert.ok(!JSON.stringify(nanDur.issues).includes("NaN"));
   });
 
   it("P0: cue past media duration (edu-style 33.774 > 29.16) is critical", () => {
