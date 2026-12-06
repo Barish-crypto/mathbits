@@ -69,6 +69,11 @@ export default function VirtualStudioPage() {
   const [status, setStatus] = useState<StatusBoard | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [previewJobId, setPreviewJobId] = useState<string | null>(null);
+
+  const videoSrc = previewJobId
+    ? `/api/virtual-studio/video/${encodeURIComponent(previewJobId)}`
+    : null;
 
   const refreshStatus = useCallback(async () => {
     try {
@@ -125,6 +130,7 @@ export default function VirtualStudioPage() {
         return;
       }
       setResult(data as unknown as ProduceResult);
+      if (typeof data.jobId === "string" && data.jobId) setPreviewJobId(data.jobId);
       if (data.plan) setPlan(data.plan as CameraPlan);
       await refreshStatus();
     } catch (e) {
@@ -322,7 +328,37 @@ export default function VirtualStudioPage() {
               <dt className="text-gray-500">Spend</dt>
               <dd>${(result.spentCents / 100).toFixed(2)}</dd>
             </div>
+            <div className="sm:col-span-2">
+              <dt className="text-gray-500">Playback</dt>
+              <dd>
+                <a
+                  className="text-teal-300 underline hover:text-teal-200"
+                  href={`/api/virtual-studio/video/${encodeURIComponent(result.jobId)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Open MP4 deep-link
+                </a>
+              </dd>
+            </div>
           </dl>
+        </section>
+      )}
+
+      {videoSrc && (
+        <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-lg font-medium">Preview</h2>
+            <span className="font-mono text-xs text-gray-500">{previewJobId}</span>
+          </div>
+          <video
+            key={videoSrc}
+            className="w-full max-w-md rounded-lg bg-black"
+            controls
+            playsInline
+            preload="metadata"
+            src={videoSrc}
+          />
         </section>
       )}
 
@@ -331,8 +367,23 @@ export default function VirtualStudioPage() {
           <h2 className="mb-3 text-lg font-medium">Recent outputs</h2>
           <ul className="space-y-2 text-sm text-gray-300">
             {status.outputs.slice(0, 8).map((o) => (
-              <li key={o.jobId} className="font-mono text-xs break-all">
-                {o.jobId} — {o.outputPath}
+              <li key={o.jobId} className="flex flex-wrap items-center gap-3 text-xs">
+                <button
+                  type="button"
+                  className="rounded bg-gray-700 px-2 py-1 font-mono hover:bg-gray-600"
+                  onClick={() => setPreviewJobId(o.jobId)}
+                >
+                  Play
+                </button>
+                <a
+                  className="text-teal-300 underline hover:text-teal-200"
+                  href={`/api/virtual-studio/video/${encodeURIComponent(o.jobId)}`}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  {o.jobId}
+                </a>
+                <span className="break-all text-gray-500">{o.outputPath}</span>
               </li>
             ))}
           </ul>

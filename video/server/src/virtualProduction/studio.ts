@@ -185,3 +185,21 @@ export function listVirtualStudioOutputs(): Array<{
     })
     .sort((a, b) => b.mtimeMs - a.mtimeMs);
 }
+
+/**
+ * Resolve a Virtual Studio MP4 by job id under outputs/virtual_studio only.
+ * Rejects path traversal / empty ids.
+ */
+export function resolveVirtualStudioVideoPath(jobId: string): string | null {
+  const id = String(jobId || "").trim();
+  if (!id || id !== path.basename(id) || /[\\/]/.test(id) || id.includes("..")) {
+    return null;
+  }
+  const root = path.resolve(defaultVirtualStudioOutRoot());
+  const candidate = path.resolve(root, `${id}.mp4`);
+  const rootPrefix = root.endsWith(path.sep) ? root : root + path.sep;
+  if (!candidate.toLowerCase().startsWith(rootPrefix.toLowerCase())) return null;
+  if (!candidate.toLowerCase().endsWith(".mp4")) return null;
+  if (!fs.existsSync(candidate)) return null;
+  return candidate;
+}

@@ -239,3 +239,22 @@ describe("P0 VS compose honesty", () => {
     assert.deepEqual(err.failReasons, ["not_h264:mpeg4"]);
   });
 });
+
+describe("VS video deep-link resolve", () => {
+  it("rejects traversal and missing ids", async () => {
+    const { resolveVirtualStudioVideoPath } = await import("./studio.js");
+    assert.equal(resolveVirtualStudioVideoPath("../secret"), null);
+    assert.equal(resolveVirtualStudioVideoPath(""), null);
+    assert.equal(resolveVirtualStudioVideoPath("no-such-vp-job-zzz"), null);
+  });
+
+  it("resolves existing demo mp4 when present", async () => {
+    const { resolveVirtualStudioVideoPath, listVirtualStudioOutputs } = await import("./studio.js");
+    const first = listVirtualStudioOutputs()[0];
+    if (!first) return; // demos optional in CI sandboxes
+    const resolved = resolveVirtualStudioVideoPath(first.jobId);
+    assert.ok(resolved);
+    assert.ok(resolved!.toLowerCase().endsWith(".mp4"));
+    assert.equal(path.resolve(resolved!), path.resolve(first.outputPath));
+  });
+});

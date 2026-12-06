@@ -27,6 +27,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("api/virtual-studio/list/route.ts"), /\/api\/virtual-studio\/outputs/);
     assert.match(read("api/virtual-studio/plan/route.ts"), /method:\s*"POST"/);
     assert.match(read("api/virtual-studio/produce/route.ts"), /\/api\/virtual-studio\/produce/);
+    assert.match(read("api/virtual-studio/video/[id]/route.ts"), /\/api\/virtual-studio\/video\//);
   });
 
   it("Settings Brand tab + VS honesty wiring present in pages", () => {
@@ -37,6 +38,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /parseProduceHonesty/);
     assert.match(vs, /failReasons/);
     assert.match(vs, /honesty\.label/);
+    assert.match(vs, /<video/);
+    assert.match(vs, /Open MP4 deep-link/);
   });
 
   it("Create form requires topic field (smoke)", () => {

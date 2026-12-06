@@ -1796,6 +1796,25 @@ export class ApiRouter {
         return;
       }
 
+      if (path.match(/^\/api\/virtual-studio\/video\/[^/]+$/) && method === "GET") {
+        const jobId = decodeURIComponent(path.split("/").pop() || "");
+        const { resolveVirtualStudioVideoPath } = await import("../virtualProduction/studio.js");
+        const resolved = resolveVirtualStudioVideoPath(jobId);
+        if (!resolved) {
+          res.status(404).json({ error: "Virtual Studio video not found" });
+          return;
+        }
+        if (typeof res.sendFile === "function") {
+          res.sendFile(resolved, "video/mp4");
+        } else {
+          res.status(200).json({
+            path: resolved,
+            note: "sendFile not wired — open path locally",
+          });
+        }
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
     } catch (e) {
