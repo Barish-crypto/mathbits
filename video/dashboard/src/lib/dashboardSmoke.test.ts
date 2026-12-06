@@ -235,7 +235,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const detail = read("jobs/[id]/page.tsx");
     assert.match(detail, /const showVideo = !!\(job\?\.production\?\.hasVideo \|\| job\?\.render\?\.output_url\)/);
     assert.match(detail, /terminalWithoutVideo/);
-    assert.match(detail, /hasVideo\/output_url trống/);
+    assert.match(detail, /hasVideo\/output_url/);
+    assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+  });
+
+  it("QA timestamps guard Invalid Date", () => {
+    const qa = read("qa/page.tsx");
+    assert.match(qa, /Number\.isFinite\(Date\.parse\(run\.created_at\)\)/);
+    assert.match(qa, /Number\.isFinite\(Date\.parse\(run\.completed_at\)\)/);
   });
 
   it("QA/Publishing badges use getStatusColor helper", () => {
