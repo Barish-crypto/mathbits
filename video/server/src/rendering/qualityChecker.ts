@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { VideoInspector } from "./videoInspector.js";
 import { parseFraction } from "../utils/parseFraction.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -242,15 +243,16 @@ export class QualityChecker {
         suggested_action: null,
       });
 
+      const durationSec = parsePositiveDurationSec(data.format?.duration);
       results.push({
         checkId: "duration_check",
         checkType: "technical",
         category: "codec",
-        passed: parseFloat(data.format?.duration || "0") > 0,
-        severity: parseFloat(data.format?.duration || "0") <= 0 ? "failure" : "info",
-        severity_score: parseFloat(data.format?.duration || "0") <= 0 ? 50 : 0,
-        details: `Duration: ${data.format?.duration || "unknown"}s`,
-        evidence: [`${data.format?.duration}`],
+        passed: durationSec > 0,
+        severity: durationSec <= 0 ? "failure" : "info",
+        severity_score: durationSec <= 0 ? 50 : 0,
+        details: `Duration: ${durationSec > 0 ? durationSec : "unknown"}s`,
+        evidence: [durationSec > 0 ? String(durationSec) : "non-finite-or-missing"],
         suggested_action: null,
       });
 

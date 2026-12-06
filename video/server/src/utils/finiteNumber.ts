@@ -18,3 +18,9 @@ export function nonNegativeIntOr(raw: unknown, fallback: number): number {
   if (!Number.isFinite(n) || n < 0) return fallback;
   return Math.floor(n);
 }
+
+/** ffprobe-style duration — NaN/≤0 → 0 (never treat as present). */
+export function parsePositiveDurationSec(raw: unknown): number {
+  const n = typeof raw === "number" ? raw : parseFloat(String(raw ?? ""));
+  return Number.isFinite(n) && n > 0 ? n : 0;
+}
