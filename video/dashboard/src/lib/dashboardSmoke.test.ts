@@ -38,6 +38,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /parseProduceHonesty/);
     assert.match(vs, /failReasons/);
     assert.match(vs, /honesty\.label/);
+    assert.match(vs, /formatSpendUsd|formatFfprobeDuration/);
     assert.match(vs, /<video/);
     assert.match(vs, /Open MP4 deep-link/);
   });

@@ -105,3 +105,15 @@ export function honestyBadgeClass(tone: VirtualStudioHonestyView["tone"]): strin
       return "bg-gray-700 text-gray-200";
   }
 }
+
+/** Never render `$NaN` from missing/corrupt spentCents. */
+export function formatSpendUsd(spentCents: unknown): string {
+  if (typeof spentCents !== "number" || !Number.isFinite(spentCents)) return "—";
+  return `$${(spentCents / 100).toFixed(2)}`;
+}
+
+/** Never call toFixed on non-finite ffprobe duration. */
+export function formatFfprobeDuration(sec: unknown): string {
+  if (typeof sec !== "number" || !Number.isFinite(sec)) return "n/a";
+  return `${sec.toFixed(3)}s`;
+}

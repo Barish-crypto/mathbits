@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import {
+  formatFfprobeDuration,
+  formatSpendUsd,
   honestyBadgeClass,
   parseProduceHonesty,
   type VirtualStudioHonestyView,
@@ -312,11 +314,7 @@ export default function VirtualStudioPage() {
             </div>
             <div>
               <dt className="text-gray-500">ffprobe</dt>
-              <dd>
-                {result.ffprobeDurationSec != null
-                  ? `${result.ffprobeDurationSec.toFixed(3)}s`
-                  : "n/a"}
-              </dd>
+              <dd>{formatFfprobeDuration(result.ffprobeDurationSec)}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-gray-500">Path</dt>
@@ -328,7 +326,7 @@ export default function VirtualStudioPage() {
             </div>
             <div>
               <dt className="text-gray-500">Spend</dt>
-              <dd>${(result.spentCents / 100).toFixed(2)}</dd>
+              <dd>{formatSpendUsd(result.spentCents)}</dd>
             </div>
             <div className="sm:col-span-2">
               <dt className="text-gray-500">Playback</dt>

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  formatFfprobeDuration,
+  formatSpendUsd,
   honestyBadgeClass,
   parseProduceHonesty,
 } from "./virtualStudioHonesty.js";
@@ -75,5 +77,15 @@ describe("virtualStudioHonesty", () => {
   it("badge class maps tone", () => {
     assert.match(honestyBadgeClass("success"), /teal/);
     assert.match(honestyBadgeClass("danger"), /red/);
+  });
+
+  it("formatSpendUsd / formatFfprobeDuration reject NaN", () => {
+    assert.equal(formatSpendUsd(0), "$0.00");
+    assert.equal(formatSpendUsd(125), "$1.25");
+    assert.equal(formatSpendUsd(Number.NaN), "—");
+    assert.equal(formatSpendUsd(undefined), "—");
+    assert.equal(formatFfprobeDuration(12.3456), "12.346s");
+    assert.equal(formatFfprobeDuration(Number.NaN), "n/a");
+    assert.equal(formatFfprobeDuration(null), "n/a");
   });
 });
