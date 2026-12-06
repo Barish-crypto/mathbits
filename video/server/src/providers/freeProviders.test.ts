@@ -11,7 +11,7 @@ import {
 } from "./costPolicy.js";
 import { PROVIDER_CATALOG } from "./providerCatalog.js";
 import { ProviderManager } from "./providerManager.js";
-import { QuotaStore } from "./quotaStore.js";
+import { QuotaStore, resolveDailyVideoTarget } from "./quotaStore.js";
 import {
   redactSecrets,
   isRateLimitedError,
@@ -20,6 +20,7 @@ import {
   freeLlmImageDailyLimit,
   freeLlmImageNearRemaining,
 } from "./providerUtils.js";
+import { resolveLlmRateLimitPerMin } from "./llmGateway.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/free_providers_test.db");
@@ -61,6 +62,23 @@ describe("redaction", () => {
     const red = redactSecrets({ FREELLM_API_KEY: "freellmapi-super-secret-key-123456" });
     assert.ok(!String(red.FREELLM_API_KEY).includes("super-secret"));
     assert.match(String(red.FREELLM_API_KEY), /…/);
+  });
+});
+
+describe("daily target + LLM rate env guards", () => {
+  it("resolveDailyVideoTarget rejects NaN/non-positive", () => {
+    assert.equal(resolveDailyVideoTarget({} as NodeJS.ProcessEnv), 20);
+    assert.equal(resolveDailyVideoTarget({ DAILY_VIDEO_TARGET: "25" } as NodeJS.ProcessEnv), 25);
+    assert.equal(resolveDailyVideoTarget({ DAILY_VIDEO_TARGET: "abc" } as NodeJS.ProcessEnv), 20);
+    assert.equal(resolveDailyVideoTarget({ DAILY_VIDEO_TARGET: "0" } as NodeJS.ProcessEnv), 20);
+    assert.equal(resolveDailyVideoTarget({ DAILY_VIDEO_TARGET: "-3" } as NodeJS.ProcessEnv), 20);
+  });
+
+  it("resolveLlmRateLimitPerMin rejects NaN/non-positive (fail-closed)", () => {
+    assert.equal(resolveLlmRateLimitPerMin({} as NodeJS.ProcessEnv), 30);
+    assert.equal(resolveLlmRateLimitPerMin({ LLM_RATE_LIMIT_PER_MIN: "12" } as NodeJS.ProcessEnv), 12);
+    assert.equal(resolveLlmRateLimitPerMin({ LLM_RATE_LIMIT_PER_MIN: "NaN" } as NodeJS.ProcessEnv), 30);
+    assert.equal(resolveLlmRateLimitPerMin({ LLM_RATE_LIMIT_PER_MIN: "0" } as NodeJS.ProcessEnv), 30);
   });
 });
 

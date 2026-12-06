@@ -12,6 +12,12 @@ export interface QuotaSnapshot {
   lastError: string | null;
 }
 
+/** DAILY_VIDEO_TARGET must be a positive int — NaN would fail-open the daily cap. */
+export function resolveDailyVideoTarget(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.DAILY_VIDEO_TARGET || 20);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 20;
+}
+
 function todayLocal(): string {
   const d = new Date();
   const y = d.getFullYear();
@@ -282,7 +288,7 @@ export class QuotaStore {
       | { window_day: string; produced: number; target: number; spent_cents: number; paused: number }
       | undefined;
     if (!row) {
-      const target = Number(process.env.DAILY_VIDEO_TARGET || 20);
+      const target = resolveDailyVideoTarget();
       return { windowDay: day, produced: 0, target, spentCents: 0, paused: false };
     }
     return {
@@ -295,7 +301,7 @@ export class QuotaStore {
   }
 
   ensureDailyRow(day = todayLocal()): void {
-    const target = Number(process.env.DAILY_VIDEO_TARGET || 20);
+    const target = resolveDailyVideoTarget();
     this.db
       .prepare(
         `INSERT OR IGNORE INTO daily_video_output (window_day, produced, target, spent_cents, paused)

@@ -22,13 +22,19 @@ export interface LLMResponse {
 
 type ProviderConfig = { baseUrl: string; apiKey: string; defaultModel: string };
 
+/** LLM_RATE_LIMIT_PER_MIN must be a positive int — NaN would disable the budget (fail-open). */
+export function resolveLlmRateLimitPerMin(env: NodeJS.ProcessEnv = process.env): number {
+  const n = Number(env.LLM_RATE_LIMIT_PER_MIN || 30);
+  return Number.isFinite(n) && n > 0 ? Math.floor(n) : 30;
+}
+
 /** Simple process-local LLM call budget to avoid burning FreeLLM quota. */
 class LlmRateBudget {
   private windowStart = Date.now();
   private count = 0;
 
   constructor(
-    private readonly maxPerWindow = Number(process.env.LLM_RATE_LIMIT_PER_MIN || 30),
+    private readonly maxPerWindow = resolveLlmRateLimitPerMin(),
     private readonly windowMs = 60_000
   ) {}
 
