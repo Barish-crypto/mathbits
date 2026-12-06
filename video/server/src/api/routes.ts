@@ -23,6 +23,7 @@ import {
   videoJobFailedSqlList,
   videoJobInProgressSqlList,
 } from "../utils/videoJobStatuses.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import { virtualStudioNumericBody } from "../utils/virtualStudioBody.js";
 import type { SocialPlatform } from "../publishing/oauth/types.js";
 
@@ -942,7 +943,7 @@ export class ApiRouter {
 
       // One-shot auto batch (hands-off daily produce)
       if (path === "/api/scheduler/daily/run" && method === "POST") {
-        const count = Math.min(Math.max(Number(req.body?.count) || 1, 1), 5);
+        const count = Math.min(Math.max(finiteOr(req.body?.count, 1), 1), 5);
         const language = String(req.body?.language || "vi");
         const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
         try {
@@ -1393,7 +1394,7 @@ export class ApiRouter {
           query: q,
           role,
           language: String(req.query?.language || "vi"),
-          limit: Number(req.query?.limit) || 8,
+          limit: Math.min(Math.max(finiteOr(req.query?.limit, 8), 1), 32),
           client,
           cacheToLocal: true,
         });
