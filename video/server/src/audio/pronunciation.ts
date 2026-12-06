@@ -84,6 +84,10 @@ export function prepareTtsText(
 ): string {
   let s = expandPronunciation(spoken, language);
   if (opts?.insertPauses !== false) s = insertPacingPauses(s, language);
-  const max = opts?.maxChars ?? TTS_TEXT_MAX_CHARS;
-  return s.slice(0, Math.max(200, max));
+  const raw = opts?.maxChars ?? TTS_TEXT_MAX_CHARS;
+  const max =
+    typeof raw === "number" && Number.isFinite(raw) && raw >= 200
+      ? Math.floor(raw)
+      : TTS_TEXT_MAX_CHARS;
+  return s.slice(0, max);
 }
