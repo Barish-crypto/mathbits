@@ -75,6 +75,31 @@ const SEED: LocalPromptEntry[] = [
     category: "local",
     curatedAt: "2026-12-06T00:00:00.000Z",
   },
+  // --- M15.3 Analysis Intelligence prompts (versioned; do not silently rewrite) ---
+  {
+    id: "analysis-prompts-v1-overview",
+    title: "Analysis overview (v1)",
+    description: "Honest multi-score analysis — no fake views/trends",
+    content:
+      "Analyze the video job artifacts. Report separate TECHNICAL, EDITORIAL, FACT, HEURISTIC retention, and REAL PERFORMANCE scores. Never invent view counts, trend %, or citations. Label missing performance as NOT_CONNECTED. Recommendations must be RECOMMEND-only with evidence.",
+    role: "research",
+    source: "local",
+    tags: ["analysis", "m15.3", "analysis-prompts-v1"],
+    category: "analysis",
+    curatedAt: "2026-12-06T04:00:00.000Z",
+  },
+  {
+    id: "analysis-prompts-v1-hook-ab",
+    title: "Hook A/B controlled vars (v1)",
+    description: "Experiment scaffold — no fake significance",
+    content:
+      "Propose two hook variants with controlled variables only (length, pain specificity). Do not claim statistical significance without real metrics.",
+    role: "hook",
+    source: "local",
+    tags: ["analysis", "experiment", "hook", "analysis-prompts-v1"],
+    category: "analysis",
+    curatedAt: "2026-12-06T04:00:00.000Z",
+  },
 ];
 
 function libraryPath(): string {

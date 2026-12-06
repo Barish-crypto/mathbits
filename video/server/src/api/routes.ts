@@ -1233,6 +1233,174 @@ export class ApiRouter {
         return;
       }
 
+      // Analysis Intelligence — M15.3
+      if (path === "/api/analysis/status" && method === "GET") {
+        const { listJobs, loadLearningMemory } = await import("../analysis/analysisStore.js");
+        const { listExperiments } = await import("../analysis/experiments.js");
+        const { ANALYSIS_ENGINE_VERSION, ANALYSIS_PROMPT_VERSION, SCORE_DISCLAIMER } = await import(
+          "../analysis/types.js"
+        );
+        const history = listJobs(20).map((j) => ({
+          id: j.id,
+          status: j.status,
+          mode: j.mode,
+          topic: j.topic,
+          videoJobId: j.videoJobId,
+          demo: j.demo,
+          createdAt: j.createdAt,
+          scores: {
+            technical: j.scores.technical,
+            editorial: j.scores.editorial,
+            fact: j.scores.fact,
+            heuristicRetention: j.scores.heuristicRetention,
+            realPerformance: j.scores.realPerformance,
+          },
+          performanceStatus: j.performance.status,
+        }));
+        res.json({
+          milestone: "M15.3",
+          engineVersion: ANALYSIS_ENGINE_VERSION,
+          promptVersion: ANALYSIS_PROMPT_VERSION,
+          disclaimer: SCORE_DISCLAIMER,
+          spendCents: 0,
+          features: {
+            orchestratorModes: ["quick", "deep", "full", "content", "script", "visual", "audio", "performance"],
+            moduleProvenance: true,
+            separateScores: true,
+            recommendOnly: true,
+            learningMemory: true,
+            experimentsAb: true,
+            noFakeSignificance: true,
+            performanceNotConnected: true,
+            csvImport: true,
+            tenantScopedAnalytics: true,
+            noAutoEditProdPrompts: true,
+          },
+          learningMemoryCount: loadLearningMemory().length,
+          experimentCount: listExperiments().length,
+          history,
+          liveVsMock: {
+            analysisEngine: "live_local",
+            performancePlatformApis: "NOT_CONNECTED",
+            recommendations: "evidence_only",
+          },
+        });
+        return;
+      }
+
+      if (path === "/api/analysis/run" && method === "POST") {
+        const { AnalysisIntelligenceEngine } = await import("../analysis/analysisEngine.js");
+        const mode = String(req.body?.mode || "full");
+        const videoJobId = req.body?.videoJobId ? String(req.body.videoJobId) : undefined;
+        if (videoJobId && user) {
+          const owner = this.getVideoJobOwner(videoJobId);
+          // Free-pipeline jobs may not be in DB — only enforce when owner row exists
+          if (owner && canAccessResource(user, owner) === "deny") {
+            res.status(404).json({ error: "Video job not found" });
+            return;
+          }
+        }
+        const engine = new AnalysisIntelligenceEngine();
+        const job = await engine.run({
+          mode: mode as import("../analysis/types.js").AnalysisMode,
+          videoJobId,
+          workDir: req.body?.workDir ? String(req.body.workDir) : undefined,
+          topic: req.body?.topic ? String(req.body.topic) : undefined,
+          language: req.body?.language ? String(req.body.language) : "vi",
+          script: req.body?.script ? String(req.body.script) : undefined,
+          tenantUserId: user?.id,
+          demo: !!req.body?.demo,
+          historyParentId: req.body?.historyParentId ? String(req.body.historyParentId) : undefined,
+          performanceCsvPath: req.body?.performanceCsvPath
+            ? String(req.body.performanceCsvPath)
+            : undefined,
+          timeoutMs: Number(req.body?.timeoutMs) || undefined,
+        });
+        // Never mark success if status failed
+        res.status(job.status === "failed" ? 422 : 200).json({
+          job,
+          note: job.demo ? "DEMO analysis" : "Analysis complete — check per-module status/provenance",
+        });
+        return;
+      }
+
+      if (path === "/api/analysis/jobs" && method === "GET") {
+        const { listJobs } = await import("../analysis/analysisStore.js");
+        const scope = scopedUserFilter(user);
+        let jobs = listJobs(40);
+        if (!scope.admin && scope.userId) {
+          jobs = jobs.filter((j) => !j.tenantUserId || j.tenantUserId === scope.userId);
+        }
+        res.json({ jobs });
+        return;
+      }
+
+      if (path.startsWith("/api/analysis/jobs/") && method === "GET") {
+        const { loadJob } = await import("../analysis/analysisStore.js");
+        const id = path.replace("/api/analysis/jobs/", "").split("/")[0];
+        const job = loadJob(id);
+        if (!job) {
+          res.status(404).json({ error: "Analysis job not found" });
+          return;
+        }
+        if (user && job.tenantUserId && canAccessResource(user, job.tenantUserId) === "deny") {
+          res.status(404).json({ error: "Analysis job not found" });
+          return;
+        }
+        res.json({ job });
+        return;
+      }
+
+      if (path === "/api/analysis/performance/import" && method === "POST") {
+        const { parsePerformanceCsv, manualPerformanceEntry } = await import("../analysis/performance.js");
+        if (req.body?.csvText) {
+          const parsed = parsePerformanceCsv(String(req.body.csvText));
+          if (!parsed.metrics) {
+            res.status(400).json({ error: parsed.error || "CSV parse failed" });
+            return;
+          }
+          res.json({ metrics: parsed.metrics, rows: parsed.rows.length });
+          return;
+        }
+        const metrics = manualPerformanceEntry({
+          views: req.body?.views != null ? Number(req.body.views) : undefined,
+          likes: req.body?.likes != null ? Number(req.body.likes) : undefined,
+          comments: req.body?.comments != null ? Number(req.body.comments) : undefined,
+          shares: req.body?.shares != null ? Number(req.body.shares) : undefined,
+          awtSec: req.body?.awtSec != null ? Number(req.body.awtSec) : undefined,
+          completionRate: req.body?.completionRate != null ? Number(req.body.completionRate) : undefined,
+          demo: !!req.body?.demo,
+        });
+        if (metrics.status === "NOT_CONNECTED") {
+          res.status(400).json({ error: metrics.note, metrics });
+          return;
+        }
+        res.json({ metrics });
+        return;
+      }
+
+      if (path === "/api/analysis/experiments" && method === "GET") {
+        const { listExperiments } = await import("../analysis/experiments.js");
+        res.json({ experiments: listExperiments() });
+        return;
+      }
+
+      if (path === "/api/analysis/experiments" && method === "POST") {
+        const { createExperiment } = await import("../analysis/experiments.js");
+        try {
+          const exp = createExperiment({
+            name: String(req.body?.name || "Untitled experiment"),
+            hypothesis: String(req.body?.hypothesis || ""),
+            variants: Array.isArray(req.body?.variants) ? req.body.variants : [],
+            metricsSource: req.body?.metricsSource || "none",
+          });
+          res.json({ experiment: exp });
+        } catch (e) {
+          res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
     } catch (e) {

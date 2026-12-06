@@ -30,10 +30,25 @@ describe("AnalyticsService", () => {
     assert.equal(metrics[0].views, 1000);
   });
 
-  it("generates recommendations", async () => {
+  it("generates evidence-based recommendations without fabricated retention %", async () => {
     const analytics = new AnalyticsService("/tmp/scratchpad/analytics_test.db");
     const recs = await analytics.generateGrowthRecommendations("j1");
     assert.ok(Array.isArray(recs));
-    assert.ok(recs.length > 0);
+    for (const r of recs) {
+      assert.equal(r.kind, "RECOMMEND");
+      assert.ok(Array.isArray(r.evidence) && r.evidence.length > 0);
+      assert.ok(!/increase retention by 15%/i.test(r.message));
+      assert.ok(!/peak hours/i.test(r.message) || r.evidence.length > 0);
+    }
+    // With snapshots present, should not invent fake AI strings; may include real-performance or NOT_CONNECTED guidance
+    const joined = recs.map((r) => r.message).join(" | ");
+    assert.ok(!/Shorter video cuts increase retention by 15%/i.test(joined));
+  });
+
+  it("without metrics returns NOT_CONNECTED-style recommend only", async () => {
+    const analytics = new AnalyticsService("/tmp/scratchpad/analytics_test.db");
+    const recs = await analytics.generateGrowthRecommendations("missing-job");
+    assert.ok(recs.every((r) => r.kind === "RECOMMEND" && r.evidence.length > 0));
+    assert.ok(recs.some((r) => /NOT_CONNECTED|Import real performance|cannot bind/i.test(r.message + r.evidence.join(" "))));
   });
 });

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 interface AnalyticsSnapshot {
   id: string;
@@ -13,9 +13,13 @@ interface AnalyticsSnapshot {
 }
 
 interface Recommendation {
+  kind?: string;
   type: string;
   message: string;
   impact: "high" | "medium" | "low";
+  evidence?: string[];
+  confidence?: number;
+  source?: string;
 }
 
 export default function AnalyticsPage() {
@@ -23,28 +27,42 @@ export default function AnalyticsPage() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [connected, setConnected] = useState(false);
 
-  useEffect(() => {
-    fetchData();
-  }, []);
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
+    setLoading(true);
+    setError("");
     try {
       const [snapshotsRes, recsRes] = await Promise.all([
         fetch("/api/analytics/snapshots"),
         fetch("/api/analytics/recommendations"),
       ]);
-      if (!snapshotsRes.ok) throw new Error("Failed to fetch analytics");
-      if (!recsRes.ok) throw new Error("Failed to fetch recommendations");
+      if (!snapshotsRes.ok) {
+        const errBody = await snapshotsRes.json().catch(() => ({}));
+        throw new Error(errBody?.error || "Failed to fetch analytics snapshots");
+      }
+      if (!recsRes.ok) {
+        const errBody = await recsRes.json().catch(() => ({}));
+        throw new Error(errBody?.error || "Failed to fetch recommendations");
+      }
       const [snapshotsData, recsData] = await Promise.all([snapshotsRes.json(), recsRes.json()]);
-      setSnapshots(snapshotsData);
+      const snaps = Array.isArray(snapshotsData) ? snapshotsData : [];
+      setSnapshots(snaps);
+      setConnected(snaps.length > 0);
       setRecommendations(recsData.recommendations || []);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unknown error");
+      setSnapshots([]);
+      setRecommendations([]);
+      setConnected(false);
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    void fetchData();
+  }, [fetchData]);
 
   const formatNumber = (num: number) => {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
@@ -58,48 +76,82 @@ export default function AnalyticsPage() {
   const totalShares = snapshots.reduce((sum, s) => sum + s.shares, 0);
 
   return (
-    <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-6">Analytics & Growth</h1>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-3xl font-bold">Analytics & Growth</h1>
+        <p className="text-gray-400 mt-2">
+          Real snapshot metrics only. Platform pull APIs are{" "}
+          <span className="text-amber-300">NOT_CONNECTED</span> unless rows exist. For deep TECHNICAL /
+          EDITORIAL / FACT analysis use{" "}
+          <a className="text-emerald-400 underline" href="/analysis">
+            Analysis Intelligence
+          </a>
+          .
+        </p>
+      </div>
+
+      {error && (
+        <div className="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm flex justify-between gap-4">
+          <span>{error}</span>
+          <button type="button" className="px-3 py-1 rounded bg-red-800 text-xs" onClick={() => void fetchData()}>
+            Retry
+          </button>
+        </div>
+      )}
 
       {loading ? (
-        <div className="text-center py-12 text-gray-400">Loading...</div>
+        <div className="text-center py-12 text-gray-400">Loading analytics…</div>
       ) : (
         <>
-          {/* Summary Cards */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-              <div className="text-sm text-gray-400">Total Views</div>
-              <div className="text-3xl font-bold text-white">{formatNumber(totalViews)}</div>
-            </div>
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-              <div className="text-sm text-gray-400">Total Likes</div>
-              <div className="text-3xl font-bold text-white">{formatNumber(totalLikes)}</div>
-            </div>
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-              <div className="text-sm text-gray-400">Total Comments</div>
-              <div className="text-3xl font-bold text-white">{formatNumber(totalComments)}</div>
-            </div>
-            <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-              <div className="text-sm text-gray-400">Total Shares</div>
-              <div className="text-3xl font-bold text-white">{formatNumber(totalShares)}</div>
-            </div>
+          <div className="text-xs text-amber-200/90">
+            Status: {connected ? "CONNECTED (DB snapshots)" : "NOT_CONNECTED — no snapshots yet"}
           </div>
 
-          {/* Recommendations */}
-          <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
-            <h2 className="text-xl font-bold mb-4">AI Growth Recommendations</h2>
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            {(
+              [
+                ["Total Views", totalViews],
+                ["Total Likes", totalLikes],
+                ["Total Comments", totalComments],
+                ["Total Shares", totalShares],
+              ] as const
+            ).map(([label, val]) => (
+              <div key={label} className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+                <div className="text-sm text-gray-400">{label}</div>
+                <div className="text-3xl font-bold text-white">
+                  {connected ? formatNumber(val) : <span className="text-base text-amber-300">NOT_CONNECTED</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
+            <h2 className="text-xl font-bold mb-4">Recommendations (RECOMMEND-only · evidence required)</h2>
             {recommendations.length === 0 ? (
-              <div className="text-center py-8 text-gray-400">No recommendations yet. Publish videos to get insights.</div>
+              <div className="text-center py-8 text-gray-400">
+                Empty — no evidence-backed recommendations. Publish + capture metrics or open Analysis.
+              </div>
             ) : (
               <div className="space-y-3">
                 {recommendations.map((rec, i) => (
                   <div key={i} className="bg-gray-700 rounded-lg p-4 flex items-start gap-4">
-                    <span className={`inline-block px-2 py-1 rounded text-xs font-medium ${rec.impact === "high" ? "bg-red-600" : rec.impact === "medium" ? "bg-yellow-600" : "bg-green-600"}`}>
-                      {rec.impact.toUpperCase()}
+                    <span
+                      className={`inline-block px-2 py-1 rounded text-xs font-medium ${
+                        rec.impact === "high"
+                          ? "bg-red-600"
+                          : rec.impact === "medium"
+                            ? "bg-yellow-600"
+                            : "bg-green-600"
+                      }`}
+                    >
+                      {(rec.kind || "RECOMMEND").toUpperCase()}
                     </span>
                     <div className="flex-1">
                       <div className="font-medium">{rec.message}</div>
-                      <div className="text-sm text-gray-400 mt-1">{rec.type}</div>
+                      <div className="text-sm text-gray-400 mt-1">{rec.type || rec.source}</div>
+                      {rec.evidence && rec.evidence.length > 0 && (
+                        <div className="text-xs text-gray-500 mt-1">evidence: {rec.evidence.join(" · ")}</div>
+                      )}
                     </div>
                   </div>
                 ))}
@@ -107,11 +159,12 @@ export default function AnalyticsPage() {
             )}
           </section>
 
-          {/* Analytics History */}
           <section>
             <h2 className="text-xl font-bold mb-4">Performance History</h2>
-            {loading ? (
-              <div className="text-center py-8 text-gray-400">Loading...</div>
+            {snapshots.length === 0 ? (
+              <div className="text-center py-8 text-gray-400 border border-dashed border-gray-700 rounded-lg">
+                Empty history — capture metrics or import via Analysis CSV. Zeros are not shown as live data.
+              </div>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-left">
@@ -133,7 +186,9 @@ export default function AnalyticsPage() {
                         <td className="py-3">{formatNumber(snap.likes)}</td>
                         <td className="py-3">{formatNumber(snap.comments)}</td>
                         <td className="py-3">{formatNumber(snap.shares)}</td>
-                        <td className="py-3 text-sm text-gray-400">{new Date(snap.captured_at).toLocaleString()}</td>
+                        <td className="py-3 text-sm text-gray-400">
+                          {new Date(snap.captured_at).toLocaleString()}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -143,6 +198,6 @@ export default function AnalyticsPage() {
           </section>
         </>
       )}
-    </main>
+    </div>
   );
 }

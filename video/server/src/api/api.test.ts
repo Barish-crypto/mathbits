@@ -185,17 +185,39 @@ describe("ApiRouter", () => {
     assert.ok(Array.isArray(pub.payload));
   });
 
-  it("GET /api/analytics/recommendations returns recommendations", async () => {
+  it("GET /api/analytics/recommendations returns evidence-based RECOMMEND objects", async () => {
     const out = await call(router, {
       method: "GET",
       path: "/api/analytics/recommendations",
       query: { videoJobId: "job-x" },
     });
     assert.equal(out.statusCode, 200);
-    const body = out.payload as { recommendations: string[] };
+    const body = out.payload as {
+      recommendations: Array<{ kind?: string; message: string; evidence?: string[] }>;
+    };
     assert.ok(Array.isArray(body.recommendations));
     assert.ok(body.recommendations.length > 0);
+    for (const r of body.recommendations) {
+      assert.equal(r.kind, "RECOMMEND");
+      assert.ok(Array.isArray(r.evidence) && r.evidence!.length > 0);
+      assert.ok(!/increase retention by 15%/i.test(r.message));
+    }
   });
+
+  it("GET /api/analysis/status returns M15.3 engine", async () => {
+    const out = await call(router, { method: "GET", path: "/api/analysis/status" });
+    assert.equal(out.statusCode, 200);
+    const body = out.payload as {
+      milestone: string;
+      features: { recommendOnly?: boolean; performanceNotConnected?: boolean };
+      liveVsMock: { performancePlatformApis?: string };
+    };
+    assert.equal(body.milestone, "M15.3");
+    assert.equal(body.features.recommendOnly, true);
+    assert.equal(body.features.performanceNotConnected, true);
+    assert.equal(body.liveVsMock.performancePlatformApis, "NOT_CONNECTED");
+  });
+
 
   it("GET /api/visual/status returns providers and score gate", async () => {
     const out = await call(router, { method: "GET", path: "/api/visual/status" });
