@@ -12,6 +12,8 @@
 - **Phát hiện từ audit:** chuỗi `InpSkipHours=11,12,14` không đứng vững trên dữ liệu. Ở mẫu lớn nhất chưa lọc giờ (v6.13, 103 lệnh) 11h là **+1,72** và 12h là **+0,22**; dấu của cả 11h, 12h, 14h đổi giữa các bản. Trong cùng mẫu đó giờ lỗ thật là 08h (−14,48) và 19h (−8,63). Kết luận: **không siết thêm giờ**; việc cần làm là chạy walk-forward có và không có bộ lọc rồi so sánh. Không đổi `InpSkipHours` trong bản này vì chưa có bằng chứng thay thế.
 - Thêm `build/make_walk_forward_configs.py` + `backtests/wf/run_all.bat`: sinh 8 cấu hình (4 cửa sổ tháng × có/không lọc giờ) để chạy đối chứng, và `report_audit.py` mục 7 tự ghép cặp, in chênh lệch từng cửa sổ rồi kết luận giữ hay bỏ `InpSkipHours`.
 - Ghi chú vận hành phát hiện trong lúc dựng harness: MT5 chỉ đọc `.ini` dạng **UTF-16LE**. File UTF-8 bị bỏ qua **im lặng**, terminal quay về `startup.ini` và gắn EA lên chart demo thật thay vì chạy tester. `run_all.bat` tạm đổi tên `startup.ini` để chặn; bản cập nhật MT5 đang chờ cũng làm mất `/config` giữa lượt chạy.
+- **Bằng chứng basket stop** (cùng dữ liệu 1:500, 120 lệnh/bản): 9% → **−17,25 USD**/PF 0,52/DD 22,01%; 12% → −4,70/PF 0,83/DD 22,55%; 15% → **+5,55**/PF 1,30/DD 14,98%. Hạ stop làm kết quả tệ hơn rõ rệt, nên **giữ 15%**. Mâu thuẫn 15% > daily loss 9 USD là cấu trúc: hoặc chấp nhận, hoặc bỏ nhánh basket — không sửa được bằng cách hạ stop.
+- **A/B bộ lọc giờ** mới có cửa sổ 09/2026 đủ hai vế và **giống hệt nhau** (+19,76/PF 3,58/11 lệnh): bản không lọc cũng không vào lệnh nào ở 11h/12h/14h. Ba cửa sổ 08, 10, 11 còn thiếu vế không lọc.
 - Verify: 69 unittest pass (48 cũ + 21 mới); MetaEditor 0 errors, 0 warnings. Blocker còn lại vẫn là OOS 11/2026 quá ít lệnh và basket stop 15% > daily loss 9 USD.
 
 ## v6.22 — 2026-12-06
