@@ -118,6 +118,7 @@ export class AnalysisIntelligenceEngine {
         sampleDir,
         moduleTimeoutMs,
         performanceCsvPath: input.performanceCsvPath,
+        videoJobId: input.videoJobId,
       });
 
       job.modules = modules;

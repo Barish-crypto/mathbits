@@ -1348,6 +1348,9 @@ export class ApiRouter {
             noFakeSignificance: true,
             performanceNotConnected: true,
             csvImport: true,
+            e2eJobMetricsImport: true,
+            metricProvenance: true,
+            noFakeTikTokScrape: true,
             tenantScopedAnalytics: true,
             noAutoEditProdPrompts: true,
             calibratedScoring: true,
@@ -1438,14 +1441,55 @@ export class ApiRouter {
       }
 
       if (path === "/api/analysis/performance/import" && method === "POST") {
-        const { parsePerformanceCsv, manualPerformanceEntry } = await import("../analysis/performance.js");
-        if (req.body?.csvText) {
-          const parsed = parsePerformanceCsv(String(req.body.csvText));
-          if (!parsed.metrics) {
-            res.status(400).json({ error: parsed.error || "CSV parse failed" });
+        const {
+          parsePerformanceCsv,
+          manualPerformanceEntry,
+          loadPerformanceFromCsvPath,
+          loadDefaultE2eJobMetrics,
+          summarizeProvenance,
+          DEFAULT_E2E_JOB_METRICS_CSV,
+        } = await import("../analysis/performance.js");
+        const jobId =
+          req.body?.jobId != null && String(req.body.jobId).trim()
+            ? String(req.body.jobId).trim()
+            : undefined;
+
+        // Seed / path import — e2e-job-metrics.csv (no TikTok scrape)
+        if (req.body?.useDefaultE2eSeed || req.body?.csvPath) {
+          const csvPath = req.body?.useDefaultE2eSeed
+            ? DEFAULT_E2E_JOB_METRICS_CSV
+            : String(req.body.csvPath);
+          const metrics = req.body?.useDefaultE2eSeed
+            ? loadDefaultE2eJobMetrics({ jobId })
+            : loadPerformanceFromCsvPath(csvPath, { jobId });
+          if (!metrics.jobMetrics?.length && metrics.status === "NOT_CONNECTED" && metrics.source === "none") {
+            res.status(400).json({ error: metrics.note, metrics, path: csvPath });
             return;
           }
-          res.json({ metrics: parsed.metrics, rows: parsed.rows.length });
+          res.json({
+            metrics,
+            rows: metrics.jobMetrics?.length ?? 0,
+            format: metrics.format,
+            provenance: summarizeProvenance(metrics),
+            path: csvPath,
+            scrapedTikTok: false,
+          });
+          return;
+        }
+
+        if (req.body?.csvText) {
+          const parsed = parsePerformanceCsv(String(req.body.csvText), { jobId });
+          if (!parsed.metrics) {
+            res.status(400).json({ error: parsed.error || "CSV parse failed", format: parsed.format });
+            return;
+          }
+          res.json({
+            metrics: parsed.metrics,
+            rows: parsed.rows.length,
+            format: parsed.format,
+            provenance: summarizeProvenance(parsed.metrics),
+            scrapedTikTok: false,
+          });
           return;
         }
         const metrics = manualPerformanceEntry({
@@ -1461,7 +1505,12 @@ export class ApiRouter {
           res.status(400).json({ error: metrics.note, metrics });
           return;
         }
-        res.json({ metrics });
+        res.json({
+          metrics,
+          format: metrics.format,
+          provenance: summarizeProvenance(metrics),
+          scrapedTikTok: false,
+        });
         return;
       }
 

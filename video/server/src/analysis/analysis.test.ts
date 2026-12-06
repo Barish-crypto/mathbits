@@ -49,10 +49,19 @@ describe("Analysis Intelligence M15.3", () => {
     assert.ok(metrics);
     assert.equal(metrics!.status, "CONNECTED");
     assert.equal(metrics!.views, 100);
+    assert.equal(metrics!.metricProvenance?.views, "REAL_METRIC");
     assert.ok(realPerformanceScore(metrics!) != null);
 
     const demo = parsePerformanceCsv("views,likes,demo\n5,1,true\n").metrics!;
     assert.equal(demo.status, "DEMO");
+
+    const e2e = parsePerformanceCsv(
+      "job_id,status,quality_score,tts,ffprobe_duration_sec,first_divergence_stage\njob-x,completed,100,edge_tts,60,voice\n"
+    ).metrics!;
+    assert.equal(e2e.format, "e2e_job_metrics");
+    assert.equal(e2e.status, "NOT_CONNECTED");
+    assert.equal(realPerformanceScore(e2e), null);
+    assert.equal(e2e.jobMetrics?.[0]?.fieldProvenance.first_divergence_stage, "HEURISTIC");
   });
 
   it("recommendations require evidence and never fabricate 15% retention", () => {

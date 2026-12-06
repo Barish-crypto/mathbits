@@ -135,6 +135,26 @@ export interface ExperimentRecord {
   metricsSource: "none" | "imported" | "demo";
 }
 
+/** Field-level honesty: measured pipeline/platform values vs derived labels. Never scrape TikTok. */
+export type MetricProvenanceKind = "REAL_METRIC" | "HEURISTIC" | "ABSENT";
+
+export type PerformanceCsvFormat = "platform" | "e2e_job_metrics" | "unknown";
+
+export interface JobMetricRow {
+  jobId: string;
+  status?: string;
+  qualityScore?: number;
+  tts?: string;
+  requestedDurationSec?: number;
+  voiceDurationSec?: number;
+  ffprobeDurationSec?: number;
+  subtitleEndSec?: number;
+  renderTimelineSec?: number;
+  firstDivergenceStage?: string;
+  /** Per-column provenance for this row */
+  fieldProvenance: Record<string, MetricProvenanceKind>;
+}
+
 export interface PerformanceMetrics {
   connected: boolean;
   status: "CONNECTED" | "NOT_CONNECTED" | "DEMO";
@@ -148,6 +168,12 @@ export interface PerformanceMetrics {
   retentionCurve?: number[];
   importedAt?: string;
   note: string;
+  /** Detected CSV shape — platform engagement vs local E2E job metrics */
+  format?: PerformanceCsvFormat;
+  /** Present platform fields tagged REAL_METRIC; absent = ABSENT. Never fabricated scrape. */
+  metricProvenance?: Record<string, MetricProvenanceKind>;
+  /** Rows from e2e-job-metrics.csv (pipeline REAL_METRIC / HEURISTIC divergence) */
+  jobMetrics?: JobMetricRow[];
 }
 
 export interface Mp4Inspection {

@@ -1,7 +1,7 @@
 import { getDb } from "../db/index.js";
 import { randomUUID } from "node:crypto";
 import { buildRecommendations } from "../analysis/feedback.js";
-import { notConnected } from "../analysis/performance.js";
+import { loadDefaultE2eJobMetrics, notConnected } from "../analysis/performance.js";
 import type { AnalysisRecommendation, SeparateScores } from "../analysis/types.js";
 import { SCORE_DISCLAIMER } from "../analysis/types.js";
 
@@ -94,13 +94,28 @@ export class AnalyticsService {
           connected: true,
           status: "CONNECTED",
           source: "db_snapshot",
+          format: "platform",
           views: row.views,
           likes: row.likes,
           comments: row.comments,
           shares: row.shares,
+          metricProvenance: {
+            views: "REAL_METRIC",
+            likes: "REAL_METRIC",
+            comments: "REAL_METRIC",
+            shares: "REAL_METRIC",
+            awtSec: "ABSENT",
+            completionRate: "ABSENT",
+          },
           importedAt: row.captured_at,
-          note: "From analytics_snapshots for this video job",
+          note: "From analytics_snapshots for this video job — not a live TikTok scrape",
         };
+      } else {
+        // Growth path: attach seeded e2e job metrics when present (pipeline REAL_METRIC/HEURISTIC)
+        const e2e = loadDefaultE2eJobMetrics({ jobId: videoJobId });
+        if (e2e.jobMetrics?.length) {
+          performance = e2e;
+        }
       }
     }
 
@@ -111,7 +126,7 @@ export class AnalyticsService {
       failures: [],
     });
 
-    return recs.map((r) => ({
+    const mapped = recs.map((r) => ({
       kind: "RECOMMEND" as const,
       type: r.source,
       message: r.message,
@@ -120,5 +135,40 @@ export class AnalyticsService {
       confidence: r.confidence,
       source: r.source,
     }));
+
+    // Extra growth note from e2e REAL_METRIC duration when platform still NOT_CONNECTED
+    const jobRow = performance.jobMetrics?.[0];
+    if (jobRow && performance.format === "e2e_job_metrics") {
+      const evidence = [
+        `jobId=${jobRow.jobId}`,
+        `provenance=REAL_METRIC|HEURISTIC`,
+        "scrapedTikTok=false",
+      ];
+      if (typeof jobRow.ffprobeDurationSec === "number") {
+        evidence.push(`ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`);
+      }
+      if (typeof jobRow.voiceDurationSec === "number") {
+        evidence.push(`voice_duration_sec=${jobRow.voiceDurationSec}[REAL_METRIC]`);
+      }
+      if (jobRow.firstDivergenceStage) {
+        evidence.push(`first_divergence_stage=${jobRow.firstDivergenceStage}[HEURISTIC]`);
+      }
+      if (typeof jobRow.qualityScore === "number") {
+        evidence.push(`quality_score=${jobRow.qualityScore}[REAL_METRIC]`);
+      }
+      mapped.push({
+        kind: "RECOMMEND",
+        type: "e2e_job_metrics",
+        message: jobRow.firstDivergenceStage
+          ? `Pipeline duration divergence at stage "${jobRow.firstDivergenceStage}" (HEURISTIC label on REAL_METRIC durations). Platform views still NOT_CONNECTED — import platform CSV, do not scrape TikTok.`
+          : "E2E job metrics imported with REAL_METRIC fields; platform engagement still NOT_CONNECTED — no TikTok scrape.",
+        impact: jobRow.firstDivergenceStage ? "medium" : "low",
+        evidence,
+        confidence: 0.85,
+        source: "e2e_job_metrics_csv",
+      });
+    }
+
+    return mapped;
   }
 }

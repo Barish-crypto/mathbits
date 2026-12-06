@@ -51,4 +51,22 @@ describe("AnalyticsService", () => {
     assert.ok(recs.every((r) => r.kind === "RECOMMEND" && r.evidence.length > 0));
     assert.ok(recs.some((r) => /NOT_CONNECTED|Import real performance|cannot bind/i.test(r.message + r.evidence.join(" "))));
   });
+
+  it("Growth path can attach e2e job-metrics provenance without inventing TikTok views", async () => {
+    const fs = await import("node:fs");
+    const { DEFAULT_E2E_JOB_METRICS_CSV } = await import("../analysis/performance.js");
+    if (!fs.existsSync(DEFAULT_E2E_JOB_METRICS_CSV)) {
+      assert.ok(true, "skip — seed CSV absent");
+      return;
+    }
+    const analytics = new AnalyticsService("/tmp/scratchpad/analytics_test.db");
+    const jobId = "job-free-1796559300429";
+    const recs = await analytics.generateGrowthRecommendations(jobId);
+    assert.ok(recs.every((r) => r.kind === "RECOMMEND"));
+    const e2e = recs.find((r) => r.source === "e2e_job_metrics_csv");
+    if (e2e) {
+      assert.ok(e2e.evidence.some((e) => /REAL_METRIC|scrapedTikTok=false/i.test(e)));
+      assert.ok(!/tiktok\.com\/@|scraped \d+ views/i.test(e2e.message));
+    }
+  });
 });

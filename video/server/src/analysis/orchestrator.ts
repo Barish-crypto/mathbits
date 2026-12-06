@@ -79,6 +79,8 @@ export async function runModules(opts: {
   performance?: PerformanceMetrics;
   publishedPostId?: string;
   performanceCsvPath?: string;
+  /** When set, e2e-job-metrics CSV rows are filtered to this free job id */
+  videoJobId?: string;
 }): Promise<{ modules: ModuleResult[]; performance: PerformanceMetrics; artifacts: JobArtifacts | null }> {
   const wanted = modulesForMode(opts.mode);
   const modules: ModuleResult[] = [];
@@ -91,31 +93,49 @@ export async function runModules(opts: {
     try {
       if (name === "performance") {
         if (opts.performanceCsvPath) {
-          performance = loadPerformanceFromCsvPath(opts.performanceCsvPath);
+          performance = loadPerformanceFromCsvPath(opts.performanceCsvPath, {
+            jobId: opts.videoJobId,
+          });
         } else if (opts.publishedPostId) {
           performance = loadPerformanceFromDb(opts.publishedPostId);
         } else if (!opts.performance) {
           performance = notConnected("Performance module: no CSV, manual entry, or published_post_id");
+        }
+        const jobRow = performance.jobMetrics?.[0];
+        const findings = [
+          `status=${performance.status}`,
+          `source=${performance.source}`,
+          `format=${performance.format || "unknown"}`,
+          performance.note,
+          typeof performance.views === "number" ? `views=${performance.views}` : "views=absent",
+          "scrapedTikTok=false",
+        ];
+        if (jobRow) {
+          findings.push(
+            `jobId=${jobRow.jobId}`,
+            typeof jobRow.qualityScore === "number" ? `quality_score=${jobRow.qualityScore}[REAL_METRIC]` : "quality_score=ABSENT",
+            typeof jobRow.ffprobeDurationSec === "number"
+              ? `ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`
+              : "ffprobe_duration_sec=ABSENT",
+            jobRow.firstDivergenceStage
+              ? `first_divergence_stage=${jobRow.firstDivergenceStage}[HEURISTIC]`
+              : "first_divergence_stage=ABSENT"
+          );
         }
         modules.push({
           module: "performance",
           status: "completed",
           kind: "REAL_PERFORMANCE",
           score: performance.connected ? undefined : undefined,
-          summary: `${performance.status} · source=${performance.source}`,
-          findings: [
-            `status=${performance.status}`,
-            `source=${performance.source}`,
-            performance.note,
-            typeof performance.views === "number" ? `views=${performance.views}` : "views=absent",
-          ],
-          evidence: [performance.note, `status=${performance.status}`],
+          summary: `${performance.status} · source=${performance.source} · format=${performance.format || "unknown"}`,
+          findings,
+          evidence: [performance.note, `status=${performance.status}`, "scrapedTikTok=false"],
           provenance: {
             model: "performance.ts",
             promptVersion: "analysis-prompts-v1",
             engineVersion: "1.0.0",
             confidence: performance.connected ? 0.9 : 1,
-            evidence: [performance.note],
+            evidence: [performance.note, `format=${performance.format || "unknown"}`],
             status: "completed",
           },
           data: performance as unknown as Record<string, unknown>,
