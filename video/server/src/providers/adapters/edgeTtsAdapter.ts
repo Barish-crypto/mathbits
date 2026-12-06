@@ -280,7 +280,9 @@ export function resetEdgeTtsCircuit(): void {
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  const budget = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : 0;
+  if (budget <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, budget));
 }
 
 const CHUNK_TRANSIENT_RETRIES = 2;

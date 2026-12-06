@@ -55,8 +55,11 @@ export interface RetryOptions {
   label?: string;
 }
 
+/** Sleep helper — NaN/≤0 → no-op (never setTimeout(NaN/Infinity)). */
 export async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  const budget = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : 0;
+  if (budget <= 0) return;
+  await new Promise((resolve) => setTimeout(resolve, budget));
 }
 
 /** Detect HTTP 429 / quota / payment-wall style failures (do not retry; fall through). */
