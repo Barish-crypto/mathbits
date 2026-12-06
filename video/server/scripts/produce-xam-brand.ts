@@ -8,6 +8,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { FreeProductionPipeline } from "../src/pipeline/freeProductionPipeline.js";
 import { getFFprobeCommand } from "../src/utils/platform.js";
+import { parsePositiveDurationSec } from "../src/utils/finiteNumber.js";
 import {
   XAM_NHUNG_CO_TAM,
   XAM_PILOT_TOPIC,
@@ -67,7 +68,8 @@ async function main() {
     console.error("ffprobe failed", e instanceof Error ? e.message : e);
   }
 
-  const durationSec = probe?.format?.duration ? Number(probe.format.duration) : null;
+  const probed = parsePositiveDurationSec(probe?.format?.duration);
+  const durationSec = probed > 0 ? probed : null;
   const report = {
     brand: XAM_NHUNG_CO_TAM.displayName,
     brandId: XAM_NHUNG_CO_TAM.id,
