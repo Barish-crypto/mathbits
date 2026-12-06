@@ -101,7 +101,9 @@ export default function ContentPage() {
       }>(res);
       if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setEchoDuration(
-        typeof data.durationTargetSec === "number" ? data.durationTargetSec : clamped
+        typeof data.durationTargetSec === "number" && Number.isFinite(data.durationTargetSec)
+          ? data.durationTargetSec
+          : clamped
       );
       setReport(data.report as ContentReport);
     } catch (e) {

@@ -168,14 +168,16 @@ export function extractDurationSubtitleIntegrity(job: AnalysisEvidenceJob): Dura
   const timing = sub?.breakdown?.find((b) => b.id === "timing");
 
   const mediaDurationSec = pickNum(
-    typeof data.mediaDurationSec === "number" ? data.mediaDurationSec : null,
+    typeof data.mediaDurationSec === "number" && Number.isFinite(data.mediaDurationSec)
+      ? data.mediaDurationSec
+      : null,
     numFromFinding(findings, "mediaDurationSec"),
     numFromEvidence(evidence, "mediaDurationSec"),
     job.mp4?.durationSec
   );
 
   const lastCueEnd = pickNum(
-    typeof data.lastCueEnd === "number" ? data.lastCueEnd : null,
+    typeof data.lastCueEnd === "number" && Number.isFinite(data.lastCueEnd) ? data.lastCueEnd : null,
     numFromFinding(findings, "lastCueEnd"),
     numFromEvidence(evidence, "lastCueEnd")
   );
@@ -190,7 +192,9 @@ export function extractDurationSubtitleIntegrity(job: AnalysisEvidenceJob): Dura
   );
 
   const maxOverrunSec = pickNum(
-    typeof data.maxOverrunSec === "number" ? data.maxOverrunSec : null,
+    typeof data.maxOverrunSec === "number" && Number.isFinite(data.maxOverrunSec)
+      ? data.maxOverrunSec
+      : null,
     (() => {
       const m = (timing?.reason || "").match(/maxOverrun=(-?\d+(?:\.\d+)?)/);
       return m ? Number(m[1]) : null;

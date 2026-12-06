@@ -274,6 +274,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
     assert.match(content, /Number\.isFinite\(h\.overall\)/);
     assert.match(content, /Number\.isFinite\(report\.scores\.overall\)/);
+    assert.match(content, /Number\.isFinite\(data\.durationTargetSec\)/);
   });
 
   it("Visual asset bytes + VS plan duration/fps guard NaN", () => {

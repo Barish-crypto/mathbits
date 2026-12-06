@@ -317,7 +317,7 @@ export class PromptsChatMcpClient {
         author: p.author ? String(p.author) : undefined,
         category: p.category ? String(p.category) : undefined,
         tags: Array.isArray(p.tags) ? p.tags.map(String) : undefined,
-        votes: typeof p.votes === "number" ? p.votes : undefined,
+        votes: typeof p.votes === "number" && Number.isFinite(p.votes) ? p.votes : undefined,
         link: p.link ? String(p.link) : undefined,
         source: "prompts.chat" as const,
       })),
