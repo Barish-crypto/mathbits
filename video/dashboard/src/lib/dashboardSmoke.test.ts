@@ -86,5 +86,19 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(jobs, /inFlightBannerText|countInFlightJobs/);
     assert.match(jobs, /jobsPollIntervalMs/);
     assert.match(jobs, /async/);
+    assert.match(jobs, /parseFetchJson/);
+  });
+
+  it("QA/Publishing/Audio use parseFetchJson + show errors", () => {
+    const qa = read("qa/page.tsx");
+    assert.match(qa, /parseFetchJson/);
+    assert.match(qa, /\{error &&/);
+    const publishing = read("publishing/page.tsx");
+    assert.match(publishing, /parseFetchJson/);
+    assert.match(publishing, /\{error &&/);
+    assert.match(read("audio/page.tsx"), /parseFetchJson/);
+    assert.match(read("content/page.tsx"), /parseFetchJson/);
+    assert.match(read("visual/page.tsx"), /parseFetchJson/);
+    assert.match(read("prompts/page.tsx"), /parseFetchJson/);
   });
 });

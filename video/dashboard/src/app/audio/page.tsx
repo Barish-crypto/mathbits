@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
 
 type AudioStatus = {
@@ -35,9 +36,9 @@ export default function AudioPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/audio/status");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/audio/status", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<AudioStatus & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as AudioStatus);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -56,8 +57,8 @@ export default function AudioPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, script, language: "vi", category: "tech_explainer" }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{ plan?: VoicePlan; error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlan(data.plan as VoicePlan);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

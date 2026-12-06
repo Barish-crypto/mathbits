@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type ContentStatus = {
   contentScorePass: number;
@@ -54,9 +55,9 @@ export default function ContentPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/content/status");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/content/status", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<ContentStatus & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as ContentStatus);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -76,8 +77,10 @@ export default function ContentPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, language: "vi", category: "technology", durationTargetSec: 22 }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{ report?: ContentReport; error?: string }>(
+        res
+      );
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setReport(data.report as ContentReport);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

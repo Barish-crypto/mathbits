@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -62,9 +63,9 @@ export default function VisualPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/visual/status");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/visual/status", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<VisualStatus & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as VisualStatus);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -84,8 +85,8 @@ export default function VisualPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic, language: "vi" }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{ plans?: PlanRow[]; error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setPlans(data.plans as PlanRow[]);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));

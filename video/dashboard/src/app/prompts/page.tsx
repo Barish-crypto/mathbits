@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type PromptsStatus = {
   milestone: string;
@@ -47,9 +48,9 @@ export default function PromptsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/prompts/status");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+        const res = await fetch("/api/prompts/status", { cache: "no-store" });
+        const { ok, status, data } = await parseFetchJson<PromptsStatus & { error?: string }>(res);
+        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
         if (!cancelled) setStatus(data as PromptsStatus);
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e));
@@ -65,12 +66,17 @@ export default function PromptsPage() {
     setError(null);
     try {
       const res = await fetch(
-        `/api/prompts/search?q=${encodeURIComponent(query)}&role=script&language=vi`
+        `/api/prompts/search?q=${encodeURIComponent(query)}&role=script&language=vi`,
+        { cache: "no-store" }
       );
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      const { ok, status, data } = await parseFetchJson<{
+        discovered?: SearchHit[];
+        agentHints?: unknown;
+        error?: string;
+      }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setHits((data.discovered || []) as SearchHit[]);
-      setHints(data.agentHints || null);
+      setHints((data.agentHints as Record<string, string> | null) || null);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -88,11 +94,17 @@ export default function PromptsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ topic: query, language: "vi" }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-      const okCount = (data.workflows || []).filter((w: { ok: boolean }) => w.ok).length;
+      const { ok, status, data } = await parseFetchJson<{
+        workflows?: Array<{ ok: boolean; agentHints?: unknown }>;
+        spendCents?: number;
+        error?: string;
+      }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      const okCount = (data.workflows || []).filter((w) => w.ok).length;
       setPlanNote(`${okCount}/3 workflows OK · spendCents=${data.spendCents}`);
-      if (data.workflows?.[1]?.agentHints) setHints(data.workflows[1].agentHints);
+      if (data.workflows?.[1]?.agentHints) {
+        setHints(data.workflows[1].agentHints as Record<string, string>);
+      }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
