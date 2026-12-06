@@ -17,4 +17,11 @@ describe("freeLivePipeline smoke", () => {
     const src = fs.readFileSync(path.join(here, "freeLivePipeline.ts"), "utf8");
     assert.match(src, /Number\.isFinite\(report\.overallScore\)/);
   });
+
+  it("sceneCount coerces non-finite options.sceneCount", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, "freeLivePipeline.ts"), "utf8");
+    assert.match(src, /Number\.isFinite\(options\.sceneCount\)/);
+    assert.match(src, /Math\.min\(Math\.max\(rawScenes, 2\), 6\)/);
+  });
 });

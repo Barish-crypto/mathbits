@@ -140,7 +140,13 @@ export async function executeFreeLivePipeline(
     });
   }
 
-  const sceneCount = Math.min(Math.max(options.sceneCount || 3, 2), 6);
+  const rawScenes =
+    typeof options.sceneCount === "number" &&
+    Number.isFinite(options.sceneCount) &&
+    options.sceneCount > 0
+      ? Math.floor(options.sceneCount)
+      : 3;
+  const sceneCount = Math.min(Math.max(rawScenes, 2), 6);
   const preferPollinations = options.preferPollinations !== false;
   const workDir =
     options.workDir ||
