@@ -266,16 +266,20 @@ export class AudioIntelligenceEngine {
     });
 
     const voice = await this.synthesizeVoice(plan, voicePath);
+    const voiceDurSec =
+      typeof voice.durationSec === "number" && Number.isFinite(voice.durationSec) && voice.durationSec > 0
+        ? voice.durationSec
+        : 0;
     const music: MusicRenderResult = await renderMoodMusic(
       musicPath,
       plan.mood,
-      Math.max(voice.durationSec + 1.5, 16)
+      Math.max(voiceDurSec + 1.5, 16)
     );
 
     const phrases: PhraseTimestamp[] =
       voice.phrases.length > 0
         ? voice.phrases
-        : buildSyncedSubtitleCues(plan.spokenText, voice.durationSec, voice.words);
+        : buildSyncedSubtitleCues(plan.spokenText, voiceDurSec, voice.words);
 
     const mixPlan = buildAdvancedVoiceMusicMix({
       musicVolume: bedVolumeForMood(plan.mood),
@@ -283,7 +287,7 @@ export class AudioIntelligenceEngine {
       targetLufs: -14,
       fadeInSec: 0.12,
       fadeOutSec: 0.55,
-      voiceDurationSec: voice.durationSec,
+      voiceDurationSec: voiceDurSec,
       limit: true,
     });
 
@@ -291,7 +295,7 @@ export class AudioIntelligenceEngine {
     const scored = await runAudioGates({
       voicePath: voice.localPath,
       mixedPath: gatePath,
-      voiceDurationSec: voice.durationSec,
+      voiceDurationSec: voiceDurSec,
       videoDurationSec: input.videoDurationSec,
       phrases,
     });
