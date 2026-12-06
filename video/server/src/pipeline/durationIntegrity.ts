@@ -97,7 +97,11 @@ export function durationWithinTolerance(
 ): boolean {
   if (actualSec == null || !Number.isFinite(actualSec) || actualSec <= 0) return false;
   if (!Number.isFinite(targetSec) || targetSec <= 0) return false;
-  const tol = Math.max(0, toleranceSec) + DURATION_PROBE_EPSILON_SEC;
+  const tolRaw =
+    typeof toleranceSec === "number" && Number.isFinite(toleranceSec)
+      ? toleranceSec
+      : DURATION_MATCH_TOLERANCE_SEC;
+  const tol = Math.max(0, tolRaw) + DURATION_PROBE_EPSILON_SEC;
   return Math.abs(actualSec - targetSec) <= tol;
 }
 
