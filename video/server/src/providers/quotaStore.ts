@@ -377,16 +377,29 @@ export class QuotaStore {
       last_success_at: string | null;
       last_error: string | null;
     }>;
-    return rows.map((row) => ({
-      providerId: row.provider_id,
-      capability: row.capability,
-      windowDay: row.window_day,
-      used: row.used,
-      limitValue: row.limit_value,
-      cooldownUntil: row.cooldown_until,
-      lastSuccessAt: row.last_success_at,
-      lastError: row.last_error,
-    }));
+    // Same finite coerce as getProviderQuota — never leak NaN/Infinity used/limit to board.
+    return rows.map((row) => {
+      const used =
+        typeof row.used === "number" && Number.isFinite(row.used) && row.used >= 0
+          ? Math.floor(row.used)
+          : 0;
+      const limitValue =
+        typeof row.limit_value === "number" &&
+        Number.isFinite(row.limit_value) &&
+        row.limit_value > 0
+          ? Math.floor(row.limit_value)
+          : null;
+      return {
+        providerId: row.provider_id,
+        capability: row.capability,
+        windowDay: row.window_day,
+        used,
+        limitValue,
+        cooldownUntil: row.cooldown_until,
+        lastSuccessAt: row.last_success_at,
+        lastError: row.last_error,
+      };
+    });
   }
 }
 

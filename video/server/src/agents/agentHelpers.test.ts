@@ -58,6 +58,18 @@ describe("agentHelpers", () => {
     assert.equal(out.length, 3);
   });
 
+  it("normalizeSceneDurations rejects Infinity durationSec weights", () => {
+    const scenes = [
+      { role: "hook", text: "a", durationSec: Number.POSITIVE_INFINITY },
+      { role: "visual", text: "b", durationSec: Number.NaN },
+      { role: "cta", text: "c", durationSec: -5 },
+    ] as any;
+    const out = normalizeSceneDurations(scenes, 30);
+    const sum = out.reduce((a: number, s: { durationSec: number }) => a + s.durationSec, 0);
+    assert.ok(Math.abs(sum - 30) < 0.05, `sum=${sum}`);
+    for (const s of out) assert.ok(Number.isFinite(s.durationSec) && s.durationSec > 0);
+  });
+
   it("spokenWordBudget mirrors durationIntegrity (~3.0 wps)", () => {
     assert.equal(spokenWordBudget(30), wordBudgetForDurationSec(30));
     assert.equal(spokenWordBudget(60), wordBudgetForDurationSec(60));

@@ -37,7 +37,9 @@ export function normalizeSceneDurations(
       ? s.durationSec
       : target / n
   );
-  const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+  const wSumRaw = weights.reduce((a, b) => a + b, 0);
+  // Infinity/`|| 1` would still divide by Infinity → 0 scene lengths.
+  const wSum = Number.isFinite(wSumRaw) && wSumRaw > 0 ? wSumRaw : 1;
   let durations = weights.map((w) => Math.max(floor, (w / wSum) * target));
   // Renormalize after floor
   let sum = durations.reduce((a, b) => a + b, 0);
