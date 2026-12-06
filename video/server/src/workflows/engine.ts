@@ -3,6 +3,11 @@ import { randomUUID } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { logger } from "../utils/logger.js";
 import type { AgentContext, AgentResult } from "../agents/types.js";
+import type {
+  PipelineExecuteOptions,
+  PipelineExecuteResult,
+} from "./pipelineTypes.js";
+export type { PipelineExecuteOptions, PipelineExecuteResult, AgentStageLog } from "./pipelineTypes.js";
 
 export interface WorkflowState {
   jobId: string;
@@ -120,10 +125,29 @@ export class WorkflowEngine {
   /**
    * Full multi-agent chain (H3): Manager → TrendHunter → Research → Script → Storyboard →
    * Character → Visual → Video → Voice → QA → Growth metadata → Publisher → Analytics marker.
-   * Respects pause/cancel between stages. Creative agents may still return structured mocks
-   * until live providers are wired into each agent.
+   * Respects pause/cancel between stages.
+   *
+   * Pass `{ freeOnlyLive: true }` to wire free_only providers + FFmpeg render (skips
+   * non-applicable agents with explicit logs; never TikTok-publishes).
    */
-  async executePipeline(workflowId: string, userId: string): Promise<void> {
+  async executePipeline(
+    workflowId: string,
+    userId: string,
+    options?: PipelineExecuteOptions
+  ): Promise<PipelineExecuteResult | void> {
+    if (options?.freeOnlyLive) {
+      const { executeFreeLivePipeline } = await import("./freeLivePipeline.js");
+      return executeFreeLivePipeline(
+        this,
+        workflowId,
+        userId,
+        options,
+        (state, uid) => this.buildContext(state, uid),
+        <T>(stage: string, result: { success: boolean; data?: T; error?: string }): T =>
+          this.assertSuccess(stage, result as AgentResult<T>)
+      );
+    }
+
     let state = await this.getWorkflow(workflowId);
     if (!state) throw new Error("Workflow not found");
     if (state.cancelled) throw new Error("Workflow cancelled");
@@ -262,7 +286,22 @@ export class WorkflowEngine {
     await this.updateStage(workflowId, "metadata", { metadata: metaOut });
 
     // Publishing agent stays mock-aware: records intent; live social needs OAuth (H4/H5).
-    const publishEnabled = (process.env.PIPELINE_AUTO_PUBLISH || "").toLowerCase() === "true";
+    const publishEnabled =
+      options?.skipPublish !== true &&
+      (process.env.PIPELINE_AUTO_PUBLISH || "").toLowerCase() === "true";
+    const mockAgents: import("./pipelineTypes.js").AgentStageLog[] = [
+      { stage: "manager", agent: "ManagerAgent", status: "ran" },
+      { stage: "trend_hunt", agent: "TrendHunterAgent", status: "ran" },
+      { stage: "research", agent: "ResearchAgent", status: "ran" },
+      { stage: "script", agent: "ScriptwriterAgent", status: "ran" },
+      { stage: "storyboard", agent: "StoryboardAgent", status: "ran" },
+      { stage: "character_design", agent: "CharacterDesignerAgent", status: "ran" },
+      { stage: "visual_generation", agent: "VisualGeneratorAgent", status: "ran" },
+      { stage: "video_generation", agent: "VideoGeneratorAgent", status: "ran" },
+      { stage: "voice_generation", agent: "VoiceEditorAgent", status: "ran" },
+      { stage: "qa", agent: "QAInspectorAgent", status: "ran" },
+      { stage: "metadata", agent: "GrowthOptimizerAgent", status: "ran" },
+    ];
     if (publishEnabled) {
       await ensureActive();
       const publishOut = this.assertSuccess(
@@ -282,21 +321,42 @@ export class WorkflowEngine {
         )
       );
       await this.updateStage(workflowId, "publishing", { publish: publishOut });
+      mockAgents.push({ stage: "publishing", agent: "PublisherAgent", status: "ran" });
     } else {
       await this.updateStage(workflowId, "publishing", {
         publish: { skipped: true, reason: "PIPELINE_AUTO_PUBLISH not enabled" },
+      });
+      mockAgents.push({
+        stage: "publishing",
+        agent: "PublisherAgent",
+        status: "skipped",
+        reason: "PIPELINE_AUTO_PUBLISH not enabled",
+      });
+      logger.info("Pipeline agent skipped", {
+        stage: "publishing",
+        agent: "PublisherAgent",
+        reason: "PIPELINE_AUTO_PUBLISH not enabled",
       });
     }
 
     await this.updateStage(workflowId, "analytics", {
       analytics: { queued: true, note: "Growth capture deferred to analytics service" },
+      agentLog: mockAgents,
     });
+    mockAgents.push({ stage: "analytics", agent: "AnalyticsMarker", status: "ran" });
 
     logger.info("Pipeline completed", {
       workflowId,
       stages: PIPELINE_STAGES.length,
       jobId: state.jobId,
     });
+
+    return {
+      workflowId,
+      jobId: state.jobId,
+      agents: mockAgents,
+      spentCents: 0,
+    };
   }
 }
 

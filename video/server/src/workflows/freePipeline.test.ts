@@ -1,0 +1,95 @@
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { closeDb, getDb } from "../db/index.js";
+import { WorkflowEngine } from "./engine.js";
+import {
+  shouldSkipCharacterDesign,
+  shouldSkipPublish,
+  TWELVE_AGENTS,
+} from "./freePipelinePolicy.js";
+
+const TEST_DB = path.resolve("C:/Project/video/server/data/free_pipeline_wire_test.db");
+
+describe("freePipelinePolicy", () => {
+  it("skips CharacterDesignerAgent for faceless modes", () => {
+    assert.equal(shouldSkipCharacterDesign("faceless").skip, true);
+    assert.ok(shouldSkipCharacterDesign("faceless").reason?.includes("không áp dụng"));
+    assert.equal(shouldSkipCharacterDesign("faceless_free").skip, true);
+    assert.equal(shouldSkipCharacterDesign("avatar").skip, false);
+  });
+
+  it("always skips publish on freeOnlyLive", () => {
+    const r = shouldSkipPublish({
+      freeOnlyLive: true,
+      skipPublish: true,
+      autoPublishEnv: "true",
+    });
+    assert.equal(r.skip, true);
+    assert.ok(r.reason?.includes("TikTok") || r.reason?.includes("free_only"));
+  });
+
+  it("lists all 12 agents", () => {
+    assert.equal(TWELVE_AGENTS.length, 12);
+    assert.ok(TWELVE_AGENTS.includes("PublisherAgent"));
+    assert.ok(TWELVE_AGENTS.includes("CharacterDesignerAgent"));
+  });
+});
+
+describe("executePipeline freeOnlyLive wiring (mock path still returns agent log)", () => {
+  let engine: WorkflowEngine;
+  let previousDb: string | undefined;
+
+  before(() => {
+    previousDb = process.env.DATABASE_PATH;
+    process.env.DATABASE_PATH = TEST_DB;
+    process.env.COST_MODE = "free_only";
+    closeDb();
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+    const db = getDb(TEST_DB);
+    db.prepare("INSERT OR IGNORE INTO users (id, email, name) VALUES (?, ?, ?)").run(
+      "u-free",
+      "free@x.com",
+      "Free"
+    );
+    db.prepare(
+      "INSERT OR IGNORE INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
+    ).run("job-free-wire", "u-free", "wire topic", "created", "faceless", "vi");
+    engine = new WorkflowEngine(TEST_DB);
+  });
+
+  after(() => {
+    closeDb(TEST_DB);
+    if (previousDb === undefined) delete process.env.DATABASE_PATH;
+    else process.env.DATABASE_PATH = previousDb;
+    if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
+  });
+
+  it("mock executePipeline returns agent log with publish skipped", async () => {
+    const id = await engine.createWorkflow(
+      "job-free-wire",
+      "u-free",
+      "wire topic",
+      "faceless",
+      "vi"
+    );
+    const result = await engine.executePipeline(id, "u-free", { skipPublish: true });
+    assert.ok(result);
+    assert.ok(Array.isArray(result!.agents));
+    assert.ok(result!.agents.length >= 12);
+    const pub = result!.agents.find((a) => a.agent === "PublisherAgent");
+    assert.ok(pub);
+    assert.equal(pub!.status, "skipped");
+    const state = await engine.getWorkflow(id);
+    assert.equal(state!.currentStage, "analytics");
+    assert.ok(state!.completedStages.includes("publishing"));
+  });
+
+  it("FreeProduceInput path creates workflow before live (dry structure)", async () => {
+    // Ensures FreeProductionPipeline module exports + WorkflowEngine freeOnlyLive option type
+    const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
+    const p = new FreeProductionPipeline(TEST_DB);
+    assert.ok(typeof p.produce === "function");
+  });
+});

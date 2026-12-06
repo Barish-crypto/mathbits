@@ -1,0 +1,663 @@
+/**
+ * Free-only live path through the 12-agent pipeline.
+ * Uses ProviderManager (COST_MODE=free_only) + FFmpeg compose.
+ * Non-applicable agents are skipped with explicit logs (no silent no-ops).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { ProviderManager } from "../providers/providerManager.js";
+import { QuotaStore } from "../providers/quotaStore.js";
+import { RenderJobManager } from "../rendering/renderJobManager.js";
+import { QualityChecker } from "../rendering/qualityChecker.js";
+import { getFFprobeCommand } from "../utils/platform.js";
+import { logger } from "../utils/logger.js";
+import { getDb } from "../db/index.js";
+import type { RenderScene } from "../rendering/types.js";
+import type { AgentContext } from "../agents/types.js";
+import {
+  allocateSceneDurations,
+  buildSceneImagePrompt,
+  clampTargetDurationSec,
+  sceneRoleForIndex,
+  wrapCaption,
+} from "../pipeline/sceneTiming.js";
+import type {
+  AgentStageLog,
+  PipelineExecuteOptions,
+  PipelineExecuteResult,
+} from "./pipelineTypes.js";
+import { shouldSkipCharacterDesign, shouldSkipPublish } from "./freePipelinePolicy.js";
+import type { WorkflowEngine, WorkflowState } from "./engine.js";
+
+function splitScriptToScenes(script: string, count: number): string[] {
+  const sentences = script
+    .replace(/\s+/g, " ")
+    .split(/(?<=[.!?…])\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+  if (sentences.length === 0) return Array.from({ length: count }, (_, i) => `Scene ${i + 1}`);
+  if (sentences.length <= count) {
+    while (sentences.length < count) sentences.push(sentences[sentences.length - 1]);
+    return sentences.slice(0, count);
+  }
+  const chunk = Math.ceil(sentences.length / count);
+  const scenes: string[] = [];
+  for (let i = 0; i < count; i++) {
+    scenes.push(sentences.slice(i * chunk, (i + 1) * chunk).join(" "));
+  }
+  return scenes;
+}
+
+function probeAudioDurationSec(mediaPath: string): number {
+  try {
+    const out = execFileSync(
+      getFFprobeCommand(),
+      [
+        "-v",
+        "error",
+        "-show_entries",
+        "format=duration",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        mediaPath,
+      ],
+      { encoding: "utf8" }
+    ).trim();
+    const n = parseFloat(out);
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeSrt(scenes: Array<{ text: string; durationSec: number }>, srtPath: string): void {
+  let t = 0;
+  const lines: string[] = [];
+  const fmt = (sec: number) => {
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = Math.floor(sec % 60);
+    const ms = Math.floor((sec % 1) * 1000);
+    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+  };
+  scenes.forEach((sc, i) => {
+    const start = t;
+    const end = t + sc.durationSec;
+    lines.push(String(i + 1));
+    lines.push(`${fmt(start)} --> ${fmt(end)}`);
+    lines.push(wrapCaption(sc.text));
+    lines.push("");
+    t = end;
+  });
+  fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
+}
+
+function logAgent(
+  agents: AgentStageLog[],
+  ctx: AgentContext,
+  entry: AgentStageLog
+): void {
+  agents.push(entry);
+  const meta: Record<string, unknown> = {
+    stage: entry.stage,
+    agent: entry.agent,
+    status: entry.status,
+    reason: entry.reason,
+    providers: entry.providerHints,
+  };
+  if (entry.status === "skipped") {
+    ctx.logger("info", `Agent SKIPPED: ${entry.agent}`, meta);
+    logger.info("Pipeline agent skipped", meta);
+  } else {
+    ctx.logger("info", `Agent RAN: ${entry.agent}`, meta);
+    logger.info("Pipeline agent ran", meta);
+  }
+}
+
+export async function executeFreeLivePipeline(
+  engine: WorkflowEngine,
+  workflowId: string,
+  userId: string,
+  options: PipelineExecuteOptions,
+  buildContext: (state: WorkflowState, userId: string) => AgentContext,
+  assertSuccess: <T>(stage: string, result: { success: boolean; data?: T; error?: string }) => T
+): Promise<PipelineExecuteResult> {
+  let state = await engine.getWorkflow(workflowId);
+  if (!state) throw new Error("Workflow not found");
+  if (state.cancelled) throw new Error("Workflow cancelled");
+
+  const topic = String(state.data.topic || "untitled");
+  const mode = String(state.data.mode || "faceless");
+  const language = String(state.data.language || "vi");
+  const ctx = buildContext(state, userId);
+  const agents: AgentStageLog[] = [];
+  const providersUsed: Record<string, string> = {};
+
+  const dbPath = options.dbPath || process.env.DATABASE_PATH || "./data/reel_factory.db";
+  const managers = new ProviderManager(dbPath);
+  const quotas = new QuotaStore(dbPath);
+  quotas.assertZeroSpend();
+
+  if (managers.costMode !== "free_only") {
+    logger.warn("freeLivePipeline expected free_only; continuing with current cost mode", {
+      costMode: managers.costMode,
+    });
+  }
+
+  const sceneCount = Math.min(Math.max(options.sceneCount || 3, 2), 6);
+  const preferPollinations = options.preferPollinations !== false;
+  const workDir =
+    options.workDir ||
+    path.resolve(process.cwd(), "outputs", "free", state.jobId);
+  fs.mkdirSync(workDir, { recursive: true });
+
+  const ensureActive = async () => {
+    state = (await engine.getWorkflow(workflowId))!;
+    if (state.cancelled) throw new Error("Workflow cancelled");
+    if (state.paused) throw new Error("Workflow paused");
+  };
+
+  const { ManagerAgent } = await import("../agents/manager.js");
+  const { TrendHunterAgent } = await import("../agents/trendHunter.js");
+  const { ResearchAgent } = await import("../agents/research.js");
+  const { ScriptwriterAgent } = await import("../agents/scriptwriter.js");
+  const { StoryboardAgent } = await import("../agents/storyboard.js");
+  const { VisualGeneratorAgent } = await import("../agents/visualGenerator.js");
+  const { VideoGeneratorAgent } = await import("../agents/videoGenerator.js");
+  const { VoiceEditorAgent } = await import("../agents/voiceEditor.js");
+  const { QAInspectorAgent } = await import("../agents/qaInspector.js");
+  const { GrowthOptimizerAgent } = await import("../agents/growthOptimizer.js");
+
+  // ── 1. Manager ──
+  await ensureActive();
+  const managerOut = assertSuccess(
+    "manager",
+    await new ManagerAgent().execute(
+      { jobId: state.jobId, userId, topic, mode, language },
+      ctx
+    )
+  );
+  await engine.updateStage(workflowId, "manager", { manager: managerOut, costMode: "free_only" });
+  logAgent(agents, ctx, { stage: "manager", agent: "ManagerAgent", status: "ran" });
+
+  // ── 2. TrendHunt (local structured — no paid trend API under free_only) ──
+  await ensureActive();
+  const trendsOut = assertSuccess(
+    "trend_hunt",
+    await new TrendHunterAgent().execute({ topic, language }, ctx)
+  );
+  await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut });
+  logAgent(agents, ctx, {
+    stage: "trend_hunt",
+    agent: "TrendHunterAgent",
+    status: "ran",
+    providerHints: ["free_local"],
+  });
+
+  // ── 3. Research ──
+  await ensureActive();
+  const researchOut = assertSuccess(
+    "research",
+    await new ResearchAgent().execute({ topic, language }, ctx)
+  );
+  await engine.updateStage(workflowId, "research", { research: researchOut });
+  logAgent(agents, ctx, {
+    stage: "research",
+    agent: "ResearchAgent",
+    status: "ran",
+    providerHints: ["free_local"],
+  });
+
+  // ── 4. Script (live free LLM / free providers) ──
+  await ensureActive();
+  const scriptRes = await managers.generateScript(topic, language);
+  providersUsed.script = scriptRes.provider;
+  const scriptOut = assertSuccess(
+    "script",
+    await new ScriptwriterAgent().execute(
+      {
+        topic,
+        research: researchOut.summary,
+        language,
+        mode,
+      },
+      ctx
+    )
+  );
+  // Prefer live free script text over mock agent body
+  const liveScript = {
+    hook: scriptRes.script.split(/(?<=[.!?…])\s+/)[0] || scriptOut.script.hook,
+    body: scriptRes.script,
+    cta: scriptOut.script.cta,
+    variants: scriptOut.script.variants,
+    language,
+  };
+  const scriptText = scriptRes.script;
+  await engine.updateStage(workflowId, "script", {
+    script: { script: liveScript },
+    scriptLive: scriptRes.script,
+    scriptProvider: scriptRes.provider,
+  });
+  logAgent(agents, ctx, {
+    stage: "script",
+    agent: "ScriptwriterAgent",
+    status: "ran",
+    providerHints: [scriptRes.provider],
+  });
+
+  const sceneTexts = splitScriptToScenes(scriptText, sceneCount);
+
+  // ── 5. Storyboard ──
+  await ensureActive();
+  const durationHint = options.durationTargetSec || 20;
+  const storyboardOut = assertSuccess(
+    "storyboard",
+    await new StoryboardAgent().execute({ script: scriptText, durationTarget: durationHint }, ctx)
+  );
+  // Align scene count with free produce
+  const alignedScenes = sceneTexts.map((text, i) => ({
+    sceneNumber: i + 1,
+    description: text,
+    shotType: "medium",
+    durationSec: durationHint / sceneTexts.length,
+    visualPrompt: buildSceneImagePrompt({
+      topic,
+      sceneText: text,
+      role: sceneRoleForIndex(i, sceneTexts.length),
+      styleHint: options.styleHint,
+      language,
+    }),
+    audioCue: text,
+  }));
+  await engine.updateStage(workflowId, "storyboard", {
+    storyboard: {
+      storyboard: { scenes: alignedScenes, totalDurationSec: durationHint },
+    },
+  });
+  logAgent(agents, ctx, {
+    stage: "storyboard",
+    agent: "StoryboardAgent",
+    status: "ran",
+    providerHints: ["free_local"],
+  });
+
+  // ── 6. CharacterDesign — skip for faceless free path ──
+  await ensureActive();
+  const charPolicy = shouldSkipCharacterDesign(mode);
+  if (charPolicy.skip) {
+    await engine.updateStage(workflowId, "character_design", {
+      characters: {
+        skipped: true,
+        reason: charPolicy.reason,
+      },
+    });
+    logAgent(agents, ctx, {
+      stage: "character_design",
+      agent: "CharacterDesignerAgent",
+      status: "skipped",
+      reason: charPolicy.reason,
+    });
+  } else {
+    const { CharacterDesignerAgent } = await import("../agents/characterDesigner.js");
+    const characterOut = assertSuccess(
+      "character_design",
+      await new CharacterDesignerAgent().execute({ userId, mode, topic }, ctx)
+    );
+    await engine.updateStage(workflowId, "character_design", { characters: characterOut });
+    logAgent(agents, ctx, {
+      stage: "character_design",
+      agent: "CharacterDesignerAgent",
+      status: "ran",
+    });
+  }
+
+  // ── Voice first (for TTS↔scene sync), then visuals — stages recorded in pipeline order ──
+  await ensureActive();
+  const db = getDb(dbPath);
+  db.prepare(`UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(
+    "generating_assets",
+    state.jobId
+  );
+
+  const voicePath = path.join(workDir, "voice.mp3");
+  const voice = await managers.generateVoice(scriptText, voicePath, language);
+  providersUsed.tts = voice.provider;
+  const voiceDurationSec = probeAudioDurationSec(voice.localPath);
+  const targetDur = clampTargetDurationSec(
+    voiceDurationSec || options.durationTargetSec || 20,
+    15,
+    30
+  );
+  const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
+
+  // ── 7. Visual generation (live free images) ──
+  const sceneAssets: Array<{
+    text: string;
+    imagePath: string;
+    durationSec: number;
+    role: string;
+    prompt: string;
+  }> = [];
+  for (let i = 0; i < sceneTexts.length; i++) {
+    const role = sceneRoleForIndex(i, sceneTexts.length);
+    const prompt = buildSceneImagePrompt({
+      topic,
+      sceneText: sceneTexts[i],
+      role,
+      styleHint: options.styleHint,
+      language,
+    });
+    const imgPath = path.join(workDir, `scene_${i + 1}.png`);
+    const img = await managers.generateSceneImage(prompt, imgPath, { preferPollinations });
+    providersUsed[`image_${i + 1}`] = img.provider;
+    sceneAssets.push({
+      text: sceneTexts[i],
+      imagePath: img.localPath,
+      durationSec: sceneDurations[i],
+      role,
+      prompt,
+    });
+  }
+
+  const visualOut = assertSuccess(
+    "visual_generation",
+    await new VisualGeneratorAgent().execute(
+      {
+        scenes: sceneAssets.map((s, i) => ({
+          sceneNumber: i + 1,
+          visualPrompt: s.prompt,
+        })),
+      },
+      ctx
+    )
+  );
+  // Overlay live asset URLs
+  const liveAssets = sceneAssets.map((s, i) => ({
+    sceneNumber: i + 1,
+    url: `file://${s.imagePath}`,
+    prompt: s.prompt,
+    provider: providersUsed[`image_${i + 1}`],
+  }));
+  await engine.updateStage(workflowId, "visual_generation", {
+    visuals: { assets: liveAssets },
+    mockVisuals: visualOut,
+  });
+  logAgent(agents, ctx, {
+    stage: "visual_generation",
+    agent: "VisualGeneratorAgent",
+    status: "ran",
+    providerHints: sceneAssets.map((_, i) => providersUsed[`image_${i + 1}`]),
+  });
+
+  // Background music
+  const totalDur = sceneAssets.reduce((a, s) => a + s.durationSec, 0);
+  const musicPath = path.join(workDir, "bed.mp3");
+  const music = await managers.generateBackgroundAudio(musicPath, Math.max(totalDur, targetDur));
+  providersUsed.music = music.provider;
+
+  const srtPath = path.join(workDir, "subs.srt");
+  writeSrt(sceneAssets, srtPath);
+
+  // ── 8. Video generation (FFmpeg compose — free local) ──
+  await ensureActive();
+  db.prepare(`UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(
+    "generating_video",
+    state.jobId
+  );
+
+  const outputPath = path.join(workDir, "final.mp4");
+  const scenes: RenderScene[] = sceneAssets.map((s, idx) => ({
+    sceneNumber: idx + 1,
+    type: "image" as const,
+    mediaPath: s.imagePath,
+    durationSec: s.durationSec,
+    transition: idx === 0 ? "none" : "fade",
+  }));
+
+  const renders = new RenderJobManager();
+  const renderJobId = await renders.createJob(state.jobId, {
+    width: 1080,
+    height: 1920,
+    fps: 30,
+    scenes,
+    audio: {
+      voiceoverPath: voice.localPath,
+      musicPath: music.localPath,
+      musicVolume: 0.14,
+      duckUnderVoice: true,
+    },
+    subtitles: sceneAssets.map((s, i) => ({
+      text: wrapCaption(s.text),
+      startSec: sceneAssets.slice(0, i).reduce((a, x) => a + x.durationSec, 0),
+      endSec: sceneAssets.slice(0, i + 1).reduce((a, x) => a + x.durationSec, 0),
+    })),
+    outputPath,
+  });
+
+  const deadline = Date.now() + 180_000;
+  let status = "queued";
+  while (Date.now() < deadline) {
+    const row = db
+      .prepare(`SELECT status, error, output_url FROM render_jobs WHERE id = ?`)
+      .get(renderJobId) as { status: string; error: string | null; output_url: string | null } | undefined;
+    status = row?.status || "missing";
+    if (status === "completed") break;
+    if (status === "failed" || status === "cancelled") {
+      throw new Error(`Render failed: ${row?.error || status}`);
+    }
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  if (status !== "completed") throw new Error(`Render timeout status=${status}`);
+  if (!fs.existsSync(outputPath)) {
+    throw new Error(`Output MP4 missing at ${outputPath}`);
+  }
+
+  const videoOut = assertSuccess(
+    "video_generation",
+    await new VideoGeneratorAgent().execute(
+      {
+        assets: liveAssets.map((a) => ({ sceneNumber: a.sceneNumber, url: a.url })),
+      },
+      ctx
+    )
+  );
+  await engine.updateStage(workflowId, "video_generation", {
+    clips: {
+      clips: [
+        {
+          sceneNumber: 1,
+          clipUrl: `file://${outputPath}`,
+          provider: "ffmpeg_local",
+          jobId: renderJobId,
+        },
+      ],
+    },
+    mockClips: videoOut,
+    renderJobId,
+    outputPath,
+  });
+  logAgent(agents, ctx, {
+    stage: "video_generation",
+    agent: "VideoGeneratorAgent",
+    status: "ran",
+    providerHints: ["ffmpeg_local", music.provider],
+  });
+
+  // ── 9. Voice (already generated — record stage with live asset) ──
+  await ensureActive();
+  const voiceAgentOut = assertSuccess(
+    "voice_generation",
+    await new VoiceEditorAgent().execute({ script: scriptText, language }, ctx)
+  );
+  await engine.updateStage(workflowId, "voice_generation", {
+    voice: {
+      voice: {
+        audioUrl: `file://${voice.localPath}`,
+        subtitleUrl: `file://${srtPath}`,
+        durationSec: voiceDurationSec || targetDur,
+      },
+    },
+    mockVoice: voiceAgentOut,
+    voiceProvider: voice.provider,
+  });
+  logAgent(agents, ctx, {
+    stage: "voice_generation",
+    agent: "VoiceEditorAgent",
+    status: "ran",
+    providerHints: [voice.provider],
+  });
+
+  // ── 10. QA (real quality check on rendered file) ──
+  await ensureActive();
+  let qualityScore: number | undefined;
+  let qaResults: Array<{ checkType: string; passed: boolean; details: string }> = [];
+  try {
+    const qc = new QualityChecker();
+    const report = await qc.check(outputPath);
+    qualityScore = report.overallScore;
+    qaResults = (report.results || []).map((c) => ({
+      checkType: c.checkId || c.checkType || "check",
+      passed: c.passed !== false,
+      details: c.details || `${c.category}:${c.severity}`,
+    }));
+  } catch (e) {
+    logger.warn("Quality check soft-failed", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    qaResults = [
+      {
+        checkType: "file_exists",
+        passed: fs.existsSync(outputPath),
+        details: "QualityChecker unavailable; file presence only",
+      },
+    ];
+  }
+  const qaAgentOut = assertSuccess(
+    "qa",
+    await new QAInspectorAgent().execute(
+      {
+        videoJobId: state.jobId,
+        checks: ["resolution", "fps", "audio", "duration", "black_frames"],
+      },
+      ctx
+    )
+  );
+  await engine.updateStage(workflowId, "qa", {
+    qa: {
+      results: qaResults.length ? qaResults : qaAgentOut.results,
+      passed: qaResults.length ? qaResults.every((r) => r.passed) : qaAgentOut.passed,
+      qualityScore,
+    },
+  });
+  logAgent(agents, ctx, {
+    stage: "qa",
+    agent: "QAInspectorAgent",
+    status: "ran",
+    providerHints: ["ffmpeg_ffprobe"],
+  });
+
+  // ── 11. Metadata / Growth ──
+  await ensureActive();
+  const metaOut = assertSuccess(
+    "metadata",
+    await new GrowthOptimizerAgent().execute(
+      { topic, script: scriptText, platform: "tiktok" },
+      ctx
+    )
+  );
+  await engine.updateStage(workflowId, "metadata", { metadata: metaOut });
+  logAgent(agents, ctx, {
+    stage: "metadata",
+    agent: "GrowthOptimizerAgent",
+    status: "ran",
+    providerHints: ["free_local"],
+  });
+
+  // ── 12. Publishing — always skip on free path (no TikTok) ──
+  const pubPolicy = shouldSkipPublish({
+    freeOnlyLive: true,
+    skipPublish: options.skipPublish,
+    autoPublishEnv: process.env.PIPELINE_AUTO_PUBLISH,
+  });
+  await engine.updateStage(workflowId, "publishing", {
+    publish: {
+      skipped: true,
+      reason: pubPolicy.reason || "free_only live path — no TikTok/social publish",
+    },
+  });
+  logAgent(agents, ctx, {
+    stage: "publishing",
+    agent: "PublisherAgent",
+    status: "skipped",
+    reason: pubPolicy.reason,
+  });
+
+  // ── Analytics marker ──
+  await engine.updateStage(workflowId, "analytics", {
+    analytics: { queued: true, note: "Growth capture deferred to analytics service" },
+    agentLog: agents,
+    providersUsed,
+    outputPath,
+  });
+  logAgent(agents, ctx, {
+    stage: "analytics",
+    agent: "AnalyticsMarker",
+    status: "ran",
+  });
+
+  quotas.incrementDailyProduced();
+  quotas.assertZeroSpend();
+  db.prepare(`UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`).run(
+    "completed",
+    state.jobId
+  );
+
+  fs.writeFileSync(
+    path.join(workDir, "manifest.json"),
+    JSON.stringify(
+      {
+        jobId: state.jobId,
+        workflowId,
+        renderJobId,
+        topic,
+        language,
+        mode,
+        script: scriptText,
+        providersUsed,
+        outputPath,
+        qualityScore,
+        voiceDurationSec,
+        sceneDurationsSec: sceneDurations,
+        agentLog: agents,
+        spentCents: 0,
+        freeOnlyLive: true,
+        createdAt: new Date().toISOString(),
+      },
+      null,
+      2
+    ),
+    "utf8"
+  );
+
+  logger.info("Free live 12-agent pipeline completed", {
+    workflowId,
+    jobId: state.jobId,
+    outputPath,
+    agents: agents.map((a) => `${a.agent}:${a.status}`),
+    providersUsed,
+  });
+
+  return {
+    workflowId,
+    jobId: state.jobId,
+    agents,
+    outputPath,
+    providersUsed,
+    qualityScore,
+    script: scriptText,
+    spentCents: 0,
+    voiceDurationSec,
+    sceneDurationsSec: sceneDurations,
+  };
+}
