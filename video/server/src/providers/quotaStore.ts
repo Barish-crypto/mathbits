@@ -295,11 +295,19 @@ export class QuotaStore {
       typeof row.target === "number" && Number.isFinite(row.target) && row.target > 0
         ? Math.floor(row.target)
         : resolveDailyVideoTarget();
+    const produced =
+      typeof row.produced === "number" && Number.isFinite(row.produced) && row.produced >= 0
+        ? Math.floor(row.produced)
+        : 0;
+    const spentCents =
+      typeof row.spent_cents === "number" && Number.isFinite(row.spent_cents) && row.spent_cents >= 0
+        ? Math.floor(row.spent_cents)
+        : 0;
     return {
       windowDay: row.window_day,
-      produced: row.produced,
+      produced,
       target,
-      spentCents: row.spent_cents,
+      spentCents,
       paused: !!row.paused,
     };
   }

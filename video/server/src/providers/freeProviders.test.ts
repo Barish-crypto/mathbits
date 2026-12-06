@@ -22,6 +22,7 @@ import {
 } from "./providerUtils.js";
 import { resolveLlmRateLimitPerMin } from "./llmGateway.js";
 import { getFFmpegCommand } from "../utils/platform.js";
+import { getDb, closeDb } from "../db/index.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/free_providers_test.db");
 const TEST_DB_NEAR = path.resolve("C:/Project/video/server/data/free_providers_near_test.db");
@@ -96,6 +97,32 @@ describe("quota store", () => {
     q.assertZeroSpend();
     q.recordSuccess("pollinations", "image", 100);
     assert.equal(q.getProviderQuota("pollinations", "image").used, 1);
+  });
+
+  it("getDailyOutput coerces negative/null daily counters", () => {
+    const dbPath = path.resolve("C:/Project/video/server/data/free_providers_coerce_test.db");
+    if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+    const prev = process.env.DATABASE_PATH;
+    process.env.DATABASE_PATH = dbPath;
+    closeDb();
+    try {
+      const q = new QuotaStore(dbPath);
+      q.ensureDailyRow();
+      const day = q.getDailyOutput().windowDay;
+      const db = getDb(dbPath);
+      db.prepare(
+        `UPDATE daily_video_output SET produced = ?, target = ?, spent_cents = ? WHERE window_day = ?`
+      ).run(-3, -9, -1, day);
+      const out = q.getDailyOutput(day);
+      assert.equal(out.produced, 0);
+      assert.ok(out.target > 0);
+      assert.equal(out.spentCents, 0);
+    } finally {
+      closeDb();
+      if (prev === undefined) delete process.env.DATABASE_PATH;
+      else process.env.DATABASE_PATH = prev;
+      if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+    }
   });
 
   it("reserves in-flight slots so concurrent produces cannot overshoot target", () => {
