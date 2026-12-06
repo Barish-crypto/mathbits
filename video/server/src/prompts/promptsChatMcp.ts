@@ -58,11 +58,18 @@ export function resolvePromptsMcpMock(opts?: {
   return isMockMode();
 }
 
+/** MCP HTTP abort budget — NaN/≤0 → 20s (never setTimeout(NaN)). */
+export function resolveMcpTimeoutMs(raw: unknown, fallback = 20_000): number {
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
+    ? Math.floor(raw)
+    : fallback;
+}
+
 export class PromptsChatMcpClient {
   readonly endpoint: string;
   private readonly mock: boolean;
   private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  readonly timeoutMs: number;
   private initialized = false;
   private lastSurvey: McpSurvey | null = null;
 
@@ -70,7 +77,7 @@ export class PromptsChatMcpClient {
     this.endpoint = opts.endpoint || PROMPTS_MCP_ENDPOINT;
     this.mock = isMockMode(opts);
     this.fetchImpl = opts.fetchImpl || fetch;
-    this.timeoutMs = opts.timeoutMs ?? 20_000;
+    this.timeoutMs = resolveMcpTimeoutMs(opts.timeoutMs ?? 20_000);
   }
 
   private authHeaders(): Record<string, string> {

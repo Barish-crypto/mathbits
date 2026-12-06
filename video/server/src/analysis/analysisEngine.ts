@@ -95,7 +95,11 @@ export class AnalysisIntelligenceEngine {
     job.updatedAt = job.startedAt;
     saveJob(job);
 
-    const moduleTimeoutMs = Math.max(5_000, Math.min(input.timeoutMs || 120_000, 180_000));
+    const timeoutRaw =
+      typeof input.timeoutMs === "number" && Number.isFinite(input.timeoutMs) && input.timeoutMs > 0
+        ? input.timeoutMs
+        : 120_000;
+    const moduleTimeoutMs = Math.max(5_000, Math.min(timeoutRaw, 180_000));
 
     try {
       if (!artifacts && (input.script || input.topic)) {

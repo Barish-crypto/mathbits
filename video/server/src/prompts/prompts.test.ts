@@ -14,6 +14,7 @@ import {
 } from "./promptSecurity.js";
 import {
   PromptsChatMcpClient,
+  resolveMcpTimeoutMs,
   resetPromptsChatMcpForTests,
   resolvePromptsMcpMock,
 } from "./promptsChatMcp.js";
@@ -93,6 +94,14 @@ describe("resolvePromptsMcpMock", () => {
 describe("prompts.chat MCP mock connector", () => {
   before(() => {
     resetPromptsChatMcpForTests();
+  });
+
+  it("resolveMcpTimeoutMs rejects NaN/non-positive", () => {
+    assert.equal(resolveMcpTimeoutMs(15_000), 15_000);
+    assert.equal(resolveMcpTimeoutMs(Number.NaN), 20_000);
+    assert.equal(resolveMcpTimeoutMs(0), 20_000);
+    assert.equal(resolveMcpTimeoutMs(-1), 20_000);
+    assert.equal(new PromptsChatMcpClient({ mock: true, timeoutMs: Number.NaN }).timeoutMs, 20_000);
   });
 
   it("initializes and lists tools", async () => {
