@@ -168,7 +168,9 @@ export async function render25dSequence(
     writePpmFile(fp, plan.width, plan.height, rgb);
     paths.push(fp);
     if (i % 8 === 0 || i === frames.length - 1) {
-      onProgress?.(Math.round(((i + 1) / frames.length) * 100));
+      const denom = frames.length > 0 ? frames.length : 1;
+      const pct = Math.round(((i + 1) / denom) * 100);
+      onProgress?.(Number.isFinite(pct) ? pct : 0);
     }
   }
   return paths;
