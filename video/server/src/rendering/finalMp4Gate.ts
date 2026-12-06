@@ -72,7 +72,7 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
   if (solid > 0 && stock === 0) {
     failReasons.push("solid_without_stock");
   }
-  const scenes = Math.max(1, finiteCount(input.sceneCount, 1) || 1);
+  const scenes = Math.max(1, finiteCount(input.sceneCount, 1));
   const svgRatio = svg / scenes;
   if (svgRatio >= 1) failReasons.push("final_all_svg_scenes");
   // VP-42: SVG/stripe majority without stock must not ship as production primary

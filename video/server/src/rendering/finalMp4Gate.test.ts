@@ -54,4 +54,16 @@ describe("finalMp4Gate", () => {
     assert.ok(r.failReasons.includes("missing_final_mp4"));
     assert.equal(r.failReasons.some((x) => /NaN/.test(x)), false);
   });
+
+  it("Infinity sceneCount does not poison svg ratio", async () => {
+    const r = await evaluateFinalMp4Gate({
+      videoPath: path.join(os.tmpdir(), "no-such-final-inf.mp4"),
+      svgCount: 3,
+      stockCount: 0,
+      sceneCount: Number.POSITIVE_INFINITY,
+    });
+    assert.equal(r.passed, false);
+    assert.ok(r.failReasons.includes("missing_final_mp4"));
+    assert.equal(r.failReasons.some((x) => /Infinity|NaN/.test(x)), false);
+  });
 });
