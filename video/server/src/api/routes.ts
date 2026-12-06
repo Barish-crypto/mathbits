@@ -1748,7 +1748,10 @@ export class ApiRouter {
         return;
       }
 
-      if (path === "/api/virtual-studio/outputs" && method === "GET") {
+      if (
+        (path === "/api/virtual-studio/outputs" || path === "/api/virtual-studio/list") &&
+        method === "GET"
+      ) {
         const { listVirtualStudioOutputs } = await import("../virtualProduction/studio.js");
         res.json({ outputs: listVirtualStudioOutputs() });
         return;
