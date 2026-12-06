@@ -46,6 +46,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const create = read("create/page.tsx");
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
+    assert.match(create, /FREE_PRODUCE_ACCEPT_TIMEOUT_MS|freeProduceProgressHint|async: true/);
+    assert.doesNotMatch(create, /Thường 30–90 giây/);
   });
 
   it("Publisher dry-run Settings button + /api/publish proxy", () => {

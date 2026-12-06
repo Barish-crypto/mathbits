@@ -11,6 +11,12 @@ import {
   fetchBrandPreference,
   fetchBrandSummaries,
 } from "@/lib/brands";
+import {
+  FREE_PRODUCE_ACCEPT_TIMEOUT_MS,
+  freeProduceNetworkError,
+  freeProduceProgressHint,
+  isProduceNetworkFailure,
+} from "@/lib/createProduceUx";
 
 type CreateForm = {
   topic: string;
@@ -43,6 +49,7 @@ export default function CreatePage() {
   const [createdJobId, setCreatedJobId] = useState("");
   const [progressNote, setProgressNote] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -102,20 +109,29 @@ export default function CreatePage() {
     setError("");
     setCreatedJobId("");
     setStepIndex(0);
+    setElapsedSec(0);
     setProgressNote(
       topic
-        ? "Running free 12-agent pipeline…"
-        : "No topic — app auto-picks (brand niche nếu có), then full free pipeline…"
+        ? "Gửi job async (FreeLLM chạy nền 3–5 phút)…"
+        : "No topic — auto-pick brand niche rồi job async (FreeLLM 3–5 phút)…"
     );
 
+    const startedAt = Date.now();
     const tick = window.setInterval(() => {
+      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
+      setElapsedSec(elapsed);
       setStepIndex((i) => Math.min(i + 1, PROGRESS_STEPS.length - 1));
-    }, 8000);
+      setProgressNote(freeProduceProgressHint(elapsed));
+    }, 2000);
+
+    const ac = new AbortController();
+    const acceptTimer = window.setTimeout(() => ac.abort(), FREE_PRODUCE_ACCEPT_TIMEOUT_MS);
 
     try {
       const res = await fetch("/api/pipeline/free-produce", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: ac.signal,
         body: JSON.stringify({
           topic: topic || undefined,
           language: formData.language,
@@ -168,16 +184,22 @@ export default function CreatePage() {
         router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1`);
       }
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      const looksNetwork =
-        /failed to fetch|networkerror|fetch failed|aborted|timeout|econnreset|socket/i.test(msg);
+      const acceptSec = Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000);
+      const raw =
+        err instanceof Error
+          ? err.name === "AbortError"
+            ? `Accept timeout (${acceptSec}s) — FreeLLM/BE chậm`
+            : err.message
+          : "Unknown error";
+      const msg = String(raw);
       setError(
-        looksNetwork
-          ? `${msg} — nếu job đã tạo, kiểm tra /jobs (status scripting/generating_*).`
+        isProduceNetworkFailure(msg) || /timeout/i.test(msg)
+          ? freeProduceNetworkError(msg)
           : msg
       );
       setProgressNote("");
     } finally {
+      window.clearTimeout(acceptTimer);
       window.clearInterval(tick);
       setLoading(false);
     }
@@ -420,7 +442,10 @@ export default function CreatePage() {
                 </li>
               ))}
             </ol>
-            <p className="text-xs text-gray-500">Thường 30–90 giây tùy FreeLLM / ảnh.</p>
+            <p className="text-xs text-gray-500">
+              Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · pipeline nền
+              thường 3–5 phút (FreeLLM/ảnh). Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
+            </p>
           </div>
         )}
 
