@@ -76,24 +76,31 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   else if (solidRatio > 0.5) failReasons.push("majority_solid_fallback");
 
   if (svgRatio >= 1) failReasons.push("all_scenes_svg_placeholder");
-  else if (svgRatio > 0.66 && stockCount === 0 && aiCount === 0) {
+  else if (svgRatio > 0.5 && stockCount === 0 && aiCount === 0) {
     failReasons.push("majority_svg_no_stock");
   }
 
-  if (lowRatio >= 0.66) failReasons.push("majority_low_complexity_assets");
+  if (lowRatio >= 0.5) failReasons.push("majority_low_complexity_assets");
+  if (lowRatio > 0 && stockCount === 0) {
+    failReasons.push("low_complexity_primary_without_stock");
+  }
 
   // Near-identical byte sizes across SVG/placeholder scenes → clone-band detect
-  if (n >= 2 && byteSizes.every((b) => b > 0) && svgRatio >= 0.66 && stockCount === 0) {
+  if (n >= 2 && byteSizes.every((b) => b > 0) && svgRatio >= 0.5 && stockCount === 0) {
     const minB = Math.min(...byteSizes);
     const maxB = Math.max(...byteSizes);
-    if (maxB - minB < 80) {
+    if (maxB - minB < 120) {
       failReasons.push("scene_assets_near_identical");
     }
   }
 
   const stockConfigured = isPixabayConfigured() || isPexelsConfigured();
-  if (stockConfigured && stockCount === 0 && svgRatio >= 1) {
+  // VP-42: never ship stripe/gray SVG as primary when stock keys are hydrated
+  if (stockConfigured && stockCount === 0) {
     failReasons.push("stock_configured_but_unused");
+  }
+  if (stockConfigured && stockCount === 0 && (svgRatio > 0 || solidRatio > 0 || lowRatio > 0)) {
+    failReasons.push("placeholder_primary_blocked");
   }
 
   if (motionBonus === 0) failReasons.push("no_ken_burns_motion");
@@ -103,9 +110,12 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const hardFails = new Set([
     "all_scenes_solid_fallback",
     "all_scenes_svg_placeholder",
+    "majority_svg_no_stock",
     "majority_low_complexity_assets",
+    "low_complexity_primary_without_stock",
     "scene_assets_near_identical",
     "stock_configured_but_unused",
+    "placeholder_primary_blocked",
   ]);
   const hasHardFail = failReasons.some((r) => hardFails.has(r));
 
@@ -114,7 +124,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
     score >= VISUAL_SCORE_PASS &&
     solidRatio < 1 &&
     avgAsset >= 25 &&
-    lowRatio < 0.66;
+    lowRatio < 0.5 &&
+    !(stockConfigured && stockCount === 0);
 
   return {
     visualScore: score,

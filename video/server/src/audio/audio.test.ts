@@ -94,10 +94,12 @@ bạn nhé
 describe("audioMixEngine", () => {
   it("builds duck + loudnorm + limiter chain", () => {
     const { filterComplex, report } = buildAdvancedVoiceMusicMix({
-      musicVolume: 0.12,
+      musicVolume: 0.07,
       voiceDurationSec: 18,
     });
     assert.match(filterComplex, /sidechaincompress/);
+    assert.match(filterComplex, /threshold=0\.022/);
+    assert.match(filterComplex, /ratio=14/);
     assert.match(filterComplex, /loudnorm=I=-14/);
     assert.match(filterComplex, /alimiter/);
     assert.match(filterComplex, /afade/);

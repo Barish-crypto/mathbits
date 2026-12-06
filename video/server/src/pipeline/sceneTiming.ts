@@ -1,6 +1,7 @@
 /**
  * Pure helpers: allocate scene durations from TTS length for TikTok-length clips.
  */
+import { localizeCaptionLoanwords, wrapViCaption } from "./viCaption.js";
 
 export type SceneRole = "hook" | "visual" | "cta";
 
@@ -120,28 +121,7 @@ export function buildSceneImagePrompt(opts: {
   ].join(", ");
 }
 
-/** Wrap caption lines for burn-in (compact; default ~28 chars/line). */
+/** Wrap caption lines for burn-in (compact; default ~28 chars/line). VN-aware. */
 export function wrapCaption(text: string, maxChars = 28): string {
-  const words = (text || "").replace(/\s+/g, " ").trim().split(" ");
-  if (words.length === 0) return "";
-  const lines: string[] = [];
-  let cur = "";
-  for (const w of words) {
-    const next = cur ? `${cur} ${w}` : w;
-    if (next.length > maxChars && cur) {
-      lines.push(cur);
-      cur = w;
-      if (lines.length >= 2) {
-        // Cap at 2 lines; append remainder truncated
-        const rest = words.slice(words.indexOf(w)).join(" ");
-        lines[1] = (lines[1] ? lines[1] + " " : "") + rest;
-        lines[1] = lines[1].slice(0, maxChars * 2);
-        return lines.slice(0, 2).join("\n");
-      }
-    } else {
-      cur = next;
-    }
-  }
-  if (cur) lines.push(cur);
-  return lines.slice(0, 2).join("\n");
+  return wrapViCaption(localizeCaptionLoanwords(text), maxChars);
 }

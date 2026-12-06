@@ -25,6 +25,13 @@ const VI_EXPANSIONS: Array<[RegExp, string]> = [
   [/\bGitHub\b/gi, "gít háp"],
   [/\bFFmpeg\b/gi, "ép ép em peg"],
   [/\bTikTok\b/gi, "tíc tốc"],
+  [/\bSave\b/g, "Lưu"],
+  [/\bsave\b/g, "lưu"],
+  [/\bFollow\b/g, "theo dõi"],
+  [/\bfollow\b/g, "theo dõi"],
+  [/\bLike\b/g, "thích"],
+  [/\bShare\b/g, "chia sẻ"],
+  [/\bSubscribe\b/g, "đăng ký"],
   [/\bvs\.?\b/gi, "versus"],
   [/(\d+)%/g, "$1 phần trăm"],
 ];

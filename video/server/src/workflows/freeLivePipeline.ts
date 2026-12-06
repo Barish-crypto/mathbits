@@ -359,7 +359,7 @@ export async function executeFreeLivePipeline(
   );
 
   // Prefer cleaned spoken lines for TTS + captions (drop LLM labels/markdown)
-  const { sanitizeSpokenScript } = await import("../pipeline/subtitleTiming.js");
+  const { sanitizeSpokenScript, formatBurnInCaption } = await import("../pipeline/subtitleTiming.js");
   const spokenText = sanitizeSpokenScript(scriptText) || scriptText;
 
   // ── Audio Intelligence (voice plan → free TTS → mood BGM → timestamps) ──
@@ -502,11 +502,11 @@ export async function executeFreeLivePipeline(
     providersUsed.music = music.provider;
   }
 
-  // Captions: prefer phrase timestamps from TTS (edge VTT / word timeline)
+  // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in
   const voiceSyncedSubs =
     audioReport.voice?.phrases?.length
       ? audioReport.voice.phrases.map((p) => ({
-          text: p.text,
+          text: formatBurnInCaption(p.text, 28),
           startSec: p.startSec,
           endSec: p.endSec,
         }))

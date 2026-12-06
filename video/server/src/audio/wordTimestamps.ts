@@ -1,9 +1,11 @@
 /**
  * Word/phrase timestamps — prefer edge-tts VTT when available, else proportional
  * grapheme-aware timeline across real TTS duration (VN diacritics preserved).
+ * VP-42: VN phrase-safe packing (do not split "thay vì" / "quy tắc" / …).
  */
 import type { PhraseTimestamp, WordTimestamp } from "./types.js";
 import { sanitizeSpokenScript, splitIntoCaptionChunks } from "../pipeline/subtitleTiming.js";
+import { endsWithBrokenViPair, localizeCaptionLoanwords, protectViPhrases, releaseViPhrases } from "../pipeline/viCaption.js";
 
 /** Grapheme-ish weight: keep Vietnamese combining marks attached. */
 export function tokenizeWords(text: string): string[] {
@@ -40,26 +42,52 @@ export function phrasesFromWords(
   if (words.length === 0) return [];
   const phrases: PhraseTimestamp[] = [];
   let buf: WordTimestamp[] = [];
-  let chars = 0;
+  const textOf = (ws: WordTimestamp[]) => ws.map((w) => w.word).join(" ");
   const flush = () => {
     if (!buf.length) return;
     phrases.push({
-      text: buf.map((w) => w.word).join(" "),
+      text: localizeCaptionLoanwords(textOf(buf)),
       startSec: buf[0].startSec,
       endSec: buf[buf.length - 1].endSec,
       words: [...buf],
     });
     buf = [];
-    chars = 0;
   };
-  for (const w of words) {
-    const next = chars + w.word.length + (chars ? 1 : 0);
-    if (chars > 0 && next > maxChars) flush();
+  for (let i = 0; i < words.length; i++) {
+    const w = words[i];
+    const tentative = buf.length ? `${textOf(buf)} ${w.word}` : w.word;
+    const nextLen = releaseViPhrases(tentative).length;
+    if (buf.length > 0 && nextLen > maxChars) {
+      // Never flush leaving a dangling keep-pair left half — current w is the right half
+      if (endsWithBrokenViPair(textOf(buf))) {
+        buf.push(w);
+        flush();
+        continue;
+      }
+      flush();
+    }
     buf.push(w);
-    chars += w.word.length + (chars ? 1 : 0);
+    const glued = protectViPhrases(textOf(buf));
+    const atBudget = releaseViPhrases(textOf(buf)).length >= maxChars;
     if (/[.!?…]$/.test(w.word)) flush();
+    else if (atBudget && !endsWithBrokenViPair(textOf(buf)) && !glued.endsWith("\u00a0")) flush();
   }
   flush();
+  // If a cue still ends mid-pair, merge it with the next cue
+  for (let i = 0; i < phrases.length - 1; ) {
+    if (endsWithBrokenViPair(phrases[i].text)) {
+      const cur = phrases[i];
+      const nxt = phrases[i + 1];
+      phrases.splice(i, 2, {
+        text: localizeCaptionLoanwords(`${cur.text} ${nxt.text}`.replace(/\s+/g, " ").trim()),
+        startSec: cur.startSec,
+        endSec: nxt.endSec,
+        words: [...(cur.words || []), ...(nxt.words || [])],
+      });
+      continue;
+    }
+    i++;
+  }
   return phrases;
 }
 

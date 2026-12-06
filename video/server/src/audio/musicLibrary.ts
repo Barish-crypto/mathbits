@@ -116,14 +116,15 @@ export async function renderSfx(
 }
 
 export function bedVolumeForMood(mood: ContentAudioMood): number {
+  // VP-42: lower beds — sidechain ducking carries presence; voice stays first
   switch (mood) {
     case "energetic_hook":
-      return 0.16;
+      return 0.09;
     case "tech_focus":
-      return 0.12;
+      return 0.07;
     case "product_bright":
-      return 0.13;
+      return 0.075;
     default:
-      return 0.11;
+      return 0.065;
   }
 }

@@ -1,26 +1,25 @@
 # AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-06 10:20 Asia/Saigon (UTC+7)
+Updated: 2026-12-06 10:36 Asia/Saigon (UTC+7)
 
-**Session:** Milestone 15.2 Prompt Intelligence & prompts.chat MCP  
-**Branch:** `cursor/m15-2-prompt-intelligence-mcp-5095` — **not pushed**  
-**Verdict:** **M15.2 COMPLETE locally ($0)** — [MILESTONE_15_2_REPORT.md](./MILESTONE_15_2_REPORT.md)
+**Session:** VP-42 placeholder / ducking / VN subs fix  
+**Branch:** `cursor/vp42-placeholder-duck-subs-1658` — **not pushed**  
+**Verdict:** **VP-42 COMPLETE locally ($0)** — [VP42_PLACEHOLDER_DUCK_SUBS_REPORT.md](./VP42_PLACEHOLDER_DUCK_SUBS_REPORT.md)
 
 ## Snapshot
 
 | Item | Status |
 |------|--------|
 | Security hardening commits on branch | ✅ verified ancestors |
-| M13 Visual | ✅ |
-| M14 Audio | ✅ |
-| M15 Content | ✅ |
-| M15.1 Quality Repair | ✅ |
-| **M15.2 Prompt Intelligence MCP** | ✅ live MCP · 17 tools · fingerprint `pchat_f0fe…d4` |
-| Tests 239/239 · tsc 0 | ✅ |
+| M13–M15.2 | ✅ preserved |
+| **VP-42 placeholder/duck/subs** | ✅ Pixabay primary · stronger duck · VN captions |
+| Sample reading-books | ✅ `job-free-1796527874213` visual 100 · prod success |
+| Tests 246/246 · tsc 0 | ✅ |
 | Not pushed | ✅ |
 
 ## Links
 
+- [VP42_PLACEHOLDER_DUCK_SUBS_REPORT.md](./VP42_PLACEHOLDER_DUCK_SUBS_REPORT.md) — fix report
 - [MILESTONE_15_2_REPORT.md](./MILESTONE_15_2_REPORT.md) — prompts.chat MCP + Prompt Intelligence
 - [MILESTONE_15_1_REPORT.md](./MILESTONE_15_1_REPORT.md) — visual/content quality repair
 - [MILESTONE_15_REPORT.md](./MILESTONE_15_REPORT.md) — content intelligence

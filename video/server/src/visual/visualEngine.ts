@@ -11,6 +11,7 @@ import { buildVisualJobReport } from "./visualScore.js";
 import type { SceneVisualPlan, SceneVisualResult, VisualJobReport } from "./types.js";
 import { isPexelsConfigured, pexelsSearchAndDownload, pexelsDailySoftCap } from "../providers/adapters/pexelsAdapter.js";
 import { isPixabayConfigured, pixabaySearchAndDownload, pixabayDailySoftCap } from "../providers/adapters/pixabayAdapter.js";
+import { getPixabayApiKey, getPexelsApiKey } from "../providers/providerKeyFiles.js";
 import { localSvgGenerate } from "../providers/adapters/localSvgAdapter.js";
 import { ProviderManager } from "../providers/providerManager.js";
 import { QuotaStore } from "../providers/quotaStore.js";
@@ -277,6 +278,12 @@ export class VisualIntelligenceEngine {
   }
 
   async resolveAll(input: ResolveVisualsInput): Promise<VisualJobReport> {
+    // Force-hydrate stock keys from gitignored files before any is*Configured checks
+    getPixabayApiKey();
+    getPexelsApiKey();
+    if (!input.skipStock && !isPixabayConfigured() && !isPexelsConfigured()) {
+      logger.warn("No Pixabay/Pexels key hydrated — stock photos unavailable; visual gate will fail SVG primary");
+    }
     const plans = this.plan(input);
     const results: SceneVisualResult[] = [];
     const usedPhotoIds = new Set<string>();

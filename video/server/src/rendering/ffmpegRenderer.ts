@@ -147,7 +147,7 @@ export class FFmpegRenderer {
             error: e instanceof Error ? e.message : String(e),
           });
           const fallback = buildVoiceMusicMixFilter({
-            musicVolume: audio.musicVolume ?? 0.12,
+            musicVolume: audio.musicVolume ?? 0.07,
             duckUnderVoice: false,
             advanced: false,
           });

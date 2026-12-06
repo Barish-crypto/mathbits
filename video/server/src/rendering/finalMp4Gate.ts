@@ -84,9 +84,16 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
   const scenes = Math.max(1, input.sceneCount || 1);
   const svgRatio = (input.svgCount || 0) / scenes;
   if (svgRatio >= 1) failReasons.push("final_all_svg_scenes");
+  // VP-42: SVG/stripe majority without stock must not ship as production primary
+  if (svgRatio > 0.5 && (input.stockCount || 0) === 0) {
+    failReasons.push("final_svg_majority_without_stock");
+  }
+  if ((input.stockCount || 0) === 0 && svgRatio > 0) {
+    failReasons.push("final_no_stock_photos");
+  }
   for (const r of input.failReasons || []) {
     if (
-      /all_scenes_svg|near_identical|low_complexity|stock_configured_but_unused|all_scenes_solid/.test(
+      /all_scenes_svg|near_identical|low_complexity|stock_configured_but_unused|all_scenes_solid|placeholder_primary|majority_svg/.test(
         r
       )
     ) {

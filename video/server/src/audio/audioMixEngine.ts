@@ -23,7 +23,8 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
   filterComplex: string;
   report: AudioMixReport;
 } {
-  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.12));
+  // VP-42: quieter bed + aggressive duck so voice stays primary
+  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.07));
   const duck = opts?.duckUnderVoice !== false;
   const targetLufs = opts?.targetLufs ?? -14;
   const fadeIn = Math.max(0, opts?.fadeInSec ?? 0.15);
@@ -33,7 +34,7 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
 
   const parts: string[] = [];
   parts.push(
-    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,asplit=2[voz][sc]`
+    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,asplit=2[voz][sc]`
   );
   parts.push(
     `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed0]`
@@ -41,7 +42,7 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
 
   if (duck) {
     parts.push(
-      `[bed0][sc]sidechaincompress=threshold=0.045:ratio=9:attack=15:release=280:makeup=1[ducked]`
+      `[bed0][sc]sidechaincompress=threshold=0.022:ratio=14:attack=5:release=420:makeup=1:knee=2.5[ducked]`
     );
     parts.push(
       `[voz][ducked]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[mixed]`
@@ -82,9 +83,9 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
 
 /** Simpler volume-only fallback when loudnorm/sidechain unavailable. */
 export function buildSimpleVoiceMusicMix(opts?: MixOptions): string {
-  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.12));
+  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.07));
   return [
-    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.0[voz]`,
+    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voz]`,
     `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed]`,
     `[voz][bed]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]`,
   ].join(";");

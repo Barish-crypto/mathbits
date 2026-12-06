@@ -49,6 +49,26 @@ describe("sceneVisualPlanner", () => {
     assert.notDeepEqual(q1, q2);
   });
 
+  it("maps reading-books niche to English stock queries", () => {
+    const q = extractKeywords(
+      "3 quy tắc vàng để đọc sách mỗi ngày dù bận rộn",
+      "Xây dựng thói quen đọc sách",
+      "vi",
+      { role: "visual", sceneNumber: 2 }
+    );
+    assert.ok(q.length >= 2);
+    assert.ok(
+      q.some((x) => /reading|book|library|habit|journal/i.test(x)),
+      `expected reading stock queries, got ${JSON.stringify(q)}`
+    );
+    assert.ok(q.every((x) => /[a-z]/i.test(x)));
+    assert.equal(
+      q.some((x) => /quy tắc|vàng sách/i.test(x)),
+      false,
+      "must not push raw VN blobs to stock search"
+    );
+  });
+
   it("assigns title overlay on hook", () => {
     const p = planSceneVisual({
       sceneNumber: 1,
@@ -187,8 +207,39 @@ describe("visualScore", () => {
     assert.ok(
       scored.failReasons.includes("all_scenes_svg_placeholder") ||
         scored.failReasons.includes("scene_assets_near_identical") ||
-        scored.failReasons.includes("stock_configured_but_unused")
+        scored.failReasons.includes("stock_configured_but_unused") ||
+        scored.failReasons.includes("placeholder_primary_blocked") ||
+        scored.failReasons.includes("majority_svg_no_stock")
     );
+  });
+
+  it("fails SVG-only even when asset scores look high (VP-42)", () => {
+    const scenes: SceneVisualResult[] = [1, 2, 3].map((n) => ({
+      plan: planSceneVisual({
+        sceneNumber: n,
+        role: n === 1 ? "hook" : n === 3 ? "cta" : "visual",
+        sceneText: `reading scene ${n}`,
+        topic: "đọc sách",
+        index: n - 1,
+      }),
+      asset: {
+        localPath: "x.png",
+        kind: "svg",
+        provider: "local_svg",
+        score: 85,
+        rejected: false,
+        fromCache: false,
+        bytes: 80_000 + n * 500,
+      },
+      motion: "zoom_in",
+      transitionIn: n === 1 ? "none" : "fade",
+      overlayStyle: "none",
+      safeZone: { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 },
+    }));
+    const scored = computeVisualScore(scenes);
+    assert.equal(scored.visualPassed, false);
+    assert.equal(scored.stockCount, 0);
+    assert.ok(scored.failReasons.includes("all_scenes_svg_placeholder"));
   });
 });
 

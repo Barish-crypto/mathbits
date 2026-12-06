@@ -28,6 +28,18 @@ const MOTIONS: KenBurnsMotion[] = [
 
 /** Map common VN/tech tokens → English stock-search phrases (Pixabay/Pexels). */
 const TOKEN_EN: Record<string, string> = {
+  "đọc sách": "reading books",
+  "thói quen": "daily habit routine",
+  "quy tắc": "checklist rules notebook",
+  đọc: "reading book",
+  sách: "open book library",
+  book: "reading books",
+  books: "stack of books",
+  reading: "person reading book",
+  library: "library bookshelf",
+  habit: "daily habit routine",
+  notebook: "notebook journaling",
+  journal: "journaling desk",
   công: "work",
   nghệ: "technology",
   "công nghệ": "technology",
@@ -67,6 +79,31 @@ const TOKEN_EN: Record<string, string> = {
   local: "local workspace laptop",
 };
 
+/** Short VN syllables that look Latin but are not useful stock keywords. */
+const VN_LATIN_STOP = new Set([
+  "quen",
+  "vang",
+  "vàng",
+  "sang",
+  "dung",
+  "dung",
+  "theo",
+  "nhau",
+  "nhieu",
+  "duoc",
+  "duoc",
+  "viec",
+  "ngay",
+  "muon",
+  "thoi",
+  "cach",
+  "giup",
+  "banh",
+  "that",
+  "nhat",
+  "duoc",
+]);
+
 function hashSeed(s: string): number {
   let h = 0;
   for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -88,29 +125,42 @@ function pickTransition(index: number): SceneTransition {
 function toEnglishVisualTokens(text: string): string[] {
   const lower = text.toLowerCase();
   const hits: string[] = [];
-  for (const [k, v] of Object.entries(TOKEN_EN)) {
-    if (lower.includes(k) && !hits.includes(v)) hits.push(v);
+  // Longer multi-word keys first
+  const keys = Object.keys(TOKEN_EN).sort((a, b) => b.length - a.length);
+  for (const k of keys) {
+    if (lower.includes(k) && !hits.includes(TOKEN_EN[k])) hits.push(TOKEN_EN[k]);
   }
-  // Latin words ≥4 chars as soft keywords
+  // Latin words ≥4 chars as soft keywords (skip VN syllable false-positives)
   for (const w of lower.replace(/[^\p{L}\p{N}\s]/gu, " ").split(/\s+/)) {
-    if (/^[a-z][a-z0-9]{3,}$/i.test(w) && !hits.includes(w)) hits.push(w);
+    if (!/^[a-z][a-z0-9]{3,}$/i.test(w)) continue;
+    if (VN_LATIN_STOP.has(w)) continue;
+    if (hits.includes(w)) continue;
+    hits.push(w);
   }
   return hits.slice(0, 8);
 }
 
 function nicheFallback(topic: string, role: string, sceneNumber: number): string {
   const t = topic.toLowerCase();
-  const pool = /sleep|ngủ|rest/.test(t)
-    ? ["peaceful bedroom night", "person sleeping calm", "alarm clock morning", "rest recovery"]
-    : /product|tool|cursor|agent|dev|code|wasm|js|ai/.test(t)
-      ? [
-          "developer laptop workspace",
-          "code editor screen",
-          "artificial intelligence abstract",
-          "software team desk",
-          "modern tech office",
-        ]
-      : ["modern technology abstract", "bright workspace desk", "creative studio lights", "focus productivity"];
+  const pool = /đọc|sách|book|reading|library|habit|thói quen/.test(t)
+    ? [
+        "person reading book cozy",
+        "open book pages desk",
+        "library bookshelf sunlight",
+        "morning coffee reading habit",
+        "notebook journaling study",
+      ]
+    : /sleep|ngủ|rest/.test(t)
+      ? ["peaceful bedroom night", "person sleeping calm", "alarm clock morning", "rest recovery"]
+      : /product|tool|cursor|agent|dev|code|wasm|js|ai/.test(t)
+        ? [
+            "developer laptop workspace",
+            "code editor screen",
+            "artificial intelligence abstract",
+            "software team desk",
+            "modern tech office",
+          ]
+        : ["modern technology abstract", "bright workspace desk", "creative studio lights", "focus productivity"];
   const roleBias =
     role === "hook"
       ? "closeup attention"
@@ -135,26 +185,22 @@ export function extractKeywords(text: string, topic: string, language: string, o
   const secondary = enTokens.slice(1, 4).join(" ") || nicheFallback(topic, role, sceneNumber + 1);
   const topicEn = toEnglishVisualTokens(topic).slice(0, 2).join(" ") || "technology";
   const sceneSalt = ["desk", "screen", "office", "abstract", "hands"][(sceneNumber - 1) % 5];
+  const readingSalt = /đọc|sách|book|reading|library|habit|thói quen/i.test(`${topic} ${text}`)
+    ? ["book", "library", "desk", "morning", "pages"][(sceneNumber - 1) % 5]
+    : sceneSalt;
   const queries = [
-    `${primary} ${sceneSalt}`.trim(),
-    `${secondary} vertical`,
+    `${primary} ${readingSalt}`.trim(),
     nicheFallback(topic, role, sceneNumber),
-    `${topicEn} ${role === "cta" ? "call to action" : "workspace"} ${sceneSalt}`,
+    `${secondary} ${readingSalt}`.trim(),
+    `${topicEn} ${role === "cta" ? "call to action" : "workspace"} ${readingSalt}`,
+    nicheFallback(topic, role, sceneNumber + 2),
   ];
-  // Keep one short local phrase only as last resort (stock APIs are EN-biased)
-  if (language.startsWith("vi")) {
-    const local = text
-      .toLowerCase()
-      .replace(/[^\p{L}\p{N}\s]/gu, " ")
-      .replace(/\s+/g, " ")
-      .trim()
-      .split(" ")
-      .filter((w) => w.length >= 4)
-      .slice(0, 3)
-      .join(" ");
-    if (local) queries.push(local);
-  }
-  return [...new Set(queries.map((q) => q.trim()).filter((q) => q.length >= 3))].slice(0, 5);
+  // Prefer English-only stock queries (Pixabay/Pexels are EN-biased). Skip raw VN blobs.
+  void language;
+  return [...new Set(queries.map((q) => q.trim()).filter((q) => q.length >= 3 && /[a-z]/i.test(q)))].slice(
+    0,
+    5
+  );
 }
 
 function colorMoodFor(role: string, seed: string): string {

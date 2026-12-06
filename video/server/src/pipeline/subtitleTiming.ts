@@ -1,7 +1,9 @@
 /**
  * Voice-synced burn-in captions: short cues timed by text weight across TTS duration.
+ * VP-42: VN phrase-safe wraps + loanword caption localization.
  */
 import { wrapCaption } from "./sceneTiming.js";
+import { localizeCaptionLoanwords, splitViCaptionChunks, wrapViCaption } from "./viCaption.js";
 
 export interface SubtitleCue {
   text: string;
@@ -55,37 +57,19 @@ export function sanitizeSpokenScript(script: string): string {
 
 /** Pack spoken script into short on-screen chunks (1–2 short lines). */
 export function splitIntoCaptionChunks(script: string, maxChars = 28): string[] {
-  const cleaned = sanitizeSpokenScript(script);
+  const cleaned = localizeCaptionLoanwords(sanitizeSpokenScript(script));
   if (!cleaned) return [];
+  // Prefer VN phrase-aware packing (keeps "thay vì", "quy tắc", … intact)
+  const vi = splitViCaptionChunks(cleaned, maxChars);
+  if (vi.length) return vi;
+  return [cleaned.slice(0, maxChars * 2)];
+}
 
-  const sentences = cleaned
-    .split(/(?<=[.!?…,;:])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-
-  const units = sentences.length ? sentences : [cleaned];
-  const chunks: string[] = [];
-
-  for (const unit of units) {
-    if (unit.length <= maxChars) {
-      chunks.push(unit);
-      continue;
-    }
-    const words = unit.split(" ");
-    let cur = "";
-    for (const w of words) {
-      const next = cur ? `${cur} ${w}` : w;
-      if (next.length > maxChars && cur) {
-        chunks.push(cur);
-        cur = w;
-      } else {
-        cur = next;
-      }
-    }
-    if (cur) chunks.push(cur);
-  }
-
-  return chunks.length ? chunks : [cleaned.slice(0, maxChars * 2)];
+/** Format one cue/phrase for burn-in: loanwords + VN wrap. */
+export function formatBurnInCaption(text: string, maxChars = 28): string {
+  const cleaned = localizeCaptionLoanwords((text || "").replace(/\s+/g, " ").trim());
+  if (!cleaned) return "";
+  return wrapViCaption(cleaned, maxChars) || wrapCaption(cleaned, maxChars);
 }
 
 /**
@@ -105,7 +89,7 @@ export function buildVoiceSyncedSubtitles(
   const rawChunks = splitIntoCaptionChunks(sanitizeSpokenScript(script), maxChars);
   if (rawChunks.length === 0) return [];
 
-  const texts = rawChunks.map((c) => wrapCaption(c, maxChars));
+  const texts = rawChunks.map((c) => formatBurnInCaption(c, maxChars));
   const weights = texts.map((t) => Math.max(1, t.replace(/\s+/g, " ").length));
   const weightSum = weights.reduce((a, b) => a + b, 0);
 
