@@ -88,6 +88,37 @@ describe("edgeTts chunking", () => {
   });
 });
 
+describe("TTS provider duration integrity helpers", () => {
+  it("voicePlanner prefers sapi before freellm when text > 500 chars", () => {
+    const long = "Mẹo nhỏ mỗi ngày để ngủ ngon hơn. ".repeat(40);
+    const p = planVoice({
+      topic: "ngủ ngon",
+      script: long,
+      language: "vi",
+      category: "educational_facts",
+    });
+    assert.ok(p.ttsText.length > 500);
+    assert.deepEqual(p.providerPreference.slice(0, 3), ["edge_tts", "sapi_tts", "freellmapi"]);
+  });
+
+  it("freeLlmSpeechFits rejects oversize scripts", async () => {
+    const { freeLlmSpeechFits, FREELLM_TTS_MAX_CHARS } = await import(
+      "../providers/adapters/freeLlmApiAdapter.js"
+    );
+    assert.equal(freeLlmSpeechFits("ok short"), true);
+    assert.equal(freeLlmSpeechFits("x".repeat(FREELLM_TTS_MAX_CHARS + 1)), false);
+  });
+
+  it("splitTextForSapi chunks past legacy 1500 cap", async () => {
+    const { splitTextForSapi } = await import("../providers/adapters/sapiTtsAdapter.js");
+    const long = "Next tip for better sleep tonight. ".repeat(80);
+    assert.ok(long.length > 1500);
+    const chunks = splitTextForSapi(long, 1200);
+    assert.ok(chunks.length >= 2);
+    for (const c of chunks) assert.ok(c.length <= 1200);
+  });
+});
+
 describe("wordTimestamps", () => {
   it("tokenizes Vietnamese words with diacritics", () => {
     const w = tokenizeWords("Xin chào các bạn");

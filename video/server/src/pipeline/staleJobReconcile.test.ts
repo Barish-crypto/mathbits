@@ -1,0 +1,68 @@
+import { describe, it, before, after } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { getDb } from "../db/index.js";
+import { reconcileStaleFreeJobs } from "./staleJobReconcile.js";
+
+describe("staleJobReconcile", () => {
+  let tmp = "";
+  let dbPath = "";
+
+  before(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "stale-job-"));
+    dbPath = path.join(tmp, "test.db");
+  });
+
+  after(() => {
+    try {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    } catch {
+      /* ignore */
+    }
+  });
+
+  it("flips generating_video → qa_failed when final.mp4 + divergence trace exist", () => {
+    const db = getDb(dbPath);
+    const jobId = `job-free-stale-${Date.now()}`;
+    db.prepare(
+      `INSERT INTO users (id, email, name, role) VALUES (?, ?, ?, ?)`
+    ).run("u1", "u1@test.local", "t", "owner");
+    // Force old updated_at via raw SQL after insert
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(jobId, "u1", "stale", "generating_video", "faceless", "vi", 30);
+
+    const workDir = path.join(tmp, "outputs", "free", jobId);
+    fs.mkdirSync(workDir, { recursive: true });
+    // >50KB so decideStatus accepts as real MP4
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify({
+        requestedDurationSec: 30,
+        voiceDurationSec: 22,
+        ffprobeDurationSec: 21.8,
+        firstDivergenceStage: "voice",
+      })
+    );
+    fs.writeFileSync(
+      path.join(workDir, "manifest.json"),
+      JSON.stringify({ productionSuccess: false })
+    );
+
+    // Backdate updated_at
+    db.prepare(`UPDATE video_jobs SET updated_at = datetime('now', '-15 minutes') WHERE id = ?`).run(
+      jobId
+    );
+
+    const r = reconcileStaleFreeJobs(db, { cwd: tmp, maxAgeMs: 5 * 60_000 });
+    assert.ok(r.updated >= 1, JSON.stringify(r));
+    const row = db.prepare(`SELECT status FROM video_jobs WHERE id = ?`).get(jobId) as {
+      status: string;
+    };
+    assert.equal(row.status, "qa_failed");
+  });
+});

@@ -158,18 +158,34 @@ export async function freeLlmImageGenerate(
   );
 }
 
+/**
+ * Upstream FreeLLM `/audio/speech` silently truncates around 500 chars.
+ * Using it for longer scripts yields ~20–25s audio and false duration QA fails.
+ */
+export const FREELLM_TTS_MAX_CHARS = 500;
+
+export function freeLlmSpeechFits(text: string, max = FREELLM_TTS_MAX_CHARS): boolean {
+  return (text || "").trim().length > 0 && (text || "").trim().length <= max;
+}
+
 export async function freeLlmSpeech(
   text: string,
   outPath: string,
   model = process.env.FREELLM_TTS_MODEL || "auto"
 ): Promise<{ localPath: string; provider: "freellmapi"; mode: "real" }> {
+  const input = (text || "").trim();
+  if (!freeLlmSpeechFits(input)) {
+    throw new Error(
+      `freellm speech refused: text length ${input.length} exceeds hard cap ${FREELLM_TTS_MAX_CHARS} (duration integrity)`
+    );
+  }
   return withRetryAndTimeout(
     async (signal) => {
       const res = await freeLlmFetch("/audio/speech", {
         method: "POST",
         body: JSON.stringify({
           model,
-          input: text.slice(0, 500),
+          input: input.slice(0, FREELLM_TTS_MAX_CHARS),
           voice: process.env.FREELLM_TTS_VOICE || "alloy",
           response_format: "mp3",
         }),

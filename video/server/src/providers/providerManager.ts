@@ -479,7 +479,11 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
     outPath: string,
     language: string
   ): Promise<{ localPath: string; provider: string }> {
-    const order = ["freellmapi", "edge_tts", "sapi_tts"];
+    const { freeLlmSpeechFits } = await import("./adapters/freeLlmApiAdapter.js");
+    // Edge first; SAPI before FreeLLM when text exceeds FreeLLM's ~500-char speech cap.
+    const order = freeLlmSpeechFits(text)
+      ? ["edge_tts", "freellmapi", "sapi_tts"]
+      : ["edge_tts", "sapi_tts", "freellmapi"];
     let lastErr: unknown;
     for (const id of order) {
       try {
@@ -490,6 +494,7 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
         if (status !== "ready") continue;
 
         if (id === "freellmapi" && isFreeLlmConfigured()) {
+          if (!freeLlmSpeechFits(text)) continue;
           const r = await freeLlmSpeech(text, outPath);
           this.quotas.recordSuccess(id, "tts");
           return { localPath: r.localPath, provider: id };
@@ -506,7 +511,11 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
         }
       } catch (e) {
         lastErr = e;
-        this.quotas.recordFailure(id, "tts", e instanceof Error ? e.message : String(e), 60_000);
+        const msg = e instanceof Error ? e.message : String(e);
+        const cool = /ConnectionClosedBeforeAudio|close code 1006|websocket/i.test(msg)
+          ? 15_000
+          : 60_000;
+        this.quotas.recordFailure(id, "tts", msg, cool);
       }
     }
     throw lastErr instanceof Error ? lastErr : new Error("All TTS providers failed");

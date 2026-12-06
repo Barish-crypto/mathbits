@@ -22,7 +22,11 @@ import type {
 } from "./types.js";
 import { ProviderManager } from "../providers/providerManager.js";
 import { edgeTtsSynthesize, edgeTtsHealth } from "../providers/adapters/edgeTtsAdapter.js";
-import { freeLlmSpeech, isFreeLlmConfigured } from "../providers/adapters/freeLlmApiAdapter.js";
+import {
+  freeLlmSpeech,
+  freeLlmSpeechFits,
+  isFreeLlmConfigured,
+} from "../providers/adapters/freeLlmApiAdapter.js";
 import { sapiTtsSynthesize } from "../providers/adapters/sapiTtsAdapter.js";
 import { QuotaStore } from "../providers/quotaStore.js";
 import { getFFprobeCommand } from "../utils/platform.js";
@@ -82,9 +86,11 @@ export class AudioIntelligenceEngine {
     plan: VoicePlan,
     outPath: string
   ): Promise<VoiceRenderResult> {
-    const order = plan.providerPreference.length
-      ? plan.providerPreference
-      : ["edge_tts", "freellmapi", "sapi_tts"];
+    // Prefer local SAPI over FreeLLM when script exceeds FreeLLM's hard ~500-char speech cap.
+    const defaultOrder = freeLlmSpeechFits(plan.ttsText)
+      ? ["edge_tts", "freellmapi", "sapi_tts"]
+      : ["edge_tts", "sapi_tts", "freellmapi"];
+    const order = plan.providerPreference.length ? plan.providerPreference : defaultOrder;
     let lastErr: unknown;
 
     for (const id of order) {
@@ -143,7 +149,13 @@ export class AudioIntelligenceEngine {
         }
 
         if (id === "freellmapi" && isFreeLlmConfigured()) {
-          const r = await freeLlmSpeech(plan.ttsText.slice(0, 500), outPath);
+          if (!freeLlmSpeechFits(plan.ttsText)) {
+            logger.info("skip freellmapi TTS — text exceeds hard speech cap", {
+              len: plan.ttsText.length,
+            });
+            continue;
+          }
+          const r = await freeLlmSpeech(plan.ttsText, outPath);
           this.quotas.recordSuccess(id, "tts");
           const durationSec = this.probe(r.localPath);
           const words = proportionalWordTimestamps(plan.spokenText, durationSec);
@@ -186,10 +198,17 @@ export class AudioIntelligenceEngine {
         }
       } catch (e) {
         lastErr = e;
-        this.quotas.recordFailure(id, "tts", e instanceof Error ? e.message : String(e), 60_000);
+        const msg = e instanceof Error ? e.message : String(e);
+        // Transient edge/network blocks: short cooldown so retries can recover quickly
+        const cool = /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later/i.test(
+          msg
+        )
+          ? 15_000
+          : 60_000;
+        this.quotas.recordFailure(id, "tts", msg, cool);
         logger.warn("audio TTS provider failed", {
           id,
-          error: e instanceof Error ? e.message.slice(0, 180) : String(e),
+          error: msg.slice(0, 180),
         });
       }
     }

@@ -63,9 +63,13 @@ export default function JobDetailPage() {
   const [loading, setLoading] = useState(true);
   const [justProduced, setJustProduced] = useState(false);
 
+  const [asyncProduce, setAsyncProduce] = useState(false);
+
   useEffect(() => {
     if (typeof window === "undefined") return;
-    setJustProduced(new URLSearchParams(window.location.search).get("produced") === "1");
+    const q = new URLSearchParams(window.location.search);
+    setJustProduced(q.get("produced") === "1");
+    setAsyncProduce(q.get("async") === "1");
   }, []);
 
   const load = useCallback(async () => {
@@ -97,7 +101,10 @@ export default function JobDetailPage() {
 
   useEffect(() => {
     if (!job) return;
-    const terminal = job.status === "completed" || job.status === "failed";
+    // qa_failed is a real terminal outcome (MP4 may still exist for inspection)
+    const terminal = /^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(
+      job.status || ""
+    );
     if (terminal) return;
     const t = setInterval(() => {
       void load();
@@ -107,7 +114,12 @@ export default function JobDetailPage() {
 
   const agents = job?.production?.agents || [];
   const videoSrc = jobId ? `/api/jobs/${encodeURIComponent(jobId)}/video` : null;
-  const showVideo = !!(job?.production?.hasVideo || job?.render?.output_url || job?.status === "completed");
+  const showVideo = !!(
+    job?.production?.hasVideo ||
+    job?.render?.output_url ||
+    job?.status === "completed" ||
+    job?.status === "qa_failed"
+  );
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
@@ -124,8 +136,20 @@ export default function JobDetailPage() {
       </div>
 
       {justProduced && (
-        <div className="mb-6 bg-green-900/30 border border-green-700 rounded-lg p-4 text-green-200 text-sm">
-          Free 12-agent produce vừa xong — xem video / agent log bên dưới.
+        <div
+          className={`mb-6 rounded-lg p-4 text-sm border ${
+            asyncProduce &&
+            job &&
+            !/^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(job.status || "")
+              ? "bg-amber-900/30 border-amber-700 text-amber-100"
+              : "bg-green-900/30 border-green-700 text-green-200"
+          }`}
+        >
+          {asyncProduce &&
+          job &&
+          !/^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(job.status || "")
+            ? `Pipeline đang chạy nền (status: ${job.status}). Trang tự refresh mỗi 2.5s.`
+            : "Free 12-agent produce xong — xem video / agent log bên dưới."}
         </div>
       )}
 

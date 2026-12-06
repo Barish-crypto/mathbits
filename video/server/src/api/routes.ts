@@ -175,6 +175,17 @@ export class ApiRouter {
 
       // Video jobs - LIST (tenant scoped)
       if (path === "/api/jobs" && method === "GET") {
+        // Heal free jobs stuck in generating_* after BE restart / killed process
+        try {
+          const { reconcileStaleFreeJobs } = await import("../pipeline/staleJobReconcile.js");
+          reconcileStaleFreeJobs(this.db, {
+            cwd: process.cwd(),
+            // Allow immediate heal when final.mp4 already on disk (smoke / mid-restart)
+            maxAgeMs: 2 * 60_000,
+          });
+        } catch {
+          /* non-fatal */
+        }
         const scope = scopedUserFilter(user);
         if (scope.admin) {
           res.json(this.db.prepare("SELECT * FROM video_jobs ORDER BY created_at DESC").all());

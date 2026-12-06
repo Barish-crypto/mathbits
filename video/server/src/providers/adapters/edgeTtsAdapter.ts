@@ -184,13 +184,37 @@ async function concatAudioFiles(paths: string[], outPath: string): Promise<void>
   );
 }
 
+function alternateEdgeVoices(language: string, primary: string): string[] {
+  const lang = language.toLowerCase();
+  const pool = lang.startsWith("vi")
+    ? [
+        process.env.EDGE_TTS_VOICE_VI || "vi-VN-HoaiMyNeural",
+        "vi-VN-NamMinhNeural",
+        "vi-VN-HoaiMyNeural",
+      ]
+    : [
+        process.env.EDGE_TTS_VOICE_EN || "en-US-JennyNeural",
+        "en-US-GuyNeural",
+        "en-US-AriaNeural",
+      ];
+  return [...new Set([primary, ...pool])];
+}
+
+function isTransientEdgeError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return /ConnectionClosedBeforeAudio|close code 1006|websocket|try again later|rate.?limit|blocking of your IP/i.test(
+    msg
+  );
+}
+
 export async function edgeTtsSynthesize(
   text: string,
   outPath: string,
   language = "vi",
   opts?: { voice?: string; ratePercent?: number; writeSubtitles?: boolean }
 ): Promise<EdgeTtsResult> {
-  const voice = pickEdgeVoice(language, opts?.voice);
+  const primaryVoice = pickEdgeVoice(language, opts?.voice);
+  const voices = alternateEdgeVoices(language, primaryVoice);
   const rate = formatEdgeRate(opts?.ratePercent ?? 0);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const vttPath = outPath.replace(/\.[^.]+$/, "") + ".vtt";
@@ -200,6 +224,32 @@ export async function edgeTtsSynthesize(
     throw new Error("edge-tts: empty text");
   }
 
+  let lastErr: unknown;
+  for (const voice of voices) {
+    try {
+      return await edgeTtsSynthesizeWithVoice(text, outPath, chunks, voice, rate, vttPath, writeSubs);
+    } catch (e) {
+      lastErr = e;
+      if (!isTransientEdgeError(e)) throw e;
+      logger.warn("edge-tts transient failure; trying alternate voice", {
+        voice,
+        error: e instanceof Error ? e.message.slice(0, 160) : String(e),
+      });
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error("edge-tts failed");
+}
+
+async function edgeTtsSynthesizeWithVoice(
+  text: string,
+  outPath: string,
+  chunks: string[],
+  voice: string,
+  rate: string,
+  vttPath: string,
+  writeSubs: boolean
+): Promise<EdgeTtsResult> {
+  void text;
   const tmpDir = path.join(path.dirname(outPath), `.edge_tts_${Date.now()}`);
   fs.mkdirSync(tmpDir, { recursive: true });
   const chunkPaths: string[] = [];

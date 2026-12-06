@@ -77,11 +77,17 @@ export function planVoice(input: PlanVoiceInput): VoicePlan {
   const spokenText = (input.script || "").replace(/\s+/g, " ").trim();
   const ttsText = prepareTtsText(spokenText, language, { insertPauses: true });
 
+  // FreeLLM speech hard-caps ~500 chars; prefer SAPI after edge for longer copy.
+  const providerPreference =
+    ttsText.length > 500
+      ? (["edge_tts", "sapi_tts", "freellmapi"] as const)
+      : (["edge_tts", "freellmapi", "sapi_tts"] as const);
+
   return {
     language,
     persona,
     voiceId,
-    providerPreference: ["edge_tts", "freellmapi", "sapi_tts"],
+    providerPreference: [...providerPreference],
     ratePercent: rateFor(mood),
     mood,
     insertPauses: true,

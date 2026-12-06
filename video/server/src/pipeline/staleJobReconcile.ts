@@ -1,0 +1,109 @@
+/**
+ * Reconcile free-pipeline jobs left in generating_* after process kill / BE restart.
+ * If final.mp4 (+ optional manifest) exists, flip status to completed|qa_failed.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import type Database from "better-sqlite3";
+import { logger } from "../utils/logger.js";
+
+const STALE_STATUSES = new Set([
+  "scripting",
+  "generating_assets",
+  "generating_video",
+  "storyboarding",
+  "rendering",
+]);
+
+export type StaleReconcileResult = {
+  scanned: number;
+  updated: number;
+  jobs: Array<{ id: string; from: string; to: string }>;
+};
+
+function resolveFreeOutputDir(jobId: string, cwd = process.cwd()): string {
+  return path.resolve(cwd, "outputs", "free", jobId);
+}
+
+function decideStatus(workDir: string): "completed" | "qa_failed" | null {
+  const finalMp4 = path.join(workDir, "final.mp4");
+  if (!fs.existsSync(finalMp4) || fs.statSync(finalMp4).size < 50_000) return null;
+
+  const manifestPath = path.join(workDir, "manifest.json");
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const m = JSON.parse(fs.readFileSync(manifestPath, "utf8")) as {
+        productionSuccess?: boolean;
+      };
+      if (m.productionSuccess === true) return "completed";
+      if (m.productionSuccess === false) return "qa_failed";
+    } catch {
+      /* fall through */
+    }
+  }
+
+  const tracePath = path.join(workDir, "duration_trace.json");
+  if (fs.existsSync(tracePath)) {
+    try {
+      const t = JSON.parse(fs.readFileSync(tracePath, "utf8")) as {
+        firstDivergenceStage?: string;
+        requestedDurationSec?: number;
+        ffprobeDurationSec?: number;
+      };
+      if (t.firstDivergenceStage) return "qa_failed";
+      if (
+        typeof t.requestedDurationSec === "number" &&
+        typeof t.ffprobeDurationSec === "number" &&
+        Math.abs(t.ffprobeDurationSec - t.requestedDurationSec) > 1
+      ) {
+        return "qa_failed";
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
+  // Have an MP4 but no clear success marker — treat as qa_failed (safe, inspectable)
+  return "qa_failed";
+}
+
+/**
+ * @param maxAgeMs Only touch rows whose updated_at is older than this (default 8 min).
+ */
+export function reconcileStaleFreeJobs(
+  db: Database.Database,
+  opts?: { maxAgeMs?: number; cwd?: string; limit?: number }
+): StaleReconcileResult {
+  const maxAgeMs = opts?.maxAgeMs ?? 8 * 60_000;
+  const cwd = opts?.cwd ?? process.cwd();
+  const limit = opts?.limit ?? 40;
+  const cutoff = new Date(Date.now() - maxAgeMs).toISOString().replace("T", " ").slice(0, 19);
+
+  const rows = db
+    .prepare(
+      `SELECT id, status, updated_at FROM video_jobs
+       WHERE status IN ('scripting','generating_assets','generating_video','storyboarding','rendering')
+         AND id LIKE 'job-free-%'
+         AND updated_at <= ?
+       ORDER BY updated_at ASC
+       LIMIT ?`
+    )
+    .all(cutoff, limit) as Array<{ id: string; status: string; updated_at: string }>;
+
+  const out: StaleReconcileResult = { scanned: rows.length, updated: 0, jobs: [] };
+
+  for (const row of rows) {
+    if (!STALE_STATUSES.has(row.status)) continue;
+    const workDir = resolveFreeOutputDir(row.id, cwd);
+    const next = decideStatus(workDir);
+    if (!next || next === row.status) continue;
+    db.prepare(
+      `UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = ?`
+    ).run(next, row.id, row.status);
+    out.updated += 1;
+    out.jobs.push({ id: row.id, from: row.status, to: next });
+    logger.info("reconciled stale free job", { jobId: row.id, from: row.status, to: next });
+  }
+
+  return out;
+}
