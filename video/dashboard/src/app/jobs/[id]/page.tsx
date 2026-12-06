@@ -238,10 +238,19 @@ export default function JobDetailPage() {
 
           {agents.length > 0 && (
             <section>
-              <h2 className="text-lg font-semibold mb-2">Agents</h2>
-              <ul className="space-y-1 text-sm">
+              <h2 className="text-lg font-semibold mb-2">12-Agent Intelligence</h2>
+              <p className="text-xs text-gray-500 mb-3">
+                FreeLLM / template / live pipeline · $0 ·{" "}
+                {agents.filter((a) => a.status === "ran").length} ran ·{" "}
+                {agents.filter((a) => a.status === "skipped").length} skipped
+              </p>
+              <ol className="space-y-2 text-sm border border-gray-700 rounded-lg p-3 bg-gray-950/40">
                 {agents.map((a, i) => (
-                  <li key={`${a.agent}-${i}`} className="flex flex-wrap gap-2">
+                  <li
+                    key={`${a.agent}-${i}`}
+                    className="flex flex-wrap items-baseline gap-x-2 gap-y-1 border-b border-gray-800 pb-2 last:border-0 last:pb-0"
+                  >
+                    <span className="text-gray-500 font-mono w-5">{i + 1}.</span>
                     <span
                       className={
                         a.status === "ran"
@@ -253,11 +262,17 @@ export default function JobDetailPage() {
                     >
                       {a.status}
                     </span>
-                    <span>{a.agent}</span>
-                    {a.reason && <span className="text-gray-500">— {a.reason}</span>}
+                    <span className="font-medium">{a.agent}</span>
+                    {a.stage && <span className="text-gray-500">[{a.stage}]</span>}
+                    {a.providerHints && a.providerHints.length > 0 && (
+                      <span className="text-xs text-cyan-600/90">
+                        {a.providerHints.join(", ")}
+                      </span>
+                    )}
+                    {a.reason && <span className="text-gray-500 w-full pl-7">— {a.reason}</span>}
                   </li>
                 ))}
-              </ul>
+              </ol>
             </section>
           )}
 

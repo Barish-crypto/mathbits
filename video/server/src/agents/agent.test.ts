@@ -133,8 +133,73 @@ describe("All 12 Agents", () => {
 
   it("PublisherAgent", async () => {
     const agent = new PublisherAgent();
-    const result = await agent.execute({ videoJobId: "j1", platform: "tiktok", metadata: { title: "test", description: "test", hashtags: [] }, videoUrl: "mock://video.mp4" }, ctx);
+    const result = await agent.execute(
+      {
+        videoJobId: "j1",
+        platform: "tiktok",
+        metadata: { title: "test", description: "test", hashtags: [] },
+        videoUrl: "mock://video.mp4",
+        dryRun: true,
+      },
+      ctx
+    );
     assert.equal(result.success, true);
-    assert.ok(result.data?.result?.success);
+    // Dry-run must NOT claim a real social post
+    assert.equal(result.data?.result?.success, false);
+    assert.equal(result.data?.dryRun, true);
+  });
+
+  it("ManagerAgent plan respects duration + skips", async () => {
+    const agent = new ManagerAgent();
+    const result = await agent.execute(
+      {
+        jobId: "j1",
+        userId: "u1",
+        topic: "test",
+        mode: "faceless",
+        language: "en",
+        durationTargetSec: 60,
+        skipCharacter: true,
+        skipPublish: true,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.data?.durationTargetSec, 60);
+    assert.ok(result.data?.skipStages?.includes("character_design"));
+    assert.ok(result.data?.skipStages?.includes("publishing"));
+    assert.ok(!result.data?.plan.includes("character_design"));
+  });
+
+  it("VideoGeneratorAgent prefers liveClips", async () => {
+    const agent = new VideoGeneratorAgent();
+    const result = await agent.execute(
+      {
+        assets: [{ sceneNumber: 1, url: "mock://x.png" }],
+        liveClips: [
+          {
+            sceneNumber: 1,
+            clipUrl: "file:///tmp/out.mp4",
+            provider: "ffmpeg_local",
+            jobId: "r1",
+          },
+        ],
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.data?.clips[0].provider, "ffmpeg_local");
+    assert.ok(result.data?.clips[0].clipUrl.includes("out.mp4"));
+  });
+
+  it("CharacterDesignerAgent faceless brand kit", async () => {
+    const agent = new CharacterDesignerAgent();
+    const result = await agent.execute(
+      { userId: "u1", mode: "faceless", topic: "AI tips", language: "vi", facelessBrandKit: true },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.ok(result.data?.characters?.length);
+    assert.ok(result.data?.brandKit?.palette?.length);
   });
 });

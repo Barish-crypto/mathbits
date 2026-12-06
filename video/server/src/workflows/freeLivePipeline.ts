@@ -158,17 +158,53 @@ export async function executeFreeLivePipeline(
   const { VoiceEditorAgent } = await import("../agents/voiceEditor.js");
   const { QAInspectorAgent } = await import("../agents/qaInspector.js");
   const { GrowthOptimizerAgent } = await import("../agents/growthOptimizer.js");
+  const { beginOrchestration, markStageReady, applySelfImproveFromQa } = await import(
+    "../agents/orchestration.js"
+  );
+
+  const requestedDurationSecEarly = normalizeRequestedDurationSec(
+    options.durationTargetSec ?? 30,
+    30
+  );
+  const orch = beginOrchestration({
+    jobId: state.jobId,
+    workflowId,
+    topic,
+    language,
+    mode,
+    durationTargetSec: requestedDurationSecEarly,
+  });
 
   // ── 1. Manager ──
   await ensureActive();
   const managerOut = assertSuccess(
     "manager",
     await new ManagerAgent().execute(
-      { jobId: state.jobId, userId, topic, mode, language },
+      {
+        jobId: state.jobId,
+        userId,
+        topic,
+        mode,
+        language,
+        durationTargetSec: requestedDurationSecEarly,
+        skipCharacter: true,
+        skipPublish: true,
+      },
       ctx
     )
   );
-  await engine.updateStage(workflowId, "manager", { manager: managerOut, costMode: "free_only" });
+  markStageReady(orch.collab, {
+    fromAgent: "ManagerAgent",
+    toAgent: "TrendHunterAgent",
+    key: "plan",
+    payload: managerOut.plan,
+  });
+  await engine.updateStage(workflowId, "manager", {
+    manager: managerOut,
+    costMode: "free_only",
+    modelRoutes: orch.routes,
+    agentCount: orch.agentCount,
+  });
   logAgent(agents, ctx, { stage: "manager", agent: "ManagerAgent", status: "ran" });
 
   // ── 2. TrendHunt (free LLM angles when available) ──
@@ -203,10 +239,7 @@ export async function executeFreeLivePipeline(
 
   // ── 4. Content Intelligence (topics → 3 scripts → hook → story → facts → gate) ──
   await ensureActive();
-  const requestedDurationSec = normalizeRequestedDurationSec(
-    options.durationTargetSec ?? 30,
-    30
-  );
+  const requestedDurationSec = requestedDurationSecEarly;
   const durationTrace: DurationStageTrace = { requestedDurationSec };
   const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
   const contentEngine = new ContentIntelligenceEngine();
@@ -342,6 +375,13 @@ export async function executeFreeLivePipeline(
         reason: charPolicy.reason,
       },
     });
+    markStageReady(orch.collab, {
+      fromAgent: "CharacterDesignerAgent",
+      toAgent: "VisualGeneratorAgent",
+      key: "characters",
+      skipped: true,
+      note: charPolicy.reason,
+    });
     logAgent(agents, ctx, {
       stage: "character_design",
       agent: "CharacterDesignerAgent",
@@ -352,7 +392,10 @@ export async function executeFreeLivePipeline(
     const { CharacterDesignerAgent } = await import("../agents/characterDesigner.js");
     const characterOut = assertSuccess(
       "character_design",
-      await new CharacterDesignerAgent().execute({ userId, mode, topic }, ctx)
+      await new CharacterDesignerAgent().execute(
+        { userId, mode, topic, language, facelessBrandKit: false },
+        ctx
+      )
     );
     await engine.updateStage(workflowId, "character_design", { characters: characterOut });
     logAgent(agents, ctx, {
@@ -680,22 +723,33 @@ export async function executeFreeLivePipeline(
     await new VideoGeneratorAgent().execute(
       {
         assets: liveAssets.map((a) => ({ sceneNumber: a.sceneNumber, url: a.url })),
+        composedOutput: {
+          path: outputPath,
+          provider: "ffmpeg_local",
+          jobId: renderJobId,
+        },
+        liveClips: [
+          {
+            sceneNumber: 1,
+            clipUrl: `file://${outputPath}`,
+            provider: "ffmpeg_local",
+            jobId: renderJobId,
+          },
+        ],
       },
       ctx
     )
   );
+  markStageReady(orch.collab, {
+    fromAgent: "VideoGeneratorAgent",
+    toAgent: "QAInspectorAgent",
+    key: "clips",
+    payload: videoOut.clips,
+  });
   await engine.updateStage(workflowId, "video_generation", {
     clips: {
-      clips: [
-        {
-          sceneNumber: 1,
-          clipUrl: `file://${outputPath}`,
-          provider: "ffmpeg_local",
-          jobId: renderJobId,
-        },
-      ],
+      clips: videoOut.clips,
     },
-    mockClips: videoOut,
     renderJobId,
     outputPath,
   });
@@ -899,6 +953,27 @@ export async function executeFreeLivePipeline(
     productionSuccess &&
     qaAgentOut.passed &&
     (qaResults.length ? qaResults.every((r) => r.passed) : true);
+  const selfImprove = applySelfImproveFromQa({
+    jobId: state.jobId,
+    qaPassed,
+    results: qaResults.length ? qaResults : qaAgentOut.results,
+  });
+  if (selfImprove) {
+    orch.collab.lessons = selfImprove.promptPatches;
+    markStageReady(orch.collab, {
+      fromAgent: "QAInspectorAgent",
+      toAgent: "ScriptwriterAgent",
+      key: "lessons",
+      payload: selfImprove,
+      note: "self-improve patches from QA fails",
+    });
+  }
+  markStageReady(orch.collab, {
+    fromAgent: "QAInspectorAgent",
+    toAgent: "GrowthOptimizerAgent",
+    key: "qa",
+    payload: { passed: qaPassed, qualityScore },
+  });
   await engine.updateStage(workflowId, "qa", {
     qa: {
       results: qaResults.length ? qaResults : qaAgentOut.results,
@@ -911,6 +986,7 @@ export async function executeFreeLivePipeline(
       contentScore: contentReport.scores.overall,
       contentPassed: contentReport.contentPassed,
       productionSuccess,
+      selfImprove,
     },
   });
   logAgent(agents, ctx, {
@@ -937,16 +1013,41 @@ export async function executeFreeLivePipeline(
     providerHints: ["free_local"],
   });
 
-  // ── 12. Publishing — always skip on free path (no TikTok) ──
+  // ── 12. Publishing — always skip / dry-run on free path (no TikTok) ──
   const pubPolicy = shouldSkipPublish({
     freeOnlyLive: true,
     skipPublish: options.skipPublish,
     autoPublishEnv: process.env.PIPELINE_AUTO_PUBLISH,
   });
+  const { PublisherAgent } = await import("../agents/publisher.js");
+  const pubOut = assertSuccess(
+    "publishing",
+    await new PublisherAgent().execute(
+      {
+        videoJobId: state.jobId,
+        platform: "tiktok",
+        metadata: metaOut.metadata,
+        videoUrl: `file://${outputPath}`,
+        skip: true,
+        skipReason: pubPolicy.reason || "free_only live path — no TikTok/social publish",
+        dryRun: true,
+      },
+      ctx
+    )
+  );
+  markStageReady(orch.collab, {
+    fromAgent: "PublisherAgent",
+    toAgent: "AnalyticsMarker",
+    key: "publish",
+    payload: pubOut,
+    skipped: true,
+    note: pubPolicy.reason,
+  });
   await engine.updateStage(workflowId, "publishing", {
     publish: {
       skipped: true,
       reason: pubPolicy.reason || "free_only live path — no TikTok/social publish",
+      agent: pubOut,
     },
   });
   logAgent(agents, ctx, {
@@ -962,6 +1063,11 @@ export async function executeFreeLivePipeline(
     agentLog: agents,
     providersUsed,
     outputPath,
+    collaboration: {
+      handoffCount: orch.collab.handoffs.length,
+      lessons: orch.collab.lessons || [],
+      durationTargetSec: orch.collab.durationTargetSec,
+    },
   });
   logAgent(agents, ctx, {
     stage: "analytics",
