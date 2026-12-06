@@ -10,6 +10,7 @@ import { execFileSync } from "node:child_process";
 import {
   DURATION_MATCH_TOLERANCE_SEC,
   FREE_DURATION_MAX_SEC,
+  SPOKEN_WORDS_PER_SEC,
   durationMismatchReason,
   durationWithinTolerance,
   ensureSpokenWordBudget,
@@ -81,6 +82,19 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(pickDurationTargetFromBody({ durationTarget: 30, durationSec: 90 }), 30);
     assert.equal(pickDurationTargetFromBody({}), undefined);
     assert.equal(pickDurationTargetFromBody({ durationSec: "nope" }), undefined);
+  });
+
+  it("REGRESSION live 90s: mild voice overshoot caps render at requested (±1 gate)", () => {
+    // Captured from job-free-1796560615487 (VP-60): voice 94.128 → render/subs 90 → ffprobe 90.033
+    const requested = 90;
+    const voiceOvershoot = 94.128;
+    const render = resolveRenderDurationSec({
+      voiceDurationSec: voiceOvershoot,
+      requestedDurationSec: requested,
+    });
+    assert.equal(render, requested, "prefer overshoot then cap — do not stretch timeline to voice");
+    assert.ok(durationWithinTolerance(90.033, requested));
+    assert.equal(wordBudgetForDurationSec(90), Math.round(90 * SPOKEN_WORDS_PER_SEC));
   });
 
   it("REGRESSION: 60s request must not resolve to ~30 at clamp/plan stages", () => {
