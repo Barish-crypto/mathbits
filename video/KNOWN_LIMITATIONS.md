@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 ~02:51 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -34,7 +34,7 @@ Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
 
 ## Testing / performance
 
-- Automated suite: **130** tests (AuthZ / IDOR / demo-mint guard / email-collision create / secrets audit).
+- Automated suite: **~500+** `it()` cases across **~60** `*.test.ts` files (AuthZ / IDOR / demo-mint guard / FE smoke / provider NaN guards / secrets audit). Count drifts as overnight waves land; re-count with `rg -c '^\s*it\('` before release notes.
 - Light local load scripts may exist under nightly notes — “100 videos/day” remains an architectural target.
 - Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised without secrets.
 
