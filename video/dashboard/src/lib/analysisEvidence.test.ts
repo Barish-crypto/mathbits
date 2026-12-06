@@ -223,4 +223,23 @@ describe("analysisEvidence — confidence + previews (no fake charts)", () => {
     assert.equal(moduleStatusTone("COMPLETED"), "completed");
     assert.equal(moduleStatusTone("FAILED"), "failed");
   });
+
+  it("empty modules → UNKNOWN integrity without inventing metrics", () => {
+    const job: AnalysisEvidenceJob = { status: "completed", qualityStatus: "NOT_CONNECTED", modules: [] };
+    const d = extractDurationSubtitleIntegrity(job);
+    assert.equal(d.integrityLabel, "UNKNOWN");
+    assert.equal(d.mediaDurationSec, null);
+    const life = lifecycleHonesty(job);
+    assert.equal(life.qualityStatus, "NOT_CONNECTED");
+    assert.equal(life.jobCompletedMeansQualityPass, false);
+  });
+
+  it("NOT_CONNECTED quality tone is unknown (not pass)", () => {
+    const life = lifecycleHonesty({
+      status: "completed",
+      qualityStatus: "NOT_CONNECTED",
+    });
+    assert.equal(life.qualityTone, "unknown");
+    assert.equal(life.jobCompletedMeansQualityPass, false);
+  });
 });

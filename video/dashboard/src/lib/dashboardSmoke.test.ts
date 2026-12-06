@@ -65,4 +65,17 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /commitShort/);
     assert.match(settings, /Refresh health/);
   });
+
+  it("Analysis FE proxies + evidence honesty wiring", () => {
+    assert.match(read("api/analysis/status/route.ts"), /\/api\/analysis\/status/);
+    assert.match(read("api/analysis/jobs/route.ts"), /\/api\/analysis\/jobs/);
+    assert.match(read("api/analysis/jobs/[id]/route.ts"), /\/api\/analysis\/jobs\//);
+    assert.match(read("api/analysis/run/route.ts"), /\/api\/analysis\/run/);
+    const page = read("analysis/page.tsx");
+    assert.match(page, /lifecycleHonesty/);
+    assert.match(page, /extractDurationSubtitleIntegrity/);
+    assert.match(page, /PARTIAL/);
+    assert.match(page, /qualityStatus/);
+    assert.match(page, /COMPLETED ≠ PASS|jobCompletedMeansQualityPass|COMPLETED.*PASS/i);
+  });
 });
