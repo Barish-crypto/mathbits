@@ -79,7 +79,11 @@ export default function ContentPage() {
     setReport(null);
     setEchoDuration(null);
     try {
-      const clamped = Math.min(120, Math.max(15, Math.round(Number(durationSec) || 22)));
+      const rawDur = Number(durationSec);
+      const clamped = Math.min(
+        120,
+        Math.max(15, Math.round(Number.isFinite(rawDur) && rawDur > 0 ? rawDur : 22))
+      );
       const res = await fetch("/api/content/plan", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -187,7 +191,10 @@ export default function ContentPage() {
             max={120}
             className="mt-1 w-full bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 font-mono"
             value={durationSec}
-            onChange={(e) => setDurationSec(Number(e.target.value) || 22)}
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              setDurationSec(Number.isFinite(n) && n > 0 ? n : 22);
+            }}
           />
         </label>
         <button

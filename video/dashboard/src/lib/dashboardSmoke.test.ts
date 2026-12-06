@@ -231,4 +231,9 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /Number\.isFinite\(n\)/);
     assert.match(vs, /Math\.min\(12,\s*Math\.max\(2,/);
   });
+
+  it("Content plan duration uses finite clamp not NaN||22 only", () => {
+    const content = read("content/page.tsx");
+    assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
+  });
 });

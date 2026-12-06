@@ -47,8 +47,12 @@ function git(args: string[], cwd: string): string | null {
 
 function resolveRepoRoot(): string {
   const here = path.dirname(fileURLToPath(import.meta.url));
-  // server/src/security → video → Project
-  return path.resolve(here, "../../..");
+  // server/src/security → server → video → Project (git root)
+  const videoRoot = path.resolve(here, "../../..");
+  const projectRoot = path.resolve(videoRoot, "..");
+  if (fs.existsSync(path.join(projectRoot, ".git"))) return projectRoot;
+  if (fs.existsSync(path.join(videoRoot, ".git"))) return videoRoot;
+  return projectRoot;
 }
 
 export function getBuildStamp(force = false): BuildStamp {
