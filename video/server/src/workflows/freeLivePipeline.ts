@@ -32,7 +32,10 @@ import {
   trimSpokenToWordBudget,
   type DurationStageTrace,
 } from "../pipeline/durationIntegrity.js";
-import { buildVoiceSyncedSubtitles } from "../pipeline/subtitleTiming.js";
+import {
+  buildVoiceSyncedSubtitles,
+  clampSubtitleCuesToMediaCap,
+} from "../pipeline/subtitleTiming.js";
 import type {
   AgentStageLog,
   PipelineExecuteOptions,
@@ -657,7 +660,13 @@ export async function executeFreeLivePipeline(
   });
 
   // Background music from Audio Intelligence (mood-matched); fallback procedural
-  const totalDur = sceneAssets.reduce((a, s) => a + s.durationSec, 0);
+  const totalDur = sceneAssets.reduce((a, s) => {
+    const d =
+      typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+        ? s.durationSec
+        : 0;
+    return a + d;
+  }, 0);
   let musicPath = audioReport.music?.localPath || path.join(workDir, "bed.mp3");
   if (!musicPath || !fs.existsSync(musicPath)) {
     const music = await managers.generateBackgroundAudio(
@@ -690,13 +699,7 @@ export async function executeFreeLivePipeline(
             maxCueSec: 3.0,
           }
         );
-  const voiceSyncedSubs = voiceSyncedSubsRaw
-    .map((c) => ({
-      text: c.text,
-      startSec: Math.max(0, Math.min(c.startSec, mediaCapSec)),
-      endSec: Math.max(0, Math.min(c.endSec, mediaCapSec)),
-    }))
-    .filter((c) => c.endSec > c.startSec + 0.05 && c.startSec < mediaCapSec - 0.02);
+  const voiceSyncedSubs = clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec);
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];

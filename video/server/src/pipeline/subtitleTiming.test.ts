@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildVoiceSyncedSubtitles,
+  clampSubtitleCuesToMediaCap,
   sanitizeSpokenScript,
   splitIntoCaptionChunks,
 } from "./subtitleTiming.js";
@@ -57,5 +58,23 @@ describe("subtitleTiming", () => {
       assert.ok(Number.isFinite(c.startSec) && Number.isFinite(c.endSec));
       assert.ok(c.endSec > c.startSec);
     }
+  });
+
+  it("clampSubtitleCuesToMediaCap drops NaN/Infinity and clamps to cap", () => {
+    const out = clampSubtitleCuesToMediaCap(
+      [
+        { text: "ok", startSec: 1, endSec: 3 },
+        { text: "nan", startSec: Number.NaN, endSec: Number.POSITIVE_INFINITY },
+        { text: "over", startSec: 10, endSec: 20 },
+        { text: "tiny", startSec: 0, endSec: 0.01 },
+      ],
+      8
+    );
+    assert.equal(out.length, 1);
+    assert.equal(out[0].text, "ok");
+    assert.equal(out[0].startSec, 1);
+    assert.equal(out[0].endSec, 3);
+    const empty = clampSubtitleCuesToMediaCap([{ text: "x", startSec: 0, endSec: 1 }], Number.NaN);
+    assert.deepEqual(empty, []);
   });
 });
