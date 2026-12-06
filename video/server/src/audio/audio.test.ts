@@ -12,7 +12,7 @@ import {
   tokenizeWords,
 } from "./wordTimestamps.js";
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
-import { clampMusicDurationSec, renderMoodMusic } from "./musicLibrary.js";
+import { clampMusicDurationSec, clampSfxDurationSec, renderMoodMusic } from "./musicLibrary.js";
 import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
 import {
   formatEdgeRate,
@@ -327,6 +327,15 @@ describe("musicLibrary", () => {
     assert.equal(clampMusicDurationSec(Number.NaN), 15);
     assert.equal(clampMusicDurationSec(0), 15);
     assert.equal(clampMusicDurationSec(-3, 8), 8);
+  });
+
+  it("clampSfxDurationSec rejects NaN/Infinity", () => {
+    assert.equal(clampSfxDurationSec(0.5), 0.5);
+    assert.equal(clampSfxDurationSec(Number.NaN), 0.35);
+    assert.equal(clampSfxDurationSec(Number.POSITIVE_INFINITY), 0.35);
+    assert.equal(clampSfxDurationSec(0), 0.35);
+    assert.equal(clampSfxDurationSec(5), 1.2);
+    assert.equal(clampSfxDurationSec(0.01), 0.12);
   });
 
   it("renders mood bed with attribution", async () => {

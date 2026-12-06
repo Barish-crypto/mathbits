@@ -51,7 +51,14 @@ export async function detectSilenceRatio(
   mediaPath: string,
   durationSec: number
 ): Promise<{ silenceSec: number; ratio: number }> {
-  if (!(durationSec > 0) || !fs.existsSync(mediaPath)) return { silenceSec: 0, ratio: 1 };
+  if (
+    typeof durationSec !== "number" ||
+    !Number.isFinite(durationSec) ||
+    !(durationSec > 0) ||
+    !fs.existsSync(mediaPath)
+  ) {
+    return { silenceSec: 0, ratio: 1 };
+  }
   try {
     const { stderr } = await execFileAsync(
       getFFmpegCommand(),
@@ -62,7 +69,8 @@ export async function detectSilenceRatio(
     const starts = [...text.matchAll(/silence_start:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
     const ends = [...text.matchAll(/silence_end:\s*([\d.]+)/g)].map((m) => parseFloat(m[1]));
     const silenceSec = accumulateSilenceSec(starts, ends, durationSec);
-    return { silenceSec, ratio: Math.min(1, silenceSec / durationSec) };
+    const ratio = Number.isFinite(silenceSec) ? Math.min(1, silenceSec / durationSec) : 1;
+    return { silenceSec: Number.isFinite(silenceSec) ? silenceSec : 0, ratio };
   } catch {
     return { silenceSec: 0, ratio: 0 };
   }
