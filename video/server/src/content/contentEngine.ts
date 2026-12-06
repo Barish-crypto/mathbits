@@ -98,7 +98,8 @@ Do NOT invent trend %, views, or statistics.`;
     });
 
     let spoken = storyToSpokenScript(
-      story.map((b) => (b.role === "hook" ? { ...b, text: selectedHook.text } : b))
+      story.map((b) => (b.role === "hook" ? { ...b, text: selectedHook.text } : b)),
+      input.durationTargetSec
     );
     const retention = analyzeRetention({ script: spoken, beats: story, language });
     spoken = retention.optimizedScript;
@@ -147,7 +148,7 @@ Do NOT invent trend %, views, or statistics.`;
         language,
         durationTargetSec: input.durationTargetSec,
       });
-      let altSpoken = storyToSpokenScript(altStory);
+      let altSpoken = storyToSpokenScript(altStory, input.durationTargetSec);
       const altRet = analyzeRetention({ script: altSpoken, beats: altStory, language });
       altSpoken = dedupeSpokenScript(
         [altHook.text, stripHookEcho(altRet.optimizedScript, altHook.text), alt.cta].join(" ")

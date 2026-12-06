@@ -13,7 +13,7 @@ export interface FreeProduceInput {
   userId?: string;
   styleHint?: string;
   sceneCount?: number;
-  /** Target total length (seconds); clamped to 15–30 with TTS. */
+  /** Target total length (seconds); free path clamps to 15–120 (M15.4). */
   durationTargetSec?: number;
   dbPath?: string;
   /** Prefer Pollinations first for this job (free_only). Default true. */
@@ -86,9 +86,13 @@ export class FreeProductionPipeline {
       "Free Pipeline",
       "owner"
     );
+    const { normalizeRequestedDurationSec } = await import("./durationIntegrity.js");
+    const durationTargetSec = input.durationTargetSec != null
+      ? normalizeRequestedDurationSec(input.durationTargetSec)
+      : null;
     db.prepare(
-      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)`
-    ).run(jobId, userId, input.topic, "scripting", "faceless", language);
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target) VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(jobId, userId, input.topic, "scripting", "faceless", language, durationTargetSec);
 
     const engine = new WorkflowEngine(dbPath);
     const workflowId = await engine.createWorkflow(
@@ -113,7 +117,7 @@ export class FreeProductionPipeline {
       skipPublish: true,
       styleHint: input.styleHint,
       sceneCount,
-      durationTargetSec: input.durationTargetSec,
+      durationTargetSec: durationTargetSec ?? undefined,
       preferPollinations,
       workDir,
       dbPath,

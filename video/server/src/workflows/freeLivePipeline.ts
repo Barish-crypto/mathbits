@@ -18,9 +18,17 @@ import type { AgentContext } from "../agents/types.js";
 import {
   allocateSceneDurations,
   buildSceneImagePrompt,
-  clampTargetDurationSec,
   sceneRoleForIndex,
 } from "../pipeline/sceneTiming.js";
+import {
+  DURATION_MATCH_TOLERANCE_SEC,
+  durationMismatchReason,
+  ensureSpokenWordBudget,
+  findFirstDurationDivergence,
+  normalizeRequestedDurationSec,
+  resolveRenderDurationSec,
+  type DurationStageTrace,
+} from "../pipeline/durationIntegrity.js";
 import { buildVoiceSyncedSubtitles } from "../pipeline/subtitleTiming.js";
 import type {
   AgentStageLog,
@@ -195,6 +203,11 @@ export async function executeFreeLivePipeline(
 
   // ── 4. Content Intelligence (topics → 3 scripts → hook → story → facts → gate) ──
   await ensureActive();
+  const requestedDurationSec = normalizeRequestedDurationSec(
+    options.durationTargetSec ?? 30,
+    30
+  );
+  const durationTrace: DurationStageTrace = { requestedDurationSec };
   const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
   const contentEngine = new ContentIntelligenceEngine();
   const contentReport = await contentEngine.resolveAll({
@@ -205,9 +218,13 @@ export async function executeFreeLivePipeline(
     styleHint: options.styleHint,
     researchSummary: researchOut.summary,
     researchClaims: researchOut.claims,
-    durationTargetSec: options.durationTargetSec || 22,
+    durationTargetSec: requestedDurationSec,
     workDir,
   });
+  durationTrace.contentPlanDurationSec = contentReport.story.reduce(
+    (a, b) => a + (b.targetSec || 0),
+    0
+  );
   // Keep ScriptwriterAgent for stage compatibility / enrichment log
   const scriptOut = assertSuccess(
     "script",
@@ -217,6 +234,7 @@ export async function executeFreeLivePipeline(
         research: researchOut.summary,
         language,
         mode,
+        durationTargetSec: requestedDurationSec,
       },
       ctx
     )
@@ -266,7 +284,7 @@ export async function executeFreeLivePipeline(
 
   // ── 5. Storyboard (LLM visual prompts when available) ──
   await ensureActive();
-  const durationHint = options.durationTargetSec || 20;
+  const durationHint = requestedDurationSec;
   const storyboardOut = assertSuccess(
     "storyboard",
     await new StoryboardAgent().execute(
@@ -300,10 +318,12 @@ export async function executeFreeLivePipeline(
       audioCue: board?.audioCue || text,
     };
   });
+  durationTrace.storyboardTotalDurationSec = durationHint;
   await engine.updateStage(workflowId, "storyboard", {
     storyboard: {
       storyboard: { scenes: alignedScenes, totalDurationSec: durationHint },
     },
+    durationTrace,
   });
   logAgent(agents, ctx, {
     stage: "storyboard",
@@ -352,12 +372,17 @@ export async function executeFreeLivePipeline(
 
   // Prefer cleaned spoken lines for TTS + captions (drop LLM labels/markdown)
   const { sanitizeSpokenScript, formatBurnInCaption } = await import("../pipeline/subtitleTiming.js");
-  const spokenText = sanitizeSpokenScript(scriptText) || scriptText;
+  let spokenText = sanitizeSpokenScript(scriptText) || scriptText;
+  // M15.4: expand speakable copy to requested duration BEFORE TTS (no blank filler)
+  spokenText = ensureSpokenWordBudget(spokenText, requestedDurationSec, {
+    language,
+    topic: angledTopic,
+  });
 
   // ── Audio Intelligence (voice plan → free TTS → mood BGM → timestamps) ──
   const { AudioIntelligenceEngine } = await import("../audio/audioEngine.js");
   const audioEngine = new AudioIntelligenceEngine({ dbPath });
-  const audioReport = await audioEngine.resolveAll({
+  let audioReport = await audioEngine.resolveAll({
     jobId: state.jobId,
     topic: angledTopic,
     script: spokenText,
@@ -369,19 +394,59 @@ export async function executeFreeLivePipeline(
   if (!audioReport.voice?.localPath || !fs.existsSync(audioReport.voice.localPath)) {
     throw new Error("AudioIntelligenceEngine failed to produce voice");
   }
-  const voice = {
+  let voice = {
     localPath: audioReport.voice.localPath,
     provider: audioReport.voice.provider,
   };
   providersUsed.tts = voice.provider;
   providersUsed.tts_voice = audioReport.voice.voiceId;
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
-  const voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
-  const targetDur = clampTargetDurationSec(
-    voiceDurationSec || options.durationTargetSec || 20,
-    15,
-    30
-  );
+  let voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
+
+  // One re-TTS pass if voice still short of request (script undershot speaking time)
+  if (
+    voiceDurationSec > 0 &&
+    voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC
+  ) {
+    const boost = ensureSpokenWordBudget(
+      `${spokenText} ${spokenText}`,
+      requestedDurationSec + Math.ceil(requestedDurationSec - voiceDurationSec),
+      { language, topic: angledTopic }
+    );
+    spokenText = boost;
+    const retryDir = path.join(workDir, "tts_retry");
+    fs.mkdirSync(retryDir, { recursive: true });
+    const retry = await audioEngine.resolveAll({
+      jobId: `${state.jobId}-dur-retry`,
+      topic: angledTopic,
+      script: spokenText,
+      language,
+      styleHint: options.styleHint,
+      workDir: retryDir,
+      dbPath,
+    });
+    if (retry.voice?.localPath && fs.existsSync(retry.voice.localPath)) {
+      const retryDur = retry.voice.durationSec || probeAudioDurationSec(retry.voice.localPath);
+      if (retryDur >= voiceDurationSec) {
+        audioReport = retry;
+        voice = { localPath: retry.voice.localPath, provider: retry.voice.provider };
+        voiceDurationSec = retryDur;
+        providersUsed.tts = voice.provider;
+        providersUsed.tts_voice = retry.voice.voiceId;
+        if (retry.music?.localPath) {
+          providersUsed.music = retry.music.provider;
+        }
+      }
+    }
+  }
+
+  durationTrace.voiceDurationSec = voiceDurationSec;
+  // Follow measured voice; cap at requested (15–120) — never legacy hard 30
+  const targetDur = resolveRenderDurationSec({
+    voiceDurationSec: voiceDurationSec || requestedDurationSec,
+    requestedDurationSec,
+  });
+  durationTrace.sceneAllocDurationSec = targetDur;
   const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
 
   // ── 7. Visual Intelligence (plan → free stock/AI/SVG → match/cache) ──
@@ -525,6 +590,10 @@ export async function executeFreeLivePipeline(
     });
     fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
   }
+  durationTrace.subtitleEndSec = voiceSyncedSubs.reduce(
+    (m, c) => Math.max(m, c.endSec || 0),
+    0
+  );
   // Word-level highlight track (JSON) for dashboard / future ASS karaoke
   if (audioReport.voice?.words?.length) {
     fs.writeFileSync(
@@ -553,6 +622,7 @@ export async function executeFreeLivePipeline(
     overlayStyle: s.overlayStyle,
     safeZone: s.safeZone,
   }));
+  durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
 
   const mixHints = AudioIntelligenceEngine.mixFilterFor(audioReport);
   const renders = new RenderJobManager();
@@ -688,7 +758,26 @@ export async function executeFreeLivePipeline(
       solidFallbackCount: visualReport.solidFallbackCount,
       sceneCount: visualReport.scenes.length,
       failReasons: visualReport.failReasons,
+      // M15.4: absolute window + exact user-target match (±1s) — no silent short success
+      minDurationSec: Math.max(8, requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC),
+      maxDurationSec: Math.min(180, requestedDurationSec + DURATION_MATCH_TOLERANCE_SEC),
+      targetDurationSec: requestedDurationSec,
+      durationToleranceSec: DURATION_MATCH_TOLERANCE_SEC,
     });
+    durationTrace.ffprobeDurationSec = finalGate.durationSec;
+    const traced = findFirstDurationDivergence(durationTrace);
+    Object.assign(durationTrace, traced);
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify(durationTrace, null, 2),
+      "utf8"
+    );
+    const mismatch = durationMismatchReason(finalGate.durationSec, requestedDurationSec);
+    const gateFails = [...finalGate.failReasons];
+    if (mismatch && !gateFails.some((r) => r.startsWith("duration_target_mismatch"))) {
+      gateFails.push(mismatch);
+    }
+    const durationOk = !mismatch;
     const qc = new QualityChecker();
     const report = await qc.check(outputPath, {
       visualScore: visualReport.visualScore,
@@ -704,8 +793,8 @@ export async function executeFreeLivePipeline(
       contentScore: contentReport.scores.overall,
       contentPassed: contentReport.contentPassed,
       contentFailReasons: contentReport.failReasons,
-      finalMp4Passed: finalGate.passed,
-      finalMp4FailReasons: finalGate.failReasons,
+      finalMp4Passed: finalGate.passed && durationOk,
+      finalMp4FailReasons: gateFails,
     });
     qualityScore = report.overallScore;
     productionSuccess =
@@ -713,7 +802,8 @@ export async function executeFreeLivePipeline(
       visualReport.visualPassed &&
       audioReport.audioPassed &&
       contentReport.contentPassed &&
-      finalGate.passed;
+      finalGate.passed &&
+      durationOk;
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,
@@ -876,6 +966,8 @@ export async function executeFreeLivePipeline(
         voiceId: audioReport.voice?.voiceId,
         voiceDurationSec,
         sceneDurationsSec: sceneDurations,
+        requestedDurationSec,
+        durationTrace,
         agentLog: agents,
         spentCents: 0,
         freeOnlyLive: true,

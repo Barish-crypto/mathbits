@@ -20,6 +20,9 @@ export interface FinalMp4GateInput {
   failReasons?: string[];
   minDurationSec?: number;
   maxDurationSec?: number;
+  /** User-requested duration (M15.4). When set, |actual − target| must be ≤ toleranceSec. */
+  targetDurationSec?: number;
+  durationToleranceSec?: number;
 }
 
 export interface FinalMp4GateResult {
@@ -72,6 +75,21 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
     if (!hasAudio) failReasons.push("no_audio_stream");
     if (!(durationSec >= minDur)) failReasons.push("duration_too_short");
     if (durationSec > maxDur) failReasons.push("duration_too_long");
+    if (
+      typeof input.targetDurationSec === "number" &&
+      Number.isFinite(input.targetDurationSec) &&
+      input.targetDurationSec > 0
+    ) {
+      const tol =
+        typeof input.durationToleranceSec === "number" && Number.isFinite(input.durationToleranceSec)
+          ? Math.max(0.25, input.durationToleranceSec)
+          : 1;
+      if (!Number.isFinite(durationSec) || Math.abs(durationSec - input.targetDurationSec) > tol) {
+        failReasons.push(
+          `duration_target_mismatch:actual=${durationSec}:target=${input.targetDurationSec}:tol=${tol}`
+        );
+      }
+    }
     if (width && height && (width < 720 || height < 1280)) failReasons.push("resolution_below_720x1280");
   } catch (e) {
     failReasons.push(`ffprobe_failed:${e instanceof Error ? e.message.slice(0, 80) : "err"}`);

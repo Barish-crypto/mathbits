@@ -15,11 +15,16 @@ describe("sceneTiming", () => {
     assert.equal(sceneRoleForIndex(2, 3), "cta");
   });
 
-  it("clamps target duration into 15–30s", () => {
+  it("clamps target duration into 15–120s (M15.4; legacy max was 30)", () => {
     assert.equal(clampTargetDurationSec(8), 15);
     assert.equal(clampTargetDurationSec(22), 22);
-    assert.equal(clampTargetDurationSec(40), 30);
+    assert.equal(clampTargetDurationSec(40), 40);
+    assert.equal(clampTargetDurationSec(60), 60);
+    assert.equal(clampTargetDurationSec(120), 120);
+    assert.equal(clampTargetDurationSec(200), 120);
     assert.equal(clampTargetDurationSec(0), 15);
+    // Explicit legacy window still works when caller passes maxSec=30
+    assert.equal(clampTargetDurationSec(40, 15, 30), 30);
   });
 
   it("allocates scene durations summing to TTS target", () => {

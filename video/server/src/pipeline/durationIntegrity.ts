@@ -1,0 +1,154 @@
+/**
+ * M15.4 Duration integrity — propagate user target through plan→voice→render→ffprobe.
+ * No renderer-only blank/silence padding to fake length.
+ */
+export const FREE_DURATION_MIN_SEC = 15;
+export const FREE_DURATION_MAX_SEC = 120;
+/** Final MP4 must match requested target within this tolerance (seconds). */
+export const DURATION_MATCH_TOLERANCE_SEC = 1;
+
+export type DurationStageTrace = {
+  requestedDurationSec: number;
+  contentPlanDurationSec?: number;
+  storyboardTotalDurationSec?: number;
+  voiceDurationSec?: number;
+  sceneAllocDurationSec?: number;
+  subtitleEndSec?: number;
+  renderTimelineSec?: number;
+  ffprobeDurationSec?: number;
+  firstDivergenceStage?: string;
+  firstDivergenceDetail?: string;
+};
+
+/** Clamp / normalize user request into free-path window (15–120). */
+export function normalizeRequestedDurationSec(raw: unknown, fallback = 30): number {
+  const n = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(n) || n <= 0) return fallback;
+  const rounded = Math.round(n);
+  return Math.min(FREE_DURATION_MAX_SEC, Math.max(FREE_DURATION_MIN_SEC, rounded));
+}
+
+/**
+ * Approximate speakable word budget for target seconds.
+ * ~2.6 words/sec Vietnamese/English short-form average.
+ */
+export function wordBudgetForDurationSec(durationSec: number): number {
+  const d = normalizeRequestedDurationSec(durationSec);
+  return Math.max(40, Math.round(d * 2.6));
+}
+
+/** True when |actual − target| ≤ tolerance. */
+export function durationWithinTolerance(
+  actualSec: number | undefined | null,
+  targetSec: number,
+  toleranceSec = DURATION_MATCH_TOLERANCE_SEC
+): boolean {
+  if (actualSec == null || !Number.isFinite(actualSec) || actualSec <= 0) return false;
+  if (!Number.isFinite(targetSec) || targetSec <= 0) return false;
+  return Math.abs(actualSec - targetSec) <= toleranceSec;
+}
+
+/**
+ * Resolve post-TTS render budget:
+ * - Prefer measured voice length (no fake pad).
+ * - Cap at requested (normalized); floor at min(requested, voice) window.
+ * - Never hard-cap at legacy 30 when user asked for more.
+ */
+export function resolveRenderDurationSec(opts: {
+  voiceDurationSec: number;
+  requestedDurationSec: number;
+  minSec?: number;
+  maxSec?: number;
+}): number {
+  const requested = normalizeRequestedDurationSec(opts.requestedDurationSec);
+  const minSec = opts.minSec ?? FREE_DURATION_MIN_SEC;
+  const maxSec = opts.maxSec ?? requested;
+  const voice = Number.isFinite(opts.voiceDurationSec) && opts.voiceDurationSec > 0
+    ? opts.voiceDurationSec
+    : requested;
+  // Render follows voice; clamp only into [minSec, max(requested,maxSec)]
+  const hi = Math.max(requested, Math.min(FREE_DURATION_MAX_SEC, maxSec));
+  const lo = Math.min(minSec, requested);
+  return Math.min(hi, Math.max(lo, voice));
+}
+
+/** Detect first stage where DurationSec diverges from requested beyond tolerance. */
+export function findFirstDurationDivergence(
+  trace: DurationStageTrace,
+  toleranceSec = DURATION_MATCH_TOLERANCE_SEC
+): DurationStageTrace {
+  const req = trace.requestedDurationSec;
+  const stages: Array<{ stage: string; value?: number }> = [
+    { stage: "content_plan", value: trace.contentPlanDurationSec },
+    { stage: "storyboard", value: trace.storyboardTotalDurationSec },
+    { stage: "voice", value: trace.voiceDurationSec },
+    { stage: "scene_alloc", value: trace.sceneAllocDurationSec },
+    { stage: "subtitle_end", value: trace.subtitleEndSec },
+    { stage: "render_timeline", value: trace.renderTimelineSec },
+    { stage: "ffprobe", value: trace.ffprobeDurationSec },
+  ];
+  const out = { ...trace };
+  for (const s of stages) {
+    if (s.value == null || !Number.isFinite(s.value)) continue;
+    if (Math.abs(s.value - req) > toleranceSec) {
+      out.firstDivergenceStage = s.stage;
+      out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${(s.value - req).toFixed(3)})`;
+      return out;
+    }
+  }
+  return out;
+}
+
+export function durationMismatchReason(
+  actualSec: number | undefined,
+  targetSec: number
+): string | null {
+  if (durationWithinTolerance(actualSec, targetSec)) return null;
+  const a = actualSec == null ? "missing" : actualSec.toFixed(3);
+  return `duration_target_mismatch:actual=${a}:target=${targetSec}:tol=${DURATION_MATCH_TOLERANCE_SEC}`;
+}
+
+/**
+ * Expand speakable script toward the word budget for target duration.
+ * Uses concrete coaching lines — never empty/black/silence placeholders.
+ */
+export function ensureSpokenWordBudget(
+  script: string,
+  durationTargetSec: number,
+  opts?: { language?: string; topic?: string }
+): string {
+  const dur = normalizeRequestedDurationSec(durationTargetSec);
+  const budget = wordBudgetForDurationSec(dur);
+  const vi = (opts?.language || "vi").toLowerCase().startsWith("vi");
+  const topic = (opts?.topic || (vi ? "chủ đề này" : "this topic")).trim();
+  let text = (script || "").replace(/\s+/g, " ").trim();
+  const wc = () => text.split(/\s+/).filter(Boolean).length;
+  if (wc() >= Math.floor(budget * 0.92)) return text;
+
+  const lines = vi
+    ? [
+        `Bước tiếp theo với ${topic}: chọn một hành động nhỏ đủ rõ để làm trong năm phút.`,
+        `Khi làm, nói to kết quả mong muốn để não ghi nhận mục tiêu.`,
+        `Nếu phân tâm, quay lại đúng một việc đã chọn thay vì mở việc mới.`,
+        `Ghi một dòng nhật ký: đã làm gì, cảm thấy thế nào, sẽ giữ hay chỉnh.`,
+        `Lặp lại nhịp này vài ngày trước khi tăng độ khó.`,
+        `Nhớ: tiến bộ đến từ nhịp đều, không phải cố hết sức một lần rồi bỏ.`,
+        `Cuối cùng, hẹn khung giờ cụ thể cho lần thử kế tiếp về ${topic}.`,
+      ]
+    : [
+        `Next with ${topic}: pick one small action clear enough to finish in five minutes.`,
+        `While doing it, say the desired outcome out loud so the goal sticks.`,
+        `If you drift, return to that one chosen action instead of opening a new one.`,
+        `Log one line: what you did, how it felt, keep or tweak.`,
+        `Repeat this loop for a few days before raising difficulty.`,
+        `Remember: progress comes from a steady rhythm, not one all-out try then quit.`,
+        `Finally, book a concrete time window for the next ${topic} attempt.`,
+      ];
+
+  let i = 0;
+  while (wc() < Math.floor(budget * 0.92) && i < lines.length * 4) {
+    text = `${text} ${lines[i % lines.length]}`.replace(/\s+/g, " ").trim();
+    i += 1;
+  }
+  return text;
+}

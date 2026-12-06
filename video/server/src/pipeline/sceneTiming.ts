@@ -1,7 +1,9 @@
 /**
- * Pure helpers: allocate scene durations from TTS length for TikTok-length clips.
+ * Pure helpers: allocate scene durations from TTS length for short-form clips.
+ * M15.4: free path supports 15–120s (legacy default max was 30 — caused 60→~30).
  */
 import { localizeCaptionLoanwords, wrapViCaption } from "./viCaption.js";
+import { FREE_DURATION_MAX_SEC, FREE_DURATION_MIN_SEC } from "./durationIntegrity.js";
 
 export type SceneRole = "hook" | "visual" | "cta";
 
@@ -11,10 +13,16 @@ export function sceneRoleForIndex(index: number, total: number): SceneRole {
   return "visual";
 }
 
-/** Clamp total duration into the TikTok sample window (15–30s). */
-export function clampTargetDurationSec(voiceSec: number, minSec = 15, maxSec = 30): number {
+/** Clamp total duration into free-path window (default 15–120s). */
+export function clampTargetDurationSec(
+  voiceSec: number,
+  minSec = FREE_DURATION_MIN_SEC,
+  maxSec = FREE_DURATION_MAX_SEC
+): number {
   if (!Number.isFinite(voiceSec) || voiceSec <= 0) return minSec;
-  return Math.min(maxSec, Math.max(minSec, voiceSec));
+  const lo = Math.min(minSec, maxSec);
+  const hi = Math.max(minSec, maxSec);
+  return Math.min(hi, Math.max(lo, voiceSec));
 }
 
 /**

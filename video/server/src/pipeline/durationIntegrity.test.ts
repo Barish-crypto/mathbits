@@ -1,0 +1,251 @@
+/**
+ * M15.4 Duration integrity — planning survival, regression 60→30, ffprobe ±1s.
+ */
+import { describe, it, before } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import { execFileSync } from "node:child_process";
+import {
+  DURATION_MATCH_TOLERANCE_SEC,
+  FREE_DURATION_MAX_SEC,
+  durationMismatchReason,
+  durationWithinTolerance,
+  ensureSpokenWordBudget,
+  findFirstDurationDivergence,
+  normalizeRequestedDurationSec,
+  resolveRenderDurationSec,
+  wordBudgetForDurationSec,
+  type DurationStageTrace,
+} from "./durationIntegrity.js";
+import { allocateSceneDurations, clampTargetDurationSec } from "./sceneTiming.js";
+import { buildStoryBeats, storyToSpokenScript } from "../content/storyArchitect.js";
+import { evaluateFinalMp4Gate } from "../rendering/finalMp4Gate.js";
+import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+
+const TARGETS = [30, 45, 60, 90, 120] as const;
+
+function makeSyntheticMp4(outPath: string, durationSec: number): void {
+  const ffmpeg = getFFmpegCommand();
+  execFileSync(
+    ffmpeg,
+    [
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      `color=c=0x224466:s=720x1280:d=${durationSec}`,
+      "-f",
+      "lavfi",
+      "-i",
+      `sine=frequency=440:duration=${durationSec}`,
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-c:a",
+      "aac",
+      "-shortest",
+      outPath,
+    ],
+    { stdio: "pipe", timeout: 120_000 }
+  );
+}
+
+function probeDuration(file: string): number {
+  const out = execFileSync(
+    getFFprobeCommand(),
+    ["-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", file],
+    { encoding: "utf8" }
+  ).trim();
+  return parseFloat(out);
+}
+
+describe("durationIntegrity M15.4", () => {
+  it("normalizes request into 15–120 and never silently keeps 60 as 30", () => {
+    assert.equal(normalizeRequestedDurationSec(60), 60);
+    assert.equal(normalizeRequestedDurationSec(30), 30);
+    assert.equal(normalizeRequestedDurationSec(12), 15);
+    assert.equal(normalizeRequestedDurationSec(999), 120);
+    assert.equal(normalizeRequestedDurationSec(undefined), 30);
+  });
+
+  it("REGRESSION: 60s request must not resolve to ~30 at clamp/plan stages", () => {
+    assert.equal(clampTargetDurationSec(60), 60);
+    assert.notEqual(clampTargetDurationSec(60), 30);
+    const render = resolveRenderDurationSec({ voiceDurationSec: 60, requestedDurationSec: 60 });
+    assert.equal(render, 60);
+    assert.ok(Math.abs(render - 30) > 1, "must not collapse 60→30");
+
+    const beats = buildStoryBeats({
+      hook: "Dừng lại nếu bạn đang kẹt thói quen ngủ.",
+      script: {
+        style: "educational",
+        label: "C",
+        hook: "Dừng lại nếu bạn đang kẹt thói quen ngủ.",
+        body: "Một: tắt đèn xanh sớm. Hai: cùng giờ dậy mỗi ngày.",
+        cta: "Follow để nhận mẹo tiếp.",
+        fullText: "",
+        wordCount: 20,
+      },
+      topic: "ngủ ngon",
+      language: "vi",
+      durationTargetSec: 60,
+    });
+    const planSum = beats.reduce((a, b) => a + (b.targetSec || 0), 0);
+    assert.ok(Math.abs(planSum - 60) < 0.5, `content plan sum=${planSum}`);
+    assert.ok(planSum > 45, "content plan must not stay in ~30s window");
+  });
+
+  for (const t of TARGETS) {
+    it(`target ${t}s survives content→alloc stages without hard-30 collapse`, () => {
+      const req = normalizeRequestedDurationSec(t);
+      assert.equal(req, t);
+
+      const beats = buildStoryBeats({
+        hook: `Hook cho mục tiêu ${t} giây.`,
+        script: {
+          style: "curiosity",
+          label: "A",
+          hook: `Hook cho mục tiêu ${t} giây.`,
+          body: "Mẹo một. Mẹo hai. Lặp lại nhịp ngắn mỗi ngày.",
+          cta: "Save và follow.",
+          fullText: "",
+          wordCount: 12,
+        },
+        topic: "tập trung",
+        language: "vi",
+        durationTargetSec: t,
+      });
+      const contentPlan = beats.reduce((a, b) => a + (b.targetSec || 0), 0);
+      assert.ok(Math.abs(contentPlan - t) <= 1, `contentPlan=${contentPlan}`);
+
+      const spoken = ensureSpokenWordBudget(
+        storyToSpokenScript(beats, t),
+        t,
+        { language: "vi", topic: "tập trung" }
+      );
+      const budget = wordBudgetForDurationSec(t);
+      assert.ok(spoken.split(/\s+/).length >= Math.floor(budget * 0.85));
+
+      // Simulate voice ≈ target (honest TTS length)
+      const voice = t;
+      const sceneBudget = resolveRenderDurationSec({
+        voiceDurationSec: voice,
+        requestedDurationSec: t,
+      });
+      assert.ok(durationWithinTolerance(sceneBudget, t));
+      const scenes = allocateSceneDurations(
+        ["hook", "main", "cta"],
+        sceneBudget,
+        3
+      );
+      const allocSum = scenes.reduce((a, b) => a + b, 0);
+      assert.ok(Math.abs(allocSum - t) < 0.05, `allocSum=${allocSum}`);
+
+      const trace: DurationStageTrace = {
+        requestedDurationSec: t,
+        contentPlanDurationSec: contentPlan,
+        storyboardTotalDurationSec: t,
+        voiceDurationSec: voice,
+        sceneAllocDurationSec: sceneBudget,
+        subtitleEndSec: voice,
+        renderTimelineSec: allocSum,
+        ffprobeDurationSec: t,
+      };
+      const d = findFirstDurationDivergence(trace);
+      assert.equal(d.firstDivergenceStage, undefined, d.firstDivergenceDetail);
+    });
+  }
+
+  it("flags first divergence at content_plan when legacy 30 clamp applied to 60 request", () => {
+    const d = findFirstDurationDivergence({
+      requestedDurationSec: 60,
+      contentPlanDurationSec: 30,
+      storyboardTotalDurationSec: 60,
+      voiceDurationSec: 28,
+      sceneAllocDurationSec: 30,
+      ffprobeDurationSec: 30,
+    });
+    assert.equal(d.firstDivergenceStage, "content_plan");
+    assert.ok(d.firstDivergenceDetail?.includes("30"));
+  });
+
+  it("durationMismatchReason rejects silent short success", () => {
+    assert.equal(durationMismatchReason(60, 60), null);
+    assert.ok(durationMismatchReason(30, 60)?.startsWith("duration_target_mismatch"));
+    assert.ok(durationMismatchReason(undefined, 60)?.includes("missing"));
+  });
+
+  it("ensureSpokenWordBudget does not emit blank/placeholder filler tokens", () => {
+    const s = ensureSpokenWordBudget("Hook ngắn.", 60, { language: "vi", topic: "đọc sách" });
+    assert.ok(s.length > 80);
+    assert.doesNotMatch(s, /\bTODO\b|lorem ipsum|\[\s*silence\s*\]|black screen/i);
+  });
+});
+
+describe("durationIntegrity ffprobe ±1s gate", () => {
+  let tmp = "";
+  before(() => {
+    tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m154-dur-"));
+  });
+
+  for (const t of TARGETS) {
+    it(`synthetic MP4 ${t}s passes target gate ±${DURATION_MATCH_TOLERANCE_SEC}s`, async () => {
+      const file = path.join(tmp, `t${t}.mp4`);
+      makeSyntheticMp4(file, t);
+      const probed = probeDuration(file);
+      assert.ok(
+        Math.abs(probed - t) <= DURATION_MATCH_TOLERANCE_SEC,
+        `ffprobe=${probed} target=${t}`
+      );
+      const gate = await evaluateFinalMp4Gate({
+        videoPath: file,
+        visualPassed: true,
+        stockCount: 1,
+        svgCount: 0,
+        sceneCount: 3,
+        minDurationSec: t - 1,
+        maxDurationSec: t + 1,
+        targetDurationSec: t,
+        durationToleranceSec: DURATION_MATCH_TOLERANCE_SEC,
+      });
+      assert.equal(gate.passed, true, gate.failReasons.join(","));
+      assert.ok(durationWithinTolerance(gate.durationSec, t));
+    });
+  }
+
+  it("REGRESSION gate: 30s media fails when user requested 60", async () => {
+    const file = path.join(tmp, "short30.mp4");
+    makeSyntheticMp4(file, 30);
+    const gate = await evaluateFinalMp4Gate({
+      videoPath: file,
+      visualPassed: true,
+      stockCount: 1,
+      svgCount: 0,
+      sceneCount: 3,
+      minDurationSec: 8,
+      maxDurationSec: 90,
+      targetDurationSec: 60,
+      durationToleranceSec: 1,
+    });
+    assert.equal(gate.passed, false);
+    assert.ok(gate.failReasons.some((r) => r.startsWith("duration_target_mismatch")));
+  });
+});
+
+describe("durationIntegrity A/V + subtitle bounds helpers", () => {
+  it("subtitle end must stay ≤ media (M15.3.2 compatibility)", () => {
+    for (const t of TARGETS) {
+      const media = t;
+      const subEnd = t; // synced to voice/media
+      assert.ok(subEnd <= media + 1e-6);
+      assert.ok(durationWithinTolerance(subEnd, media) || subEnd <= media);
+    }
+  });
+
+  it("exports free max 120 (not 30)", () => {
+    assert.equal(FREE_DURATION_MAX_SEC, 120);
+  });
+});

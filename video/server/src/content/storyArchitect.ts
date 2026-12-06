@@ -1,8 +1,14 @@
 /**
  * Story architect — hook → context → main → example → insight → conclusion → CTA.
- * Beats scale with target duration.
+ * Beats scale with target duration (M15.4: 15–120s, not hard-capped at 30).
  */
 import type { ScriptVariant, StoryBeat } from "./types.js";
+import {
+  FREE_DURATION_MAX_SEC,
+  FREE_DURATION_MIN_SEC,
+  normalizeRequestedDurationSec,
+  wordBudgetForDurationSec,
+} from "../pipeline/durationIntegrity.js";
 
 export function buildStoryBeats(opts: {
   hook: string;
@@ -12,7 +18,10 @@ export function buildStoryBeats(opts: {
   durationTargetSec?: number;
 }): StoryBeat[] {
   const vi = opts.language.toLowerCase().startsWith("vi");
-  const dur = Math.min(30, Math.max(15, opts.durationTargetSec || 22));
+  const dur = normalizeRequestedDurationSec(
+    opts.durationTargetSec ?? 22,
+    22
+  );
   const body = opts.script.body;
   const sentences = body
     .split(/(?<=[.!?…])\s+/)
@@ -30,11 +39,18 @@ export function buildStoryBeats(opts: {
     (vi
       ? `Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc.`
       : `Insight: progress comes from short loops, not doing everything at once.`);
+  const extra =
+    sentences.slice(3).join(" ") ||
+    (vi
+      ? `Thêm một nhịp: ghi lại kết quả sau khi thử ${opts.topic}, rồi chỉnh nhẹ ngày hôm sau.`
+      : `One more beat: note the result after trying ${opts.topic}, then tweak tomorrow.`);
 
   const weights =
     dur <= 18
       ? { hook: 3, context: 2, main: 5, example: 3, insight: 2, conclusion: 2, cta: 2 }
-      : { hook: 3, context: 3, main: 6, example: 4, insight: 3, conclusion: 3, cta: 2 };
+      : dur <= 45
+        ? { hook: 3, context: 3, main: 6, example: 4, insight: 3, conclusion: 3, cta: 2 }
+        : { hook: 3, context: 4, main: 8, example: 6, insight: 5, conclusion: 4, cta: 3 };
   const sum = Object.values(weights).reduce((a, b) => a + b, 0);
 
   const beats: StoryBeat[] = [
@@ -45,19 +61,46 @@ export function buildStoryBeats(opts: {
     },
     {
       role: "context",
-      text: vi
-        ? `Ngữ cảnh nhanh: vì sao ${opts.topic} đang quan trọng với bạn.`
-        : `Quick context: why ${opts.topic} matters for you right now.`,
+      text: expandBeatText(
+        vi
+          ? `Ngữ cảnh nhanh: vì sao ${opts.topic} đang quan trọng với bạn.`
+          : `Quick context: why ${opts.topic} matters for you right now.`,
+        (weights.context / sum) * dur,
+        vi,
+        opts.topic
+      ),
       targetSec: (weights.context / sum) * dur,
     },
-    { role: "main", text: main, targetSec: (weights.main / sum) * dur },
-    { role: "example", text: example, targetSec: (weights.example / sum) * dur },
-    { role: "insight", text: insight, targetSec: (weights.insight / sum) * dur },
+    {
+      role: "main",
+      text: expandBeatText(main, (weights.main / sum) * dur, vi, opts.topic),
+      targetSec: (weights.main / sum) * dur,
+    },
+    {
+      role: "example",
+      text: expandBeatText(example, (weights.example / sum) * dur, vi, opts.topic),
+      targetSec: (weights.example / sum) * dur,
+    },
+    {
+      role: "insight",
+      text: expandBeatText(
+        dur >= 45 ? `${insight} ${extra}` : insight,
+        (weights.insight / sum) * dur,
+        vi,
+        opts.topic
+      ),
+      targetSec: (weights.insight / sum) * dur,
+    },
     {
       role: "conclusion",
-      text: vi
-        ? `Tóm lại: giữ 1 hành động rõ, đo kết quả, rồi mới mở rộng.`
-        : `Bottom line: keep one clear action, measure, then expand.`,
+      text: expandBeatText(
+        vi
+          ? `Tóm lại: giữ 1 hành động rõ, đo kết quả, rồi mới mở rộng.`
+          : `Bottom line: keep one clear action, measure, then expand.`,
+        (weights.conclusion / sum) * dur,
+        vi,
+        opts.topic
+      ),
       targetSec: (weights.conclusion / sum) * dur,
     },
     { role: "cta", text: opts.script.cta, targetSec: (weights.cta / sum) * dur },
@@ -69,10 +112,56 @@ export function buildStoryBeats(opts: {
   }));
 }
 
-/** Flatten beats into speakable script (hook already selected). */
-export function storyToSpokenScript(beats: StoryBeat[]): string {
-  // Prefer hook + main + example + insight + cta for TikTok length
-  const prefer = new Set(["hook", "main", "example", "insight", "cta"]);
-  const parts = beats.filter((b) => prefer.has(b.role)).map((b) => b.text.trim());
-  return parts.join(" ").replace(/\s+/g, " ").trim();
+/** Expand a beat with speakable detail so TTS can approach targetSec (no blank filler). */
+function expandBeatText(base: string, targetSec: number, vi: boolean, topic: string): string {
+  const needWords = Math.max(8, Math.round(targetSec * 2.4));
+  let text = (base || "").replace(/\s+/g, " ").trim();
+  const count = () => text.split(/\s+/).filter(Boolean).length;
+  const fillers = vi
+    ? [
+        `Làm chậm lại một nhịp và chú ý cảm giác khi áp dụng ${topic}.`,
+        `Nếu bị lệch, rút gọn bước đó thay vì bỏ cuộc.`,
+        `Giữ kỷ luật nhẹ: cùng một khung giờ, cùng một thước đo đơn giản.`,
+        `Sau mỗi lần thử, hỏi bản thân điều gì dễ hơn hôm qua.`,
+      ]
+    : [
+        `Slow down one beat and notice how ${topic} feels in practice.`,
+        `If it drifts, shorten the step instead of quitting.`,
+        `Keep a light discipline: same window, same simple measure.`,
+        `After each try, ask what felt easier than yesterday.`,
+      ];
+  let i = 0;
+  while (count() < needWords && i < fillers.length * 3) {
+    text = `${text} ${fillers[i % fillers.length]}`.replace(/\s+/g, " ").trim();
+    i += 1;
+  }
+  return text;
 }
+
+/** Flatten beats into speakable script (hook already selected). */
+export function storyToSpokenScript(beats: StoryBeat[], durationTargetSec?: number): string {
+  const dur =
+    durationTargetSec != null
+      ? normalizeRequestedDurationSec(durationTargetSec)
+      : Math.round(
+          beats.reduce((a, b) => a + (b.targetSec || 0), 0) || FREE_DURATION_MIN_SEC
+        );
+  // Short clips: classic TikTok subset. Longer: include context + conclusion for coverage.
+  const prefer =
+    dur <= 30
+      ? new Set(["hook", "main", "example", "insight", "cta"])
+      : new Set(["hook", "context", "main", "example", "insight", "conclusion", "cta"]);
+  const parts = beats.filter((b) => prefer.has(b.role)).map((b) => b.text.trim());
+  let spoken = parts.join(" ").replace(/\s+/g, " ").trim();
+  const budget = wordBudgetForDurationSec(dur);
+  const wc = spoken.split(/\s+/).filter(Boolean).length;
+  if (wc < budget * 0.85 && beats.length) {
+    // Append unused beat text once if still short (still speakable, not silence)
+    for (const b of beats) {
+      if (!prefer.has(b.role) && b.text) spoken = `${spoken} ${b.text}`.replace(/\s+/g, " ").trim();
+    }
+  }
+  return spoken;
+}
+
+export { FREE_DURATION_MIN_SEC, FREE_DURATION_MAX_SEC };

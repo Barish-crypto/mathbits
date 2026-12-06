@@ -30,4 +30,13 @@ describe("finalMp4Gate", () => {
     assert.equal(r.passed, false);
     assert.ok(r.failReasons.includes("final_mp4_too_small") || r.failReasons.some((x) => /ffprobe|visual|svg/i.test(x)));
   });
+
+  it("M15.4: targetDurationSec mismatch fails (no silent short success)", async () => {
+    const r = await evaluateFinalMp4Gate({
+      videoPath: path.join(os.tmpdir(), "no-such-final-m154.mp4"),
+      targetDurationSec: 60,
+    });
+    assert.equal(r.passed, false);
+    assert.ok(r.failReasons.includes("missing_final_mp4"));
+  });
 });

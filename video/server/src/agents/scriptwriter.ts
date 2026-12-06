@@ -8,6 +8,8 @@ export interface ScriptwriterInput {
   research: string;
   language: string;
   mode: string;
+  /** Target spoken length (seconds); scales prompt word budget (M15.4). */
+  durationTargetSec?: number;
   /** Optional Prompt Intelligence hints (M15.2); auto-fetched when absent. */
   promptHints?: { scriptHint?: string; hookHint?: string };
 }
@@ -43,16 +45,21 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     }
     const craft = hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "";
     const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";
+    const dur =
+      typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
+        ? Math.min(120, Math.max(15, Math.round(input.durationTargetSec)))
+        : 30;
+    const words = Math.max(55, Math.round(dur * 2.6));
     const prompt = vi
-      ? `Viết kịch bản voiceover TikTok faceless (~55–90 từ, đọc 15–30 giây) về: ${input.topic}.
+      ? `Viết kịch bản voiceover TikTok faceless (~${words} từ, đọc khoảng ${dur} giây) về: ${input.topic}.
 Nghiên cứu gợi ý: ${research || "(không có)"}${craft}${hookCraft}
 Trả về JSON thuần:
-{"hook":"1 câu mở gây chú ý","body":"1-2 ý cụ thể, dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
+{"hook":"1 câu mở gây chú ý","body":"các ý cụ thể đủ dài để đọc ~${dur}s, dễ nói","cta":"1 câu follow/save","variants":["biến thể hook ngắn 1","biến thể hook ngắn 2"]}
 Chỉ lời thoại nói được — không emoji thừa, không tiêu đề.`
-      : `Write a faceless TikTok voiceover (~55–90 words, 15–30s spoken) about: ${input.topic}.
+      : `Write a faceless TikTok voiceover (~${words} words, about ${dur}s spoken) about: ${input.topic}.
 Research hints: ${research || "(none)"}${craft}${hookCraft}
 Return pure JSON:
-{"hook":"1 attention opener","body":"1-2 concrete tips, speakable","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
+{"hook":"1 attention opener","body":"concrete tips long enough to speak ~${dur}s","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
 Spoken lines only — no titles.`;
 
     const live = await freeAgentChat(prompt, { label: "ScriptwriterAgent" });
