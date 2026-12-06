@@ -1705,11 +1705,7 @@ export class ApiRouter {
 
       if (path === "/api/virtual-studio/plan" && method === "POST") {
         const { previewCameraPlan } = await import("../virtualProduction/studio.js");
-        const finiteOr = (raw: unknown, fallback: number): number => {
-          if (raw == null || raw === "") return fallback;
-          const n = Number(raw);
-          return Number.isFinite(n) ? n : fallback;
-        };
+        const { finiteOr } = await import("../utils/finiteNumber.js");
         try {
           const plan = await previewCameraPlan({
             topic: String(req.body?.topic || "virtual studio"),
@@ -1731,11 +1727,7 @@ export class ApiRouter {
       if (path === "/api/virtual-studio/produce" && method === "POST") {
         const { produceViaVirtualStudio } = await import("../virtualProduction/pipelineHook.js");
         const { VirtualStudioComposeError } = await import("../virtualProduction/types.js");
-        const finiteOr = (raw: unknown, fallback: number): number => {
-          if (raw == null || raw === "") return fallback;
-          const n = Number(raw);
-          return Number.isFinite(n) ? n : fallback;
-        };
+        const { finiteOr } = await import("../utils/finiteNumber.js");
         try {
           const out = await produceViaVirtualStudio({
             topic: String(req.body?.topic || "virtual studio"),

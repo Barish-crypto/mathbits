@@ -3,6 +3,7 @@
  */
 import { extractJson, freeAgentChat } from "../agents/freeLlmAssist.js";
 import { logger } from "../utils/logger.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import { buildFallbackCameraPlan, normalizeCameraPlan } from "./cameraPlan.js";
 import type { CameraPlan, RenderMode } from "./types.js";
 
@@ -15,12 +16,6 @@ export interface PlanCameraOpts {
   height?: number;
   script?: string;
   useFreeLlm?: boolean;
-}
-
-function finiteOr(raw: unknown, fallback: number): number {
-  if (raw == null || raw === "") return fallback;
-  const n = Number(raw);
-  return Number.isFinite(n) ? n : fallback;
 }
 
 function buildPrompt(opts: PlanCameraOpts): string {
