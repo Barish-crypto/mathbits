@@ -32,6 +32,8 @@ export interface ResolveContentInput {
   durationTargetSec?: number;
   workDir: string;
   historyTitles?: string[];
+  /** Prior QA self-improve patches injected into creative prompts. */
+  lessonPatches?: string[];
 }
 
 export class ContentIntelligenceEngine {
@@ -43,13 +45,18 @@ export class ContentIntelligenceEngine {
     let extraIdeas: string[] = [];
     try {
       const vi = language.startsWith("vi");
+      const lessonBit = (input.lessonPatches || [])
+        .map((p) => String(p || "").trim())
+        .filter(Boolean)
+        .slice(0, 4)
+        .join(" | ");
       const prompt = vi
         ? `Đề xuất 3 góc topic short-form cho: "${input.topic}".
 Chỉ trả JSON: {"ideas":["...","...","..."]}
-Không bịa % trend, view, thống kê.`
+Không bịa % trend, view, thống kê.${lessonBit ? `\nBài học QA trước: ${lessonBit.slice(0, 360)}` : ""}`
         : `Suggest 3 short-form topic angles for: "${input.topic}".
 JSON only: {"ideas":["...","...","..."]}
-Do NOT invent trend %, views, or statistics.`;
+Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: ${lessonBit.slice(0, 360)}` : ""}`;
       const live = await freeAgentChat(prompt, { label: "ContentTopicIntel" });
       if (live) {
         const parsed = extractJson<{ ideas?: string[] }>(live.content);

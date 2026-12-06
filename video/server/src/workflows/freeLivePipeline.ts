@@ -242,6 +242,20 @@ export async function executeFreeLivePipeline(
   await ensureActive();
   const requestedDurationSec = requestedDurationSecEarly;
   const durationTrace: DurationStageTrace = { requestedDurationSec };
+  // Force prior QA self-improve lessons into next Scriptwriter / Content prompts (P2 loop).
+  const { loadLessons, promptPatchesFromLessons } = await import("../agents/selfImprove.js");
+  const priorLessons = loadLessons();
+  const lessonPatches = [
+    ...promptPatchesFromLessons(priorLessons, "ScriptwriterAgent"),
+    ...promptPatchesFromLessons(priorLessons, "StoryboardAgent"),
+  ];
+  const uniqueLessonPatches = [...new Set(lessonPatches)].slice(0, 8);
+  if (uniqueLessonPatches.length) {
+    orch.collab.lessons = uniqueLessonPatches;
+    ctx.logger("info", "Injecting prior QA lessons into script stage", {
+      count: uniqueLessonPatches.length,
+    });
+  }
   const { ContentIntelligenceEngine } = await import("../content/contentEngine.js");
   const contentEngine = new ContentIntelligenceEngine();
   const contentReport = await contentEngine.resolveAll({
@@ -254,6 +268,7 @@ export async function executeFreeLivePipeline(
     researchClaims: researchOut.claims,
     durationTargetSec: requestedDurationSec,
     workDir,
+    lessonPatches: uniqueLessonPatches,
   });
   durationTrace.contentPlanDurationSec = contentReport.story.reduce(
     (a, b) => a + (b.targetSec || 0),
@@ -269,6 +284,7 @@ export async function executeFreeLivePipeline(
         language,
         mode,
         durationTargetSec: requestedDurationSec,
+        lessonPatches: uniqueLessonPatches,
       },
       ctx
     )

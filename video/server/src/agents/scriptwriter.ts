@@ -19,6 +19,8 @@ export interface ScriptwriterInput {
   durationTargetSec?: number;
   /** Optional Prompt Intelligence hints (M15.2); auto-fetched when absent. */
   promptHints?: { scriptHint?: string; hookHint?: string };
+  /** Prior QA self-improve patches (local lessons) for the next script. */
+  lessonPatches?: string[];
 }
 
 export interface ScriptwriterOutput {
@@ -52,7 +54,14 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
         /* local fallback only */
       }
     }
-    const craft = hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "";
+    const lessonBit = (input.lessonPatches || [])
+      .map((p) => String(p || "").trim())
+      .filter(Boolean)
+      .slice(0, 6)
+      .join(" | ");
+    const craft =
+      (hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "") +
+      (lessonBit ? `\nPrior QA lessons (apply): ${lessonBit.slice(0, 500)}` : "");
     const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";
     const dur = normalizeRequestedDurationSec(
       typeof input.durationTargetSec === "number" ? input.durationTargetSec : 30

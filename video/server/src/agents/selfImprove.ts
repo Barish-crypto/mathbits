@@ -55,7 +55,7 @@ export function lessonsFromQaFailures(opts: {
     if (/duration|undershoot|word.?budget|short/.test(details)) {
       category = "duration";
       agent = "ScriptwriterAgent";
-      fixHint = "Increase spoken word budget (×3.4 wps) and keep durationTargetSec end-to-end";
+      fixHint = "Increase spoken word budget (~3.0 wps) and keep durationTargetSec end-to-end";
     } else if (/subtitle|past.?media|cue/.test(details)) {
       category = "subtitle";
       agent = "VoiceEditorAgent";

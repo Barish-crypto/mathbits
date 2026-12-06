@@ -88,6 +88,18 @@ describe("M15.5 agent intelligence", () => {
     assert.equal(lessons.length, 1);
     assert.equal(lessons[0].category, "duration");
     assert.equal(lessons[0].agent, "ScriptwriterAgent");
+    assert.match(lessons[0].fixHint, /3\.0 wps/);
+  });
+
+  it("prompt patches target Scriptwriter for next-job inject", async () => {
+    const { promptPatchesFromLessons } = await import("./selfImprove.js");
+    const lessons = lessonsFromQaFailures({
+      jobId: "j-next",
+      fails: [{ checkType: "duration_target", details: "undershoot short word budget" }],
+    });
+    const patches = promptPatchesFromLessons(lessons, "ScriptwriterAgent");
+    assert.ok(patches.length >= 1);
+    assert.match(patches[0], /\[lesson:duration\]/);
   });
 
   it("self-improve persists lessons locally", () => {
