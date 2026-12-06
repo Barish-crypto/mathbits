@@ -3,7 +3,7 @@
 Updated: 2026-12-06 21:59 Asia/Saigon (UTC+7)
 
 **Session:** VP-71 / Overnight autonomous fixes  
-**Tip:** `cursor/p0-review-fixes-9e3b` @ `c537554` — **not pushed**  
+**Tip:** `cursor/p0-review-fixes-9e3b` @ `b47be88` — **not pushed**  
 **Ancestry:** overnight ← P0 `5c9d0ab` ← post-studio `d7991e4` ← M15.6V  
 **Verdict:** **Local tip overnight stack ($0)** — see OVERNIGHT_FIXES_LOG
 
@@ -11,7 +11,7 @@ Updated: 2026-12-06 21:59 Asia/Saigon (UTC+7)
 
 | Item | Status |
 |------|--------|
-| Tip HEAD | ✅ `c537554` |
+| Tip HEAD | ✅ `b47be88` |
 | Assigned P1–5 (TTS · FE smoke · tip · VS honesty · Publisher dry-run) | ✅ |
 | Analysis FE tests | ✅ |
 | FreeLLM timeout UX | ✅ |
