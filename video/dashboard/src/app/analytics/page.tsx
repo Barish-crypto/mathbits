@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatAnalyticsCount } from "@/lib/analyticsFormat";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface AnalyticsSnapshot {
@@ -75,16 +76,22 @@ export default function AnalyticsPage() {
     void fetchData();
   }, [fetchData]);
 
-  const formatNumber = (num: number) => {
-    if (num >= 1000000) return (num / 1000000).toFixed(1) + "M";
-    if (num >= 1000) return (num / 1000).toFixed(1) + "K";
-    return num.toString();
-  };
-
-  const totalViews = snapshots.reduce((sum, s) => sum + s.views, 0);
-  const totalLikes = snapshots.reduce((sum, s) => sum + s.likes, 0);
-  const totalComments = snapshots.reduce((sum, s) => sum + s.comments, 0);
-  const totalShares = snapshots.reduce((sum, s) => sum + s.shares, 0);
+  const totalViews = snapshots.reduce(
+    (sum, s) => sum + (Number.isFinite(s.views) ? s.views : 0),
+    0
+  );
+  const totalLikes = snapshots.reduce(
+    (sum, s) => sum + (Number.isFinite(s.likes) ? s.likes : 0),
+    0
+  );
+  const totalComments = snapshots.reduce(
+    (sum, s) => sum + (Number.isFinite(s.comments) ? s.comments : 0),
+    0
+  );
+  const totalShares = snapshots.reduce(
+    (sum, s) => sum + (Number.isFinite(s.shares) ? s.shares : 0),
+    0
+  );
 
   return (
     <div className="space-y-8">
@@ -137,7 +144,7 @@ export default function AnalyticsPage() {
               <div key={label} className="bg-gray-800 rounded-lg p-6 border border-gray-700">
                 <div className="text-sm text-gray-400">{label}</div>
                 <div className="text-3xl font-bold text-white">
-                  {connected ? formatNumber(val) : <span className="text-base text-amber-300">NOT_CONNECTED</span>}
+                  {connected ? formatAnalyticsCount(val) : <span className="text-base text-amber-300">NOT_CONNECTED</span>}
                 </div>
               </div>
             ))}
@@ -200,10 +207,10 @@ export default function AnalyticsPage() {
                     {snapshots.map((snap) => (
                       <tr key={snap.id} className="border-b border-gray-800">
                         <td className="py-3 font-mono text-sm">{snap.published_post_id}</td>
-                        <td className="py-3">{formatNumber(snap.views)}</td>
-                        <td className="py-3">{formatNumber(snap.likes)}</td>
-                        <td className="py-3">{formatNumber(snap.comments)}</td>
-                        <td className="py-3">{formatNumber(snap.shares)}</td>
+                        <td className="py-3">{formatAnalyticsCount(snap.views)}</td>
+                        <td className="py-3">{formatAnalyticsCount(snap.likes)}</td>
+                        <td className="py-3">{formatAnalyticsCount(snap.comments)}</td>
+                        <td className="py-3">{formatAnalyticsCount(snap.shares)}</td>
                         <td className="py-3 text-sm text-gray-400">
                           {new Date(snap.captured_at).toLocaleString()}
                         </td>

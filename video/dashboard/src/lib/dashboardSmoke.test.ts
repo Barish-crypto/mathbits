@@ -220,4 +220,9 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("publishing/page.tsx"), /getStatusColor\(job\.status\)/);
     assert.match(read("publishing/page.tsx"), /getStatusColor\(acc\.status\)/);
   });
+
+  it("Analytics formats counts via formatAnalyticsCount", () => {
+    assert.match(read("analytics/page.tsx"), /formatAnalyticsCount/);
+    assert.match(read("analytics/page.tsx"), /Number\.isFinite\(s\.views\)/);
+  });
 });
