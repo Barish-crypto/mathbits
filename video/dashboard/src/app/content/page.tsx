@@ -367,7 +367,9 @@ export default function ContentPage() {
               <li key={h.jobId}>
                 {h.topic || h.jobId}{" "}
                 <span className="text-gray-500">
-                  score {h.overall ?? "—"} · {h.contentPassed ? "passed" : "fail/unknown"}
+                  score{" "}
+                  {typeof h.overall === "number" && Number.isFinite(h.overall) ? h.overall : "—"} ·{" "}
+                  {h.contentPassed ? "passed" : "fail/unknown"}
                 </span>
               </li>
             ))}

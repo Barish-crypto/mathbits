@@ -434,13 +434,13 @@ export default function AnalysisPage() {
               <p className="text-sm text-gray-200">{integrity.headline}</p>
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-400">
                 <dt>mediaDurationSec</dt>
-                <dd className="font-mono text-gray-200">{integrity.mediaDurationSec ?? "—"}</dd>
+                <dd className="font-mono text-gray-200">{formatOptionalMetric(integrity.mediaDurationSec)}</dd>
                 <dt>lastCueEnd</dt>
-                <dd className="font-mono text-gray-200">{integrity.lastCueEnd ?? "—"}</dd>
+                <dd className="font-mono text-gray-200">{formatOptionalMetric(integrity.lastCueEnd)}</dd>
                 <dt>voiceEnd</dt>
-                <dd className="font-mono text-gray-200">{integrity.voiceEndSec ?? "—"}</dd>
+                <dd className="font-mono text-gray-200">{formatOptionalMetric(integrity.voiceEndSec)}</dd>
                 <dt>maxOverrunSec</dt>
-                <dd className="font-mono text-gray-200">{integrity.maxOverrunSec ?? "—"}</dd>
+                <dd className="font-mono text-gray-200">{formatOptionalMetric(integrity.maxOverrunSec)}</dd>
                 <dt>module</dt>
                 <dd className="font-mono text-gray-200">{integrity.sourceModuleStatus ?? "—"}</dd>
               </dl>

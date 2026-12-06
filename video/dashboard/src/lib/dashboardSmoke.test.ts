@@ -89,6 +89,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(page, /Number\.isFinite\(val\)/);
     assert.match(page, /Number\.isFinite\(b\.score\)/);
     assert.match(page, /formatOptionalMetric/);
+    assert.match(page, /formatOptionalMetric\(integrity\.mediaDurationSec\)/);
   });
 
   it("Jobs page shows async in-flight banner wiring", () => {
@@ -245,6 +246,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("Content plan duration uses finite clamp not NaN||22 only", () => {
     const content = read("content/page.tsx");
     assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
+    assert.match(content, /Number\.isFinite\(h\.overall\)/);
   });
 
   it("Home spending uses finite spentCents guard", () => {
@@ -253,6 +255,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
     assert.match(home, /Number\.isFinite\(board\.daily\.produced\)/);
     assert.match(home, /Number\.isFinite\(board\.daily\.target\)/);
+    assert.match(home, /finiteStat|Number\.isFinite\(n\)/);
   });
 
   it("Settings/QA/Render guard NaN spend score progress", () => {

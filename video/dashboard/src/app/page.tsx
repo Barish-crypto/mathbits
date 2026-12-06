@@ -105,11 +105,13 @@ export default function Home() {
     };
   }, []);
 
+  const finiteStat = (n: number | undefined): string | number =>
+    typeof n === "number" && Number.isFinite(n) ? n : "—";
   const cards = [
-    { label: "Total Videos", value: stats?.totalVideos ?? "—", color: "bg-blue-600" },
-    { label: "In Progress", value: stats?.inProgress ?? "—", color: "bg-yellow-600" },
-    { label: "Completed", value: stats?.completed ?? "—", color: "bg-green-600" },
-    { label: "Failed", value: stats?.failed ?? "—", color: "bg-red-600" },
+    { label: "Total Videos", value: finiteStat(stats?.totalVideos), color: "bg-blue-600" },
+    { label: "In Progress", value: finiteStat(stats?.inProgress), color: "bg-yellow-600" },
+    { label: "Completed", value: finiteStat(stats?.completed), color: "bg-green-600" },
+    { label: "Failed", value: finiteStat(stats?.failed), color: "bg-red-600" },
   ];
 
   const freeProviders = (board?.providers || []).filter(
