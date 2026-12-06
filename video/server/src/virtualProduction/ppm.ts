@@ -5,9 +5,11 @@ import fs from "node:fs";
 
 /** Positive integer geometry — NaN/≤0 → fallback (never emit "NaN" PPM headers). */
 export function clampPpmDim(raw: unknown, fallback: number): number {
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
-    ? Math.floor(raw)
-    : fallback;
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? Math.floor(fallback)
+      : 1;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : fb;
 }
 
 export function writePpmFile(

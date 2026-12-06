@@ -30,7 +30,8 @@ export interface FinalMp4GateResult {
 }
 
 function finiteCount(raw: unknown, fallback = 0): number {
-  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : fallback;
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 0 ? fallback : 0;
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : fb;
 }
 
 export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<FinalMp4GateResult> {

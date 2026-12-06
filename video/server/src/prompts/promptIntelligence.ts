@@ -31,10 +31,10 @@ function inferRole(text: string): PromptRole {
 
 /** Resolve limit — Infinity/`|| 8` must not survive into MCP search. */
 export function clampPromptIntelLimit(limit: unknown, fallback = 8): number {
-  const raw =
-    typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? limit : fallback;
   const fb =
     typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 8;
+  const raw =
+    typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? limit : fb;
   const safe = Number.isFinite(raw) && raw > 0 ? raw : fb;
   return Math.min(20, Math.max(3, safe));
 }

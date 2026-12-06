@@ -76,8 +76,10 @@ export function evaluateCamera(base: CameraState, t: number): CameraState {
 }
 
 export function clampFovDeg(fovDeg: number, fallback = 45): number {
-  const raw = Number.isFinite(fovDeg) ? fovDeg : fallback;
-  return Math.max(10, Math.min(120, raw));
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 45;
+  const raw = Number.isFinite(fovDeg) ? fovDeg : fb;
+  const safe = Number.isFinite(raw) ? raw : 45;
+  return Math.max(10, Math.min(120, safe));
 }
 
 export function fovToFocalLength(fovDeg: number, sensorHeight = 24): number {

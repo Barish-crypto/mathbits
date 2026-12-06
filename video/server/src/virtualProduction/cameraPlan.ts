@@ -32,8 +32,9 @@ function asMode(v: unknown): RenderMode {
 }
 
 function num(v: unknown, fallback: number): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 0;
   const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : fallback;
+  return Number.isFinite(n) ? n : fb;
 }
 
 /** Validate / coerce unknown JSON into CameraPlan. Throws if irreparable. */

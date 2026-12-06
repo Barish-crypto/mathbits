@@ -60,9 +60,11 @@ export function resolvePromptsMcpMock(opts?: {
 
 /** MCP HTTP abort budget — NaN/≤0 → 20s (never setTimeout(NaN)). */
 export function resolveMcpTimeoutMs(raw: unknown, fallback = 20_000): number {
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0
-    ? Math.floor(raw)
-    : fallback;
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? Math.floor(fallback)
+      : 20_000;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : fb;
 }
 
 export class PromptsChatMcpClient {

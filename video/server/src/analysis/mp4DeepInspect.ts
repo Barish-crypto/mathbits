@@ -58,7 +58,8 @@ export interface DeepMp4Report {
 
 /** Probe duration for mid-window math — Infinity/`|| 1` must not survive. */
 export function finiteProbeDurationSec(raw: unknown, fallback = 1): number {
-  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fallback;
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 1;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fb;
 }
 
 /** ≥4 samples; prefer ~1 / max(1.5s, duration/10) plus start/mid/end for coverage. */

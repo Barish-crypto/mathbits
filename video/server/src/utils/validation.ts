@@ -131,8 +131,10 @@ function optionalIntOr(
   max: number,
   fallback: number
 ): number {
-  if (raw == null || raw === "") return fallback;
-  if (typeof raw === "number" && !Number.isFinite(raw)) return fallback;
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) ? Math.floor(fallback) : min;
+  if (raw == null || raw === "") return fb;
+  if (typeof raw === "number" && !Number.isFinite(raw)) return fb;
   return validateNumber(raw, field, min, max);
 }
 
