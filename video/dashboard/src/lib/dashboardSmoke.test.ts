@@ -184,4 +184,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(rendering, /setError\(""\)/);
     assert.match(rendering, /setNotice\(""\)/);
   });
+
+  it("Settings daily plan clears on scheduler error; Prompts clear planNote", () => {
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /setDailyPlan\(null\)/);
+    const prompts = read("prompts/page.tsx");
+    assert.match(prompts, /setPlanNote\(null\)/);
+  });
 });

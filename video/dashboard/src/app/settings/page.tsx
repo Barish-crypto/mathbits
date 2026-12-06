@@ -723,6 +723,7 @@ export default function SettingsPage() {
               onClick={async () => {
                 setAutoBusy(true);
                 setAutoMsg("");
+                setDailyPlan(null);
                 try {
                   const res = await fetch("/api/scheduler/daily", { cache: "no-store" });
                   const { ok, status, data } = await parseFetchJson<{
@@ -740,6 +741,7 @@ export default function SettingsPage() {
                       : `Paused/blocked — ${data.reason || "see plan"}`
                   );
                 } catch (e) {
+                  setDailyPlan(null);
                   setAutoMsg(e instanceof Error ? e.message : String(e));
                 } finally {
                   setAutoBusy(false);
@@ -776,6 +778,7 @@ export default function SettingsPage() {
                       : `No produce — ${data.skippedReason || data.plan?.reason || "paused"}`
                   );
                 } catch (e) {
+                  setDailyPlan(null);
                   setAutoMsg(e instanceof Error ? e.message : String(e));
                 } finally {
                   setAutoBusy(false);
@@ -790,6 +793,7 @@ export default function SettingsPage() {
               className="px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 disabled:opacity-50 text-sm"
               onClick={async () => {
                 setAutoBusy(true);
+                setAutoMsg("");
                 try {
                   const res = await fetch("/api/scheduler/daily/resume", { method: "POST" });
                   const { ok, status, data } = await parseFetchJson<{
@@ -805,6 +809,7 @@ export default function SettingsPage() {
                       : `Still paused — ${data.plan?.reason || "target reached? Use Extend +5"}`
                   );
                 } catch (e) {
+                  setDailyPlan(null);
                   setAutoMsg(e instanceof Error ? e.message : String(e));
                 } finally {
                   setAutoBusy(false);
@@ -820,6 +825,7 @@ export default function SettingsPage() {
               title="Raise daily target by 5 and clear pause (still $0 free_only)"
               onClick={async () => {
                 setAutoBusy(true);
+                setAutoMsg("");
                 try {
                   const res = await fetch("/api/scheduler/daily/resume", {
                     method: "POST",
@@ -840,6 +846,7 @@ export default function SettingsPage() {
                       : `Extend applied but still blocked — ${data.plan?.reason || "see plan"}`
                   );
                 } catch (e) {
+                  setDailyPlan(null);
                   setAutoMsg(e instanceof Error ? e.message : String(e));
                 } finally {
                   setAutoBusy(false);

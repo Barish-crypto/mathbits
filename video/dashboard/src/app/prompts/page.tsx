@@ -69,6 +69,7 @@ export default function PromptsPage() {
     setError(null);
     setHits([]);
     setHints(null);
+    setPlanNote(null);
     try {
       const res = await fetch(
         `/api/prompts/search?q=${encodeURIComponent(query)}&role=script&language=vi`,
@@ -87,6 +88,7 @@ export default function PromptsPage() {
     } catch (e) {
       setHits([]);
       setHints(null);
+      setPlanNote(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
@@ -122,6 +124,7 @@ export default function PromptsPage() {
       }
     } catch (e) {
       setHints(null);
+      setPlanNote(null);
       setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
