@@ -101,4 +101,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("visual/page.tsx"), /parseFetchJson/);
     assert.match(read("prompts/page.tsx"), /parseFetchJson/);
   });
+
+  it("Jobs produce banner + Prompts MOCK honesty", () => {
+    const detail = read("jobs/[id]/page.tsx");
+    assert.match(detail, /produceBannerTone/);
+    assert.match(detail, /produceBannerClass/);
+    const prompts = read("prompts/page.tsx");
+    assert.match(prompts, /MOCK MCP/);
+    assert.match(prompts, /status\.mock/);
+  });
 });

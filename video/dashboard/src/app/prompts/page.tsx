@@ -130,11 +130,16 @@ export default function PromptsPage() {
         <section className="grid md:grid-cols-4 gap-4">
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
             <div className="text-sm text-gray-400">MCP</div>
-            <div className={`text-2xl font-semibold mt-1 ${status.liveOk ? "text-emerald-400" : "text-amber-400"}`}>
-              {status.liveOk ? "Connected" : "Down"}
+            <div
+              className={`text-2xl font-semibold mt-1 ${
+                status.mock ? "text-amber-300" : status.liveOk ? "text-emerald-400" : "text-amber-400"
+              }`}
+            >
+              {status.mock ? "MOCK MCP" : status.liveOk ? "Connected" : "Down"}
             </div>
             <div className="text-xs text-gray-500 mt-2">
               {status.serverName || "prompts.chat"} · {status.protocolVersion}
+              {status.mock ? " · not live prompts.chat" : ""}
             </div>
           </div>
           <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">

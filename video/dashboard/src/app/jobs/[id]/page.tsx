@@ -7,6 +7,9 @@ import {
   isJobInFlight,
   jobDetailPollIntervalMs,
   jobStatusBadgeClass,
+  produceBannerClass,
+  produceBannerCopy,
+  produceBannerTone,
 } from "@/lib/jobsStatus";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
@@ -119,23 +122,18 @@ export default function JobDetailPage() {
         </div>
       </div>
 
-      {justProduced && (
-        <div
-          className={`mb-6 rounded-lg p-4 text-sm border ${
-            asyncProduce &&
-            job &&
-            !/^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(job.status || "")
-              ? "bg-amber-900/30 border-amber-700 text-amber-100"
-              : "bg-green-900/30 border-green-700 text-green-200"
-          }`}
-        >
-          {asyncProduce &&
-          job &&
-          !/^(completed|failed|qa_failed|cancelled|canceled|error|done)$/i.test(job.status || "")
-            ? `Pipeline đang chạy nền (status: ${job.status}). Trang tự refresh mỗi 2.5s.`
-            : "Free 12-agent produce xong — xem video / agent log bên dưới."}
-        </div>
-      )}
+      {justProduced &&
+        (() => {
+          const tone = produceBannerTone({
+            jobStatus: job?.status,
+            asyncProduce,
+          });
+          return (
+            <div className={`mb-6 rounded-lg p-4 text-sm border ${produceBannerClass(tone)}`}>
+              {produceBannerCopy(tone, job?.status)}
+            </div>
+          );
+        })()}
 
       {loading && <div className="text-gray-400">Loading job…</div>}
       {error && (

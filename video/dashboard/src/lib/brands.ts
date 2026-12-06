@@ -1,5 +1,7 @@
 /** Client types + helpers for channel brand packs. */
 
+import { parseFetchJson } from "./parseFetchJson";
+
 export type BrandHookStyle = "xam_mo" | "doi_lap" | "tu_thu" | "cau_hoi" | "list_nhanh";
 
 export type BrandSummary = {
@@ -69,16 +71,18 @@ export type BrandPick = {
 };
 
 export async function fetchBrandSummaries(): Promise<BrandSummary[]> {
-  const res = await fetch("/api/brands");
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+  const res = await fetch("/api/brands", { cache: "no-store" });
+  const { ok, status, data } = await parseFetchJson<{ brands?: BrandSummary[]; error?: string }>(
+    res
+  );
+  if (!ok) throw new Error(data?.error || `HTTP ${status}`);
   return (data.brands || []) as BrandSummary[];
 }
 
 export async function fetchBrand(id: string): Promise<ChannelBrand> {
-  const res = await fetch(`/api/brands/${encodeURIComponent(id)}`);
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+  const res = await fetch(`/api/brands/${encodeURIComponent(id)}`, { cache: "no-store" });
+  const { ok, status, data } = await parseFetchJson<{ brand?: ChannelBrand; error?: string }>(res);
+  if (!ok) throw new Error(data?.error || `HTTP ${status}`);
   return data.brand as ChannelBrand;
 }
 
@@ -86,10 +90,14 @@ export async function fetchBrandPreference(): Promise<{
   preference: BrandPreference;
   brand: ChannelBrand | null;
 }> {
-  const res = await fetch("/api/settings/brand");
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-  return data as { preference: BrandPreference; brand: ChannelBrand | null };
+  const res = await fetch("/api/settings/brand", { cache: "no-store" });
+  const { ok, status, data } = await parseFetchJson<{
+    preference: BrandPreference;
+    brand: ChannelBrand | null;
+    error?: string;
+  }>(res);
+  if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+  return data;
 }
 
 export async function saveBrandPreference(pick: Partial<BrandPick>): Promise<{
@@ -101,9 +109,13 @@ export async function saveBrandPreference(pick: Partial<BrandPick>): Promise<{
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(pick),
   });
-  const data = await res.json();
-  if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-  return data as { preference: BrandPreference; brand: ChannelBrand | null };
+  const { ok, status, data } = await parseFetchJson<{
+    preference: BrandPreference;
+    brand: ChannelBrand | null;
+    error?: string;
+  }>(res);
+  if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+  return data;
 }
 
 export function defaultPickFromBrand(brand: ChannelBrand, pref?: BrandPreference | null): BrandPick {

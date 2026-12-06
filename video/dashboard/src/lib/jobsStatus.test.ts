@@ -8,6 +8,9 @@ import {
   jobDetailPollIntervalMs,
   jobStatusBadgeClass,
   jobsPollIntervalMs,
+  produceBannerClass,
+  produceBannerCopy,
+  produceBannerTone,
 } from "./jobsStatus.js";
 
 describe("jobsStatus async UX", () => {
@@ -16,8 +19,19 @@ describe("jobsStatus async UX", () => {
     assert.equal(isJobInFlight("generating_voice"), true);
     assert.equal(isJobInFlight("generating_assets"), true);
     assert.equal(isJobInFlight("rendering"), true);
+    assert.equal(isJobInFlight("queued"), true);
     assert.equal(isJobInFlight("completed"), false);
     assert.equal(isJobInFlight("failed"), false);
+  });
+
+  it("produce banner tone stays honest for fail/loading", () => {
+    assert.equal(produceBannerTone({ jobStatus: null, asyncProduce: true }), "pending");
+    assert.equal(produceBannerTone({ jobStatus: "scripting", asyncProduce: true }), "inflight");
+    assert.equal(produceBannerTone({ jobStatus: "qa_failed", asyncProduce: true }), "failed");
+    assert.equal(produceBannerTone({ jobStatus: "completed", asyncProduce: false }), "success");
+    assert.match(produceBannerCopy("failed", "qa_failed"), /qa_failed/);
+    assert.match(produceBannerClass("failed"), /red/);
+    assert.doesNotMatch(produceBannerClass("failed"), /green/);
   });
 
   it("treats qa_failed as terminal", () => {

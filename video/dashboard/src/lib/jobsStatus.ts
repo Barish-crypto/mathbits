@@ -1,7 +1,10 @@
 /** Pure helpers for Jobs list / detail async / in-flight UX. */
 
 const IN_FLIGHT = new Set([
+  "queued",
   "processing",
+  "running",
+  "in_progress",
   "researching",
   "scripting",
   "storyboarding",
@@ -62,4 +65,40 @@ export function jobStatusBadgeClass(status: string): string {
 export function inFlightBannerText(count: number): string {
   if (count <= 0) return "";
   return `${count} job${count === 1 ? "" : "s"} đang chạy nền (async FreeLLM) — auto-refresh nhanh hơn.`;
+}
+
+export type ProduceBannerTone = "pending" | "inflight" | "success" | "failed";
+
+/** Honesty for ?produced=1 redirect banner (avoid green “xong” on fail/loading). */
+export function produceBannerTone(opts: {
+  jobStatus?: string | null;
+  asyncProduce?: boolean;
+}): ProduceBannerTone {
+  const status = opts.jobStatus;
+  if (!status) return "pending";
+  if (isJobInFlight(status) || (opts.asyncProduce && !isJobTerminal(status))) return "inflight";
+  const s = String(status).toLowerCase();
+  if (s === "failed" || s === "qa_failed" || s === "error" || s === "cancelled" || s === "canceled") {
+    return "failed";
+  }
+  if (s === "completed" || s === "published" || s === "done") return "success";
+  return isJobTerminal(status) ? "failed" : "inflight";
+}
+
+export function produceBannerCopy(tone: ProduceBannerTone, status?: string | null): string {
+  if (tone === "pending") return "Đang tải trạng thái job sau produce…";
+  if (tone === "inflight") {
+    return `Pipeline đang chạy nền (status: ${status || "…" }). Trang tự refresh mỗi 2.5s.`;
+  }
+  if (tone === "failed") {
+    return `Produce kết thúc với status: ${status || "failed"} — xem log / video (nếu có) bên dưới.`;
+  }
+  return "Free 12-agent produce xong — xem video / agent log bên dưới.";
+}
+
+export function produceBannerClass(tone: ProduceBannerTone): string {
+  if (tone === "inflight") return "bg-amber-900/30 border-amber-700 text-amber-100";
+  if (tone === "failed") return "bg-red-900/30 border-red-700 text-red-100";
+  if (tone === "pending") return "bg-slate-800/60 border-slate-600 text-slate-200";
+  return "bg-green-900/30 border-green-700 text-green-100";
 }

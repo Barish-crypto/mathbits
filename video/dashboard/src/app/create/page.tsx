@@ -19,6 +19,7 @@ import {
   freeProduceProgressHint,
   isProduceNetworkFailure,
 } from "@/lib/createProduceUx";
+import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type CreateForm = {
   topic: string;
@@ -146,8 +147,7 @@ export default function CreatePage() {
           async: true,
         }),
       });
-      const text = await res.text();
-      let data: {
+      const { ok, status, data } = await parseFetchJson<{
         jobId?: string;
         workflowId?: string;
         outputPath?: string;
@@ -157,19 +157,14 @@ export default function CreatePage() {
         status?: string;
         agents?: Array<{ agent: string; status: string; reason?: string }>;
         error?: string;
-      };
-      try {
-        data = JSON.parse(text);
-      } catch {
-        throw new Error(text || `HTTP ${res.status}`);
-      }
+      }>(res);
       // 202 = async accepted; 201 = legacy sync complete
-      if (!res.ok) throw new Error(data.error || `Produce failed (${res.status})`);
+      if (!ok) throw new Error(data.error || `Produce failed (${status})`);
       if (!data.jobId) throw new Error("API did not return jobId");
 
       setCreatedJobId(data.jobId);
       setStepIndex(PROGRESS_STEPS.length - 1);
-      if (data.async || res.status === 202) {
+      if (data.async || status === 202) {
         setProgressNote(
           data.topicAutoPicked
             ? `Đã nhận job — topic tự chọn: “${data.topic}” · đang chạy nền (${data.status || "scripting"})`
