@@ -119,14 +119,22 @@ export default function VisualPage() {
           <section className="grid md:grid-cols-3 gap-4">
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="text-sm text-gray-400">Visual pass threshold</div>
-              <div className="text-2xl font-semibold mt-1">{status.visualScorePass}</div>
+              <div className="text-2xl font-semibold mt-1">
+                {typeof status.visualScorePass === "number" && Number.isFinite(status.visualScorePass)
+                  ? status.visualScorePass
+                  : "—"}
+              </div>
               <div className="text-xs text-gray-500 mt-2">
                 Fail = job not counted as production success
               </div>
             </div>
             <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
               <div className="text-sm text-gray-400">Asset cache</div>
-              <div className="text-2xl font-semibold mt-1">{status.cache.entries}</div>
+              <div className="text-2xl font-semibold mt-1">
+                {typeof status.cache.entries === "number" && Number.isFinite(status.cache.entries)
+                  ? status.cache.entries
+                  : "—"}
+              </div>
               <div className="text-xs text-gray-500 mt-2">
                 {typeof status.cache.bytes === "number" && Number.isFinite(status.cache.bytes)
                   ? `${(status.cache.bytes / 1024).toFixed(1)} KB`
@@ -161,7 +169,15 @@ export default function VisualPage() {
               <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">
                 <div className="text-sm text-gray-400">Recent stock / SVG</div>
                 <div className="text-2xl font-semibold mt-1">
-                  {status.qualityRepair.recentStockAssets} / {status.qualityRepair.recentSvgAssets}
+                  {typeof status.qualityRepair.recentStockAssets === "number" &&
+                  Number.isFinite(status.qualityRepair.recentStockAssets)
+                    ? status.qualityRepair.recentStockAssets
+                    : "—"}{" "}
+                  /{" "}
+                  {typeof status.qualityRepair.recentSvgAssets === "number" &&
+                  Number.isFinite(status.qualityRepair.recentSvgAssets)
+                    ? status.qualityRepair.recentSvgAssets
+                    : "—"}
                 </div>
               </div>
               <div className="bg-gray-800 rounded-xl p-4 border border-gray-700">

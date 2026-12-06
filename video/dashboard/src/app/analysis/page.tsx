@@ -464,7 +464,7 @@ export default function AnalysisPage() {
               <p className="text-sm text-gray-200">{coverage.headline}</p>
               <dl className="grid grid-cols-2 gap-x-2 gap-y-1 text-xs text-gray-400">
                 <dt>samples</dt>
-                <dd className="font-mono text-gray-200">{coverage.sampleCount}</dd>
+                <dd className="font-mono text-gray-200">{formatOptionalMetric(coverage.sampleCount)}</dd>
                 <dt>insufficient</dt>
                 <dd className="font-mono text-gray-200">{coverage.insufficientCoverage ? "yes" : "no"}</dd>
               </dl>
