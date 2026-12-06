@@ -16,7 +16,7 @@ Updated: 2026-12-06 ~02:45 Asia/Saigon (UTC+7)
 - **AuthN**: `AUTH_REQUIRED` defaults **true**. HS256 JWT via `JWT_SECRET` (not shared-secret stub). Dashboard must set `BACKEND_API_TOKEN`. Set `AUTH_REQUIRED=false` only for open local debugging.
 - **AuthZ**: Multi-tenant scoping by JWT `sub` on jobs / render / qa / publishing / stats / social accounts / analytics snapshots. Cross-tenant → **404**. Role `admin` bypasses tenant filter; demo mint cannot issue admin unless `DEMO_AUTH_ALLOW_ADMIN=true`. Open mode (`AUTH_REQUIRED=false`) remains global for local debug.
 - **Secrets**: Startup `auditSecrets()` warns on placeholder JWT/ENCRYPTION, `DEMO_AUTH_ENABLED`, `DEMO_AUTH_ALLOW_ADMIN`, explicit `CORS_ORIGIN=*`. Providers API redacts ciphertext. Prefer 64-hex `ENCRYPTION_KEY`. Never commit `.env`.
-- **CORS / headers**: Default origin `http://127.0.0.1:3001` when unset; security headers always on. Wildcard only if explicitly set.
+- **CORS / headers**: Default origin `http://127.0.0.1:3002` when unset (MO-DASHBOARD FE); security headers always on. Wildcard only if explicitly set.
 - **Rate limit**: In-memory / single-process (`RATE_LIMIT_ENABLED=true` default).
 
 ## Frontend

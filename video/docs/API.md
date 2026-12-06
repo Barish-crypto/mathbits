@@ -4,9 +4,9 @@ Base URL (local): `http://127.0.0.1:3000`
 
 All JSON responses use `Content-Type: application/json`.
 
-**CORS:** unset `CORS_ORIGIN` → `http://127.0.0.1:3001` (dashboard). Explicit `*` is allowed but audited as a warning. Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`, `Permissions-Policy`) are always applied.
+**CORS:** unset `CORS_ORIGIN` → `http://127.0.0.1:3002` (MO-DASHBOARD FE). Explicit `*` is allowed but audited as a warning. Security headers (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `CSP`, `Permissions-Policy`) are always applied.
 
-Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3001/api/...` → backend via `BACKEND_URL`, forwarding `Authorization: Bearer …` from `BACKEND_API_TOKEN` when set.
+Dashboard (Next.js) proxies the same paths from `http://127.0.0.1:3002/api/...` → backend via `BACKEND_URL`, forwarding `Authorization: Bearer …` from `BACKEND_API_TOKEN` when set.
 
 ## Auth (default ON)
 

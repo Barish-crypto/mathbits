@@ -13,6 +13,15 @@ const videoRoot = path.resolve(here, "../../..");
 const batPath = path.join(videoRoot, "MO-DASHBOARD.bat");
 
 describe("MO-DASHBOARD.bat all-in-one smoke", () => {
+  it("documents CORS default aligned with FE :3002", () => {
+    const indexTs = fs.readFileSync(
+      path.join(videoRoot, "server", "src", "index.ts"),
+      "utf8"
+    );
+    assert.match(indexTs, /127\.0\.0\.1:3002/);
+    assert.doesNotMatch(indexTs, /return "http:\/\/127\.0\.0\.1:3001"/);
+  });
+
   it("exists and encodes LAN FE/BE ports without hardcoded 192.168 IP", () => {
     assert.ok(fs.existsSync(batPath), batPath);
     const src = fs.readFileSync(batPath, "utf8");

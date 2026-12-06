@@ -33,7 +33,7 @@ See [MULTI_TENANT.md](./MULTI_TENANT.md). Non-admin callers are scoped to JWT `s
 
 ## CORS & headers
 
-- Unset `CORS_ORIGIN` → `http://127.0.0.1:3001` (dashboard). Explicit `*` is allowed but audited as a warning — avoid on public networks.
+- Unset `CORS_ORIGIN` → `http://127.0.0.1:3002` (MO-DASHBOARD FE). Explicit `*` is allowed but audited as a warning — avoid on public networks.
 - Always applied: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy`, locked-down `Content-Security-Policy`.
 
 ## Rotation
