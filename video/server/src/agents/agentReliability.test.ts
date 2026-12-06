@@ -139,6 +139,26 @@ describe("agent reliability upgrades", () => {
     assert.equal(result.data!.providerHints?.[0], "edge_tts");
   });
 
+  it("VoiceEditorAgent rejects non-finite liveVoice durationSec", async () => {
+    const agent = new VoiceEditorAgent();
+    const result = await agent.execute(
+      {
+        script: "Hello world tip one. Tip two follows. Follow for more.",
+        language: "en",
+        durationTargetSec: 45,
+        liveVoice: {
+          audioUrl: "file:///tmp/voice.mp3",
+          subtitleUrl: "file:///tmp/subs.srt",
+          durationSec: Number.POSITIVE_INFINITY,
+          provider: "edge_tts",
+        },
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.data!.voice.durationSec, 45);
+  });
+
   it("QAInspectorAgent fails duration_target mismatch", async () => {
     const agent = new QAInspectorAgent();
     const result = await agent.execute(

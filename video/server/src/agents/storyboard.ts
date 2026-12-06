@@ -102,7 +102,9 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
             description: String(s.description || `Scene ${i + 1}`),
             shotType: String(s.shotType || "medium"),
             durationSec:
-              typeof s.durationSec === "number" && s.durationSec > 0
+              typeof s.durationSec === "number" &&
+              Number.isFinite(s.durationSec) &&
+              s.durationSec > 0
                 ? s.durationSec
                 : durationTarget / sceneCount,
             visualPrompt: enrichVisualPromptForStock(rawPrompt, {

@@ -72,7 +72,9 @@ export class VoiceEditorAgent extends BaseAgent<VoiceEditorInput, VoiceEditorOut
     // Prefer pipeline Audio Intelligence output
     if (input.liveVoice?.audioUrl) {
       const durationSec =
-        typeof input.liveVoice.durationSec === "number" && input.liveVoice.durationSec > 0
+        typeof input.liveVoice.durationSec === "number" &&
+        Number.isFinite(input.liveVoice.durationSec) &&
+        input.liveVoice.durationSec > 0
           ? input.liveVoice.durationSec
           : target;
       const cues = buildVoiceSyncedSubtitles(spoken, durationSec, {
@@ -113,7 +115,9 @@ export class VoiceEditorAgent extends BaseAgent<VoiceEditorInput, VoiceEditorOut
         try {
           const { probeDurationSec } = await import("../audio/audioScore.js");
           const probed = await probeDurationSec(r.localPath);
-          if (probed && probed > 0) durationSec = probed;
+          if (typeof probed === "number" && Number.isFinite(probed) && probed > 0) {
+            durationSec = probed;
+          }
         } catch {
           durationSec = estimateSpokenSec(spoken) || target;
         }
