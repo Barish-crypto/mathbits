@@ -108,7 +108,12 @@ export function buildRecommendations(opts: {
   }
 
   const mp4 = opts.modules.find((m) => m.module === "mp4");
-  if (mp4 && (mp4.score ?? 100) < 60) {
+  if (
+    mp4 &&
+    typeof mp4.score === "number" &&
+    Number.isFinite(mp4.score) &&
+    mp4.score < 60
+  ) {
     push({
       message: "Final MP4 failed technical gate — inspect streams/duration/size before publish.",
       impact: "high",
@@ -119,7 +124,7 @@ export function buildRecommendations(opts: {
   }
 
   const heur = opts.modules.find((m) => m.module === "feedback" && m.kind === "HEURISTIC");
-  if (heur && typeof heur.score === "number" && heur.score < 55) {
+  if (heur && typeof heur.score === "number" && Number.isFinite(heur.score) && heur.score < 55) {
     push({
       message: "Heuristic pacing issues detected (not real watch data) — shorten long sentences / cut repetition.",
       impact: "low",

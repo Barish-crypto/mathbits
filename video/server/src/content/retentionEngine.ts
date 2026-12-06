@@ -61,7 +61,7 @@ export function analyzeRetention(opts: {
     const lens = sentences.map((s) => s.split(/\s+/).length);
     const avg = lens.reduce((a, b) => a + b, 0) / lens.length;
     const variance = lens.reduce((a, b) => a + (b - avg) ** 2, 0) / lens.length;
-    if (variance < 4) {
+    if (Number.isFinite(variance) && variance < 4) {
       issues.push({
         kind: "flat_pacing",
         detail: `sentence length variance=${variance.toFixed(1)}`,
