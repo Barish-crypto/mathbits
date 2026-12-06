@@ -53,3 +53,6 @@ server/data/.freellm_base_url
 server/data/freellm_*
 server/outputs/
 dashboard/.fe_restart_token.tmp
+
+server/data/.pixabay_api_key
+server/data/.pexels_api_key
