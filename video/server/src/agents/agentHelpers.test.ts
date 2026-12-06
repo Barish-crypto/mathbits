@@ -9,6 +9,7 @@ import {
   spokenWordBudget,
   stockSearchQueryFromPrompt,
 } from "./agentHelpers.js";
+import { SPOKEN_WORDS_PER_SEC, wordBudgetForDurationSec } from "../pipeline/durationIntegrity.js";
 import type { SceneSpec } from "./types.js";
 
 describe("agentHelpers", () => {
@@ -45,9 +46,11 @@ describe("agentHelpers", () => {
     assert.equal(out.length, 3);
   });
 
-  it("spokenWordBudget aligns with M15.4 (~3.4 wps)", () => {
-    assert.ok(spokenWordBudget(30) >= 100);
-    assert.ok(spokenWordBudget(60) >= 200);
+  it("spokenWordBudget mirrors durationIntegrity (~3.0 wps)", () => {
+    assert.equal(spokenWordBudget(30), wordBudgetForDurationSec(30));
+    assert.equal(spokenWordBudget(60), wordBudgetForDurationSec(60));
+    assert.ok(spokenWordBudget(30) >= Math.round(30 * SPOKEN_WORDS_PER_SEC) - 1);
+    assert.ok(spokenWordBudget(60) >= Math.round(60 * SPOKEN_WORDS_PER_SEC) - 1);
     assert.ok(spokenWordBudget(60) > spokenWordBudget(30));
   });
 

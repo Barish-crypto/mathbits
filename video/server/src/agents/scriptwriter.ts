@@ -50,7 +50,7 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     const dur = normalizeRequestedDurationSec(
       typeof input.durationTargetSec === "number" ? input.durationTargetSec : 30
     );
-    // Align with M15.4 durationIntegrity.wordBudgetForDurationSec (~3.4 wps)
+    // Align with durationIntegrity.wordBudgetForDurationSec (~3.0 wps)
     const words = spokenWordBudget(dur);
     const prompt = vi
       ? `Viết kịch bản voiceover TikTok faceless (~${words} từ, ĐỌC ĐỦ khoảng ${dur} giây — không rút ngắn) về: ${input.topic}.
