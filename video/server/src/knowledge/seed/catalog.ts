@@ -1,0 +1,299 @@
+/**
+ * Seeded knowledge objects for M30.1 — verified textbook-level content only.
+ * Citations are well-known texts; no fabricated papers.
+ */
+import type {
+  AlgorithmKnowledge,
+  AssessmentPlan,
+  ConceptKnowledge,
+  SimulationSpec,
+  VisualizationSpec,
+} from "../types.js";
+import { BUBBLE_SORT_ALGORITHM_ID } from "../algorithms/bubbleSort.js";
+
+const NOW = "2026-12-08T00:00:00.000Z";
+
+export const conceptComparisonSort: ConceptKnowledge = {
+  id: "concept-comparison-sort",
+  title: "Comparison-based sorting",
+  domainId: "cs-algorithms",
+  subdomainId: "cs-sorting",
+  kind: "concept",
+  definition:
+    "A sorting method that orders elements using pairwise comparisons (typically ≤ or ≥), without inspecting the numeric value structure beyond the comparison outcome.",
+  explanation:
+    "Comparison sorts include bubble sort, insertion sort, merge sort, and heapsort. Information-theoretic lower bounds imply Ω(n log n) comparisons in the worst case for sorting n distinct keys in the comparison model.",
+  prerequisites: [],
+  learningObjectives: [
+    {
+      id: "lo-cmp-1",
+      text: "Explain what makes a sort comparison-based",
+      bloomLevel: "understand",
+    },
+  ],
+  assumptions: ["Elements admit a total order via a comparison operator"],
+  constraints: ["Does not cover radix/counting sorts that inspect digits"],
+  scientificLimitations: [
+    "Lower bounds apply to the comparison model, not to all sorting methods",
+  ],
+  evidence: [
+    {
+      id: "src-clrs-sort",
+      title: "Introduction to Algorithms (CLRS)",
+      authorsOrOrg: "Cormen, Leiserson, Rivest, Stein",
+      publicationDate: "2009",
+      urlOrIdentifier: "ISBN:978-0-262-03384-8",
+      retrievedAt: NOW,
+      claimSupported: "Comparison model and sorting fundamentals",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Textbook reference; page-level passage not ingested here",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [{ targetId: BUBBLE_SORT_ALGORITHM_ID, relation: "related" }],
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["sorting", "comparison-model"],
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+export const conceptInPlace: ConceptKnowledge = {
+  id: "concept-in-place",
+  title: "In-place algorithm",
+  domainId: "cs-algorithms",
+  subdomainId: "cs-sorting",
+  kind: "concept",
+  definition:
+    "An algorithm that transforms input using only a small, constant (or logarithmic) amount of extra memory beyond the input representation.",
+  explanation:
+    "Bubble sort can be implemented in-place by swapping adjacent elements inside the input array. Exact extra-space definitions vary by author; teaching models often treat O(1) auxiliaries as in-place.",
+  prerequisites: [],
+  learningObjectives: [
+    { id: "lo-inplace-1", text: "Contrast in-place vs out-of-place sorts", bloomLevel: "understand" },
+  ],
+  assumptions: ["Input is stored in a mutable random-access array"],
+  constraints: [],
+  scientificLimitations: ["Definitions of 'in-place' are not fully standardized"],
+  evidence: [
+    {
+      id: "src-clrs-inplace",
+      title: "Introduction to Algorithms (CLRS)",
+      authorsOrOrg: "Cormen, Leiserson, Rivest, Stein",
+      publicationDate: "2009",
+      urlOrIdentifier: "ISBN:978-0-262-03384-8",
+      retrievedAt: NOW,
+      claimSupported: "In-place sorting discussion in elementary sorts",
+      verificationStatus: "established_textbook",
+      confidence: "medium",
+      limitations: "Terminology varies across texts",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [{ targetId: BUBBLE_SORT_ALGORITHM_ID, relation: "related" }],
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["memory", "in-place"],
+  createdAt: NOW,
+  updatedAt: NOW,
+};
+
+export const bubbleSortKnowledge: AlgorithmKnowledge = {
+  id: BUBBLE_SORT_ALGORITHM_ID,
+  title: "Bubble Sort",
+  domainId: "cs-algorithms",
+  subdomainId: "cs-sorting",
+  kind: "algorithm",
+  definition:
+    "A comparison-based sorting algorithm that repeatedly passes through a list, swapping adjacent elements that are out of order, until no swaps remain.",
+  explanation:
+    "On each pass i, bubble sort compares adjacent pairs and swaps when a[j] > a[j+1], pushing larger values toward the end. An optimized form stops early when a pass performs no swaps. It is easy to teach and visualize, but generally inefficient for large n.",
+  prerequisites: ["concept-comparison-sort"],
+  learningObjectives: [
+    {
+      id: "lo-bubble-1",
+      text: "Trace bubble sort on a small array and list each swap",
+      bloomLevel: "apply",
+    },
+    {
+      id: "lo-bubble-2",
+      text: "State typical time complexity and when early exit helps",
+      bloomLevel: "understand",
+    },
+  ],
+  assumptions: [
+    "Elements are totally ordered",
+    "Array is finite and fits in memory",
+    "Comparisons and swaps are the unit operations of interest",
+  ],
+  constraints: [
+    "Educational demo engine accepts at most 64 finite numbers",
+    "Stable only if equal elements are not reordered incorrectly — this implementation does not swap equals",
+  ],
+  scientificLimitations: [
+    "Not suitable as a high-performance general-purpose sort",
+    "Average and worst-case Θ(n²) comparisons/swaps dominate merge/heap/quick variants for large n",
+  ],
+  evidence: [
+    {
+      id: "src-clrs-bubble",
+      title: "Introduction to Algorithms (CLRS)",
+      authorsOrOrg: "Cormen, Leiserson, Rivest, Stein",
+      publicationDate: "2009",
+      urlOrIdentifier: "ISBN:978-0-262-03384-8",
+      retrievedAt: NOW,
+      relevantPassage: "Elementary sorting methods / adjacent transposition family",
+      claimSupported: "Bubble sort is a classical adjacent-swap comparison sort",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "CLRS emphasizes other elementary sorts; bubble sort is widely documented in introductory CS texts",
+      isAiGenerated: false,
+    },
+    {
+      id: "src-knuth-vol3",
+      title: "The Art of Computer Programming, Volume 3: Sorting and Searching",
+      authorsOrOrg: "Donald E. Knuth",
+      publicationDate: "1998",
+      urlOrIdentifier: "ISBN:978-0-201-89685-5",
+      retrievedAt: NOW,
+      claimSupported: "Adjacent transposition / bubbling techniques in classical sorting literature",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Historical analysis; not a runtime citation fetch",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [
+    { targetId: "concept-comparison-sort", relation: "prerequisite" },
+    { targetId: "concept-in-place", relation: "related" },
+  ],
+  visualizationSpecId: "viz-bubble-sort-array",
+  simulationSpecId: "sim-bubble-sort",
+  teachingPlanId: "teach-bubble-sort",
+  assessmentPlanId: "assess-bubble-sort",
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["sorting", "o-n2", "stable-adjacent", "teaching"],
+  createdAt: NOW,
+  updatedAt: NOW,
+  pseudocode: [
+    "procedure bubbleSort(A[0..n-1]):",
+    "  for i ← 0 to n-1:",
+    "    swapped ← false",
+    "    for j ← 0 to n-2-i:",
+    "      if A[j] > A[j+1]:",
+    "        swap A[j], A[j+1]",
+    "        swapped ← true",
+    "    if not swapped: return",
+  ].join("\n"),
+  inputSchema: [
+    { name: "array", type: "array", description: "Numbers to sort ascending", required: true },
+  ],
+  outputSchema: [
+    { name: "array", type: "array", description: "Non-decreasing permutation of the input" },
+  ],
+  preconditions: ["array length ≥ 0", "every element is a finite number"],
+  postconditions: ["output is sorted ascending", "output is a permutation of input"],
+  invariants: [
+    "After pass i, the last i elements are in final sorted position (when early exit is not taken mid-pass)",
+  ],
+  complexity: {
+    time: "Θ(n²) worst/average; Θ(n) best with early exit on already-sorted input",
+    space: "Θ(1) auxiliary for the in-place adjacent-swap form",
+    notes: "Teaching complexity; ignore language runtime constants",
+  },
+  testFixtures: [
+    { id: "fix-empty", input: { array: [] }, expectedOutput: { array: [] } },
+    { id: "fix-sorted", input: { array: [1, 2, 3] }, expectedOutput: { array: [1, 2, 3] } },
+    { id: "fix-reverse", input: { array: [3, 2, 1] }, expectedOutput: { array: [1, 2, 3] } },
+    { id: "fix-dup", input: { array: [2, 1, 2] }, expectedOutput: { array: [1, 2, 2] } },
+  ],
+};
+
+export const bubbleSortSimulationSpec: SimulationSpec = {
+  id: "sim-bubble-sort",
+  knowledgeObjectId: BUBBLE_SORT_ALGORITHM_ID,
+  systemClass: ["deterministic", "discrete"],
+  variables: [
+    { name: "array", meaning: "Current permutation of values", unit: "dimensionless" },
+    { name: "i", meaning: "Outer pass index", domain: "integer ≥ 0" },
+    { name: "j", meaning: "Inner adjacent index", domain: "integer ≥ 0" },
+  ],
+  parameters: [],
+  equations: [],
+  initialConditions: { array: "user-provided" },
+  validityDomain: "Finite arrays of comparable total-ordered keys; demo engine: ≤64 finite numbers",
+  limitations: [
+    "Not a physical simulation",
+    "Does not model cache/branch costs",
+    "scientificallyValidated remains false for physical claims — this is a CS algorithm trace",
+  ],
+  scientificallyValidated: false,
+};
+
+export const bubbleSortVisualizationSpec: VisualizationSpec = {
+  id: "viz-bubble-sort-array",
+  knowledgeObjectId: BUBBLE_SORT_ALGORITHM_ID,
+  kind: "state_diagram",
+  bindsToStateKeys: ["array", "i", "j", "swapped"],
+  rendererHint: "array_bars_with_adjacent_highlight",
+  decorativeOnly: false,
+};
+
+export const bubbleSortAssessment: AssessmentPlan = {
+  id: "assess-bubble-sort",
+  knowledgeObjectId: BUBBLE_SORT_ALGORITHM_ID,
+  items: [
+    {
+      id: "q1",
+      prompt: "Trace bubble sort on [4, 2, 3] and list the array after each swap.",
+      kind: "trace_algorithm",
+      expectedNotes: "Swaps yield [2,4,3] then [2,3,4]",
+    },
+    {
+      id: "q2",
+      prompt: "Why can an optimized bubble sort finish in linear time on a sorted array?",
+      kind: "explain",
+      expectedNotes: "A pass with zero swaps proves the array is sorted → early exit",
+    },
+  ],
+};
+
+const CATALOG = [
+  conceptComparisonSort,
+  conceptInPlace,
+  bubbleSortKnowledge,
+] as const;
+
+export function listKnowledgeObjects() {
+  return CATALOG.slice();
+}
+
+export function getKnowledgeObject(id: string) {
+  return CATALOG.find((o) => o.id === id) ?? null;
+}
+
+export function searchKnowledgeObjects(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return listKnowledgeObjects();
+  return CATALOG.filter((o) => {
+    const hay = `${o.id} ${o.title} ${o.definition} ${o.tags.join(" ")} ${o.kind}`.toLowerCase();
+    return hay.includes(q) || (q.includes("bubble") && o.id === BUBBLE_SORT_ALGORITHM_ID);
+  });
+}
+
+export function getSimulationSpec(id: string): SimulationSpec | null {
+  if (id === bubbleSortSimulationSpec.id) return bubbleSortSimulationSpec;
+  return null;
+}
+
+export function getVisualizationSpec(id: string): VisualizationSpec | null {
+  if (id === bubbleSortVisualizationSpec.id) return bubbleSortVisualizationSpec;
+  return null;
+}
+
+export function getAssessmentPlan(id: string): AssessmentPlan | null {
+  if (id === bubbleSortAssessment.id) return bubbleSortAssessment;
+  return null;
+}

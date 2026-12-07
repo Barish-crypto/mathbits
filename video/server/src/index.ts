@@ -108,7 +108,7 @@ async function main() {
     });
   }
 
-  logger.info("AI Reel Factory server starting...", {
+  logger.info("AI Knowledge Universe server starting...", {
     dbPath,
     authRequired: AUTH_REQUIRED,
     rateLimit: RATE_LIMIT_ENABLED,

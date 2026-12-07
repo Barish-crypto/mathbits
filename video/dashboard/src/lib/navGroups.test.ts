@@ -3,11 +3,15 @@ import { describe, it } from "node:test";
 import { NAV_GROUPS } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Produce includes Dashboard / Create / Creator Studio / Distribution / Autopilot / Jobs / Virtual Studio / Autonomous Studio", () => {
+  it("Knowledge includes Universe / Content / Video Studio only (no empty pages)", () => {
+    const hrefs = NAV_GROUPS.KNOWLEDGE.map((l) => l.href);
+    assert.deepEqual(hrefs, ["/knowledge", "/content", "/create"]);
+  });
+
+  it("Produce keeps ops surfaces without duplicating Create", () => {
     const hrefs = NAV_GROUPS.PRODUCE.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/",
-      "/create",
       "/creator-studio",
       "/distribution",
       "/autopilot",
@@ -17,12 +21,11 @@ describe("AppNav IA groups", () => {
     ]);
   });
 
-  it("Intelligence covers Visual→Analysis engines", () => {
+  it("Intelligence covers Visual→Analysis engines (Content moved to Knowledge)", () => {
     const hrefs = NAV_GROUPS.INTELLIGENCE.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/visual",
       "/audio",
-      "/content",
       "/strategy",
       "/creative",
       "/continuity",
@@ -48,6 +51,7 @@ describe("AppNav IA groups", () => {
 
   it("no duplicate hrefs across groups", () => {
     const all = [
+      ...NAV_GROUPS.KNOWLEDGE,
       ...NAV_GROUPS.PRODUCE,
       ...NAV_GROUPS.INTELLIGENCE,
       ...NAV_GROUPS.OPS,

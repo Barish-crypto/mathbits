@@ -1800,6 +1800,129 @@ export class ApiRouter {
         return;
       }
 
+      // M30.1 Knowledge Architecture — taxonomy, objects, educational workflow
+      if (path === "/api/knowledge/status" && method === "GET") {
+        const { inventorySummary, KNOWLEDGE_ENGINE_VERSION, loadTaxonomy } = await import(
+          "../knowledge/index.js"
+        );
+        const { surveyPromptsChatCapabilities } = await import("../knowledge/mcpCapabilities.js");
+        const inv = inventorySummary();
+        const tax = loadTaxonomy();
+        const mcp = await surveyPromptsChatCapabilities({
+          mock: String(req.query?.mock || "").toLowerCase() === "1",
+        });
+        res.json({
+          milestone: "M30.1",
+          product: "AI Knowledge Universe",
+          engineVersion: KNOWLEDGE_ENGINE_VERSION,
+          domainCount: tax.domains.length,
+          taxonomyVersion: tax.version,
+          inventoryCounts: inv.counts,
+          mcp: {
+            requiredForBasicFlow: false,
+            mode: mcp.mode,
+            capabilityCount: mcp.capabilities.length,
+          },
+          features: {
+            dataDrivenTaxonomy: true,
+            knowledgeObjectContracts: true,
+            provenanceModel: true,
+            algorithmExecutionSeed: true,
+            scientificSimulationKernel: false,
+            knowledgeGraphDb: false,
+            videoCompatDocumented: true,
+          },
+          honesty:
+            "scientificSimulationKernel and full knowledge graph are not implemented in M30.1 — contracts + bubble-sort seed only.",
+        });
+        return;
+      }
+
+      if (path === "/api/knowledge/taxonomy" && method === "GET") {
+        const { loadTaxonomy } = await import("../knowledge/index.js");
+        res.json(loadTaxonomy());
+        return;
+      }
+
+      if (path === "/api/knowledge/inventory" && method === "GET") {
+        const { inventorySummary } = await import("../knowledge/index.js");
+        res.json(inventorySummary());
+        return;
+      }
+
+      if (path === "/api/knowledge/objects" && method === "GET") {
+        const { listKnowledgeObjects, searchKnowledgeObjects } = await import(
+          "../knowledge/index.js"
+        );
+        const q = String(req.query?.q || "").trim();
+        const objects = q ? searchKnowledgeObjects(q) : listKnowledgeObjects();
+        res.json({
+          count: objects.length,
+          objects: objects.map((o) => ({
+            id: o.id,
+            title: o.title,
+            kind: o.kind,
+            domainId: o.domainId,
+            verificationStatus: o.verificationStatus,
+            tags: o.tags,
+          })),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/knowledge/objects/") && method === "GET") {
+        const { getKnowledgeObject } = await import("../knowledge/index.js");
+        const id = path.replace("/api/knowledge/objects/", "").split("/")[0];
+        const obj = getKnowledgeObject(id || "");
+        if (!obj) {
+          res.status(404).json({ error: "knowledge_object_not_found", id });
+          return;
+        }
+        res.json({ object: obj });
+        return;
+      }
+
+      if (path === "/api/knowledge/mcp" && method === "GET") {
+        const { surveyPromptsChatCapabilities } = await import("../knowledge/mcpCapabilities.js");
+        const survey = await surveyPromptsChatCapabilities({
+          mock: String(req.query?.mock || "").toLowerCase() === "1",
+        });
+        res.json(survey);
+        return;
+      }
+
+      if (path === "/api/knowledge/workflow" && method === "POST") {
+        const { runEducationalKnowledgeWorkflow } = await import("../knowledge/index.js");
+        try {
+          const pkg = await runEducationalKnowledgeWorkflow({
+            query: req.body?.query != null ? String(req.body.query) : undefined,
+            knowledgeObjectId:
+              req.body?.knowledgeObjectId != null
+                ? String(req.body.knowledgeObjectId)
+                : undefined,
+            level: req.body?.level,
+            executionInput: req.body?.executionInput,
+            persist: req.body?.persist !== false,
+            mcpMock:
+              req.body?.mcpMock === true ||
+              String(req.query?.mock || "").toLowerCase() === "1",
+          });
+          res.json({ package: pkg });
+        } catch (e) {
+          res.status(400).json({
+            error: "knowledge_workflow_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/knowledge/packages" && method === "GET") {
+        const { listKnowledgePackageIndex } = await import("../knowledge/index.js");
+        res.json({ packages: listKnowledgePackageIndex() });
+        return;
+      }
+
       // Prompt Intelligence — prompts.chat MCP (M15.2)
       if (path === "/api/prompts/status" && method === "GET") {
         const { promptsKeyStatus } = await import("../prompts/promptsKey.js");

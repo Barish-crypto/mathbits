@@ -1,0 +1,285 @@
+{
+  "version": "1.0.0",
+  "updatedAt": "2026-12-08T00:00:00.000Z",
+  "disclaimer": "Extensible high-level taxonomy. Does not claim to contain every algorithm or scientific model. Domains can be added without frontend rewrites.",
+  "domains": [
+    {
+      "id": "cs-algorithms",
+      "number": "01",
+      "title": "Computer Science and Algorithms",
+      "summary": "Human-designed computational procedures: sorting, searching, graphs, trees, hashing, compression, scheduling, OS, distributed computing.",
+      "subdomains": [
+        {
+          "id": "cs-sorting",
+          "title": "Sorting",
+          "topics": [
+            {
+              "id": "cs-sorting-comparison",
+              "title": "Comparison-based sorting",
+              "conceptIds": ["concept-comparison-sort", "concept-in-place"],
+              "knowledgeObjectIds": ["algo-bubble-sort"],
+              "simulationCapable": true
+            }
+          ]
+        },
+        {
+          "id": "cs-searching",
+          "title": "Searching",
+          "topics": [
+            {
+              "id": "cs-searching-basic",
+              "title": "Basic search",
+              "conceptIds": ["concept-linear-search"],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        },
+        {
+          "id": "cs-graphs",
+          "title": "Graph algorithms",
+          "topics": [
+            {
+              "id": "cs-graphs-traversal",
+              "title": "Traversal",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ai-ml",
+      "number": "02",
+      "title": "Artificial Intelligence and Machine Learning",
+      "summary": "Neural networks, transformers, classical ML, RL, genetic algorithms, agents.",
+      "subdomains": [
+        {
+          "id": "ai-nn",
+          "title": "Neural networks",
+          "topics": [
+            {
+              "id": "ai-nn-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mathematics",
+      "number": "03",
+      "title": "Mathematics and Optimization",
+      "summary": "Algebra, geometry, calculus, number theory, topology, probability, statistics, optimization, numerical methods.",
+      "subdomains": [
+        {
+          "id": "math-optimization",
+          "title": "Optimization",
+          "topics": [
+            {
+              "id": "math-opt-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "physics",
+      "number": "04",
+      "title": "Physics",
+      "summary": "Mechanics, thermodynamics, electromagnetism, relativity, quantum, particles, fluids. Physical laws are not algorithms.",
+      "subdomains": [
+        {
+          "id": "physics-mechanics",
+          "title": "Mechanics",
+          "topics": [
+            {
+              "id": "physics-mechanics-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chemistry-materials",
+      "number": "05",
+      "title": "Chemistry and Materials Science",
+      "summary": "Molecular structure, reactions, thermodynamics, materials, crystallography, computational chemistry.",
+      "subdomains": [
+        {
+          "id": "chem-structure",
+          "title": "Molecular structure",
+          "topics": [
+            {
+              "id": "chem-structure-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "biology-genetics",
+      "number": "06",
+      "title": "Biology and Genetics",
+      "summary": "DNA, genes, proteins, cells, metabolism, evolution mechanisms, regulation, biological networks.",
+      "subdomains": [
+        {
+          "id": "bio-dna",
+          "title": "DNA and genes",
+          "topics": [
+            {
+              "id": "bio-dna-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "evolution-ecology",
+      "number": "07",
+      "title": "Evolution and Ecology",
+      "summary": "Natural selection, population dynamics, ecosystems, species interaction, evolutionary models.",
+      "subdomains": [
+        {
+          "id": "eco-selection",
+          "title": "Natural selection",
+          "topics": [
+            {
+              "id": "eco-selection-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "astronomy-cosmology",
+      "number": "08",
+      "title": "Astronomy and Cosmology",
+      "summary": "Orbital mechanics, star formation, galaxies, black holes, cosmology, planetary systems.",
+      "subdomains": [
+        {
+          "id": "astro-orbits",
+          "title": "Orbital mechanics",
+          "topics": [
+            {
+              "id": "astro-orbits-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "crypto-distributed",
+      "number": "09",
+      "title": "Cryptography and Distributed Systems",
+      "summary": "RSA, elliptic curves, hashing, consensus, blockchain, zero-knowledge proofs.",
+      "subdomains": [
+        {
+          "id": "crypto-hashing",
+          "title": "Hashing",
+          "topics": [
+            {
+              "id": "crypto-hashing-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neuroscience-cognitive",
+      "number": "10",
+      "title": "Neuroscience and Cognitive Science",
+      "summary": "Neurons, synapses, perception, memory, learning, circuits, cognitive models.",
+      "subdomains": [
+        {
+          "id": "neuro-neurons",
+          "title": "Neurons and synapses",
+          "topics": [
+            {
+              "id": "neuro-neurons-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "economics-social",
+      "number": "11",
+      "title": "Economics and Social Systems",
+      "summary": "Game theory, markets, networks, auctions, optimization, social dynamics.",
+      "subdomains": [
+        {
+          "id": "econ-game-theory",
+          "title": "Game theory",
+          "topics": [
+            {
+              "id": "econ-game-theory-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "complex-systems",
+      "number": "12",
+      "title": "Complex Systems and Nature",
+      "summary": "Cellular automata, emergence, chaos, self-organization, networks, pattern formation. Natural processes are not automatically algorithms.",
+      "subdomains": [
+        {
+          "id": "complex-ca",
+          "title": "Cellular automata",
+          "topics": [
+            {
+              "id": "complex-ca-intro",
+              "title": "Introduction",
+              "conceptIds": [],
+              "knowledgeObjectIds": [],
+              "simulationCapable": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

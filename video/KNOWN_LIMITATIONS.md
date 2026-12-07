@@ -1,6 +1,17 @@
-# AI Reel Factory — Known Limitations
+# AI Knowledge Universe — Known Limitations
 
-Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
+Updated: 2026-12-08 Asia/Saigon (UTC+7)
+
+## M30.1 Knowledge Architecture
+
+- **Not a complete knowledge universe.** Taxonomy lists 12 domains; only Computer Science → Sorting has a seeded executable object (Bubble Sort).
+- **No scientific simulation kernel.** Physics/biology/etc. have contracts only (`SimulationSpec.scientificallyValidated` stays `false`).
+- **No knowledge-graph database.** Relations are fields on knowledge objects.
+- **Teacher is offline-first templates** grounded in knowledge objects — not a fine-tuned tutor model.
+- **Research provenance for seeds is textbook metadata**, not live PDF/page ingestion. AI text is never stored as `isAiGenerated: false` evidence.
+- **MCP is optional.** Basic explain+simulate works with `mcpMock` / local engines. `code_execution` via MCP is forbidden.
+- **Video path not auto-wired to simulation steps.** `videoCompat` documents the shared-state rule; free-produce still uses spoken scripts + cinematic direction.
+- **Empty target nav pages** (Learning Paths, Experiments, Research Library, …) were intentionally **not** created.
 
 ## External integrations (credentials)
 

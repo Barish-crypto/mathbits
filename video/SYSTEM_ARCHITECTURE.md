@@ -1,8 +1,10 @@
-# AI Reel Factory — System Architecture
+# AI Knowledge Universe — System Architecture
 
 ## Overview
 
-AI Reel Factory is a personal AI video studio that generates short-form vertical videos (TikTok, Instagram Reels, YouTube Shorts) from topics, URLs or content briefs.
+AI Knowledge Universe is an extensible knowledge and scientific visualization platform. Interactive learning and cinematic educational video must share one knowledge + simulation source of truth. The legacy AI Reel Factory free-produce path remains the educational video export substrate (`server/src/direction/`, FFmpeg, TTS).
+
+See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, knowledge objects, algorithm execution contracts).
 
 ## Architecture Layers
 

@@ -1,4 +1,4 @@
-import { INTELLIGENCE, OPS, PRODUCE, type NavLink } from "@/lib/navGroups";
+import { INTELLIGENCE, KNOWLEDGE, OPS, PRODUCE, type NavLink } from "@/lib/navGroups";
 
 function NavGroup({ title, links }: { title: string; links: NavLink[] }) {
   return (
@@ -22,10 +22,12 @@ export function AppNav() {
     <nav className="bg-gray-800 border-b border-gray-700 sticky top-0 z-50">
       <div className="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-4">
         <div className="flex items-center gap-6 min-w-0">
-          <a href="/" className="text-xl font-bold text-white shrink-0">
-            AI Reel Factory
+          <a href="/knowledge" className="text-xl font-bold text-white shrink-0">
+            AI Knowledge Universe
           </a>
           <div className="hidden lg:flex items-center gap-4 overflow-x-auto">
+            <NavGroup title="Knowledge" links={KNOWLEDGE} />
+            <span className="text-gray-700">|</span>
             <NavGroup title="Produce" links={PRODUCE} />
             <span className="text-gray-700">|</span>
             <NavGroup title="Intelligence" links={INTELLIGENCE} />
@@ -34,10 +36,11 @@ export function AppNav() {
           </div>
         </div>
         <div className="flex items-center gap-3 shrink-0">
-          <span className="text-sm text-gray-400">v0.1.0</span>
+          <span className="text-sm text-gray-400">M30.1</span>
         </div>
       </div>
       <div className="lg:hidden max-w-7xl mx-auto px-4 pb-3 flex flex-wrap gap-y-2 gap-x-3 text-sm">
+        <NavGroup title="Knowledge" links={KNOWLEDGE} />
         <NavGroup title="Produce" links={PRODUCE} />
         <NavGroup title="Intel" links={INTELLIGENCE} />
         <NavGroup title="Ops" links={OPS} />

@@ -1,10 +1,16 @@
-/** Grouped nav IA — Produce · Intelligence · Ops */
+/** Grouped nav IA — Knowledge · Produce · Intelligence · Ops */
 
 export type NavLink = { href: string; label: string };
 
+/** Functional Knowledge Universe entry only — no empty placeholder pages. */
+export const KNOWLEDGE: NavLink[] = [
+  { href: "/knowledge", label: "Knowledge Universe" },
+  { href: "/content", label: "Content" },
+  { href: "/create", label: "Video Studio" },
+];
+
 export const PRODUCE: NavLink[] = [
   { href: "/", label: "Dashboard" },
-  { href: "/create", label: "Create" },
   { href: "/creator-studio", label: "Creator Studio" },
   { href: "/distribution", label: "Distribution" },
   { href: "/autopilot", label: "Autopilot" },
@@ -16,7 +22,6 @@ export const PRODUCE: NavLink[] = [
 export const INTELLIGENCE: NavLink[] = [
   { href: "/visual", label: "Visual" },
   { href: "/audio", label: "Audio" },
-  { href: "/content", label: "Content" },
   { href: "/strategy", label: "Strategy" },
   { href: "/creative", label: "Creative" },
   { href: "/continuity", label: "Continuity" },
@@ -36,4 +41,4 @@ export const OPS: NavLink[] = [
   { href: "/settings", label: "Settings" },
 ];
 
-export const NAV_GROUPS = { PRODUCE, INTELLIGENCE, OPS };
+export const NAV_GROUPS = { KNOWLEDGE, PRODUCE, INTELLIGENCE, OPS };

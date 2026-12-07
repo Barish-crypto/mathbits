@@ -65,6 +65,7 @@ server/data/m15_2_*.db-*
 server/data/production_qa/
 server/data/creative/
 server/data/strategy/
+server/data/knowledge/
 server/data/continuity/
 server/data/cinematic/
 server/data/learning/

@@ -3,8 +3,8 @@ import "./globals.css";
 import { AppNav } from "@/components/AppNav";
 
 export const metadata: Metadata = {
-  title: "AI Reel Factory",
-  description: "Personal AI Video Studio",
+  title: "AI Knowledge Universe",
+  description: "Universal algorithm, science & interactive learning platform",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

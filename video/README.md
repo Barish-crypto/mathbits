@@ -1,4 +1,8 @@
-# AI Reel Factory
+# AI Knowledge Universe
+
+> Evolved from **AI Reel Factory**. M30.1 foundation: knowledge taxonomy, contracts, Bubble Sort deterministic engine, `/knowledge` workflow. Educational video export remains via Create / free-produce.
+
+# AI Reel Factory (legacy name)
 
 Personal AI Video Studio for short-form vertical videos (TikTok / Instagram Reels / YouTube Shorts).
 

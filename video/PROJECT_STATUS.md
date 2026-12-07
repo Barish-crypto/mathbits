@@ -1,10 +1,13 @@
-﻿# AI Reel Factory — PROJECT_STATUS
+﻿# AI Knowledge Universe — PROJECT_STATUS
 
-Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
+Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
-**Session:** M16–M30 on tip, short-reel quality follow-ups in progress  
-**Tip:** `cursor/tip-consolidate-b092` — no upstream configured  
-**Verdict:** Milestone commits M16 through M30 are on this branch, followed by short-reel quality commits. The 15s duration undershoot fix and the list-coverage fix are accepted: 3 live 15s free-produce runs completed within ±1s with no clipped speech, no `list_coverage_gap`, and QA passing (`server/data/quality_probes/produce{1,2,3}_accept.json`).
+**Product:** AI Reel Factory → **AI Knowledge Universe** (M30.1 foundation)  
+**Session:** M30.1 Knowledge Architecture & Product Foundation  
+**Tip:** local `main` — do not push  
+**Verdict:** M30.1 delivers verified inventory, data-driven 12-domain taxonomy, knowledge-object contracts, provenance model, Bubble Sort deterministic engine, AI Teacher plans, MCP capability registry, `/knowledge` entry + `/api/knowledge/*`, and video compatibility documentation. Free-produce remains intact. Scientific simulation kernel and knowledge-graph DB are **not** implemented. **Do not start M30.2** until explicitly requested.
+
+Prior reel work: Milestone commits M16–M30 plus short-reel quality commits remain on this branch. Prior cinematic direction under `server/src/direction/` is retained as the educational video export engine (historical label “M30.1 cinematic” in older notes).
 
 ## Snapshot
 
@@ -27,8 +30,9 @@ Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
 | M30 creative autopilot | ✅ `94ec387` (prompt wiring `5c03529`) |
 | Post-M30 short-reel commits | ✅ `6561962` `ddbcc47` `bcce676` `7a60b14` `8b65073` `6cd30ce` |
 | 15s undershoot + list coverage | ✅ accepted 2026-12-07: 15.23s / 14.90s / 15.80s, QA 100 (`produce{1,2,3}_accept.json`) |
-| M30.1 cinematic direction engine | ✅ local, 2026-12-07: free-produce now renders through `server/src/direction/` (director → per-shot stock retrieval with lexical relevance → virtual camera / composer / grade / edit → final-MP4 QA with ≤2 targeted revisions). `CINEMATIC_DIRECTOR=0` restores the legacy scene path. 3 live 15s runs via `POST /api/pipeline/free-produce` passed (`renderEngine: cinematic_director_m30.1`). Before/after on the same cafe script: `server/data/quality_probes/m301_benchmark/` |
-| Server tests | ✅ `npm test` 1103/1104 pass (1 opt-in benchmark skipped), typecheck 0 errors (2026-12-07) |
+| Prior cinematic direction (reel) | ✅ retained in `server/src/direction/` — educational video export substrate; `CINEMATIC_DIRECTOR=0` restores legacy scene path |
+| M30.1 Knowledge Architecture | ✅ local, 2026-12-08: taxonomy + KO contracts + bubble-sort engine + teacher + MCP registry + `/knowledge` workflow. Docs: `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` |
+| Server tests | re-run after M30.1 knowledge suite |
 | Upstream | none configured for this branch |
 
 ## Links
