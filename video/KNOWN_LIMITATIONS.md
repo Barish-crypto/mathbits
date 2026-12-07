@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-07 ~03:30 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 16:02 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -22,7 +22,7 @@ Updated: 2026-12-07 ~03:30 Asia/Saigon (UTC+7)
 ## Frontend
 
 - **Dashboard**: Next.js 14 with 8+ pages; API routes proxy to backend `:3000` with Bearer when configured. Rendering page supports **Retry** for failed/cancelled jobs.
-- **Legacy client**: Vite app still present; not the primary UI.
+- **Legacy client**: Vite app removed in `47414cb`. `video/client` is an empty directory with no tracked files. The UI is the Next.js dashboard (`dashboard/`; see `SYSTEM_ARCHITECTURE.md`).
 - Home dashboard stats are **live** from `GET /api/stats` (tenant-scoped when AuthN on).
 
 ## Pipeline completeness
@@ -34,9 +34,10 @@ Updated: 2026-12-07 ~03:30 Asia/Saigon (UTC+7)
 
 ## Testing / performance
 
-- Automated suite: **~500+** `it()` cases across **~60** `*.test.ts` files (AuthZ / IDOR / demo-mint guard / FE smoke / provider NaN guards / secrets audit). Count drifts as overnight waves land; re-count with `rg -c '^\s*it\('` before release notes.
+- Automated suite under `server/src`: **98** `*.test.ts` files, `npm test` reports **803** tests, all passing (2026-12-07). Coverage includes AuthZ / IDOR / demo-mint guard / FE smoke / provider NaN guards / secrets audit. Count drifts as later waves land; re-count with `rg -c '^\s*it\('` before release notes.
 - Light local load scripts may exist under nightly notes — “100 videos/day” remains an architectural target.
 - Live FreeLLMAPI / S3 / social OAuth calls are **not** exercised without secrets.
+- 15s acceptance (2026-12-07) ran while FreeLLM was on cooldown (scripts from `content_intelligence`), all on the brand auto-picked topic; none of those scripts promised a numbered list, so live `list_coverage_gap` enforcement is covered by unit tests only.
 
 ## Remaining production blockers
 

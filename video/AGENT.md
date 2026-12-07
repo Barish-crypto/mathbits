@@ -150,7 +150,7 @@ const operationsResult = await operationsAgent.produce({
 | **CreativeAgent** | ✅ Implemented | 5 agents trigger sequentially |
 | **OperationsAgent** | ✅ Implemented | Rendering + QA + Publishing |
 | **All 12 Original Agents** | ✅ Preserved | Inside `src/agents/` for backward compatibility |
-| **Tests** | ✅ 35 Pass | All integration and unit tests pass |
+| **Tests** | ✅ 803/803 pass | `npm test` in `server/` (98 `*.test.ts` files) on 2026-12-07 |
 
 ## 📋 COMMUNICATION PATTERN
 
@@ -168,7 +168,7 @@ const operationsResult = await operationsAgent.produce({
 | Metric | Value |
 |--------|-------|
 | TypeScript | ✅ 0 errors |
-| Tests | ✅ 35/35 pass |
+| Tests | ✅ 803/803 pass (`npm test`, 2026-12-07) |
 | Server | ✅ Runs successfully |
 | Agent docs | ✅ `AGENT.md` created |
 

@@ -80,3 +80,15 @@ server/data/m17_baseline/**/*.mp4
 server/data/m17_baseline/load_*/
 server/data/m17_baseline/load_matrix/
 server/data/debug_*.txt
+
+# Runtime agent/probe state (regenerated locally).
+# produce*_accept.json stays trackable for later acceptance records.
+server/data/agent_lessons.json
+server/data/recent_stock_ids.json
+
+# vp90_sample working media. Keep final.mp4, *.json, and *.srt tracked.
+server/data/quality_probes/vp90_sample/*.mp3
+server/data/quality_probes/vp90_sample/*.png
+server/data/quality_probes/vp90_sample/*.mp4
+server/data/quality_probes/vp90_sample/concat.txt
+!server/data/quality_probes/vp90_sample/final.mp4
