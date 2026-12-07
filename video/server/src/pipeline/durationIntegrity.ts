@@ -113,12 +113,14 @@ export function durationWithinTolerance(
 }
 
 /**
- * How far past the request counts as "severe" TTS overshoot that must trim.
- * Floor at a few seconds (not 15) so short 15s reels still reject ~25s voice.
+ * How far past the request counts as TTS overshoot that must trim.
+ * VP-90 free-produce: prior floor ~4s + 35% left 15s reels accepting ~18–20s
+ * voice as "ok", then render-capped at 15 with mid-sentence cut-off. Keep long
+ * targets loose (~12% / ≥2s) but reject multi-second overshoot on shorts.
  */
 export function severeVoiceOvershootSec(requestedDurationSec: number): number {
   const requested = normalizeRequestedDurationSec(requestedDurationSec);
-  return Math.max(4, DURATION_MATCH_TOLERANCE_SEC * 3, requested * 0.35);
+  return Math.max(DURATION_MATCH_TOLERANCE_SEC * 2, requested * 0.12);
 }
 
 /** Classify measured voice vs request for the freeLivePipeline converge loop. */

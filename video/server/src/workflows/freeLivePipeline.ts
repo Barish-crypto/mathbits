@@ -1065,7 +1065,12 @@ export async function executeFreeLivePipeline(
             maxCueSec: SUBTITLE_DEFAULT_MAX_CUE_SEC,
           }
         );
-  const voiceSyncedSubs = clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec);
+  // Clamp first, then re-merge so a media-cap'd stub cue (<min dwell) is not left flashing
+  const voiceSyncedSubs = enforceMinCueDwell(
+    clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec),
+    SUBTITLE_DEFAULT_MIN_CUE_SEC,
+    SUBTITLE_DEFAULT_MAX_CHARS
+  );
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];

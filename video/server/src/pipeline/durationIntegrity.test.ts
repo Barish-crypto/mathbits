@@ -313,13 +313,16 @@ describe("durationIntegrity M15.4", () => {
 describe("voice duration converge helpers", () => {
   it("severeVoiceOvershootSec does not floor at 15s for short reels", () => {
     assert.ok(severeVoiceOvershootSec(15) < 15, String(severeVoiceOvershootSec(15)));
-    assert.equal(severeVoiceOvershootSec(15), Math.max(4, 15 * 0.35));
-    assert.ok(severeVoiceOvershootSec(60) >= 21);
+    // VP-90: ~2s on 15s reels (not 4s/35%) so 18–20s voice is trimmed, not capped mid-sentence
+    assert.equal(severeVoiceOvershootSec(15), Math.max(2, 15 * 0.12));
+    assert.ok(severeVoiceOvershootSec(60) >= 7);
+    assert.ok(severeVoiceOvershootSec(60) < 21);
   });
 
   it("classifyVoiceDurationGap flags wave11-style 25s voice on 15s request as severe_long", () => {
     assert.equal(classifyVoiceDurationGap(13.1, 15), "short");
     assert.equal(classifyVoiceDurationGap(15.2, 15), "ok");
+    assert.equal(classifyVoiceDurationGap(18.11, 15), "severe_long");
     assert.equal(classifyVoiceDurationGap(25.272, 15), "severe_long");
   });
 
