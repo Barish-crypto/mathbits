@@ -14,6 +14,30 @@ export function normalizeRenderProgress(raw: unknown): number {
     : 0;
 }
 
+export interface RenderRouteDeps {
+  legacy: (config: RenderJobConfig, onProgress: (pct: number) => void) => Promise<string>;
+  directed?: (config: RenderJobConfig, onProgress: (pct: number) => void) => Promise<string>;
+}
+
+async function renderDirectedConfig(config: RenderJobConfig, onProgress: (pct: number) => void): Promise<string> {
+  const { renderDirectedSequence, directedInputFromConfig } = await import("../direction/sequenceRenderer.js");
+  const res = await renderDirectedSequence(directedInputFromConfig(config, onProgress));
+  return res.outputPath;
+}
+
+/** M30.1: configs carrying a directed sequence go to the shot renderer; everything else is the legacy path. */
+export function renderForConfig(
+  config: RenderJobConfig,
+  onProgress: (pct: number) => void,
+  deps: RenderRouteDeps
+): Promise<string> {
+  const d = config.directed;
+  if (d && d.sequence && Array.isArray(d.sequence.shots) && d.sequence.shots.length > 0 && typeof d.workDir === "string") {
+    return (deps.directed ?? renderDirectedConfig)(config, onProgress);
+  }
+  return deps.legacy(config, onProgress);
+}
+
 export class RenderJobManager {
   private db = getDb();
   private renderer = new FFmpegRenderer();
@@ -170,13 +194,17 @@ export class RenderJobManager {
       }
 
       const outputPath = await runWithProcessScope(id, () =>
-        this.renderer.render(config, (pct) => {
-          if (this.cancelled.has(id)) {
-            killScope(id, "SIGTERM");
-            return;
-          }
-          update("processing", pct);
-        })
+        renderForConfig(
+          config,
+          (pct) => {
+            if (this.cancelled.has(id)) {
+              killScope(id, "SIGTERM");
+              return;
+            }
+            update("processing", pct);
+          },
+          { legacy: (c, p) => this.renderer.render(c, p) }
+        )
       );
       if (this.cancelled.has(id)) {
         this.cancelled.delete(id);

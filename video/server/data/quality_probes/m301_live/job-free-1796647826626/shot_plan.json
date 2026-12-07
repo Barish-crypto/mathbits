@@ -1,0 +1,1123 @@
+{
+  "version": "m30.1",
+  "jobId": "job-free-1796647826626",
+  "brief": {
+    "topic": "5 sai lầm phổ biến khi sạc điện thoại khiến pin giảm tuổi thọ",
+    "language": "vi",
+    "brandId": "xam-nhung-co-tam",
+    "nicheId": "tien-tui",
+    "durationSec": 15.8
+  },
+  "approach": "Product clean look (style rule product_tool via topic); 7 shots over 6 beats hook→evidence→explanation→example→evidence→cta; open establishing push_in, close medium_close_up push_in",
+  "style": {
+    "id": "product",
+    "label": "Product clean",
+    "exposure": 0.03,
+    "contrast": 1.1,
+    "saturation": 1.08,
+    "colorTemperatureK": 6500,
+    "highlights": -0.05,
+    "shadows": 0.05,
+    "vignette": 0.05,
+    "grain": 0,
+    "palette": [
+      "seamless white",
+      "brand accent",
+      "glossy highlights"
+    ],
+    "atmosphere": "softbox key, clean surfaces, crisp detail"
+  },
+  "segments": [
+    {
+      "segmentId": "seg-1",
+      "index": 0,
+      "text": "Câu hỏi nhanh: bạn đang dùng 5 sai lầm",
+      "startSec": 0,
+      "endSec": 2.576,
+      "timingFromTts": true,
+      "purpose": "hook",
+      "concepts": [
+        {
+          "key": "question",
+          "subject": "curious questioning person",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "curious person tilting head",
+            "question mark sticky note"
+          ],
+          "literal": false,
+          "confidence": 0.45,
+          "source": "lexicon"
+        },
+        {
+          "key": "mistake",
+          "subject": "mistake",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "person facepalming after mistake",
+            "crossed out note on paper"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-2",
+      "index": 1,
+      "text": "phổ sai chỗ nào? 5 sai lầm phổ biến khi sạc điện",
+      "startSec": 2.576,
+      "endSec": 5.753,
+      "timingFromTts": true,
+      "purpose": "evidence",
+      "concepts": [
+        {
+          "key": "mistake",
+          "subject": "mistake",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "person facepalming after mistake",
+            "crossed out note on paper"
+          ],
+          "literal": true,
+          "confidence": 0.7,
+          "source": "lexicon"
+        },
+        {
+          "key": "charger",
+          "subject": "phone charger cable",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand plugging charger cable into phone",
+            "phone charging on desk with cable"
+          ],
+          "literal": true,
+          "confidence": 0.7,
+          "source": "lexicon",
+          "action": "plugging in charger"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-3",
+      "index": 2,
+      "text": "thoại khiến pin giảm tuổi thọ: bắt",
+      "startSec": 5.753,
+      "endSec": 8.157,
+      "timingFromTts": true,
+      "purpose": "explanation",
+      "concepts": [
+        {
+          "key": "mistake",
+          "subject": "mistake",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "person facepalming after mistake",
+            "crossed out note on paper"
+          ],
+          "literal": true,
+          "confidence": 0.5,
+          "source": "topic"
+        },
+        {
+          "key": "charger",
+          "subject": "phone charger cable",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand plugging charger cable into phone",
+            "phone charging on desk with cable"
+          ],
+          "literal": true,
+          "confidence": 0.42,
+          "source": "topic",
+          "action": "plugging in charger"
+        },
+        {
+          "key": "symbolic_explanation",
+          "subject": "hands writing steps on paper",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hands writing step list on paper",
+            "person explaining with notepad"
+          ],
+          "literal": false,
+          "confidence": 0.3,
+          "source": "symbolic_fallback",
+          "action": "writing"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-4",
+      "index": 3,
+      "text": "đầu bằng một ví dụ nhỏ bạn làm được",
+      "startSec": 8.157,
+      "endSec": 10.476,
+      "timingFromTts": true,
+      "purpose": "example",
+      "concepts": [
+        {
+          "key": "mistake",
+          "subject": "mistake",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "person facepalming after mistake",
+            "crossed out note on paper"
+          ],
+          "literal": true,
+          "confidence": 0.5,
+          "source": "topic"
+        },
+        {
+          "key": "charger",
+          "subject": "phone charger cable",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand plugging charger cable into phone",
+            "phone charging on desk with cable"
+          ],
+          "literal": true,
+          "confidence": 0.42,
+          "source": "topic",
+          "action": "plugging in charger"
+        },
+        {
+          "key": "symbolic_example",
+          "subject": "hands demonstrating on phone",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hands demonstrating on phone screen close up",
+            "person showing example on notepad"
+          ],
+          "literal": false,
+          "confidence": 0.3,
+          "source": "symbolic_fallback",
+          "action": "demonstrating"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-5",
+      "index": 4,
+      "text": "trong 2 phút. áp dụng 1 bước.",
+      "startSec": 10.476,
+      "endSec": 12.451,
+      "timingFromTts": true,
+      "purpose": "evidence",
+      "concepts": [
+        {
+          "key": "quick_timer",
+          "subject": "stopwatch timer",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand holding stopwatch close up",
+            "phone timer counting down"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-6",
+      "index": 5,
+      "text": "Theo dõi để nghe tip ngắn lần sau. dụng 1 bước nhỏ.",
+      "startSec": 12.451,
+      "endSec": 15.8,
+      "timingFromTts": true,
+      "purpose": "cta",
+      "concepts": [
+        {
+          "key": "follow_cta",
+          "subject": "hand tapping follow button on phone",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "finger tapping follow button on phone screen",
+            "phone profile page follow button"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon",
+          "action": "tapping follow"
+        },
+        {
+          "key": "life_tip",
+          "subject": "life hack tip",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand writing tip on sticky note",
+            "person sharing quick tip"
+          ],
+          "literal": false,
+          "confidence": 0.45,
+          "source": "lexicon"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "composition": "negative_space_top",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 24,
+      "depthOfField": "deep",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:3207344",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\shots\\shot-1_pixabay_3207344.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "christmas, questionmark, desktop, paper, society, together, business, desk, communication, cooperation, brainstorming, technology, group, colours, startup, project, marketing, discussion, success, strategy, businesswoman, working, meeting, teamwork, team, office, people, races, anti-racisim, global, world, management team, managing, leadership, manager, corporate, business team, talking, humans, risk, question, problem, answer, asking, ask, sign, symbol, blue business, blue office, blue work, blue meeting, blue paper, blue marketing, blue team, blue question, blue desk, blue talk, blue group, blue company, blue talking, blue conference, blue global, blue leadership, blue teamwork, blue management, blue together, questionmark, questionmark, questionmark, question, question, question, question, question",
+          "query": "question mark sticky note",
+          "dHash": "5d31264c38b1133b",
+          "width": 3456,
+          "height": 5184,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "4421146",
+            "authorUrl": "https://pixabay.com/users/4421146-4421146/",
+            "sourceUrl": "https://pixabay.com/photos/christmas-questionmark-desktop-3207344/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "3207344",
+            "fetchedAt": "2026-12-07T12:53:15.050Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-1",
+      "sceneId": "scene-1",
+      "segmentId": "seg-1",
+      "index": 0,
+      "narrativePurpose": "hook",
+      "subject": "curious questioning person",
+      "visualConcept": {
+        "key": "question",
+        "subject": "curious questioning person",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "curious person tilting head",
+          "question mark sticky note"
+        ],
+        "literal": false,
+        "confidence": 0.45,
+        "source": "lexicon"
+      },
+      "shotType": "establishing",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 1.2,
+      "startSec": 0,
+      "narrationSegment": "Câu hỏi nhanh: bạn đang dùng 5 sai lầm",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1,
+            "focalLengthMm": 24
+          },
+          {
+            "t": 1,
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 1.0576,
+            "easing": "ease_in_out",
+            "focalLengthMm": 25.3824
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.658,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "question",
+          "person"
+        ],
+        "contradictions": [],
+        "confidence": "high",
+        "note": "symbolic concept; literal match not expected"
+      }
+    },
+    {
+      "composition": "negative_space_top",
+      "cameraMovement": "dolly_in",
+      "focalLengthMm": 70,
+      "depthOfField": "shallow",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "procedural:shot-2",
+          "localPath": "",
+          "provider": "procedural_3d",
+          "kind": "procedural",
+          "metadataText": ""
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "procedural_3d",
+      "shotId": "shot-2",
+      "sceneId": "scene-1",
+      "segmentId": "seg-1",
+      "index": 1,
+      "narrativePurpose": "hook",
+      "subject": "mistake",
+      "visualConcept": {
+        "key": "mistake",
+        "subject": "mistake",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "person facepalming after mistake",
+          "crossed out note on paper"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon"
+      },
+      "shotType": "close_up",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 1.366667,
+      "startSec": 1.2,
+      "narrationSegment": "Câu hỏi nhanh: bạn đang dùng 5 sai lầm",
+      "renderingInstructions": [
+        "rendered_as:procedural_3d/true_3d (planned procedural_3d/2d_transform)"
+      ],
+      "camera": {
+        "movement": "dolly_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.5,
+            "cy": 0.56,
+            "zoom": 2.916667,
+            "focalLengthMm": 70.000008
+          },
+          {
+            "t": 1,
+            "cx": 0.5,
+            "cy": 0.554947,
+            "zoom": 3.024738,
+            "easing": "ease_in_out",
+            "focalLengthMm": 72.593712
+          }
+        ],
+        "motionClass": "true_3d"
+      },
+      "alignment": {
+        "score": 0.5,
+        "method": "procedural_by_construction",
+        "matchedTerms": [],
+        "contradictions": [],
+        "confidence": "medium",
+        "note": "procedural visual generated from the concept; relevance assumed by construction, not measured; no stock above acceptThreshold 0.35; fallback asset"
+      }
+    },
+    {
+      "composition": "centered",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 100,
+      "depthOfField": "shallow",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "crossfade",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:5123473",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\shots\\shot-3_pixabay_5123473.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "charger, telephone, drums, smartphone, mobile, iphone, technology, cable, charged, gadget, electricity, usb, apple, equipment, energy, power, communication, charger, charger, charger, charger, charger",
+          "query": "hand plugging charger cable into phone",
+          "dHash": "20080c1e3cf8e2c0",
+          "width": 2832,
+          "height": 4240,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "AJS1",
+            "authorUrl": "https://pixabay.com/users/AJS1-13124781/",
+            "sourceUrl": "https://pixabay.com/photos/charger-telephone-drums-smartphone-5123473/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "5123473",
+            "fetchedAt": "2026-12-07T12:53:20.366Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-3",
+      "sceneId": "scene-2",
+      "segmentId": "seg-2",
+      "index": 2,
+      "narrativePurpose": "evidence",
+      "subject": "phone charger cable",
+      "subjectAction": "plugging in charger",
+      "visualConcept": {
+        "key": "charger",
+        "subject": "phone charger cable",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand plugging charger cable into phone",
+          "phone charging on desk with cable"
+        ],
+        "literal": true,
+        "confidence": 0.7,
+        "source": "lexicon",
+        "action": "plugging in charger"
+      },
+      "shotType": "macro",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 3.2,
+      "startSec": 2.566667,
+      "narrationSegment": "phổ sai chỗ nào? 5 sai lầm phổ biến khi sạc điện",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 3.2,
+            "focalLengthMm": 76.8
+          },
+          {
+            "t": 1,
+            "cx": 0.5,
+            "cy": 0.5,
+            "zoom": 3.5584,
+            "easing": "ease_in_out",
+            "focalLengthMm": 85.4016
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.913,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "phon",
+          "charger",
+          "cabl",
+          "charg"
+        ],
+        "contradictions": [],
+        "confidence": "high"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_right",
+      "cameraMovement": "truck_left",
+      "focalLengthMm": 35,
+      "depthOfField": "medium",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "crossfade",
+      "transitionOut": "crossfade",
+      "visualAssets": [
+        {
+          "assetId": "procedural:shot-4",
+          "localPath": "",
+          "provider": "procedural_3d",
+          "kind": "procedural",
+          "metadataText": ""
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "procedural_3d",
+      "shotId": "shot-4",
+      "sceneId": "scene-3",
+      "segmentId": "seg-3",
+      "index": 3,
+      "narrativePurpose": "explanation",
+      "subject": "mistake",
+      "visualConcept": {
+        "key": "mistake",
+        "subject": "mistake",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "person facepalming after mistake",
+          "crossed out note on paper"
+        ],
+        "literal": true,
+        "confidence": 0.5,
+        "source": "topic"
+      },
+      "shotType": "medium",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 2.4,
+      "startSec": 5.766667,
+      "narrationSegment": "thoại khiến pin giảm tuổi thọ: bắt",
+      "renderingInstructions": [
+        "transition_sec:0.3",
+        "rendered_as:procedural_3d/true_3d (planned procedural_3d/2d_transform)"
+      ],
+      "camera": {
+        "movement": "truck_left",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.640588,
+            "cy": 0.5,
+            "zoom": 1.545833,
+            "focalLengthMm": 37.099992
+          },
+          {
+            "t": 1,
+            "cx": 0.559412,
+            "cy": 0.5,
+            "zoom": 1.545833,
+            "easing": "smoothstep",
+            "focalLengthMm": 37.099992
+          }
+        ],
+        "motionClass": "true_3d"
+      },
+      "alignment": {
+        "score": 0.5,
+        "method": "procedural_by_construction",
+        "matchedTerms": [],
+        "contradictions": [],
+        "confidence": "medium",
+        "note": "procedural visual generated from the concept; relevance assumed by construction, not measured; no stock above acceptThreshold 0.35; fallback asset"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_left",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 70,
+      "depthOfField": "shallow",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "crossfade",
+      "transitionOut": "crossfade",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:1785522",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\shots\\shot-5_pixabay_1785522.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "smartphone, cellphone, mobile, communication, business, meeting, phone, charger, battery pack, handphone, make a phone call, radiotelephone, information, touch screen, networking, iphone, apple, charger, charger, charger, handphone, handphone, handphone, handphone, handphone",
+          "query": "hand plugging charger cable into phone",
+          "dHash": "f1f0e060fc0f274d",
+          "width": 3840,
+          "height": 5760,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "markusspiske",
+            "authorUrl": "https://pixabay.com/users/markusspiske-670330/",
+            "sourceUrl": "https://pixabay.com/photos/smartphone-cellphone-mobile-1785522/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "1785522",
+            "fetchedAt": "2026-12-07T12:53:22.569Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-5",
+      "sceneId": "scene-4",
+      "segmentId": "seg-4",
+      "index": 4,
+      "narrativePurpose": "example",
+      "subject": "phone charger cable",
+      "subjectAction": "plugging in charger",
+      "visualConcept": {
+        "key": "charger",
+        "subject": "phone charger cable",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand plugging charger cable into phone",
+          "phone charging on desk with cable"
+        ],
+        "literal": true,
+        "confidence": 0.42,
+        "source": "topic",
+        "action": "plugging in charger"
+      },
+      "shotType": "close_up",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 2.3,
+      "startSec": 8.166667,
+      "narrationSegment": "đầu bằng một ví dụ nhỏ bạn làm được",
+      "renderingInstructions": [
+        "transition_sec:0.3"
+      ],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.4,
+            "cy": 0.5,
+            "zoom": 2.916667,
+            "focalLengthMm": 70.000008
+          },
+          {
+            "t": 1,
+            "cx": 0.4,
+            "cy": 0.5,
+            "zoom": 3.218542,
+            "easing": "ease_in_out",
+            "focalLengthMm": 77.245008
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.725,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "phon",
+          "charger"
+        ],
+        "contradictions": [],
+        "confidence": "high"
+      }
+    },
+    {
+      "composition": "centered",
+      "cameraMovement": "pan_right",
+      "focalLengthMm": 100,
+      "depthOfField": "shallow",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "crossfade",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "procedural:shot-6",
+          "localPath": "",
+          "provider": "procedural_3d",
+          "kind": "procedural",
+          "metadataText": ""
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "procedural_3d",
+      "shotId": "shot-6",
+      "sceneId": "scene-5",
+      "segmentId": "seg-5",
+      "index": 5,
+      "narrativePurpose": "evidence",
+      "subject": "stopwatch timer",
+      "visualConcept": {
+        "key": "quick_timer",
+        "subject": "stopwatch timer",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand holding stopwatch close up",
+          "phone timer counting down"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon"
+      },
+      "shotType": "macro",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 2,
+      "startSec": 10.466667,
+      "narrationSegment": "trong 2 phút. áp dụng 1 bước.",
+      "renderingInstructions": [
+        "transition_sec:0.3",
+        "rendered_as:procedural_3d/true_3d (planned procedural_3d/2d_transform)"
+      ],
+      "camera": {
+        "movement": "pan_right",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.491767,
+            "cy": 0.5,
+            "zoom": 3.2,
+            "focalLengthMm": 76.8
+          },
+          {
+            "t": 1,
+            "cx": 0.508233,
+            "cy": 0.5,
+            "zoom": 3.2,
+            "easing": "ease_in_out",
+            "focalLengthMm": 76.8
+          }
+        ],
+        "motionClass": "true_3d"
+      },
+      "alignment": {
+        "score": 0.5,
+        "method": "procedural_by_construction",
+        "matchedTerms": [],
+        "contradictions": [],
+        "confidence": "medium",
+        "note": "procedural visual generated from the concept; relevance assumed by construction, not measured; no stock above acceptThreshold 0.35; fallback asset"
+      }
+    },
+    {
+      "composition": "negative_space_top",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 50,
+      "depthOfField": "medium",
+      "lighting": "product",
+      "colorPalette": [
+        "seamless white",
+        "brand accent",
+        "glossy highlights"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:5029292",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\shots\\shot-7_pixabay_5029292.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "phone, communication, communications, conversation, beautiful wallpaper, call, device, equipment, white, background, display, buttons, figures, speak, expect, technology, telephone, modern, smart, isolated, screen, iphone wallpaper",
+          "query": "finger tapping follow button on phone screen",
+          "dHash": "1838303878e8fcf8",
+          "width": 2500,
+          "height": 3472,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "ds_30",
+            "authorUrl": "https://pixabay.com/users/ds_30-1795490/",
+            "sourceUrl": "https://pixabay.com/photos/phone-communication-communications-5029292/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "5029292",
+            "fetchedAt": "2026-12-07T12:53:23.588Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-7",
+      "sceneId": "scene-6",
+      "segmentId": "seg-6",
+      "index": 6,
+      "narrativePurpose": "cta",
+      "subject": "hand tapping follow button on phone",
+      "subjectAction": "tapping follow",
+      "visualConcept": {
+        "key": "follow_cta",
+        "subject": "hand tapping follow button on phone",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "finger tapping follow button on phone screen",
+          "phone profile page follow button"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon",
+        "action": "tapping follow"
+      },
+      "shotType": "medium_close_up",
+      "atmosphere": "softbox key, clean surfaces, crisp detail",
+      "durationSec": 3.333333,
+      "startSec": 12.466667,
+      "narrationSegment": "Theo dõi để nghe tip ngắn lần sau. dụng 1 bước nhỏ.",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.5,
+            "cy": 0.56,
+            "zoom": 2.083333,
+            "focalLengthMm": 49.999992
+          },
+          {
+            "t": 1,
+            "cx": 0.5,
+            "cy": 0.56,
+            "zoom": 2.430556,
+            "easing": "ease_in_out",
+            "focalLengthMm": 58.333344
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.812,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "button",
+          "phon",
+          "screen"
+        ],
+        "contradictions": [],
+        "confidence": "high"
+      }
+    }
+  ],
+  "totalSec": 15.8,
+  "notes": [
+    {
+      "kind": "approved",
+      "message": "approved: 7 shots, 0 non-blocking notes",
+      "action": "none"
+    }
+  ],
+  "approved": true,
+  "revisions": 0,
+  "createdAt": "2026-12-07T12:53:12.991Z"
+}

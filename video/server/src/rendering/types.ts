@@ -1,4 +1,5 @@
 import type { KenBurnsMotion, OverlayStyle, SafeZoneSpec, SceneTransition } from "../visual/types.js";
+import type { DirectedSequence } from "../direction/types.js";
 
 export interface RenderScene {
   sceneNumber: number;
@@ -43,6 +44,8 @@ export interface RenderJobConfig {
   audio: RenderAudio;
   subtitles: RenderSubtitle[];
   outputPath: string;
+  /** M30.1: render shot-by-shot from a DirectedSequence (scenes are ignored by that path). */
+  directed?: { sequence: DirectedSequence; workDir: string };
 }
 
 export interface RenderJobState {

@@ -1,0 +1,188 @@
+{
+  "videoPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\final.mp4",
+  "analyzedAt": "2026-12-07T12:53:48.530Z",
+  "methods": [
+    "ffprobe",
+    "signalstats",
+    "blackdetect",
+    "freezedetect",
+    "scdet",
+    "dhash"
+  ],
+  "limitations": [
+    "semantic image recognition: no local vision model; subject/meaning of frames is not evaluated",
+    "asset-to-narration alignment is taken from the planned AlignmentResult (lexical metadata), not verified on pixels",
+    "composition, framing and subtitle legibility are not evaluated",
+    "motion is measured as mean luma frame difference (YDIF) at 270x480; it cannot distinguish camera motion from on-screen text or overlay changes",
+    "repeated visuals use a 64-bit dHash of one mid-shot frame; dark or low-texture frames can collide",
+    "scdet does not detect dissolves/crossfades as cuts",
+    "audio content (voice clarity, music mix) is not evaluated beyond stream presence",
+    "alignmentMean is the planned score (method: lexical_metadata,procedural_by_construction), not a pixel check"
+  ],
+  "technical": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationSec": 15.8,
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "hasAudio": true
+  },
+  "metrics": {
+    "blackSegments": 0,
+    "frozenSegments": 0,
+    "frozenSec": 0,
+    "detectedCuts": 3,
+    "plannedShots": 7,
+    "distinctShotVisuals": 7,
+    "meanMotion": 2.126,
+    "motionPerShot": [
+      {
+        "shotId": "shot-1",
+        "ydif": 0.896
+      },
+      {
+        "shotId": "shot-2",
+        "ydif": 2.613
+      },
+      {
+        "shotId": "shot-3",
+        "ydif": 0.082
+      },
+      {
+        "shotId": "shot-4",
+        "ydif": 1.956
+      },
+      {
+        "shotId": "shot-5",
+        "ydif": 0.502
+      },
+      {
+        "shotId": "shot-6",
+        "ydif": 1.983
+      },
+      {
+        "shotId": "shot-7",
+        "ydif": 2.593
+      }
+    ],
+    "colorConsistency": 0.57,
+    "shotDurationCv": 0.337,
+    "alignmentMean": 0.658,
+    "motionClassCounts": {
+      "true_3d": 3,
+      "2_5d_parallax": 0,
+      "2d_transform": 4,
+      "ken_burns": 0,
+      "static": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "static:shot-3",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-3",
+      "component": "camera",
+      "message": "Shot shot-3 reads as static (mean YDIF 0.082) although planned 2d_transform",
+      "evidence": [
+        {
+          "metric": "mean_ydif",
+          "value": 0.082,
+          "threshold": 0.35,
+          "timeSec": 2.567,
+          "detail": "81 frames"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-1",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-1",
+      "component": "lighting",
+      "message": "Shot shot-1 colour/exposure deviates from the sequence (YAVG 194.711 vs 116.984, SATAVG 9.126 vs 16.838)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 90.681,
+          "threshold": 45,
+          "timeSec": 0,
+          "detail": "z=1.783 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 8.997,
+          "threshold": 30,
+          "timeSec": 0,
+          "detail": "z=0.941 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-3",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-3",
+      "component": "lighting",
+      "message": "Shot shot-3 colour/exposure deviates from the sequence (YAVG 169.295 vs 116.984, SATAVG 12.177 vs 16.838)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 61.029,
+          "threshold": 45,
+          "timeSec": 2.567,
+          "detail": "z=1.2 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 5.438,
+          "threshold": 30,
+          "timeSec": 2.567,
+          "detail": "z=0.569 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-5",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-5",
+      "component": "lighting",
+      "message": "Shot shot-5 colour/exposure deviates from the sequence (YAVG 73.795 vs 116.984, SATAVG 12.93 vs 16.838)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 50.388,
+          "threshold": 45,
+          "timeSec": 8.167,
+          "detail": "z=0.991 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 4.559,
+          "threshold": 30,
+          "timeSec": 8.167,
+          "detail": "z=0.477 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "ending:dead_tail",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-7",
+      "component": "rendering",
+      "message": "Last 0.5s is frozen without a planned fade/static ending",
+      "evidence": [
+        {
+          "metric": "max_tail_ydif",
+          "value": 0.473,
+          "threshold": 0.5,
+          "timeSec": 15.3
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

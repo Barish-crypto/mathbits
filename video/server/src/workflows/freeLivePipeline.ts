@@ -1017,21 +1017,65 @@ export async function executeFreeLivePipeline(
   const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, minPerScene);
 
   // ── 7. Visual Intelligence (plan → free stock/AI/SVG → match/cache) ──
-  const { VisualIntelligenceEngine } = await import("../visual/visualEngine.js");
-  const visualEngine = new VisualIntelligenceEngine({ dbPath });
-  const visualReport = await visualEngine.resolveAll({
-    jobId: state.jobId,
-    topic: angledTopic,
-    language,
-    styleHint: options.styleHint,
-    scenes: sceneTexts.map((text, i) => ({
-      text,
-      role: sceneRoleForIndex(i, sceneTexts.length),
-    })),
-    workDir,
-    preferPollinations,
-    dbPath,
-  });
+  // M30.1: the cinematic director plans shots and retrieves one asset per shot;
+  // CINEMATIC_DIRECTOR=0 (or Virtual Studio mode) keeps the legacy per-scene engine.
+  const direction = await import("../direction/pipelineIntegration.js");
+  const useDirector = !options.virtualStudioMode && direction.cinematicDirectorEnabled();
+  const generateShotImage = (prompt: string, outPath: string) =>
+    managers.generateSceneImage(prompt, outPath, { preferPollinations });
+  let directed: Awaited<ReturnType<typeof direction.planCinematicProduction>> | null = null;
+  let visualReport: import("../visual/types.js").VisualJobReport;
+  if (useDirector) {
+    const { agentLogEntriesFor } = await import("../direction/agentRoles.js");
+    const brandHint = (await import("../content/brands/registry.js")).parseBrandHintTokens(options.styleHint);
+    directed = await direction.planCinematicProduction({
+      brief: {
+        topic: angledTopic,
+        language,
+        brandId: brandHint.brandId || undefined,
+        nicheId: brandHint.nicheId || undefined,
+        styleHint: options.styleHint,
+        durationSec: targetDur,
+        spokenText,
+        phrases: audioReport.voice?.phrases,
+        words: audioReport.voice?.words,
+        storyboard: alignedScenes.map((s) => ({
+          sceneNumber: s.sceneNumber,
+          shotType: s.shotType,
+          visualPrompt: s.visualPrompt,
+          text: sceneTexts[s.sceneNumber - 1],
+        })),
+      },
+      jobId: state.jobId,
+      workDir,
+      fps: 30,
+      generateImage: generateShotImage,
+    });
+    visualReport = directed.visualReport;
+    await engine.updateStage(workflowId, "cinematic_direction", {
+      shotPlan: direction.cinematicStageSummary(directed),
+    });
+    for (const phase of ["plan", "assets"] as const) {
+      for (const entry of agentLogEntriesFor(directed.sequence, phase)) logAgent(agents, ctx, entry);
+    }
+  } else {
+    const { VisualIntelligenceEngine } = await import("../visual/visualEngine.js");
+    const visualEngine = new VisualIntelligenceEngine({ dbPath });
+    visualReport = await visualEngine.resolveAll({
+      jobId: state.jobId,
+      topic: angledTopic,
+      language,
+      styleHint: options.styleHint,
+      scenes: sceneTexts.map((text, i) => ({
+        text,
+        role: sceneRoleForIndex(i, sceneTexts.length),
+      })),
+      workDir,
+      preferPollinations,
+      dbPath,
+    });
+  }
+  const directedShots = directed?.sequence.shots;
 
   const sceneAssets: Array<{
     text: string;
@@ -1047,20 +1091,23 @@ export async function executeFreeLivePipeline(
     assetKind: string;
   }> = visualReport.scenes.map((vs, i) => {
     providersUsed[`image_${i + 1}`] = vs.asset.provider;
-    const role = sceneRoleForIndex(i, sceneTexts.length);
-    const prompt =
-      alignedScenes[i]?.visualPrompt ||
-      buildSceneImagePrompt({
-        topic: angledTopic,
-        sceneText: sceneTexts[i],
-        role,
-        styleHint: options.styleHint,
-        language,
-      });
+    const shot = directedShots?.[i];
+    const sceneRole = sceneRoleForIndex(i, sceneTexts.length);
+    const role: string = shot ? shot.narrativePurpose : sceneRole;
+    const prompt = shot
+      ? shot.visualAssets[0]?.query || vs.plan.visualIntent
+      : alignedScenes[i]?.visualPrompt ||
+        buildSceneImagePrompt({
+          topic: angledTopic,
+          sceneText: sceneTexts[i],
+          role: sceneRole,
+          styleHint: options.styleHint,
+          language,
+        });
     return {
-      text: sceneTexts[i],
+      text: shot ? shot.narrationSegment : sceneTexts[i],
       imagePath: vs.asset.localPath,
-      durationSec: sceneDurations[i],
+      durationSec: shot ? shot.durationSec : sceneDurations[i],
       role,
       prompt,
       kenBurns: vs.motion,
@@ -1302,7 +1349,9 @@ export async function executeFreeLivePipeline(
       },
       subtitles: voiceSyncedSubs,
       outputPath,
+      ...(directed ? { directed: { sequence: directed.sequence, workDir } } : {}),
     });
+    if (directed) videoComposeProvider = "cinematic_director_ffmpeg";
 
     const pollMs = resolveAdaptiveConcurrency().renderPollDeadlineMs;
     const deadline = Date.now() + pollMs;
@@ -1323,6 +1372,45 @@ export async function executeFreeLivePipeline(
 
   if (!fs.existsSync(outputPath)) {
     throw new Error(`Output MP4 missing at ${outputPath}`);
+  }
+
+  // M30.1: inspect the real final MP4; targeted shot revisions (≤2 rounds) before legacy QA.
+  let cinematicQa: Awaited<ReturnType<typeof direction.runCinematicQaLoop>> | null = null;
+  if (directed) {
+    const { agentLogEntriesFor } = await import("../direction/agentRoles.js");
+    for (const entry of agentLogEntriesFor(directed.sequence, "render")) logAgent(agents, ctx, entry);
+    await ensureActive();
+    try {
+      cinematicQa = await direction.runCinematicQaLoop({
+        sequence: directed.sequence,
+        outputPath,
+        workDir,
+        targetDurationSec: requestedDurationSec,
+        generateImage: generateShotImage,
+        render: {
+          audio: {
+            voiceoverPath: voice.localPath,
+            musicPath,
+            musicVolume: mixHints.musicVolume,
+            duckUnderVoice: mixHints.duckUnderVoice,
+            voiceDurationSec,
+            timelineSec: targetDur,
+            advancedMix: true,
+          },
+          subtitles: voiceSyncedSubs,
+          width: 1080,
+          height: 1920,
+          fps: 30,
+        },
+      });
+      directed = { ...directed, sequence: cinematicQa.sequence };
+    } catch (e) {
+      logger.warn("cinematic QA unavailable", { jobId: state.jobId, error: e instanceof Error ? e.message : String(e) });
+    }
+    await engine.updateStage(workflowId, "cinematic_qa", {
+      cinematicQa: cinematicQa ? direction.cinematicQaStageSummary(cinematicQa) : { available: false },
+    });
+    for (const entry of agentLogEntriesFor(directed.sequence, "qa")) logAgent(agents, ctx, entry);
   }
 
   const videoOut = assertSuccess(
@@ -1506,12 +1594,14 @@ export async function executeFreeLivePipeline(
       audioReport.audioPassed &&
       contentReport.contentPassed &&
       finalGate.passed &&
-      durationOk;
+      durationOk &&
+      (!directed || cinematicQa?.report.passed === true);
     qaResults = (report.results || []).map((c) => ({
       checkType: c.checkId || c.checkType || "check",
       passed: c.passed !== false,
       details: c.details || `${c.category}:${c.severity}`,
     }));
+    if (directed) qaResults.push(direction.cinematicQaCheck(cinematicQa?.report ?? null));
   } catch (e) {
     logger.warn("Quality check soft-failed", {
       error: e instanceof Error ? e.message : String(e),
@@ -1734,9 +1824,16 @@ export async function executeFreeLivePipeline(
         attributions: [...visualReport.attributions, ...audioReport.attributions],
         voiceId: audioReport.voice?.voiceId,
         voiceDurationSec,
-        sceneDurationsSec: sceneDurations,
+        sceneDurationsSec: directed ? directed.sequence.shots.map((s) => s.durationSec) : sceneDurations,
         requestedDurationSec,
         durationTrace,
+        renderEngine: directed ? "cinematic_director_m30.1" : options.virtualStudioMode ? "virtual_studio" : "legacy_scenes",
+        cinematic: directed
+          ? {
+              plan: direction.cinematicStageSummary(directed),
+              qa: cinematicQa ? direction.cinematicQaStageSummary(cinematicQa) : null,
+            }
+          : undefined,
         agentLog: agents,
         spentCents: 0,
         freeOnlyLive: true,

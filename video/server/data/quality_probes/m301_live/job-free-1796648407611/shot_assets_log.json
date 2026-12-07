@@ -1,0 +1,157 @@
+{
+  "version": "m30.1",
+  "createdAt": "2026-12-07T13:05:31.329Z",
+  "acceptThreshold": 0.35,
+  "alignmentMethod": "lexical_metadata (injected scorer; no vision model)",
+  "report": {
+    "uniqueAssets": 6,
+    "totalShots": 7,
+    "repeatedAssetRate": 0,
+    "intentionalReuse": 1,
+    "repeatedCompositions": 1,
+    "repeatedCameraMoves": 0,
+    "shotTypeVariety": 0.7142857142857143,
+    "nearDuplicatePairs": [
+      {
+        "a": "shot-1",
+        "b": "shot-2",
+        "hamming": 0,
+        "intentional": true
+      }
+    ]
+  },
+  "log": [
+    {
+      "shotId": "shot-1",
+      "queries": [
+        "curious person tilting head",
+        "question mark sticky note"
+      ],
+      "candidates": 30,
+      "score": 0.5,
+      "confidence": "uncertain",
+      "rejected": [
+        {
+          "id": "pixabay:1601516",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:6875946",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:3207344",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "fallback",
+      "chosen": "pollinations:shot-1"
+    },
+    {
+      "shotId": "shot-2",
+      "queries": [],
+      "candidates": 0,
+      "score": 0.5,
+      "confidence": "uncertain",
+      "rejected": [],
+      "source": "continuity",
+      "chosen": "pollinations:shot-1"
+    },
+    {
+      "shotId": "shot-3",
+      "queries": [
+        "hands typing on laptop keyboard"
+      ],
+      "candidates": 15,
+      "score": 0.983,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:6046545",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:2654109"
+    },
+    {
+      "shotId": "shot-4",
+      "queries": [
+        "hands typing on laptop keyboard"
+      ],
+      "candidates": 15,
+      "score": 0.888,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:2654109",
+          "reason": "used_in_video:shot-3"
+        },
+        {
+          "id": "pixabay:6046545",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:8236497"
+    },
+    {
+      "shotId": "shot-5",
+      "queries": [
+        "surprised person looking at phone"
+      ],
+      "candidates": 15,
+      "score": 0.652,
+      "confidence": "high",
+      "rejected": [],
+      "source": "stock",
+      "chosen": "pixabay:2072907"
+    },
+    {
+      "shotId": "shot-6",
+      "queries": [
+        "hands typing on laptop keyboard"
+      ],
+      "candidates": 15,
+      "score": 0.888,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:8236497",
+          "reason": "used_in_video:shot-4"
+        },
+        {
+          "id": "pixabay:2654109",
+          "reason": "used_in_video:shot-3"
+        },
+        {
+          "id": "pixabay:6046545",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:2559707"
+    },
+    {
+      "shotId": "shot-7",
+      "queries": [
+        "finger tapping follow button on phone screen"
+      ],
+      "candidates": 15,
+      "score": 0.812,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:4307896",
+          "reason": "contradiction: architecture"
+        },
+        {
+          "id": "pixabay:5029292",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:5682222"
+    }
+  ]
+}

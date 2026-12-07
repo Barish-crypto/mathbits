@@ -9,6 +9,10 @@ import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 import { getPexelsApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
+import { clampPerPage, type StockCandidate, type StockSearchOptions } from "./stockCandidate.js";
+
+export { downloadStockCandidate } from "./stockCandidate.js";
+export type { StockCandidate, StockSearchOptions } from "./stockCandidate.js";
 
 export interface PexelsPhotoResult {
   localPath: string;
@@ -110,6 +114,75 @@ export async function pexelsSearchAndDownload(
       retries: positiveIntOr(process.env.PEXELS_RETRIES, 1),
       timeoutMs: positiveIntOr(process.env.PEXELS_TIMEOUT_MS, 45_000),
       label: "pexels:search",
+    }
+  );
+}
+
+interface PexelsApiPhoto {
+  id: number;
+  width: number;
+  height: number;
+  url: string;
+  alt?: string | null;
+  photographer: string;
+  photographer_url: string;
+  src: { large2x?: string; large?: string; portrait?: string; original?: string };
+}
+
+/** "https://www.pexels.com/photo/white-ceramic-mug-1234/" → "white ceramic mug". */
+export function pexelsSlugText(pageUrl: string): string {
+  const m = /\/photo\/([^/?#]+?)(?:-\d+)?\/?(?:[?#].*)?$/i.exec(pageUrl || "");
+  if (!m || !m[1] || /^\d+$/.test(m[1])) return "";
+  return decodeURIComponent(m[1]).replace(/[-_]+/g, " ").trim();
+}
+
+/** Map one Pexels API photo to a metadata-only candidate (no download). */
+export function pexelsPhotoToCandidate(photo: PexelsApiPhoto, query?: string, rank?: number): StockCandidate | null {
+  const downloadUrl = photo.src?.large2x || photo.src?.large || photo.src?.portrait || photo.src?.original;
+  if (!photo || photo.id == null || !downloadUrl) return null;
+  const alt = String(photo.alt || "").replace(/\s+/g, " ").trim();
+  return {
+    provider: "pexels",
+    photoId: String(photo.id),
+    metadataText: alt || pexelsSlugText(photo.url),
+    width: Number(photo.width) || 0,
+    height: Number(photo.height) || 0,
+    downloadUrl,
+    sourceUrl: photo.url,
+    author: photo.photographer,
+    authorUrl: photo.photographer_url,
+    license: "Pexels License (free to use)",
+    licenseUrl: "https://www.pexels.com/license/",
+    query,
+    rank,
+  };
+}
+
+/** Search Pexels and return candidate metadata without downloading any image. */
+export async function pexelsSearchCandidates(query: string, opts?: StockSearchOptions): Promise<StockCandidate[]> {
+  const apiKey = getPexelsApiKey();
+  if (!apiKey) throw new Error("PEXELS_API_KEY not configured");
+  const q = encodeURIComponent(query.slice(0, 80));
+  const orientation = opts?.orientation || "portrait";
+  const perPage = clampPerPage(opts?.perPage, 1, 80);
+  const searchUrl = `https://api.pexels.com/v1/search?query=${q}&per_page=${perPage}&orientation=${orientation}`;
+  return withRetryAndTimeout(
+    async (signal) => {
+      const res = await fetch(searchUrl, { headers: { Authorization: apiKey }, signal });
+      if (res.status === 429) throw new Error("Pexels HTTP 429 rate limit");
+      if (!res.ok) throw new Error(`Pexels search HTTP ${res.status}`);
+      const data = (await res.json()) as { photos?: PexelsApiPhoto[] };
+      const out: StockCandidate[] = [];
+      (data.photos || []).forEach((p, i) => {
+        const c = pexelsPhotoToCandidate(p, query, i);
+        if (c) out.push(c);
+      });
+      return out;
+    },
+    {
+      retries: positiveIntOr(process.env.PEXELS_RETRIES, 1),
+      timeoutMs: positiveIntOr(process.env.PEXELS_TIMEOUT_MS, 45_000),
+      label: "pexels:candidates",
     }
   );
 }

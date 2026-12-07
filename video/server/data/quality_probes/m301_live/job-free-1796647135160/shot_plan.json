@@ -1,0 +1,937 @@
+{
+  "version": "m30.1",
+  "jobId": "job-free-1796647135160",
+  "brief": {
+    "topic": "15 quick life‑hack videos (faceless) that solve everyday problems",
+    "language": "vi",
+    "brandId": "xam-nhung-co-tam",
+    "nicheId": "tien-tui",
+    "durationSec": 15.12
+  },
+  "approach": "Documentary natural look (style rule money_finance via nicheId); 6 shots over 6 beats hook→evidence→evidence→explanation→explanation→explanation; open close_up push_in, close medium pull_out",
+  "style": {
+    "id": "documentary",
+    "label": "Documentary natural",
+    "exposure": 0,
+    "contrast": 1.02,
+    "saturation": 0.95,
+    "colorTemperatureK": 6300,
+    "highlights": -0.1,
+    "shadows": 0.05,
+    "vignette": 0.12,
+    "grain": 0.1,
+    "palette": [
+      "true-to-life",
+      "muted neutrals",
+      "available light"
+    ],
+    "atmosphere": "observational, honest, available light"
+  },
+  "segments": [
+    {
+      "segmentId": "seg-1",
+      "index": 0,
+      "text": "Mất chìa khóa áo khoác?",
+      "startSec": 0,
+      "endSec": 1.928,
+      "timingFromTts": true,
+      "purpose": "hook",
+      "concepts": [
+        {
+          "key": "money_loss",
+          "subject": "losing money",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "empty wallet turned upside down",
+            "worried person checking bank balance"
+          ],
+          "literal": true,
+          "confidence": 0.7,
+          "source": "lexicon"
+        },
+        {
+          "key": "keys",
+          "subject": "house keys",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand grabbing keys from hook by door",
+            "keys on wooden table near door"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon",
+          "action": "grabbing keys"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-2",
+      "index": 1,
+      "text": "15 mẹo nhanh giúp bạn tìm ngay trong",
+      "startSec": 1.928,
+      "endSec": 4.871,
+      "timingFromTts": true,
+      "purpose": "evidence",
+      "concepts": [
+        {
+          "key": "life_tip",
+          "subject": "life hack tip",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand writing tip on sticky note",
+            "person sharing quick tip"
+          ],
+          "literal": false,
+          "confidence": 0.45,
+          "source": "lexicon"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-3",
+      "index": 2,
+      "text": "30 giây Giải pháp nhanh: gắn một chiếc",
+      "startSec": 4.871,
+      "endSec": 8.017,
+      "timingFromTts": true,
+      "purpose": "evidence",
+      "concepts": [
+        {
+          "key": "quick_timer",
+          "subject": "stopwatch timer",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand holding stopwatch close up",
+            "phone timer counting down"
+          ],
+          "literal": true,
+          "confidence": 0.7,
+          "source": "lexicon"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-4",
+      "index": 3,
+      "text": "móc nhựa nhỏ vào bên trong túi áo,",
+      "startSec": 8.017,
+      "endSec": 10.757,
+      "timingFromTts": true,
+      "purpose": "explanation",
+      "concepts": [
+        {
+          "key": "backpack",
+          "subject": "backpack packing",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hands packing backpack on bed",
+            "person zipping backpack"
+          ],
+          "literal": true,
+          "confidence": 0.7,
+          "source": "lexicon",
+          "action": "packing bag"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-5",
+      "index": 4,
+      "text": "rồi treo chìa khóa vào.",
+      "startSec": 10.757,
+      "endSec": 12.685,
+      "timingFromTts": true,
+      "purpose": "explanation",
+      "concepts": [
+        {
+          "key": "keys",
+          "subject": "house keys",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand grabbing keys from hook by door",
+            "keys on wooden table near door"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon",
+          "action": "grabbing keys"
+        }
+      ]
+    },
+    {
+      "segmentId": "seg-6",
+      "index": 5,
+      "text": "Lần sau, chìa khóa. sau, chìa",
+      "startSec": 12.685,
+      "endSec": 15.12,
+      "timingFromTts": true,
+      "purpose": "explanation",
+      "concepts": [
+        {
+          "key": "keys",
+          "subject": "house keys",
+          "negativeTerms": [
+            "robot",
+            "humanoid",
+            "mannequin",
+            "3d render",
+            "3d illustration",
+            "cgi",
+            "skyscraper",
+            "glass building",
+            "architecture",
+            "building facade"
+          ],
+          "queries": [
+            "hand grabbing keys from hook by door",
+            "keys on wooden table near door"
+          ],
+          "literal": true,
+          "confidence": 0.85,
+          "source": "lexicon",
+          "action": "grabbing keys"
+        }
+      ]
+    }
+  ],
+  "shots": [
+    {
+      "composition": "negative_space_top",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 70,
+      "depthOfField": "shallow",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:6046545",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-1_pixabay_6046545.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "piano, keys, musical instrument, hand, man, musician, piano, piano, piano, piano, piano",
+          "query": "hand grabbing keys from hook by door",
+          "dHash": "4f2ff36af0424341",
+          "width": 2459,
+          "height": 3688,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "deni_eliash",
+            "authorUrl": "https://pixabay.com/users/deni_eliash-20401443/",
+            "sourceUrl": "https://pixabay.com/photos/piano-keys-musical-instrument-hand-6046545/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "6046545",
+            "fetchedAt": "2026-12-07T12:41:17.339Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-1",
+      "sceneId": "scene-1",
+      "segmentId": "seg-1",
+      "index": 0,
+      "narrativePurpose": "hook",
+      "subject": "house keys",
+      "subjectAction": "grabbing keys",
+      "visualConcept": {
+        "key": "keys",
+        "subject": "house keys",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand grabbing keys from hook by door",
+          "keys on wooden table near door"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon",
+        "action": "grabbing keys"
+      },
+      "shotType": "close_up",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 1.933333,
+      "startSec": 0,
+      "narrationSegment": "Mất chìa khóa áo khoác?",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.5,
+            "cy": 0.56,
+            "zoom": 2.916667,
+            "focalLengthMm": 70.000008
+          },
+          {
+            "t": 1,
+            "cx": 0.5,
+            "cy": 0.56,
+            "zoom": 3.221167,
+            "easing": "ease_in_out",
+            "focalLengthMm": 77.308008
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.538,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "key",
+          "hand"
+        ],
+        "contradictions": [],
+        "confidence": "medium"
+      }
+    },
+    {
+      "composition": "centered",
+      "cameraMovement": "pan_right",
+      "focalLengthMm": 100,
+      "depthOfField": "shallow",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "crossfade",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:7292247",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-2_pixabay_7292247.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "man, notes, notebook, writing, creative, notes, notebook, writing, writing, writing, writing, writing",
+          "query": "hand writing tip on sticky note",
+          "dHash": "4d1998190b0e46d1",
+          "width": 4480,
+          "height": 6720,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "yousafbhutta",
+            "authorUrl": "https://pixabay.com/users/yousafbhutta-2933897/",
+            "sourceUrl": "https://pixabay.com/photos/man-notes-notebook-writing-7292247/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "7292247",
+            "fetchedAt": "2026-12-07T12:41:18.238Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-2",
+      "sceneId": "scene-2",
+      "segmentId": "seg-2",
+      "index": 1,
+      "narrativePurpose": "evidence",
+      "subject": "life hack tip",
+      "visualConcept": {
+        "key": "life_tip",
+        "subject": "life hack tip",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand writing tip on sticky note",
+          "person sharing quick tip"
+        ],
+        "literal": false,
+        "confidence": 0.45,
+        "source": "lexicon"
+      },
+      "shotType": "macro",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 2.933334,
+      "startSec": 1.933333,
+      "narrationSegment": "15 mẹo nhanh giúp bạn tìm ngay trong",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "pan_right",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.487915,
+            "cy": 0.5,
+            "zoom": 3.2,
+            "focalLengthMm": 76.8
+          },
+          {
+            "t": 1,
+            "cx": 0.512085,
+            "cy": 0.5,
+            "zoom": 3.2,
+            "easing": "ease_in_out",
+            "focalLengthMm": 76.8
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.165,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "writ",
+          "not",
+          "person"
+        ],
+        "contradictions": [],
+        "confidence": "uncertain",
+        "note": "symbolic concept; literal match not expected; best available below acceptThreshold 0.35"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_left",
+      "cameraMovement": "push_in",
+      "focalLengthMm": 70,
+      "depthOfField": "shallow",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "crossfade",
+      "transitionOut": "crossfade",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:10318482",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-3_pixabay_10318482.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "sunset, nature, twilight, landscape, photography, mobile phone, hand, taking a photo, details, digital, outdoor, in hand, capturing, water, golden hour, viewing, evening, panoramic, technology",
+          "query": "phone timer counting down",
+          "dHash": "0000382c68cc0c18",
+          "width": 4000,
+          "height": 6000,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "Daniil_Kondrashin",
+            "authorUrl": "https://pixabay.com/users/Daniil_Kondrashin-19909203/",
+            "sourceUrl": "https://pixabay.com/photos/sunset-nature-twilight-landscape-10318482/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "10318482",
+            "fetchedAt": "2026-12-07T12:41:19.095Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-3",
+      "sceneId": "scene-3",
+      "segmentId": "seg-3",
+      "index": 2,
+      "narrativePurpose": "evidence",
+      "subject": "stopwatch timer",
+      "visualConcept": {
+        "key": "quick_timer",
+        "subject": "stopwatch timer",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand holding stopwatch close up",
+          "phone timer counting down"
+        ],
+        "literal": true,
+        "confidence": 0.7,
+        "source": "lexicon"
+      },
+      "shotType": "close_up",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 3.166666,
+      "startSec": 4.866667,
+      "narrationSegment": "30 giây Giải pháp nhanh: gắn một chiếc",
+      "renderingInstructions": [
+        "transition_sec:0.3"
+      ],
+      "camera": {
+        "movement": "push_in",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.4,
+            "cy": 0.5,
+            "zoom": 2.916667,
+            "focalLengthMm": 70.000008
+          },
+          {
+            "t": 1,
+            "cx": 0.4,
+            "cy": 0.5,
+            "zoom": 3.332292,
+            "easing": "ease_in_out",
+            "focalLengthMm": 79.975008
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.193,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "hand",
+          "phon"
+        ],
+        "contradictions": [],
+        "confidence": "uncertain",
+        "note": "best available below acceptThreshold 0.35"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_right",
+      "cameraMovement": "truck_left",
+      "focalLengthMm": 35,
+      "depthOfField": "medium",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "crossfade",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:6326482",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-4_pixabay_6326482.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "travel, wanderlust, couple, waterfalls, falls, holding hands, backpackers, backpacking, travelers, traveling, adventure, landscape, banff, trekking, trip, nature, vacation, journey, alberta, phone wallpaper, aesthetic wallpaper, iphone wallpaper",
+          "query": "hands packing backpack on bed",
+          "dHash": "b50786878caf2f1d",
+          "width": 4000,
+          "height": 6000,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "leducchinh61900",
+            "authorUrl": "https://pixabay.com/users/leducchinh61900-1348804/",
+            "sourceUrl": "https://pixabay.com/photos/travel-wanderlust-couple-waterfalls-6326482/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "6326482",
+            "fetchedAt": "2026-12-07T12:41:19.668Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-4",
+      "sceneId": "scene-4",
+      "segmentId": "seg-4",
+      "index": 3,
+      "narrativePurpose": "explanation",
+      "subject": "backpack packing",
+      "subjectAction": "packing bag",
+      "visualConcept": {
+        "key": "backpack",
+        "subject": "backpack packing",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hands packing backpack on bed",
+          "person zipping backpack"
+        ],
+        "literal": true,
+        "confidence": 0.7,
+        "source": "lexicon",
+        "action": "packing bag"
+      },
+      "shotType": "medium",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 2.733334,
+      "startSec": 8.033333,
+      "narrationSegment": "móc nhựa nhỏ vào bên trong túi áo,",
+      "renderingInstructions": [
+        "transition_sec:0.3"
+      ],
+      "camera": {
+        "movement": "truck_left",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.646214,
+            "cy": 0.5,
+            "zoom": 1.545833,
+            "focalLengthMm": 37.099992
+          },
+          {
+            "t": 1,
+            "cx": 0.553786,
+            "cy": 0.5,
+            "zoom": 1.545833,
+            "easing": "smoothstep",
+            "focalLengthMm": 37.099992
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.535,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "backpack",
+          "hand"
+        ],
+        "contradictions": [],
+        "confidence": "medium"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_left",
+      "cameraMovement": "truck_right",
+      "focalLengthMm": 40,
+      "depthOfField": "medium",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:629962",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-5_pixabay_629962.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "key, keychain, old, metal, iron, shut down, security, door key, key, key, key, key, key, security",
+          "query": "hand grabbing keys from hook by door",
+          "dHash": "b8c9c3d5d9152b23",
+          "width": 3133,
+          "height": 4550,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "congerdesign",
+            "authorUrl": "https://pixabay.com/users/congerdesign-509903/",
+            "sourceUrl": "https://pixabay.com/photos/key-keychain-old-metal-iron-629962/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "629962",
+            "fetchedAt": "2026-12-07T12:41:20.167Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-5",
+      "sceneId": "scene-5",
+      "segmentId": "seg-5",
+      "index": 4,
+      "narrativePurpose": "explanation",
+      "subject": "house keys",
+      "subjectAction": "grabbing keys",
+      "visualConcept": {
+        "key": "keys",
+        "subject": "house keys",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand grabbing keys from hook by door",
+          "keys on wooden table near door"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon",
+        "action": "grabbing keys"
+      },
+      "shotType": "over_the_shoulder",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 1.933333,
+      "startSec": 10.766667,
+      "narrationSegment": "rồi treo chìa khóa vào.",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "truck_right",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.371445,
+            "cy": 0.5,
+            "zoom": 1.766667,
+            "focalLengthMm": 42.400008
+          },
+          {
+            "t": 1,
+            "cx": 0.428555,
+            "cy": 0.5,
+            "zoom": 1.766667,
+            "easing": "smoothstep",
+            "focalLengthMm": 42.400008
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.538,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "key",
+          "door"
+        ],
+        "contradictions": [],
+        "confidence": "medium"
+      }
+    },
+    {
+      "composition": "rule_of_thirds_right",
+      "cameraMovement": "pull_out",
+      "focalLengthMm": 35,
+      "depthOfField": "medium",
+      "lighting": "documentary",
+      "colorPalette": [
+        "true-to-life",
+        "muted neutrals",
+        "available light"
+      ],
+      "transitionIn": "hard_cut",
+      "transitionOut": "hard_cut",
+      "visualAssets": [
+        {
+          "assetId": "pixabay:6823260",
+          "localPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shots\\shot-6_pixabay_6823260.jpg",
+          "provider": "pixabay",
+          "kind": "photo",
+          "metadataText": "keys, keyboard, entrance, lock",
+          "query": "hand grabbing keys from hook by door",
+          "dHash": "0b1919365c381a5b",
+          "width": 3448,
+          "height": 5168,
+          "attribution": {
+            "provider": "pixabay",
+            "author": "jhenning",
+            "authorUrl": "https://pixabay.com/users/jhenning-8658480/",
+            "sourceUrl": "https://pixabay.com/photos/keys-keyboard-entrance-lock-6823260/",
+            "license": "Pixabay Content License",
+            "licenseUrl": "https://pixabay.com/service/license-summary/",
+            "photoId": "6823260",
+            "fetchedAt": "2026-12-07T12:41:20.732Z"
+          }
+        }
+      ],
+      "continuityReferences": [],
+      "productionMode": "2d_composition",
+      "shotId": "shot-6",
+      "sceneId": "scene-6",
+      "segmentId": "seg-6",
+      "index": 5,
+      "narrativePurpose": "payoff",
+      "subject": "house keys",
+      "subjectAction": "grabbing keys",
+      "visualConcept": {
+        "key": "keys",
+        "subject": "house keys",
+        "negativeTerms": [
+          "robot",
+          "humanoid",
+          "mannequin",
+          "3d render",
+          "3d illustration",
+          "cgi",
+          "skyscraper",
+          "glass building",
+          "architecture",
+          "building facade"
+        ],
+        "queries": [
+          "hand grabbing keys from hook by door",
+          "keys on wooden table near door"
+        ],
+        "literal": true,
+        "confidence": 0.85,
+        "source": "lexicon",
+        "action": "grabbing keys"
+      },
+      "shotType": "medium",
+      "atmosphere": "observational, honest, available light",
+      "durationSec": 2.42,
+      "startSec": 12.7,
+      "narrationSegment": "Lần sau, chìa khóa. sau, chìa",
+      "renderingInstructions": [],
+      "camera": {
+        "movement": "pull_out",
+        "keyframes": [
+          {
+            "t": 0,
+            "cx": 0.6,
+            "cy": 0.5,
+            "zoom": 1.634792,
+            "focalLengthMm": 39.235008
+          },
+          {
+            "t": 1,
+            "cx": 0.6,
+            "cy": 0.5,
+            "zoom": 1.458333,
+            "easing": "ease_in_out",
+            "focalLengthMm": 34.999992
+          }
+        ],
+        "motionClass": "2d_transform"
+      },
+      "alignment": {
+        "score": 0.53,
+        "method": "lexical_metadata",
+        "matchedTerms": [
+          "key"
+        ],
+        "contradictions": [],
+        "confidence": "medium"
+      }
+    }
+  ],
+  "totalSec": 15.12,
+  "notes": [
+    {
+      "kind": "weak_payoff",
+      "message": "auto-fixed (round 1): no payoff or cta shot → promoted last beat to payoff",
+      "action": "none"
+    },
+    {
+      "shotId": "shot-2",
+      "kind": "weak_alignment",
+      "message": "score 0.17 below 0.35 (lexical_metadata) for \"15 mẹo nhanh giúp bạn tìm ngay trong\" [lexical metadata, no vision model]",
+      "action": "replace_asset"
+    },
+    {
+      "shotId": "shot-3",
+      "kind": "weak_alignment",
+      "message": "score 0.19 below 0.35 (lexical_metadata) for \"30 giây Giải pháp nhanh: gắn một chiếc\" [lexical metadata, no vision model]",
+      "action": "replace_asset"
+    },
+    {
+      "kind": "approved",
+      "message": "approved: 6 shots, 2 non-blocking notes",
+      "action": "none"
+    }
+  ],
+  "approved": true,
+  "revisions": 0,
+  "createdAt": "2026-12-07T12:41:16.240Z"
+}

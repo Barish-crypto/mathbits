@@ -1,0 +1,215 @@
+{
+  "version": "m30.1",
+  "jobId": "bench-directed",
+  "renderedAt": "2026-12-07T12:49:42.493Z",
+  "outputPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\final.mp4",
+  "size": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "totalSec": 15.8,
+  "decisions": [
+    {
+      "shotId": "shot-1",
+      "startSec": 0,
+      "durationSec": 1.2666666666666666,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "first shot"
+    },
+    {
+      "shotId": "shot-2",
+      "startSec": 1.2666666666666666,
+      "durationSec": 1.5666666666666667,
+      "transitionIn": "match_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=match_cut"
+    },
+    {
+      "shotId": "shot-3",
+      "startSec": 2.8333333333333335,
+      "durationSec": 1.7666666666666666,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    },
+    {
+      "shotId": "shot-4",
+      "startSec": 4.6,
+      "durationSec": 2.6666666666666665,
+      "transitionIn": "crossfade",
+      "transitionSec": 0.3,
+      "reason": "director transitionIn=crossfade"
+    },
+    {
+      "shotId": "shot-5",
+      "startSec": 7.266666666666667,
+      "durationSec": 2.8333333333333335,
+      "transitionIn": "crossfade",
+      "transitionSec": 0.3,
+      "reason": "director transitionIn=crossfade"
+    },
+    {
+      "shotId": "shot-6",
+      "startSec": 10.1,
+      "durationSec": 1.7666666666666666,
+      "transitionIn": "crossfade",
+      "transitionSec": 0.3,
+      "reason": "director transitionIn=crossfade"
+    },
+    {
+      "shotId": "shot-7",
+      "startSec": 11.866666666666667,
+      "durationSec": 2.2666666666666666,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    },
+    {
+      "shotId": "shot-8",
+      "startSec": 14.133333333333333,
+      "durationSec": 1.6666666666666667,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    }
+  ],
+  "clips": [
+    {
+      "shotId": "shot-1",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-1_7a8db19acc968f13.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 3093,
+      "cacheHit": false,
+      "filterHash": "7a8db19acc968f13",
+      "frames": 38,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-2",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-2_fd00997a7c377839.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 4225,
+      "cacheHit": false,
+      "filterHash": "fd00997a7c377839",
+      "frames": 47,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-3",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-3_04063c525988092c.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 5232,
+      "cacheHit": false,
+      "filterHash": "04063c525988092c",
+      "frames": 62,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-4",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-4_aa461496f1e790e1.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 7173,
+      "cacheHit": false,
+      "filterHash": "aa461496f1e790e1",
+      "frames": 89,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-5",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-5_1e7b79edfbfa7e78.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 7458,
+      "cacheHit": false,
+      "filterHash": "1e7b79edfbfa7e78",
+      "frames": 94,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-6",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-6_d3b84cda3fb6c800.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 5151,
+      "cacheHit": false,
+      "filterHash": "d3b84cda3fb6c800",
+      "frames": 53,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-7",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-7_3a8af70a0ed25edf.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 5844,
+      "cacheHit": false,
+      "filterHash": "3a8af70a0ed25edf",
+      "frames": 68,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-8",
+      "clipPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\shot_clips\\shot-8_3eedc3f6c87bc413.mp4",
+      "motionClass": "2_5d_parallax",
+      "productionMode": "2_5d_layered",
+      "plannedProductionMode": "2_5d_layered",
+      "encoder": "h264_nvenc",
+      "renderMs": 3434,
+      "cacheHit": false,
+      "filterHash": "3eedc3f6c87bc413",
+      "frames": 50,
+      "attempts": [
+        "2_5d_layered@h264_nvenc: ok"
+      ]
+    }
+  ],
+  "timings": {
+    "clipsMs": 15328,
+    "assemblyMs": 2464,
+    "finishMs": 4541,
+    "totalMs": 22333
+  },
+  "encoderSummary": {
+    "intermediate": {
+      "h264_nvenc": 8
+    },
+    "assembly": "h264_nvenc",
+    "final": "libx264",
+    "concurrency": 3
+  },
+  "peakRssMb": 90.1
+}

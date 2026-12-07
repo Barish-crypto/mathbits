@@ -1,0 +1,248 @@
+{
+  "videoPath": "C:\\Project\\video\\server\\data\\quality_probes\\m301_benchmark\\job-free-1796636740175\\directed\\final.mp4",
+  "analyzedAt": "2026-12-07T12:49:47.154Z",
+  "methods": [
+    "ffprobe",
+    "signalstats",
+    "blackdetect",
+    "freezedetect",
+    "scdet",
+    "dhash"
+  ],
+  "limitations": [
+    "semantic image recognition: no local vision model; subject/meaning of frames is not evaluated",
+    "asset-to-narration alignment is taken from the planned AlignmentResult (lexical metadata), not verified on pixels",
+    "composition, framing and subtitle legibility are not evaluated",
+    "motion is measured as mean luma frame difference (YDIF) at 270x480; it cannot distinguish camera motion from on-screen text or overlay changes",
+    "repeated visuals use a 64-bit dHash of one mid-shot frame; dark or low-texture frames can collide",
+    "scdet does not detect dissolves/crossfades as cuts",
+    "audio content (voice clarity, music mix) is not evaluated beyond stream presence",
+    "alignmentMean is the planned score (method: lexical_metadata,query_only), not a pixel check"
+  ],
+  "technical": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationSec": 15.8,
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "hasAudio": true
+  },
+  "metrics": {
+    "blackSegments": 0,
+    "frozenSegments": 0,
+    "frozenSec": 0,
+    "detectedCuts": 4,
+    "plannedShots": 8,
+    "distinctShotVisuals": 8,
+    "meanMotion": 2.752,
+    "motionPerShot": [
+      {
+        "shotId": "shot-1",
+        "ydif": 0.85
+      },
+      {
+        "shotId": "shot-2",
+        "ydif": 0.453
+      },
+      {
+        "shotId": "shot-3",
+        "ydif": 0.492
+      },
+      {
+        "shotId": "shot-4",
+        "ydif": 1.961
+      },
+      {
+        "shotId": "shot-5",
+        "ydif": 1.771
+      },
+      {
+        "shotId": "shot-6",
+        "ydif": 2.526
+      },
+      {
+        "shotId": "shot-7",
+        "ydif": 4.836
+      },
+      {
+        "shotId": "shot-8",
+        "ydif": 2.455
+      }
+    ],
+    "colorConsistency": 0.483,
+    "shotDurationCv": 0.263,
+    "alignmentMean": 0.674,
+    "motionClassCounts": {
+      "true_3d": 0,
+      "2_5d_parallax": 1,
+      "2d_transform": 7,
+      "ken_burns": 0,
+      "static": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "drift:shot-1",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-1",
+      "component": "lighting",
+      "message": "Shot shot-1 colour/exposure deviates from the sequence (YAVG 185.461 vs 127.973, SATAVG 7.451 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 65.7,
+          "threshold": 45,
+          "timeSec": 0,
+          "detail": "z=1.137 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 3.473,
+          "threshold": 30,
+          "timeSec": 0,
+          "detail": "z=0.453 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-2",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-2",
+      "component": "lighting",
+      "message": "Shot shot-2 colour/exposure deviates from the sequence (YAVG 170.391 vs 127.973, SATAVG 9.207 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 48.477,
+          "threshold": 45,
+          "timeSec": 1.267,
+          "detail": "z=0.839 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 1.467,
+          "threshold": 30,
+          "timeSec": 1.267,
+          "detail": "z=0.191 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-3",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-3",
+      "component": "lighting",
+      "message": "Shot shot-3 colour/exposure deviates from the sequence (YAVG 61.172 vs 127.973, SATAVG 10.706 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 76.344,
+          "threshold": 45,
+          "timeSec": 2.833,
+          "detail": "z=1.321 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 0.247,
+          "threshold": 30,
+          "timeSec": 2.833,
+          "detail": "z=0.032 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-4",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-4",
+      "component": "lighting",
+      "message": "Shot shot-4 colour/exposure deviates from the sequence (YAVG 74.639 vs 127.973, SATAVG 5.198 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 60.953,
+          "threshold": 45,
+          "timeSec": 4.6,
+          "detail": "z=1.055 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 6.048,
+          "threshold": 30,
+          "timeSec": 4.6,
+          "detail": "z=0.789 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-5",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-5",
+      "component": "lighting",
+      "message": "Shot shot-5 colour/exposure deviates from the sequence (YAVG 190.189 vs 127.973, SATAVG 2.258 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 71.104,
+          "threshold": 45,
+          "timeSec": 7.267,
+          "detail": "z=1.231 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 9.408,
+          "threshold": 30,
+          "timeSec": 7.267,
+          "detail": "z=1.228 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-8",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-8",
+      "component": "lighting",
+      "message": "Shot shot-8 colour/exposure deviates from the sequence (YAVG 85.182 vs 127.973, SATAVG 17.593 vs 10.49)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 48.904,
+          "threshold": 45,
+          "timeSec": 14.133,
+          "detail": "z=0.846 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 8.117,
+          "threshold": 30,
+          "timeSec": 14.133,
+          "detail": "z=1.059 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "alignment:shot-6",
+      "category": "narrative",
+      "severity": "warn",
+      "shotId": "shot-6",
+      "component": "asset",
+      "message": "Asset for shot-6 has uncertain alignment confidence",
+      "evidence": [
+        {
+          "metric": "alignment_score",
+          "value": 0.5,
+          "threshold": "confidence ≥ medium, no contradictions",
+          "timeSec": 10.1,
+          "detail": "method=query_only; confidence=uncertain; matched=[pric, tag, check]; contradictions=[]; no asset metadata; scored against the search query only (circular); no stock above acceptThreshold 0.35; fallback asset"
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

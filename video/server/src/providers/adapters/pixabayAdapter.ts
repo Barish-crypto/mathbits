@@ -9,6 +9,7 @@ import { positiveIntOr } from "../../utils/finiteNumber.js";
 import { withRetryAndTimeout } from "../providerUtils.js";
 import { getPixabayApiKey } from "../providerKeyFiles.js";
 import type { AssetAttribution } from "../../visual/types.js";
+import { clampPerPage, type StockCandidate, type StockSearchOptions } from "./stockCandidate.js";
 
 export interface PixabayPhotoResult {
   localPath: string;
@@ -127,6 +128,75 @@ export async function pixabaySearchAndDownload(
       retries: positiveIntOr(process.env.PIXABAY_RETRIES, 1),
       timeoutMs: positiveIntOr(process.env.PIXABAY_TIMEOUT_MS, 45_000),
       label: "pixabay:search",
+    }
+  );
+}
+
+interface PixabayApiHit {
+  id: number;
+  pageURL: string;
+  tags?: string;
+  largeImageURL?: string;
+  webformatURL?: string;
+  imageWidth: number;
+  imageHeight: number;
+  user: string;
+  user_id: number;
+}
+
+/** Map one Pixabay API hit to a metadata-only candidate (no download). */
+export function pixabayHitToCandidate(hit: PixabayApiHit, query?: string, rank?: number): StockCandidate | null {
+  const downloadUrl = hit?.largeImageURL || hit?.webformatURL;
+  if (!hit || hit.id == null || !downloadUrl) return null;
+  return {
+    provider: "pixabay",
+    photoId: String(hit.id),
+    metadataText: String(hit.tags || "").replace(/\s+/g, " ").trim(),
+    width: Number(hit.imageWidth) || 0,
+    height: Number(hit.imageHeight) || 0,
+    downloadUrl,
+    sourceUrl: hit.pageURL,
+    author: hit.user,
+    authorUrl: `https://pixabay.com/users/${encodeURIComponent(hit.user)}-${hit.user_id}/`,
+    license: "Pixabay Content License",
+    licenseUrl: "https://pixabay.com/service/license-summary/",
+    query,
+    rank,
+  };
+}
+
+const PIXABAY_ORIENTATION: Record<NonNullable<StockSearchOptions["orientation"]>, string> = {
+  portrait: "vertical",
+  landscape: "horizontal",
+  square: "all",
+};
+
+/** Search Pixabay and return candidate metadata without downloading any image. */
+export async function pixabaySearchCandidates(query: string, opts?: StockSearchOptions): Promise<StockCandidate[]> {
+  const apiKey = getPixabayApiKey();
+  if (!apiKey) throw new Error("PIXABAY_API_KEY not configured");
+  const key = encodeURIComponent(apiKey);
+  const q = encodeURIComponent(query.slice(0, 80).replace(/\s+/g, " ").trim());
+  const orientation = PIXABAY_ORIENTATION[opts?.orientation || "portrait"] || "vertical";
+  const perPage = clampPerPage(opts?.perPage, 3, 200);
+  const searchUrl = `https://pixabay.com/api/?key=${key}&q=${q}&image_type=photo&orientation=${orientation}&safesearch=true&per_page=${perPage}`;
+  return withRetryAndTimeout(
+    async (signal) => {
+      const res = await fetch(searchUrl, { signal });
+      if (res.status === 429) throw new Error("Pixabay HTTP 429 rate limit");
+      if (!res.ok) throw new Error(`Pixabay search HTTP ${res.status}`);
+      const data = (await res.json()) as { hits?: PixabayApiHit[] };
+      const out: StockCandidate[] = [];
+      (data.hits || []).forEach((h, i) => {
+        const c = pixabayHitToCandidate(h, query, i);
+        if (c) out.push(c);
+      });
+      return out;
+    },
+    {
+      retries: positiveIntOr(process.env.PIXABAY_RETRIES, 1),
+      timeoutMs: positiveIntOr(process.env.PIXABAY_TIMEOUT_MS, 45_000),
+      label: "pixabay:candidates",
     }
   );
 }

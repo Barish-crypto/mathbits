@@ -1,0 +1,635 @@
+{
+  "jobId": "job-free-1796647826626",
+  "workflowId": "dd0e7e0e-ee8e-4e64-8d04-36e6c2ce8bae",
+  "renderJobId": "58af14c5-6b92-4817-a707-54ba81ef1943",
+  "topic": "Mẹo sạc điện thoại để pin bền hơn",
+  "language": "vi",
+  "mode": "faceless",
+  "script": "Câu hỏi nhanh: bạn đang dùng 5 sai lầm phổ sai chỗ nào? 5 sai lầm phổ biến khi sạc điện thoại khiến pin giảm tuổi thọ: bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút. Ví dụ: áp dụng 1 bước nhỏ liên quan 5 sai lầm phổ biến khi sạc điện thoại khiến pin giảm tuổi thọ ngay hôm nay. Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc. Follow để nghe tip ngắn lần sau.",
+  "providersUsed": {
+    "prompt_intelligence": "mcp_live",
+    "script": "content_intelligence",
+    "content_style": "curiosity",
+    "tts": "freellmapi",
+    "tts_voice": "alloy",
+    "music": "ffmpeg_local",
+    "image_1": "pixabay",
+    "image_2": "procedural_3d",
+    "image_3": "pixabay",
+    "image_4": "procedural_3d",
+    "image_5": "pixabay",
+    "image_6": "procedural_3d",
+    "image_7": "pixabay"
+  },
+  "promptIntelligence": {
+    "sourceUsed": "mcp_live",
+    "roleSources": {
+      "research": "local_library",
+      "script": "local_library",
+      "hook": "local_library",
+      "audio": "local_library",
+      "visual": "local_library",
+      "growth": "local_library",
+      "storyboard": "local_library",
+      "vs_camera": "mcp_live"
+    },
+    "promptIds": [
+      "local-research-1",
+      "local-script-vn-1",
+      "cache-mock-hook-1",
+      "local-audio-1",
+      "cache-mock-visual-1",
+      "local-growth-1",
+      "local-storyboard-1",
+      "cmu4ezee80007jt04qf72c3f0"
+    ],
+    "coreVersion": "prompt-intel-core-v1.0",
+    "mcpMock": false,
+    "mcpAttempted": true,
+    "mcpConnected": true,
+    "keyFingerprint": "pchat_f0fe…d4",
+    "cacheHit": false,
+    "circuitOpen": false,
+    "evaluatedAt": "2026-12-07T12:51:48.628Z",
+    "warnings": [],
+    "spendCents": 0
+  },
+  "outputPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647826626\\final.mp4",
+  "qualityScore": 100,
+  "visualScore": 63,
+  "visualPassed": true,
+  "audioScore": 100,
+  "audioPassed": true,
+  "contentScore": 76,
+  "contentPassed": true,
+  "contentStyle": "curiosity",
+  "productionSuccess": true,
+  "solidFallbackCount": 0,
+  "attributions": [
+    {
+      "provider": "pixabay",
+      "author": "4421146",
+      "authorUrl": "https://pixabay.com/users/4421146-4421146/",
+      "sourceUrl": "https://pixabay.com/photos/christmas-questionmark-desktop-3207344/",
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "photoId": "3207344",
+      "fetchedAt": "2026-12-07T12:53:15.050Z"
+    },
+    {
+      "provider": "pixabay",
+      "author": "AJS1",
+      "authorUrl": "https://pixabay.com/users/AJS1-13124781/",
+      "sourceUrl": "https://pixabay.com/photos/charger-telephone-drums-smartphone-5123473/",
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "photoId": "5123473",
+      "fetchedAt": "2026-12-07T12:53:20.366Z"
+    },
+    {
+      "provider": "pixabay",
+      "author": "markusspiske",
+      "authorUrl": "https://pixabay.com/users/markusspiske-670330/",
+      "sourceUrl": "https://pixabay.com/photos/smartphone-cellphone-mobile-1785522/",
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "photoId": "1785522",
+      "fetchedAt": "2026-12-07T12:53:22.569Z"
+    },
+    {
+      "provider": "pixabay",
+      "author": "ds_30",
+      "authorUrl": "https://pixabay.com/users/ds_30-1795490/",
+      "sourceUrl": "https://pixabay.com/photos/phone-communication-communications-5029292/",
+      "license": "Pixabay Content License",
+      "licenseUrl": "https://pixabay.com/service/license-summary/",
+      "photoId": "5029292",
+      "fetchedAt": "2026-12-07T12:53:23.588Z"
+    },
+    {
+      "provider": "freellmapi",
+      "license": "Upstream FreeLLM TTS ToS — verify before commercial publish",
+      "commercialUse": false,
+      "fetchedAt": "2026-12-07T12:53:12.645Z"
+    },
+    {
+      "provider": "ffmpeg_local",
+      "title": "mood-bed:energetic_hook",
+      "author": "AI Reel Factory",
+      "license": "Generated locally (FFmpeg lavfi) — project-owned, free commercial use in this product",
+      "commercialUse": true,
+      "fetchedAt": "2026-12-07T12:53:12.761Z"
+    }
+  ],
+  "voiceId": "alloy",
+  "voiceDurationSec": 15.91,
+  "sceneDurationsSec": [
+    1.2,
+    1.366667,
+    3.2,
+    2.4,
+    2.3,
+    2,
+    3.333333
+  ],
+  "requestedDurationSec": 15,
+  "durationTrace": {
+    "requestedDurationSec": 15,
+    "contentPlanDurationSec": 15.01,
+    "storyboardTotalDurationSec": 15,
+    "voiceDurationSec": 15.91,
+    "sceneAllocDurationSec": 15.8,
+    "subtitleEndSec": 15.8,
+    "renderTimelineSec": 15.8,
+    "ffprobeDurationSec": 15.8
+  },
+  "renderEngine": "cinematic_director_m30.1",
+  "cinematic": {
+    "plan": {
+      "shots": [
+        {
+          "shotId": "shot-1",
+          "startSec": 0,
+          "durationSec": 1.2,
+          "purpose": "hook",
+          "shotType": "establishing",
+          "camera": "push_in",
+          "motionClass": "2d_transform",
+          "productionMode": "2d_composition",
+          "transitionIn": "hard_cut",
+          "asset": "pixabay:photo",
+          "alignment": {
+            "score": 0.658,
+            "confidence": "high",
+            "method": "lexical_metadata"
+          }
+        },
+        {
+          "shotId": "shot-2",
+          "startSec": 1.2,
+          "durationSec": 1.366667,
+          "purpose": "hook",
+          "shotType": "close_up",
+          "camera": "dolly_in",
+          "motionClass": "true_3d",
+          "productionMode": "procedural_3d",
+          "transitionIn": "hard_cut",
+          "asset": "procedural_3d:procedural",
+          "alignment": {
+            "score": 0.5,
+            "confidence": "medium",
+            "method": "procedural_by_construction"
+          }
+        },
+        {
+          "shotId": "shot-3",
+          "startSec": 2.566667,
+          "durationSec": 3.2,
+          "purpose": "evidence",
+          "shotType": "macro",
+          "camera": "push_in",
+          "motionClass": "2d_transform",
+          "productionMode": "2d_composition",
+          "transitionIn": "hard_cut",
+          "asset": "pixabay:photo",
+          "alignment": {
+            "score": 0.913,
+            "confidence": "high",
+            "method": "lexical_metadata"
+          }
+        },
+        {
+          "shotId": "shot-4",
+          "startSec": 5.766667,
+          "durationSec": 2.4,
+          "purpose": "explanation",
+          "shotType": "medium",
+          "camera": "truck_left",
+          "motionClass": "true_3d",
+          "productionMode": "procedural_3d",
+          "transitionIn": "crossfade",
+          "asset": "procedural_3d:procedural",
+          "alignment": {
+            "score": 0.5,
+            "confidence": "medium",
+            "method": "procedural_by_construction"
+          }
+        },
+        {
+          "shotId": "shot-5",
+          "startSec": 8.166667,
+          "durationSec": 2.3,
+          "purpose": "example",
+          "shotType": "close_up",
+          "camera": "push_in",
+          "motionClass": "2d_transform",
+          "productionMode": "2d_composition",
+          "transitionIn": "crossfade",
+          "asset": "pixabay:photo",
+          "alignment": {
+            "score": 0.725,
+            "confidence": "high",
+            "method": "lexical_metadata"
+          }
+        },
+        {
+          "shotId": "shot-6",
+          "startSec": 10.466667,
+          "durationSec": 2,
+          "purpose": "evidence",
+          "shotType": "macro",
+          "camera": "pan_right",
+          "motionClass": "true_3d",
+          "productionMode": "procedural_3d",
+          "transitionIn": "crossfade",
+          "asset": "procedural_3d:procedural",
+          "alignment": {
+            "score": 0.5,
+            "confidence": "medium",
+            "method": "procedural_by_construction"
+          }
+        },
+        {
+          "shotId": "shot-7",
+          "startSec": 12.466667,
+          "durationSec": 3.333333,
+          "purpose": "cta",
+          "shotType": "medium_close_up",
+          "camera": "push_in",
+          "motionClass": "2d_transform",
+          "productionMode": "2d_composition",
+          "transitionIn": "hard_cut",
+          "asset": "pixabay:photo",
+          "alignment": {
+            "score": 0.812,
+            "confidence": "high",
+            "method": "lexical_metadata"
+          }
+        }
+      ],
+      "segments": 6,
+      "approach": "Product clean look (style rule product_tool via topic); 7 shots over 6 beats hook→evidence→explanation→example→evidence→cta; open establishing push_in, close medium_close_up push_in",
+      "style": "product",
+      "motionClassCounts": {
+        "2d_transform": 4,
+        "true_3d": 3
+      },
+      "productionModeCounts": {
+        "2d_composition": 4,
+        "procedural_3d": 3
+      },
+      "transitions": {
+        "hard_cut": 3,
+        "crossfade": 3
+      },
+      "notes": [
+        "approved:none"
+      ],
+      "approved": true,
+      "revisions": 0,
+      "totalSec": 15.8,
+      "diversity": {
+        "uniqueAssets": 7,
+        "totalShots": 7,
+        "repeatedAssetRate": 0,
+        "intentionalReuse": 0,
+        "repeatedCompositions": 1,
+        "repeatedCameraMoves": 0,
+        "shotTypeVariety": 0.7142857142857143,
+        "nearDuplicatePairs": []
+      },
+      "planMs": 25,
+      "assetMs": 10597
+    },
+    "qa": {
+      "passed": true,
+      "methods": [
+        "ffprobe",
+        "signalstats",
+        "blackdetect",
+        "freezedetect",
+        "scdet",
+        "dhash"
+      ],
+      "limitations": [
+        "semantic image recognition: no local vision model; subject/meaning of frames is not evaluated",
+        "asset-to-narration alignment is taken from the planned AlignmentResult (lexical metadata), not verified on pixels",
+        "composition, framing and subtitle legibility are not evaluated",
+        "motion is measured as mean luma frame difference (YDIF) at 270x480; it cannot distinguish camera motion from on-screen text or overlay changes",
+        "repeated visuals use a 64-bit dHash of one mid-shot frame; dark or low-texture frames can collide",
+        "scdet does not detect dissolves/crossfades as cuts",
+        "audio content (voice clarity, music mix) is not evaluated beyond stream presence",
+        "alignmentMean is the planned score (method: lexical_metadata,procedural_by_construction), not a pixel check"
+      ],
+      "metrics": {
+        "blackSegments": 0,
+        "frozenSegments": 0,
+        "frozenSec": 0,
+        "detectedCuts": 3,
+        "plannedShots": 7,
+        "distinctShotVisuals": 7,
+        "meanMotion": 2.126,
+        "motionPerShot": [
+          {
+            "shotId": "shot-1",
+            "ydif": 0.896
+          },
+          {
+            "shotId": "shot-2",
+            "ydif": 2.613
+          },
+          {
+            "shotId": "shot-3",
+            "ydif": 0.082
+          },
+          {
+            "shotId": "shot-4",
+            "ydif": 1.956
+          },
+          {
+            "shotId": "shot-5",
+            "ydif": 0.502
+          },
+          {
+            "shotId": "shot-6",
+            "ydif": 1.983
+          },
+          {
+            "shotId": "shot-7",
+            "ydif": 2.593
+          }
+        ],
+        "colorConsistency": 0.57,
+        "shotDurationCv": 0.337,
+        "alignmentMean": 0.658,
+        "motionClassCounts": {
+          "true_3d": 3,
+          "2_5d_parallax": 0,
+          "2d_transform": 4,
+          "ken_burns": 0,
+          "static": 0
+        }
+      },
+      "fails": [],
+      "warns": [
+        "static:shot-3",
+        "drift:shot-1",
+        "drift:shot-3",
+        "drift:shot-5",
+        "ending:dead_tail"
+      ],
+      "revisions": []
+    }
+  },
+  "agentLog": [
+    {
+      "stage": "manager",
+      "agent": "ManagerAgent",
+      "status": "ran"
+    },
+    {
+      "stage": "trend_hunt",
+      "agent": "TrendHunterAgent",
+      "status": "ran",
+      "providerHints": [
+        "freellmapi_or_template"
+      ]
+    },
+    {
+      "stage": "prompt_intelligence",
+      "agent": "PromptIntelligenceCore",
+      "status": "ran",
+      "providerHints": [
+        "mcp_live",
+        "prompt-intel-core-v1.0"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "research",
+      "agent": "ResearchAgent",
+      "status": "ran",
+      "providerHints": [
+        "freellmapi_or_template"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "script",
+      "agent": "ContentIntelligenceEngine",
+      "status": "ran",
+      "providerHints": [
+        "content_intelligence",
+        "curiosity"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "storyboard",
+      "agent": "StoryboardAgent",
+      "status": "ran",
+      "providerHints": [
+        "freellmapi_or_template"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "character_design",
+      "agent": "CharacterDesignerAgent",
+      "status": "skipped",
+      "reason": "faceless free_only — CharacterDesignerAgent không áp dụng"
+    },
+    {
+      "stage": "cinematic_plan",
+      "agent": "ManagerAgent",
+      "status": "ran",
+      "reason": "Creative Director: style product; Product clean look (style rule product_tool via topic); 7 shots over 6 beats hook→evidence→explanation→example→evidence→cta; open establishing push_in, close medium_close_up push_in",
+      "providerHints": [
+        "direction/director.ts",
+        "direction/styleProfiles.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_plan",
+      "agent": "ScriptwriterAgent",
+      "status": "ran",
+      "reason": "Script / Narrative: 6 beats: hook→evidence→explanation→example→evidence→cta",
+      "providerHints": [
+        "direction/narrationSegments.ts",
+        "direction/visualConcepts.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_plan",
+      "agent": "StoryboardAgent",
+      "status": "ran",
+      "reason": "Storyboard: 7 shots, 0 deliberate reframes | Shot Planning: shot types establishing×1, close_up×2, macro×2, medium×1, medium_close_up×1",
+      "providerHints": [
+        "direction/director.ts",
+        "direction/shotSpec.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_plan",
+      "agent": "VideoGeneratorAgent",
+      "status": "ran",
+      "reason": "Camera: moves push_in×4, dolly_in×1, truck_left×1, pan_right×1; motion 2d_transform×7",
+      "providerHints": [
+        "direction/virtualCamera.ts",
+        "direction/easing.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_plan",
+      "agent": "VoiceEditorAgent",
+      "status": "ran",
+      "reason": "Audio / Editing: transitions hard_cut×3, crossfade×3",
+      "providerHints": [
+        "direction/editingEngine.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_assets",
+      "agent": "ManagerAgent",
+      "status": "ran",
+      "reason": "Creative Director: approved with 1 notes",
+      "providerHints": [
+        "direction/director.ts",
+        "direction/styleProfiles.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_assets",
+      "agent": "VisualGeneratorAgent",
+      "status": "ran",
+      "reason": "Visual Asset: 7/7 shots have assets (alignment = lexical metadata)",
+      "providerHints": [
+        "direction/shotAssets.ts",
+        "direction/visualAlignment.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_assets",
+      "agent": "VideoGeneratorAgent",
+      "status": "ran",
+      "reason": "Virtual Production: modes 2d_composition×4, procedural_3d×3",
+      "providerHints": [
+        "direction/sceneComposer.ts",
+        "direction/proceduralShot.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_assets",
+      "agent": "CharacterDesignerAgent",
+      "status": "ran",
+      "reason": "Continuity: no intentional reuse",
+      "providerHints": [
+        "direction/visualDiversity.ts",
+        "direction/dhash.ts"
+      ]
+    },
+    {
+      "stage": "visual_generation",
+      "agent": "VisualGeneratorAgent",
+      "status": "ran",
+      "providerHints": [
+        "pixabay",
+        "procedural_3d",
+        "pixabay",
+        "procedural_3d",
+        "pixabay",
+        "procedural_3d",
+        "pixabay"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "cinematic_render",
+      "agent": "VideoGeneratorAgent",
+      "status": "ran",
+      "reason": "Virtual Production: modes 2d_composition×4, procedural_3d×3 | Camera: moves push_in×4, dolly_in×1, truck_left×1, pan_right×1; motion 2d_transform×7 | Lighting / Composition: lighting product; compositions negative_space_top×3, centered×2, rule_of_thirds_right×1, rule_of_thirds_left×1 | Rendering: 7 shots to render, 15.8s",
+      "providerHints": [
+        "direction/sceneComposer.ts",
+        "direction/proceduralShot.ts",
+        "direction/virtualCamera.ts",
+        "direction/easing.ts",
+        "direction/styleProfiles.ts",
+        "direction/shotSpec.ts",
+        "direction/editingEngine.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_render",
+      "agent": "VoiceEditorAgent",
+      "status": "ran",
+      "reason": "Audio / Editing: transitions hard_cut×3, crossfade×3",
+      "providerHints": [
+        "direction/editingEngine.ts"
+      ]
+    },
+    {
+      "stage": "cinematic_qa",
+      "agent": "QAInspectorAgent",
+      "status": "ran",
+      "reason": "Cinematic QA: revision 0",
+      "providerHints": [
+        "direction/cinematicQa.ts",
+        "direction/revisionPlanner.ts",
+        "direction/director.ts"
+      ]
+    },
+    {
+      "stage": "video_generation",
+      "agent": "VideoGeneratorAgent",
+      "status": "ran",
+      "providerHints": [
+        "cinematic_director_ffmpeg",
+        "ffmpeg_local"
+      ]
+    },
+    {
+      "stage": "voice_generation",
+      "agent": "VoiceEditorAgent",
+      "status": "ran",
+      "providerHints": [
+        "freellmapi",
+        "alloy"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "qa",
+      "agent": "QAInspectorAgent",
+      "status": "ran",
+      "providerHints": [
+        "ffmpeg_ffprobe",
+        "visual_score",
+        "audio_score",
+        "content_score"
+      ]
+    },
+    {
+      "stage": "metadata",
+      "agent": "GrowthOptimizerAgent",
+      "status": "ran",
+      "providerHints": [
+        "free_local"
+      ],
+      "promptSourceUsed": "mcp_live"
+    },
+    {
+      "stage": "publishing",
+      "agent": "PublisherAgent",
+      "status": "skipped",
+      "reason": "free_only — không publish TikTok/social (skipPublish=true)"
+    },
+    {
+      "stage": "analytics",
+      "agent": "AnalyticsMarker",
+      "status": "ran"
+    }
+  ],
+  "spentCents": 0,
+  "freeOnlyLive": true,
+  "createdAt": "2026-12-07T12:54:38.887Z"
+}

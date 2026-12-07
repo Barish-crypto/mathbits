@@ -1,0 +1,192 @@
+{
+  "version": "m30.1",
+  "createdAt": "2026-12-07T12:20:31.070Z",
+  "acceptThreshold": 0.35,
+  "alignmentMethod": "lexical_metadata (injected scorer; no vision model)",
+  "report": {
+    "uniqueAssets": 7,
+    "totalShots": 8,
+    "repeatedAssetRate": 0,
+    "intentionalReuse": 1,
+    "repeatedCompositions": 1,
+    "repeatedCameraMoves": 0,
+    "shotTypeVariety": 0.625,
+    "nearDuplicatePairs": [
+      {
+        "a": "shot-1",
+        "b": "shot-2",
+        "hamming": 0,
+        "intentional": true
+      }
+    ]
+  },
+  "log": [
+    {
+      "shotId": "shot-1",
+      "queries": [
+        "curious person tilting head"
+      ],
+      "candidates": 15,
+      "score": 0.432,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:6875946",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:1601516"
+    },
+    {
+      "shotId": "shot-2",
+      "queries": [],
+      "candidates": 0,
+      "score": 0.432,
+      "confidence": "medium",
+      "rejected": [],
+      "source": "continuity",
+      "chosen": "pixabay:1601516"
+    },
+    {
+      "shotId": "shot-3",
+      "queries": [
+        "person holding cup of coffee cafe table"
+      ],
+      "candidates": 15,
+      "score": 0.823,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:3727673",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:5495609",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:5176961",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:563800"
+    },
+    {
+      "shotId": "shot-4",
+      "queries": [
+        "money slipping through fingers",
+        "trash bin with receipts"
+      ],
+      "candidates": 30,
+      "score": 0.492,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:1080540",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:2660274"
+    },
+    {
+      "shotId": "shot-5",
+      "queries": [
+        "wall clock close up"
+      ],
+      "candidates": 15,
+      "score": 0.95,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:10466977",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:1825569",
+          "reason": "contradiction: architecture"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:10327112"
+    },
+    {
+      "shotId": "shot-6",
+      "queries": [
+        "shocked person looking at price tag",
+        "close up price tag in shop"
+      ],
+      "candidates": 29,
+      "score": 0.85,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:3150733",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:7454109",
+          "reason": "contradiction: mannequin"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:3425868"
+    },
+    {
+      "shotId": "shot-7",
+      "queries": [
+        "hand holding takeaway coffee cup street"
+      ],
+      "candidates": 15,
+      "score": 0.811,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:4591173",
+          "reason": "contradiction: coffee bean"
+        },
+        {
+          "id": "pixabay:563800",
+          "reason": "contradiction: coffee bean"
+        },
+        {
+          "id": "pixabay:8388244",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:2984109",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:2583279"
+    },
+    {
+      "shotId": "shot-8",
+      "queries": [
+        "hand typing note on smartphone notes app"
+      ],
+      "candidates": 15,
+      "score": 0.582,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:4491416",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:4307896",
+          "reason": "contradiction: architecture"
+        },
+        {
+          "id": "pixabay:7276658",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:7567960"
+    }
+  ]
+}

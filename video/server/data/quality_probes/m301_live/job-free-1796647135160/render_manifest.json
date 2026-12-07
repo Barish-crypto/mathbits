@@ -1,0 +1,169 @@
+{
+  "version": "m30.1",
+  "jobId": "job-free-1796647135160",
+  "renderedAt": "2026-12-07T12:41:41.135Z",
+  "outputPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\final.mp4",
+  "size": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30
+  },
+  "totalSec": 15.133333333333333,
+  "decisions": [
+    {
+      "shotId": "shot-1",
+      "startSec": 0,
+      "durationSec": 1.9333333333333333,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "first shot"
+    },
+    {
+      "shotId": "shot-2",
+      "startSec": 1.9333333333333333,
+      "durationSec": 2.933333333333333,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    },
+    {
+      "shotId": "shot-3",
+      "startSec": 4.866666666666666,
+      "durationSec": 3.1666666666666665,
+      "transitionIn": "crossfade",
+      "transitionSec": 0.3,
+      "reason": "director transitionIn=crossfade"
+    },
+    {
+      "shotId": "shot-4",
+      "startSec": 8.033333333333333,
+      "durationSec": 2.7333333333333334,
+      "transitionIn": "crossfade",
+      "transitionSec": 0.3,
+      "reason": "director transitionIn=crossfade"
+    },
+    {
+      "shotId": "shot-5",
+      "startSec": 10.766666666666667,
+      "durationSec": 1.9333333333333333,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    },
+    {
+      "shotId": "shot-6",
+      "startSec": 12.7,
+      "durationSec": 2.433333333333333,
+      "transitionIn": "hard_cut",
+      "transitionSec": 0,
+      "reason": "director transitionIn=hard_cut"
+    }
+  ],
+  "clips": [
+    {
+      "shotId": "shot-1",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-1_6b810299397d56ee.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 5066,
+      "cacheHit": false,
+      "filterHash": "6b810299397d56ee",
+      "frames": 58,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-2",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-2_2d47b0210b897177.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 7783,
+      "cacheHit": false,
+      "filterHash": "2d47b0210b897177",
+      "frames": 97,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-3",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-3_627a6bdaec1eeac5.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 8156,
+      "cacheHit": false,
+      "filterHash": "627a6bdaec1eeac5",
+      "frames": 104,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-4",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-4_db6d0b16c067ad6e.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 6833,
+      "cacheHit": false,
+      "filterHash": "db6d0b16c067ad6e",
+      "frames": 82,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-5",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-5_29771cac806fe6c5.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 4940,
+      "cacheHit": false,
+      "filterHash": "29771cac806fe6c5",
+      "frames": 58,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    },
+    {
+      "shotId": "shot-6",
+      "clipPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796647135160\\shot_clips\\shot-6_6dcc2099edaff550.mp4",
+      "motionClass": "2d_transform",
+      "productionMode": "2d_composition",
+      "plannedProductionMode": "2d_composition",
+      "encoder": "h264_nvenc",
+      "renderMs": 5905,
+      "cacheHit": false,
+      "filterHash": "6dcc2099edaff550",
+      "frames": 73,
+      "attempts": [
+        "2d_composition@h264_nvenc: ok"
+      ]
+    }
+  ],
+  "timings": {
+    "clipsMs": 13549,
+    "assemblyMs": 2257,
+    "finishMs": 3998,
+    "totalMs": 19808
+  },
+  "encoderSummary": {
+    "intermediate": {
+      "h264_nvenc": 6
+    },
+    "assembly": "h264_nvenc",
+    "final": "libx264",
+    "concurrency": 3
+  },
+  "peakRssMb": 94.8
+}

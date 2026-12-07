@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import type { RenderJobConfig, RenderScene } from "./types.js";
+import type { RenderAudio, RenderJobConfig, RenderScene, RenderSubtitle } from "./types.js";
 import type { KenBurnsMotion, SafeZoneSpec } from "../visual/types.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
@@ -94,6 +94,29 @@ function overlayDrawTextFilter(
   return `drawtext=text='${text}':fontcolor=white:fontsize=48:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`;
 }
 
+export interface FinishVideoOptions {
+  /** Pre-assembled silent video (legacy concat or directed xfade assembly). */
+  videoPath: string;
+  audio: RenderAudio;
+  subtitles: RenderSubtitle[];
+  outputPath: string;
+  width: number;
+  height: number;
+  fps: number;
+  /** Receives subs.srt; caller owns cleanup. */
+  tempDir: string;
+  /** Mix timeline when audio.timelineSec is unset. */
+  fallbackTimelineSec: number;
+  /** Force this exact output length (audio padded with apad) instead of -shortest. */
+  exactDurationSec?: number;
+}
+
+export interface FinishVideoResult {
+  outputPath: string;
+  /** Final video encoder actually used (after any NVENC → libx264 fallback). */
+  videoCodec: string;
+}
+
 function xfadeName(t: string | undefined): string {
   // M15.1: always fade — dissolve/slideleft caused 1-frame black seams on Windows.
   void t;
@@ -150,6 +173,51 @@ export class FFmpegRenderer {
       await this.concatWithTransitions(scenes, clipPaths, concatPath, fps);
       onProgress?.(70);
 
+      const fallbackTimelineSec = scenes.reduce((a, s) => {
+        const d =
+          typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+            ? s.durationSec
+            : 0;
+        return a + d;
+      }, 0);
+      await this.finishAssembledVideo({
+        videoPath: concatPath,
+        audio,
+        subtitles,
+        outputPath,
+        width,
+        height,
+        fps,
+        tempDir,
+        fallbackTimelineSec,
+      });
+
+      onProgress?.(100);
+      return outputPath;
+    } finally {
+      try {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      } catch (cleanupError) {
+        logger.warn("Failed to cleanup temp directory", {
+          tempDir,
+          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
+        });
+      }
+    }
+  }
+
+  /**
+   * Final step shared by legacy and directed renders: burn subtitles, mix voice/music,
+   * final encode (NVENC when planned, libx264 fallback). `tempDir` receives subs.srt.
+   */
+  async finishAssembledVideo(opts: FinishVideoOptions): Promise<FinishVideoResult> {
+    const { audio, subtitles, outputPath, width, height, fps, tempDir } = opts;
+    const concatPath = opts.videoPath;
+    const exact =
+      typeof opts.exactDurationSec === "number" && Number.isFinite(opts.exactDurationSec) && opts.exactDurationSec > 0
+        ? opts.exactDurationSec
+        : undefined;
+    {
       const audioArgs: string[] = [];
       if (audio.voiceoverPath && fs.existsSync(audio.voiceoverPath)) {
         audioArgs.push("-i", audio.voiceoverPath);
@@ -183,14 +251,9 @@ export class FFmpegRenderer {
         Number.isFinite(audio.timelineSec) &&
         audio.timelineSec > 0
           ? audio.timelineSec
-          : scenes.reduce((a, s) => {
-              const d =
-                typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
-                  ? s.durationSec
-                  : 0;
-              return a + d;
-            }, 0);
+          : opts.fallbackTimelineSec;
 
+      let videoCodec: string;
       if (hasVoice && hasMusic) {
         const mix = buildVoiceMusicMixFilter({
           musicVolume: audio.musicVolume,
@@ -200,7 +263,7 @@ export class FFmpegRenderer {
           advanced: audio.advancedMix !== false,
         });
         try {
-          await this.mixAndEncode(finalArgs, mix, fps, width, height, outputPath);
+          videoCodec = await this.mixAndEncode(finalArgs, mix, fps, width, height, outputPath, exact);
         } catch (e) {
           logger.warn("Advanced/ducking mix failed; retrying volume-only bed", {
             error: e instanceof Error ? e.message : String(e),
@@ -212,26 +275,16 @@ export class FFmpegRenderer {
             timelineSec,
             advanced: false,
           });
-          await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath);
+          videoCodec = await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath, exact);
         }
       } else if (hasVoice || hasMusic) {
         finalArgs.push("-map", "1:a");
-        await this.encodeMapped(finalArgs, fps, width, height, outputPath, timelineSec);
+        if (exact !== undefined) finalArgs.push("-af", `apad=whole_dur=${exact.toFixed(3)}`);
+        videoCodec = await this.encodeMapped(finalArgs, fps, width, height, outputPath, exact ?? timelineSec);
       } else {
-        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
+        videoCodec = await this.encodeMapped(finalArgs, fps, width, height, outputPath, exact);
       }
-
-      onProgress?.(100);
-      return outputPath;
-    } finally {
-      try {
-        fs.rmSync(tempDir, { recursive: true, force: true });
-      } catch (cleanupError) {
-        logger.warn("Failed to cleanup temp directory", {
-          tempDir,
-          error: cleanupError instanceof Error ? cleanupError.message : String(cleanupError),
-        });
-      }
+      return { outputPath, videoCodec };
     }
   }
 
@@ -340,31 +393,38 @@ export class FFmpegRenderer {
     fps: number,
     width: number,
     height: number,
-    outputPath: string
-  ): Promise<void> {
+    outputPath: string,
+    exactDurationSec?: number
+  ): Promise<string> {
     const plan = resolveAdaptiveConcurrency();
     const video = finalVideoEncodeArgs(plan, { fps, width, height });
     if (video.claim === "host-nvenc-experimental") {
       logger.info("Final encode using experimental host NVENC", { codec: video.codec });
     }
+    // Directed renders pad the mix to the exact timeline instead of letting -shortest cut the video.
+    const exact = exactDurationSec !== undefined ? exactDurationSec.toFixed(3) : undefined;
+    const fc = exact ? `${filterComplex};[aout]apad=whole_dur=${exact}[aoutx]` : filterComplex;
+    const aLabel = exact ? "[aoutx]" : "[aout]";
+    const lengthArgs = exact ? ["-t", exact] : ["-shortest"];
     const args = [
       ...baseArgs,
       "-filter_complex",
-      filterComplex,
+      fc,
       "-map",
-      "[aout]",
+      aLabel,
       ...video.args,
       "-c:a",
       "aac",
       "-b:a",
       "128k",
-      "-shortest",
+      ...lengthArgs,
       "-movflags",
       "+faststart",
       outputPath,
     ];
     try {
       await execFileAsync(FFMPEG, args, { timeout: 300000 });
+      return video.codec;
     } catch (e) {
       if (video.codec !== "h264_nvenc") throw e;
       logger.warn("NVENC final encode failed — falling back to libx264", {
@@ -376,21 +436,22 @@ export class FFmpegRenderer {
         [
           ...baseArgs,
           "-filter_complex",
-          filterComplex,
+          fc,
           "-map",
-          "[aout]",
+          aLabel,
           ...fb.args,
           "-c:a",
           "aac",
           "-b:a",
           "128k",
-          "-shortest",
+          ...lengthArgs,
           "-movflags",
           "+faststart",
           outputPath,
         ],
         { timeout: 300000 }
       );
+      return fb.codec;
     }
   }
 
@@ -401,7 +462,7 @@ export class FFmpegRenderer {
     height: number,
     outputPath: string,
     timelineSec?: number
-  ): Promise<void> {
+  ): Promise<string> {
     const plan = resolveAdaptiveConcurrency();
     const video = finalVideoEncodeArgs(plan, { fps, width, height });
     const tArgs =
@@ -422,6 +483,7 @@ export class FFmpegRenderer {
     ];
     try {
       await execFileAsync(FFMPEG, args, { timeout: 300000 });
+      return video.codec;
     } catch (e) {
       if (video.codec !== "h264_nvenc") throw e;
       logger.warn("NVENC mapped encode failed — falling back to libx264", {
@@ -444,6 +506,7 @@ export class FFmpegRenderer {
         ],
         { timeout: 300000 }
       );
+      return fb.codec;
     }
   }
 

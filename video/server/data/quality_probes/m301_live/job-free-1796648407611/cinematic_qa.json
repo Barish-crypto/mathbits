@@ -1,0 +1,205 @@
+{
+  "videoPath": "C:\\Project\\video\\server\\outputs\\free\\job-free-1796648407611\\final.mp4",
+  "analyzedAt": "2026-12-07T13:05:58.459Z",
+  "methods": [
+    "ffprobe",
+    "signalstats",
+    "blackdetect",
+    "freezedetect",
+    "scdet",
+    "dhash"
+  ],
+  "limitations": [
+    "semantic image recognition: no local vision model; subject/meaning of frames is not evaluated",
+    "asset-to-narration alignment is taken from the planned AlignmentResult (lexical metadata), not verified on pixels",
+    "composition, framing and subtitle legibility are not evaluated",
+    "motion is measured as mean luma frame difference (YDIF) at 270x480; it cannot distinguish camera motion from on-screen text or overlay changes",
+    "repeated visuals use a 64-bit dHash of one mid-shot frame; dark or low-texture frames can collide",
+    "scdet does not detect dissolves/crossfades as cuts",
+    "audio content (voice clarity, music mix) is not evaluated beyond stream presence",
+    "alignmentMean is the planned score (method: query_only,lexical_metadata), not a pixel check"
+  ],
+  "technical": {
+    "width": 1080,
+    "height": 1920,
+    "fps": 30,
+    "durationSec": 15.8,
+    "videoCodec": "h264",
+    "audioCodec": "aac",
+    "hasAudio": true
+  },
+  "metrics": {
+    "blackSegments": 0,
+    "frozenSegments": 0,
+    "frozenSec": 0,
+    "detectedCuts": 3,
+    "plannedShots": 7,
+    "distinctShotVisuals": 7,
+    "meanMotion": 2.382,
+    "motionPerShot": [
+      {
+        "shotId": "shot-1",
+        "ydif": 0.698
+      },
+      {
+        "shotId": "shot-2",
+        "ydif": 0.354
+      },
+      {
+        "shotId": "shot-3",
+        "ydif": 1.18
+      },
+      {
+        "shotId": "shot-4",
+        "ydif": 1.662
+      },
+      {
+        "shotId": "shot-5",
+        "ydif": 2.74
+      },
+      {
+        "shotId": "shot-6",
+        "ydif": 3.717
+      },
+      {
+        "shotId": "shot-7",
+        "ydif": 1.312
+      }
+    ],
+    "colorConsistency": 0.733,
+    "shotDurationCv": 0.285,
+    "alignmentMean": 0.746,
+    "motionClassCounts": {
+      "true_3d": 0,
+      "2_5d_parallax": 1,
+      "2d_transform": 6,
+      "ken_burns": 0,
+      "static": 0
+    }
+  },
+  "findings": [
+    {
+      "id": "drift:shot-3",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-3",
+      "component": "lighting",
+      "message": "Shot shot-3 colour/exposure deviates from the sequence (YAVG 176.497 vs 132.504, SATAVG 6.339 vs 9.759)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 51.326,
+          "threshold": 45,
+          "timeSec": 2.6,
+          "detail": "z=1.188 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 3.99,
+          "threshold": 30,
+          "timeSec": 2.6,
+          "detail": "z=1.373 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-5",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-5",
+      "component": "lighting",
+      "message": "Shot shot-5 colour/exposure deviates from the sequence (YAVG 92.127 vs 132.504, SATAVG 13.296 vs 9.759)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 47.106,
+          "threshold": 45,
+          "timeSec": 7.933,
+          "detail": "z=1.09 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 4.126,
+          "threshold": 30,
+          "timeSec": 7.933,
+          "detail": "z=1.419 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "drift:shot-7",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-7",
+      "component": "lighting",
+      "message": "Shot shot-7 colour/exposure deviates from the sequence (YAVG 182.893 vs 132.504, SATAVG 9.49 vs 9.759)",
+      "evidence": [
+        {
+          "metric": "yavg_jump",
+          "value": 58.787,
+          "threshold": 45,
+          "timeSec": 13.3,
+          "detail": "z=1.36 (limit 2.5)"
+        },
+        {
+          "metric": "satavg_jump",
+          "value": 0.314,
+          "threshold": 30,
+          "timeSec": 13.3,
+          "detail": "z=0.108 (limit 2.5)"
+        }
+      ]
+    },
+    {
+      "id": "alignment:shot-1",
+      "category": "narrative",
+      "severity": "warn",
+      "shotId": "shot-1",
+      "component": "asset",
+      "message": "Asset for shot-1 has uncertain alignment confidence",
+      "evidence": [
+        {
+          "metric": "alignment_score",
+          "value": 0.5,
+          "threshold": "confidence ≥ medium, no contradictions",
+          "timeSec": 0,
+          "detail": "method=query_only; confidence=uncertain; matched=[curious, question, person]; contradictions=[]; no asset metadata; scored against the search query only (circular); symbolic concept; literal match not expected; no stock above acceptThreshold 0.35; fallback asset"
+        }
+      ]
+    },
+    {
+      "id": "alignment:shot-2",
+      "category": "narrative",
+      "severity": "warn",
+      "shotId": "shot-2",
+      "component": "asset",
+      "message": "Asset for shot-2 has uncertain alignment confidence",
+      "evidence": [
+        {
+          "metric": "alignment_score",
+          "value": 0.5,
+          "threshold": "confidence ≥ medium, no contradictions",
+          "timeSec": 1.2,
+          "detail": "method=query_only; confidence=uncertain; matched=[curious, question, person]; contradictions=[]; no asset metadata; scored against the search query only (circular); symbolic concept; literal match not expected; intentional continuity reuse of shot-1"
+        }
+      ]
+    },
+    {
+      "id": "ending:dead_tail",
+      "category": "cinematic",
+      "severity": "warn",
+      "shotId": "shot-7",
+      "component": "rendering",
+      "message": "Last 0.5s is frozen without a planned fade/static ending",
+      "evidence": [
+        {
+          "metric": "max_tail_ydif",
+          "value": 0.326,
+          "threshold": 0.5,
+          "timeSec": 15.3
+        }
+      ]
+    }
+  ],
+  "passed": true
+}

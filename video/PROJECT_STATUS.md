@@ -1,6 +1,6 @@
 ﻿# AI Reel Factory — PROJECT_STATUS
 
-Updated: 2026-12-07 16:02 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
 
 **Session:** M16–M30 on tip, short-reel quality follow-ups in progress  
 **Tip:** `cursor/tip-consolidate-b092` — no upstream configured  
@@ -27,7 +27,8 @@ Updated: 2026-12-07 16:02 Asia/Saigon (UTC+7)
 | M30 creative autopilot | ✅ `94ec387` (prompt wiring `5c03529`) |
 | Post-M30 short-reel commits | ✅ `6561962` `ddbcc47` `bcce676` `7a60b14` `8b65073` `6cd30ce` |
 | 15s undershoot + list coverage | ✅ accepted 2026-12-07: 15.23s / 14.90s / 15.80s, QA 100 (`produce{1,2,3}_accept.json`) |
-| Server tests | ✅ `npm test` 803/803 pass, `npm run typecheck` 0 errors (2026-12-07) |
+| M30.1 cinematic direction engine | ✅ local, 2026-12-07: free-produce now renders through `server/src/direction/` (director → per-shot stock retrieval with lexical relevance → virtual camera / composer / grade / edit → final-MP4 QA with ≤2 targeted revisions). `CINEMATIC_DIRECTOR=0` restores the legacy scene path. 3 live 15s runs via `POST /api/pipeline/free-produce` passed (`renderEngine: cinematic_director_m30.1`). Before/after on the same cafe script: `server/data/quality_probes/m301_benchmark/` |
+| Server tests | ✅ `npm test` 1103/1104 pass (1 opt-in benchmark skipped), typecheck 0 errors (2026-12-07) |
 | Upstream | none configured for this branch |
 
 ## Links

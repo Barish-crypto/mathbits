@@ -1,6 +1,6 @@
 # AI Reel Factory — Known Limitations
 
-Updated: 2026-12-07 16:02 Asia/Saigon (UTC+7)
+Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
 
 ## External integrations (credentials)
 
@@ -31,6 +31,17 @@ Updated: 2026-12-07 16:02 Asia/Saigon (UTC+7)
 - Free Create path uses `executePipeline({ freeOnlyLive: true })` — creative agents call FreeLLM when available (template fallback).
 - **Free image soft caps:** see `docs/FREE_IMAGE_SOFT_CAPS.md` (FreeLLM image soft daily default 10; Pollinations preferred near exhaustion; 402 → 120s cooldown; ffmpeg bright stills, never black).
 - Daily scheduler pauses on quota/429/402/exhausted; resume via `POST /api/scheduler/daily/resume`. Background loop only when `DAILY_AUTO_PRODUCE=1`.
+
+## Cinematic direction (M30.1)
+
+- **No vision model.** Asset relevance is lexical: Pixabay tags / Pexels alt text against a hand-built concept lexicon (~140 concepts). Homonyms and loose tags still slip through (e.g. "wasted money" → waste bins). QA cannot see image meaning; `cinematic_qa.json` lists what it could not evaluate.
+- **Motion is 2D on stills.** Stock and AI stills get a sub-pixel perspective camera (`2d_transform`) or a two-layer card (`2_5d_parallax`). Only procedural plates (M19 software raster: simple geometry, not topic-specific) are `true_3d`. Crops on stills are capped at 1.5× so tight shot types depend on the asset, not on zoom.
+- **Framing is centre/thirds based**, not saliency-aware: a landscape photo cropped to 9:16 can lose its subject.
+- **Colour consistency across mixed stock is weak** (benchmark 0.48 vs 0.63 for 3 legacy stills); the shared grade reduces but does not remove drift.
+- **Pexels key absent on this host**; stock is Pixabay only. Pollinations AI fallback hits 402/503 quota; then shots fall back to partially relevant stock (score ≥ 0.15) or a procedural plate.
+- **Script quality is upstream.** When FreeLLM is unavailable the template script can be awkward; the director segments and illustrates whatever script it receives.
+- **Render cost:** ~22–24s per 15s reel on the Xeon host (clips ~15s, assembly ~2.5s, finish ~4.5s) vs ~13.5s legacy; plus ~5–10s stock retrieval. NVENC is used for intermediates after a runtime probe; the final encode follows `RENDER_VIDEO_ENCODER`.
+- **Legacy replay outside the backend** (drawtext without fonts) yields 11.4s from a 15.8s plan with both the committed and the current `ffmpegRenderer.ts`; pre-existing, not a regression.
 
 ## Testing / performance
 

@@ -1,0 +1,169 @@
+{
+  "version": "m30.1",
+  "createdAt": "2026-12-07T12:53:23.588Z",
+  "acceptThreshold": 0.35,
+  "alignmentMethod": "lexical_metadata (injected scorer; no vision model)",
+  "report": {
+    "uniqueAssets": 7,
+    "totalShots": 7,
+    "repeatedAssetRate": 0,
+    "intentionalReuse": 0,
+    "repeatedCompositions": 1,
+    "repeatedCameraMoves": 0,
+    "shotTypeVariety": 0.7142857142857143,
+    "nearDuplicatePairs": []
+  },
+  "log": [
+    {
+      "shotId": "shot-1",
+      "queries": [
+        "curious person tilting head",
+        "question mark sticky note"
+      ],
+      "candidates": 30,
+      "score": 0.658,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:1601516",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:6875946",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:3207344"
+    },
+    {
+      "shotId": "shot-2",
+      "queries": [
+        "person facepalming after mistake",
+        "crossed out note on paper"
+      ],
+      "candidates": 30,
+      "score": 0.5,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:4491416",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "fallback",
+      "chosen": "procedural:shot-2"
+    },
+    {
+      "shotId": "shot-3",
+      "queries": [
+        "hand plugging charger cable into phone"
+      ],
+      "candidates": 15,
+      "score": 0.913,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:10318482",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:4307896",
+          "reason": "contradiction: architecture"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:5123473"
+    },
+    {
+      "shotId": "shot-4",
+      "queries": [
+        "person facepalming after mistake",
+        "crossed out note on paper"
+      ],
+      "candidates": 30,
+      "score": 0.5,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:4491416",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "fallback",
+      "chosen": "procedural:shot-4"
+    },
+    {
+      "shotId": "shot-5",
+      "queries": [
+        "hand plugging charger cable into phone"
+      ],
+      "candidates": 15,
+      "score": 0.725,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:10318482",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:4307896",
+          "reason": "contradiction: architecture"
+        },
+        {
+          "id": "pixabay:5123473",
+          "reason": "used_in_video:shot-3"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:1785522"
+    },
+    {
+      "shotId": "shot-6",
+      "queries": [
+        "hand holding stopwatch close up",
+        "phone timer counting down"
+      ],
+      "candidates": 30,
+      "score": 0.5,
+      "confidence": "medium",
+      "rejected": [
+        {
+          "id": "pixabay:8057248",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:10318482",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:7276658",
+          "reason": "recent_cross_job"
+        }
+      ],
+      "source": "fallback",
+      "chosen": "procedural:shot-6"
+    },
+    {
+      "shotId": "shot-7",
+      "queries": [
+        "finger tapping follow button on phone screen"
+      ],
+      "candidates": 15,
+      "score": 0.812,
+      "confidence": "high",
+      "rejected": [
+        {
+          "id": "pixabay:8057248",
+          "reason": "recent_cross_job"
+        },
+        {
+          "id": "pixabay:4307896",
+          "reason": "contradiction: architecture"
+        }
+      ],
+      "source": "stock",
+      "chosen": "pixabay:5029292"
+    }
+  ]
+}
