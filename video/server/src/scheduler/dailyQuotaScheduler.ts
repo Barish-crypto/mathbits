@@ -207,9 +207,11 @@ export class DailyQuotaScheduler {
     const freeFallbacksReady = hasCompose && hasImage && hasTts;
 
     if (!freeFallbacksReady) {
+      // Soft-block this tick only — do NOT sticky-pause the day.
+      // Transient provider-board blips (or FreeLLM/Pollinations cooldown) must not
+      // freeze $0 production once ffmpeg_local / local_svg / edge_tts return.
       canProduce = false;
       reason = "Missing ready free providers for image/tts/compose";
-      this.quotas.setDailyPaused(true);
     } else if (remaining <= 0) {
       canProduce = false;
       reason = "Daily target reached — POST /api/scheduler/daily/resume with extendBy";

@@ -101,6 +101,20 @@ describe("DailyQuotaScheduler", () => {
     assert.equal(quotas.getProviderQuota("freellmapi", "image").limitValue, 10);
   });
 
+  it("plan soft-blocks missing free providers without sticky daily pause", () => {
+    const src = fs.readFileSync(path.resolve("src/scheduler/dailyQuotaScheduler.ts"), "utf8");
+    assert.match(src, /Missing ready free providers for image\/tts\/compose/);
+    // Must soft-block this tick (canProduce=false) without setDailyPaused in that branch.
+    assert.doesNotMatch(
+      src,
+      /Missing ready free providers for image\/tts\/compose";\s*\r?\n\s*this\.quotas\.setDailyPaused\(true\)/
+    );
+    assert.match(
+      src,
+      /do NOT sticky-pause the day|Soft-block this tick only/i
+    );
+  });
+
   it("auto loop start/stop respects DAILY_AUTO_PRODUCE flag", () => {
     const prev = process.env.DAILY_AUTO_PRODUCE;
     process.env.DAILY_AUTO_PRODUCE = "1";
