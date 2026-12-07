@@ -3848,6 +3848,160 @@ export class ApiRouter {
         return;
       }
 
+      // ── M28 Distribution (adaptation / calendar / gated publish; not a new agent) ─
+      if (path === "/api/distribution/status" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        res.json(distributionCore.status());
+        return;
+      }
+
+      if (path === "/api/distribution/capabilities" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        res.json(distributionCore.capabilities());
+        return;
+      }
+
+      if (path === "/api/distribution/workspace" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        res.json(distributionCore.workspaceSummary());
+        return;
+      }
+
+      if (path === "/api/distribution/variants" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        const summaries = distributionCore.listVariants(40);
+        if (!full) {
+          res.json({ packages: summaries, fabricatedMetrics: false, spendCents: 0 });
+          return;
+        }
+        res.json({
+          packages: summaries
+            .map((s) => distributionCore.getVariantPackage(s.id))
+            .filter(Boolean),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/distribution/variants" && method === "POST") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        try {
+          const pkg = await distributionCore.createVariants(req.body || {});
+          res.json({ package: pkg, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/distribution/variants/") && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        const id = path.replace("/api/distribution/variants/", "").split("/")[0];
+        const pkg = distributionCore.getVariantPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Variant package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/distribution/metadata" && method === "POST") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        try {
+          const platforms = Array.isArray(req.body?.platforms)
+            ? req.body.platforms
+            : ["tiktok", "instagram", "youtube"];
+          const metadata = distributionCore.buildMetadata(platforms, req.body || {});
+          res.json({ metadata, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/distribution/calendar" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        res.json({
+          entries: distributionCore.listCalendar(80),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/distribution/calendar" && method === "POST") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        try {
+          const entry = distributionCore.schedule(req.body || {});
+          res.json({ entry, spendCents: 0, fabricatedMetrics: false, publishedLive: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/distribution/calendar/") && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        const id = path.replace("/api/distribution/calendar/", "").split("/")[0];
+        const entry = distributionCore.getCalendarEntry(id);
+        if (!entry) {
+          res.status(404).json({ error: "Calendar entry not found" });
+          return;
+        }
+        res.json({ entry });
+        return;
+      }
+
+      if (path === "/api/distribution/approvals" && method === "POST") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        try {
+          const approval = distributionCore.createApproval(req.body || {});
+          res.json({ approval, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/distribution/approvals/") && method === "POST") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        const id = path.replace("/api/distribution/approvals/", "").split("/")[0];
+        const action = path.replace(`/api/distribution/approvals/${id}/`, "").split("/")[0];
+        try {
+          if (action === "decide") {
+            const decision = req.body?.decision === "rejected" ? "rejected" : "approved";
+            const approval = distributionCore.decideApproval(id, decision, req.body?.reason);
+            res.json({ approval, spendCents: 0, fabricatedMetrics: false });
+            return;
+          }
+          if (action === "publish" || action === "attempt") {
+            const result = await distributionCore.attemptPublish({
+              approvalId: id,
+              videoJobId: req.body?.videoJobId,
+              forceDryRun: req.body?.forceDryRun,
+            });
+            res.json(result);
+            return;
+          }
+          res.status(404).json({ error: "Unknown approval action" });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/distribution/analytics" && method === "GET") {
+        const { distributionCore } = await import("../distribution/distributionCore.js");
+        const platforms = req.query?.platform
+          ? [String(req.query.platform)]
+          : undefined;
+        res.json(distributionCore.analytics(platforms as never));
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 

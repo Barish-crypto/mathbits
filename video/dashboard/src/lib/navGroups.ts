@@ -6,6 +6,7 @@ export const PRODUCE: NavLink[] = [
   { href: "/", label: "Dashboard" },
   { href: "/create", label: "Create" },
   { href: "/creator-studio", label: "Creator Studio" },
+  { href: "/distribution", label: "Distribution" },
   { href: "/jobs", label: "Jobs" },
   { href: "/virtual-studio", label: "Virtual Studio" },
   { href: "/studio", label: "Autonomous Studio" },

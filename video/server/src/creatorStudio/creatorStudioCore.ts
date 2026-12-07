@@ -87,6 +87,7 @@ export class CreatorStudioCore {
         productionControlCenter: true,
         productionModes: true,
         unifiedCreativeEntry: true,
+        distributionWorkspace: true,
         noThirteenthAgent: true,
         reusesM17toM26: true,
       },
@@ -100,7 +101,9 @@ export class CreatorStudioCore {
         "library",
         "review",
         "control",
+        "distribution",
       ],
+      distributionPath: "/distribution" as const,
     };
   }
 
@@ -171,7 +174,7 @@ export class CreatorStudioCore {
       spendCents: 0,
       fabricatedMetrics: false,
       tikTokAutoPublish: false,
-      agentCount: expectedAgentCount(),
+      agentCount: 12 as const,
       recentProjects: listProjects(12),
     };
   }

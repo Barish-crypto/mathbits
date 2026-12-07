@@ -13,7 +13,8 @@ type Pane =
   | "virtual"
   | "library"
   | "review"
-  | "control";
+  | "control"
+  | "distribution";
 
 interface DashboardPayload {
   milestone?: string;
@@ -134,6 +135,7 @@ const PANES: Array<{ id: Pane; label: string }> = [
   { id: "library", label: "Library" },
   { id: "review", label: "Review" },
   { id: "control", label: "Control" },
+  { id: "distribution", label: "Distribution" },
 ];
 
 export default function CreatorStudioPage() {
@@ -151,6 +153,12 @@ export default function CreatorStudioPage() {
   const [library, setLibrary] = useState<LibraryPayload | null>(null);
   const [review, setReview] = useState<ReviewPayload | null>(null);
   const [control, setControl] = useState<ControlPayload | null>(null);
+  const [distribution, setDistribution] = useState<{
+    platforms?: Array<{ platform: string; connection: string; analytics?: string }>;
+    packages?: Array<{ id: string; topic: string; variantCount: number }>;
+    publishingDisabledByDefault?: boolean;
+    distributionPath?: string;
+  } | null>(null);
 
   const [projectTopic, setProjectTopic] = useState("study habits that stick");
   const [campaignTitle, setCampaignTitle] = useState("Q1 education shorts");
@@ -210,9 +218,23 @@ export default function CreatorStudioPage() {
     setControl(body);
   };
 
+  const loadDistribution = async () => {
+    const res = await fetch("/api/distribution/workspace", { cache: "no-store" });
+    const body = await parseFetchJson<{
+      platforms?: Array<{ platform: string; connection: string; analytics?: string }>;
+      packages?: Array<{ id: string; topic: string; variantCount: number }>;
+      publishingDisabledByDefault?: boolean;
+      distributionPath?: string;
+      error?: string;
+    }>(res);
+    if (!res.ok) throw new Error(body.error || "distribution workspace failed");
+    setDistribution(body);
+  };
+
   useEffect(() => {
     if (pane === "library") void loadLibrary().catch((e) => setError(String(e.message || e)));
     if (pane === "control" || pane === "virtual") void loadControl().catch((e) => setError(String(e.message || e)));
+    if (pane === "distribution") void loadDistribution().catch((e) => setError(String(e.message || e)));
   }, [pane]);
 
   const createProject = async () => {
@@ -889,6 +911,43 @@ export default function CreatorStudioPage() {
             <Link href="/studio" className="text-cyan-300 underline">
               Full Autonomous Studio →
             </Link>
+          </div>
+        </section>
+      )}
+
+      {pane === "distribution" && (
+        <section className="space-y-4 rounded border border-zinc-800 bg-zinc-900/40 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-zinc-100 font-medium">Distribution workspace (M28)</h2>
+            <Link href="/distribution" className="text-cyan-300 underline text-sm">
+              Full Distribution →
+            </Link>
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Platform adaptation + calendar. Publishing disabled by default:{" "}
+            {String(distribution?.publishingDisabledByDefault ?? true)}. No fabricated analytics.
+          </p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2">
+            {(distribution?.platforms || []).map((p) => (
+              <li key={p.platform} className="rounded border border-zinc-800 px-3 py-2 text-zinc-300">
+                {p.platform}: {p.connection}
+                {p.analytics ? ` · analytics ${p.analytics}` : ""}
+              </li>
+            ))}
+          </ul>
+          <div>
+            <h3 className="text-zinc-200 text-sm mb-2">Recent variant packages</h3>
+            <ul className="space-y-1 text-sm text-zinc-400">
+              {(distribution?.packages || []).length === 0 ? (
+                <li>No packages yet — export from /distribution</li>
+              ) : (
+                (distribution?.packages || []).map((p) => (
+                  <li key={p.id}>
+                    {p.topic} · {p.variantCount} variants
+                  </li>
+                ))
+              )}
+            </ul>
           </div>
         </section>
       )}

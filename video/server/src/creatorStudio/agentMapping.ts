@@ -22,6 +22,7 @@ export const CREATOR_STUDIO_AGENT_MAP = {
   recovery: "QAInspectorAgent",
   metadataOnly: "GrowthOptimizerAgent",
   publish: "PublisherAgent",
+  distribution: "PublisherAgent",
 } as const;
 
 export function assertCreatorStudioNoThirteenthAgent(): void {
