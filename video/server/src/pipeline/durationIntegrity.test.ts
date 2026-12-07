@@ -12,6 +12,11 @@ import {
   FREE_DURATION_MAX_SEC,
   SPOKEN_WORDS_PER_SEC,
   classifyVoiceDurationGap,
+  BOOST_AIM_UNDER_SEC,
+  VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
+  appendSpokenWords,
+  computeBoostWordCount,
+  pickBestVoiceCandidate,
   durationMismatchReason,
   durationWithinTolerance,
   ensureSpokenWordBudget,
@@ -105,6 +110,24 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(render, requested, "prefer overshoot then cap — do not stretch timeline to voice");
     assert.ok(durationWithinTolerance(90.033, requested));
     assert.equal(wordBudgetForDurationSec(90), Math.round(90 * SPOKEN_WORDS_PER_SEC));
+    // with the pipeline allowance the large overshoot still caps inside the ±1 gate
+    const capped = resolveRenderDurationSec({
+      voiceDurationSec: voiceOvershoot,
+      requestedDurationSec: requested,
+      maxSec: requested + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
+    });
+    assert.equal(capped, requested + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC);
+    assert.ok(durationWithinTolerance(capped, requested));
+  });
+
+  it("REGRESSION live 15s: mild overshoot (speech to 15.15s) renders to voice, not clipped", () => {
+    // job-free-1796635555304: voice 15.33s, speech ended 15.154s; render capped at 15 cut "nhé".
+    const maxSec = 15 + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC;
+    assert.ok(VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC < DURATION_MATCH_TOLERANCE_SEC);
+    assert.equal(resolveRenderDurationSec({ voiceDurationSec: 15.33, requestedDurationSec: 15, maxSec }), 15.33);
+    // short voice: floor at the 15s minimum is unchanged (never below the voice)
+    assert.equal(resolveRenderDurationSec({ voiceDurationSec: 14.6, requestedDurationSec: 15, maxSec }), 15);
+    assert.equal(resolveRenderDurationSec({ voiceDurationSec: 17, requestedDurationSec: 15, maxSec }), maxSec);
   });
 
   it("resolveRenderDurationSec / trimSpoken reject NaN bounds", () => {
@@ -354,6 +377,133 @@ describe("voice duration converge helpers", () => {
       }),
       true
     );
+  });
+
+  it("REGRESSION job-free-1796633222247: 11.4 → 15.8 accepted, 11.4 → 21 rejected", () => {
+    const base = { kind: "short" as const, prevDur: 11.4, requestedDurationSec: 15 };
+    assert.equal(shouldAcceptVoiceDurationRetry({ ...base, retryDur: 15.8 }), true);
+    assert.equal(shouldAcceptVoiceDurationRetry({ ...base, retryDur: 21 }), false);
+    // mild overshoot just past requested+severe (17) but closer than 11.4 → accepted
+    assert.equal(shouldAcceptVoiceDurationRetry({ ...base, retryDur: 17.6 }), true);
+    // farther from target than the short voice → rejected
+    assert.equal(shouldAcceptVoiceDurationRetry({ ...base, retryDur: 18.6 }), false);
+    // shorter than previous → rejected
+    assert.equal(shouldAcceptVoiceDurationRetry({ ...base, retryDur: 10.9 }), false);
+  });
+
+  it("pickBestVoiceCandidate selects by distance to target; tie prefers longer", () => {
+    const best = pickBestVoiceCandidate(
+      [
+        { label: "initial", durationSec: 11.4 },
+        { label: "retry0", durationSec: 21 },
+        { label: "retry1", durationSec: 15.8 },
+      ],
+      15
+    );
+    assert.equal(best?.label, "retry1");
+
+    // 21s overshoot must not beat the short voice when it is farther away
+    assert.equal(
+      pickBestVoiceCandidate(
+        [
+          { label: "initial", durationSec: 13.2 },
+          { label: "retry0", durationSec: 22 },
+        ],
+        15
+      )?.label,
+      "initial"
+    );
+
+    // tie: 14 vs 16 → prefer the longer (soft-trim) one
+    assert.equal(
+      pickBestVoiceCandidate(
+        [
+          { label: "short", durationSec: 14 },
+          { label: "long", durationSec: 16 },
+        ],
+        15
+      )?.label,
+      "long"
+    );
+    // order independent
+    assert.equal(
+      pickBestVoiceCandidate(
+        [
+          { label: "long", durationSec: 16 },
+          { label: "short", durationSec: 14 },
+        ],
+        15
+      )?.label,
+      "long"
+    );
+    assert.equal(pickBestVoiceCandidate([], 15), undefined);
+    assert.equal(
+      pickBestVoiceCandidate([{ label: "bad", durationSec: Number.NaN }], 15),
+      undefined
+    );
+  });
+
+  it("computeBoostWordCount: words from measured w/s, aimed just under target, damped", () => {
+    // job-free-1796634739068: 37 words → 12.168s voice (~3.04 w/s)
+    const n = computeBoostWordCount({
+      voiceDurationSec: 12.168,
+      requestedDurationSec: 15,
+      currentWords: 37,
+    });
+    const predicted = 12.168 + n / (37 / 12.168);
+    assert.ok(
+      predicted >= 15 - BOOST_AIM_UNDER_SEC - 0.4 && predicted <= 15,
+      `n=${n} predicted=${predicted.toFixed(2)}`
+    );
+    const damped = computeBoostWordCount({
+      voiceDurationSec: 12.168,
+      requestedDurationSec: 15,
+      currentWords: 37,
+      attempt: 1,
+      damp: 0.5,
+    });
+    assert.ok(damped >= 1 && damped < n, `damped=${damped} n=${n}`);
+    assert.equal(
+      computeBoostWordCount({ voiceDurationSec: 14.8, requestedDurationSec: 15, currentWords: 45 }),
+      0
+    );
+    assert.equal(
+      computeBoostWordCount({ voiceDurationSec: Number.NaN, requestedDurationSec: 15, currentWords: 30 }),
+      0
+    );
+    assert.equal(
+      computeBoostWordCount({ voiceDurationSec: 12, requestedDurationSec: 15, currentWords: 0 }),
+      0
+    );
+  });
+
+  it("appendSpokenWords adds whole sentences near the word target (no ~20-word leap)", async () => {
+    const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
+    const kept =
+      "Câu hỏi nhanh: bạn đang dùng cafe sai chỗ nào? Thật ra, giá cả không chỉ phụ thuộc vào chi phí nguyên liệu, mà còn là sự cân bằng giữa chất lượng và chi phí vận hành.";
+    const source = `${kept} Một bí quyết nhỏ là hãy so sánh giá cả và tìm hiểu nguồn gốc nguyên liệu của các quán cà phê. Lưu lại video này nhé!`;
+    const wc = (s: string) => s.split(/\s+/).filter(Boolean).length;
+    const out = appendSpokenWords(kept, 8, { language: "vi", sourceScript: source });
+    const added = wc(out) - wc(kept);
+    assert.ok(added >= 6 && added <= 10, `added=${added} out=${out}`);
+    assert.ok(out.startsWith(kept));
+    assert.match(out, /[.!?…]$/);
+    // dropped 22-word source sentence does not fit; short CTA is restored and stays last
+    assert.doesNotMatch(out, /bí quyết nhỏ/);
+    assert.match(out, /Lưu lại video này nhé!$/);
+    // survives sanitize (no duplicate sentences dropped)
+    assert.equal(wc(sanitizeSpokenScript(out)), wc(out));
+
+    // successive boosts never repeat a sentence already present
+    const again = appendSpokenWords(out, 6, { language: "vi", sourceScript: source });
+    const sentences = again.split(/(?<=[.!?…])\s+/);
+    assert.equal(new Set(sentences).size, sentences.length);
+    assert.ok(wc(again) > wc(out));
+
+    assert.equal(appendSpokenWords(kept, 0, { language: "vi" }), kept);
+    assert.equal(appendSpokenWords(kept, Number.NaN, { language: "vi" }), kept);
+    const en = appendSpokenWords("Short hook.", 5, { language: "en" });
+    assert.ok(wc(en) - 2 >= 3 && wc(en) - 2 <= 7, en);
   });
 });
 

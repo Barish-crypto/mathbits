@@ -208,6 +208,7 @@ export class FFmpegRenderer {
           const fallback = buildVoiceMusicMixFilter({
             musicVolume: audio.musicVolume ?? 0.07,
             duckUnderVoice: false,
+            voiceDurationSec: audio.voiceDurationSec,
             timelineSec,
             advanced: false,
           });

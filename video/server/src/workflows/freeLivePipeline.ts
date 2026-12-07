@@ -24,14 +24,18 @@ import {
 import {
   DURATION_MATCH_TOLERANCE_SEC,
   classifyVoiceDurationGap,
+  appendSpokenWords,
+  computeBoostWordCount,
   durationMismatchReason,
   ensureSpokenWordBudget,
   findFirstDurationDivergence,
   normalizeRequestedDurationSec,
+  pickBestVoiceCandidate,
   resolveRenderDurationSec,
   shouldAcceptVoiceDurationRetry,
   severeVoiceOvershootSec,
   trimSpokenToWordBudget,
+  VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
   type DurationStageTrace,
 } from "../pipeline/durationIntegrity.js";
 import {
@@ -779,6 +783,7 @@ export async function executeFreeLivePipeline(
   // Prefer cleaned spoken lines for TTS + captions (drop LLM labels/markdown)
   const { sanitizeSpokenScript, formatBurnInCaption } = await import("../pipeline/subtitleTiming.js");
   let spokenText = sanitizeSpokenScript(scriptText) || scriptText;
+  const fullSpokenSource = spokenText;
   // M15.4: expand speakable copy to requested duration BEFORE TTS (no blank filler)
   spokenText = ensureSpokenWordBudget(spokenText, requestedDurationSec, {
     language,
@@ -824,22 +829,53 @@ export async function executeFreeLivePipeline(
   // Do NOT double the script — sanitizeSpokenScript drops duplicate sentences.
   // severeVoiceOvershootSec floors at ~4s (not 15) so 15s reels still reject ~25s voice.
   const severeOvershootSec = severeVoiceOvershootSec(requestedDurationSec);
+  // Best-of-attempts: every measured voice is a candidate (with the script that made
+  // it). A rejected/overshooting retry must never replace a closer voice, and the
+  // final pick is by distance to target (tie → slightly longer; overshoot is soft-trimmed).
+  type VoiceCandidate = {
+    audioReport: typeof audioReport;
+    voice: { localPath: string; provider: typeof voice.provider };
+    durationSec: number;
+    spokenText: string;
+    label: string;
+  };
+  const voiceCandidates: VoiceCandidate[] = [];
+  if (Number.isFinite(voiceDurationSec) && voiceDurationSec > 0) {
+    voiceCandidates.push({
+      audioReport,
+      voice,
+      durationSec: voiceDurationSec,
+      spokenText,
+      label: "initial",
+    });
+  }
+  let lastRetryOvershot = false;
   for (let attempt = 0; attempt < 3; attempt++) {
     if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) break;
     const gap = classifyVoiceDurationGap(voiceDurationSec, requestedDurationSec);
     if (gap === "ok") break;
     const short = gap === "short";
+    // Continue from the script that produced the currently-kept voice (not a rejected one).
+    const baseText = voiceCandidates.find((c) => c.audioReport === audioReport)?.spokenText ?? spokenText;
+    spokenText = baseText;
 
     let label: string;
     if (short) {
-      const deficit = requestedDurationSec - voiceDurationSec;
-      // Small step-ups only — attempt*10 previously leapt 13s→25s on short reels.
-      const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 2;
-      spokenText = ensureSpokenWordBudget(spokenText, boostTarget, {
-        language,
-        topic: angledTopic,
-        maxRatio: 1.2,
+      // Word-count step from measured words/sec, appended as whole short sentences
+      // (ensureSpokenWordBudget lines are ~20 words ≈ 7s — 12s voice leapt to 20s+).
+      const curWords = spokenText.split(/\s+/).filter(Boolean).length;
+      const addWords = computeBoostWordCount({
+        voiceDurationSec,
+        requestedDurationSec,
+        currentWords: curWords,
+        attempt,
+        damp: lastRetryOvershot ? 0.5 : 1,
       });
+      spokenText = appendSpokenWords(spokenText, addWords, {
+        language,
+        sourceScript: fullSpokenSource,
+      });
+      if (spokenText === baseText) break;
       label = `tts_retry_${attempt}`;
     } else {
       const ratio = requestedDurationSec / voiceDurationSec;
@@ -866,6 +902,13 @@ export async function executeFreeLivePipeline(
     });
     if (!(retry.voice?.localPath && fs.existsSync(retry.voice.localPath))) continue;
     const retryDur = pickVoiceDur(retry.voice.durationSec, retry.voice.localPath);
+    voiceCandidates.push({
+      audioReport: retry,
+      voice: { localPath: retry.voice.localPath, provider: retry.voice.provider },
+      durationSec: retryDur,
+      spokenText,
+      label,
+    });
     if (
       !shouldAcceptVoiceDurationRetry({
         kind: short ? "short" : "severe_long",
@@ -874,14 +917,21 @@ export async function executeFreeLivePipeline(
         requestedDurationSec,
       })
     ) {
+      lastRetryOvershot = short && retryDur > requestedDurationSec;
+      logger.info("Voice duration retry rejected (kept for best-of)", {
+        jobId: state.jobId,
+        attempt,
+        label,
+        retryDur,
+        keptDurationSec: voiceDurationSec,
+        requestedDurationSec,
+      });
       continue;
     }
+    lastRetryOvershot = false;
     audioReport = retry;
     voice = { localPath: retry.voice.localPath, provider: retry.voice.provider };
     voiceDurationSec = retryDur;
-    providersUsed.tts = voice.provider;
-    providersUsed.tts_voice = retry.voice.voiceId;
-    if (retry.music?.localPath) providersUsed.music = retry.music.provider;
     logger.info("Voice duration converge step", {
       jobId: state.jobId,
       attempt,
@@ -892,14 +942,37 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  // Final selection: closest to target across all attempts (tie → slightly longer).
+  const bestVoice = pickBestVoiceCandidate(voiceCandidates, requestedDurationSec);
+  if (bestVoice) {
+    if (bestVoice.audioReport !== audioReport) {
+      logger.info("Voice best-of-attempts selection", {
+        jobId: state.jobId,
+        picked: bestVoice.label,
+        pickedDurationSec: bestVoice.durationSec,
+        keptDurationSec: voiceDurationSec,
+        requestedDurationSec,
+      });
+    }
+    audioReport = bestVoice.audioReport;
+    voice = bestVoice.voice;
+    voiceDurationSec = bestVoice.durationSec;
+    spokenText = bestVoice.spokenText;
+  }
+  providersUsed.tts = voice.provider;
+  if (audioReport.voice?.voiceId) providersUsed.tts_voice = audioReport.voice.voiceId;
+  if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
+
   durationTrace.voiceDurationSec = voiceDurationSec;
-  // Follow measured voice; cap at requested (15–120) — never legacy hard 30
+  // Follow measured voice; cap at requested + small allowance (never clip real speech
+  // that still fits the ±1s gate) — never legacy hard 30
   const targetDur = resolveRenderDurationSec({
     voiceDurationSec:
       Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
         ? voiceDurationSec
         : requestedDurationSec,
     requestedDurationSec,
+    maxSec: requestedDurationSec + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
   });
   durationTrace.sceneAllocDurationSec = targetDur;
   const minPerScene = targetDur <= 20 ? 3.5 : targetDur <= 40 ? 3 : 2.8;

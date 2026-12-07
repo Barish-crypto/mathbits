@@ -70,7 +70,7 @@ describe("agentHelpers", () => {
     for (const s of out) assert.ok(Number.isFinite(s.durationSec) && s.durationSec > 0);
   });
 
-  it("spokenWordBudget mirrors durationIntegrity (~3.0 wps)", () => {
+  it("spokenWordBudget mirrors durationIntegrity (~2.45 wps)", () => {
     assert.equal(spokenWordBudget(30), wordBudgetForDurationSec(30));
     assert.equal(spokenWordBudget(60), wordBudgetForDurationSec(60));
     assert.ok(spokenWordBudget(30) >= Math.round(30 * SPOKEN_WORDS_PER_SEC) - 1);

@@ -25,6 +25,7 @@ import {
 } from "./workerHeartbeat.js";
 import { verifySqliteFile, recommendRestore } from "./backupVerify.js";
 import { DatabaseSync } from "node:sqlite";
+import { QuotaStore } from "../providers/quotaStore.js";
 
 function tempDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -92,10 +93,18 @@ describe("M18 recovery scenarios", () => {
     assert.equal(recommendRestore(bad).recommend, false);
   });
 
-  test("REAL: emergency stop + auth boundary; MOCKED heal labeled", async () => {
+  test("REAL: emergency stop + auth boundary; MOCKED heal labeled", async (t) => {
     const dir = tempDir("m18-ops-");
     dirs.push(dir);
     const dbPath = path.join(dir, "t.db");
+    // emergencyStop pauses via the global quotaStore singleton (DATABASE_PATH) — without
+    // this the suite sticky-pauses the real data/reel_factory.db.
+    const prevDbPath = process.env.DATABASE_PATH;
+    process.env.DATABASE_PATH = dbPath;
+    t.after(() => {
+      if (prevDbPath === undefined) delete process.env.DATABASE_PATH;
+      else process.env.DATABASE_PATH = prevDbPath;
+    });
     const core = new AutonomousOperationsCore(dbPath);
     const viewer = { id: "v1", role: "viewer" as const };
     await assert.rejects(() => core.globalPause(viewer), /Forbidden/i);
@@ -104,6 +113,7 @@ describe("M18 recovery scenarios", () => {
     const stopped = await core.emergencyStop(admin, "scenario-test");
     assert.equal(stopped.emergencyStopped, true);
     assert.equal(stopped.globalPaused, true);
+    assert.equal(new QuotaStore(dbPath).getDailyOutput().paused, true, "pause must land in the temp db");
     // hardware from probe — never dual-xeon folklore hardcoded
     assert.ok(stopped.hardware.logicalCpus >= 1);
     assert.ok(Number.isFinite(stopped.hardware.totalMemGb));

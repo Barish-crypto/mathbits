@@ -9,6 +9,7 @@ import {
 import { gateScriptOutput } from "../prompts/promptQualityGates.js";
 import { estimateSpokenSec, spokenWordBudget } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
+import { fitListPromise } from "../content/listCoverage.js";
 
 export interface ScriptwriterInput {
   topic: string;
@@ -68,7 +69,7 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
         ? input.durationTargetSec
         : 30
     );
-    // Align with durationIntegrity.wordBudgetForDurationSec (~3.0 wps)
+    // Align with durationIntegrity.wordBudgetForDurationSec (SPOKEN_WORDS_PER_SEC = 2.45 wps, min 40 words)
     const words = spokenWordBudget(dur);
     const rendered = renderProductionPrompt(
       "scriptwriter",
@@ -96,16 +97,20 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
       }>(live.content);
       if (parsed?.hook && parsed?.body) {
         const script = this.padIfShort(
-          {
-            hook: parsed.hook.trim(),
-            body: parsed.body.trim(),
-            cta: (parsed.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!")).trim(),
-            variants:
-              Array.isArray(parsed.variants) && parsed.variants.length
-                ? parsed.variants.map(String)
-                : [`${parsed.hook}`, vi ? `Bạn đã thử ${input.topic}?` : `Tried ${input.topic}?`],
-            language: input.language,
-          },
+          this.fitListCoverage(
+            {
+              hook: parsed.hook.trim(),
+              body: parsed.body.trim(),
+              cta: (parsed.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!")).trim(),
+              variants:
+                Array.isArray(parsed.variants) && parsed.variants.length
+                  ? parsed.variants.map(String)
+                  : [`${parsed.hook}`, vi ? `Bạn đã thử ${input.topic}?` : `Tried ${input.topic}?`],
+              language: input.language,
+            },
+            dur,
+            vi
+          ),
           dur,
           vi,
           research
@@ -144,12 +149,16 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
       if (live.content.trim().length > 40) {
         const parts = splitHookBodyCta(live.content.replace(/\n+/g, " ").trim());
         const script = this.padIfShort(
-          {
-            ...parts,
-            cta: parts.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!"),
-            variants: [parts.hook],
-            language: input.language,
-          },
+          this.fitListCoverage(
+            {
+              ...parts,
+              cta: parts.cta || (vi ? "Follow để xem tiếp!" : "Follow for more!"),
+              variants: [parts.hook],
+              language: input.language,
+            },
+            dur,
+            vi
+          ),
           dur,
           vi,
           research
@@ -159,9 +168,25 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
     }
 
     return {
-      script: this.fallback(input, vi, research, dur),
+      script: this.fitListCoverage(this.fallback(input, vi, research, dur), dur, vi),
       promptVersion: PRODUCTION_PROMPT_VERSION,
     };
+  }
+
+  /**
+   * Hook/title promises "N bước/mẹo/tips" → body must carry Bước 1..N markers within the word
+   * budget (or the promised N is lowered). Applied before padding so filler only trails the steps.
+   */
+  private fitListCoverage(script: Script, dur: number, vi: boolean): Script {
+    const fit = fitListPromise({
+      hook: script.hook,
+      body: script.body,
+      cta: script.cta,
+      language: vi ? "vi" : script.language || "en",
+      durationSec: dur,
+    });
+    if (!fit.changed) return script;
+    return { ...script, hook: fit.hook, body: fit.body, cta: fit.cta };
   }
 
   /** Expand body with research/filler beats when LLM undershoots word budget. */

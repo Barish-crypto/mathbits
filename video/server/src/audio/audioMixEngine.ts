@@ -20,6 +20,21 @@ export interface MixOptions {
   timelineSec?: number;
 }
 
+/** Max seconds the music bed may extend past a voice that is shorter than the timeline. */
+export const MUSIC_TAIL_MAX_SEC = 1;
+
+/**
+ * Tail (sec) the bed may run past voice end when voice < timeline; 0 when not applicable.
+ * Never extends to the full timeline — a short voice is fixed by TTS retry, not fake length.
+ */
+export function voiceMusicTailSec(voiceDurSec: number, timelineSec: number): number {
+  if (!(Number.isFinite(voiceDurSec) && voiceDurSec > 1)) return 0;
+  if (!(Number.isFinite(timelineSec) && timelineSec > 1)) return 0;
+  const gap = timelineSec - voiceDurSec;
+  if (gap <= 0.05) return 0;
+  return Math.min(MUSIC_TAIL_MAX_SEC, gap);
+}
+
 /**
  * Build filter_complex: voice=1, music=2 → [aout]
  * Order: format → duck → amix → loudnorm → limiter → fades
@@ -65,13 +80,19 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
       ? opts.timelineSec
       : 0;
   // Soft-cap voice to video timeline when TTS mildly overshot (±1 gate still clips)
-  const fitSec =
-    timeline > 1 && voiceDur > timeline + 0.05
+  const tail = voiceMusicTailSec(voiceDur, timeline);
+  const voiceShort = tail > 0;
+  const fitSec = voiceShort
+    ? 0 // voice ends naturally — never fade/atrim a voice shorter than the timeline
+    : timeline > 1 && voiceDur > timeline + 0.05
       ? timeline
       : timeline > 1
         ? Math.min(voiceDur || timeline, timeline)
         : 0;
   const fadeTail = Math.min(0.35, Math.max(0.12, fadeOut > 0 ? fadeOut * 0.5 : 0.25));
+  // Voice shorter than timeline: bed may run at most MUSIC_TAIL_MAX_SEC past voice end
+  // (inside the ±1s gate). Anything longer must come from a real TTS retry, not fake length.
+  const mixEndSec = voiceShort ? voiceDur + tail : 0;
 
   const parts: string[] = [];
   if (fitSec > 1) {
@@ -84,20 +105,25 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
       `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,asplit=2[voz][sc]`
     );
   }
+  const bedTrim = voiceShort
+    ? `,atrim=0:${mixEndSec.toFixed(3)},asetpts=PTS-STARTPTS`
+    : "";
   parts.push(
-    `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed0]`
+    `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}${bedTrim}[bed0]`
   );
+  // duration=longest only when the bed is capped to voice+tail above; else voice drives length.
+  const amixDur = voiceShort ? "longest" : "first";
 
   if (duck) {
     parts.push(
       `[bed0][sc]sidechaincompress=threshold=0.022:ratio=14:attack=5:release=420:makeup=1:knee=2.5[ducked]`
     );
     parts.push(
-      `[voz][ducked]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[mixed]`
+      `[voz][ducked]amix=inputs=2:duration=${amixDur}:dropout_transition=2:normalize=0[mixed]`
     );
   } else {
     parts.push(
-      `[voz][bed0]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[mixed]`
+      `[voz][bed0]amix=inputs=2:duration=${amixDur}:dropout_transition=2:normalize=0[mixed]`
     );
   }
 
@@ -109,7 +135,7 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
   if (fadeIn > 0) {
     chain += `,afade=t=in:st=0:d=${fadeIn.toFixed(2)}`;
   }
-  const fadeAnchor = fitSec > 1 ? fitSec : voiceDur;
+  const fadeAnchor = fitSec > 1 ? fitSec : voiceShort ? mixEndSec : voiceDur;
   if (fadeOut > 0 && fadeAnchor > fadeOut + 0.2 && !(fitSec > 1)) {
     const st = Math.max(0, fadeAnchor - fadeOut);
     chain += `,afade=t=out:st=${st.toFixed(2)}:d=${fadeOut.toFixed(2)}`;
@@ -146,6 +172,21 @@ export function buildSimpleVoiceMusicMix(opts?: MixOptions): string {
     opts.timelineSec > 1
       ? opts.timelineSec
       : 0;
+  const voiceDurSimple =
+    typeof opts?.voiceDurationSec === "number" &&
+    Number.isFinite(opts.voiceDurationSec) &&
+    opts.voiceDurationSec > 1
+      ? opts.voiceDurationSec
+      : 0;
+  const tail = voiceMusicTailSec(voiceDurSimple, timeline);
+  if (tail > 0) {
+    // Voice shorter than timeline: bed runs at most MUSIC_TAIL_MAX_SEC past voice end.
+    return [
+      `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voz]`,
+      `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)},atrim=0:${(voiceDurSimple + tail).toFixed(3)},asetpts=PTS-STARTPTS[bed]`,
+      `[voz][bed]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0[aout]`,
+    ].join(";");
+  }
   const voiceIn =
     timeline > 1
       ? `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,atrim=0:${timeline.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${Math.max(0, timeline - 0.25).toFixed(3)}:d=0.25[voz]`

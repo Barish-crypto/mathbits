@@ -12,6 +12,7 @@ import type {
 } from "./types.js";
 import { CONTENT_SCORE_PASS } from "./types.js";
 import { factCheckSummary } from "./factCheck.js";
+import { countListMarkers, parseListPromise } from "./listCoverage.js";
 
 export const SCORE_DISCLAIMER =
   "Scores are explainable editorial heuristics for local QA — they do not predict TikTok views, watch time, or virality.";
@@ -151,17 +152,11 @@ export function scoreContent(opts: {
 
 /** Detect "N tools/tips" promises that the body never covers. */
 export function detectListCoverageGap(script: string): string | null {
-  const t = script || "";
-  const m = t.match(/(?:^|[^\d])(\d+)\s*(công\s*cụ|mẹo|tips?|tools?|ways?|bước)(?=$|[\s.,!?…])/iu);
-  if (!m) return null;
-  const n = Number(m[1]);
-  if (!Number.isFinite(n) || n < 3 || n > 12) return null;
-  // Count ordered markers / "Đầu tiên" + "Tiếp theo" style coverage (unicode-aware)
-  const markers = (
-    t.match(
-      /(đầu tiên|thứ hai|thứ ba|thứ tư|thứ năm|tiếp theo|one:|two:|three:|first[,:]|second[,:]|third[,:]|(?:^|[^\d])[123][).])/giu
-    ) || []
-  ).length;
+  const promise = parseListPromise(script || "");
+  if (!promise) return null;
+  const n = promise.n;
+  // Ordinals ("Đầu tiên", "Tiếp theo", "1.") + labelled markers ("Bước 1:", "Step 2:")
+  const markers = countListMarkers(script || "");
   if (markers < Math.min(3, n)) return `list_coverage_gap_promised_${n}`;
   return null;
 }

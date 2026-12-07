@@ -10,6 +10,8 @@ import { buildStoryBeats, storyToSpokenScript } from "./storyArchitect.js";
 import { analyzeRetention } from "./retentionEngine.js";
 import { extractClaimsFromScript } from "./factCheck.js";
 import { scoreContent } from "./contentScore.js";
+import { fitListPromise } from "./listCoverage.js";
+import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 import { isMetaResearchText } from "./researchSanitize.js";
 import { buildBrandAwareScripts, resolveBrandId } from "./brands/brandScripts.js";
 import { XAM_NHUNG_CO_TAM } from "./brands/xamNhungCoTam.js";
@@ -157,9 +159,9 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       selectedScript.hook,
       input.promptHints
     );
-    const selectedHook = selectBestHook(hooks);
+    let selectedHook = selectBestHook(hooks);
 
-    const story = buildStoryBeats({
+    let story = buildStoryBeats({
       hook: selectedHook.text,
       script: { ...selectedScript, hook: selectedHook.text },
       topic: selectedTopic.title,
@@ -174,9 +176,28 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
     const retention = analyzeRetention({ script: spoken, beats: story, language });
     spoken = retention.optimizedScript;
 
+    // Promised-N coverage ("3 bước" → Bước 1/2/3 within the word budget, or lower the promise).
+    const listFit = fitListPromise({
+      hook: selectedHook.text,
+      body: stripHookEcho(spoken, selectedHook.text),
+      cta: selectedScript.cta,
+      language,
+      durationSec: normalizeRequestedDurationSec(input.durationTargetSec ?? 22, 22),
+    });
+    if (listFit.changed) {
+      const fittedHook = listFit.hook;
+      selectedHook = { ...selectedHook, text: fittedHook };
+      story = story.map((b) => (b.role === "hook" ? { ...b, text: fittedHook } : b));
+      spoken = listFit.body;
+    }
+
     // Rebuild final script — dedupe CTA if retention/spoken already ends with it
     const optimizedScript = dedupeSpokenScript(
-      [selectedHook.text, stripHookEcho(spoken, selectedHook.text), selectedScript.cta]
+      [
+        selectedHook.text,
+        stripHookEcho(spoken, selectedHook.text),
+        listFit.changed ? listFit.cta : selectedScript.cta,
+      ]
         .map((x) => x.trim())
         .filter(Boolean)
         .join(" ")
@@ -210,8 +231,8 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
     if (!contentPassed) {
       const alt = scripts.find((s) => s.style !== selectedScript.style) || selectedScript;
       const altHooks = generateHooks({ topic: selectedTopic.title, script: alt, language });
-      const altHook = selectBestHook(altHooks);
-      const altStory = buildStoryBeats({
+      let altHook = selectBestHook(altHooks);
+      let altStory = buildStoryBeats({
         hook: altHook.text,
         script: { ...alt, hook: altHook.text },
         topic: selectedTopic.title,
@@ -220,8 +241,24 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       });
       let altSpoken = storyToSpokenScript(altStory, input.durationTargetSec);
       const altRet = analyzeRetention({ script: altSpoken, beats: altStory, language });
+      const altFit = fitListPromise({
+        hook: altHook.text,
+        body: stripHookEcho(altRet.optimizedScript, altHook.text),
+        cta: alt.cta,
+        language,
+        durationSec: normalizeRequestedDurationSec(input.durationTargetSec ?? 22, 22),
+      });
+      let altBody = altRet.optimizedScript;
+      let altCta = alt.cta;
+      if (altFit.changed) {
+        const fittedHook = altFit.hook;
+        altHook = { ...altHook, text: fittedHook };
+        altStory = altStory.map((b) => (b.role === "hook" ? { ...b, text: fittedHook } : b));
+        altBody = altFit.body;
+        altCta = altFit.cta;
+      }
       altSpoken = dedupeSpokenScript(
-        [altHook.text, stripHookEcho(altRet.optimizedScript, altHook.text), alt.cta].join(" ")
+        [altHook.text, stripHookEcho(altBody, altHook.text), altCta].join(" ")
       );
       const altClaims = extractClaimsFromScript(altSpoken, input.researchClaims);
       const altScored = scoreContent({

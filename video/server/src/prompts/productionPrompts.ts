@@ -52,7 +52,7 @@ Spoken lines only — no titles. Body must support {{dur}}s.`;
 const V13_SCRIPT_VI = `Viết kịch bản voiceover TikTok faceless (~{{words}} từ, ĐỌC ĐỦ khoảng {{dur}} giây — không rút ngắn) về: {{topic}}.
 Nghiên cứu gợi ý: {{research}}{{craft}}{{hookCraft}}
 Quy tắc: ${CRAFT_V13_VI}
-Nếu hứa N mục (vd "3 mẹo") thì body phải đủ N mục rõ. Tránh cắt giữa từ (không "tiết sai chỗ").
+Nếu hứa N mục (vd "3 mẹo") thì body phải đủ N mục rõ, mỗi mục đánh dấu "Bước 1:", "Bước 2:"… ngắn gọn (nếu ngân sách từ quá ít, hứa ít mục hơn). Tránh cắt giữa từ (không "tiết sai chỗ").
 Trả về JSON thuần:
 {"hook":"1 câu mở ≤18 từ","body":"các ý cụ thể đủ dài ~{{dur}}s (~{{bodyWords}} từ)","cta":"1 câu follow/save","variants":["hook alt 1","hook alt 2"]}
 Chỉ lời nói được — không tiêu đề.`;
@@ -60,7 +60,7 @@ Chỉ lời nói được — không tiêu đề.`;
 const V13_SCRIPT_EN = `Write a faceless TikTok voiceover (~{{words}} words, MUST fill about {{dur}}s spoken — do not undershoot) about: {{topic}}.
 Research hints: {{research}}{{craft}}{{hookCraft}}
 Rules: ${CRAFT_V13_EN}
-If you promise N items (e.g. "3 tips") deliver exactly N. No mid-word truncation.
+If you promise N items (e.g. "3 tips") deliver exactly N, each marked "Step 1:", "Step 2:"… and kept short (if the word budget is tight, promise fewer). No mid-word truncation.
 Return pure JSON:
 {"hook":"1 opener ≤18 words","body":"concrete tips for ~{{dur}}s (~{{bodyWords}} words)","cta":"1 follow/save line","variants":["alt hook 1","alt hook 2"]}
 Spoken lines only — no titles.`;

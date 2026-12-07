@@ -1,6 +1,11 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
+import {
+  buildSimpleVoiceMusicMix,
+  buildVoiceMusicMixFilter,
+  burnInSubtitleStyle,
+} from "./audioMix.js";
+import { MUSIC_TAIL_MAX_SEC, voiceMusicTailSec } from "../audio/audioMixEngine.js";
 
 describe("audioMix", () => {
   it("builds sidechain ducking filter by default", () => {
@@ -38,6 +43,49 @@ describe("audioMix", () => {
     assert.match(f, /atrim=0:15/);
     assert.match(f, /afade=t=out/);
     assert.match(f, /loudnorm/);
+  });
+
+  it("voice shorter than timeline: bed capped to ≤1s tail, never extended to timeline", () => {
+    const f = buildVoiceMusicMixFilter({
+      musicVolume: 0.07,
+      duckUnderVoice: true,
+      voiceDurationSec: 11.4,
+      timelineSec: 15,
+    });
+    // voice ends naturally (no voice atrim/fade), bed trimmed to voice+1s only
+    assert.equal(/\[1:a\][^;]*atrim/.test(f), false);
+    assert.match(f, /\[2:a\][^;]*atrim=0:12\.400/);
+    assert.equal(/atrim=0:15/.test(f), false);
+    assert.match(f, /amix=inputs=2:duration=longest/);
+    assert.doesNotMatch(f, /apad|aevalsrc|anullsrc/);
+    // final fade anchored at voice+tail (12.4), not at timeline
+    assert.match(f, /afade=t=out:st=11\.80/);
+  });
+
+  it("voice just under timeline: tail only fills the real gap (≤1s)", () => {
+    const f = buildVoiceMusicMixFilter({
+      voiceDurationSec: 14.4,
+      timelineSec: 15,
+      duckUnderVoice: false,
+    });
+    assert.match(f, /\[2:a\][^;]*atrim=0:15\.000/);
+    assert.match(f, /duration=longest/);
+    assert.equal(voiceMusicTailSec(14.4, 15) <= MUSIC_TAIL_MAX_SEC, true);
+    assert.equal(voiceMusicTailSec(11.4, 15), 1);
+    assert.ok(Math.abs(voiceMusicTailSec(14.4, 15) - 0.6) < 1e-9);
+    assert.equal(voiceMusicTailSec(15, 15), 0);
+    assert.equal(voiceMusicTailSec(18, 15), 0);
+    assert.equal(voiceMusicTailSec(0, 15), 0);
+  });
+
+  it("voice shorter than timeline: simple fallback mix also caps tail at 1s", () => {
+    const f = buildSimpleVoiceMusicMix({
+      voiceDurationSec: 11.4,
+      timelineSec: 15,
+    });
+    assert.match(f, /atrim=0:12\.400/);
+    assert.match(f, /duration=longest/);
+    assert.equal(/atrim=0:15/.test(f), false);
   });
 
   it("builds advanced loudnorm mix by default", () => {

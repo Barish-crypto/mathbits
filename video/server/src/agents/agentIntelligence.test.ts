@@ -88,7 +88,7 @@ describe("M15.5 agent intelligence", () => {
     assert.equal(lessons.length, 1);
     assert.equal(lessons[0].category, "duration");
     assert.equal(lessons[0].agent, "ScriptwriterAgent");
-    assert.match(lessons[0].fixHint, /3\.0 wps/);
+    assert.match(lessons[0].fixHint, /2\.45 wps/);
   });
 
   it("prompt patches target Scriptwriter for next-job inject", async () => {

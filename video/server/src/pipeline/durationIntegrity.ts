@@ -151,13 +151,162 @@ export function shouldAcceptVoiceDurationRetry(opts: {
   if (!(Number.isFinite(prevDur) && prevDur > 0)) return false;
   if (kind === "short") {
     const severe = severeVoiceOvershootSec(requested);
-    return retryDur >= prevDur && retryDur <= requested + severe;
+    if (retryDur >= prevDur && retryDur <= requested + severe) return true;
+    // Mild overshoot is soft-trimmed at mix time (atrim+fade), a short voice cannot be
+    // fixed later — so accept a retry that is strictly closer to the target even when
+    // it lands a bit past requested+severe (bounded by one extra tolerance window).
+    const closer =
+      Math.abs(retryDur - requested) < Math.abs(prevDur - requested) - 1e-6;
+    return (
+      closer &&
+      retryDur > prevDur &&
+      retryDur <= requested + severe + DURATION_MATCH_TOLERANCE_SEC
+    );
   }
   // trim: must get shorter, but not collapse far below the request
   return (
     retryDur < prevDur &&
     retryDur >= requested - Math.max(DURATION_MATCH_TOLERANCE_SEC * 2, requested * 0.25)
   );
+}
+
+/** Distance (sec) between a measured voice and the requested target. */
+export function voiceDistanceToTarget(voiceDurationSec: number, requestedDurationSec: number): number {
+  const requested = normalizeRequestedDurationSec(requestedDurationSec);
+  if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) return Number.POSITIVE_INFINITY;
+  return Math.abs(voiceDurationSec - requested);
+}
+
+/**
+ * Best-of-attempts voice selection: smallest distance to target wins; on a tie
+ * (within 0.05s) prefer the slightly longer voice because overshoot is soft-trimmed
+ * while undershoot cannot be padded (no fake silence).
+ */
+export function pickBestVoiceCandidate<T extends { durationSec: number }>(
+  candidates: readonly T[],
+  requestedDurationSec: number
+): T | undefined {
+  let best: T | undefined;
+  let bestDist = Number.POSITIVE_INFINITY;
+  for (const c of candidates) {
+    const dist = voiceDistanceToTarget(c.durationSec, requestedDurationSec);
+    if (!Number.isFinite(dist)) continue;
+    if (
+      !best ||
+      dist < bestDist - 0.05 ||
+      (Math.abs(dist - bestDist) <= 0.05 && c.durationSec > best.durationSec)
+    ) {
+      best = c;
+      bestDist = dist;
+    }
+  }
+  return best;
+}
+
+/**
+ * Render may follow a mildly long voice this far past the request (inside the ±1s gate,
+ * leaving encode slack) — atrimming it at the request clipped the final word.
+ */
+export const VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC = 0.8;
+
+/**
+ * Boost aims this far under the target: voice past the render timeline is atrimmed
+ * (mid-sentence cut), while a voice inside the ±1s window just ends naturally.
+ */
+export const BOOST_AIM_UNDER_SEC = 0.3;
+
+/**
+ * Words to add to a short voice, from the measured words/sec of the current voice
+ * (edge-tts vi runs ~3 w/s vs the 2.45 planning rate). Damped on later attempts and
+ * after a rejected overshoot. Returns 0 when nothing is missing or inputs are invalid.
+ */
+export function computeBoostWordCount(opts: {
+  voiceDurationSec: number;
+  requestedDurationSec: number;
+  currentWords: number;
+  attempt?: number;
+  /** Extra damping (0..1] e.g. 0.5 after a rejected overshoot. */
+  damp?: number;
+}): number {
+  const requested = normalizeRequestedDurationSec(opts.requestedDurationSec);
+  const voice = opts.voiceDurationSec;
+  const words = Math.floor(opts.currentWords);
+  if (!(Number.isFinite(voice) && voice > 0) || !(Number.isFinite(words) && words > 0)) return 0;
+  const attempt = Math.max(0, Math.floor(opts.attempt ?? 0));
+  const deficit = requested - BOOST_AIM_UNDER_SEC - voice;
+  if (!(deficit > 0)) return 0;
+  const dampRaw = opts.damp ?? 1;
+  const damp = Math.min(1, Math.max(0.1, Number.isFinite(dampRaw) ? dampRaw : 1));
+  const wps = words / voice;
+  return Math.max(1, Math.round(deficit * wps * damp * Math.pow(0.85, attempt)));
+}
+
+const SHORT_BOOST_LINES_VI = [
+  "Thử áp dụng ngay hôm nay nhé.",
+  "Chi tiết này rất dễ bị bỏ qua.",
+  "Bạn sẽ thấy khác biệt rõ ràng.",
+  "Hãy ghi nhớ điều này.",
+  "Chia sẻ cho người đang cần.",
+  "Đừng chờ đến lúc quá muộn.",
+  "Kết quả sẽ khiến bạn bất ngờ.",
+  "Nhỏ thôi nhưng rất đáng giá.",
+];
+const SHORT_BOOST_LINES_EN = [
+  "Try it today.",
+  "This detail is easy to miss.",
+  "You will notice the difference.",
+  "Keep this in mind.",
+  "Share it with someone who needs it.",
+  "Do not wait until it is too late.",
+  "The result may surprise you.",
+  "Small, but worth it.",
+];
+
+function normSentence(s: string): string {
+  return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Append ~`addWords` words as whole sentences: first sentences of `sourceScript`
+ * that the budget trim dropped, then short (4-8 word) closers. Sentence-level
+ * granularity is what lets a 15s reel land within ±1s — the long coaching lines in
+ * ensureSpokenWordBudget add ~20 words (~7s) per append.
+ */
+export function appendSpokenWords(
+  text: string,
+  addWords: number,
+  opts?: { language?: string; sourceScript?: string }
+): string {
+  let out = (text || "").replace(/\s+/g, " ").trim();
+  if (!(Number.isFinite(addWords) && addWords > 0) || !out) return out;
+  const vi = (opts?.language || "vi").toLowerCase().startsWith("vi");
+  const splitSentences = (s: string) =>
+    s
+      .replace(/\s+/g, " ")
+      .split(/(?<=[.!?…])\s+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+  const present = new Set(splitSentences(out).map(normSentence));
+  const countWords = (s: string) => s.split(/\s+/).filter(Boolean).length;
+  let remaining = Math.round(addWords);
+  const pick = (pool: string[]): string[] => {
+    const chosen: string[] = [];
+    for (const c of pool) {
+      if (remaining <= 1) break;
+      const key = normSentence(c);
+      if (!key || present.has(key)) continue;
+      const cw = countWords(c);
+      if (cw > remaining + 2) continue;
+      chosen.push(/[.!?…]$/.test(c) ? c : `${c}.`);
+      present.add(key);
+      remaining -= cw;
+    }
+    return chosen;
+  };
+  const restored = pick(splitSentences(opts?.sourceScript || ""));
+  const closers = pick(vi ? SHORT_BOOST_LINES_VI : SHORT_BOOST_LINES_EN);
+  // Restored script lines (usually the CTA) stay last.
+  return [out, ...closers, ...restored].join(" ");
 }
 
 /**

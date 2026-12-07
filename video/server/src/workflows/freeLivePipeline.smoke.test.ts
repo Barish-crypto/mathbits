@@ -22,6 +22,20 @@ describe("freeLivePipeline smoke", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const src = fs.readFileSync(path.join(here, "freeLivePipeline.ts"), "utf8");
     assert.match(src, /Number\.isFinite\(options\.sceneCount\)/);
-    assert.match(src, /Math\.min\(Math\.max\(rawScenes, 2\), 6\)/);
+    assert.match(src, /Math\.min\(Math\.max\(rawScenes, 2\), maxScenesByDuration\)/);
+    assert.match(
+      src,
+      /requestedDurationSecEarly <= 20 \? 3 : requestedDurationSecEarly <= 40 \? 4 : 6/
+    );
+  });
+
+  it("TTS converge keeps best-of candidates and selects closest voice", () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const src = fs.readFileSync(path.join(here, "freeLivePipeline.ts"), "utf8");
+    assert.match(src, /pickBestVoiceCandidate\(voiceCandidates, requestedDurationSec\)/);
+    assert.match(src, /computeBoostWordCount\(\{/);
+    assert.match(src, /appendSpokenWords\(spokenText, addWords/);
+    assert.match(src, /maxSec: requestedDurationSec \+ VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC/);
+    assert.doesNotMatch(src, /requestedDurationSec \+ Math\.ceil\(deficit\) \+ attempt \* 2/);
   });
 });
