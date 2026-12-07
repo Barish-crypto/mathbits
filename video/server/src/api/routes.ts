@@ -2041,6 +2041,166 @@ export class ApiRouter {
         return;
       }
 
+      // M30.3 Knowledge Graph
+      if (path === "/api/graph/status" && method === "GET") {
+        const kg = await import("../knowledgeGraph/index.js");
+        kg.seedGradientDescentSubgraph();
+        res.json({
+          milestone: "M30.3",
+          engineVersion: kg.KG_ENGINE_VERSION,
+          schemaVersion: kg.KG_SCHEMA_VERSION,
+          stats: kg.graphStats(),
+          relationTypeCount: kg.listRelationTypes().length,
+          features: {
+            sqliteAdjacency: true,
+            evidenceBackedEdges: true,
+            proposedNotAutoVerified: true,
+            boundedTraversal: true,
+            teacherBridge: true,
+          },
+        });
+        return;
+      }
+
+      if (path === "/api/graph/seed" && method === "POST") {
+        const { seedGradientDescentSubgraph, graphStats } = await import(
+          "../knowledgeGraph/index.js"
+        );
+        const seeded = seedGradientDescentSubgraph();
+        res.json({ seeded, stats: graphStats() });
+        return;
+      }
+
+      if (path === "/api/graph/resolve" && method === "GET") {
+        const { resolveConcept, seedGradientDescentSubgraph } = await import(
+          "../knowledgeGraph/index.js"
+        );
+        seedGradientDescentSubgraph();
+        const q = String(req.query?.q || "").trim();
+        res.json(resolveConcept(q, { domainId: req.query?.domainId ? String(req.query.domainId) : undefined }));
+        return;
+      }
+
+      if (path === "/api/graph/nodes" && method === "GET") {
+        const { listNodes, seedGradientDescentSubgraph } = await import("../knowledgeGraph/index.js");
+        seedGradientDescentSubgraph();
+        res.json({
+          nodes: listNodes({
+            domainId: req.query?.domainId ? String(req.query.domainId) : undefined,
+            nodeType: req.query?.nodeType ? String(req.query.nodeType) : undefined,
+            limit: req.query?.limit ? Number(req.query.limit) : 50,
+            offset: req.query?.offset ? Number(req.query.offset) : 0,
+          }),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/graph/nodes/") && method === "GET") {
+        const { getNode, getNeighbors, buildTeacherGraphContext, seedGradientDescentSubgraph } =
+          await import("../knowledgeGraph/index.js");
+        seedGradientDescentSubgraph();
+        const id = decodeURIComponent(path.replace("/api/graph/nodes/", "").split("/")[0] || "");
+        const node = getNode(id);
+        if (!node) {
+          res.status(404).json({ error: "node_not_found", id });
+          return;
+        }
+        res.json({
+          node,
+          neighbors: getNeighbors(id).map((n) => ({
+            direction: n.direction,
+            node: { id: n.node.id, canonicalName: n.node.canonicalName, nodeType: n.node.nodeType },
+            edge: {
+              id: n.edge.id,
+              relationshipType: n.edge.relationshipType,
+              verificationStatus: n.edge.verificationStatus,
+              description: n.edge.description,
+              lifecycle: n.edge.lifecycle,
+              linkKind: n.edge.linkKind,
+              evidenceCount: n.edge.evidenceRefs.length,
+            },
+          })),
+          teacher: buildTeacherGraphContext(id),
+        });
+        return;
+      }
+
+      if (path === "/api/graph/subgraph" && method === "GET") {
+        const { extractSubgraph, seedGradientDescentSubgraph } = await import(
+          "../knowledgeGraph/index.js"
+        );
+        seedGradientDescentSubgraph();
+        const id = String(req.query?.center || "kg-gradient-descent");
+        const depth = Math.min(Math.max(Number(req.query?.depth) || 1, 0), 3);
+        res.json(extractSubgraph(id, depth));
+        return;
+      }
+
+      if (path === "/api/graph/path" && method === "GET") {
+        const { shortestPath, explainPath, seedGradientDescentSubgraph } = await import(
+          "../knowledgeGraph/index.js"
+        );
+        seedGradientDescentSubgraph();
+        const from = String(req.query?.from || "");
+        const to = String(req.query?.to || "");
+        const pathResult = shortestPath(from, to);
+        res.json({
+          path: pathResult,
+          explanation: pathResult ? explainPath(pathResult) : null,
+        });
+        return;
+      }
+
+      if (path === "/api/graph/validate" && method === "GET") {
+        const { validateGraph, seedGradientDescentSubgraph } = await import(
+          "../knowledgeGraph/index.js"
+        );
+        seedGradientDescentSubgraph();
+        res.json({ issues: validateGraph() });
+        return;
+      }
+
+      if (path === "/api/graph/propose" && method === "POST") {
+        const { proposeRelationship } = await import("../knowledgeGraph/index.js");
+        try {
+          const edge = proposeRelationship({
+            sourceNodeId: String(req.body?.sourceNodeId || ""),
+            targetNodeId: String(req.body?.targetNodeId || ""),
+            relationshipType: String(req.body?.relationshipType || ""),
+            description: String(req.body?.description || "Proposed relationship"),
+            conditions: Array.isArray(req.body?.conditions) ? req.body.conditions.map(String) : [],
+            assumptions: Array.isArray(req.body?.assumptions) ? req.body.assumptions.map(String) : [],
+            linkKind: req.body?.linkKind,
+          });
+          res.json({ edge });
+        } catch (e) {
+          res.status(400).json({
+            error: "propose_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/graph/review" && method === "POST") {
+        const { reviewProposedEdge } = await import("../knowledgeGraph/index.js");
+        try {
+          const decision = String(req.body?.decision || "");
+          if (decision !== "approve" && decision !== "reject") {
+            res.status(400).json({ error: "decision_must_be_approve_or_reject" });
+            return;
+          }
+          const edge = reviewProposedEdge(String(req.body?.edgeId || ""), decision);
+          res.json({ edge });
+        } catch (e) {
+          res.status(400).json({
+            error: "review_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
       // Prompt Intelligence — prompts.chat MCP (M15.2)
       if (path === "/api/prompts/status" && method === "GET") {
         const { promptsKeyStatus } = await import("../prompts/promptsKey.js");

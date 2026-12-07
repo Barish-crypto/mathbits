@@ -2,6 +2,14 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
+## M30.3 Knowledge Graph
+
+- Seed subgraph is **educational** (Gradient Descent cluster); not a complete science graph.
+- Seed edges are STRONGLY_SUPPORTED / PARTIALLY_SUPPORTED / UNVERIFIED — **not VERIFIED**.
+- Explorer is list/detail based; no force-directed canvas library in M30.3.
+- `workspaceId` exists but fine-grained per-edge ACL is not fully productized.
+- Research→edge attachment is heuristic and never auto-escalates verification.
+
 ## M30.2 Research Intelligence
 
 - **Not a full-text library.** OpenAlex/Crossref return metadata and abstracts when available; PDFs are not ingested.

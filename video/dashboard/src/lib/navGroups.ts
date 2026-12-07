@@ -6,6 +6,7 @@ export type NavLink = { href: string; label: string };
 export const KNOWLEDGE: NavLink[] = [
   { href: "/knowledge", label: "Knowledge Universe" },
   { href: "/research", label: "Research Library" },
+  { href: "/graph", label: "Graph Explorer" },
   { href: "/content", label: "Content" },
   { href: "/create", label: "Video Studio" },
 ];

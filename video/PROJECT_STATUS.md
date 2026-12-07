@@ -3,9 +3,9 @@
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
 **Product:** AI Reel Factory → **AI Knowledge Universe**  
-**Session:** M30.2 Research Intelligence & Scientific Source Verification  
+**Session:** M30.3 Knowledge Graph & Concept Relationship Engine  
 **Tip:** local `main` — do not push  
-**Verdict:** M30.2 adds provenance-aware research jobs (planner → local/OpenAlex/Crossref discovery → claims → verification → contradictions → report → AI Teacher bridge) with `/research` UI. Offline corpus path is $0 and tested. No fabricated citations. Knowledge graph (M30.3) **not** started.
+**Verdict:** M30.3 adds SQLite knowledge graph (nodes/edges/evidence), Gradient Descent educational subgraph, bounded traversal/path explain, propose≠VERIFIED guards, `/graph` explorer, and M30.2 evidence bridge. No fabricated VERIFIED science. **M30.4 not started.**
 
 Prior reel work: Milestone commits M16–M30 plus short-reel quality commits remain on this branch. Prior cinematic direction under `server/src/direction/` is retained as the educational video export engine (historical label “M30.1 cinematic” in older notes).
 
@@ -32,8 +32,9 @@ Prior reel work: Milestone commits M16–M30 plus short-reel quality commits rem
 | 15s undershoot + list coverage | ✅ accepted 2026-12-07: 15.23s / 14.90s / 15.80s, QA 100 (`produce{1,2,3}_accept.json`) |
 | Prior cinematic direction (reel) | ✅ retained in `server/src/direction/` — educational video export substrate; `CINEMATIC_DIRECTOR=0` restores legacy scene path |
 | M30.1 Knowledge Architecture | ✅ taxonomy + KO contracts + bubble-sort engine + teacher + MCP registry + `/knowledge`. Docs: `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` |
-| M30.2 Research Intelligence | ✅ local corpus + OpenAlex/Crossref adapters + claim/verify/contradiction/report + `/research`. Docs: `docs/M30.2_RESEARCH_INTELLIGENCE.md` |
-| Server tests | re-run after M30.2 research suite |
+| M30.2 Research Intelligence | ✅ local corpus + OpenAlex/Crossref + claim/verify/report + `/research`. Docs: `docs/M30.2_RESEARCH_INTELLIGENCE.md` |
+| M30.3 Knowledge Graph | ✅ SQLite adjacency + GD seed + `/graph` explorer + propose/review. Docs: `docs/M30_3_FINAL_REPORT.md` |
+| Server tests | re-run after M30.3 graph suite |
 | Upstream | none configured for this branch |
 
 ## Links

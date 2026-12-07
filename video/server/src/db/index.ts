@@ -106,6 +106,8 @@ export function getDb(dbPath: string = process.env.DATABASE_PATH || "./data/reel
     // ignore
   }
 
+  // M30.3: kg_* tables are created lazily via knowledgeGraph/migrate.ensureKnowledgeGraphSchema
+
   dbPool.set(normalizedPath, db);
   return db;
 }
