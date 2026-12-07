@@ -88,6 +88,7 @@ export class CreatorStudioCore {
         productionModes: true,
         unifiedCreativeEntry: true,
         distributionWorkspace: true,
+        businessIntelligenceWorkspace: true,
         noThirteenthAgent: true,
         reusesM17toM26: true,
       },
@@ -102,8 +103,10 @@ export class CreatorStudioCore {
         "review",
         "control",
         "distribution",
+        "business-intelligence",
       ],
       distributionPath: "/distribution" as const,
+      businessIntelligencePath: "/business-intelligence" as const,
     };
   }
 

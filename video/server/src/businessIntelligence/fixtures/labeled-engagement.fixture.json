@@ -1,0 +1,13 @@
+{
+  "fixture": true,
+  "note": "Test-only labeled engagement — never present as live connected revenue or remote scrape",
+  "engagement": {
+    "views": { "value": 42, "provenance": "USER_PROVIDED" },
+    "likes": { "value": 3, "provenance": "USER_PROVIDED" },
+    "comments": { "value": null, "provenance": "UNAVAILABLE" },
+    "shares": { "value": 1, "provenance": "USER_PROVIDED" }
+  },
+  "revenueUsd": { "value": null, "provenance": "UNAVAILABLE", "note": "REVENUE DATA NOT CONNECTED" },
+  "scrapedRemote": false,
+  "revenueConnected": false
+}

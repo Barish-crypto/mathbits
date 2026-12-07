@@ -14,7 +14,8 @@ type Pane =
   | "library"
   | "review"
   | "control"
-  | "distribution";
+  | "distribution"
+  | "business-intelligence";
 
 interface DashboardPayload {
   milestone?: string;
@@ -136,6 +137,7 @@ const PANES: Array<{ id: Pane; label: string }> = [
   { id: "review", label: "Review" },
   { id: "control", label: "Control" },
   { id: "distribution", label: "Distribution" },
+  { id: "business-intelligence", label: "Business Intelligence" },
 ];
 
 export default function CreatorStudioPage() {
@@ -158,6 +160,13 @@ export default function CreatorStudioPage() {
     packages?: Array<{ id: string; topic: string; variantCount: number }>;
     publishingDisabledByDefault?: boolean;
     distributionPath?: string;
+  } | null>(null);
+  const [bi, setBi] = useState<{
+    revenue?: { message?: string; connected?: boolean; revenueUsd?: { value: null; provenance?: string } };
+    jobStats?: { total?: { value: number; provenance?: string } };
+    advisor?: { items?: Array<{ code: string; message: string }> };
+    businessIntelligencePath?: string;
+    fabricatedMetrics?: boolean;
   } | null>(null);
 
   const [projectTopic, setProjectTopic] = useState("study habits that stick");
@@ -231,10 +240,25 @@ export default function CreatorStudioPage() {
     setDistribution(body);
   };
 
+  const loadBi = async () => {
+    const res = await fetch("/api/business-intelligence/workspace", { cache: "no-store" });
+    const body = await parseFetchJson<{
+      revenue?: { message?: string; connected?: boolean; revenueUsd?: { value: null; provenance?: string } };
+      jobStats?: { total?: { value: number; provenance?: string } };
+      advisor?: { items?: Array<{ code: string; message: string }> };
+      businessIntelligencePath?: string;
+      fabricatedMetrics?: boolean;
+      error?: string;
+    }>(res);
+    if (!res.ok) throw new Error(body.error || "BI workspace failed");
+    setBi(body);
+  };
+
   useEffect(() => {
     if (pane === "library") void loadLibrary().catch((e) => setError(String(e.message || e)));
     if (pane === "control" || pane === "virtual") void loadControl().catch((e) => setError(String(e.message || e)));
     if (pane === "distribution") void loadDistribution().catch((e) => setError(String(e.message || e)));
+    if (pane === "business-intelligence") void loadBi().catch((e) => setError(String(e.message || e)));
   }, [pane]);
 
   const createProject = async () => {
@@ -944,6 +968,48 @@ export default function CreatorStudioPage() {
                 (distribution?.packages || []).map((p) => (
                   <li key={p.id}>
                     {p.topic} · {p.variantCount} variants
+                  </li>
+                ))
+              )}
+            </ul>
+          </div>
+        </section>
+      )}
+
+      {pane === "business-intelligence" && (
+        <section className="space-y-4 rounded border border-zinc-800 bg-zinc-900/40 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-zinc-100 font-medium">Business Intelligence (M29)</h2>
+            <Link href="/business-intelligence" className="text-cyan-300 underline text-sm">
+              Full BI →
+            </Link>
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Labeled provenance only. Fabricated metrics: {String(bi?.fabricatedMetrics ?? false)}. Auto
+            ads/publish off.
+          </p>
+          <p className="text-amber-200/90 text-sm">
+            {bi?.revenue?.message || "REVENUE DATA NOT CONNECTED"}
+          </p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2 text-zinc-300">
+            <li>
+              Jobs total: {bi?.jobStats?.total?.value ?? "—"} [
+              {bi?.jobStats?.total?.provenance || "?"}]
+            </li>
+            <li>
+              revenueUsd: {String(bi?.revenue?.revenueUsd?.value)} [
+              {bi?.revenue?.revenueUsd?.provenance || "UNAVAILABLE"}]
+            </li>
+          </ul>
+          <div>
+            <h3 className="text-zinc-200 text-sm mb-2">Advisor (top)</h3>
+            <ul className="space-y-1 text-sm text-zinc-400">
+              {(bi?.advisor?.items || []).slice(0, 4).length === 0 ? (
+                <li>No advice yet — open full BI</li>
+              ) : (
+                (bi?.advisor?.items || []).slice(0, 4).map((a) => (
+                  <li key={a.code}>
+                    {a.code}: {a.message}
                   </li>
                 ))
               )}

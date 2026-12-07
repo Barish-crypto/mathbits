@@ -91,6 +91,9 @@ describe("M27 Creator Studio invariants", () => {
     assert.equal(st.doesNotCompeteWithFreeProduce, true);
     assert.equal(st.jobsRemainsMonitor, true);
     assert.equal(st.virtualStudioSeparate, true);
+    assert.equal(st.features.businessIntelligenceWorkspace, true);
+    assert.ok(st.panes.includes("business-intelligence"));
+    assert.equal(st.businessIntelligencePath, "/business-intelligence");
   });
 
   it("refuses secret-like project payloads", () => {

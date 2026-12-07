@@ -4002,6 +4002,158 @@ export class ApiRouter {
         return;
       }
 
+      // ——— M29 Business Intelligence ———
+      if (path === "/api/business-intelligence/status" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json(businessIntelligenceCore.status());
+        return;
+      }
+
+      if (path === "/api/business-intelligence/workspace" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json(businessIntelligenceCore.workspaceSummary());
+        return;
+      }
+
+      if (path === "/api/business-intelligence/packages" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        const summaries = businessIntelligenceCore.listPackages(40);
+        if (!full) {
+          res.json({ packages: summaries, fabricatedMetrics: false, spendCents: 0 });
+          return;
+        }
+        res.json({
+          packages: summaries
+            .map((s) => businessIntelligenceCore.getPackage(s.id))
+            .filter(Boolean),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/business-intelligence/packages/") && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const id = path.replace("/api/business-intelligence/packages/", "").split("/")[0];
+        const pkg = businessIntelligenceCore.getPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "BI package not found" });
+          return;
+        }
+        res.json({ package: pkg, fabricatedMetrics: false, spendCents: 0 });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/analyze" && method === "POST") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        try {
+          const pkg = await businessIntelligenceCore.analyzeAndPersist(req.body || {});
+          res.json({ package: pkg, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/business-intelligence/revenue" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json(businessIntelligenceCore.revenue());
+        return;
+      }
+
+      if (path === "/api/business-intelligence/performance" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const videoJobId = req.query?.videoJobId ? String(req.query.videoJobId) : undefined;
+        res.json({
+          report: businessIntelligenceCore.videoPerformance(videoJobId),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/campaigns" && method === "GET") {
+        const { campaignAnalyzer } = await import("../businessIntelligence/campaignAnalyzer.js");
+        res.json({
+          campaigns: campaignAnalyzer.analyzeAll(40),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/business-intelligence/campaigns/") && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const id = path.replace("/api/business-intelligence/campaigns/", "").split("/")[0];
+        const report = businessIntelligenceCore.campaign(id);
+        if (!report) {
+          res.status(404).json({ error: "Campaign BI report not found" });
+          return;
+        }
+        res.json({ campaign: report, fabricatedMetrics: false, spendCents: 0 });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/series" && method === "GET") {
+        const { seriesAnalyzer } = await import("../businessIntelligence/seriesAnalyzer.js");
+        res.json({
+          series: seriesAnalyzer.analyzeAll(40),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/business-intelligence/series/") && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const id = path.replace("/api/business-intelligence/series/", "").split("/")[0];
+        const report = businessIntelligenceCore.series(id);
+        if (!report) {
+          res.status(404).json({ error: "Series BI report not found" });
+          return;
+        }
+        res.json({ series: report, fabricatedMetrics: false, spendCents: 0 });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/efficiency" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json({
+          efficiency: businessIntelligenceCore.productionEfficiency(),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/strategy" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json({
+          strategy: businessIntelligenceCore.strategy(),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/experiments" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        res.json({
+          experiments: businessIntelligenceCore.experiments(),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/business-intelligence/advisor" && method === "GET") {
+        const { businessIntelligenceCore } = await import("../businessIntelligence/businessIntelligenceCore.js");
+        const ws = businessIntelligenceCore.buildWorkspace();
+        res.json({ advisor: ws.advisor, fabricatedMetrics: false, spendCents: 0 });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 
