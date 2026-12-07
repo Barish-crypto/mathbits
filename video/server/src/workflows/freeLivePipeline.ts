@@ -540,6 +540,63 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  // ── Optional M23 Continuity (ContinuityCore) — after character_design ──
+  // Outside PIPELINE_STAGES resume list (same pattern as prompt_intelligence / content_strategy).
+  let continuityPackageId: string | undefined = options.continuityPackageId
+    ? String(options.continuityPackageId)
+    : undefined;
+  if (options.enableContinuity) {
+    await ensureActive();
+    const { ContinuityCore } = await import("../continuity/continuityCore.js");
+    const { loadPackage } = await import("../continuity/store.js");
+    let continuityPkg = continuityPackageId ? loadPackage(continuityPackageId) : null;
+    if (!continuityPkg) {
+      const vsMode = options.virtualStudioMode;
+      const continuityMode =
+        vsMode === "true3d" || vsMode === true
+          ? "true3d"
+          : vsMode === "2.5d"
+            ? "mixed"
+            : "2d";
+      continuityPkg = await new ContinuityCore().resolve({
+        topic: angledTopic,
+        language,
+        mode: continuityMode,
+        faceless: charPolicy.skip,
+        sceneCount: options.sceneCount,
+        brandHints: options.styleHint ? [String(options.styleHint)] : undefined,
+        usePromptIntelligence: true,
+        promptHints: {
+          used: true,
+          source: promptSourceUsed,
+          visualHint: promptHints.visualHint,
+          storyboardHint: promptHints.storyboardHint,
+          characterHint: promptHints.visualHint,
+        },
+        autoCorrect: true,
+        persist: true,
+      });
+      continuityPackageId = continuityPkg.id;
+    }
+    providersUsed.continuity = `${continuityPkg.engineVersion}:${continuityPackageId}`;
+    await engine.updateStage(workflowId, "continuity", {
+      continuityPackageId,
+      mode: continuityPkg.mode,
+      characterCount: continuityPkg.characters.length,
+      validationOk: continuityPkg.validation.ok,
+      appearanceSimilarityStatus: "UNAVAILABLE",
+      appearanceSimilarityScore: null,
+      evidenceNote: "M23 continuity — no fabricated visual similarity; 2D≠3D proof",
+    });
+    logAgent(agents, ctx, {
+      stage: "continuity",
+      agent: "ContinuityCore",
+      status: "ran",
+      providerHints: [continuityPkg.engineVersion, continuityPkg.mode],
+      promptSourceUsed,
+    });
+  }
+
   // ── Voice first (for TTS↔scene sync), then visuals — stages recorded in pipeline order ──
   await ensureActive();
   const db = getDb(dbPath);

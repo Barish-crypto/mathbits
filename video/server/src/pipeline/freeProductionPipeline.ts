@@ -23,6 +23,9 @@ export interface FreeProduceInput {
   /** M22 optional Content & Trend Strategy stage. */
   enableContentStrategy?: boolean;
   strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
+  /** M23 optional Character & World Continuity stage. */
+  enableContinuity?: boolean;
+  continuityPackageId?: string;
 }
 
 /** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
@@ -167,6 +170,8 @@ export class FreeProductionPipeline {
     virtualStudioMode?: boolean | "2.5d" | "true3d";
     enableContentStrategy?: boolean;
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
+    enableContinuity?: boolean;
+    continuityPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -224,6 +229,8 @@ export class FreeProductionPipeline {
       virtualStudioMode: input.virtualStudioMode,
       enableContentStrategy: input.enableContentStrategy,
       strategyResearchDepth: input.strategyResearchDepth,
+      enableContinuity: input.enableContinuity,
+      continuityPackageId: input.continuityPackageId,
       workDir,
       dbPath,
       engine,
@@ -241,6 +248,8 @@ export class FreeProductionPipeline {
     virtualStudioMode?: boolean | "2.5d" | "true3d";
     enableContentStrategy?: boolean;
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
+    enableContinuity?: boolean;
+    continuityPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -262,6 +271,8 @@ export class FreeProductionPipeline {
         virtualStudioMode: started.virtualStudioMode,
         enableContentStrategy: started.enableContentStrategy,
         strategyResearchDepth: started.strategyResearchDepth,
+        enableContinuity: started.enableContinuity,
+        continuityPackageId: started.continuityPackageId,
       }
     )) as PipelineExecuteResult;
 

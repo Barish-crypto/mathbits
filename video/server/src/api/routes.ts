@@ -1221,6 +1221,10 @@ export class ApiRouter {
                 req.body?.strategyResearchDepth === "STANDARD"
                   ? req.body.strategyResearchDepth
                   : undefined,
+              enableContinuity: !!req.body?.enableContinuity,
+              continuityPackageId: req.body?.continuityPackageId
+                ? String(req.body.continuityPackageId)
+                : undefined,
             });
             res.status(202).json({
               ...accepted,
@@ -1251,6 +1255,10 @@ export class ApiRouter {
               req.body?.strategyResearchDepth === "STANDARD"
                 ? req.body.strategyResearchDepth
                 : undefined,
+            enableContinuity: !!req.body?.enableContinuity,
+            continuityPackageId: req.body?.continuityPackageId
+              ? String(req.body.continuityPackageId)
+              : undefined,
           });
           res.status(201).json({
             ...result,
@@ -2820,6 +2828,219 @@ export class ApiRouter {
           creativePackageId: creative.id,
           brief: creative.brief,
           concept: creative.concept,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      // ── M23 Character & World Continuity ──
+      if (path === "/api/continuity/status" && method === "GET") {
+        const { listPackages } = await import("../continuity/store.js");
+        const { CONTINUITY_ENGINE_VERSION, CONTINUITY_PACKAGE_VERSION } = await import(
+          "../continuity/types.js"
+        );
+        const { CONTINUITY_AGENT_MAP, assertContinuityNoThirteenthAgent } = await import(
+          "../continuity/agentMapping.js"
+        );
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        assertContinuityNoThirteenthAgent();
+        res.json({
+          milestone: "M23",
+          engineVersion: CONTINUITY_ENGINE_VERSION,
+          packageVersion: CONTINUITY_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...CONTINUITY_AGENT_MAP },
+          evidenceStatuses: [
+            "VERIFIED",
+            "PARTIALLY_VERIFIED",
+            "ESTIMATED",
+            "HYPOTHESIS",
+            "INSUFFICIENT_EVIDENCE",
+            "UNAVAILABLE",
+          ],
+          spendCents: 0,
+          features: {
+            continuityCore: true,
+            characterBible: true,
+            worldBible: true,
+            locationContinuity: true,
+            propAndAssetContinuity: true,
+            relationshipGraph: true,
+            worldState: true,
+            continuityValidation: true,
+            continuityCorrection: true,
+            referencePipeline: true,
+            m13_2dStableIds: true,
+            m19_3dSceneBind: true,
+            m17_1PromptIntelligence: true,
+            m21StyleNotesBridge: true,
+            m22BrandHintsBridge: true,
+            optionalFreeProduceStage: true,
+            visionSimilarity: false,
+            fabricatedSimilarityScores: false,
+            noThirteenthAgent: true,
+            noTikTokAutoPublish: true,
+          },
+          recentPackages: listPackages(20),
+        });
+        return;
+      }
+
+      if (path === "/api/continuity/packages" && method === "GET") {
+        const { listPackages, loadPackage } = await import("../continuity/store.js");
+        const summaries = listPackages(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ packages: summaries });
+          return;
+        }
+        res.json({
+          packages: summaries.map((s) => loadPackage(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/continuity/packages/") && method === "GET") {
+        const { loadPackage } = await import("../continuity/store.js");
+        const id = path.replace("/api/continuity/packages/", "").split("/")[0];
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Continuity package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/continuity/resolve" && method === "POST") {
+        const { ContinuityCore } = await import("../continuity/continuityCore.js");
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const modeRaw = String(req.body?.mode || "2d").trim().toLowerCase();
+        const mode =
+          modeRaw === "true3d" || modeRaw === "mixed" || modeRaw === "2d" ? modeRaw : "2d";
+        const core = new ContinuityCore();
+        const pkg = await core.resolve({
+          topic,
+          language: req.body?.language ? String(req.body.language) : undefined,
+          mode,
+          faceless: !!req.body?.faceless,
+          sceneCount:
+            typeof req.body?.sceneCount === "number" ? req.body.sceneCount : undefined,
+          characters: Array.isArray(req.body?.characters) ? req.body.characters : undefined,
+          brandHints: Array.isArray(req.body?.brandHints)
+            ? req.body.brandHints.map(String)
+            : undefined,
+          styleCharacterNotes: req.body?.styleCharacterNotes
+            ? String(req.body.styleCharacterNotes)
+            : undefined,
+          locationName: req.body?.locationName ? String(req.body.locationName) : undefined,
+          theme: req.body?.theme ? String(req.body.theme) : undefined,
+          tone: req.body?.tone ? String(req.body.tone) : undefined,
+          usePromptIntelligence: req.body?.usePromptIntelligence !== false,
+          autoCorrect: req.body?.autoCorrect !== false,
+          persist: req.body?.persist !== false,
+        });
+        res.json({
+          package: pkg,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/continuity/validate" && method === "POST") {
+        const { loadPackage } = await import("../continuity/store.js");
+        const { ContinuityCore } = await import("../continuity/continuityCore.js");
+        const id = String(req.body?.continuityPackageId || req.body?.id || "").trim();
+        if (!id) {
+          res.status(400).json({ error: "continuityPackageId is required" });
+          return;
+        }
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Continuity package not found" });
+          return;
+        }
+        const report = new ContinuityCore().validatePackage(pkg);
+        res.json({
+          continuityPackageId: id,
+          validation: {
+            ...report,
+            appearanceSimilarityScore: null,
+            appearanceSimilarityStatus: "UNAVAILABLE",
+          },
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/continuity/correct" && method === "POST") {
+        const { loadPackage } = await import("../continuity/store.js");
+        const { ContinuityCore } = await import("../continuity/continuityCore.js");
+        const id = String(req.body?.continuityPackageId || req.body?.id || "").trim();
+        if (!id) {
+          res.status(400).json({ error: "continuityPackageId is required" });
+          return;
+        }
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Continuity package not found" });
+          return;
+        }
+        const next = new ContinuityCore().correctPackage(pkg);
+        res.json({
+          package: next,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/continuity/to-character" && method === "POST") {
+        const { loadPackage } = await import("../continuity/store.js");
+        const { ContinuityCore } = await import("../continuity/continuityCore.js");
+        const id = String(req.body?.continuityPackageId || req.body?.id || "").trim();
+        if (!id) {
+          res.status(400).json({ error: "continuityPackageId is required" });
+          return;
+        }
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Continuity package not found" });
+          return;
+        }
+        const profiles = new ContinuityCore().toCharacterProfiles(pkg);
+        res.json({
+          continuityPackageId: id,
+          characters: profiles,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/continuity/bind-scene" && method === "POST") {
+        const { loadPackage } = await import("../continuity/store.js");
+        const { ContinuityCore } = await import("../continuity/continuityCore.js");
+        const id = String(req.body?.continuityPackageId || req.body?.id || "").trim();
+        if (!id) {
+          res.status(400).json({ error: "continuityPackageId is required" });
+          return;
+        }
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Continuity package not found" });
+          return;
+        }
+        const sceneIndex =
+          typeof req.body?.sceneIndex === "number" && Number.isFinite(req.body.sceneIndex)
+            ? Math.max(1, Math.floor(req.body.sceneIndex))
+            : 1;
+        const bind = new ContinuityCore().bindScene(pkg, sceneIndex);
+        res.json({
+          continuityPackageId: id,
+          bind,
           spendCents: 0,
         });
         return;

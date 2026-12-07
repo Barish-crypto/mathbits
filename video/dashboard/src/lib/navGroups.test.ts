@@ -16,6 +16,7 @@ describe("AppNav IA groups", () => {
       "/content",
       "/strategy",
       "/creative",
+      "/continuity",
       "/prompts",
       "/analysis",
     ]);

@@ -42,6 +42,14 @@ export interface PipelineExecuteOptions {
   enableContentStrategy?: boolean;
   /** M22 research depth when enableContentStrategy is true. */
   strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
+  /**
+   * M23: optional Character & World Continuity stage (ContinuityCore).
+   * Logged via updateStage("continuity") like prompt_intelligence / content_strategy —
+   * outside PIPELINE_STAGES resume order (M18-safe; does not break checkpoints).
+   */
+  enableContinuity?: boolean;
+  /** Reuse an existing continuity package id when set. */
+  continuityPackageId?: string;
 }
 
 export interface PipelineExecuteResult {
