@@ -20,6 +20,9 @@ export interface FreeProduceInput {
   preferPollinations?: boolean;
   /** M15.6V Virtual Studio compose (2.5d | true3d | true). */
   virtualStudioMode?: boolean | "2.5d" | "true3d";
+  /** M22 optional Content & Trend Strategy stage. */
+  enableContentStrategy?: boolean;
+  strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
 }
 
 /** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
@@ -162,6 +165,8 @@ export class FreeProductionPipeline {
     durationTargetSec: number;
     styleHint?: string;
     virtualStudioMode?: boolean | "2.5d" | "true3d";
+    enableContentStrategy?: boolean;
+    strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -217,6 +222,8 @@ export class FreeProductionPipeline {
       durationTargetSec,
       styleHint: input.styleHint,
       virtualStudioMode: input.virtualStudioMode,
+      enableContentStrategy: input.enableContentStrategy,
+      strategyResearchDepth: input.strategyResearchDepth,
       workDir,
       dbPath,
       engine,
@@ -232,6 +239,8 @@ export class FreeProductionPipeline {
     durationTargetSec: number;
     styleHint?: string;
     virtualStudioMode?: boolean | "2.5d" | "true3d";
+    enableContentStrategy?: boolean;
+    strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -251,6 +260,8 @@ export class FreeProductionPipeline {
         workDir: started.workDir,
         dbPath: started.dbPath,
         virtualStudioMode: started.virtualStudioMode,
+        enableContentStrategy: started.enableContentStrategy,
+        strategyResearchDepth: started.strategyResearchDepth,
       }
     )) as PipelineExecuteResult;
 

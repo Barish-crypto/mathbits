@@ -270,6 +270,65 @@ export async function executeFreeLivePipeline(
     promptSourceUsed,
   });
 
+  // ── 2c. Optional M22 Content & Trend Strategy (ContentIntelligenceCore) ──
+  // Outside PIPELINE_STAGES resume list (same pattern as prompt_intelligence) — M18-safe.
+  let strategyPackageId: string | undefined;
+  if (options.enableContentStrategy) {
+    await ensureActive();
+    const depthRaw = String(options.strategyResearchDepth || "STANDARD").toUpperCase();
+    const strategyDepth =
+      depthRaw === "QUICK" || depthRaw === "DEEP" || depthRaw === "STANDARD"
+        ? depthRaw
+        : "STANDARD";
+    const { ContentIntelligenceCore } = await import("../strategy/contentIntelligenceCore.js");
+    const strategyPkg = await new ContentIntelligenceCore().analyze({
+      topic: angledTopic,
+      language,
+      category: options.styleHint,
+      depth: strategyDepth,
+      hunterTrends: trendsOut.trends,
+      allowFreeLlm: false,
+      usePromptIntelligence: true,
+      promptHints: {
+        used: true,
+        source: promptSourceUsed,
+        researchHint: promptHints.researchHint,
+        scriptHint: promptHints.scriptHint,
+        growthHint: promptHints.growthHint,
+      },
+      persist: true,
+    });
+    strategyPackageId = strategyPkg.id;
+    // Prefer strategy primary idea title when it still overlaps the seed (policy-safe).
+    const ideaTitle = strategyPkg.creativeBriefFeed.topic?.trim();
+    if (ideaTitle && ideaTitle.length >= 12) {
+      angledTopic = pickAngledTopic(topic, [
+        ...trendsOut.trends,
+        {
+          topic: ideaTitle,
+          source: "content_strategy",
+          confidence: 0.78,
+          metadata: { fromStrategyPackageId: strategyPackageId },
+        },
+      ]);
+    }
+    providersUsed.content_strategy = `${strategyPkg.engineVersion}:${strategyPackageId}`;
+    await engine.updateStage(workflowId, "content_strategy", {
+      strategyPackageId,
+      depth: strategyPkg.depth,
+      ideaCount: strategyPkg.ideas.length,
+      creativeBriefFeed: strategyPkg.creativeBriefFeed,
+      evidenceNote: "M22 strategy — no fabricated views/engagement",
+    });
+    logAgent(agents, ctx, {
+      stage: "content_strategy",
+      agent: "ContentIntelligenceCore",
+      status: "ran",
+      providerHints: [strategyPkg.engineVersion, strategyPkg.depth],
+      promptSourceUsed,
+    });
+  }
+
   // ── 3. Research ──
   await ensureActive();
   const researchOut = assertSuccess(

@@ -34,6 +34,14 @@ export interface PipelineExecuteOptions {
    * Maps onto VideoGeneratorAgent — does not add a 13th agent.
    */
   virtualStudioMode?: boolean | "2.5d" | "true3d";
+  /**
+   * M22: optional Content & Trend Strategy stage (ContentIntelligenceCore).
+   * Logged via updateStage("content_strategy") like prompt_intelligence —
+   * outside PIPELINE_STAGES resume order (M18-safe; does not break checkpoints).
+   */
+  enableContentStrategy?: boolean;
+  /** M22 research depth when enableContentStrategy is true. */
+  strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
 }
 
 export interface PipelineExecuteResult {

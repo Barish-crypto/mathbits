@@ -1214,6 +1214,13 @@ export class ApiRouter {
               durationTargetSec,
               preferPollinations: req.body?.preferPollinations !== false,
               virtualStudioMode: req.body?.virtualStudioMode,
+              enableContentStrategy: !!req.body?.enableContentStrategy,
+              strategyResearchDepth:
+                req.body?.strategyResearchDepth === "QUICK" ||
+                req.body?.strategyResearchDepth === "DEEP" ||
+                req.body?.strategyResearchDepth === "STANDARD"
+                  ? req.body.strategyResearchDepth
+                  : undefined,
             });
             res.status(202).json({
               ...accepted,
@@ -1237,6 +1244,13 @@ export class ApiRouter {
             durationTargetSec,
             preferPollinations: req.body?.preferPollinations !== false,
             virtualStudioMode: req.body?.virtualStudioMode,
+            enableContentStrategy: !!req.body?.enableContentStrategy,
+            strategyResearchDepth:
+              req.body?.strategyResearchDepth === "QUICK" ||
+              req.body?.strategyResearchDepth === "DEEP" ||
+              req.body?.strategyResearchDepth === "STANDARD"
+                ? req.body.strategyResearchDepth
+                : undefined,
           });
           res.status(201).json({
             ...result,
@@ -2606,6 +2620,206 @@ export class ApiRouter {
             limitations: pkg.limitations,
             spendCents: 0,
           },
+          spendCents: 0,
+        });
+        return;
+      }
+
+      // ── M22 Content & Trend Strategy ──
+      if (path === "/api/strategy/status" && method === "GET") {
+        const { listPackages } = await import("../strategy/store.js");
+        const { STRATEGY_ENGINE_VERSION, STRATEGY_PACKAGE_VERSION } = await import(
+          "../strategy/types.js"
+        );
+        const { CONTENT_STRATEGY_AGENT_MAP, assertStrategyNoThirteenthAgent } = await import(
+          "../strategy/agentMapping.js"
+        );
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        assertStrategyNoThirteenthAgent();
+        res.json({
+          milestone: "M22",
+          engineVersion: STRATEGY_ENGINE_VERSION,
+          packageVersion: STRATEGY_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...CONTENT_STRATEGY_AGENT_MAP },
+          researchDepths: ["QUICK", "STANDARD", "DEEP"],
+          evidenceStatuses: [
+            "VERIFIED",
+            "PARTIALLY_VERIFIED",
+            "ESTIMATED",
+            "HYPOTHESIS",
+            "INSUFFICIENT_EVIDENCE",
+            "UNAVAILABLE",
+          ],
+          spendCents: 0,
+          features: {
+            contentIntelligenceCore: true,
+            trendDiscovery: true,
+            audienceIntelligence: true,
+            competitorIntelligenceLocalOnly: true,
+            trendScoringNoViewForecasts: true,
+            contentOpportunity: true,
+            contentStrategy: true,
+            contentIdea: true,
+            contentMemory: true,
+            strategyFeedback: true,
+            m17_1PromptIntelligence: true,
+            m21CreativeBriefFeed: true,
+            optionalFreeProduceStage: true,
+            noFakeEngagement: true,
+            noThirteenthAgent: true,
+            noTikTokAutoPublish: true,
+          },
+          recentPackages: listPackages(20),
+        });
+        return;
+      }
+
+      if (path === "/api/strategy/packages" && method === "GET") {
+        const { listPackages, loadPackage } = await import("../strategy/store.js");
+        const summaries = listPackages(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ packages: summaries });
+          return;
+        }
+        res.json({
+          packages: summaries.map((s) => loadPackage(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/strategy/packages/") && method === "GET") {
+        const { loadPackage } = await import("../strategy/store.js");
+        const id = path.replace("/api/strategy/packages/", "").split("/")[0];
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Strategy package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/strategy/analyze" && method === "POST") {
+        const { ContentIntelligenceCore } = await import(
+          "../strategy/contentIntelligenceCore.js"
+        );
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const depthRaw = String(req.body?.depth || req.body?.researchDepth || "STANDARD")
+          .trim()
+          .toUpperCase();
+        const depth =
+          depthRaw === "QUICK" || depthRaw === "DEEP" || depthRaw === "STANDARD"
+            ? depthRaw
+            : "STANDARD";
+        const core = new ContentIntelligenceCore();
+        const pkg = await core.analyze({
+          topic,
+          language: req.body?.language ? String(req.body.language) : undefined,
+          category: req.body?.category ? String(req.body.category) : undefined,
+          depth,
+          brandHints: Array.isArray(req.body?.brandHints)
+            ? req.body.brandHints.map(String)
+            : undefined,
+          allowFreeLlm: !!req.body?.allowFreeLlm,
+          usePromptIntelligence: req.body?.usePromptIntelligence !== false,
+          qaReportId: req.body?.qaReportId ? String(req.body.qaReportId) : undefined,
+          contentPassed:
+            typeof req.body?.contentPassed === "boolean" ? req.body.contentPassed : undefined,
+          contentScore:
+            typeof req.body?.contentScore === "number" ? req.body.contentScore : undefined,
+          persist: req.body?.persist !== false,
+        });
+        res.json({
+          package: {
+            id: pkg.id,
+            engineVersion: pkg.engineVersion,
+            createdAt: pkg.createdAt,
+            seedTopic: pkg.seedTopic,
+            depth: pkg.depth,
+            audience: pkg.audience,
+            trends: pkg.trends.map((t) => ({
+              id: t.id,
+              angle: t.angle,
+              hookStyle: t.hookStyle,
+              status: t.status,
+              confidence: t.confidence,
+              engagementMetrics: null,
+            })),
+            scoredTrends: pkg.scoredTrends.map((s) => ({
+              trendId: s.trendId,
+              topic: s.topic,
+              overall: s.overall,
+              status: s.status,
+              predictedViews: null,
+              predictedEngagement: null,
+            })),
+            opportunities: pkg.opportunities,
+            strategy: pkg.strategy,
+            ideas: pkg.ideas,
+            memory: pkg.memory,
+            feedback: {
+              itemCount: pkg.feedback.items.length,
+              items: pkg.feedback.items,
+              qaReportId: pkg.feedback.qaReportId,
+              overallFromQa: pkg.feedback.overallFromQa,
+              engagementMetrics: null,
+              honestyNote: pkg.feedback.honestyNote,
+            },
+            creativeBriefFeed: pkg.creativeBriefFeed,
+            promptHints: {
+              used: pkg.promptHints.used,
+              source: pkg.promptHints.source,
+            },
+            agentMapping: pkg.agentMapping,
+            limitations: pkg.limitations,
+            spendCents: 0,
+          },
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/strategy/to-creative" && method === "POST") {
+        const { loadPackage } = await import("../strategy/store.js");
+        const { ContentIntelligenceCore } = await import(
+          "../strategy/contentIntelligenceCore.js"
+        );
+        const { IntelligentCreativeDirector } = await import(
+          "../creative/intelligentCreativeDirector.js"
+        );
+        const id = String(req.body?.strategyPackageId || req.body?.id || "").trim();
+        if (!id) {
+          res.status(400).json({ error: "strategyPackageId is required" });
+          return;
+        }
+        const strategyPkg = loadPackage(id);
+        if (!strategyPkg) {
+          res.status(404).json({ error: "Strategy package not found" });
+          return;
+        }
+        const core = new ContentIntelligenceCore();
+        const feed = core.toCreativeDirectorInput(strategyPkg);
+        const director = new IntelligentCreativeDirector();
+        const creative = await director.compose({
+          ...feed,
+          durationTargetSec:
+            typeof req.body?.durationTargetSec === "number"
+              ? req.body.durationTargetSec
+              : 22,
+          usePromptIntelligence: req.body?.usePromptIntelligence !== false,
+          persist: req.body?.persist !== false,
+        });
+        res.json({
+          strategyPackageId: strategyPkg.id,
+          creativePackageId: creative.id,
+          brief: creative.brief,
+          concept: creative.concept,
           spendCents: 0,
         });
         return;
