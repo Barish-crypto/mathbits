@@ -50,6 +50,16 @@ describe("M16 Docker artifacts", () => {
     assert.match(yml, /Hybrid|MO-DASHBOARD/i);
   });
 
+  it("docker-compose keeps SQLite off the Windows bind mount (WAL -shm cannot mmap there)", () => {
+    const yml = stripHashComments(read("docker-compose.yml"));
+    const dbEnv = yml.match(/DATABASE_PATH=(\S+)/);
+    assert.ok(dbEnv, "compose must set DATABASE_PATH");
+    assert.doesNotMatch(dbEnv[1], /^\/data\//, "DATABASE_PATH must not live on the ./server/data bind mount");
+    assert.match(dbEnv[1], /\/dbdata\//);
+    assert.match(yml, /^\s*-\s*dbdata:\/dbdata\s*$/m);
+    assert.match(yml, /^volumes:\s*\n(?:\s+\w+:\s*\n)*\s+dbdata:/m);
+  });
+
   it(".dockerignore files exclude secrets, node_modules, dbs, and heavy FE artifacts", () => {
     for (const rel of [".dockerignore", "server/.dockerignore"]) {
       const body = read(rel);

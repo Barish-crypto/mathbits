@@ -16,8 +16,11 @@ services:
     ports:
       - "3000:3000"
     environment:
-      # Persistence (host paths under server/ — same trees Native uses)
-      - DATABASE_PATH=/data/reel_factory.db
+      # SQLite lives on the named volume `dbdata`, NOT on the ./server/data bind mount:
+      # the Native DB there runs in WAL mode, and WAL shared memory (-shm mmap) fails
+      # across Docker Desktop Windows bind mounts (SQLITE_IOERR_SHMOPEN, crash loop).
+      # Sharing one live WAL DB between Native and the container is also unsafe.
+      - DATABASE_PATH=${DOCKER_DATABASE_PATH:-/dbdata/reel_factory.db}
       - NODE_ENV=production
       - HOST=0.0.0.0
       - PORT=3000
@@ -49,6 +52,8 @@ services:
       - ./server/data:/data
       - ./server/outputs:/outputs
       - ./server/uploads:/uploads
+      # Container-private SQLite (+ brand_settings.json next to it); Linux fs, WAL-safe
+      - dbdata:/dbdata
     healthcheck:
       test:
         [
@@ -96,4 +101,5 @@ services:
   #   restart: unless-stopped
 
 volumes:
+  dbdata:
   pgdata:
