@@ -42,18 +42,19 @@ export function resolveVoiceId(persona: VoicePersona, language: string): string 
   return process.env.EDGE_TTS_VOICE_EN || "en-US-JennyNeural";
 }
 
+/** VP-90: bias slower so short reels are readable (was +8/+3 → rushed/squashed). */
 function rateFor(mood: ContentAudioMood): number {
   switch (mood) {
     case "energetic_hook":
-      return 8;
-    case "tech_focus":
-      return -2;
-    case "curious_learn":
       return -4;
+    case "tech_focus":
+      return -10;
+    case "curious_learn":
+      return -12;
     case "product_bright":
-      return 3;
+      return -8;
     default:
-      return 0;
+      return -8;
   }
 }
 

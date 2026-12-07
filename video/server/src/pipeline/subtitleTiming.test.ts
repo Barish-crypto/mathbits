@@ -3,8 +3,10 @@ import assert from "node:assert/strict";
 import {
   buildVoiceSyncedSubtitles,
   clampSubtitleCuesToMediaCap,
+  enforceMinCueDwell,
   sanitizeSpokenScript,
   splitIntoCaptionChunks,
+  SUBTITLE_DEFAULT_MIN_CUE_SEC,
 } from "./subtitleTiming.js";
 
 describe("subtitleTiming", () => {
@@ -21,18 +23,18 @@ describe("subtitleTiming", () => {
   it("splits into short caption chunks", () => {
     const chunks = splitIntoCaptionChunks(
       "Hook mở đầu gây chú ý. Hai mẹo cụ thể giúp bạn ngủ ngon hơn mỗi đêm. Follow để xem tiếp!",
-      28
+      36
     );
-    assert.ok(chunks.length >= 3);
-    for (const c of chunks) assert.ok(c.length <= 40, c);
+    assert.ok(chunks.length >= 2);
+    for (const c of chunks) assert.ok(c.length <= 80, c);
   });
 
-  it("syncs cue timeline to voice duration", () => {
+  it("syncs cue timeline to voice duration with readable dwell", () => {
     const script =
       "Dừng cuộn nếu bạn mất ngủ. Thở 4-7-8 trước khi ngủ. Tắt đèn xanh. Follow để ngủ ngon!";
     const voiceSec = 18;
-    const cues = buildVoiceSyncedSubtitles(script, voiceSec, { maxChars: 28 });
-    assert.ok(cues.length >= 3);
+    const cues = buildVoiceSyncedSubtitles(script, voiceSec);
+    assert.ok(cues.length >= 2);
     assert.equal(cues[0].startSec, 0);
     const last = cues[cues.length - 1];
     assert.ok(Math.abs(last.endSec - voiceSec) < 0.05, `end=${last.endSec}`);
@@ -43,7 +45,28 @@ describe("subtitleTiming", () => {
       assert.ok(c.endSec > c.startSec);
       assert.ok(c.text.length > 0);
       assert.ok(c.text.split("\n").length <= 2);
+      // VP-90: each cue should be readable (last may be slightly short after clamp)
+      if (c !== last) {
+        assert.ok(
+          c.endSec - c.startSec + 0.05 >= SUBTITLE_DEFAULT_MIN_CUE_SEC * 0.85,
+          `cue too short: ${c.endSec - c.startSec} text=${c.text}`
+        );
+      }
     }
+  });
+
+  it("enforceMinCueDwell merges flash cues", () => {
+    const merged = enforceMinCueDwell(
+      [
+        { text: "một", startSec: 0, endSec: 0.4 },
+        { text: "hai ba", startSec: 0.4, endSec: 0.9 },
+        { text: "bốn năm sáu bảy", startSec: 0.9, endSec: 3.2 },
+      ],
+      1.4,
+      36
+    );
+    assert.ok(merged.length <= 2);
+    assert.ok(merged.every((c) => c.endSec - c.startSec >= 1.3 || merged.length === 1));
   });
 
   it("buildVoiceSyncedSubtitles ignores NaN cue bounds", () => {

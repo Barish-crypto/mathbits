@@ -178,11 +178,25 @@ export class FFmpegRenderer {
 
       finalArgs.push("-map", "0:v");
 
+      const timelineSec =
+        typeof audio.timelineSec === "number" &&
+        Number.isFinite(audio.timelineSec) &&
+        audio.timelineSec > 0
+          ? audio.timelineSec
+          : scenes.reduce((a, s) => {
+              const d =
+                typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+                  ? s.durationSec
+                  : 0;
+              return a + d;
+            }, 0);
+
       if (hasVoice && hasMusic) {
         const mix = buildVoiceMusicMixFilter({
           musicVolume: audio.musicVolume,
           duckUnderVoice: audio.duckUnderVoice !== false,
           voiceDurationSec: audio.voiceDurationSec,
+          timelineSec,
           advanced: audio.advancedMix !== false,
         });
         try {
@@ -194,13 +208,14 @@ export class FFmpegRenderer {
           const fallback = buildVoiceMusicMixFilter({
             musicVolume: audio.musicVolume ?? 0.07,
             duckUnderVoice: false,
+            timelineSec,
             advanced: false,
           });
           await this.mixAndEncode(finalArgs, fallback, fps, width, height, outputPath);
         }
       } else if (hasVoice || hasMusic) {
         finalArgs.push("-map", "1:a");
-        await this.encodeMapped(finalArgs, fps, width, height, outputPath);
+        await this.encodeMapped(finalArgs, fps, width, height, outputPath, timelineSec);
       } else {
         await this.encodeMapped(finalArgs, fps, width, height, outputPath);
       }
@@ -383,10 +398,15 @@ export class FFmpegRenderer {
     fps: number,
     width: number,
     height: number,
-    outputPath: string
+    outputPath: string,
+    timelineSec?: number
   ): Promise<void> {
     const plan = resolveAdaptiveConcurrency();
     const video = finalVideoEncodeArgs(plan, { fps, width, height });
+    const tArgs =
+      typeof timelineSec === "number" && Number.isFinite(timelineSec) && timelineSec > 0
+        ? ["-t", timelineSec.toFixed(3)]
+        : ["-shortest"];
     const args = [
       ...baseArgs,
       ...video.args,
@@ -394,7 +414,7 @@ export class FFmpegRenderer {
       "aac",
       "-b:a",
       "128k",
-      "-shortest",
+      ...tArgs,
       "-movflags",
       "+faststart",
       outputPath,
@@ -416,7 +436,7 @@ export class FFmpegRenderer {
           "aac",
           "-b:a",
           "128k",
-          "-shortest",
+          ...tArgs,
           "-movflags",
           "+faststart",
           outputPath,

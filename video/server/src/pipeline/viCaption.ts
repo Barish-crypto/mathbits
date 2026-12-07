@@ -34,6 +34,18 @@ const VI_KEEP_PHRASES: string[] = [
   "mục tiêu",
   "thời gian",
   "hôm nay",
+  // VP-90: sample finals broke these mid-word across cues/lines
+  "hoàn thành",
+  "mô hình",
+  "chú ý",
+  "kịch bản",
+  "làn khói",
+  "debug",
+  "phân tích",
+  "trí tuệ",
+  "nhân tạo",
+  "máy tính",
+  "màn hình",
 ].sort((a, b) => b.length - a.length);
 
 /** Single tokens / compounds that should stay intact when wrapping. */
@@ -99,6 +111,16 @@ const VI_PAIR_RIGHT: Record<string, string> = {
   mục: "tiêu",
   thời: "gian",
   hôm: "nay",
+  hoàn: "thành",
+  mô: "hình",
+  chú: "ý",
+  kịch: "bản",
+  làn: "khói",
+  phân: "tích",
+  trí: "tuệ",
+  nhân: "tạo",
+  máy: "tính",
+  màn: "hình",
 };
 
 export function localizeCaptionLoanwords(text: string): string {
@@ -147,17 +169,17 @@ function shouldKeepWithNext(token: string, next?: string): boolean {
 /**
  * Wrap caption to ≤2 lines without breaking VN keep-phrases / loanword pairs.
  */
-function clampCaptionMaxChars(maxChars: number, fallback = 28): number {
+function clampCaptionMaxChars(maxChars: number, fallback = 36): number {
   const fb =
     typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 8
       ? Math.floor(fallback)
-      : 28;
+      : 36;
   return typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
     ? Math.floor(maxChars)
     : fb;
 }
 
-export function wrapViCaption(text: string, maxChars = 28): string {
+export function wrapViCaption(text: string, maxChars = 36): string {
   const cleaned = localizeCaptionLoanwords(text);
   const words = tokenizeProtected(cleaned);
   if (words.length === 0) return "";
@@ -208,7 +230,7 @@ export function wrapViCaption(text: string, maxChars = 28): string {
 /**
  * Pack script into cue-sized chunks without splitting keep-phrases.
  */
-export function splitViCaptionChunks(script: string, maxChars = 28): string[] {
+export function splitViCaptionChunks(script: string, maxChars = 36): string[] {
   const cleaned = localizeCaptionLoanwords(script);
   if (!cleaned) return [];
   maxChars = clampCaptionMaxChars(maxChars);

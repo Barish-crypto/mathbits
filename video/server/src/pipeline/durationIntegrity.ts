@@ -51,11 +51,11 @@ export function pickDurationTargetFromBody(body: Record<string, unknown> | null 
 
 /**
  * Approximate speakable word budget for target seconds.
- * Live edge/SAPI rate varies ~2.5–3.1 w/s with pauses. Aim ~3.0 so first-pass
- * lands near target; prefer mild overshoot (render caps at requested + clipped
- * subs) over undershoot. Unique budget lines prevent sanitize collapse (~37s).
+ * VP-90: ~2.45 w/s with slower TTS rates so 15s reels aren't dense/rushed.
+ * Prefer mild overshoot then trim — not packing 3.0 w/s into short clips.
+ * Unique budget lines prevent sanitize collapse (~37s).
  */
-export const SPOKEN_WORDS_PER_SEC = 3.0;
+export const SPOKEN_WORDS_PER_SEC = 2.45;
 
 export function wordBudgetForDurationSec(durationSec: number): number {
   const d = normalizeRequestedDurationSec(durationSec);

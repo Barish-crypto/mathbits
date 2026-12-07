@@ -146,13 +146,20 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  const requestedDurationSecEarly = normalizeRequestedDurationSec(
+    options.durationTargetSec ?? 30,
+    30
+  );
   const rawScenes =
     typeof options.sceneCount === "number" &&
     Number.isFinite(options.sceneCount) &&
     options.sceneCount > 0
       ? Math.floor(options.sceneCount)
       : 3;
-  const sceneCount = Math.min(Math.max(rawScenes, 2), 6);
+  // VP-90: short reels cannot carry 5–6 beats without flash cuts / dense VO
+  const maxScenesByDuration =
+    requestedDurationSecEarly <= 20 ? 3 : requestedDurationSecEarly <= 40 ? 4 : 6;
+  const sceneCount = Math.min(Math.max(rawScenes, 2), maxScenesByDuration);
   const preferPollinations = options.preferPollinations !== false;
   const workDir =
     options.workDir ||
@@ -177,11 +184,6 @@ export async function executeFreeLivePipeline(
   const { GrowthOptimizerAgent } = await import("../agents/growthOptimizer.js");
   const { beginOrchestration, markStageReady, applySelfImproveFromQa } = await import(
     "../agents/orchestration.js"
-  );
-
-  const requestedDurationSecEarly = normalizeRequestedDurationSec(
-    options.durationTargetSec ?? 30,
-    30
   );
   const orch = beginOrchestration({
     jobId: state.jobId,
@@ -900,7 +902,8 @@ export async function executeFreeLivePipeline(
     requestedDurationSec,
   });
   durationTrace.sceneAllocDurationSec = targetDur;
-  const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, 3);
+  const minPerScene = targetDur <= 20 ? 3.5 : targetDur <= 40 ? 3 : 2.8;
+  const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, minPerScene);
 
   // ── 7. Visual Intelligence (plan → free stock/AI/SVG → match/cache) ──
   const { VisualIntelligenceEngine } = await import("../visual/visualEngine.js");
@@ -1031,14 +1034,25 @@ export async function executeFreeLivePipeline(
 
   // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in.
   // Clip to render timeline so Analysis never sees cues past media when voice overshot.
+  // VP-90: longer maxChars + min dwell so short reels stay readable.
+  const {
+    enforceMinCueDwell,
+    SUBTITLE_DEFAULT_MAX_CHARS,
+    SUBTITLE_DEFAULT_MIN_CUE_SEC,
+    SUBTITLE_DEFAULT_MAX_CUE_SEC,
+  } = await import("../pipeline/subtitleTiming.js");
   const mediaCapSec = targetDur;
   const voiceSyncedSubsRaw =
     audioReport.voice?.phrases?.length
-      ? audioReport.voice.phrases.map((p) => ({
-          text: formatBurnInCaption(p.text, 28),
-          startSec: p.startSec,
-          endSec: p.endSec,
-        }))
+      ? enforceMinCueDwell(
+          audioReport.voice.phrases.map((p) => ({
+            text: formatBurnInCaption(p.text, SUBTITLE_DEFAULT_MAX_CHARS),
+            startSec: p.startSec,
+            endSec: p.endSec,
+          })),
+          SUBTITLE_DEFAULT_MIN_CUE_SEC,
+          SUBTITLE_DEFAULT_MAX_CHARS
+        )
       : buildVoiceSyncedSubtitles(
           spokenText,
           Math.min(
@@ -1046,9 +1060,9 @@ export async function executeFreeLivePipeline(
             mediaCapSec
           ),
           {
-            maxChars: 28,
-            minCueSec: 0.7,
-            maxCueSec: 3.0,
+            maxChars: SUBTITLE_DEFAULT_MAX_CHARS,
+            minCueSec: SUBTITLE_DEFAULT_MIN_CUE_SEC,
+            maxCueSec: SUBTITLE_DEFAULT_MAX_CUE_SEC,
           }
         );
   const voiceSyncedSubs = clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec);
@@ -1167,6 +1181,7 @@ export async function executeFreeLivePipeline(
         musicVolume: mixHints.musicVolume,
         duckUnderVoice: mixHints.duckUnderVoice,
         voiceDurationSec,
+        timelineSec: targetDur,
         advancedMix: true,
       },
       subtitles: voiceSyncedSubs,

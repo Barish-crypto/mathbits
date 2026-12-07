@@ -23,9 +23,21 @@ describe("audioMix", () => {
 
   it("exposes readable burn-in caption style", () => {
     const s = burnInSubtitleStyle();
-    assert.match(s, /FontSize=12/);
+    assert.match(s, /FontSize=14/);
     assert.match(s, /Alignment=2/);
-    assert.match(s, /MarginV=42/);
+    assert.match(s, /MarginV=48/);
+  });
+
+  it("soft-trims voice when timelineSec shorter than voice", () => {
+    const f = buildVoiceMusicMixFilter({
+      musicVolume: 0.07,
+      duckUnderVoice: true,
+      voiceDurationSec: 18,
+      timelineSec: 15,
+    });
+    assert.match(f, /atrim=0:15/);
+    assert.match(f, /afade=t=out/);
+    assert.match(f, /loudnorm/);
   });
 
   it("builds advanced loudnorm mix by default", () => {

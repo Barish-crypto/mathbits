@@ -4,7 +4,13 @@
  * VP-42: VN phrase-safe packing (do not split "thay vì" / "quy tắc" / …).
  */
 import type { PhraseTimestamp, WordTimestamp } from "./types.js";
-import { sanitizeSpokenScript, splitIntoCaptionChunks } from "../pipeline/subtitleTiming.js";
+import {
+  enforceMinCueDwell,
+  sanitizeSpokenScript,
+  splitIntoCaptionChunks,
+  SUBTITLE_DEFAULT_MAX_CHARS,
+  SUBTITLE_DEFAULT_MIN_CUE_SEC,
+} from "../pipeline/subtitleTiming.js";
 import { endsWithBrokenViPair, localizeCaptionLoanwords, protectViPhrases, releaseViPhrases } from "../pipeline/viCaption.js";
 
 /** Grapheme-ish weight: keep Vietnamese combining marks attached. */
@@ -37,11 +43,13 @@ export function proportionalWordTimestamps(
 
 export function phrasesFromWords(
   words: WordTimestamp[],
-  maxChars = 28
+  maxChars = SUBTITLE_DEFAULT_MAX_CHARS
 ): PhraseTimestamp[] {
   if (words.length === 0) return [];
   const cap =
-    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8 ? maxChars : 28;
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
+      ? maxChars
+      : SUBTITLE_DEFAULT_MAX_CHARS;
   const phrases: PhraseTimestamp[] = [];
   let buf: WordTimestamp[] = [];
   const textOf = (ws: WordTimestamp[]) => ws.map((w) => w.word).join(" ");
@@ -90,7 +98,18 @@ export function phrasesFromWords(
     }
     i++;
   }
-  return phrases;
+  // VP-90: merge flash-length phrases so burn-in is readable
+  const dwellMerged = enforceMinCueDwell(
+    phrases.map((p) => ({ text: p.text, startSec: p.startSec, endSec: p.endSec })),
+    SUBTITLE_DEFAULT_MIN_CUE_SEC,
+    cap
+  );
+  if (!dwellMerged.length) return phrases;
+  return dwellMerged.map((c) => ({
+    text: c.text,
+    startSec: c.startSec,
+    endSec: c.endSec,
+  }));
 }
 
 /** Parse simple WebVTT cues into phrase timestamps. */
@@ -124,22 +143,36 @@ export function buildSyncedSubtitleCues(
   durationSec: number,
   words?: WordTimestamp[]
 ): PhraseTimestamp[] {
-  if (words && words.length > 0) return phrasesFromWords(words, 28);
+  if (words && words.length > 0) return phrasesFromWords(words, SUBTITLE_DEFAULT_MAX_CHARS);
   // Fall back to caption chunks with proportional timing
-  const chunks = splitIntoCaptionChunks(script, 28);
+  const chunks = splitIntoCaptionChunks(script, SUBTITLE_DEFAULT_MAX_CHARS);
   if (!chunks.length) return [];
   const total = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
   if (!(total > 0)) return [];
-  const weights = chunks.map((c) => Math.max(1, c.length));
+  const maxCues = Math.max(2, Math.floor(total / SUBTITLE_DEFAULT_MIN_CUE_SEC));
+  let chunkList = chunks;
+  if (chunkList.length > maxCues) {
+    const merged: string[] = [];
+    const group = Math.ceil(chunkList.length / maxCues);
+    for (let i = 0; i < chunkList.length; i += group) {
+      merged.push(chunkList.slice(i, i + group).join(" "));
+    }
+    chunkList = merged;
+  }
+  const weights = chunkList.map((c) => Math.max(1, c.length));
   const sum = weights.reduce((a, b) => a + b, 0);
   let t = 0;
-  return chunks.map((text, i) => {
+  const raw = chunkList.map((text, i) => {
     const dur = (weights[i] / sum) * total;
     const start = t;
-    const end = i === chunks.length - 1 ? total : t + Math.max(0.6, dur);
+    const end =
+      i === chunkList.length - 1
+        ? total
+        : t + Math.max(SUBTITLE_DEFAULT_MIN_CUE_SEC, dur);
     t = end;
     return { text, startSec: round3(start), endSec: round3(end) };
   });
+  return enforceMinCueDwell(raw, SUBTITLE_DEFAULT_MIN_CUE_SEC, SUBTITLE_DEFAULT_MAX_CHARS);
 }
 
 function round3(n: number): number {

@@ -22,6 +22,8 @@ export interface RenderAudio {
   duckUnderVoice?: boolean;
   /** Used for fade-out alignment + loudnorm timing (M14). */
   voiceDurationSec?: number;
+  /** Planned video timeline — soft-trim voice when TTS overshoots (VP-90). */
+  timelineSec?: number;
   /** Prefer advanced loudnorm/limiter mix filter. */
   advancedMix?: boolean;
 }

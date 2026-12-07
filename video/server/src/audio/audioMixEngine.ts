@@ -13,6 +13,11 @@ export interface MixOptions {
   /** True peak limiter ceiling (dBTP-ish via alimiter). */
   limit?: boolean;
   voiceDurationSec?: number;
+  /**
+   * Planned video timeline (sec). When voice is longer than this (render capped
+   * at requested), atrrim + soft afade so -shortest does not hard-cut mid-word.
+   */
+  timelineSec?: number;
 }
 
 /**
@@ -53,11 +58,32 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
     opts.voiceDurationSec > 1
       ? opts.voiceDurationSec
       : 0;
+  const timeline =
+    typeof opts?.timelineSec === "number" &&
+    Number.isFinite(opts.timelineSec) &&
+    opts.timelineSec > 1
+      ? opts.timelineSec
+      : 0;
+  // Soft-cap voice to video timeline when TTS mildly overshot (±1 gate still clips)
+  const fitSec =
+    timeline > 1 && voiceDur > timeline + 0.05
+      ? timeline
+      : timeline > 1
+        ? Math.min(voiceDur || timeline, timeline)
+        : 0;
+  const fadeTail = Math.min(0.35, Math.max(0.12, fadeOut > 0 ? fadeOut * 0.5 : 0.25));
 
   const parts: string[] = [];
-  parts.push(
-    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,asplit=2[voz][sc]`
-  );
+  if (fitSec > 1) {
+    const fadeSt = Math.max(0, fitSec - fadeTail);
+    parts.push(
+      `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,atrim=0:${fitSec.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${fadeSt.toFixed(3)}:d=${fadeTail.toFixed(3)},asplit=2[voz][sc]`
+    );
+  } else {
+    parts.push(
+      `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,asplit=2[voz][sc]`
+    );
+  }
   parts.push(
     `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed0]`
   );
@@ -83,8 +109,9 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
   if (fadeIn > 0) {
     chain += `,afade=t=in:st=0:d=${fadeIn.toFixed(2)}`;
   }
-  if (fadeOut > 0 && voiceDur > fadeOut + 0.2) {
-    const st = Math.max(0, voiceDur - fadeOut);
+  const fadeAnchor = fitSec > 1 ? fitSec : voiceDur;
+  if (fadeOut > 0 && fadeAnchor > fadeOut + 0.2 && !(fitSec > 1)) {
+    const st = Math.max(0, fadeAnchor - fadeOut);
     chain += `,afade=t=out:st=${st.toFixed(2)}:d=${fadeOut.toFixed(2)}`;
   }
   chain += `[aout]`;
@@ -113,8 +140,18 @@ export function buildSimpleVoiceMusicMix(opts?: MixOptions): string {
       typeof bedVolRaw === "number" && Number.isFinite(bedVolRaw) ? bedVolRaw : 0.07
     )
   );
+  const timeline =
+    typeof opts?.timelineSec === "number" &&
+    Number.isFinite(opts.timelineSec) &&
+    opts.timelineSec > 1
+      ? opts.timelineSec
+      : 0;
+  const voiceIn =
+    timeline > 1
+      ? `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05,atrim=0:${timeline.toFixed(3)},asetpts=PTS-STARTPTS,afade=t=out:st=${Math.max(0, timeline - 0.25).toFixed(3)}:d=0.25[voz]`
+      : `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voz]`;
   return [
-    `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voz]`,
+    voiceIn,
     `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed]`,
     `[voz][bed]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]`,
   ].join(";");

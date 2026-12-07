@@ -16,6 +16,7 @@ export function buildVoiceMusicMixFilter(opts?: {
   fadeInSec?: number;
   fadeOutSec?: number;
   voiceDurationSec?: number;
+  timelineSec?: number;
   advanced?: boolean;
 }): string {
   if (opts?.advanced === false) {
@@ -31,7 +32,8 @@ export function buildVoiceMusicMixFilter(opts?: {
 
 /** Burn-in subtitle force_style — VN-safe margins, flush bottom on 1080×1920. */
 export function burnInSubtitleStyle(): string {
-  return burnInSubtitleStyleAudioSafe({ fontSize: 12, marginV: 42 });
+  // VP-90: slightly larger type for 9:16 readability; keep bottom safe margin
+  return burnInSubtitleStyleAudioSafe({ fontSize: 14, marginV: 48 });
 }
 
 export { buildAdvancedVoiceMusicMix, buildSimpleVoiceMusicMix };

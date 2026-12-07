@@ -77,6 +77,28 @@ const TOKEN_EN: Record<string, string> = {
   bug: "debugging laptop",
   merge: "git merge code",
   local: "local workspace laptop",
+  // VP-90: technical VO → less generic coffee/brain stock
+  debug: "debugging code screen",
+  "mô hình": "neural network diagram",
+  "hoàn thành": "checklist completed desk",
+  "kịch bản": "storyboard script desk",
+  "chú ý": "focus attention closeup",
+  "làn khói": "soft smoke light studio",
+  "trí tuệ": "artificial intelligence brain tech",
+  "nhân tạo": "ai machine learning abstract",
+  php: "php code editor screen",
+  python: "python code laptop",
+  server: "server rack datacenter",
+  api: "api documentation screen",
+  database: "database server room",
+  neural: "neural network visualization",
+  model: "machine learning model diagram",
+  prompt: "ai prompt engineering desk",
+  pipeline: "data pipeline flowchart screen",
+  render: "video render timeline screen",
+  ffmpeg: "video editing timeline screen",
+  subtitle: "caption editing software",
+  caption: "subtitle editor screen",
 };
 
 /** Short VN syllables that look Latin but are not useful stock keywords. */

@@ -289,7 +289,10 @@ export class VisualIntelligenceEngine {
     }
     const plans = this.plan(input);
     const results: SceneVisualResult[] = [];
-    const usedPhotoIds = new Set<string>();
+    // VP-90: seed with recent cross-job IDs so consecutive reels don't clone stock
+    const { loadRecentStockIds, rememberStockIds } = await import("./recentStockIds.js");
+    const usedPhotoIds = loadRecentStockIds();
+    const jobPhotoIds: string[] = [];
     for (const plan of plans) {
       const scene = await this.resolveScene(plan, input.workDir, {
         preferPollinations: input.preferPollinations,
@@ -297,7 +300,10 @@ export class VisualIntelligenceEngine {
         usedPhotoIds,
       });
       const pid = scene.asset.attribution?.photoId;
-      if (pid) usedPhotoIds.add(pid);
+      if (pid) {
+        usedPhotoIds.add(pid);
+        jobPhotoIds.push(pid);
+      }
       results.push(scene);
       logger.info("visual scene resolved", {
         jobId: input.jobId,
@@ -309,6 +315,7 @@ export class VisualIntelligenceEngine {
         queries: plan.searchQueries.slice(0, 2),
       });
     }
+    if (jobPhotoIds.length) rememberStockIds(jobPhotoIds);
     const report = buildVisualJobReport(input.jobId, results);
     fs.mkdirSync(input.workDir, { recursive: true });
     fs.writeFileSync(
