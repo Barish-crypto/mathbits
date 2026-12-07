@@ -1,5 +1,17 @@
 export type SocialPlatform = "tiktok" | "instagram" | "youtube";
 
+/** expires_in seconds → epoch ms; NaN/Infinity → undefined (never Invalid Date). */
+export function expiresAtFromExpiresIn(expiresIn: unknown, nowMs = Date.now()): number | undefined {
+  const now = typeof nowMs === "number" && Number.isFinite(nowMs) ? nowMs : Date.now();
+  const sec =
+    typeof expiresIn === "number" && Number.isFinite(expiresIn) && expiresIn > 0
+      ? expiresIn
+      : Number(expiresIn);
+  if (!Number.isFinite(sec) || !(sec > 0)) return undefined;
+  const at = now + sec * 1000;
+  return Number.isFinite(at) ? at : undefined;
+}
+
 export interface OAuthTokens {
   accessToken: string;
   refreshToken?: string;

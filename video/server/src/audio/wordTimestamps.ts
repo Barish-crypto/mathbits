@@ -20,7 +20,7 @@ export function proportionalWordTimestamps(
   durationSec: number
 ): WordTimestamp[] {
   const words = tokenizeWords(script);
-  if (words.length === 0 || !(durationSec > 0)) return [];
+  if (words.length === 0 || !Number.isFinite(durationSec) || durationSec <= 0) return [];
   const weights = words.map((w) => Math.max(1, [...w].length));
   const sum = weights.reduce((a, b) => a + b, 0);
   let t = 0;
@@ -40,6 +40,8 @@ export function phrasesFromWords(
   maxChars = 28
 ): PhraseTimestamp[] {
   if (words.length === 0) return [];
+  const cap =
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8 ? maxChars : 28;
   const phrases: PhraseTimestamp[] = [];
   let buf: WordTimestamp[] = [];
   const textOf = (ws: WordTimestamp[]) => ws.map((w) => w.word).join(" ");
@@ -57,7 +59,7 @@ export function phrasesFromWords(
     const w = words[i];
     const tentative = buf.length ? `${textOf(buf)} ${w.word}` : w.word;
     const nextLen = releaseViPhrases(tentative).length;
-    if (buf.length > 0 && nextLen > maxChars) {
+    if (buf.length > 0 && nextLen > cap) {
       // Never flush leaving a dangling keep-pair left half — current w is the right half
       if (endsWithBrokenViPair(textOf(buf))) {
         buf.push(w);
@@ -68,7 +70,7 @@ export function phrasesFromWords(
     }
     buf.push(w);
     const glued = protectViPhrases(textOf(buf));
-    const atBudget = releaseViPhrases(textOf(buf)).length >= maxChars;
+    const atBudget = releaseViPhrases(textOf(buf)).length >= cap;
     if (/[.!?…]$/.test(w.word)) flush();
     else if (atBudget && !endsWithBrokenViPair(textOf(buf)) && !glued.endsWith("\u00a0")) flush();
   }
@@ -104,6 +106,7 @@ export function parseVttPhrases(vtt: string): PhraseTimestamp[] {
       Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000;
     const end =
       Number(m[5]) * 3600 + Number(m[6]) * 60 + Number(m[7]) + Number(m[8]) / 1000;
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) continue;
     const textLines: string[] = [];
     for (let j = i + 1; j < lines.length; j++) {
       if (!lines[j].trim() || lines[j].includes("-->")) break;
@@ -125,18 +128,21 @@ export function buildSyncedSubtitleCues(
   // Fall back to caption chunks with proportional timing
   const chunks = splitIntoCaptionChunks(script, 28);
   if (!chunks.length) return [];
+  const total = Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 0;
+  if (!(total > 0)) return [];
   const weights = chunks.map((c) => Math.max(1, c.length));
   const sum = weights.reduce((a, b) => a + b, 0);
   let t = 0;
   return chunks.map((text, i) => {
-    const dur = (weights[i] / sum) * durationSec;
+    const dur = (weights[i] / sum) * total;
     const start = t;
-    const end = i === chunks.length - 1 ? durationSec : t + Math.max(0.6, dur);
+    const end = i === chunks.length - 1 ? total : t + Math.max(0.6, dur);
     t = end;
     return { text, startSec: round3(start), endSec: round3(end) };
   });
 }
 
 function round3(n: number): number {
+  if (!Number.isFinite(n)) return 0;
   return Math.round(n * 1000) / 1000;
 }

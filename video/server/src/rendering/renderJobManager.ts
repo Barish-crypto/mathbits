@@ -7,6 +7,13 @@ import { killScope } from "../utils/childProcessRegistry.js";
 import { runWithProcessScope } from "../utils/trackedExec.js";
 import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
 
+/** SQLite/API progress — NaN is truthy so `x || 0` is unsafe. */
+export function normalizeRenderProgress(raw: unknown): number {
+  return typeof raw === "number" && Number.isFinite(raw)
+    ? Math.min(100, Math.max(0, raw))
+    : 0;
+}
+
 export class RenderJobManager {
   private db = getDb();
   private renderer = new FFmpegRenderer();
@@ -121,17 +128,18 @@ export class RenderJobManager {
     }
 
     const update = (status: string, progress: number, error?: string, outputPath?: string) => {
+      const pct = normalizeRenderProgress(progress);
       try {
         const stmt = this.db.prepare(
           "UPDATE render_jobs SET status=?, progress=?, error=?, output_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?"
         );
-        stmt.run(status, progress, error || null, outputPath || null, id);
+        stmt.run(status, pct, error || null, outputPath || null, id);
       } catch (dbErr) {
         // Fallback if legacy DB lacks error column
         const stmt = this.db.prepare(
           "UPDATE render_jobs SET status=?, progress=?, output_url=?, updated_at=CURRENT_TIMESTAMP WHERE id=?"
         );
-        stmt.run(status, progress, outputPath || null, id);
+        stmt.run(status, pct, outputPath || null, id);
         if (error) {
           logger.error(`render job ${id} error (not persisted)`, {
             error,
@@ -197,7 +205,7 @@ export class RenderJobManager {
       id: row.id,
       videoJobId: row.video_job_id,
       status: row.status,
-      progress: row.progress || 0,
+      progress: normalizeRenderProgress(row.progress),
       outputPath: row.output_url,
       error: row.error,
       createdAt: row.created_at,

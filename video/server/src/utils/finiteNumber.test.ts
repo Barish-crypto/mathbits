@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { finiteOr, nonNegativeIntOr, positiveIntOr } from "./finiteNumber.js";
+import { finiteOr, nonNegativeIntOr, parsePositiveDurationSec, positiveIntOr } from "./finiteNumber.js";
 
 describe("finiteOr", () => {
   it("passes finite numbers", () => {
@@ -15,6 +15,12 @@ describe("finiteOr", () => {
     assert.equal(finiteOr("", 7), 7);
     assert.equal(finiteOr(undefined, 7), 7);
   });
+
+  it("rejects non-finite fallback (never returns Infinity)", () => {
+    assert.equal(finiteOr(Number.NaN, Number.POSITIVE_INFINITY), 0);
+    assert.equal(finiteOr(null, Number.NaN), 0);
+    assert.equal(finiteOr(5, Number.POSITIVE_INFINITY), 5);
+  });
 });
 
 describe("positiveIntOr", () => {
@@ -26,6 +32,12 @@ describe("positiveIntOr", () => {
     assert.equal(positiveIntOr(-2, 3), 3);
     assert.equal(positiveIntOr("abc", 3), 3);
   });
+
+  it("rejects non-finite / non-positive fallback", () => {
+    assert.equal(positiveIntOr(Number.NaN, Number.POSITIVE_INFINITY), 1);
+    assert.equal(positiveIntOr("x", 0), 1);
+    assert.equal(positiveIntOr("x", -3), 1);
+  });
 });
 
 describe("nonNegativeIntOr", () => {
@@ -34,5 +46,27 @@ describe("nonNegativeIntOr", () => {
     assert.equal(nonNegativeIntOr("3", 5), 3);
     assert.equal(nonNegativeIntOr(Number.NaN, 5), 5);
     assert.equal(nonNegativeIntOr(-1, 5), 5);
+  });
+
+  it("rejects non-finite fallback", () => {
+    assert.equal(nonNegativeIntOr(Number.NaN, Number.NaN), 0);
+    assert.equal(nonNegativeIntOr("x", Number.POSITIVE_INFINITY), 0);
+  });
+});
+
+describe("parsePositiveDurationSec", () => {
+  it("accepts positive finite durations", () => {
+    assert.equal(parsePositiveDurationSec(12.5), 12.5);
+    assert.equal(parsePositiveDurationSec("8.25"), 8.25);
+  });
+
+  it("returns 0 for NaN / ≤0 / missing", () => {
+    assert.equal(parsePositiveDurationSec(Number.NaN), 0);
+    assert.equal(parsePositiveDurationSec(0), 0);
+    assert.equal(parsePositiveDurationSec(-1), 0);
+    assert.equal(parsePositiveDurationSec("N/A"), 0);
+    assert.equal(parsePositiveDurationSec(undefined), 0);
+    assert.equal(parsePositiveDurationSec(null), 0);
+    assert.equal(parsePositiveDurationSec(Number.POSITIVE_INFINITY), 0);
   });
 });

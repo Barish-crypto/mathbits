@@ -4,7 +4,10 @@
 import type { CameraMove, CameraState, Vec3 } from "./types.js";
 
 export function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
+  const tt = Number.isFinite(t) ? t : 0;
+  const aa = Number.isFinite(a) ? a : 0;
+  const bb = Number.isFinite(b) ? b : aa;
+  return aa + (bb - aa) * tt;
 }
 
 export function lerpVec(a: Vec3, b: Vec3, t: number): Vec3 {
@@ -27,7 +30,7 @@ function rotateY(p: Vec3, pivot: Vec3, radians: number): Vec3 {
  * Evaluate camera at local shot progress t ∈ [0,1].
  */
 export function evaluateCamera(base: CameraState, t: number): CameraState {
-  const u = Math.min(1, Math.max(0, t));
+  const u = Number.isFinite(t) ? Math.min(1, Math.max(0, t)) : 0;
   const move: CameraMove = base.move || "static";
   const pos = { ...base.position };
   let lookAt = { ...base.lookAt };
@@ -75,7 +78,8 @@ export function evaluateCamera(base: CameraState, t: number): CameraState {
 export function clampFovDeg(fovDeg: number, fallback = 45): number {
   const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 45;
   const raw = Number.isFinite(fovDeg) ? fovDeg : fb;
-  return Math.max(10, Math.min(120, raw));
+  const safe = Number.isFinite(raw) ? raw : 45;
+  return Math.max(10, Math.min(120, safe));
 }
 
 export function fovToFocalLength(fovDeg: number, sensorHeight = 24): number {
@@ -99,12 +103,19 @@ export function viewBasis(cam: CameraState): { right: Vec3; up: Vec3; forward: V
 }
 
 export function normalize(v: Vec3): Vec3 {
-  const L = length(v) || 1;
-  return { x: v.x / L, y: v.y / L, z: v.z / L };
+  const L = length(v);
+  const den = Number.isFinite(L) && L > 0 ? L : 1;
+  const x = Number.isFinite(v.x) ? v.x / den : 0;
+  const y = Number.isFinite(v.y) ? v.y / den : 0;
+  const z = Number.isFinite(v.z) ? v.z / den : 0;
+  return { x, y, z };
 }
 
 export function length(v: Vec3): number {
-  return Math.sqrt(v.x * v.x + v.y * v.y + v.z * v.z);
+  const x = Number.isFinite(v.x) ? v.x : 0;
+  const y = Number.isFinite(v.y) ? v.y : 0;
+  const z = Number.isFinite(v.z) ? v.z : 0;
+  return Math.sqrt(x * x + y * y + z * z);
 }
 
 export function cross(a: Vec3, b: Vec3): Vec3 {
@@ -135,8 +146,9 @@ export function projectPoint(
   const cy = dot(rel, up);
   const cz = dot(rel, forward);
   if (cz <= 0.05) return { x: 0, y: 0, z: cz, visible: false };
-  const fov = (Math.max(10, Math.min(120, cam.fovDeg)) * Math.PI) / 180;
+  const fov = (clampFovDeg(cam.fovDeg) * Math.PI) / 180;
+  const aspectSafe = Number.isFinite(aspect) && aspect > 0 ? aspect : 9 / 16;
   const sy = 1 / Math.tan(fov / 2);
-  const sx = sy / Math.max(0.1, aspect);
+  const sx = sy / Math.max(0.1, aspectSafe);
   return { x: (cx * sx) / cz, y: (cy * sy) / cz, z: cz, visible: true };
 }

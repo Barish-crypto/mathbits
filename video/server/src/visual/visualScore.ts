@@ -33,7 +33,9 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const byteSizes: number[] = [];
 
   for (const s of scenes) {
-    assetSum += s.asset.score;
+    const assetScore =
+      typeof s.asset.score === "number" && Number.isFinite(s.asset.score) ? s.asset.score : 0;
+    assetSum += assetScore;
     if (s.asset.kind === "solid_fallback") solidFallbackCount++;
     if (s.asset.provider === "pexels" || s.asset.provider === "pixabay") stockCount++;
     if (s.asset.kind === "svg" || s.asset.provider === "local_svg") svgCount++;
@@ -45,7 +47,11 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
     ) {
       lowComplexityCount++;
     }
-    byteSizes.push(s.asset.bytes || 0);
+    const bytes =
+      typeof s.asset.bytes === "number" && Number.isFinite(s.asset.bytes) && s.asset.bytes > 0
+        ? s.asset.bytes
+        : 0;
+    byteSizes.push(bytes);
     if (s.motion && s.motion !== "static") motionBonus += 1;
     if (s.transitionIn && s.transitionIn !== "none") transitionBonus += 1;
     if (s.overlayStyle !== "none" && s.overlayText) overlayBonus += 1;
@@ -57,7 +63,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const svgRatio = svgCount / n;
   const lowRatio = lowComplexityCount / n;
   const motionRatio = motionBonus / n;
-  const transitionRatio = transitionBonus / Math.max(1, n - 1 || 1);
+  const transitionDenom = n > 1 ? n - 1 : 1;
+  const transitionRatio = transitionBonus / transitionDenom;
   const overlayRatio = overlayBonus / n;
 
   let score = Math.round(
@@ -70,6 +77,7 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
       solidRatio * 35 -
       lowRatio * 25
   );
+  if (!Number.isFinite(score)) score = 0;
   score = Math.max(0, Math.min(100, score));
 
   if (solidRatio >= 1) failReasons.push("all_scenes_solid_fallback");

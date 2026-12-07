@@ -263,6 +263,7 @@ export class ProviderManager {
         entry.id === "freellmapi" &&
         status === "ready" &&
         imageQ?.cooldownUntil &&
+        Number.isFinite(Date.parse(imageQ.cooldownUntil)) &&
         Date.parse(imageQ.cooldownUntil) > Date.now()
       ) {
         status = "cooldown";

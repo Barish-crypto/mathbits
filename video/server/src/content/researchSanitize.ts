@@ -32,15 +32,19 @@ export function researchForScripts(opts: {
  * M15.1: prefer a noun-ish tail; never end on dangling fragments like "tiết".
  */
 export function shortTopicLabel(topic: string, maxWords = 8): string {
+  const cap =
+    typeof maxWords === "number" && Number.isFinite(maxWords) && maxWords > 0
+      ? Math.floor(maxWords)
+      : 8;
   const words = (topic || "").trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "chủ đề này";
-  if (words.length <= maxWords) return words.join(" ");
+  if (words.length <= cap) return words.join(" ");
 
   // Prefer leading brand/tool tokens when present (Cursor, ChatGPT, WASM…)
   const leadProper = words.filter((w) => /^[A-Z0-9]/.test(w) || /^(ai|wasm|js|ts)$/i.test(w));
-  if (leadProper.length >= 2) return leadProper.slice(0, Math.min(maxWords, 5)).join(" ");
+  if (leadProper.length >= 2) return leadProper.slice(0, Math.min(cap, 5)).join(" ");
 
-  let cut = words.slice(0, maxWords);
+  let cut = words.slice(0, cap);
   // Drop dangling fragments that make hooks ungrammatical ("…tiết sai chỗ nào")
   const dangling = /^(tiết|giúp|cho|về|và|của|các|một|những|the|and|for|with)$/i;
   while (cut.length > 2 && dangling.test(cut[cut.length - 1])) cut = cut.slice(0, -1);
@@ -49,7 +53,11 @@ export function shortTopicLabel(topic: string, maxWords = 8): string {
 
 /** Soft noun phrase for "bạn đang dùng X sai chỗ nào?" templates. */
 export function hookTopicNoun(topic: string, maxWords = 5): string {
-  const label = shortTopicLabel(topic, maxWords);
+  const cap =
+    typeof maxWords === "number" && Number.isFinite(maxWords) && maxWords > 0
+      ? Math.floor(maxWords)
+      : 5;
+  const label = shortTopicLabel(topic, cap);
   // If still very long, keep first 4 words
   const words = label.split(/\s+/);
   return words.slice(0, Math.min(4, words.length)).join(" ");

@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_0f20aced1a5e7f005a81a459.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_0f20aced1a5e7f005a81a459.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "jarmoluk",
+    "authorUrl": "https://pixabay.com/users/jarmoluk-143740/",
+    "sourceUrl": "https://pixabay.com/photos/money-bills-calculator-to-save-256305/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "256305",
+    "fetchedAt": "2026-12-06T11:57:41.197Z"
+  },
+  "createdAt": "2026-12-06T11:57:41.199Z",
+  "bytes": 163397
+}

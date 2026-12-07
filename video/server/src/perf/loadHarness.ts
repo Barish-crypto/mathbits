@@ -50,8 +50,17 @@ export type LoadHarnessReport = {
 
 function percentile(sorted: number[], p: number): number | null {
   if (!sorted.length) return null;
-  const idx = Math.min(sorted.length - 1, Math.max(0, Math.ceil((p / 100) * sorted.length) - 1));
-  return sorted[idx] ?? null;
+  if (typeof p !== "number" || !Number.isFinite(p)) return null;
+  const finite = sorted.filter((n) => typeof n === "number" && Number.isFinite(n));
+  if (!finite.length) return null;
+  const idx = Math.min(finite.length - 1, Math.max(0, Math.ceil((p / 100) * finite.length) - 1));
+  return finite[idx] ?? null;
+}
+
+/** Synthetic encode duration — NaN/≤0 → 2 (never pass Infinity to ffmpeg lavfi). */
+export function clampLoadEncodeDurationSec(raw: unknown, fallback = 2): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 2;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : fb;
 }
 
 async function runOneEncode(
@@ -59,6 +68,7 @@ async function runOneEncode(
   outPath: string,
   durationSec: number
 ): Promise<void> {
+  const dur = clampLoadEncodeDurationSec(durationSec);
   await execFileAsync(
     ffmpeg,
     [
@@ -66,11 +76,11 @@ async function runOneEncode(
       "-f",
       "lavfi",
       "-i",
-      `testsrc2=size=1080x1920:rate=30:duration=${durationSec}`,
+      `testsrc2=size=1080x1920:rate=30:duration=${dur}`,
       "-f",
       "lavfi",
       "-i",
-      `sine=f=440:d=${durationSec}`,
+      `sine=f=440:d=${dur}`,
       "-c:v",
       "libx264",
       "-preset",
@@ -98,7 +108,7 @@ export async function runEncodeLoadLevel(opts: {
   outDir: string;
   durationSec?: number;
 }): Promise<LoadLevelReport> {
-  const durationSec = opts.durationSec ?? 2;
+  const durationSec = clampLoadEncodeDurationSec(opts.durationSec ?? 2);
   const ffmpeg = getFFmpegCommand();
   fs.mkdirSync(opts.outDir, { recursive: true });
   const results: LoadJobResult[] = [];
@@ -208,7 +218,9 @@ export async function runM17LoadMatrix(opts?: {
 export function formatLoadReport(report: LoadHarnessReport): string {
   const lines = [
     `M17 load harness @ ${report.capturedAt}`,
-    `host cpus=${report.hardware.logicalCpus} memGb=${report.hardware.totalMemGb.toFixed(1)} gpu=${report.hardware.gpu.name || "none"}`,
+    `host cpus=${report.hardware.logicalCpus} memGb=${
+      Number.isFinite(report.hardware.totalMemGb) ? report.hardware.totalMemGb.toFixed(1) : "?"
+    } gpu=${report.hardware.gpu.name || "none"}`,
     `plan render=${report.concurrencyPlan.renderConcurrency} scene=${report.concurrencyPlan.sceneConcurrency} produce=${report.concurrencyPlan.produceConcurrency}`,
     "level | queued | completed | failed | wallMs | p50 | p95 | completed/hour",
   ];

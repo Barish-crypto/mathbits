@@ -246,7 +246,8 @@ export default function VisualPage() {
               <ul className="space-y-2 text-sm">
                 {status.recentAssets.map((a, i) => (
                   <li key={i} className="bg-gray-800/80 rounded-lg px-3 py-2 border border-gray-700">
-                    <span className="font-medium">{a.provider}</span> · {a.kind} · {a.bytes} B
+                    <span className="font-medium">{a.provider}</span> · {a.kind} ·{" "}
+                    {typeof a.bytes === "number" && Number.isFinite(a.bytes) ? a.bytes : "—"} B
                     {a.attribution?.author ? ` · © ${a.attribution.author}` : ""}
                     {a.attribution?.license ? ` · ${a.attribution.license}` : ""}
                   </li>

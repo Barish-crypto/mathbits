@@ -4,6 +4,7 @@ import fs from "node:fs";
 import { VideoInspector } from "./videoInspector.js";
 import { parseFraction } from "../utils/parseFraction.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -85,10 +86,31 @@ export class QualityChecker {
         category: "visual",
         passed: insp.blackFrames === 0,
         severity: insp.blackFrames > 5 ? "failure" : "warning",
-        severity_score: Math.min(insp.blackFrames * 10, 50),
-        details: `Black frames detected: ${insp.blackFrames}`,
-        evidence: [`${insp.blackFrames} black frames`],
-        suggested_action: insp.blackFrames > 0 ? "Review video content for visual artifacts" : null,
+        severity_score: (() => {
+          const n =
+            typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+              ? Math.max(0, insp.blackFrames)
+              : 0;
+          return Math.min(n * 10, 50);
+        })(),
+        details: `Black frames detected: ${
+          typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+            ? insp.blackFrames
+            : 0
+        }`,
+        evidence: [
+          `${
+            typeof insp.blackFrames === "number" && Number.isFinite(insp.blackFrames)
+              ? insp.blackFrames
+              : 0
+          } black frames`,
+        ],
+        suggested_action:
+          typeof insp.blackFrames === "number" &&
+          Number.isFinite(insp.blackFrames) &&
+          insp.blackFrames > 0
+            ? "Review video content for visual artifacts"
+            : null,
       });
     }
 
@@ -112,6 +134,15 @@ export class QualityChecker {
 
     // 4. Visual intelligence gate — low score = not production success
     if (visualGate) {
+      const visualScoreLabel =
+        typeof visualGate.visualScore === "number" && Number.isFinite(visualGate.visualScore)
+          ? String(visualGate.visualScore)
+          : "n/a";
+      const solidLabel =
+        typeof visualGate.solidFallbackCount === "number" &&
+        Number.isFinite(visualGate.solidFallbackCount)
+          ? String(visualGate.solidFallbackCount)
+          : "?";
       results.push({
         checkId: "visual_score_gate",
         checkType: "content",
@@ -119,7 +150,7 @@ export class QualityChecker {
         passed: visualGate.visualPassed,
         severity: visualGate.visualPassed ? "info" : "failure",
         severity_score: visualGate.visualPassed ? 0 : 80,
-        details: `Visual score ${visualGate.visualScore}/100; solidFallbacks=${visualGate.solidFallbackCount ?? "?"}; ${(visualGate.failReasons || []).join(",") || "ok"}`,
+        details: `Visual score ${visualScoreLabel}/100; solidFallbacks=${solidLabel}; ${(visualGate.failReasons || []).join(",") || "ok"}`,
         evidence: visualGate.failReasons || [],
         suggested_action: visualGate.visualPassed
           ? null
@@ -130,6 +161,9 @@ export class QualityChecker {
     // 5. Audio intelligence gate
     if (visualGate && typeof visualGate.audioScore === "number") {
       const audioOk = visualGate.audioPassed === true;
+      const audioScoreLabel = Number.isFinite(visualGate.audioScore)
+        ? String(visualGate.audioScore)
+        : "n/a";
       results.push({
         checkId: "audio_score_gate",
         checkType: "content",
@@ -137,7 +171,7 @@ export class QualityChecker {
         passed: audioOk,
         severity: audioOk ? "info" : "failure",
         severity_score: audioOk ? 0 : 80,
-        details: `Audio score ${visualGate.audioScore}/100; ${(visualGate.audioFailReasons || []).join(",") || "ok"}`,
+        details: `Audio score ${audioScoreLabel}/100; ${(visualGate.audioFailReasons || []).join(",") || "ok"}`,
         evidence: visualGate.audioFailReasons || [],
         suggested_action: audioOk
           ? null
@@ -148,6 +182,9 @@ export class QualityChecker {
     // 6. Content intelligence gate
     if (visualGate && typeof visualGate.contentScore === "number") {
       const contentOk = visualGate.contentPassed === true;
+      const contentScoreLabel = Number.isFinite(visualGate.contentScore)
+        ? String(visualGate.contentScore)
+        : "n/a";
       results.push({
         checkId: "content_score_gate",
         checkType: "content",
@@ -155,7 +192,7 @@ export class QualityChecker {
         passed: contentOk,
         severity: contentOk ? "info" : "failure",
         severity_score: contentOk ? 0 : 80,
-        details: `Content score ${visualGate.contentScore}/100; ${(visualGate.contentFailReasons || []).join(",") || "ok"}`,
+        details: `Content score ${contentScoreLabel}/100; ${(visualGate.contentFailReasons || []).join(",") || "ok"}`,
         evidence: visualGate.contentFailReasons || [],
         suggested_action: contentOk
           ? null
@@ -216,19 +253,28 @@ export class QualityChecker {
         return results;
       }
 
+      const width =
+        typeof vStream.width === "number" && Number.isFinite(vStream.width)
+          ? Math.floor(vStream.width)
+          : 0;
+      const height =
+        typeof vStream.height === "number" && Number.isFinite(vStream.height)
+          ? Math.floor(vStream.height)
+          : 0;
       results.push({
         checkId: "resolution_check",
         checkType: "technical",
         category: "codec",
-        passed: vStream.width === 1080 && vStream.height === 1920,
-        severity: vStream.width !== 1080 || vStream.height !== 1920 ? "failure" : "info",
-        severity_score: vStream.width !== 1080 || vStream.height !== 1920 ? 90 : 0,
-        details: `Resolution: ${vStream.width}x${vStream.height}`,
-        evidence: [`${vStream.width}x${vStream.height}`],
+        passed: width === 1080 && height === 1920,
+        severity: width !== 1080 || height !== 1920 ? "failure" : "info",
+        severity_score: width !== 1080 || height !== 1920 ? 90 : 0,
+        details: `Resolution: ${width}x${height}`,
+        evidence: [`${width}x${height}`],
         suggested_action: null,
       });
 
-      const fpsActual = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+      const fpsRaw = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+      const fpsActual = Number.isFinite(fpsRaw) ? fpsRaw : 0;
 
       results.push({
         checkId: "fps_check",
@@ -242,15 +288,16 @@ export class QualityChecker {
         suggested_action: null,
       });
 
+      const durationSec = parsePositiveDurationSec(data.format?.duration);
       results.push({
         checkId: "duration_check",
         checkType: "technical",
         category: "codec",
-        passed: parseFloat(data.format?.duration || "0") > 0,
-        severity: parseFloat(data.format?.duration || "0") <= 0 ? "failure" : "info",
-        severity_score: parseFloat(data.format?.duration || "0") <= 0 ? 50 : 0,
-        details: `Duration: ${data.format?.duration || "unknown"}s`,
-        evidence: [`${data.format?.duration}`],
+        passed: durationSec > 0,
+        severity: durationSec <= 0 ? "failure" : "info",
+        severity_score: durationSec <= 0 ? 50 : 0,
+        details: `Duration: ${durationSec > 0 ? durationSec : "unknown"}s`,
+        evidence: [durationSec > 0 ? String(durationSec) : "non-finite-or-missing"],
         suggested_action: null,
       });
 
@@ -276,7 +323,10 @@ export class QualityChecker {
     const failedChecks = results.filter((r) => !r.passed).length;
     const warnings = results.filter((r) => r.severity === "warning").length;
     const total = results.length;
-    const overallScore = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+    const overallScoreRaw = total > 0 ? Math.round((passedChecks / total) * 100) : 100;
+    const overallScore = Number.isFinite(overallScoreRaw)
+      ? Math.min(100, Math.max(0, overallScoreRaw))
+      : 0;
     const hardFails = results.filter(
       (r) => !r.passed && (r.severity === "failure" || r.severity === "rejected")
     );

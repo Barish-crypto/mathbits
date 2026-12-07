@@ -230,6 +230,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(prompts, /setPlanNote\(null\)/);
   });
 
+  it("Prompts ranked scores guard NaN relevance/fit/safety", () => {
+    const prompts = read("prompts/page.tsx");
+    assert.match(prompts, /Number\.isFinite\(h\.relevanceScore\)/);
+    assert.match(prompts, /Number\.isFinite\(h\.shortFormFit\)/);
+    assert.match(prompts, /Number\.isFinite\(h\.safetyScore\)/);
+  });
+
   it("Publisher dry-run treats !view.ok as error (no silent live success)", () => {
     const settings = read("settings/page.tsx");
     assert.match(settings, /if \(!view\.ok\)/);
@@ -250,7 +257,24 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const detail = read("jobs/[id]/page.tsx");
     assert.match(detail, /const showVideo = !!\(job\?\.production\?\.hasVideo \|\| job\?\.render\?\.output_url\)/);
     assert.match(detail, /terminalWithoutVideo/);
-    assert.match(detail, /hasVideo\/output_url trống/);
+    assert.match(detail, /hasVideo\/output_url/);
+    assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.updated_at\)\)/);
+    assert.match(detail, /Number\.isFinite\(job\.duration_target\)/);
+  });
+
+  it("list pages guard Invalid Date timestamps", () => {
+    assert.match(read("jobs/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("rendering/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("publishing/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
+    assert.match(read("publishing/page.tsx"), /Number\.isFinite\(Date\.parse\(job\.updated_at\)\)/);
+    assert.match(read("analytics/page.tsx"), /Number\.isFinite\(Date\.parse\(snap\.captured_at\)\)/);
+  });
+
+  it("QA timestamps guard Invalid Date", () => {
+    const qa = read("qa/page.tsx");
+    assert.match(qa, /Number\.isFinite\(Date\.parse\(run\.created_at\)\)/);
+    assert.match(qa, /Number\.isFinite\(Date\.parse\(run\.completed_at\)\)/);
   });
 
   it("QA/Publishing badges use getStatusColor helper", () => {
@@ -274,6 +298,25 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const content = read("content/page.tsx");
     assert.match(content, /Number\.isFinite\(rawDur\)|Number\.isFinite\(n\)/);
     assert.match(content, /Number\.isFinite\(h\.overall\)/);
+    assert.match(content, /Number\.isFinite\(report\.scores\.overall\)/);
+    assert.match(content, /Number\.isFinite\(data\.durationTargetSec\)/);
+  });
+
+  it("Visual asset bytes + VS plan duration/fps guard NaN", () => {
+    assert.match(read("visual/page.tsx"), /Number\.isFinite\(a\.bytes\)/);
+    const vs = read("virtual-studio/page.tsx");
+    assert.match(vs, /Number\.isFinite\(plan\.durationSec\)/);
+    assert.match(vs, /Number\.isFinite\(plan\.fps\)/);
+  });
+
+  it("Home/Settings lastSuccessAt Date.parse finite", () => {
+    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+    assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+  });
+
+  it("Home/Settings cooldownUntil Date.parse finite", () => {
+    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
+    assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
   });
 
   it("Home spending uses finite spentCents guard", () => {
@@ -294,5 +337,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /Number\.isFinite\(data\.remaining\)|Number\.isFinite\(data\.plan\?\.remaining\)/);
     assert.match(read("qa/page.tsx"), /Number\.isFinite\(run\.overall_score\)/);
     assert.match(read("rendering/page.tsx"), /Number\.isFinite\(job\.progress\)/);
+  });
+
+  it("Audio status/plan guard NaN pass threshold and rate", () => {
+    const audio = read("audio/page.tsx");
+    assert.match(audio, /Number\.isFinite\(status\.audioScorePass\)/);
+    assert.match(audio, /Number\.isFinite\(plan\.ratePercent\)/);
   });
 });

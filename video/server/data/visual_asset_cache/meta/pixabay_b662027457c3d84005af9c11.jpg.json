@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_b662027457c3d84005af9c11.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_b662027457c3d84005af9c11.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "karishea",
+    "authorUrl": "https://pixabay.com/users/karishea-10087552/",
+    "sourceUrl": "https://pixabay.com/photos/books-reading-glasses-library-3733892/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "3733892",
+    "fetchedAt": "2026-12-06T10:34:38.882Z"
+  },
+  "createdAt": "2026-12-06T10:34:38.883Z",
+  "bytes": 154645
+}

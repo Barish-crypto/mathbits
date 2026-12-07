@@ -124,6 +124,23 @@ describe("prompt quality gates", () => {
     assert.equal(g.passed, true, g.failReasons.join(","));
   });
 
+  it("storyboard duration_sum fails closed on NaN scene/target", () => {
+    const scenes = [
+      { durationSec: Number.NaN, visualPrompt: "bright desk laptop workspace no text overlay", shotType: "close-up" },
+      { durationSec: 30, visualPrompt: "bright bedroom night lamp clear subject photoreal", shotType: "medium" },
+    ];
+    const nanScene = gateStoryboardScenes({ scenes, durationTargetSec: 30 });
+    assert.ok(nanScene.failReasons.includes("duration_sum"));
+    const nanTarget = gateStoryboardScenes({
+      scenes: [
+        { durationSec: 15, visualPrompt: "bright desk laptop workspace no text overlay", shotType: "close-up" },
+        { durationSec: 15, visualPrompt: "bright bedroom night lamp clear subject photoreal", shotType: "medium" },
+      ],
+      durationTargetSec: Number.NaN,
+    });
+    assert.ok(nanTarget.failReasons.includes("duration_sum"));
+  });
+
   it("gates visual prompt thinness", () => {
     assert.equal(gateVisualPrompt("x").passed, false);
     assert.equal(
@@ -140,6 +157,19 @@ describe("prompt quality gates", () => {
     });
     assert.ok(g.failReasons.includes("never_fake_pass"));
     assert.ok(g.failReasons.includes("content_hook_gates"));
+  });
+
+  it("QA integrity skips non-finite subtitle/media durations", () => {
+    const g = gateQaIntegrity({
+      hasLiveResults: true,
+      productionSuccess: true,
+      subtitleEndSec: 10,
+      mediaDurationSec: Number.POSITIVE_INFINITY,
+      expectedDurationSec: Number.NaN,
+      actualDurationSec: 30,
+    });
+    assert.equal(g.results.some((r) => r.gateId === "subtitle_sync"), false);
+    assert.equal(g.results.some((r) => r.gateId === "duration_target"), false);
   });
 });
 

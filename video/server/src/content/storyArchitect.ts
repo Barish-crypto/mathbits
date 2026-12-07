@@ -106,15 +106,20 @@ export function buildStoryBeats(opts: {
     { role: "cta", text: opts.script.cta, targetSec: (weights.cta / sum) * dur },
   ];
 
-  return beats.map((b) => ({
-    ...b,
-    targetSec: Math.round((b.targetSec || 0) * 100) / 100,
-  }));
+  return beats.map((b) => {
+    const raw = b.targetSec;
+    const sec = typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? raw : 0;
+    return {
+      ...b,
+      targetSec: Math.round(sec * 100) / 100,
+    };
+  });
 }
 
 /** Expand a beat with speakable detail so TTS can approach targetSec (no blank filler). */
 function expandBeatText(base: string, targetSec: number, vi: boolean, topic: string): string {
-  const needWords = Math.max(8, Math.round(targetSec * 2.4));
+  const sec = Number.isFinite(targetSec) && targetSec > 0 ? targetSec : FREE_DURATION_MIN_SEC;
+  const needWords = Math.max(8, Math.round(sec * 2.4));
   let text = (base || "").replace(/\s+/g, " ").trim();
   const count = () => text.split(/\s+/).filter(Boolean).length;
   const fillers = vi
@@ -140,12 +145,14 @@ function expandBeatText(base: string, targetSec: number, vi: boolean, topic: str
 
 /** Flatten beats into speakable script (hook already selected). */
 export function storyToSpokenScript(beats: StoryBeat[], durationTargetSec?: number): string {
+  const beatSum = beats.reduce((a, b) => {
+    const t = b.targetSec;
+    return a + (typeof t === "number" && Number.isFinite(t) && t > 0 ? t : 0);
+  }, 0);
   const dur =
     durationTargetSec != null
       ? normalizeRequestedDurationSec(durationTargetSec)
-      : Math.round(
-          beats.reduce((a, b) => a + (b.targetSec || 0), 0) || FREE_DURATION_MIN_SEC
-        );
+      : Math.round(beatSum > 0 ? beatSum : FREE_DURATION_MIN_SEC);
   // Short clips: classic TikTok subset. Longer: include context + conclusion for coverage.
   const prefer =
     dur <= 30

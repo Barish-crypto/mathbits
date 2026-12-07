@@ -231,7 +231,13 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
         retentionIssues: altRet.issues,
         claims: altClaims,
       });
-      if (altScored.scores.overall >= scores.overall) {
+      const altOverall =
+        typeof altScored.scores.overall === "number" && Number.isFinite(altScored.scores.overall)
+          ? altScored.scores.overall
+          : -1;
+      const curOverall =
+        typeof scores.overall === "number" && Number.isFinite(scores.overall) ? scores.overall : -1;
+      if (altOverall >= curOverall) {
         contentPassed = altScored.contentPassed;
         failReasons = altScored.failReasons;
         scores = altScored.scores;

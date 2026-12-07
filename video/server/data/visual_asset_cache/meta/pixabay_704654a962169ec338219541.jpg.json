@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_704654a962169ec338219541.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_704654a962169ec338219541.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "simisi1",
+    "authorUrl": "https://pixabay.com/users/simisi1-5920903/",
+    "sourceUrl": "https://pixabay.com/photos/a-woman-robot-3124083/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "3124083",
+    "fetchedAt": "2026-12-06T03:50:38.567Z"
+  },
+  "createdAt": "2026-12-06T03:50:38.569Z",
+  "bytes": 169407
+}

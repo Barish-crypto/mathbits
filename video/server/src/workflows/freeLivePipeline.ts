@@ -10,6 +10,8 @@ import { ProviderManager } from "../providers/providerManager.js";
 import { QuotaStore } from "../providers/quotaStore.js";
 import { QualityChecker } from "../rendering/qualityChecker.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
+import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { logger } from "../utils/logger.js";
 import { getDb } from "../db/index.js";
 import type { RenderScene } from "../rendering/types.js";
@@ -29,7 +31,10 @@ import {
   trimSpokenToWordBudget,
   type DurationStageTrace,
 } from "../pipeline/durationIntegrity.js";
-import { buildVoiceSyncedSubtitles } from "../pipeline/subtitleTiming.js";
+import {
+  buildVoiceSyncedSubtitles,
+  clampSubtitleCuesToMediaCap,
+} from "../pipeline/subtitleTiming.js";
 import type {
   AgentStageLog,
   PipelineExecuteOptions,
@@ -42,20 +47,23 @@ import {
 } from "./freePipelinePolicy.js";
 import type { WorkflowEngine, WorkflowState } from "./engine.js";
 
-function splitScriptToScenes(script: string, count: number): string[] {
+/** Split voiceover into N scenes — Infinity/≤0 count must not Array.from({length:Infinity}). */
+export function splitScriptToScenes(script: string, count: number): string[] {
+  const n =
+    typeof count === "number" && Number.isFinite(count) && count > 0 ? Math.floor(count) : 3;
   const sentences = script
     .replace(/\s+/g, " ")
     .split(/(?<=[.!?…])\s+/)
     .map((s) => s.trim())
     .filter(Boolean);
-  if (sentences.length === 0) return Array.from({ length: count }, (_, i) => `Scene ${i + 1}`);
-  if (sentences.length <= count) {
-    while (sentences.length < count) sentences.push(sentences[sentences.length - 1]);
-    return sentences.slice(0, count);
+  if (sentences.length === 0) return Array.from({ length: n }, (_, i) => `Scene ${i + 1}`);
+  if (sentences.length <= n) {
+    while (sentences.length < n) sentences.push(sentences[sentences.length - 1]);
+    return sentences.slice(0, n);
   }
-  const chunk = Math.ceil(sentences.length / count);
+  const chunk = Math.ceil(sentences.length / n);
   const scenes: string[] = [];
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < n; i++) {
     scenes.push(sentences.slice(i * chunk, (i + 1) * chunk).join(" "));
   }
   return scenes;
@@ -76,8 +84,7 @@ function probeAudioDurationSec(mediaPath: string): number {
       ],
       { encoding: "utf8" }
     ).trim();
-    const n = parseFloat(out);
-    return Number.isFinite(n) && n > 0 ? n : 0;
+    return parsePositiveDurationSec(out);
   } catch {
     return 0;
   }
@@ -136,7 +143,13 @@ export async function executeFreeLivePipeline(
     });
   }
 
-  const sceneCount = Math.min(Math.max(options.sceneCount || 3, 2), 6);
+  const rawScenes =
+    typeof options.sceneCount === "number" &&
+    Number.isFinite(options.sceneCount) &&
+    options.sceneCount > 0
+      ? Math.floor(options.sceneCount)
+      : 3;
+  const sceneCount = Math.min(Math.max(rawScenes, 2), 6);
   const preferPollinations = options.preferPollinations !== false;
   const workDir =
     options.workDir ||
@@ -308,10 +321,10 @@ export async function executeFreeLivePipeline(
     lessonPatches: uniqueLessonPatches,
     promptHints,
   });
-  durationTrace.contentPlanDurationSec = contentReport.story.reduce(
-    (a, b) => a + (b.targetSec || 0),
-    0
-  );
+  durationTrace.contentPlanDurationSec = contentReport.story.reduce((a, b) => {
+    const t = b.targetSec;
+    return a + (typeof t === "number" && Number.isFinite(t) && t > 0 ? t : 0);
+  }, 0);
   // Keep ScriptwriterAgent for stage compatibility / enrichment log
   const scriptOut = assertSuccess(
     "script",
@@ -398,7 +411,10 @@ export async function executeFreeLivePipeline(
       sceneNumber: i + 1,
       description: board?.description || text,
       shotType: board?.shotType || "medium",
-      durationSec: durationHint / sceneTexts.length,
+      durationSec:
+        Number.isFinite(durationHint) && durationHint > 0
+          ? durationHint / Math.max(1, sceneTexts.length)
+          : 3,
       visualPrompt: buildSceneImagePrompt({
         topic: angledTopic,
         sceneText: text,
@@ -508,7 +524,11 @@ export async function executeFreeLivePipeline(
   providersUsed.tts = voice.provider;
   providersUsed.tts_voice = audioReport.voice.voiceId;
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
-  let voiceDurationSec = audioReport.voice.durationSec || probeAudioDurationSec(voice.localPath);
+  const pickVoiceDur = (reported: unknown, mediaPath: string): number => {
+    if (typeof reported === "number" && Number.isFinite(reported) && reported > 0) return reported;
+    return probeAudioDurationSec(mediaPath);
+  };
+  let voiceDurationSec = pickVoiceDur(audioReport.voice.durationSec, voice.localPath);
 
   // Prefer slight TTS overshoot over undershoot:
   // render is capped at requested (±1s gate) and burn-in cues are clipped.
@@ -517,7 +537,7 @@ export async function executeFreeLivePipeline(
   // Do NOT double the script — sanitizeSpokenScript drops duplicate sentences.
   const severeOvershootSec = Math.max(15, requestedDurationSec * 0.35);
   for (let attempt = 0; attempt < 3; attempt++) {
-    if (!(voiceDurationSec > 0)) break;
+    if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) break;
     const short =
       voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC;
     const severeLong = voiceDurationSec > requestedDurationSec + severeOvershootSec;
@@ -557,8 +577,8 @@ export async function executeFreeLivePipeline(
       dbPath,
     });
     if (!(retry.voice?.localPath && fs.existsSync(retry.voice.localPath))) continue;
-    const retryDur = retry.voice.durationSec || probeAudioDurationSec(retry.voice.localPath);
-    if (!(retryDur > 0)) continue;
+    const retryDur = pickVoiceDur(retry.voice.durationSec, retry.voice.localPath);
+    if (!(Number.isFinite(retryDur) && retryDur > 0)) continue;
     const improved = short
       ? retryDur >= voiceDurationSec
       : retryDur < voiceDurationSec;
@@ -581,7 +601,10 @@ export async function executeFreeLivePipeline(
   durationTrace.voiceDurationSec = voiceDurationSec;
   // Follow measured voice; cap at requested (15–120) — never legacy hard 30
   const targetDur = resolveRenderDurationSec({
-    voiceDurationSec: voiceDurationSec || requestedDurationSec,
+    voiceDurationSec:
+      Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+        ? voiceDurationSec
+        : requestedDurationSec,
     requestedDurationSec,
   });
   durationTrace.sceneAllocDurationSec = targetDur;
@@ -697,7 +720,13 @@ export async function executeFreeLivePipeline(
   });
 
   // Background music from Audio Intelligence (mood-matched); fallback procedural
-  const totalDur = sceneAssets.reduce((a, s) => a + s.durationSec, 0);
+  const totalDur = sceneAssets.reduce((a, s) => {
+    const d =
+      typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+        ? s.durationSec
+        : 0;
+    return a + d;
+  }, 0);
   let musicPath = audioReport.music?.localPath || path.join(workDir, "bed.mp3");
   if (!musicPath || !fs.existsSync(musicPath)) {
     const music = await managers.generateBackgroundAudio(
@@ -718,40 +747,35 @@ export async function executeFreeLivePipeline(
           startSec: p.startSec,
           endSec: p.endSec,
         }))
-      : buildVoiceSyncedSubtitles(spokenText, Math.min(voiceDurationSec || targetDur, mediaCapSec), {
-          maxChars: 28,
-          minCueSec: 0.7,
-          maxCueSec: 3.0,
-        });
-  const voiceSyncedSubs = voiceSyncedSubsRaw
-    .map((c) => ({
-      text: c.text,
-      startSec: Math.max(0, Math.min(c.startSec, mediaCapSec)),
-      endSec: Math.max(0, Math.min(c.endSec, mediaCapSec)),
-    }))
-    .filter((c) => c.endSec > c.startSec + 0.05 && c.startSec < mediaCapSec - 0.02);
+      : buildVoiceSyncedSubtitles(
+          spokenText,
+          Math.min(
+            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : targetDur,
+            mediaCapSec
+          ),
+          {
+            maxChars: 28,
+            minCueSec: 0.7,
+            maxCueSec: 3.0,
+          }
+        );
+  const voiceSyncedSubs = clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec);
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];
-    const fmt = (sec: number) => {
-      const h = Math.floor(sec / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      const s = Math.floor(sec % 60);
-      const ms = Math.floor((sec % 1) * 1000);
-      return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
-    };
     voiceSyncedSubs.forEach((c, i) => {
       lines.push(String(i + 1));
-      lines.push(`${fmt(c.startSec)} --> ${fmt(c.endSec)}`);
+      lines.push(`${formatSrtTimestamp(c.startSec)} --> ${formatSrtTimestamp(c.endSec)}`);
       lines.push(c.text);
       lines.push("");
     });
     fs.writeFileSync(srtPath, lines.join("\n"), "utf8");
   }
-  durationTrace.subtitleEndSec = voiceSyncedSubs.reduce(
-    (m, c) => Math.max(m, c.endSec || 0),
-    0
-  );
+  durationTrace.subtitleEndSec = voiceSyncedSubs.reduce((m, c) => {
+    const e = c.endSec;
+    const end = typeof e === "number" && Number.isFinite(e) && e > 0 ? e : 0;
+    return Math.max(m, end);
+  }, 0);
   // Word-level highlight track (JSON) for dashboard / future ASS karaoke
   if (audioReport.voice?.words?.length) {
     fs.writeFileSync(
@@ -796,7 +820,10 @@ export async function executeFreeLivePipeline(
       },
       ctx
     );
-    durationTrace.renderTimelineSec = vp.result.plan.durationSec;
+    durationTrace.renderTimelineSec =
+      typeof vp.result.plan.durationSec === "number" && Number.isFinite(vp.result.plan.durationSec)
+        ? vp.result.plan.durationSec
+        : vpDur;
     await muxAudioOntoVideo({
       videoPath: vp.result.outputPath,
       outputPath,
@@ -825,7 +852,13 @@ export async function executeFreeLivePipeline(
       overlayStyle: s.overlayStyle,
       safeZone: s.safeZone,
     }));
-    durationTrace.renderTimelineSec = scenes.reduce((a, s) => a + s.durationSec, 0);
+    durationTrace.renderTimelineSec = scenes.reduce((a, s) => {
+      const d =
+        typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+          ? s.durationSec
+          : 0;
+      return a + d;
+    }, 0);
 
     // M17: share one RenderJobManager with API (unified adaptive concurrency queue).
     const { getSharedRenderJobManager } = await import("../perf/sharedRenderManager.js");
@@ -927,7 +960,10 @@ export async function executeFreeLivePipeline(
         liveVoice: {
           audioUrl: `file://${voice.localPath}`,
           subtitleUrl: `file://${srtPath}`,
-          durationSec: voiceDurationSec || targetDur,
+          durationSec:
+            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+              ? voiceDurationSec
+              : targetDur,
           provider: voice.provider,
           voiceId: audioReport.voice?.voiceId,
         },
@@ -940,7 +976,10 @@ export async function executeFreeLivePipeline(
       voice: {
         audioUrl: `file://${voice.localPath}`,
         subtitleUrl: `file://${srtPath}`,
-        durationSec: voiceDurationSec || targetDur,
+        durationSec:
+          Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+            ? voiceDurationSec
+            : targetDur,
         voiceId: audioReport.voice?.voiceId,
       },
     },
@@ -1034,7 +1073,10 @@ export async function executeFreeLivePipeline(
       finalMp4Passed: finalGate.passed && durationOk,
       finalMp4FailReasons: gateFails,
     });
-    qualityScore = report.overallScore;
+    qualityScore =
+      typeof report.overallScore === "number" && Number.isFinite(report.overallScore)
+        ? report.overallScore
+        : undefined;
     productionSuccess =
       report.productionSuccess === true &&
       visualReport.visualPassed &&

@@ -6,6 +6,7 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { evaluateFinalMp4Gate } from "../rendering/finalMp4Gate.js";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import { calibrateClaims, scoreFacts } from "./factCalibrated.js";
 import { analyzeSubtitlesCalibrated } from "./subtitleCalibrated.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
@@ -31,8 +32,8 @@ export function probeMediaDurationSec(mp4Path?: string): number | null {
       { encoding: "utf8", timeout: 20_000 }
     );
     const data = JSON.parse(stdout) as { format?: { duration?: string } };
-    const n = Number(data.format?.duration);
-    return Number.isFinite(n) && n > 0 ? n : null;
+    const n = parsePositiveDurationSec(data.format?.duration);
+    return n > 0 ? n : null;
   } catch {
     return null;
   }
@@ -63,11 +64,17 @@ function baseProv(partial: Partial<Provenance> & { status: Provenance["status"];
     promptVersion: ANALYSIS_PROMPT_VERSION,
     engineVersion: ANALYSIS_ENGINE_VERSION,
     provider: partial.provider || "local",
-    confidence: partial.confidence,
+    confidence:
+      typeof partial.confidence === "number" && Number.isFinite(partial.confidence)
+        ? partial.confidence
+        : 0,
     evidence: partial.evidence,
     status: partial.status,
     error: partial.error,
-    durationMs: partial.durationMs,
+    durationMs:
+      typeof partial.durationMs === "number" && Number.isFinite(partial.durationMs)
+        ? partial.durationMs
+        : undefined,
   };
 }
 
@@ -182,7 +189,7 @@ export function analyzeTopic(art: JobArtifacts): ModuleResult {
       art.content ? path.join(art.workDir, "content_report.json") : art.workDir,
       `title=${selected?.title || topic}`,
     ];
-    const score = typeof selected?.rankScore === "number" ? Math.round(selected.rankScore) : 60;
+    const score = typeof selected?.rankScore === "number" && Number.isFinite(selected.rankScore) ? Math.round(selected.rankScore) : 60;
     return {
       module: "topic",
       status: "completed",
@@ -225,7 +232,7 @@ export function analyzeScript(art: JobArtifacts): ModuleResult {
       module: "script",
       status: "completed",
       kind: "EDITORIAL",
-      score: typeof scores?.clarity === "number" ? scores.clarity : Math.max(0, Math.min(100, 50 + Math.min(30, words / 3))),
+      score: typeof scores?.clarity === "number" && Number.isFinite(scores.clarity) ? scores.clarity : Math.max(0, Math.min(100, 50 + Math.min(30, words / 3))),
       summary: `Script ${words} words` + (selected?.style ? ` · style ${selected.style}` : ""),
       findings,
       evidence,
@@ -260,7 +267,7 @@ export function analyzeHook(art: JobArtifacts): ModuleResult {
       findings.push("hook_overclaim_risk");
     }
     const score =
-      typeof selected?.strengthScore === "number"
+      typeof selected?.strengthScore === "number" && Number.isFinite(selected.strengthScore)
         ? selected.strengthScore
         : Math.max(20, Math.min(90, 80 - Math.max(0, wordCount - 14) * 3));
     const evidence = [`hook="${hookText.slice(0, 80)}"`, art.content ? "content_report.json" : "script_first_sentence"];
@@ -354,15 +361,15 @@ export function analyzeVisual(art: JobArtifacts): ModuleResult {
     if (!art.visual && !art.framePaths.length) {
       return skipped("visual", "TECHNICAL", "No visual_report.json or scene frames");
     }
-    const score = typeof art.visual?.visualScore === "number" ? (art.visual.visualScore as number) : null;
+    const score = typeof art.visual?.visualScore === "number" && Number.isFinite(art.visual.visualScore) ? (art.visual.visualScore as number) : null;
     const passed = art.visual?.visualPassed;
     const findings: string[] = [
       `frames_on_disk=${art.framePaths.length}`,
       typeof passed === "boolean" ? `visualPassed=${passed}` : "visualPassed=unknown",
     ];
-    if (typeof art.visual?.stockCount === "number") findings.push(`stockCount=${art.visual.stockCount}`);
-    if (typeof art.visual?.svgCount === "number") findings.push(`svgCount=${art.visual.svgCount}`);
-    if (typeof art.visual?.solidFallbackCount === "number") {
+    if (typeof art.visual?.stockCount === "number" && Number.isFinite(art.visual.stockCount)) findings.push(`stockCount=${art.visual.stockCount}`);
+    if (typeof art.visual?.svgCount === "number" && Number.isFinite(art.visual.svgCount)) findings.push(`svgCount=${art.visual.svgCount}`);
+    if (typeof art.visual?.solidFallbackCount === "number" && Number.isFinite(art.visual.solidFallbackCount)) {
       findings.push(`solidFallbackCount=${art.visual.solidFallbackCount}`);
     }
     const failReasons = Array.isArray(art.visual?.failReasons) ? (art.visual!.failReasons as string[]) : [];
@@ -421,11 +428,11 @@ export function analyzeAudio(art: JobArtifacts): ModuleResult {
         provenance: baseProv({ status: "completed", confidence: 0.4, evidence: [voice], durationMs: Date.now() - t0 }),
       };
     }
-    const score = typeof art.audio.audioScore === "number" ? (art.audio.audioScore as number) : undefined;
+    const score = typeof art.audio.audioScore === "number" && Number.isFinite(art.audio.audioScore) ? (art.audio.audioScore as number) : undefined;
     const passed = art.audio.audioPassed;
     const findings = [
       typeof passed === "boolean" ? `audioPassed=${passed}` : "audioPassed=unknown",
-      typeof art.audio.voiceDurationSec === "number" ? `voiceDurationSec=${art.audio.voiceDurationSec}` : "",
+      typeof art.audio.voiceDurationSec === "number" && Number.isFinite(art.audio.voiceDurationSec) ? `voiceDurationSec=${art.audio.voiceDurationSec}` : "",
     ].filter(Boolean);
     const failReasons = Array.isArray(art.audio.failReasons) ? (art.audio.failReasons as string[]) : [];
     findings.push(...failReasons.slice(0, 8).map((r) => `fail:${r}`));
@@ -580,11 +587,27 @@ export async function analyzeMp4(art: JobArtifacts, sampleDir: string): Promise<
       `fps=${deep.fps ?? "?"}`,
       `frames=${deep.frames.length}`,
       `sampleCoverage=${deep.frames.length >= 4 ? "ok" : "low"}`,
-      `blackRatio=${deep.blackRatio?.toFixed?.(2) ?? "?"}`,
+      `blackRatio=${
+        typeof deep.blackRatio === "number" && Number.isFinite(deep.blackRatio)
+          ? deep.blackRatio.toFixed(2)
+          : "?"
+      }`,
       `gateFailed=${deep.gateFailed}`,
-      `HEURISTIC:freezeEvents=${deep.freezeEvents}`,
-      `HEURISTIC:duplicatePairs=${deep.duplicatePairs}`,
-      `HEURISTIC:placeholderSuspects=${deep.placeholderSuspects}`,
+      `HEURISTIC:freezeEvents=${
+        typeof deep.freezeEvents === "number" && Number.isFinite(deep.freezeEvents)
+          ? deep.freezeEvents
+          : "?"
+      }`,
+      `HEURISTIC:duplicatePairs=${
+        typeof deep.duplicatePairs === "number" && Number.isFinite(deep.duplicatePairs)
+          ? deep.duplicatePairs
+          : "?"
+      }`,
+      `HEURISTIC:placeholderSuspects=${
+        typeof deep.placeholderSuspects === "number" && Number.isFinite(deep.placeholderSuspects)
+          ? deep.placeholderSuspects
+          : "?"
+      }`,
       ...deep.failReasons.map((r) => `fail:${r}`),
       ...deep.frames.slice(0, 10).map((f) => `t=${f.timestamp}:${f.visualFinding}`),
     ];

@@ -26,20 +26,30 @@ export function scoreContent(opts: {
   const { unsupportedCount, accuracyHeuristic } = factCheckSummary(opts.claims);
   const explain: Record<string, string> = {};
 
-  const hookStrength = Math.round(
-    opts.hook.strengthScore * 0.7 + (opts.hook.relevant ? 20 : 0) - opts.hook.misleadingRisk * 0.25
-  );
-  explain.hookStrength = `From hook strength=${opts.hook.strengthScore}, relevant=${opts.hook.relevant}, misleadingRisk=${opts.hook.misleadingRisk}`;
+  const strength =
+    typeof opts.hook.strengthScore === "number" && Number.isFinite(opts.hook.strengthScore)
+      ? opts.hook.strengthScore
+      : 0;
+  const misleading =
+    typeof opts.hook.misleadingRisk === "number" && Number.isFinite(opts.hook.misleadingRisk)
+      ? opts.hook.misleadingRisk
+      : 0;
+  const wordCount =
+    typeof opts.script.wordCount === "number" && Number.isFinite(opts.script.wordCount)
+      ? opts.script.wordCount
+      : 0;
+  const hookStrength = Math.round(strength * 0.7 + (opts.hook.relevant ? 20 : 0) - misleading * 0.25);
+  explain.hookStrength = `From hook strength=${strength}, relevant=${opts.hook.relevant}, misleadingRisk=${misleading}`;
 
   const clarity = Math.min(
     100,
     Math.round(
       50 +
-        (opts.script.wordCount >= 40 && opts.script.wordCount <= 120 ? 25 : 5) +
+        (wordCount >= 40 && wordCount <= 120 ? 25 : 5) +
         (opts.script.body.split(/(?<=[.!?])/).length <= 4 ? 15 : 0)
     )
   );
-  explain.clarity = `Word count ${opts.script.wordCount}; fewer dense clauses score higher.`;
+  explain.clarity = `Word count ${wordCount}; fewer dense clauses score higher.`;
 
   const roles = new Set(opts.story.map((b) => b.role));
   const storyStructure = Math.min(
@@ -59,7 +69,7 @@ export function scoreContent(opts: {
 
   const originality = Math.min(
     100,
-    Math.round(55 + (opts.script.style === "storytelling" ? 10 : 5) - (opts.hook.misleadingRisk > 40 ? 15 : 0))
+    Math.round(55 + (opts.script.style === "storytelling" ? 10 : 5) - (misleading > 40 ? 15 : 0))
   );
   explain.originality = `Style=${opts.script.style}; penalize misleading hook patterns.`;
 
@@ -78,7 +88,8 @@ export function scoreContent(opts: {
   );
   explain.ctaQuality = `CTA length/soft-ask checked; hard-sell penalized.`;
 
-  const clamp = (n: number) => Math.max(0, Math.min(100, Math.round(n)));
+  const clamp = (n: number) =>
+    Math.max(0, Math.min(100, Math.round(Number.isFinite(n) ? n : 0)));
   const parts = {
     hookStrength: clamp(hookStrength),
     clarity: clamp(clarity),
@@ -104,7 +115,7 @@ export function scoreContent(opts: {
   if (parts.hookStrength < 40) failReasons.push("weak_hook");
   if (parts.accuracy < 45) failReasons.push("accuracy_too_low");
   if (unsupportedCount >= 3) failReasons.push("too_many_unsupported_claims");
-  if (opts.hook.misleadingRisk >= 50) failReasons.push("misleading_hook");
+  if (misleading >= 50) failReasons.push("misleading_hook");
   if (overall < CONTENT_SCORE_PASS) failReasons.push(`content_score_below_${CONTENT_SCORE_PASS}`);
 
   // M15.1: numbered promise coverage (e.g. "5 công cụ" must not deliver only 1)

@@ -25,7 +25,7 @@ COMMON = [
     "InpFlexibleTP=true",
     "InpRunnerR=8.0",
     "InpFallbackEntry=false",
-    "InpMaxLossPerTradeUSD=3.0",
+    "InpMaxLossPerTradeUSD=5.0",
     "InpMaxStopPercent=10.0",
     "InpDcaEnabled=false",
     "InpDcaMaxAdds=0",
@@ -53,9 +53,9 @@ COMMON = [
     "InpMinATRPoints=20",
     "InpMaxATRPoints=600",
     "InpTradeWeekdaysOnly=true",
-    "InpStartHour=7",
-    "InpEndHour=15",
-    "InpSkipHours=11,12,14",
+    "InpStartHour=0",
+    "InpEndHour=24",
+    "InpSkipHours=",
     "InpNewsGuardEnabled=true",
     "InpNewsBlackoutMin=30",
     "InpNewsFile=news_blackout.csv",
@@ -79,21 +79,21 @@ COMMON = [
 ]
 
 SAFE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.18 - 100 USD account - SAFE profile",
+    "; GOLD_SCALPER_V2 v6.24 - 100 USD account - SAFE profile",
     "; Single order. 3 USD cap. DCA and fallback off.",
     "; Daily profit number is a pause ceiling, not an order to trade.",
     "; News file has no live events. Entries stay blocked until a real calendar is loaded.",
 ]
 
 BASKET_HEADER = [
-    "; GOLD_SCALPER_V2 v6.18 - 100 USD account - BASKET profile",
+    "; GOLD_SCALPER_V2 v6.24 - 100 USD account - BASKET profile",
     "; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.",
     "; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
 SMOKE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.18 - DEMO ONLY - SMOKE profile",
+    "; GOLD_SCALPER_V2 v6.24 - DEMO ONLY - SMOKE profile",
     "; Same guards as SAFE, except news guard is OFF for a short demo check.",
     "; Do not use this preset for live trading.",
 ]

@@ -102,7 +102,7 @@ export default function RenderingPage() {
                   <div className="text-sm text-gray-400 mt-1">Video Job: {job.video_job_id}</div>
                 </div>
                 <div className="text-right space-y-2">
-                  <div className="text-sm text-gray-400">Created: {new Date(job.created_at).toLocaleString()}</div>
+                  <div className="text-sm text-gray-400">Created: {Number.isFinite(Date.parse(job.created_at)) ? new Date(job.created_at).toLocaleString() : "—"}</div>
                   {(job.status === "failed" || job.status === "cancelled") && (
                     <button
                       type="button"

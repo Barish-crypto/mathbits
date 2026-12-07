@@ -14,15 +14,19 @@ export const SAPI_TTS_CHUNK_CHARS = 1200;
 export function splitTextForSapi(text: string, maxChars = SAPI_TTS_CHUNK_CHARS): string[] {
   const t = (text || "").replace(/\s+/g, " ").trim();
   if (!t) return [];
-  if (t.length <= maxChars) return [t];
+  const limit =
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 32
+      ? Math.floor(maxChars)
+      : SAPI_TTS_CHUNK_CHARS;
+  if (t.length <= limit) return [t];
   const chunks: string[] = [];
   let rest = t;
-  while (rest.length > maxChars) {
-    let cut = rest.lastIndexOf(". ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf("? ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf("! ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf(" ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = maxChars;
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf(". ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf("? ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf("! ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf(" ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = limit;
     else {
       const ch = rest[cut];
       cut = ch === " " ? cut : cut + 2;

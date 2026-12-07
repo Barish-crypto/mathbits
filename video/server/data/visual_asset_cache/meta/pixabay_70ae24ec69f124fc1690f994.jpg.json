@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_70ae24ec69f124fc1690f994.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_70ae24ec69f124fc1690f994.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Pexels",
+    "authorUrl": "https://pixabay.com/users/Pexels-2286921/",
+    "sourceUrl": "https://pixabay.com/photos/adult-annoyed-blur-burnout-1850268/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "1850268",
+    "fetchedAt": "2026-12-06T03:04:42.126Z"
+  },
+  "createdAt": "2026-12-06T03:04:42.128Z",
+  "bytes": 193934
+}

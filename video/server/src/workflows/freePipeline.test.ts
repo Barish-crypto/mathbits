@@ -11,8 +11,19 @@ import {
   shouldSkipPublish,
   TWELVE_AGENTS,
 } from "./freePipelinePolicy.js";
+import { splitScriptToScenes } from "./freeLivePipeline.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/free_pipeline_wire_test.db");
+
+describe("splitScriptToScenes", () => {
+  it("rejects Infinity/non-positive count", () => {
+    const script = "Một. Hai. Ba. Bốn. Năm. Sáu.";
+    assert.equal(splitScriptToScenes(script, Number.POSITIVE_INFINITY).length, 3);
+    assert.equal(splitScriptToScenes(script, Number.NaN).length, 3);
+    assert.equal(splitScriptToScenes(script, 0).length, 3);
+    assert.equal(splitScriptToScenes(script, 4).length, 4);
+  });
+});
 
 describe("freePipelinePolicy", () => {
   it("skips CharacterDesignerAgent for faceless modes", () => {
@@ -56,6 +67,14 @@ describe("freePipelinePolicy", () => {
         { topic: "Thói quen đọc sách 10 phút mỗi sáng", confidence: 0.85 },
       ]),
       "Thói quen đọc sách 10 phút mỗi sáng"
+    );
+
+    assert.equal(
+      pickAngledTopic("đọc sách", [
+        { topic: "Thói quen đọc sách NaN conf", confidence: Number.NaN },
+        { topic: "Thói quen đọc sách tốt", confidence: 0.9 },
+      ]),
+      "Thói quen đọc sách tốt"
     );
   });
 

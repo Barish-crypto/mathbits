@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_7728eb867902bbd7e35ce813.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_7728eb867902bbd7e35ce813.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "anaterate",
+    "authorUrl": "https://pixabay.com/users/anaterate-2348028/",
+    "sourceUrl": "https://pixabay.com/photos/woman-artificial-intelligence-8026954/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8026954",
+    "fetchedAt": "2026-12-06T12:18:11.131Z"
+  },
+  "createdAt": "2026-12-06T12:18:11.132Z",
+  "bytes": 393061
+}

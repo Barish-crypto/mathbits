@@ -31,4 +31,16 @@ describe("ttsCircuitUi", () => {
     assert.match(lines!.detail, /~0s left/);
     assert.doesNotMatch(lines!.detail, /NaN/);
   });
+
+  it("invalid openUntil does not print Invalid Date", () => {
+    const lines = ttsCircuitAlertLines({
+      open: true,
+      openUntil: "not-a-date",
+      remainingMs: 1000,
+      reason: "x",
+    });
+    assert.ok(lines);
+    assert.match(lines!.detail, /until —/);
+    assert.doesNotMatch(lines!.detail, /Invalid Date|NaN/);
+  });
 });

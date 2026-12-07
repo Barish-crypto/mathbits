@@ -221,6 +221,33 @@ describe("ApiRouter", () => {
     assert.equal(missing.statusCode, 404);
   });
 
+  it("GET /api/jobs/:id nulls non-finite production qualityScore", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "qa-score-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const userId = (created.payload as { userId: string }).userId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO workflows (id, video_job_id, current_stage, state_json) VALUES (?, ?, ?, ?)`
+    ).run(
+      `wf-${jobId}`,
+      jobId,
+      "qa",
+      JSON.stringify({
+        completedStages: ["qa"],
+        data: { qa: { qualityScore: Number.POSITIVE_INFINITY }, outputPath: null },
+      })
+    );
+    void userId;
+    const found = await call(router, { method: "GET", path: `/api/jobs/${jobId}` });
+    assert.equal(found.statusCode, 200);
+    const body = found.payload as { production?: { qualityScore: number | null } };
+    assert.equal(body.production?.qualityScore, null);
+  });
+
   it("GET /api/render-jobs returns paginated items", async () => {
     const out = await call(router, { method: "GET", path: "/api/render-jobs" });
     assert.equal(out.statusCode, 200);
@@ -252,6 +279,25 @@ describe("ApiRouter", () => {
     }
   });
 
+  it("GET /api/render-jobs coerces non-finite progress", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "render-progress-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO render_jobs (id, video_job_id, status, progress) VALUES (?, ?, ?, ?)`
+    ).run(`rj-${jobId}`, jobId, "queued", Number.POSITIVE_INFINITY);
+    const out = await call(router, { method: "GET", path: "/api/render-jobs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; progress: number }>;
+    const row = rows.find((r) => r.id === `rj-${jobId}`);
+    assert.ok(row);
+    assert.equal(row!.progress, 0);
+  });
+
   it("GET /api/qa-runs and /api/publishing-jobs return arrays", async () => {
     const qa = await call(router, { method: "GET", path: "/api/qa-runs" });
     const pub = await call(router, { method: "GET", path: "/api/publishing-jobs" });
@@ -259,6 +305,45 @@ describe("ApiRouter", () => {
     assert.equal(pub.statusCode, 200);
     assert.ok(Array.isArray(qa.payload));
     assert.ok(Array.isArray(pub.payload));
+  });
+
+  it("GET /api/jobs list nulls non-finite duration_target", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "dur-target-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(`UPDATE video_jobs SET duration_target = ? WHERE id = ?`).run(
+      Number.POSITIVE_INFINITY,
+      jobId
+    );
+    const out = await call(router, { method: "GET", path: "/api/jobs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; duration_target: number | null }>;
+    const row = rows.find((r) => r.id === jobId);
+    assert.ok(row);
+    assert.equal(row!.duration_target, null);
+  });
+
+  it("GET /api/qa-runs nulls non-finite overall_score", async () => {
+    const created = await call(router, {
+      method: "POST",
+      path: "/api/jobs",
+      body: { topic: "qa-overall-nan", mode: "faceless", language: "en" },
+    });
+    const jobId = (created.payload as { jobId: string }).jobId;
+    const db = getDb(TEST_DB);
+    db.prepare(
+      `INSERT INTO qa_runs (id, video_job_id, status, overall_score) VALUES (?, ?, ?, ?)`
+    ).run(`qa-${jobId}`, jobId, "failed", Number.NaN);
+    const out = await call(router, { method: "GET", path: "/api/qa-runs" });
+    assert.equal(out.statusCode, 200);
+    const rows = out.payload as Array<{ id: string; overall_score: number | null }>;
+    const row = rows.find((r) => r.id === `qa-${jobId}`);
+    assert.ok(row);
+    assert.equal(row!.overall_score, null);
   });
 
   it("GET /api/analytics/recommendations returns evidence-based RECOMMEND objects", async () => {
@@ -373,12 +458,43 @@ describe("ApiRouter", () => {
       contentScorePass: number;
       features: { multiScriptAbc: boolean; noFabricatedTrends: boolean; scoresNotViewPredictors: boolean };
       disclaimer: string;
+      history?: Array<{ overall?: number }>;
     };
     assert.ok(body.contentScorePass >= 50);
     assert.equal(body.features.multiScriptAbc, true);
     assert.equal(body.features.noFabricatedTrends, true);
     assert.equal(body.features.scoresNotViewPredictors, true);
     assert.match(body.disclaimer, /do not predict TikTok views/i);
+  });
+
+  it("GET /api/content/status omits non-finite history overall", async () => {
+    const dir = path.resolve(process.cwd(), "outputs", "free", "overnight-nan-overall");
+    fs.mkdirSync(dir, { recursive: true });
+    const reportPath = path.join(dir, "content_report.json");
+    fs.writeFileSync(
+      reportPath,
+      JSON.stringify({
+        jobId: "overnight-nan-overall",
+        selectedTopic: { title: "t" },
+        contentPassed: false,
+        scores: { overall: Number.POSITIVE_INFINITY },
+      })
+    );
+    try {
+      const out = await call(router, { method: "GET", path: "/api/content/status" });
+      assert.equal(out.statusCode, 200);
+      const body = out.payload as { history?: Array<{ jobId?: string; overall?: number }> };
+      const row = (body.history || []).find((h) => h.jobId === "overnight-nan-overall");
+      assert.ok(row, "history should include planted job");
+      assert.equal(row!.overall, undefined);
+    } finally {
+      try {
+        fs.unlinkSync(reportPath);
+        fs.rmdirSync(dir);
+      } catch {
+        /* ignore */
+      }
+    }
   });
 
   it("POST /api/content/plan returns scripts hooks and scores", async () => {

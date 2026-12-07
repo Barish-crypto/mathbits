@@ -271,6 +271,25 @@ describe("analysisEvidence — confidence + previews (no fake charts)", () => {
     assert.equal(moduleStatusTone("FAILED"), "failed");
   });
 
+  it("duration findings reject non-finite Number() overflow", () => {
+    const job: AnalysisEvidenceJob = {
+      status: "completed",
+      qualityStatus: "PARTIAL",
+      modules: [
+        {
+          module: "subtitle",
+          status: "partial",
+          calibratedStatus: "PARTIAL",
+          findings: [`mediaDurationSec=${"9".repeat(400)}`, "lastCueEnd=1"],
+          evidence: [`mediaDurationSec=${"9".repeat(400)}`],
+        },
+      ],
+    };
+    const d = extractDurationSubtitleIntegrity(job);
+    assert.equal(d.mediaDurationSec, null);
+    assert.equal(d.lastCueEnd, 1);
+  });
+
   it("empty modules → UNKNOWN integrity without inventing metrics", () => {
     const job: AnalysisEvidenceJob = { status: "completed", qualityStatus: "NOT_CONNECTED", modules: [] };
     const d = extractDurationSubtitleIntegrity(job);

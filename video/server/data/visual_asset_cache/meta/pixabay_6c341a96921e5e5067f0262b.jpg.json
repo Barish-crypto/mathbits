@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_6c341a96921e5e5067f0262b.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_6c341a96921e5e5067f0262b.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "BKjaev",
+    "authorUrl": "https://pixabay.com/users/BKjaev-42138400/",
+    "sourceUrl": "https://pixabay.com/photos/sunset-phone-capture-view-scenery-8544672/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "8544672",
+    "fetchedAt": "2026-12-06T10:38:13.479Z"
+  },
+  "createdAt": "2026-12-06T10:38:13.480Z",
+  "bytes": 134048
+}

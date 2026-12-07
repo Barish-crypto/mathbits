@@ -3,9 +3,11 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { logger } from "../../utils/logger.js";
+import { parsePositiveDurationSec } from "../../utils/finiteNumber.js";
 import { parseVttPhrases } from "../../audio/wordTimestamps.js";
 import type { PhraseTimestamp } from "../../audio/types.js";
 import { getFFmpegCommand } from "../../utils/platform.js";
+import { formatSrtTimestamp } from "../../utils/srtTime.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -31,7 +33,9 @@ export function pickEdgeVoice(language: string, voiceOverride?: string): string 
 }
 
 export function formatEdgeRate(ratePercent: number): string {
-  const n = Math.max(-50, Math.min(50, Math.round(ratePercent || 0)));
+  const raw =
+    typeof ratePercent === "number" && Number.isFinite(ratePercent) ? ratePercent : 0;
+  const n = Math.max(-50, Math.min(50, Math.round(raw)));
   if (n === 0) return "+0%";
   return n > 0 ? `+${n}%` : `${n}%`;
 }
@@ -44,16 +48,20 @@ export function formatEdgeRate(ratePercent: number): string {
 export function splitTextForEdgeTts(text: string, maxChars = EDGE_TTS_CHUNK_CHARS): string[] {
   const t = (text || "").replace(/\s+/g, " ").trim();
   if (!t) return [];
-  if (t.length <= maxChars) return [t];
+  const limit =
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 32
+      ? Math.floor(maxChars)
+      : EDGE_TTS_CHUNK_CHARS;
+  if (t.length <= limit) return [t];
   const chunks: string[] = [];
   let rest = t;
-  while (rest.length > maxChars) {
-    let cut = rest.lastIndexOf(". ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf("? ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf("! ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf("; ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = rest.lastIndexOf(" ", maxChars);
-    if (cut < Math.floor(maxChars * 0.4)) cut = maxChars;
+  while (rest.length > limit) {
+    let cut = rest.lastIndexOf(". ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf("? ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf("! ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf("; ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = rest.lastIndexOf(" ", limit);
+    if (cut < Math.floor(limit * 0.4)) cut = limit;
     else {
       // include the punctuation / space delimiter
       const ch = rest[cut];
@@ -238,7 +246,10 @@ export function tripEdgeTtsCircuit(
   now = Date.now(),
   reason: "ip_rate" | "transient_exhausted" = "ip_rate"
 ): void {
-  edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, now + ms);
+  const ttl =
+    typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? ms : EDGE_IP_CIRCUIT_MS;
+  const base = typeof now === "number" && Number.isFinite(now) ? now : Date.now();
+  edgeCircuitOpenUntil = Math.max(edgeCircuitOpenUntil, base + ttl);
   edgeCircuitReason = reason;
 }
 
@@ -249,14 +260,15 @@ export function getEdgeTtsCircuitSnapshot(now = Date.now()): {
   remainingMs: number;
   reason: "ip_rate" | "transient_exhausted" | null;
 } {
-  const open = now < edgeCircuitOpenUntil;
+  const until = Number.isFinite(edgeCircuitOpenUntil) ? edgeCircuitOpenUntil : 0;
+  const open = Number.isFinite(now) && now < until;
   if (!open) {
     return { open: false, openUntil: null, remainingMs: 0, reason: null };
   }
   return {
     open: true,
-    openUntil: new Date(edgeCircuitOpenUntil).toISOString(),
-    remainingMs: Math.max(0, edgeCircuitOpenUntil - now),
+    openUntil: new Date(until).toISOString(),
+    remainingMs: Math.max(0, until - now),
     reason: edgeCircuitReason,
   };
 }
@@ -268,7 +280,9 @@ export function resetEdgeTtsCircuit(): void {
 }
 
 function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  const budget = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : 0;
+  if (budget <= 0) return Promise.resolve();
+  return new Promise((resolve) => setTimeout(resolve, budget));
 }
 
 const CHUNK_TRANSIENT_RETRIES = 2;
@@ -327,9 +341,10 @@ export async function edgeTtsSynthesize(
   opts?: { voice?: string; ratePercent?: number; writeSubtitles?: boolean }
 ): Promise<EdgeTtsResult> {
   if (isEdgeTtsCircuitOpen()) {
-    throw new Error(
-      `edge-tts circuit open (IP/rate soft-ban until ${new Date(edgeCircuitOpenUntil).toISOString()})`
-    );
+    const untilLabel = Number.isFinite(edgeCircuitOpenUntil)
+      ? new Date(edgeCircuitOpenUntil).toISOString()
+      : "unknown";
+    throw new Error(`edge-tts circuit open (IP/rate soft-ban until ${untilLabel})`);
   }
 
   const primaryVoice = pickEdgeVoice(language, opts?.voice);
@@ -428,19 +443,23 @@ async function edgeTtsSynthesizeWithVoice(
           ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", chunkMedia],
           { timeout: 30_000 }
         );
-        dur = Number(String(stdout).trim());
+        dur = parsePositiveDurationSec(String(stdout).trim());
       } catch {
         dur = 0;
       }
       if (!(dur > 0) && allPhrases.length) {
         const last = allPhrases[allPhrases.length - 1];
-        dur = Math.max(0, last.endSec - timeOffset);
+        const end =
+          typeof last.endSec === "number" && Number.isFinite(last.endSec) ? last.endSec : 0;
+        const offset = Number.isFinite(timeOffset) ? timeOffset : 0;
+        dur = Math.max(0, end - offset);
       }
       if (!(dur > 0)) {
         // ~bytes/16000 rough mp3 estimate
-        dur = Math.max(1, fs.statSync(chunkMedia).size / 16000);
+        const bytes = fs.statSync(chunkMedia).size;
+        dur = Number.isFinite(bytes) && bytes > 0 ? Math.max(1, bytes / 16000) : 1;
       }
-      timeOffset += dur;
+      timeOffset += Number.isFinite(dur) ? dur : 1;
     }
 
     await concatAudioFiles(chunkPaths, outPath);
@@ -448,13 +467,8 @@ async function edgeTtsSynthesizeWithVoice(
     if (writeSubs && allPhrases.length) {
       const lines = ["WEBVTT", ""];
       allPhrases.forEach((p, idx) => {
-        const fmt = (sec: number) => {
-          const h = Math.floor(sec / 3600);
-          const m = Math.floor((sec % 3600) / 60);
-          const s = Math.floor(sec % 60);
-          const ms = Math.floor((sec % 1) * 1000);
-          return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}.${String(ms).padStart(3, "0")}`;
-        };
+        // Reuse finite SRT formatter; VTT uses '.' millisecond separator.
+        const fmt = (sec: number) => formatSrtTimestamp(sec).replace(",", ".");
         lines.push(String(idx + 1));
         lines.push(`${fmt(p.startSec)} --> ${fmt(p.endSec)}`);
         lines.push(p.text);

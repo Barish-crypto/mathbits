@@ -58,12 +58,14 @@ export function loadJob(id: string): AnalysisJobRecord | null {
 
 export function listJobs(limit = 40): AnalysisJobRecord[] {
   ensureAnalysisDirs();
+  const lim =
+    typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 40;
   const files = fs
     .readdirSync(jobsDir())
     .filter((f) => f.endsWith(".json"))
     .sort()
     .reverse()
-    .slice(0, limit);
+    .slice(0, lim);
   const out: AnalysisJobRecord[] = [];
   for (const f of files) {
     try {

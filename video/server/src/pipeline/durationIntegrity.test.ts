@@ -72,12 +72,19 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(normalizeRequestedDurationSec(12), 15);
     assert.equal(normalizeRequestedDurationSec(999), 120);
     assert.equal(normalizeRequestedDurationSec(undefined), 30);
+    assert.equal(normalizeRequestedDurationSec(Number.NaN), 30);
+    assert.equal(normalizeRequestedDurationSec(Number.POSITIVE_INFINITY), 30);
+    assert.equal(normalizeRequestedDurationSec(Number.NEGATIVE_INFINITY, 22), 22);
+    assert.equal(normalizeRequestedDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 30);
+    assert.equal(normalizeRequestedDurationSec(undefined, Number.NaN), 30);
   });
 
   it("picks duration from body aliases durationTarget|durationTargetSec|durationSec", () => {
     assert.equal(pickDurationTargetFromBody({ durationTarget: 60 }), 60);
     assert.equal(pickDurationTargetFromBody({ durationTargetSec: 45 }), 45);
     assert.equal(pickDurationTargetFromBody({ durationSec: 90 }), 90);
+    assert.equal(pickDurationTargetFromBody({ durationSec: Number.NaN }), undefined);
+    assert.equal(pickDurationTargetFromBody({ durationTarget: Number.POSITIVE_INFINITY }), undefined);
     assert.equal(pickDurationTargetFromBody({ durationSec: "75" }), 75);
     assert.equal(pickDurationTargetFromBody({ durationTarget: 30, durationSec: 90 }), 30);
     assert.equal(pickDurationTargetFromBody({}), undefined);
@@ -95,6 +102,21 @@ describe("durationIntegrity M15.4", () => {
     assert.equal(render, requested, "prefer overshoot then cap — do not stretch timeline to voice");
     assert.ok(durationWithinTolerance(90.033, requested));
     assert.equal(wordBudgetForDurationSec(90), Math.round(90 * SPOKEN_WORDS_PER_SEC));
+  });
+
+  it("resolveRenderDurationSec / trimSpoken reject NaN bounds", () => {
+    const render = resolveRenderDurationSec({
+      voiceDurationSec: Number.NaN,
+      requestedDurationSec: 45,
+      minSec: Number.NaN,
+      maxSec: Number.NaN,
+    });
+    assert.equal(render, 45);
+    assert.ok(Number.isFinite(render));
+    const long = "Mẹo ngủ ngon mỗi đêm. ".repeat(80);
+    const trimmed = trimSpokenToWordBudget(long, 30, { maxRatio: Number.NaN });
+    assert.ok(trimmed.length > 0);
+    assert.ok(trimmed.split(/\s+/).filter(Boolean).length <= wordBudgetForDurationSec(30) * 1.05 + 5);
   });
 
   it("REGRESSION: 60s request must not resolve to ~30 at clamp/plan stages", () => {
@@ -198,10 +220,25 @@ describe("durationIntegrity M15.4", () => {
     assert.ok(d.firstDivergenceDetail?.includes("30"));
   });
 
+  it("findFirstDurationDivergence never prints NaN for bad requested", () => {
+    const d = findFirstDurationDivergence({
+      requestedDurationSec: Number.NaN,
+      contentPlanDurationSec: 30,
+      voiceDurationSec: 28,
+    });
+    assert.equal(d.firstDivergenceStage, "requested");
+    assert.ok(d.firstDivergenceDetail);
+    assert.equal(/NaN/.test(d.firstDivergenceDetail!), false);
+  });
+
   it("durationMismatchReason rejects silent short success", () => {
     assert.equal(durationMismatchReason(60, 60), null);
     assert.ok(durationMismatchReason(30, 60)?.startsWith("duration_target_mismatch"));
     assert.ok(durationMismatchReason(undefined, 60)?.includes("missing"));
+    const nan = durationMismatchReason(Number.NaN, Number.NaN)!;
+    assert.match(nan, /actual=missing/);
+    assert.match(nan, /target=non-finite/);
+    assert.equal(/NaN/.test(nan), false);
   });
 
   it("ensureSpokenWordBudget does not emit blank/placeholder filler tokens", () => {
@@ -280,6 +317,12 @@ describe("durationWithinTolerance float epsilon", () => {
     assert.equal(durationWithinTolerance(61.02, 60), true);
     assert.equal(durationWithinTolerance(61.2, 60), false);
     assert.equal(durationWithinTolerance(58.98, 60), true);
+  });
+
+  it("falls back when toleranceSec is NaN", async () => {
+    const { durationWithinTolerance } = await import("./durationIntegrity.js");
+    assert.equal(durationWithinTolerance(60, 60, Number.NaN), true);
+    assert.equal(durationWithinTolerance(30, 60, Number.NaN), false);
   });
 });
 

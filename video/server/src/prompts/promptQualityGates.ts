@@ -158,11 +158,24 @@ export function gateStoryboardScenes(opts: {
   durationTargetSec: number;
 }): GateBundle {
   const results: GateResult[] = [];
-  const sum = opts.scenes.reduce((a, s) => a + (s.durationSec || 0), 0);
+  const durations = opts.scenes.map((s) => s.durationSec);
+  const allFinite = durations.every((d) => typeof d === "number" && Number.isFinite(d) && d > 0);
+  const sum = allFinite ? durations.reduce((a, d) => a + d, 0) : Number.NaN;
+  const target =
+    typeof opts.durationTargetSec === "number" && Number.isFinite(opts.durationTargetSec)
+      ? opts.durationTargetSec
+      : Number.NaN;
   results.push(
-    Math.abs(sum - opts.durationTargetSec) <= 0.15
-      ? ok("duration_sum", `sum=${sum} target=${opts.durationTargetSec}`)
-      : fail("duration_sum", `sum=${sum} ≠ target=${opts.durationTargetSec}`)
+    allFinite && Number.isFinite(target) && Math.abs(sum - target) <= 0.15
+      ? ok("duration_sum", `sum=${sum} target=${target}`)
+      : fail(
+          "duration_sum",
+          !allFinite
+            ? "non-finite or ≤0 scene durationSec"
+            : Number.isFinite(target)
+              ? `sum=${sum} ≠ target=${target}`
+              : `sum=${sum} target=non-finite`
+        )
   );
   const stockOk = opts.scenes.every((s) => /[a-z]{4,}/i.test(s.visualPrompt || ""));
   results.push(
@@ -223,7 +236,12 @@ export function gateQaIntegrity(opts: {
   hasLiveResults: boolean;
 }): GateBundle {
   const results: GateResult[] = [];
-  if (opts.expectedDurationSec != null && opts.actualDurationSec != null) {
+  if (
+    typeof opts.expectedDurationSec === "number" &&
+    Number.isFinite(opts.expectedDurationSec) &&
+    typeof opts.actualDurationSec === "number" &&
+    Number.isFinite(opts.actualDurationSec)
+  ) {
     const okDur = Math.abs(opts.actualDurationSec - opts.expectedDurationSec) <= 1.05;
     results.push(
       okDur
@@ -234,7 +252,12 @@ export function gateQaIntegrity(opts: {
           )
     );
   }
-  if (opts.subtitleEndSec != null && opts.mediaDurationSec != null) {
+  if (
+    typeof opts.subtitleEndSec === "number" &&
+    Number.isFinite(opts.subtitleEndSec) &&
+    typeof opts.mediaDurationSec === "number" &&
+    Number.isFinite(opts.mediaDurationSec)
+  ) {
     results.push(
       opts.subtitleEndSec <= opts.mediaDurationSec + 0.05
         ? ok("subtitle_sync", "subtitle within media")

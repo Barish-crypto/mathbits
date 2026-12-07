@@ -3,6 +3,7 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import { parseFraction } from "../utils/parseFraction.js";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -52,14 +53,23 @@ export class VideoInspector {
 
       if (vStream) {
         report.hasVideo = true;
-        report.resolution = { width: vStream.width || 0, height: vStream.height || 0 };
-        report.fps = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+        const w =
+          typeof vStream.width === "number" && Number.isFinite(vStream.width)
+            ? vStream.width
+            : 0;
+        const h =
+          typeof vStream.height === "number" && Number.isFinite(vStream.height)
+            ? vStream.height
+            : 0;
+        report.resolution = { width: w, height: h };
+        const fpsRaw = vStream.r_frame_rate ? parseFraction(vStream.r_frame_rate) : 0;
+        report.fps = Number.isFinite(fpsRaw) ? fpsRaw : 0;
       } else report.errors.push("No video stream");
 
       if (aStream) report.hasAudio = true;
       else report.errors.push("No audio stream");
 
-      report.durationSec = parseFloat(data.format?.duration || "0");
+      report.durationSec = parsePositiveDurationSec(data.format?.duration);
 
       const { stderr: stderrDetect } = await execFileAsync(getFFmpegCommand(), [
         "-i", videoPath,

@@ -55,8 +55,11 @@ export interface RetryOptions {
   label?: string;
 }
 
+/** Sleep helper — NaN/≤0 → no-op (never setTimeout(NaN/Infinity)). */
 export async function sleep(ms: number): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, ms));
+  const budget = typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : 0;
+  if (budget <= 0) return;
+  await new Promise((resolve) => setTimeout(resolve, budget));
 }
 
 /** Detect HTTP 429 / quota / payment-wall style failures (do not retry; fall through). */
@@ -89,13 +92,22 @@ export function isNearQuota(
   nearRemaining = freeLlmImageNearRemaining()
 ): boolean {
   if (limitValue == null || !Number.isFinite(limitValue) || limitValue <= 0) return false;
-  const remaining = Math.max(0, limitValue - used);
-  return remaining <= nearRemaining;
+  const usedSafe = typeof used === "number" && Number.isFinite(used) && used >= 0 ? used : 0;
+  const nearSafe =
+    typeof nearRemaining === "number" && Number.isFinite(nearRemaining) && nearRemaining >= 0
+      ? nearRemaining
+      : freeLlmImageNearRemaining();
+  const remaining = Math.max(0, limitValue - usedSafe);
+  return remaining <= nearSafe;
 }
 
 /** Cooldown after rate-limit: rest of local day (capped), else short default. */
 export function cooldownMsForProviderError(error: unknown, defaultMs = 60_000): number {
-  if (!isRateLimitedError(error)) return defaultMs;
+  const fallback =
+    typeof defaultMs === "number" && Number.isFinite(defaultMs) && defaultMs > 0
+      ? Math.floor(defaultMs)
+      : 60_000;
+  if (!isRateLimitedError(error)) return fallback;
   const now = new Date();
   const endOfDay = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   const untilMidnight = Math.max(endOfDay - now.getTime(), 60_000);

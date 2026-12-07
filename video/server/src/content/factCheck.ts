@@ -66,7 +66,10 @@ export function extractClaimsFromScript(script: string, researchClaims?: Array<{
       out.push({
         text: s,
         kind: hasStat && !STAT_CUES.test(matched.claim) ? "unknown" : "fact",
-        confidence: typeof matched.confidence === "number" ? matched.confidence : 0.65,
+        confidence:
+          typeof matched.confidence === "number" && Number.isFinite(matched.confidence)
+            ? matched.confidence
+            : 0.65,
         sources: Array.isArray(matched.sources) && matched.sources.length
           ? matched.sources.map(String)
           : ["research_brief"],

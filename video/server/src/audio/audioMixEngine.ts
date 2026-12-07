@@ -24,13 +24,35 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
   report: AudioMixReport;
 } {
   // VP-42: quieter bed + aggressive duck so voice stays primary
-  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.07));
+  const bedVolRaw = opts?.musicVolume ?? 0.07;
+  const bedVol = Math.min(
+    1,
+    Math.max(
+      0.02,
+      typeof bedVolRaw === "number" && Number.isFinite(bedVolRaw) ? bedVolRaw : 0.07
+    )
+  );
   const duck = opts?.duckUnderVoice !== false;
-  const targetLufs = opts?.targetLufs ?? -14;
-  const fadeIn = Math.max(0, opts?.fadeInSec ?? 0.15);
-  const fadeOut = Math.max(0, opts?.fadeOutSec ?? 0.6);
+  const lufsRaw = opts?.targetLufs ?? -14;
+  const targetLufs =
+    typeof lufsRaw === "number" && Number.isFinite(lufsRaw) ? lufsRaw : -14;
+  const fadeInRaw = opts?.fadeInSec ?? 0.15;
+  const fadeOutRaw = opts?.fadeOutSec ?? 0.6;
+  const fadeIn = Math.max(
+    0,
+    typeof fadeInRaw === "number" && Number.isFinite(fadeInRaw) ? fadeInRaw : 0.15
+  );
+  const fadeOut = Math.max(
+    0,
+    typeof fadeOutRaw === "number" && Number.isFinite(fadeOutRaw) ? fadeOutRaw : 0.6
+  );
   const limit = opts?.limit !== false;
-  const voiceDur = opts?.voiceDurationSec && opts.voiceDurationSec > 1 ? opts.voiceDurationSec : 0;
+  const voiceDur =
+    typeof opts?.voiceDurationSec === "number" &&
+    Number.isFinite(opts.voiceDurationSec) &&
+    opts.voiceDurationSec > 1
+      ? opts.voiceDurationSec
+      : 0;
 
   const parts: string[] = [];
   parts.push(
@@ -83,7 +105,14 @@ export function buildAdvancedVoiceMusicMix(opts?: MixOptions): {
 
 /** Simpler volume-only fallback when loudnorm/sidechain unavailable. */
 export function buildSimpleVoiceMusicMix(opts?: MixOptions): string {
-  const bedVol = Math.min(1, Math.max(0.02, opts?.musicVolume ?? 0.07));
+  const bedVolRaw = opts?.musicVolume ?? 0.07;
+  const bedVol = Math.min(
+    1,
+    Math.max(
+      0.02,
+      typeof bedVolRaw === "number" && Number.isFinite(bedVolRaw) ? bedVolRaw : 0.07
+    )
+  );
   return [
     `[1:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=1.05[voz]`,
     `[2:a]aformat=sample_fmts=fltp:sample_rates=44100:channel_layouts=stereo,volume=${bedVol.toFixed(3)}[bed]`,
@@ -96,8 +125,16 @@ export function burnInSubtitleStyleAudioSafe(opts?: {
   fontSize?: number;
   marginV?: number;
 }): string {
-  const fontSize = opts?.fontSize ?? 12;
-  const marginV = opts?.marginV ?? 42;
+  const fontRaw = opts?.fontSize ?? 12;
+  const marginRaw = opts?.marginV ?? 42;
+  const fontSize =
+    typeof fontRaw === "number" && Number.isFinite(fontRaw) && fontRaw > 0
+      ? Math.floor(fontRaw)
+      : 12;
+  const marginV =
+    typeof marginRaw === "number" && Number.isFinite(marginRaw) && marginRaw >= 0
+      ? Math.floor(marginRaw)
+      : 42;
   return [
     "FontName=Arial",
     `FontSize=${fontSize}`,

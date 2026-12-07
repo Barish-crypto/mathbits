@@ -147,10 +147,21 @@ function shouldKeepWithNext(token: string, next?: string): boolean {
 /**
  * Wrap caption to ≤2 lines without breaking VN keep-phrases / loanword pairs.
  */
+function clampCaptionMaxChars(maxChars: number, fallback = 28): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 8
+      ? Math.floor(fallback)
+      : 28;
+  return typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
+    ? Math.floor(maxChars)
+    : fb;
+}
+
 export function wrapViCaption(text: string, maxChars = 28): string {
   const cleaned = localizeCaptionLoanwords(text);
   const words = tokenizeProtected(cleaned);
   if (words.length === 0) return "";
+  maxChars = clampCaptionMaxChars(maxChars);
 
   const lines: string[] = [];
   let cur: string[] = [];
@@ -200,6 +211,7 @@ export function wrapViCaption(text: string, maxChars = 28): string {
 export function splitViCaptionChunks(script: string, maxChars = 28): string[] {
   const cleaned = localizeCaptionLoanwords(script);
   if (!cleaned) return [];
+  maxChars = clampCaptionMaxChars(maxChars);
 
   const sentences = cleaned
     .split(/(?<=[.!?…,;:])\s+/)

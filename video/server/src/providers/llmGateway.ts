@@ -1,5 +1,5 @@
 import { logger } from "../utils/logger.js";
-import { positiveIntOr } from "../utils/finiteNumber.js";
+import { nonNegativeIntOr, positiveIntOr } from "../utils/finiteNumber.js";
 import {
   isUsableSecret,
   ProviderNotConfiguredError,
@@ -205,7 +205,7 @@ export class LLMGateway {
 
     return {
       content,
-      tokensUsed: data.usage?.total_tokens || 0,
+      tokensUsed: nonNegativeIntOr(data.usage?.total_tokens, 0),
       model: data.model || model || config.defaultModel,
       provider,
       mode: "real",

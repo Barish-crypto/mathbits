@@ -3,8 +3,9 @@ import fs from "node:fs";
 import nodePath from "node:path";
 import { getDb } from "../db/index.js";
 import { getWorkflowEngine } from "../workflows/engine.js";
+import { normalizeRenderProgress } from "../rendering/renderJobManager.js";
 import { Publisher } from "../publishing/publisher.js";
-import { AnalyticsService } from "../analytics/analyticsService.js";
+import { AnalyticsService, coerceAnalyticsCount } from "../analytics/analyticsService.js";
 import { checkHealth } from "../security/healthCheck.js";
 import { getResourceSnapshot } from "../utils/resourcePreflight.js";
 import { logger } from "../utils/logger.js";
@@ -414,7 +415,7 @@ export class ApiRouter {
         const page = parsePageParams(req.query);
         const lim = sqlLimitOffset(page);
         // M17: paginated list — default limit 50 (was unbounded SELECT *)
-        let rows: unknown[];
+        let rows: Array<Record<string, unknown>>;
         let total: number;
         if (scope.admin) {
           total = (
@@ -422,7 +423,7 @@ export class ApiRouter {
           ).c;
           rows = this.db
             .prepare(`SELECT * FROM video_jobs ORDER BY created_at DESC${lim.sql}`)
-            .all(...lim.params);
+            .all(...lim.params) as Array<Record<string, unknown>>;
         } else {
           total = (
             this.db
@@ -433,10 +434,17 @@ export class ApiRouter {
             .prepare(
               `SELECT * FROM video_jobs WHERE user_id = ? ORDER BY created_at DESC${lim.sql}`
             )
-            .all(scope.userId!, ...lim.params);
+            .all(scope.userId!, ...lim.params) as Array<Record<string, unknown>>;
         }
         res.json({
-          items: rows,
+          items: rows.map((r) => {
+            const dt = r.duration_target;
+            return {
+              ...r,
+              duration_target:
+                typeof dt === "number" && Number.isFinite(dt) && dt > 0 ? dt : null,
+            };
+          }),
           limit: page.limit,
           offset: page.offset,
           returned: rows.length,
@@ -627,6 +635,7 @@ export class ApiRouter {
                   data?: Record<string, unknown>;
                 };
                 const data = st.data || {};
+                const qaScoreRaw = (data.qa as { qualityScore?: number } | undefined)?.qualityScore;
                 production = {
                   workflowId: wfRow.id,
                   currentStage: wfRow.current_stage,
@@ -635,16 +644,23 @@ export class ApiRouter {
                   agents: data.agentLog || null,
                   providersUsed: data.providersUsed || null,
                   qualityScore:
-                    (data.qa as { qualityScore?: number } | undefined)?.qualityScore ?? null,
+                    typeof qaScoreRaw === "number" && Number.isFinite(qaScoreRaw)
+                      ? qaScoreRaw
+                      : null,
                   hasVideo: !!(data.outputPath || render?.local_path || render?.output_url),
                 };
               } catch {
                 production = { workflowId: wfRow.id, currentStage: wfRow.current_stage };
               }
             }
+            const dt = job.duration_target;
             res.json({
               ...job,
-              render: render || null,
+              duration_target:
+                typeof dt === "number" && Number.isFinite(dt) && dt > 0 ? dt : null,
+              render: render
+                ? { ...render, progress: normalizeRenderProgress(render.progress) }
+                : null,
               production: production || null,
               videoUrl: production?.hasVideo ? `/api/jobs/${id}/video` : null,
             });
@@ -684,7 +700,7 @@ export class ApiRouter {
         const scope = scopedUserFilter(user);
         const page = parsePageParams(req.query);
         const lim = sqlLimitOffset(page);
-        let rows: unknown[];
+        let rows: Array<Record<string, unknown>>;
         let total: number;
         if (scope.admin) {
           total = (
@@ -692,7 +708,7 @@ export class ApiRouter {
           ).c;
           rows = this.db
             .prepare(`SELECT * FROM render_jobs ORDER BY created_at DESC${lim.sql}`)
-            .all(...lim.params);
+            .all(...lim.params) as Array<Record<string, unknown>>;
         } else {
           total = (
             this.db
@@ -710,10 +726,13 @@ export class ApiRouter {
                  WHERE vj.user_id = ?
                  ORDER BY rj.created_at DESC${lim.sql}`
             )
-            .all(scope.userId!, ...lim.params);
+            .all(scope.userId!, ...lim.params) as Array<Record<string, unknown>>;
         }
         res.json({
-          items: rows,
+          items: rows.map((r) => ({
+            ...r,
+            progress: normalizeRenderProgress(r.progress),
+          })),
           limit: page.limit,
           offset: page.offset,
           returned: rows.length,
@@ -831,40 +850,52 @@ export class ApiRouter {
       // QA runs - LIST (tenant scoped)
       if (path === "/api/qa-runs" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db.prepare("SELECT * FROM qa_runs ORDER BY created_at DESC").all() as Array<
+              Record<string, unknown>
+            >)
+          : (this.db
               .prepare(
                 `SELECT q.* FROM qa_runs q
                  JOIN video_jobs vj ON vj.id = q.video_job_id
                  WHERE vj.user_id = ?
                  ORDER BY q.created_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => {
+            const score = r.overall_score;
+            return {
+              ...r,
+              overall_score:
+                typeof score === "number" && Number.isFinite(score) ? score : null,
+            };
+          })
+        );
         return;
       }
 
       // Publishing jobs - LIST (tenant scoped)
       if (path === "/api/publishing-jobs" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(this.db.prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC").all());
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db
+              .prepare("SELECT * FROM publishing_jobs ORDER BY created_at DESC")
+              .all() as Array<Record<string, unknown>>)
+          : (this.db
               .prepare(
                 `SELECT pj.* FROM publishing_jobs pj
                  JOIN video_jobs vj ON vj.id = pj.video_job_id
                  WHERE vj.user_id = ?
                  ORDER BY pj.created_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => ({
+            ...r,
+            progress: normalizeRenderProgress(r.progress),
+          }))
+        );
         return;
       }
 
@@ -925,13 +956,11 @@ export class ApiRouter {
       // Analytics snapshots — tenant scoped via published_posts → publishing_jobs → video_jobs
       if (path === "/api/analytics/snapshots" && method === "GET") {
         const scope = scopedUserFilter(user);
-        if (scope.admin) {
-          res.json(
-            this.db.prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC").all()
-          );
-        } else {
-          res.json(
-            this.db
+        const rows = scope.admin
+          ? (this.db
+              .prepare("SELECT * FROM analytics_snapshots ORDER BY captured_at DESC")
+              .all() as Array<Record<string, unknown>>)
+          : (this.db
               .prepare(
                 `SELECT a.* FROM analytics_snapshots a
                  JOIN published_posts pp ON pp.id = a.published_post_id
@@ -940,9 +969,16 @@ export class ApiRouter {
                  WHERE vj.user_id = ?
                  ORDER BY a.captured_at DESC`
               )
-              .all(scope.userId!)
-          );
-        }
+              .all(scope.userId!) as Array<Record<string, unknown>>);
+        res.json(
+          rows.map((r) => ({
+            ...r,
+            views: coerceAnalyticsCount(r.views),
+            likes: coerceAnalyticsCount(r.likes),
+            comments: coerceAnalyticsCount(r.comments),
+            shares: coerceAnalyticsCount(r.shares),
+          }))
+        );
         return;
       }
 
@@ -1250,8 +1286,22 @@ export class ApiRouter {
 
       // Settings - budgets
       if (path === "/api/settings/budgets" && method === "GET") {
-        const stmt = this.db.prepare("SELECT * FROM budget_policies ORDER BY created_at DESC");
-        res.json(stmt.all());
+        const rows = this.db
+          .prepare("SELECT * FROM budget_policies ORDER BY created_at DESC")
+          .all() as Array<Record<string, unknown>>;
+        res.json(
+          rows.map((r) => {
+            const lim = r.limit_cents;
+            const warn = r.warning_threshold;
+            return {
+              ...r,
+              limit_cents:
+                typeof lim === "number" && Number.isFinite(lim) && lim >= 0 ? lim : null,
+              warning_threshold:
+                typeof warn === "number" && Number.isFinite(warn) ? warn : null,
+            };
+          })
+        );
         return;
       }
 
@@ -1491,11 +1541,15 @@ export class ApiRouter {
                 contentPassed?: boolean;
                 scores?: { overall?: number };
               };
+              const overallRaw = r.scores?.overall;
               history.push({
                 jobId: r.jobId || dir,
                 topic: r.selectedTopic?.title,
                 contentPassed: r.contentPassed,
-                overall: r.scores?.overall,
+                overall:
+                  typeof overallRaw === "number" && Number.isFinite(overallRaw)
+                    ? overallRaw
+                    : undefined,
               });
             } catch {
               /* skip */
@@ -1863,7 +1917,7 @@ export class ApiRouter {
             : undefined,
           timeoutMs: (() => {
             if (req.body?.timeoutMs == null || req.body?.timeoutMs === "") return undefined;
-            const n = finiteOr(req.body.timeoutMs, NaN);
+            const n = Number(req.body.timeoutMs);
             return Number.isFinite(n) && n > 0 ? n : undefined;
           })(),
           forceReanalyze: !!req.body?.forceReanalyze || !!req.body?.force,
@@ -1961,7 +2015,7 @@ export class ApiRouter {
         }
         const optNum = (raw: unknown): number | undefined => {
           if (raw == null || raw === "") return undefined;
-          const n = finiteOr(raw, NaN);
+          const n = Number(raw);
           return Number.isFinite(n) ? n : undefined;
         };
         const metrics = manualPerformanceEntry({

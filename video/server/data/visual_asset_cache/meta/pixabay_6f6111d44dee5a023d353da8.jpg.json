@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_6f6111d44dee5a023d353da8.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_6f6111d44dee5a023d353da8.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "JessBaileyDesign",
+    "authorUrl": "https://pixabay.com/users/JessBaileyDesign-7369896/",
+    "sourceUrl": "https://pixabay.com/photos/paper-business-laptop-composition-3025558/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "3025558",
+    "fetchedAt": "2026-12-06T11:02:30.168Z"
+  },
+  "createdAt": "2026-12-06T11:02:30.169Z",
+  "bytes": 180263
+}

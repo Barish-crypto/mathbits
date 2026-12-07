@@ -4,12 +4,14 @@
  */
 import type { AgentContext } from "../agents/types.js";
 import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import {
   assertNoThirteenthAgent,
   storyboardCameraPlanHints,
   toVideoGeneratorInput,
   virtualStudioProviderHints,
 } from "./agentMapping.js";
+import { clampDuration, clampFps } from "./cameraPlan.js";
 import { runVirtualStudioJob } from "./studio.js";
 import type { RenderMode, VirtualStudioJobResult } from "./types.js";
 import { VirtualStudioComposeError } from "./types.js";
@@ -28,6 +30,21 @@ export interface VirtualStudioPipelineOpts {
   promptCraftHint?: string;
 }
 
+/** Pure geometry/fps normalize — NaN opts never reach ffmpeg/studio. */
+export function normalizeVirtualStudioPipelineGeometry(opts: {
+  durationSec?: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+}): { durationSec: number; width: number; height: number; fps: number } {
+  return {
+    durationSec: clampDuration(finiteOr(opts.durationSec, 6)),
+    fps: clampFps(finiteOr(opts.fps, 24)),
+    width: Math.min(1080, Math.max(320, Math.round(finiteOr(opts.width, 540)))),
+    height: Math.min(1920, Math.max(480, Math.round(finiteOr(opts.height, 960)))),
+  };
+}
+
 /**
  * Run VP compose and return VideoGenerator-compatible payload + meta.
  */
@@ -41,16 +58,17 @@ export async function produceViaVirtualStudio(
   storyboardHints: ReturnType<typeof storyboardCameraPlanHints>;
 }> {
   assertNoThirteenthAgent();
+  const { durationSec, width, height, fps } = normalizeVirtualStudioPipelineGeometry(opts);
   const result = await runVirtualStudioJob({
     topic: opts.topic,
-    durationSec: opts.durationSec ?? 6,
+    durationSec,
     mode: opts.mode ?? "2.5d",
     script: opts.script,
     useFreeLlm: opts.useFreeLlm !== false,
     jobId: opts.jobId,
-    width: opts.width ?? 540,
-    height: opts.height ?? 960,
-    fps: opts.fps ?? 24,
+    width,
+    height,
+    fps,
     promptCraftHint: opts.promptCraftHint,
   });
 

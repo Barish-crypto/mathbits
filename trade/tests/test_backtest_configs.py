@@ -42,14 +42,14 @@ class BacktestConfigTest(unittest.TestCase):
         for filename in CONFIGS:
             self.assertIn("InpNewsGuardEnabled=false", read_config(filename))
 
-    def test_configs_use_the_tightened_session(self):
+    def test_configs_cover_the_whole_broker_day(self):
         for filename in CONFIGS:
             text = read_config(filename)
-            self.assertIn("InpStartHour=7", text)
-            self.assertIn("InpEndHour=15", text)
-            self.assertIn("InpSkipHours=11,12,14", text)
-            self.assertNotIn("InpSkipHours=11,12\r\n", text)
-            self.assertNotIn("InpEndHour=20", text)
+            self.assertIn("InpStartHour=0", text)
+            self.assertIn("InpEndHour=24", text)
+            # Text mode normalises CRLF to LF, so the empty value ends with \n.
+            self.assertIn("InpSkipHours=\n", text)
+            self.assertNotIn("InpSkipHours=11", text)
 
     def test_configs_disable_countertrend_and_tighten_trail(self):
         for filename in CONFIGS:

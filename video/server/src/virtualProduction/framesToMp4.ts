@@ -7,8 +7,22 @@ import fs from "node:fs";
 import path from "node:path";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 
 const execFileAsync = promisify(execFile);
+
+/** Encode fps — NaN/≤0 → 24 (never pass "NaN" to ffmpeg -framerate). */
+export function clampVpEncodeFps(fps: unknown): number {
+  return typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : 24;
+}
+
+/** Bed volume for VP mux — NaN/Infinity → 0.12, clamped to [0.02, 1]. */
+export function clampVpMusicVolume(vol: unknown, fallback = 0.12): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 0.12;
+  const n = typeof vol === "number" && Number.isFinite(vol) ? vol : fb;
+  const safe = Number.isFinite(n) ? n : 0.12;
+  return Math.min(1, Math.max(0.02, safe));
+}
 
 export async function encodeFramesToMp4(opts: {
   framesDir: string;
@@ -23,11 +37,12 @@ export async function encodeFramesToMp4(opts: {
 
   const pattern = opts.pattern || "frame_%06d.ppm";
   const input = path.join(opts.framesDir, pattern);
+  const fps = clampVpEncodeFps(opts.fps);
 
   const args = [
     "-y",
     "-framerate",
-    String(opts.fps),
+    String(fps),
     "-i",
     input,
     "-c:v",
@@ -39,7 +54,7 @@ export async function encodeFramesToMp4(opts: {
     opts.outputPath,
   ];
 
-  logger.info("VP frames→MP4", { ffmpeg, outputPath: opts.outputPath, fps: opts.fps });
+  logger.info("VP frames→MP4", { ffmpeg, outputPath: opts.outputPath, fps });
   await execFileAsync(ffmpeg, args, { windowsHide: true, maxBuffer: 8 * 1024 * 1024 });
   if (!fs.existsSync(opts.outputPath)) {
     throw new Error(`MP4 missing after encode: ${opts.outputPath}`);
@@ -72,7 +87,7 @@ export async function muxAudioOntoVideo(opts: {
   if (opts.voicePath && fs.existsSync(opts.voicePath)) {
     args.push("-i", opts.voicePath);
     if (opts.musicPath && fs.existsSync(opts.musicPath)) {
-      const vol = opts.musicVolume ?? 0.12;
+      const vol = clampVpMusicVolume(opts.musicVolume ?? 0.12);
       args.push("-i", opts.musicPath);
       filterParts.push(
         `[1:a]volume=1[voice];[2:a]volume=${vol}[music];[voice][music]amix=inputs=2:duration=first:dropout_transition=2[aout]`
@@ -123,8 +138,8 @@ export async function ffprobeDurationSec(filePath: string): Promise<number | und
       { windowsHide: true, maxBuffer: 2 * 1024 * 1024 }
     );
     const j = JSON.parse(stdout) as { format?: { duration?: string } };
-    const d = Number(j.format?.duration);
-    return Number.isFinite(d) ? d : undefined;
+    const d = parsePositiveDurationSec(j.format?.duration);
+    return d > 0 ? d : undefined;
   } catch {
     return undefined;
   }

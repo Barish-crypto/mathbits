@@ -8,6 +8,7 @@ import {
   resolveProviderMode,
   withRetryAndTimeout,
   resolveRetryOptions,
+  sleep,
 } from "./providerUtils.js";
 import { LLMGateway } from "./llmGateway.js";
 import { ImageProvider } from "./imageProvider.js";
@@ -98,6 +99,14 @@ describe("providerUtils", () => {
       /429/
     );
     assert.equal(attempts, 1);
+  });
+
+  it("sleep no-ops on NaN/Infinity (never setTimeout(NaN))", async () => {
+    const t0 = Date.now();
+    await sleep(Number.NaN);
+    await sleep(Number.POSITIVE_INFINITY);
+    await sleep(-1);
+    assert.ok(Date.now() - t0 < 50);
   });
 
   it("resolveRetryOptions rejects NaN timeout/retries (env Number fail-open)", () => {

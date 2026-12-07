@@ -99,6 +99,37 @@ describe("quota store", () => {
     assert.equal(q.getProviderQuota("pollinations", "image").used, 1);
   });
 
+  it("listAllQuotas coerces non-finite used/limit like getProviderQuota", () => {
+    const dbPath = path.resolve("C:/Project/video/server/data/free_providers_list_coerce_test.db");
+    if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+    const prev = process.env.DATABASE_PATH;
+    process.env.DATABASE_PATH = dbPath;
+    closeDb();
+    try {
+      const q = new QuotaStore(dbPath);
+      q.ensureDailyRow();
+      const day = q.getDailyOutput().windowDay;
+      const db = getDb(dbPath);
+      db.prepare(
+        `INSERT INTO provider_quota (provider_id, capability, window_day, used, limit_value)
+         VALUES (?, ?, ?, ?, ?)`
+      ).run("pollinations", "image", day, Number.POSITIVE_INFINITY, Number.NaN);
+      const listed = q.listAllQuotas(day);
+      const row = listed.find((r) => r.providerId === "pollinations" && r.capability === "image");
+      assert.ok(row);
+      assert.equal(row!.used, 0);
+      assert.equal(row!.limitValue, null);
+      const single = q.getProviderQuota("pollinations", "image", day);
+      assert.equal(single.used, 0);
+      assert.equal(single.limitValue, null);
+    } finally {
+      closeDb();
+      if (prev === undefined) delete process.env.DATABASE_PATH;
+      else process.env.DATABASE_PATH = prev;
+      if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
+    }
+  });
+
   it("getDailyOutput coerces negative/null daily counters", () => {
     const dbPath = path.resolve("C:/Project/video/server/data/free_providers_coerce_test.db");
     if (fs.existsSync(dbPath)) fs.unlinkSync(dbPath);
@@ -174,6 +205,7 @@ describe("rate-limit helpers", () => {
     const long = cooldownMsForProviderError(new Error("HTTP 429 daily limit"), 60_000);
     assert.ok(long >= 60_000);
     assert.ok(long <= 12 * 60 * 60 * 1000);
+    assert.equal(cooldownMsForProviderError(new Error("timeout"), Number.NaN), 60_000);
   });
 
   it("detects near-quota for FreeLLM image soft cap", () => {
@@ -182,6 +214,9 @@ describe("rate-limit helpers", () => {
     assert.equal(isNearQuota(55, 60, 5), true);
     assert.equal(isNearQuota(60, 60, 5), true);
     assert.equal(isNearQuota(10, null, 5), false);
+    assert.equal(isNearQuota(Number.NaN, 60, 5), false);
+    assert.equal(isNearQuota(60, Number.NaN, 5), false);
+    assert.equal(isNearQuota(55, 60, Number.NaN), isNearQuota(55, 60, freeLlmImageNearRemaining()));
     assert.ok(freeLlmImageDailyLimit() > 0);
     // Default soft cap matches typical NovAI free tier unless env overrides
     const prev = process.env.FREELLM_IMAGE_DAILY_LIMIT;
@@ -232,6 +267,14 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
       if (prevNear === undefined) delete process.env.FREELLM_IMAGE_NEAR_REMAINING;
       else process.env.FREELLM_IMAGE_NEAR_REMAINING = prevNear;
     }
+  });
+
+  it("recordFailure ignores non-finite cooldownMs (no Invalid Date)", () => {
+    const q = new QuotaStore(TEST_DB_NEAR);
+    q.recordFailure("freellmapi", "image", "boom", Number.POSITIVE_INFINITY);
+    assert.equal(q.isInCooldown("freellmapi", "image"), false);
+    q.recordFailure("freellmapi", "image", "boom", Number.NaN);
+    assert.equal(q.isInCooldown("freellmapi", "image"), false);
   });
 
   it("reorders to Pollinations first after FreeLLM image 429 cooldown", () => {

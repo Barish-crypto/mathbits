@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_5f20da28acec2bec65cd3727.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_5f20da28acec2bec65cd3727.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "tensaisaisai",
+    "authorUrl": "https://pixabay.com/users/tensaisaisai-282151/",
+    "sourceUrl": "https://pixabay.com/photos/green-paper-texture-lines-1806472/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "1806472",
+    "fetchedAt": "2026-12-06T13:44:18.285Z"
+  },
+  "createdAt": "2026-12-06T13:44:18.286Z",
+  "bytes": 454152
+}

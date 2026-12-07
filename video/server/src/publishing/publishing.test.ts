@@ -94,6 +94,19 @@ describe("Social Publishing Engine", () => {
     await publisher.updatePublishingJob(job.id, "processing", 50);
   });
 
+  it("normalizePublishProgress rejects NaN/Infinity", async () => {
+    const { normalizePublishProgress } = await import("./publisher.js");
+    assert.equal(normalizePublishProgress(50), 50);
+    assert.equal(normalizePublishProgress(Number.NaN), 0);
+    assert.equal(normalizePublishProgress(Number.POSITIVE_INFINITY), 0);
+    assert.equal(normalizePublishProgress(150), 100);
+    assert.equal(normalizePublishProgress(-1), 0);
+    const job = await publisher.createPublishingJob("video-job-1", "tiktok");
+    await publisher.updatePublishingJob(job.id, "processing", Number.POSITIVE_INFINITY);
+    const mem = (publisher as any).memoryJobs.get(job.id);
+    assert.equal(mem.progress, 0);
+  });
+
   it("dryRunPublish never claims social success", async () => {
     const dry = await publisher.dryRunPublish(
       "video-job-1",

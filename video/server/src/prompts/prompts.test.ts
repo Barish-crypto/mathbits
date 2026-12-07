@@ -14,10 +14,16 @@ import {
 } from "./promptSecurity.js";
 import {
   PromptsChatMcpClient,
+  coercePromptSearchCount,
+  resolveMcpTimeoutMs,
   resetPromptsChatMcpForTests,
   resolvePromptsMcpMock,
 } from "./promptsChatMcp.js";
-import { PromptIntelligenceEngine, promptIntelMode } from "./promptIntelligence.js";
+import {
+  PromptIntelligenceEngine,
+  clampPromptIntelLimit,
+  promptIntelMode,
+} from "./promptIntelligence.js";
 import { searchLocalLibrary, loadLocalLibrary } from "./localLibrary.js";
 import {
   workflowDiscoverAndRank,
@@ -71,6 +77,16 @@ describe("promptSecurity", () => {
     assert.ok(r.safetyScore < 100);
   });
 
+  it("sanitizeExternalPrompt rejects non-finite maxChars", () => {
+    const long = "a".repeat(2000);
+    const r = sanitizeExternalPrompt(long, Number.POSITIVE_INFINITY);
+    assert.ok(r.flags.includes("truncated"));
+    assert.ok(r.text.length <= 902);
+    const r2 = sanitizeExternalPrompt(long, Number.NaN);
+    assert.ok(r2.flags.includes("truncated"));
+    assert.ok(r2.text.length <= 902);
+  });
+
   it("allowlists MCP tools", () => {
     assert.ok(ALLOWED_MCP_TOOLS.has("search_prompts"));
     assert.doesNotThrow(() => assertAllowedTool("get_prompt"));
@@ -93,6 +109,15 @@ describe("resolvePromptsMcpMock", () => {
 describe("prompts.chat MCP mock connector", () => {
   before(() => {
     resetPromptsChatMcpForTests();
+  });
+
+  it("resolveMcpTimeoutMs rejects NaN/non-positive", () => {
+    assert.equal(resolveMcpTimeoutMs(15_000), 15_000);
+    assert.equal(resolveMcpTimeoutMs(Number.NaN), 20_000);
+    assert.equal(resolveMcpTimeoutMs(0), 20_000);
+    assert.equal(resolveMcpTimeoutMs(-1), 20_000);
+    assert.equal(resolveMcpTimeoutMs(Number.NaN, Number.POSITIVE_INFINITY), 20_000);
+    assert.equal(new PromptsChatMcpClient({ mock: true, timeoutMs: Number.NaN }).timeoutMs, 20_000);
   });
 
   it("initializes and lists tools", async () => {
@@ -169,6 +194,23 @@ describe("PromptIntelligenceEngine", () => {
     assert.equal(promptIntelMode(), "off");
     if (prev === undefined) delete process.env.AGENT_PROMPT_INTEL;
     else process.env.AGENT_PROMPT_INTEL = prev;
+  });
+
+  it("coercePromptSearchCount rejects Infinity raw.count", () => {
+    assert.equal(coercePromptSearchCount(12, 3), 12);
+    assert.equal(coercePromptSearchCount(Number.POSITIVE_INFINITY, 3), 3);
+    assert.equal(coercePromptSearchCount(Number.NaN, 5), 5);
+    assert.equal(coercePromptSearchCount(undefined, Number.POSITIVE_INFINITY), 0);
+    assert.equal(coercePromptSearchCount(-1, 4), 4);
+  });
+
+  it("clampPromptIntelLimit rejects NaN/Infinity", () => {
+    assert.equal(clampPromptIntelLimit(6), 6);
+    assert.equal(clampPromptIntelLimit(Number.NaN), 8);
+    assert.equal(clampPromptIntelLimit(Number.POSITIVE_INFINITY), 8);
+    assert.equal(clampPromptIntelLimit(0), 8);
+    assert.equal(clampPromptIntelLimit(100), 20);
+    assert.equal(clampPromptIntelLimit(1), 3);
   });
 });
 

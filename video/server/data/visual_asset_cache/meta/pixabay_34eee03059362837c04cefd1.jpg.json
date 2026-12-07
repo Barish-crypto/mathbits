@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_34eee03059362837c04cefd1.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_34eee03059362837c04cefd1.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "melinda257",
+    "authorUrl": "https://pixabay.com/users/melinda257-7173533/",
+    "sourceUrl": "https://pixabay.com/photos/planner-flat-lay-keyboard-watch-4233900/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4233900",
+    "fetchedAt": "2026-12-06T12:42:19.061Z"
+  },
+  "createdAt": "2026-12-06T12:42:19.062Z",
+  "bytes": 181595
+}

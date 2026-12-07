@@ -19,6 +19,7 @@ export function clampDuration(sec: number): number {
 }
 
 export function clampFps(fps: number): number {
+  if (!Number.isFinite(fps)) return 24;
   if (fps === 25 || fps === 30) return fps;
   return 24;
 }
@@ -32,8 +33,9 @@ function asMode(v: unknown): RenderMode {
 }
 
 function num(v: unknown, fallback: number): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) ? fallback : 0;
   const n = typeof v === "number" ? v : Number(v);
-  return Number.isFinite(n) ? n : fallback;
+  return Number.isFinite(n) ? n : fb;
 }
 
 /** Validate / coerce unknown JSON into CameraPlan. Throws if irreparable. */
@@ -121,12 +123,22 @@ export function normalizeCameraPlan(
 
 /** Ensure shots cover [0, duration] without overlaps. */
 export function normalizeShotCoverage(shots: CameraShot[], durationSec: number): CameraShot[] {
-  const sorted = [...shots].sort((a, b) => a.startSec - b.startSec);
+  const dur =
+    typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+      ? durationSec
+      : 8;
+  const sorted = [...shots].sort((a, b) => {
+    const as = Number.isFinite(a.startSec) ? a.startSec : 0;
+    const bs = Number.isFinite(b.startSec) ? b.startSec : 0;
+    return as - bs;
+  });
   const out: CameraShot[] = [];
   let cursor = 0;
   for (const s of sorted) {
-    const start = Math.max(0, Math.min(durationSec, s.startSec));
-    let end = Math.max(start + 0.2, Math.min(durationSec, s.endSec));
+    const rawStart = Number.isFinite(s.startSec) ? s.startSec : cursor;
+    const rawEnd = Number.isFinite(s.endSec) ? s.endSec : rawStart + 0.2;
+    const start = Math.max(0, Math.min(dur, rawStart));
+    let end = Math.max(start + 0.2, Math.min(dur, rawEnd));
     if (start < cursor) {
       // clip overlap
       if (end <= cursor) continue;
@@ -154,7 +166,7 @@ export function normalizeShotCoverage(shots: CameraShot[], durationSec: number):
       {
         id: "s1",
         startSec: 0,
-        endSec: durationSec,
+        endSec: dur,
         camera: {
           position: { x: 0, y: 1.2, z: 4 },
           lookAt: { x: 0, y: 1, z: 0 },
@@ -164,8 +176,8 @@ export function normalizeShotCoverage(shots: CameraShot[], durationSec: number):
       },
     ];
   }
-  if (cursor < durationSec) {
-    out[out.length - 1] = { ...out[out.length - 1], endSec: durationSec };
+  if (cursor < dur) {
+    out[out.length - 1] = { ...out[out.length - 1], endSec: dur };
   }
   return out;
 }
@@ -232,9 +244,9 @@ export function buildFallbackCameraPlan(opts: {
     version: "1.0",
     worldId: "studio-default",
     durationSec,
-    fps: clampFps(opts.fps ?? 24),
-    width: opts.width ?? 540,
-    height: opts.height ?? 960,
+    fps: clampFps(num(opts.fps, 24)),
+    width: Math.min(1080, Math.max(320, Math.round(num(opts.width, 540)))),
+    height: Math.min(1920, Math.max(480, Math.round(num(opts.height, 960)))),
     mode,
     shots,
     topic: opts.topic,
@@ -245,5 +257,11 @@ export function buildFallbackCameraPlan(opts: {
 export function assertCameraPlanValid(plan: CameraPlan): void {
   if (plan.version !== "1.0") throw new Error("CameraPlan.version must be 1.0");
   if (plan.shots.length < 1) throw new Error("CameraPlan needs ≥1 shot");
-  if (plan.durationSec < 2 || plan.durationSec > 60) throw new Error("durationSec out of range");
+  if (
+    !Number.isFinite(plan.durationSec) ||
+    plan.durationSec < 2 ||
+    plan.durationSec > 60
+  ) {
+    throw new Error("durationSec out of range");
+  }
 }

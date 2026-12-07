@@ -11,6 +11,32 @@ export interface SubtitleCue {
   endSec: number;
 }
 
+/**
+ * Clamp cue start/end into [0, mediaCapSec], dropping non-finite / empty cues.
+ * Prevents NaN/Infinity from surviving Math.min/max into SRT burn-in.
+ */
+export function clampSubtitleCuesToMediaCap(
+  cues: Array<{ text: string; startSec: number; endSec: number }>,
+  mediaCapSec: number
+): SubtitleCue[] {
+  const cap =
+    typeof mediaCapSec === "number" && Number.isFinite(mediaCapSec) && mediaCapSec > 0
+      ? mediaCapSec
+      : 0;
+  if (!(cap > 0)) return [];
+  return cues
+    .map((c) => {
+      const rawStart = typeof c.startSec === "number" && Number.isFinite(c.startSec) ? c.startSec : 0;
+      const rawEnd = typeof c.endSec === "number" && Number.isFinite(c.endSec) ? c.endSec : rawStart;
+      return {
+        text: c.text,
+        startSec: Math.max(0, Math.min(rawStart, cap)),
+        endSec: Math.max(0, Math.min(rawEnd, cap)),
+      };
+    })
+    .filter((c) => c.endSec > c.startSec + 0.05 && c.startSec < cap - 0.02);
+}
+
 /** Strip LLM meta / markdown so captions match spoken voiceover only. */
 export function sanitizeSpokenScript(script: string): string {
   let s = (script || "")
@@ -61,21 +87,33 @@ export function sanitizeSpokenScript(script: string): string {
   return s;
 }
 
+function clampCueMaxChars(maxChars: number, fallback = 28): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 8
+      ? Math.floor(fallback)
+      : 28;
+  return typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars >= 8
+    ? Math.floor(maxChars)
+    : fb;
+}
+
 /** Pack spoken script into short on-screen chunks (1–2 short lines). */
 export function splitIntoCaptionChunks(script: string, maxChars = 28): string[] {
   const cleaned = localizeCaptionLoanwords(sanitizeSpokenScript(script));
   if (!cleaned) return [];
+  const cap = clampCueMaxChars(maxChars);
   // Prefer VN phrase-aware packing (keeps "thay vì", "quy tắc", … intact)
-  const vi = splitViCaptionChunks(cleaned, maxChars);
+  const vi = splitViCaptionChunks(cleaned, cap);
   if (vi.length) return vi;
-  return [cleaned.slice(0, maxChars * 2)];
+  return [cleaned.slice(0, cap * 2)];
 }
 
 /** Format one cue/phrase for burn-in: loanwords + VN wrap. */
 export function formatBurnInCaption(text: string, maxChars = 28): string {
   const cleaned = localizeCaptionLoanwords((text || "").replace(/\s+/g, " ").trim());
   if (!cleaned) return "";
-  return wrapViCaption(cleaned, maxChars) || wrapCaption(cleaned, maxChars);
+  const cap = clampCueMaxChars(maxChars);
+  return wrapViCaption(cleaned, cap) || wrapCaption(cleaned, cap);
 }
 
 /**
@@ -87,9 +125,19 @@ export function buildVoiceSyncedSubtitles(
   voiceDurationSec: number,
   opts?: { maxChars?: number; minCueSec?: number; maxCueSec?: number }
 ): SubtitleCue[] {
-  const maxChars = opts?.maxChars ?? 28;
-  const minCue = opts?.minCueSec ?? 0.7;
-  const maxCue = opts?.maxCueSec ?? 3.2;
+  const maxCharsRaw = opts?.maxChars ?? 28;
+  const maxChars =
+    typeof maxCharsRaw === "number" && Number.isFinite(maxCharsRaw) && maxCharsRaw >= 8
+      ? Math.floor(maxCharsRaw)
+      : 28;
+  const minCueRaw = opts?.minCueSec ?? 0.7;
+  const maxCueRaw = opts?.maxCueSec ?? 3.2;
+  const minCue =
+    typeof minCueRaw === "number" && Number.isFinite(minCueRaw) && minCueRaw > 0 ? minCueRaw : 0.7;
+  const maxCue =
+    typeof maxCueRaw === "number" && Number.isFinite(maxCueRaw) && maxCueRaw >= minCue
+      ? maxCueRaw
+      : Math.max(3.2, minCue);
   const total = Number.isFinite(voiceDurationSec) && voiceDurationSec > 0 ? voiceDurationSec : 15;
 
   const rawChunks = splitIntoCaptionChunks(sanitizeSpokenScript(script), maxChars);

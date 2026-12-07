@@ -47,6 +47,14 @@ describe("sceneVisualPlanner", () => {
     assert.ok(q1.length >= 2);
     assert.ok(q1.some((q) => /[a-z]/i.test(q) && !/vertical$/.test(q) || /laptop|code|developer|ai|workspace/i.test(q)));
     assert.notDeepEqual(q1, q2);
+    const qNan = extractKeywords("desk workspace", "AI tools", "en", {
+      role: "visual",
+      sceneNumber: Number.NaN,
+    });
+    assert.deepEqual(
+      qNan,
+      extractKeywords("desk workspace", "AI tools", "en", { role: "visual", sceneNumber: 1 })
+    );
   });
 
   it("maps reading-books niche to English stock queries", () => {
@@ -116,6 +124,11 @@ describe("assetMatcher", () => {
           plan
         )
     );
+    const nanRel = scoreCandidate(
+      { localPath: photo, kind: "photo", provider: "pexels", relevance: Number.NaN },
+      plan
+    );
+    assert.ok(Number.isFinite(nanRel) && nanRel >= 0 && nanRel <= 100);
   });
 });
 
@@ -260,6 +273,16 @@ describe("assetCache", () => {
     assert.equal(hit!.provider, "local_svg");
     assert.ok(hit!.attribution?.license);
     assert.ok(cache.stats().entries >= 1);
+    assert.ok(Number.isFinite(cache.stats().bytes));
+    assert.ok(cache.stats().bytes > 0);
+  });
+
+  it("list rejects non-finite limit (no slice(NaN/Infinity))", () => {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "vis-cache-lim-"));
+    const cache = new AssetCache(root);
+    assert.deepEqual(cache.list(Number.NaN), []);
+    assert.deepEqual(cache.list(Number.POSITIVE_INFINITY), []);
+    assert.deepEqual(cache.list(-1), []);
   });
 });
 
@@ -269,6 +292,18 @@ describe("localSvgAdapter", () => {
     assert.ok(svg.includes("<linearGradient"));
     assert.ok(svg.includes("<circle"));
     assert.ok(svg.includes("Tech"));
+  });
+
+  it("buildSceneSvg rejects NaN width/height", () => {
+    const svg = buildSceneSvg({
+      label: "Tech",
+      width: Number.NaN,
+      height: Number.NaN,
+      seed: "nan",
+    });
+    assert.match(svg, /width="1080"/);
+    assert.match(svg, /height="1920"/);
+    assert.ok(!svg.includes("NaN"));
   });
 
   it("rasterizes SVG to PNG via FFmpeg", async () => {

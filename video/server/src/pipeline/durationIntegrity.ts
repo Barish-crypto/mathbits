@@ -27,8 +27,12 @@ export type DurationStageTrace = {
 
 /** Clamp / normalize user request into free-path window (15–120). */
 export function normalizeRequestedDurationSec(raw: unknown, fallback = 30): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 30;
   const n = typeof raw === "number" ? raw : Number(raw);
-  if (!Number.isFinite(n) || n <= 0) return fallback;
+  if (!Number.isFinite(n) || n <= 0) {
+    return Math.min(FREE_DURATION_MAX_SEC, Math.max(FREE_DURATION_MIN_SEC, Math.round(fb)));
+  }
   const rounded = Math.round(n);
   return Math.min(FREE_DURATION_MAX_SEC, Math.max(FREE_DURATION_MIN_SEC, rounded));
 }
@@ -65,7 +69,10 @@ export function trimSpokenToWordBudget(
   opts?: { maxRatio?: number }
 ): string {
   const budget = wordBudgetForDurationSec(durationTargetSec);
-  const maxWords = Math.max(40, Math.ceil(budget * (opts?.maxRatio ?? 1.05)));
+  const ratioRaw = opts?.maxRatio ?? 1.05;
+  const ratio =
+    typeof ratioRaw === "number" && Number.isFinite(ratioRaw) && ratioRaw > 0 ? ratioRaw : 1.05;
+  const maxWords = Math.max(40, Math.ceil(budget * ratio));
   const text = (script || "").replace(/\s+/g, " ").trim();
   if (!text) return text;
   const words = text.split(/\s+/).filter(Boolean);
@@ -97,7 +104,11 @@ export function durationWithinTolerance(
 ): boolean {
   if (actualSec == null || !Number.isFinite(actualSec) || actualSec <= 0) return false;
   if (!Number.isFinite(targetSec) || targetSec <= 0) return false;
-  const tol = Math.max(0, toleranceSec) + DURATION_PROBE_EPSILON_SEC;
+  const tolRaw =
+    typeof toleranceSec === "number" && Number.isFinite(toleranceSec)
+      ? toleranceSec
+      : DURATION_MATCH_TOLERANCE_SEC;
+  const tol = Math.max(0, tolRaw) + DURATION_PROBE_EPSILON_SEC;
   return Math.abs(actualSec - targetSec) <= tol;
 }
 
@@ -114,15 +125,22 @@ export function resolveRenderDurationSec(opts: {
   maxSec?: number;
 }): number {
   const requested = normalizeRequestedDurationSec(opts.requestedDurationSec);
-  const minSec = opts.minSec ?? FREE_DURATION_MIN_SEC;
-  const maxSec = opts.maxSec ?? requested;
+  const minSec =
+    typeof opts.minSec === "number" && Number.isFinite(opts.minSec) && opts.minSec > 0
+      ? opts.minSec
+      : FREE_DURATION_MIN_SEC;
+  const maxSec =
+    typeof opts.maxSec === "number" && Number.isFinite(opts.maxSec) && opts.maxSec > 0
+      ? opts.maxSec
+      : requested;
   const voice = Number.isFinite(opts.voiceDurationSec) && opts.voiceDurationSec > 0
     ? opts.voiceDurationSec
     : requested;
   // Render follows voice; clamp only into [minSec, max(requested,maxSec)]
   const hi = Math.max(requested, Math.min(FREE_DURATION_MAX_SEC, maxSec));
   const lo = Math.min(minSec, requested);
-  return Math.min(hi, Math.max(lo, voice));
+  const out = Math.min(hi, Math.max(lo, voice));
+  return Number.isFinite(out) ? out : requested;
 }
 
 /** Detect first stage where DurationSec diverges from requested beyond tolerance. */
@@ -141,11 +159,17 @@ export function findFirstDurationDivergence(
     { stage: "ffprobe", value: trace.ffprobeDurationSec },
   ];
   const out = { ...trace };
+  if (!Number.isFinite(req) || req <= 0) {
+    out.firstDivergenceStage = "requested";
+    out.firstDivergenceDetail = `requested=${Number.isFinite(req) ? req : "non-finite"}`;
+    return out;
+  }
   for (const s of stages) {
     if (s.value == null || !Number.isFinite(s.value)) continue;
     if (!durationWithinTolerance(s.value, req, toleranceSec)) {
+      const delta = s.value - req;
       out.firstDivergenceStage = s.stage;
-      out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${(s.value - req).toFixed(3)})`;
+      out.firstDivergenceDetail = `${s.stage}=${s.value} vs requested=${req} (Δ=${delta.toFixed(3)})`;
       return out;
     }
   }
@@ -157,8 +181,10 @@ export function durationMismatchReason(
   targetSec: number
 ): string | null {
   if (durationWithinTolerance(actualSec, targetSec)) return null;
-  const a = actualSec == null ? "missing" : actualSec.toFixed(3);
-  return `duration_target_mismatch:actual=${a}:target=${targetSec}:tol=${DURATION_MATCH_TOLERANCE_SEC}`;
+  const a =
+    actualSec == null || !Number.isFinite(actualSec) ? "missing" : actualSec.toFixed(3);
+  const t = Number.isFinite(targetSec) ? String(targetSec) : "non-finite";
+  return `duration_target_mismatch:actual=${a}:target=${t}:tol=${DURATION_MATCH_TOLERANCE_SEC}`;
 }
 
 /**

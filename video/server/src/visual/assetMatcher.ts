@@ -65,7 +65,7 @@ export function scoreCandidate(candidate: CandidateAsset, plan: SceneVisualPlan)
   else if (prefIdx === 3) score += 4;
   else if (candidate.kind === "solid_fallback") score -= 25;
 
-  if (typeof candidate.relevance === "number") {
+  if (typeof candidate.relevance === "number" && Number.isFinite(candidate.relevance)) {
     score += Math.round(Math.min(1, Math.max(0, candidate.relevance)) * 20);
   }
 
@@ -85,6 +85,7 @@ export function scoreCandidate(candidate: CandidateAsset, plan: SceneVisualPlan)
     score -= 10;
   }
 
+  if (!Number.isFinite(score)) score = 0;
   return Math.max(0, Math.min(100, score));
 }
 

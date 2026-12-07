@@ -88,9 +88,11 @@ export class AssetCache {
   }
 
   list(limit = 50): CacheEntry[] {
+    const lim =
+      typeof limit === "number" && Number.isFinite(limit) && limit > 0 ? Math.floor(limit) : 50;
     const metaDir = path.join(this.root, "meta");
     if (!fs.existsSync(metaDir)) return [];
-    const files = fs.readdirSync(metaDir).filter((f) => f.endsWith(".json")).slice(0, limit);
+    const files = fs.readdirSync(metaDir).filter((f) => f.endsWith(".json")).slice(0, lim);
     const out: CacheEntry[] = [];
     for (const f of files) {
       try {
@@ -111,7 +113,9 @@ export class AssetCache {
     const byProvider: Record<string, number> = {};
     let bytes = 0;
     for (const e of entries) {
-      bytes += e.bytes;
+      if (typeof e.bytes === "number" && Number.isFinite(e.bytes) && e.bytes > 0) {
+        bytes += e.bytes;
+      }
       byProvider[e.provider] = (byProvider[e.provider] || 0) + 1;
     }
     return { entries: entries.length, bytes, byProvider };

@@ -4,7 +4,7 @@
  */
 import { execFileSync } from "node:child_process";
 import os from "node:os";
-import { nonNegativeIntOr, positiveIntOr } from "../utils/finiteNumber.js";
+import { positiveIntOr } from "../utils/finiteNumber.js";
 
 export type GpuProbe = {
   available: boolean;
@@ -74,12 +74,15 @@ export function probeGpu(env: NodeJS.ProcessEnv = process.env): GpuProbe {
     const first = out.split(/\r?\n/)[0] || "";
     const cols = parseCsvLine(first);
     const name = cols[0] || null;
-    const memoryTotalMiB = nonNegativeIntOr(cols[1], NaN);
-    const memoryUsedMiB = nonNegativeIntOr(cols[2], NaN);
-    const utilizationPct = nonNegativeIntOr(cols[3], NaN);
-    const totalOk = Number.isFinite(memoryTotalMiB) ? memoryTotalMiB : null;
-    const usedOk = Number.isFinite(memoryUsedMiB) ? memoryUsedMiB : null;
-    const utilOk = Number.isFinite(utilizationPct) ? utilizationPct : null;
+    // Optional metrics — missing/non-finite must stay null (not coerce via NaN fallback→0).
+    const parseOptionalMiB = (raw: unknown): number | null => {
+      if (raw == null || raw === "") return null;
+      const n = Number(raw);
+      return Number.isFinite(n) && n >= 0 ? Math.floor(n) : null;
+    };
+    const totalOk = parseOptionalMiB(cols[1]);
+    const usedOk = parseOptionalMiB(cols[2]);
+    const utilOk = parseOptionalMiB(cols[3]);
     return {
       available: true,
       name,

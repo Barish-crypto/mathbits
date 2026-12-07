@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_a1f7ae75d9baa13848c1c46d.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_a1f7ae75d9baa13848c1c46d.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "husien_pro",
+    "authorUrl": "https://pixabay.com/users/husien_pro-51691925/",
+    "sourceUrl": "https://pixabay.com/photos/coffee-hot-chocolate-latte-art-book-10260378/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "10260378",
+    "fetchedAt": "2026-12-06T03:34:37.136Z"
+  },
+  "createdAt": "2026-12-06T03:34:37.138Z",
+  "bytes": 109846
+}

@@ -2,6 +2,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   buildVoiceSyncedSubtitles,
+  clampSubtitleCuesToMediaCap,
   sanitizeSpokenScript,
   splitIntoCaptionChunks,
 } from "./subtitleTiming.js";
@@ -43,5 +44,46 @@ describe("subtitleTiming", () => {
       assert.ok(c.text.length > 0);
       assert.ok(c.text.split("\n").length <= 2);
     }
+  });
+
+  it("buildVoiceSyncedSubtitles ignores NaN cue bounds", () => {
+    const script = "Một câu ngắn. Hai câu ngắn. Ba câu ngắn về thói quen tốt.";
+    const cues = buildVoiceSyncedSubtitles(script, 12, {
+      maxChars: Number.NaN,
+      minCueSec: Number.NaN,
+      maxCueSec: Number.NaN,
+    });
+    assert.ok(cues.length >= 1);
+    for (const c of cues) {
+      assert.ok(Number.isFinite(c.startSec) && Number.isFinite(c.endSec));
+      assert.ok(c.endSec > c.startSec);
+    }
+  });
+
+  it("splitIntoCaptionChunks rejects Infinity maxChars", () => {
+    const chunks = splitIntoCaptionChunks(
+      "Một hai ba bốn năm sáu bảy tám chín mười mười một mười hai.",
+      Number.POSITIVE_INFINITY
+    );
+    assert.ok(chunks.length >= 1);
+    assert.ok(chunks.every((c) => c.length > 0 && c.length < 200));
+  });
+
+  it("clampSubtitleCuesToMediaCap drops NaN/Infinity and clamps to cap", () => {
+    const out = clampSubtitleCuesToMediaCap(
+      [
+        { text: "ok", startSec: 1, endSec: 3 },
+        { text: "nan", startSec: Number.NaN, endSec: Number.POSITIVE_INFINITY },
+        { text: "over", startSec: 10, endSec: 20 },
+        { text: "tiny", startSec: 0, endSec: 0.01 },
+      ],
+      8
+    );
+    assert.equal(out.length, 1);
+    assert.equal(out[0].text, "ok");
+    assert.equal(out[0].startSec, 1);
+    assert.equal(out[0].endSec, 3);
+    const empty = clampSubtitleCuesToMediaCap([{ text: "x", startSec: 0, endSec: 1 }], Number.NaN);
+    assert.deepEqual(empty, []);
   });
 });

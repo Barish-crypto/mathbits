@@ -15,6 +15,11 @@ export interface AnalyticsSnapshot {
   capturedAt: string;
 }
 
+/** Platform counters — NaN/Infinity/negative → 0 (never store non-finite REAL_METRIC). */
+export function coerceAnalyticsCount(raw: unknown): number {
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? Math.floor(raw) : 0;
+}
+
 export interface GrowthRecommendationDto {
   kind: "RECOMMEND";
   type: string;
@@ -36,24 +41,45 @@ export class AnalyticsService {
 
   async captureMetrics(publishedPostId: string, views: number, likes: number, comments: number, shares: number): Promise<AnalyticsSnapshot> {
     const id = randomUUID();
+    const v = coerceAnalyticsCount(views);
+    const l = coerceAnalyticsCount(likes);
+    const c = coerceAnalyticsCount(comments);
+    const s = coerceAnalyticsCount(shares);
     this.db.prepare(
       "INSERT INTO analytics_snapshots (id, published_post_id, views, likes, comments, shares) VALUES (?, ?, ?, ?, ?, ?)"
-    ).run(id, publishedPostId, views, likes, comments, shares);
+    ).run(id, publishedPostId, v, l, c, s);
 
     return {
       id,
       publishedPostId,
-      views,
-      likes,
-      comments,
-      shares,
+      views: v,
+      likes: l,
+      comments: c,
+      shares: s,
       capturedAt: new Date().toISOString(),
     };
   }
 
   async getMetricsForPost(publishedPostId: string): Promise<AnalyticsSnapshot[]> {
     const stmt = this.db.prepare("SELECT * FROM analytics_snapshots WHERE published_post_id = ? ORDER BY captured_at DESC");
-    return stmt.all(publishedPostId) as unknown as AnalyticsSnapshot[];
+    const rows = stmt.all(publishedPostId) as Array<{
+      id: string;
+      published_post_id: string;
+      views: number;
+      likes: number;
+      comments: number;
+      shares: number;
+      captured_at: string;
+    }>;
+    return rows.map((r) => ({
+      id: r.id,
+      publishedPostId: r.published_post_id,
+      views: coerceAnalyticsCount(r.views),
+      likes: coerceAnalyticsCount(r.likes),
+      comments: coerceAnalyticsCount(r.comments),
+      shares: coerceAnalyticsCount(r.shares),
+      capturedAt: r.captured_at,
+    }));
   }
 
   /**
@@ -95,10 +121,10 @@ export class AnalyticsService {
           status: "CONNECTED",
           source: "db_snapshot",
           format: "platform",
-          views: row.views,
-          likes: row.likes,
-          comments: row.comments,
-          shares: row.shares,
+          views: coerceAnalyticsCount(row.views),
+          likes: coerceAnalyticsCount(row.likes),
+          comments: coerceAnalyticsCount(row.comments),
+          shares: coerceAnalyticsCount(row.shares),
           metricProvenance: {
             views: "REAL_METRIC",
             likes: "REAL_METRIC",
@@ -132,7 +158,8 @@ export class AnalyticsService {
       message: r.message,
       impact: r.impact,
       evidence: r.evidence,
-      confidence: r.confidence,
+      confidence:
+        typeof r.confidence === "number" && Number.isFinite(r.confidence) ? r.confidence : 0,
       source: r.source,
     }));
 
@@ -144,16 +171,16 @@ export class AnalyticsService {
         `provenance=REAL_METRIC|HEURISTIC`,
         "scrapedTikTok=false",
       ];
-      if (typeof jobRow.ffprobeDurationSec === "number") {
+      if (typeof jobRow.ffprobeDurationSec === "number" && Number.isFinite(jobRow.ffprobeDurationSec)) {
         evidence.push(`ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`);
       }
-      if (typeof jobRow.voiceDurationSec === "number") {
+      if (typeof jobRow.voiceDurationSec === "number" && Number.isFinite(jobRow.voiceDurationSec)) {
         evidence.push(`voice_duration_sec=${jobRow.voiceDurationSec}[REAL_METRIC]`);
       }
       if (jobRow.firstDivergenceStage) {
         evidence.push(`first_divergence_stage=${jobRow.firstDivergenceStage}[HEURISTIC]`);
       }
-      if (typeof jobRow.qualityScore === "number") {
+      if (typeof jobRow.qualityScore === "number" && Number.isFinite(jobRow.qualityScore)) {
         evidence.push(`quality_score=${jobRow.qualityScore}[REAL_METRIC]`);
       }
       mapped.push({

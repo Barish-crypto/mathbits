@@ -16,6 +16,7 @@ describe("sceneTiming", () => {
     assert.equal(sceneRoleForIndex(0, 3), "hook");
     assert.equal(sceneRoleForIndex(1, 3), "visual");
     assert.equal(sceneRoleForIndex(2, 3), "cta");
+    assert.equal(sceneRoleForIndex(Number.NaN, Number.NaN), "hook");
   });
 
   it("clamps target duration into 15–120s (M15.4; legacy max was 30)", () => {
@@ -28,6 +29,7 @@ describe("sceneTiming", () => {
     assert.equal(clampTargetDurationSec(0), 15);
     // Explicit legacy window still works when caller passes maxSec=30
     assert.equal(clampTargetDurationSec(40, 15, 30), 30);
+    assert.equal(clampTargetDurationSec(40, Number.NaN, Number.NaN), 40);
   });
 
   it("allocates scene durations summing to TTS target", () => {
@@ -41,6 +43,28 @@ describe("sceneTiming", () => {
     const sum = durs.reduce((a, b) => a + b, 0);
     assert.ok(Math.abs(sum - 20) < 0.05, `sum=${sum}`);
     for (const d of durs) assert.ok(d >= 3 - 0.01, `scene too short: ${d}`);
+  });
+
+  it("allocateSceneDurations / clamp reject NaN totals", () => {
+    assert.equal(clampTargetDurationSec(Number.NaN), 15);
+    const durs = allocateSceneDurations(["a", "bb", "ccc"], Number.NaN, 2.5);
+    assert.equal(durs.length, 3);
+    for (const d of durs) {
+      assert.ok(Number.isFinite(d) && d >= 2.5 - 0.01, `non-finite or short: ${d}`);
+    }
+    const sum = durs.reduce((a, b) => a + b, 0);
+    assert.ok(Number.isFinite(sum) && sum >= 7.4, `sum=${sum}`);
+  });
+
+  it("compensateSceneDurationsForXfade skips NaN scene durations", () => {
+    const out = compensateSceneDurationsForXfade(
+      [10, Number.NaN, 9],
+      ["none", "fade", "fade"],
+      Number.NaN
+    );
+    assert.deepEqual(out, [10, 0, 9]);
+    const ok = compensateSceneDurationsForXfade([10, 10, 9], ["none", "fade", "fade"]);
+    assert.ok(Number.isFinite(ok[2]!) && ok[2]! > 9);
   });
 
   it("compensates xfade overlap so post-fade length ≈ planned voice", () => {

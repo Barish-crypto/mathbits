@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_ce0e4616c1cefb06c98420c0.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_ce0e4616c1cefb06c98420c0.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "smdelacolina",
+    "authorUrl": "https://pixabay.com/users/smdelacolina-1510212/",
+    "sourceUrl": "https://pixabay.com/photos/keyboard-ipad-tablet-mac-office-5003624/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "5003624",
+    "fetchedAt": "2026-12-06T11:51:25.514Z"
+  },
+  "createdAt": "2026-12-06T11:51:25.516Z",
+  "bytes": 227376
+}

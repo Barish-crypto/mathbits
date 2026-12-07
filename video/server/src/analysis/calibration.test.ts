@@ -5,10 +5,17 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { scoreFacts, calibrateClaims } from "./factCalibrated.js";
 import { analyzeSubtitlesCalibrated, loadWordEndSec } from "./subtitleCalibrated.js";
-import { deepInspectMp4, sampleTimestamps } from "./mp4DeepInspect.js";
+import { deepInspectMp4, finiteProbeDurationSec, sampleTimestamps } from "./mp4DeepInspect.js";
 import { retentionBreakdown } from "./retentionBreakdown.js";
 import { buildAnalysisCacheKey, readCache, writeCache } from "./analysisCache.js";
-import { cacheKey, fileContentHash, ANALYZER_VERSION, RUBRIC_VERSION } from "./calibration.js";
+import {
+  cacheKey,
+  fileContentHash,
+  weightedScore,
+  envelope,
+  ANALYZER_VERSION,
+  RUBRIC_VERSION,
+} from "./calibration.js";
 import { AnalysisIntelligenceEngine } from "./analysisEngine.js";
 import { getFFmpegCommand } from "../utils/platform.js";
 import type { AnalysisJobRecord } from "./types.js";
@@ -20,6 +27,41 @@ function ffmpeg(args: string[]) {
 }
 
 describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () => {
+  it("envelope nulls non-finite score/confidence", () => {
+    const e = envelope({
+      score: Number.POSITIVE_INFINITY,
+      status: "PARTIAL",
+      confidence: Number.NaN,
+      evidence: [],
+      warnings: [],
+      limitations: [],
+      breakdown: [],
+    });
+    assert.equal(e.score, null);
+    assert.equal(e.confidence, 0);
+  });
+
+  it("weightedScore rejects Infinity weights / non-finite scores", () => {
+    assert.equal(
+      weightedScore([
+        { id: "a", score: 80, weight: 1, reason: "ok", evidence: [], confidence: 1 },
+        { id: "b", score: Number.NaN, weight: 1, reason: "nan", evidence: [], confidence: 1 },
+      ]),
+      80
+    );
+    assert.equal(
+      weightedScore([
+        { id: "a", score: 50, weight: Number.POSITIVE_INFINITY, reason: "inf", evidence: [], confidence: 1 },
+        { id: "b", score: 100, weight: 1, reason: "ok", evidence: [], confidence: 1 },
+      ]),
+      100
+    );
+    assert.equal(
+      weightedScore([{ id: "a", score: Number.POSITIVE_INFINITY, weight: 1, reason: "x", evidence: [], confidence: 0 }]),
+      null
+    );
+  });
+
   it("fact claims without sources are UNVERIFIED and score null", () => {
     const claims = calibrateClaims(
       "WebAssembly is always 100% faster than JavaScript. You should use it. Maybe it helps."
@@ -63,6 +105,15 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     const b = analyzeSubtitlesCalibrated({ subsPath: bad, workDir: TMP, mediaDurationSec: 5 });
     assert.ok((b.score ?? 100) < (a.score ?? 0) || b.status === "PARTIAL");
     assert.ok(b.issues.some((i) => i.issue === "overlapping_cues"));
+
+    const nanDur = analyzeSubtitlesCalibrated({
+      subsPath: srt,
+      workDir: TMP,
+      mediaDurationSec: Number.NaN,
+    });
+    assert.equal(nanDur.mediaDurationSec, null);
+    assert.ok(!nanDur.issues.some((i) => i.issue === "cue_past_media_duration"));
+    assert.ok(!JSON.stringify(nanDur.issues).includes("NaN"));
   });
 
   it("P0: cue past media duration (edu-style 33.774 > 29.16) is critical", () => {
@@ -261,6 +312,15 @@ describe("M15.3.2 calibration — timeline integrity + no vanity defaults", () =
     const fromNaN = sampleTimestamps(Number.NaN);
     assert.ok(fromNaN.length >= 1);
     assert.ok(fromNaN.every((t) => Number.isFinite(t)));
+  });
+
+  it("finiteProbeDurationSec rejects NaN/Infinity", () => {
+    assert.equal(finiteProbeDurationSec(12.5), 12.5);
+    assert.equal(finiteProbeDurationSec(Number.NaN), 1);
+    assert.equal(finiteProbeDurationSec(Number.POSITIVE_INFINITY), 1);
+    assert.equal(finiteProbeDurationSec(0), 1);
+    assert.equal(finiteProbeDurationSec(-2, 3), 3);
+    assert.equal(finiteProbeDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 1);
   });
 
   it("MP4 freeze/dup/placeholder findings are HEURISTIC-labeled in limitations", async () => {

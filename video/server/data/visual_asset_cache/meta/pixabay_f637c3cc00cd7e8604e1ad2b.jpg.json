@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_f637c3cc00cd7e8604e1ad2b.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_f637c3cc00cd7e8604e1ad2b.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "mariesmolej",
+    "authorUrl": "https://pixabay.com/users/mariesmolej-2400000/",
+    "sourceUrl": "https://pixabay.com/photos/paper-texture-structure-lined-paper-4112063/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4112063",
+    "fetchedAt": "2026-12-06T13:44:14.005Z"
+  },
+  "createdAt": "2026-12-06T13:44:14.006Z",
+  "bytes": 303240
+}

@@ -1,0 +1,24 @@
+{
+  "source": "Lich kinh te My thang 12/2026, gio GMT+7 (gio VN). FOMC theo chu ky 14:00 ET, CPI 08:30 ET. Danh sach nay chi gom event da biet; bo sung tu lich chinh thuc truoc khi giao dich that.",
+  "timezone": "GMT+7",
+  "events": [
+    {
+      "time": "2026.12.10 02:00",
+      "name": "FOMC statement + SEP + dot plot (14:00 ET 09/12)",
+      "impact": "high",
+      "verified": true
+    },
+    {
+      "time": "2026.12.10 02:30",
+      "name": "FOMC press conference (14:30 ET 09/12)",
+      "impact": "high",
+      "verified": true
+    },
+    {
+      "time": "2026.12.10 20:30",
+      "name": "US CPI (08:30 ET)",
+      "impact": "high",
+      "verified": false
+    }
+  ]
+}

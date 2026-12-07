@@ -13,6 +13,18 @@ import { SPOKEN_WORDS_PER_SEC, wordBudgetForDurationSec } from "../pipeline/dura
 import type { SceneSpec } from "./types.js";
 
 describe("agentHelpers", () => {
+  it("normalizeSceneDurations rejects NaN minSceneSec", () => {
+    const scenes = [
+      { role: "hook", text: "a", durationSec: 5 },
+      { role: "visual", text: "b", durationSec: 5 },
+      { role: "cta", text: "c", durationSec: 5 },
+    ] as any;
+    const out = normalizeSceneDurations(scenes, 30, Number.NaN);
+    const sum = out.reduce((a, s) => a + s.durationSec, 0);
+    assert.ok(Math.abs(sum - 30) < 0.05);
+    for (const s of out) assert.ok(Number.isFinite(s.durationSec) && s.durationSec > 0);
+  });
+
   it("normalizeSceneDurations sums to target", () => {
     const scenes: SceneSpec[] = [
       {
@@ -44,6 +56,18 @@ describe("agentHelpers", () => {
     const sum = out.reduce((a, s) => a + s.durationSec, 0);
     assert.ok(Math.abs(sum - 60) < 0.05, `sum=${sum}`);
     assert.equal(out.length, 3);
+  });
+
+  it("normalizeSceneDurations rejects Infinity durationSec weights", () => {
+    const scenes = [
+      { role: "hook", text: "a", durationSec: Number.POSITIVE_INFINITY },
+      { role: "visual", text: "b", durationSec: Number.NaN },
+      { role: "cta", text: "c", durationSec: -5 },
+    ] as any;
+    const out = normalizeSceneDurations(scenes, 30);
+    const sum = out.reduce((a: number, s: { durationSec: number }) => a + s.durationSec, 0);
+    assert.ok(Math.abs(sum - 30) < 0.05, `sum=${sum}`);
+    for (const s of out) assert.ok(Number.isFinite(s.durationSec) && s.durationSec > 0);
   });
 
   it("spokenWordBudget mirrors durationIntegrity (~3.0 wps)", () => {
@@ -80,6 +104,13 @@ describe("agentHelpers", () => {
     const short = estimateSpokenSec("one two three four five");
     const long = estimateSpokenSec(Array(100).fill("word").join(" "));
     assert.ok(long > short);
+  });
+
+  it("estimateSpokenSec rejects NaN wordsPerSec", () => {
+    const ok = estimateSpokenSec("one two three four five");
+    const nanRate = estimateSpokenSec("one two three four five", Number.NaN);
+    assert.equal(nanRate, ok);
+    assert.ok(Number.isFinite(nanRate) && nanRate > 0);
   });
 
   it("raceWithTimeout rejects when slow", async () => {

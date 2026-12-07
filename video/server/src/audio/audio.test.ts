@@ -12,7 +12,7 @@ import {
   tokenizeWords,
 } from "./wordTimestamps.js";
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
-import { renderMoodMusic } from "./musicLibrary.js";
+import { clampMusicDurationSec, clampSfxDurationSec, renderMoodMusic } from "./musicLibrary.js";
 import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
 import {
   formatEdgeRate,
@@ -78,12 +78,26 @@ describe("pronunciation", () => {
     assert.ok(s.length > 1400, `len=${s.length}`);
     assert.ok(s.length <= TTS_TEXT_MAX_CHARS);
   });
+
+  it("prepareTtsText rejects NaN maxChars", () => {
+    const long = "Mẹo nhỏ mỗi ngày. ".repeat(120);
+    const s = prepareTtsText(long, "vi", { maxChars: Number.NaN });
+    assert.ok(s.length > 0);
+    assert.ok(s.length <= TTS_TEXT_MAX_CHARS);
+  });
 });
 
 describe("edgeTts chunking", () => {
   it("formatEdgeRate keeps negative rates as single token", () => {
     assert.equal(formatEdgeRate(-4), "-4%");
     assert.equal(formatEdgeRate(0), "+0%");
+    assert.equal(formatEdgeRate(Number.NaN), "+0%");
+  });
+
+  it("splitTextForEdgeTts rejects NaN/too-small maxChars", () => {
+    const sample = "Một câu ngắn thôi.";
+    assert.deepEqual(splitTextForEdgeTts(sample, Number.NaN), [sample]);
+    assert.deepEqual(splitTextForEdgeTts(sample, 0), [sample]);
   });
 
   it("splitTextForEdgeTts chunks long copy without hard truncate", () => {
@@ -152,6 +166,13 @@ describe("TTS provider duration integrity helpers", () => {
     assert.ok(chunks.length >= 2);
     for (const c of chunks) assert.ok(c.length <= 1200);
   });
+
+  it("splitTextForSapi rejects NaN/too-small maxChars", async () => {
+    const { splitTextForSapi } = await import("../providers/adapters/sapiTtsAdapter.js");
+    const sample = "One short tip.";
+    assert.deepEqual(splitTextForSapi(sample, Number.NaN), [sample]);
+    assert.deepEqual(splitTextForSapi(sample, 0), [sample]);
+  });
 });
 
 describe("edge-tts 1006/IP hardening", () => {
@@ -174,6 +195,20 @@ describe("edge-tts 1006/IP hardening", () => {
     assert.equal(isEdgeTtsCircuitOpen(), true);
     resetEdgeTtsCircuit();
     assert.equal(isEdgeTtsCircuitOpen(), false);
+  });
+
+  it("tripEdgeTtsCircuit rejects non-finite ms (no Invalid Date openUntil)", async () => {
+    const { getEdgeTtsCircuitSnapshot } = await import("../providers/adapters/edgeTtsAdapter.js");
+    resetEdgeTtsCircuit();
+    tripEdgeTtsCircuit(Number.POSITIVE_INFINITY);
+    const snap = getEdgeTtsCircuitSnapshot();
+    assert.equal(snap.open, true);
+    assert.ok(snap.openUntil);
+    assert.ok(Number.isFinite(Date.parse(snap.openUntil!)));
+    resetEdgeTtsCircuit();
+    tripEdgeTtsCircuit(Number.NaN);
+    assert.equal(isEdgeTtsCircuitOpen(), true); // falls back to EDGE_IP_CIRCUIT_MS
+    resetEdgeTtsCircuit();
   });
 
   it("circuit snapshot reports reason + remaining while open", async () => {
@@ -208,6 +243,13 @@ describe("wordTimestamps", () => {
     assert.ok(phrases.length >= 1);
   });
 
+  it("proportionalWordTimestamps rejects non-finite duration", () => {
+    assert.deepEqual(proportionalWordTimestamps("one two", Number.NaN), []);
+    assert.deepEqual(proportionalWordTimestamps("one two", Number.POSITIVE_INFINITY), []);
+    const phrases = phrasesFromWords(proportionalWordTimestamps("one two three", 3), Number.NaN);
+    assert.ok(phrases.length >= 1); // NaN maxChars → fallback 28
+  });
+
   it("parses VTT cues", () => {
     const vtt = `WEBVTT
 
@@ -235,6 +277,19 @@ describe("audioMixEngine", () => {
     assert.match(filterComplex, /ratio=14/);
     assert.match(filterComplex, /loudnorm=I=-14/);
     assert.match(filterComplex, /alimiter/);
+    const nanMix = buildAdvancedVoiceMusicMix({
+      musicVolume: Number.NaN,
+      targetLufs: Number.NaN,
+      fadeInSec: Number.NaN,
+      fadeOutSec: Number.NaN,
+      voiceDurationSec: Number.NaN,
+    });
+    assert.match(nanMix.filterComplex, /volume=0\.070/);
+    assert.match(nanMix.filterComplex, /loudnorm=I=-14/);
+    assert.equal(Number.isFinite(nanMix.report.fadeInSec), true);
+    const style = burnInSubtitleStyleAudioSafe({ fontSize: Number.NaN, marginV: Number.NaN });
+    assert.match(style, /FontSize=12/);
+    assert.match(style, /MarginV=42/);
     assert.match(filterComplex, /afade/);
     assert.equal(report.ducked, true);
     assert.equal(report.loudnormApplied, true);
@@ -267,6 +322,24 @@ describe("edge rate helper", () => {
 });
 
 describe("musicLibrary", () => {
+  it("clampMusicDurationSec rejects NaN", () => {
+    assert.equal(clampMusicDurationSec(12), 12);
+    assert.equal(clampMusicDurationSec(Number.NaN), 15);
+    assert.equal(clampMusicDurationSec(0), 15);
+    assert.equal(clampMusicDurationSec(-3, 8), 8);
+    assert.equal(clampMusicDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 15);
+  });
+
+  it("clampSfxDurationSec rejects NaN/Infinity", () => {
+    assert.equal(clampSfxDurationSec(0.5), 0.5);
+    assert.equal(clampSfxDurationSec(Number.NaN), 0.35);
+    assert.equal(clampSfxDurationSec(Number.POSITIVE_INFINITY), 0.35);
+    assert.equal(clampSfxDurationSec(0), 0.35);
+    assert.equal(clampSfxDurationSec(5), 1.2);
+    assert.equal(clampSfxDurationSec(0.01), 0.12);
+    assert.equal(clampSfxDurationSec(Number.NaN, Number.POSITIVE_INFINITY), 0.35);
+  });
+
   it("renders mood bed with attribution", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-music-"));
     const out = path.join(tmp, "bed.mp3");

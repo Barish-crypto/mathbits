@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_a05479144f6af47d7df0b7f0.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_a05479144f6af47d7df0b7f0.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "elvina1332",
+    "authorUrl": "https://pixabay.com/users/elvina1332-7787848/",
+    "sourceUrl": "https://pixabay.com/photos/sneakers-shoes-laces-glow-neon-4668440/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4668440",
+    "fetchedAt": "2026-12-06T07:35:44.746Z"
+  },
+  "createdAt": "2026-12-06T07:35:44.748Z",
+  "bytes": 211762
+}

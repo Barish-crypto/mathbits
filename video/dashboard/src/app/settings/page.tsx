@@ -390,14 +390,14 @@ export default function SettingsPage() {
                         </td>
                         <td className="py-2 font-mono text-xs">
                           {p.remainingQuotaHint ?? "—"}
-                          {imageQ?.cooldownUntil && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
+                          {imageQ?.cooldownUntil && Number.isFinite(Date.parse(imageQ.cooldownUntil)) && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
                             <div className="text-orange-300 mt-1">
                               cooldown {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
                             </div>
                           ) : null}
                         </td>
                         <td className="py-2 text-xs text-gray-400">
-                          {p.lastSuccessAt || "—"}
+                          {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
                           {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
                         </td>
                       </tr>

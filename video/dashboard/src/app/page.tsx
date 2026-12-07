@@ -231,14 +231,14 @@ export default function Home() {
                     </td>
                     <td className="py-2.5 pr-3 font-mono text-xs">
                       {p.remainingQuotaHint ?? "—"}
-                      {imageQ?.cooldownUntil && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
+                      {imageQ?.cooldownUntil && Number.isFinite(Date.parse(imageQ.cooldownUntil)) && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
                         <div className="text-orange-300 mt-1">
                           cooldown until {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
                         </div>
                       ) : null}
                     </td>
                     <td className="py-2.5 text-xs text-gray-400">
-                      {p.lastSuccessAt || "—"}
+                      {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
                       {p.lastError ? <div className="text-red-400 mt-1">{p.lastError}</div> : null}
                     </td>
                   </tr>

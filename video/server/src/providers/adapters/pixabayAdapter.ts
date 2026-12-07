@@ -82,7 +82,11 @@ export async function pixabaySearchAndDownload(
         [...(opts?.excludeIds || [])].map(String).filter(Boolean)
       );
       const hits = data.hits || [];
-      const start = Math.max(0, opts?.hitIndex ?? 0);
+      const hitRaw = opts?.hitIndex ?? 0;
+      const start = Math.max(
+        0,
+        typeof hitRaw === "number" && Number.isFinite(hitRaw) ? Math.floor(hitRaw) : 0
+      );
       let hit =
         hits.slice(start).find((h) => !exclude.has(String(h.id))) ||
         hits.find((h) => !exclude.has(String(h.id))) ||

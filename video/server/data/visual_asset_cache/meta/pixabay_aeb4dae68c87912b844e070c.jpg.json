@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_aeb4dae68c87912b844e070c.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_aeb4dae68c87912b844e070c.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "StockSnap",
+    "authorUrl": "https://pixabay.com/users/StockSnap-894430/",
+    "sourceUrl": "https://pixabay.com/photos/girl-woman-office-work-coffee-2583442/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "2583442",
+    "fetchedAt": "2026-12-06T14:04:18.717Z"
+  },
+  "createdAt": "2026-12-06T14:04:18.719Z",
+  "bytes": 240818
+}

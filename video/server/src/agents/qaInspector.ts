@@ -100,19 +100,24 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
     if (input.expectedDurationSec != null && !has("duration_target")) {
       const expected = normalizeRequestedDurationSec(input.expectedDurationSec);
       const actual = input.actualDurationSec;
-      const ok = durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
+      const actualOk = typeof actual === "number" && Number.isFinite(actual) && actual > 0;
+      const ok = actualOk && durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
       results.push({
         checkType: "duration_target",
         passed: ok,
         details: ok
           ? `duration ${actual}s ≈ target ${expected}s (±${DURATION_MATCH_TOLERANCE_SEC}s)`
-          : `duration_target_mismatch actual=${actual} target=${expected}`,
+          : actualOk
+            ? `duration_target_mismatch actual=${actual} target=${expected}`
+            : `duration_target_mismatch actual=${actualOk ? actual : "non-finite"} target=${expected}`,
       });
     }
 
     if (
-      input.subtitleEndSec != null &&
-      input.mediaDurationSec != null &&
+      typeof input.subtitleEndSec === "number" &&
+      Number.isFinite(input.subtitleEndSec) &&
+      typeof input.mediaDurationSec === "number" &&
+      Number.isFinite(input.mediaDurationSec) &&
       !has("subtitle_sync")
     ) {
       const ok = input.subtitleEndSec <= input.mediaDurationSec + 0.05;
@@ -169,13 +174,15 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
           if (checkType === "duration" && input.expectedDurationSec != null) {
             const expected = normalizeRequestedDurationSec(input.expectedDurationSec);
             const actual = input.actualDurationSec;
-            const ok = durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
+            const actualOk = typeof actual === "number" && Number.isFinite(actual) && actual > 0;
+            const ok =
+              actualOk && durationWithinTolerance(actual, expected, DURATION_MATCH_TOLERANCE_SEC);
             return {
               checkType,
               passed: ok,
               details: ok
                 ? `${actual}s within ±${DURATION_MATCH_TOLERANCE_SEC}s of ${expected}s`
-                : `mismatch actual=${actual} expected=${expected}`,
+                : `mismatch actual=${actualOk ? actual : "non-finite"} expected=${expected}`,
             };
           }
           // Without ffprobe in agent unit path, presence alone is soft-pass with note

@@ -1,5 +1,29 @@
 # CHANGELOG
 
+## v6.24 — 2026-12-07
+
+- **Đổi hồ sơ rủi ro theo yêu cầu trực tiếp của người dùng, không phải theo kết quả backtest.** `InpStartHour` 7 → **0**, `InpEndHour` 15 → **24**, `InpSkipHours` `11,12,14` → **rỗng**, `InpMaxLossPerTradeUSD` 3.0 → **5.0**. Áp dụng đồng bộ trong EA, `build/make_gold_bat.py`, `GOLD.bat`, hai cấu hình tester và bộ test — để không lặp lại kiểu lệch giữa preset và chart đã gặp với `InpAllowCounterTrend`.
+- Hệ quả: phiên thành **24/5** (T2–T6). Lệnh chỉ vào khi `1,5 × ATR ≤ min(3% equity, 5 USD)`. Ở equity 160,68 USD cap hiệu dụng là **4,82 USD**, không phải 5, vì `InpRiskPercent` vẫn bị chặn cứng ở 3.0 trong `OnInit`. Với ATR 3,17 thì stop 4,76 USD vừa lọt, trước đó bị từ chối.
+- **Toàn bộ bằng chứng cũ hết hiệu lực.** +38,73 USD/PF 4,30/DD 5,62% và mọi số trong mục Backtest đều đo trên cap 3 USD + phiên 07–15 + skip 11/12/14. Cấu hình mới chưa có backtest. Không được trích số cũ để biện minh cho cấu hình mới.
+- Rủi ro mới: daily loss 9 USD chỉ chịu được **2 lệnh lỗ** ở cap 4,82. `InpMaxTradesPerDay=5`, 3 lỗ liên tiếp dừng, weekly 18, DD 15%, profit pause 30 giữ nguyên.
+- Verify: 69 unittest pass; MetaEditor 0 errors, 0 warnings.
+
+## v6.23 — 2026-12-07
+
+- **Không đổi chiến lược, không đổi tham số rủi ro.** v6.23 chỉ thêm khả năng quan sát và công cụ; vốn 100 USD, cap 3 USD, stop ATR, daily 9 / weekly 18 / DD 15% / profit pause 30, `InpSkipHours`, `InpBOSLookback=7`, `InpTrailStepR=0.05`, basket opt-in và mọi guard giữ nguyên.
+- Thêm log `Clock:` ở OnInit in `server`, `local`, `gmt`, `lastTick` và độ lệch `server-local` / `server-gmt`. Lý do: `news_blackout.csv` tính bằng giờ broker, trước đây không có cách nào biết offset nếu không đoán.
+- Thêm cảnh báo khi stop của basket (`balance × InpBasketLossPercent`) lớn hơn daily loss limit. Đây là mâu thuẫn ngân sách đã tồn tại (15% số dư ≈ 15–18,60 USD > 9 USD) nhưng trước đây không hiện ra ở đâu cả.
+- Thêm `build/make_news_calendar.py` + `news_events.json`: giữ lịch ở giờ GMT+7, chuyển sang giờ broker theo `--offset-hours`, kiểm tra định dạng và sinh `news_blackout.csv`. Event `high` impact ghi 2 mốc lệch ±30 phút để cửa sổ chặn phủ ±60 phút.
+- Thêm `build/report_audit.py`: parse các báo cáo `.htm` (UTF-16, 13 cột deals), tính lại net/PF/DD/win và PnL theo giờ, theo tháng; xuất `backtests/reports/audit.md`.
+- **Offset broker được xác định, không đoán:** journal terminal ghi `GMT+7` cho máy, và cặp `previous successful authorization ... on <giờ server>` khớp **−5 giờ** trên 309 mẫu. Broker = **GMT+2**.
+- `news_blackout.csv` từ 0 event chuyển thành 6 mốc active (FOMC 09/12 20:30–22:00 broker, CPI 10/12 15:00–16:00 broker). Bản chặn toàn bộ giữ nguyên tại `news_blackout.csv.blank` để quay lại bằng một lệnh copy.
+- **Phát hiện từ audit:** chuỗi `InpSkipHours=11,12,14` không đứng vững trên dữ liệu. Ở mẫu lớn nhất chưa lọc giờ (v6.13, 103 lệnh) 11h là **+1,72** và 12h là **+0,22**; dấu của cả 11h, 12h, 14h đổi giữa các bản. Trong cùng mẫu đó giờ lỗ thật là 08h (−14,48) và 19h (−8,63). Kết luận: **không siết thêm giờ**; việc cần làm là chạy walk-forward có và không có bộ lọc rồi so sánh. Không đổi `InpSkipHours` trong bản này vì chưa có bằng chứng thay thế.
+- Thêm `build/make_walk_forward_configs.py` + `backtests/wf/run_all.bat`: sinh 8 cấu hình (4 cửa sổ tháng × có/không lọc giờ) để chạy đối chứng, và `report_audit.py` mục 7 tự ghép cặp, in chênh lệch từng cửa sổ rồi kết luận giữ hay bỏ `InpSkipHours`.
+- Ghi chú vận hành phát hiện trong lúc dựng harness: MT5 chỉ đọc `.ini` dạng **UTF-16LE**. File UTF-8 bị bỏ qua **im lặng**, terminal quay về `startup.ini` và gắn EA lên chart demo thật thay vì chạy tester. `run_all.bat` tạm đổi tên `startup.ini` để chặn; bản cập nhật MT5 đang chờ cũng làm mất `/config` giữa lượt chạy.
+- **Bằng chứng basket stop** (cùng dữ liệu 1:500, 120 lệnh/bản): 9% → **−17,25 USD**/PF 0,52/DD 22,01%; 12% → −4,70/PF 0,83/DD 22,55%; 15% → **+5,55**/PF 1,30/DD 14,98%. Hạ stop làm kết quả tệ hơn rõ rệt, nên **giữ 15%**. Mâu thuẫn 15% > daily loss 9 USD là cấu trúc: hoặc chấp nhận, hoặc bỏ nhánh basket — không sửa được bằng cách hạ stop.
+- **A/B bộ lọc giờ** mới có cửa sổ 09/2026 đủ hai vế và **giống hệt nhau** (+19,76/PF 3,58/11 lệnh): bản không lọc cũng không vào lệnh nào ở 11h/12h/14h. Ba cửa sổ 08, 10, 11 còn thiếu vế không lọc.
+- Verify: 69 unittest pass (48 cũ + 21 mới); MetaEditor 0 errors, 0 warnings. Blocker còn lại vẫn là OOS 11/2026 quá ít lệnh và basket stop 15% > daily loss 9 USD.
+
 ## v6.22 — 2026-12-06
 
 - Đổi `InpTrailStepR` từ 0.25 xuống 0.05 trong EA, cả ba preset (`GOLD.bat`), generator và cả hai cấu hình tester. Đây là **siết bước trail sau khi đã có lãi**: không đổi vốn 100 USD, cap 3 USD, stop ATR ban đầu, daily loss 9, weekly loss 18, DD 15%, profit pause 30, basket opt-in/margin hay guard nào (risk/spread/ATR/giờ/news/self-monitor đều giữ nguyên). Basket return trước nhánh trailing nên không bị ảnh hưởng.

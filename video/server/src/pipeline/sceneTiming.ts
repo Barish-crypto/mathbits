@@ -35,16 +35,20 @@ export function compensateSceneDurationsForXfade(
 ): number[] {
   if (!durations.length) return [];
   const fades = countXfadeTransitions(transitions);
-  const out = durations.map((d) => d);
-  if (fades <= 0 || !(xfadeSec > 0)) return out;
-  const pad = fades * xfadeSec;
-  out[out.length - 1] = Math.round((out[out.length - 1] + pad) * 1000) / 1000;
+  const out = durations.map((d) => (typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 0));
+  const xfade = typeof xfadeSec === "number" && Number.isFinite(xfadeSec) && xfadeSec > 0 ? xfadeSec : 0;
+  if (fades <= 0 || !(xfade > 0)) return out;
+  const pad = fades * xfade;
+  const last = out[out.length - 1] ?? 0;
+  out[out.length - 1] = Math.round((last + pad) * 1000) / 1000;
   return out;
 }
 
 export function sceneRoleForIndex(index: number, total: number): SceneRole {
-  if (index <= 0) return "hook";
-  if (index >= total - 1) return "cta";
+  const i = typeof index === "number" && Number.isFinite(index) ? index : 0;
+  const n = typeof total === "number" && Number.isFinite(total) && total > 0 ? total : 1;
+  if (i <= 0) return "hook";
+  if (i >= n - 1) return "cta";
   return "visual";
 }
 
@@ -54,9 +58,13 @@ export function clampTargetDurationSec(
   minSec = FREE_DURATION_MIN_SEC,
   maxSec = FREE_DURATION_MAX_SEC
 ): number {
-  if (!Number.isFinite(voiceSec) || voiceSec <= 0) return minSec;
-  const lo = Math.min(minSec, maxSec);
-  const hi = Math.max(minSec, maxSec);
+  const loRaw =
+    typeof minSec === "number" && Number.isFinite(minSec) ? minSec : FREE_DURATION_MIN_SEC;
+  const hiRaw =
+    typeof maxSec === "number" && Number.isFinite(maxSec) ? maxSec : FREE_DURATION_MAX_SEC;
+  const lo = Math.min(loRaw, hiRaw);
+  const hi = Math.max(loRaw, hiRaw);
+  if (!Number.isFinite(voiceSec) || voiceSec <= 0) return lo;
   return Math.min(hi, Math.max(lo, voiceSec));
 }
 
@@ -70,9 +78,10 @@ export function allocateSceneDurations(
   minPerScene = 2.5
 ): number[] {
   const n = Math.max(1, texts.length);
-  const floor = Math.max(0.8, minPerScene);
+  const floor = Math.max(0.8, Number.isFinite(minPerScene) && minPerScene > 0 ? minPerScene : 2.5);
   const minTotal = floor * n;
-  const budget = Math.max(totalSec, minTotal);
+  const total = Number.isFinite(totalSec) && totalSec > 0 ? totalSec : minTotal;
+  const budget = Math.max(total, minTotal);
 
   const weights = texts.map((t) => {
     const w = Math.max(1, (t || "").replace(/\s+/g, " ").trim().length);

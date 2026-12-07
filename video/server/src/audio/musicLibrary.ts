@@ -22,8 +22,28 @@ function attribution(title: string): AudioAttribution {
   };
 }
 
+/** lavfi duration — NaN/≤0 → fallback (never pass duration=NaN to ffmpeg). */
+export function clampMusicDurationSec(durationSec: number, fallback = 15): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 15;
+  return typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+    ? durationSec
+    : fb;
+}
+
+/** Short SFX lavfi duration — NaN/Infinity → safe 0.12–1.2s window. */
+export function clampSfxDurationSec(durationSec: number, fallback = 0.35): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 0.35;
+  const raw =
+    typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0
+      ? durationSec
+      : fb;
+  return Math.min(1.2, Math.max(0.12, raw));
+}
+
 function bedFilter(mood: ContentAudioMood, durationSec: number): string {
-  const d = Math.max(2, durationSec);
+  const d = Math.max(2, clampMusicDurationSec(durationSec));
   const fadeOutSt = Math.max(0.5, d - 1.5);
   switch (mood) {
     case "tech_focus":
@@ -46,7 +66,7 @@ export async function renderMoodMusic(
 ): Promise<MusicRenderResult> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
-  const d = Math.max(2, durationSec);
+  const d = Math.max(2, clampMusicDurationSec(durationSec));
   const filter = bedFilter(mood, d);
   // filter_complex with labeled pads needs -filter_complex
   const usesLabels = filter.includes("[a0]");
@@ -98,7 +118,7 @@ export async function renderSfx(
   if (plan.kind === "none") return null;
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
-  const d = Math.min(1.2, Math.max(0.12, plan.durationSec));
+  const d = clampSfxDurationSec(plan.durationSec);
   let lavfi = `sine=frequency=880:sample_rate=44100:duration=${d}`;
   let af = "volume=0.12,afade=t=out:st=0:d=0.15";
   if (plan.kind === "whoosh") {

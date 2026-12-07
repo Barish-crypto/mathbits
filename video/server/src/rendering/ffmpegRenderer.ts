@@ -6,6 +6,7 @@ import { getFFmpegCommand } from "../utils/platform.js";
 import { logger } from "../utils/logger.js";
 import { assertResourcesForRender } from "../utils/resourcePreflight.js";
 import { trackedExecFile } from "../utils/trackedExec.js";
+import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { buildVoiceMusicMixFilter, burnInSubtitleStyle } from "./audioMix.js";
 import {
   XFADE_DURATION_SEC,
@@ -30,39 +31,50 @@ function escapeDrawText(s: string): string {
     .slice(0, 42);
 }
 
-function kenBurnsZoompan(
+/** Pure helper — export for NaN frame/fps regression tests. */
+export function kenBurnsZoompan(
   motion: KenBurnsMotion | undefined,
   durationSec: number,
   fps: number,
   w: number,
   h: number
 ): string {
-  const frames = Math.max(1, Math.round(durationSec * fps));
+  const dur = typeof durationSec === "number" && Number.isFinite(durationSec) && durationSec > 0 ? durationSec : 2;
+  const rate = typeof fps === "number" && Number.isFinite(fps) && fps > 0 ? fps : 30;
+  const width = typeof w === "number" && Number.isFinite(w) && w > 0 ? Math.floor(w) : 1080;
+  const height = typeof h === "number" && Number.isFinite(h) && h > 0 ? Math.floor(h) : 1920;
+  const frames = Math.max(1, Math.round(dur * rate));
   const m = motion && motion !== "static" ? motion : "zoom_in";
   // Start slightly zoomed so pan/zoom has headroom
   if (m === "zoom_out") {
-    return `zoompan=z='if(eq(on,1),1.45,max(1.0,zoom-0.0018))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+    return `zoompan=z='if(eq(on,1),1.45,max(1.0,zoom-0.0018))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${width}x${height}:fps=${rate}`;
   }
   if (m === "pan_left") {
-    return `zoompan=z='1.25':x='if(eq(on,1),iw*0.2,max(0,x-1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+    return `zoompan=z='1.25':x='if(eq(on,1),iw*0.2,max(0,x-1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${width}x${height}:fps=${rate}`;
   }
   if (m === "pan_right") {
-    return `zoompan=z='1.25':x='if(eq(on,1),0,min(iw*0.2,x+1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+    return `zoompan=z='1.25':x='if(eq(on,1),0,min(iw*0.2,x+1.2))':y='ih/2-(ih/zoom/2)':d=${frames}:s=${width}x${height}:fps=${rate}`;
   }
   if (m === "pan_up") {
-    return `zoompan=z='1.2':x='iw/2-(iw/zoom/2)':y='if(eq(on,1),ih*0.15,max(0,y-0.9))':d=${frames}:s=${w}x${h}:fps=${fps}`;
+    return `zoompan=z='1.2':x='iw/2-(iw/zoom/2)':y='if(eq(on,1),ih*0.15,max(0,y-0.9))':d=${frames}:s=${width}x${height}:fps=${rate}`;
   }
   // zoom_in default
-  return `zoompan=z='min(zoom+0.0015,1.4)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${w}x${h}:fps=${fps}`;
+  return `zoompan=z='min(zoom+0.0015,1.4)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=${width}x${height}:fps=${rate}`;
 }
 
 function safeZoneFilters(w: number, h: number, safe: SafeZoneSpec): string[] {
-  const topH = Math.floor(h * safe.topPct);
-  const botH = Math.floor(h * safe.bottomPct);
+  const width = typeof w === "number" && Number.isFinite(w) && w > 0 ? Math.floor(w) : 1080;
+  const height = typeof h === "number" && Number.isFinite(h) && h > 0 ? Math.floor(h) : 1920;
+  const topPct =
+    typeof safe.topPct === "number" && Number.isFinite(safe.topPct) ? safe.topPct : 0.12;
+  const bottomPct =
+    typeof safe.bottomPct === "number" && Number.isFinite(safe.bottomPct) ? safe.bottomPct : 0.2;
+  const topH = Math.floor(height * topPct);
+  const botH = Math.floor(height * bottomPct);
   // drawbox only — no drawtext (Windows Fontconfig often missing; SVG/burn-in carry type)
   return [
-    `drawbox=x=0:y=0:w=${w}:h=${topH}:color=black@0.18:t=fill`,
-    `drawbox=x=0:y=${h - botH}:w=${w}:h=${botH}:color=black@0.22:t=fill`,
+    `drawbox=x=0:y=0:w=${width}:h=${topH}:color=black@0.18:t=fill`,
+    `drawbox=x=0:y=${height - botH}:w=${width}:h=${botH}:color=black@0.22:t=fill`,
   ];
 }
 
@@ -114,6 +126,7 @@ export class FFmpegRenderer {
       const sceneConc = resolveAdaptiveConcurrency().sceneConcurrency;
       const clipPaths: string[] = new Array(scenes.length);
       let completedScenes = 0;
+      const denom = scenes.length > 0 ? scenes.length : 1;
       for (let start = 0; start < scenes.length; start += sceneConc) {
         const end = Math.min(scenes.length, start + sceneConc);
         const batch: Promise<void>[] = [];
@@ -125,7 +138,8 @@ export class FFmpegRenderer {
           batch.push(
             this.renderScene(scene, clipPath, width, height, fps).then(() => {
               completedScenes += 1;
-              onProgress?.(Math.round((completedScenes / scenes.length) * 55));
+              const pct = Math.round((completedScenes / denom) * 55);
+              onProgress?.(Number.isFinite(pct) ? pct : 0);
             })
           );
         }
@@ -240,15 +254,19 @@ export class FFmpegRenderer {
       inputs.push("-i", p);
     }
 
+    const sceneDur = (s: RenderScene | undefined): number => {
+      const d = s?.durationSec;
+      return typeof d === "number" && Number.isFinite(d) && d > 0 ? d : 3;
+    };
     let filter = "";
     let lastLabel = "[0:v]";
-    let offset = Math.max(0, (scenes[0]?.durationSec || 3) - td);
+    let offset = Math.max(0, sceneDur(scenes[0]) - td);
     for (let i = 1; i < clipPaths.length; i++) {
       const trans = xfadeName(scenes[i]?.transition);
       const outLabel = i === clipPaths.length - 1 ? "[vout]" : `[v${i}]`;
       filter += `${lastLabel}[${i}:v]xfade=transition=${trans}:duration=${td}:offset=${offset.toFixed(3)}${outLabel};`;
       lastLabel = outLabel;
-      offset += Math.max(0.2, (scenes[i]?.durationSec || 3) - td);
+      offset += Math.max(0.2, sceneDur(scenes[i]) - td);
     }
     if (filter.endsWith(";")) filter = filter.slice(0, -1);
 
@@ -548,10 +566,6 @@ export class FFmpegRenderer {
   }
 
   private formatTime(sec: number): string {
-    const h = Math.floor(sec / 3600);
-    const m = Math.floor((sec % 3600) / 60);
-    const s = Math.floor(sec % 60);
-    const ms = Math.round((sec % 1) * 1000);
-    return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")},${String(ms).padStart(3, "0")}`;
+    return formatSrtTimestamp(sec);
   }
 }

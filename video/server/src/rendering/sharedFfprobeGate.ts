@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { getFFprobeCommand } from "../utils/platform.js";
+import { parsePositiveDurationSec } from "../utils/finiteNumber.js";
 import {
   DURATION_MATCH_TOLERANCE_SEC,
   durationWithinTolerance,
@@ -47,7 +48,11 @@ export async function evaluateSharedFfprobeGate(
   input: SharedFfprobeGateInput
 ): Promise<SharedFfprobeGateResult> {
   const failReasons: string[] = [];
-  const minBytes = input.minBytes ?? 2048;
+  const minBytesRaw = input.minBytes ?? 2048;
+  const minBytes =
+    typeof minBytesRaw === "number" && Number.isFinite(minBytesRaw) && minBytesRaw > 0
+      ? minBytesRaw
+      : 2048;
   const requireAudio = input.requireAudio === true;
   const requireH264 = input.requireH264 !== false;
 
@@ -86,10 +91,16 @@ export async function evaluateSharedFfprobeGate(
         height?: number;
       }>;
     };
-    durationSec = Number(data.format?.duration || 0);
+    durationSec = parsePositiveDurationSec(data.format?.duration);
     const v = data.streams?.find((s) => s.codec_type === "video");
-    width = v?.width;
-    height = v?.height;
+    width =
+      typeof v?.width === "number" && Number.isFinite(v.width) && v.width > 0
+        ? Math.floor(v.width)
+        : undefined;
+    height =
+      typeof v?.height === "number" && Number.isFinite(v.height) && v.height > 0
+        ? Math.floor(v.height)
+        : undefined;
     videoCodec = v?.codec_name;
     hasAudio = !!data.streams?.some((s) => s.codec_type === "audio");
 
@@ -134,7 +145,9 @@ export async function evaluateSharedFfprobeGate(
     }
     if (
       typeof input.minWidth === "number" &&
+      Number.isFinite(input.minWidth) &&
       typeof input.minHeight === "number" &&
+      Number.isFinite(input.minHeight) &&
       width != null &&
       height != null &&
       (width < input.minWidth || height < input.minHeight)

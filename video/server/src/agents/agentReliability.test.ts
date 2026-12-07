@@ -139,6 +139,61 @@ describe("agent reliability upgrades", () => {
     assert.equal(result.data!.providerHints?.[0], "edge_tts");
   });
 
+  it("VoiceEditorAgent rejects non-finite liveVoice durationSec", async () => {
+    const agent = new VoiceEditorAgent();
+    const result = await agent.execute(
+      {
+        script: "Hello world tip one. Tip two follows. Follow for more.",
+        language: "en",
+        durationTargetSec: 45,
+        liveVoice: {
+          audioUrl: "file:///tmp/voice.mp3",
+          subtitleUrl: "file:///tmp/subs.srt",
+          durationSec: Number.POSITIVE_INFINITY,
+          provider: "edge_tts",
+        },
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(result.data!.voice.durationSec, 45);
+  });
+
+  it("VoiceEditorAgent rejects non-finite durationTargetSec", async () => {
+    const agent = new VoiceEditorAgent();
+    const result = await agent.execute(
+      {
+        script: "One tip. Two tip. Three tip. Follow for more habits tonight.",
+        language: "en",
+        durationTargetSec: Number.POSITIVE_INFINITY,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.ok(Number.isFinite(result.data!.voice.durationSec));
+    assert.ok(result.data!.voice.durationSec! >= 15);
+    assert.ok(result.data!.voice.durationSec! <= 120);
+  });
+
+  it("QAInspectorAgent fails non-finite actualDurationSec", async () => {
+    const agent = new QAInspectorAgent();
+    const result = await agent.execute(
+      {
+        videoJobId: "j-nan-dur",
+        checks: ["duration"],
+        expectedDurationSec: 60,
+        actualDurationSec: Number.POSITIVE_INFINITY,
+        videoPath: undefined,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    const row = result.data!.results.find((r) => r.checkType === "duration_target");
+    assert.ok(row);
+    assert.equal(row!.passed, false);
+    assert.match(row!.details || "", /non-finite/);
+  });
+
   it("QAInspectorAgent fails duration_target mismatch", async () => {
     const agent = new QAInspectorAgent();
     const result = await agent.execute(
@@ -173,6 +228,26 @@ describe("agent reliability upgrades", () => {
     assert.equal(result.success, true);
     assert.equal(result.data!.passed, false);
     assert.ok(result.data!.results.some((r) => r.checkType === "subtitle_sync" && !r.passed));
+  });
+
+  it("QAInspectorAgent ignores non-finite mediaDuration for subtitle_sync", async () => {
+    const agent = new QAInspectorAgent();
+    const result = await agent.execute(
+      {
+        videoJobId: "j-rel",
+        checks: ["audio"],
+        liveResults: [{ checkType: "audio", passed: true, details: "ok" }],
+        productionSuccess: true,
+        subtitleEndSec: 10,
+        mediaDurationSec: Number.POSITIVE_INFINITY,
+      },
+      ctx
+    );
+    assert.equal(result.success, true);
+    assert.equal(
+      result.data!.results.some((r) => r.checkType === "subtitle_sync"),
+      false
+    );
   });
 
   it("agents report promptVersion 1.3 catalog", async () => {

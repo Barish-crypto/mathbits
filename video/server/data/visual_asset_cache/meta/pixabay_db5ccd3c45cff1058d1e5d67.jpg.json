@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_db5ccd3c45cff1058d1e5d67.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_db5ccd3c45cff1058d1e5d67.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Christoph",
+    "authorUrl": "https://pixabay.com/users/Christoph-47781/",
+    "sourceUrl": "https://pixabay.com/photos/match-flame-smoke-matchstick-359970/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "359970",
+    "fetchedAt": "2026-12-06T09:43:44.755Z"
+  },
+  "createdAt": "2026-12-06T09:43:44.757Z",
+  "bytes": 107738
+}

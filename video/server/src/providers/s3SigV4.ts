@@ -24,7 +24,8 @@ function sha256Hex(data: string): string {
 }
 
 function toAmzDate(d: Date): { amzDate: string; dateStamp: string } {
-  const iso = d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
+  const safe = Number.isFinite(d.getTime()) ? d : new Date();
+  const iso = safe.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}Z$/, "Z");
   return { amzDate: iso, dateStamp: iso.slice(0, 8) };
 }
 
@@ -41,8 +42,12 @@ function encodeRfc3986(value: string): string {
 export function buildS3PresignedUrl(input: SigV4PresignInput): string {
   const region = input.region || process.env.S3_REGION || "auto";
   const service = input.service || "s3";
-  const expires = Math.min(Math.max(input.expiresSec || 900, 1), 604800);
-  const now = input.now || new Date();
+  const expiresRaw =
+    typeof input.expiresSec === "number" && Number.isFinite(input.expiresSec)
+      ? input.expiresSec
+      : 900;
+  const expires = Math.min(Math.max(expiresRaw, 1), 604800);
+  const now = input.now instanceof Date ? input.now : new Date();
   const { amzDate, dateStamp } = toAmzDate(now);
 
   const endpointUrl = new URL(input.endpoint);

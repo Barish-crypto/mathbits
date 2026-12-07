@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_af29129773d342686a3e10c9.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_af29129773d342686a3e10c9.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "darksouls1",
+    "authorUrl": "https://pixabay.com/users/darksouls1-2189876/",
+    "sourceUrl": "https://pixabay.com/photos/fantasy-portrait-fantasy-portrait-4334667/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "4334667",
+    "fetchedAt": "2026-12-06T03:05:38.716Z"
+  },
+  "createdAt": "2026-12-06T03:05:38.717Z",
+  "bytes": 182399
+}

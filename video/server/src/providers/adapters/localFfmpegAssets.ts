@@ -50,8 +50,12 @@ export async function ffmpegMakeStill(
   outPath: string,
   opts?: { color?: string; width?: number; height?: number; label?: string }
 ): Promise<string> {
-  const w = opts?.width ?? 1080;
-  const h = opts?.height ?? 1920;
+  const wRaw = opts?.width ?? 1080;
+  const hRaw = opts?.height ?? 1920;
+  const w =
+    typeof wRaw === "number" && Number.isFinite(wRaw) && wRaw > 0 ? Math.floor(wRaw) : 1080;
+  const h =
+    typeof hRaw === "number" && Number.isFinite(hRaw) && hRaw > 0 ? Math.floor(hRaw) : 1920;
   const color = opts?.color ?? pickStillColor(opts?.label);
   const label = escapeDrawText(opts?.label || "AI Reel");
   fs.mkdirSync(path.dirname(outPath), { recursive: true });

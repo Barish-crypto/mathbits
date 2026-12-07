@@ -15,9 +15,19 @@ import {
 import {
   assertCameraPlanValid,
   buildFallbackCameraPlan,
+  clampDuration,
+  clampFps,
   normalizeCameraPlan,
+  normalizeShotCoverage,
 } from "./cameraPlan.js";
-import { evaluateCamera, projectPoint } from "./cinemaCamera.js";
+import {
+  clampFovDeg,
+  evaluateCamera,
+  fovToFocalLength,
+  length,
+  normalize,
+  projectPoint,
+} from "./cinemaCamera.js";
 import { encodeFramesToMp4, ffprobeDurationSec } from "./framesToMp4.js";
 import {
   evaluateSharedFfprobeGate,
@@ -25,7 +35,7 @@ import {
 } from "../rendering/sharedFfprobeGate.js";
 import { render25dFrame } from "./render25d.js";
 import { renderTrue3dFrame } from "./renderTrue3d.js";
-import { buildTimeline, frameCountFor } from "./timeline.js";
+import { buildTimeline, frameCountFor, shotAtTime } from "./timeline.js";
 import { buildDefaultWorld } from "./world.js";
 import { writePpmFile } from "./ppm.js";
 import { expectedAgentCount } from "../agents/agentRegistry.js";
@@ -66,12 +76,52 @@ describe("M15.6V CameraPlan schema (C)", () => {
     assert.ok(plan.shots.length >= 2);
   });
 
+  it("assertCameraPlanValid rejects non-finite durationSec", () => {
+    const plan = buildFallbackCameraPlan({ topic: "t", durationSec: 4 });
+    assert.throws(() => assertCameraPlanValid({ ...plan, durationSec: Number.NaN }));
+    assert.throws(() => assertCameraPlanValid({ ...plan, durationSec: Number.POSITIVE_INFINITY }));
+  });
+
   it("clamps NaN / non-finite duration to a safe fallback", () => {
     const fromNaN = buildFallbackCameraPlan({ topic: "nan", durationSec: Number.NaN });
     assert.ok(Number.isFinite(fromNaN.durationSec));
     assert.ok(fromNaN.durationSec >= 2 && fromNaN.durationSec <= 60);
     const coerced = normalizeCameraPlan({ durationSec: "nope", shots: [] });
     assert.ok(Number.isFinite(coerced.durationSec));
+  });
+
+  it("clampFps/clampDuration reject Infinity", () => {
+    assert.equal(clampFps(Number.POSITIVE_INFINITY), 24);
+    assert.equal(clampFps(Number.NaN), 24);
+    assert.equal(clampFps(30), 30);
+    assert.equal(clampDuration(Number.POSITIVE_INFINITY), 8);
+    assert.equal(clampDuration(Number.NaN), 8);
+  });
+
+  it("normalizeShotCoverage rejects non-finite shot times / duration", () => {
+    const out = normalizeShotCoverage(
+      [
+        {
+          id: "bad",
+          startSec: Number.NaN,
+          endSec: Number.POSITIVE_INFINITY,
+          camera: {
+            position: { x: 0, y: 1, z: 4 },
+            lookAt: { x: 0, y: 1, z: 0 },
+            fovDeg: 45,
+            move: "static",
+          },
+        },
+      ],
+      Number.NaN
+    );
+    assert.ok(out.length >= 1);
+    for (const s of out) {
+      assert.ok(Number.isFinite(s.startSec));
+      assert.ok(Number.isFinite(s.endSec));
+      assert.ok(s.endSec > s.startSec);
+    }
+    assert.ok(out[out.length - 1]!.endSec <= 8 + 1e-6);
   });
 });
 
@@ -100,6 +150,29 @@ describe("M15.6V cinema camera (B)", () => {
     );
     assert.equal(p.visible, true);
   });
+
+  it("camera math rejects NaN t/fov/aspect", () => {
+    assert.equal(clampFovDeg(Number.NaN), 45);
+    assert.equal(clampFovDeg(Number.NaN, Number.POSITIVE_INFINITY), 45);
+    assert.ok(Number.isFinite(fovToFocalLength(Number.NaN)));
+    const base = {
+      position: { x: 0, y: 1.2, z: 4 },
+      lookAt: { x: 0, y: 1, z: 0 },
+      fovDeg: Number.NaN,
+      move: "dolly_in" as const,
+    };
+    const cam = evaluateCamera(base, Number.NaN);
+    assert.ok(Number.isFinite(cam.position.z));
+    const p = projectPoint({ x: 0, y: 1, z: 0 }, { ...base, fovDeg: Number.NaN }, Number.NaN);
+    assert.equal(p.visible, true);
+    assert.ok(Number.isFinite(p.x) && Number.isFinite(p.y));
+  });
+
+  it("normalize/length reject non-finite vector components", () => {
+    assert.equal(length({ x: Number.NaN, y: 0, z: 0 }), 0);
+    const n = normalize({ x: Number.POSITIVE_INFINITY, y: 0, z: 0 });
+    assert.ok(Number.isFinite(n.x) && Number.isFinite(n.y) && Number.isFinite(n.z));
+  });
 });
 
 describe("M15.6V world + renderers (A/E/F/G)", () => {
@@ -115,6 +188,45 @@ describe("M15.6V world + renderers (A/E/F/G)", () => {
     const frames = buildTimeline(plan);
     assert.equal(frames.length, 96);
     assert.ok(frames[0].camera.position.z > 0);
+  });
+
+  it("timeline + fallback reject NaN duration/fps/geometry", () => {
+    const broken = {
+      ...buildFallbackCameraPlan({ topic: "nan" }),
+      durationSec: Number.NaN,
+      fps: Number.NaN,
+    };
+    assert.equal(frameCountFor(broken), 192); // 8s * 24fps fallback
+    assert.equal(buildTimeline(broken).length, 192);
+
+    const plan = buildFallbackCameraPlan({
+      topic: "nan-geo",
+      durationSec: Number.NaN,
+      fps: Number.NaN,
+      width: Number.NaN,
+      height: Number.NaN,
+    });
+    assert.equal(plan.durationSec, 8);
+    assert.equal(plan.fps, 24);
+    assert.equal(plan.width, 540);
+    assert.equal(plan.height, 960);
+  });
+
+  it("shotAtTime rejects non-finite time / shot bounds", () => {
+    const plan = buildFallbackCameraPlan({ topic: "shot-t", durationSec: 6, fps: 24 });
+    const ok = shotAtTime(plan, 1.5);
+    assert.ok(ok?.id);
+    const nanT = shotAtTime(plan, Number.NaN);
+    assert.ok(nanT?.id);
+    const messy = {
+      ...plan,
+      shots: [
+        { ...plan.shots[0], startSec: Number.NaN, endSec: Number.POSITIVE_INFINITY },
+        ...plan.shots.slice(1),
+      ],
+    };
+    const fallback = shotAtTime(messy, 2);
+    assert.ok(fallback?.id);
   });
 
   it("2.5D and true3D write RGB buffers", () => {

@@ -254,7 +254,10 @@ export class VisualIntelligenceEngine {
       asset.provider = "local_svg";
       asset.attribution = r.attribution;
       asset.rejected = false;
-      asset.score = Math.max(asset.score, 28);
+      asset.score = Math.max(
+        typeof asset.score === "number" && Number.isFinite(asset.score) ? asset.score : 0,
+        28
+      );
       asset.bytes = fs.statSync(r.localPath).size;
     }
 

@@ -13,15 +13,20 @@ import { ANALYSIS_ENGINE_VERSION, SCORE_DISCLAIMER } from "./types.js";
 import { realPerformanceScore } from "./performance.js";
 
 function avg(nums: number[]): number | null {
-  if (!nums.length) return null;
-  return Math.round(nums.reduce((a, b) => a + b, 0) / nums.length);
+  const finite = nums.filter((n) => Number.isFinite(n));
+  if (!finite.length) return null;
+  return Math.round(finite.reduce((a, b) => a + b, 0) / finite.length);
+}
+
+function finiteScore(raw: unknown): raw is number {
+  return typeof raw === "number" && Number.isFinite(raw);
 }
 
 export function buildSeparateScores(modules: ModuleResult[], performance: PerformanceMetrics): SeparateScores {
-  const tech = modules.filter((m) => m.kind === "TECHNICAL" && typeof m.score === "number").map((m) => m.score!);
-  const edit = modules.filter((m) => m.kind === "EDITORIAL" && typeof m.score === "number").map((m) => m.score!);
-  const fact = modules.filter((m) => m.kind === "FACT" && typeof m.score === "number").map((m) => m.score!);
-  const heur = modules.filter((m) => m.kind === "HEURISTIC" && typeof m.score === "number").map((m) => m.score!);
+  const tech = modules.filter((m) => m.kind === "TECHNICAL" && finiteScore(m.score)).map((m) => m.score!);
+  const edit = modules.filter((m) => m.kind === "EDITORIAL" && finiteScore(m.score)).map((m) => m.score!);
+  const fact = modules.filter((m) => m.kind === "FACT" && finiteScore(m.score)).map((m) => m.score!);
+  const heur = modules.filter((m) => m.kind === "HEURISTIC" && finiteScore(m.score)).map((m) => m.score!);
   return {
     technical: avg(tech),
     editorial: avg(edit),
@@ -38,7 +43,7 @@ export function analyzeFailures(modules: ModuleResult[]): string[] {
     if (m.status === "failed") out.push(`${m.module}:FAILED:${m.summary}`);
     if (m.status === "insufficient_evidence") out.push(`${m.module}:INSUFFICIENT_EVIDENCE`);
     if (m.qualityPassed === false) out.push(`${m.module}:QUALITY_FAIL`);
-    if (typeof m.score === "number" && m.score < 50) {
+    if (finiteScore(m.score) && m.score < 50) {
       out.push(`${m.module}:LOW_SCORE:${m.score}`);
     }
     for (const f of m.findings) {
@@ -63,7 +68,7 @@ export function buildRecommendations(opts: {
   };
 
   const hook = opts.modules.find((m) => m.module === "hook");
-  if (hook && typeof hook.score === "number" && hook.score < 65) {
+  if (hook && finiteScore(hook.score) && hook.score < 65) {
     push({
       message: "Strengthen the opening hook: shorter, concrete pain + micro-promise.",
       impact: "high",
@@ -108,7 +113,12 @@ export function buildRecommendations(opts: {
   }
 
   const mp4 = opts.modules.find((m) => m.module === "mp4");
-  if (mp4 && (mp4.score ?? 100) < 60) {
+  if (
+    mp4 &&
+    typeof mp4.score === "number" &&
+    Number.isFinite(mp4.score) &&
+    mp4.score < 60
+  ) {
     push({
       message: "Final MP4 failed technical gate — inspect streams/duration/size before publish.",
       impact: "high",
@@ -119,7 +129,7 @@ export function buildRecommendations(opts: {
   }
 
   const heur = opts.modules.find((m) => m.module === "feedback" && m.kind === "HEURISTIC");
-  if (heur && typeof heur.score === "number" && heur.score < 55) {
+  if (heur && typeof heur.score === "number" && Number.isFinite(heur.score) && heur.score < 55) {
     push({
       message: "Heuristic pacing issues detected (not real watch data) — shorten long sentences / cut repetition.",
       impact: "low",
@@ -139,8 +149,10 @@ export function buildRecommendations(opts: {
     });
   } else if (
     opts.performance.connected &&
-    typeof opts.performance.completionRate === "number" &&
-    (opts.performance.completionRate <= 1 ? opts.performance.completionRate : opts.performance.completionRate / 100) < 0.35
+    finiteScore(opts.performance.completionRate) &&
+    (opts.performance.completionRate <= 1
+      ? opts.performance.completionRate
+      : opts.performance.completionRate / 100) < 0.35
   ) {
     push({
       message: "Observed completion is low on imported metrics — test a tighter hook + earlier payoff.",

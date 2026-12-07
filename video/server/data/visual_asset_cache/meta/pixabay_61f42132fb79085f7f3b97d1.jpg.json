@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_61f42132fb79085f7f3b97d1.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_61f42132fb79085f7f3b97d1.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "WikiImages",
+    "authorUrl": "https://pixabay.com/users/WikiImages-1897/",
+    "sourceUrl": "https://pixabay.com/photos/rocket-launch-rocket-space-shuttle-67649/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "67649",
+    "fetchedAt": "2026-12-06T09:43:43.803Z"
+  },
+  "createdAt": "2026-12-06T09:43:43.805Z",
+  "bytes": 257409
+}

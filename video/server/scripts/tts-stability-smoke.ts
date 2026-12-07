@@ -20,7 +20,11 @@ async function main() {
   const args = process.argv.slice(2);
   const forceSapi = args.includes("--sapi");
   const targetArg = args.find((a) => /^\d+$/.test(a));
-  const target = Math.min(120, Math.max(15, Number(targetArg || 60) || 60));
+  const targetRaw = Number(targetArg ?? 60);
+  const target = Math.min(
+    120,
+    Math.max(15, Number.isFinite(targetRaw) && targetRaw > 0 ? targetRaw : 60)
+  );
   resetEdgeTtsCircuit();
   if (forceSapi) {
     const { tripEdgeTtsCircuit } = await import("../src/providers/adapters/edgeTtsAdapter.js");
@@ -68,13 +72,18 @@ async function main() {
     videoDurationSec: target,
   });
   const ms = Date.now() - t0;
+  const durationSec =
+    typeof report.voice?.durationSec === "number" && Number.isFinite(report.voice.durationSec)
+      ? report.voice.durationSec
+      : null;
   const out = {
     ok: !!report.voice?.localPath && fs.existsSync(report.voice.localPath),
     provider: report.voice?.provider,
     voiceId: report.voice?.voiceId,
-    durationSec: report.voice?.durationSec,
+    durationSec,
     targetSec: target,
-    withinLoose: Math.abs((report.voice?.durationSec || 0) - target) <= Math.max(8, target * 0.25),
+    withinLoose:
+      durationSec != null && Math.abs(durationSec - target) <= Math.max(8, target * 0.25),
     bytes: report.voice?.localPath ? fs.statSync(report.voice.localPath).size : 0,
     audioPassed: report.audioPassed,
     ms,
@@ -82,8 +91,8 @@ async function main() {
   };
   console.log(JSON.stringify(out, null, 2));
   if (!out.ok) process.exit(1);
-  // Soft duration check — SAPI EN may be faster/slower than VN neural; require not FreeLLM-truncated short
-  if ((out.durationSec || 0) < Math.min(25, target * 0.4)) {
+  // Soft duration check — SAPI EN may be faster/slower than VN neural; require not FreeLLM-truncate short
+  if (durationSec == null || durationSec < Math.min(25, target * 0.4)) {
     console.error("FAIL: voice severely undershot (likely FreeLLM truncate)");
     process.exit(2);
   }

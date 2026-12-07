@@ -103,7 +103,9 @@ function numFromFinding(findings: string[] | undefined, key: string): number | n
   const re = new RegExp(`^${key}=(-?\\d+(?:\\.\\d+)?)$`);
   for (const f of findings) {
     const m = f.match(re);
-    if (m) return Number(m[1]);
+    if (!m) continue;
+    const n = Number(m[1]);
+    if (Number.isFinite(n)) return n;
   }
   return null;
 }
@@ -168,14 +170,16 @@ export function extractDurationSubtitleIntegrity(job: AnalysisEvidenceJob): Dura
   const timing = sub?.breakdown?.find((b) => b.id === "timing");
 
   const mediaDurationSec = pickNum(
-    typeof data.mediaDurationSec === "number" ? data.mediaDurationSec : null,
+    typeof data.mediaDurationSec === "number" && Number.isFinite(data.mediaDurationSec)
+      ? data.mediaDurationSec
+      : null,
     numFromFinding(findings, "mediaDurationSec"),
     numFromEvidence(evidence, "mediaDurationSec"),
     job.mp4?.durationSec
   );
 
   const lastCueEnd = pickNum(
-    typeof data.lastCueEnd === "number" ? data.lastCueEnd : null,
+    typeof data.lastCueEnd === "number" && Number.isFinite(data.lastCueEnd) ? data.lastCueEnd : null,
     numFromFinding(findings, "lastCueEnd"),
     numFromEvidence(evidence, "lastCueEnd")
   );
@@ -190,7 +194,9 @@ export function extractDurationSubtitleIntegrity(job: AnalysisEvidenceJob): Dura
   );
 
   const maxOverrunSec = pickNum(
-    typeof data.maxOverrunSec === "number" ? data.maxOverrunSec : null,
+    typeof data.maxOverrunSec === "number" && Number.isFinite(data.maxOverrunSec)
+      ? data.maxOverrunSec
+      : null,
     (() => {
       const m = (timing?.reason || "").match(/maxOverrun=(-?\d+(?:\.\d+)?)/);
       return m ? Number(m[1]) : null;
@@ -310,7 +316,9 @@ export function extractTimelineCoverage(job: AnalysisEvidenceJob): TimelineCover
   if (stamps.length) details.push(`stamps=${stamps.map((t) => t.toFixed(2)).join(",")}`);
   if (sampleCoverageVal) details.push(`sampleCoverage=${sampleCoverageVal}`);
   if (insufficientCoverage) details.push("insufficient_timeline_coverage");
-  if (typeof job.mp4?.durationSec === "number") details.push(`mp4DurationSec=${job.mp4.durationSec}`);
+  if (typeof job.mp4?.durationSec === "number" && Number.isFinite(job.mp4.durationSec)) {
+    details.push(`mp4DurationSec=${job.mp4.durationSec}`);
+  }
 
   let headline = "Chưa có module mp4 — không vẽ coverage giả.";
   if (mp4) {

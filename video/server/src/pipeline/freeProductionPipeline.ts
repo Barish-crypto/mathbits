@@ -22,6 +22,13 @@ export interface FreeProduceInput {
   virtualStudioMode?: boolean | "2.5d" | "true3d";
 }
 
+/** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
+export function clampFreeSceneCount(raw: unknown): number {
+  const n =
+    typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : 3;
+  return Math.min(Math.max(n, 2), 6);
+}
+
 export interface FreeProduceResult {
   jobId: string;
   workflowId: string;
@@ -161,7 +168,7 @@ export class FreeProductionPipeline {
   }> {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
-    const sceneCount = Math.min(Math.max(input.sceneCount || 3, 2), 6);
+    const sceneCount = clampFreeSceneCount(input.sceneCount);
     const preferPollinations = input.preferPollinations !== false;
     const jobId = `job-free-${Date.now()}`;
     const workDir = path.resolve(process.cwd(), "outputs", "free", jobId);
@@ -281,16 +288,39 @@ export class FreeProductionPipeline {
       outputPath: pipelineResult.outputPath,
       script: pipelineResult.script || "",
       providersUsed: pipelineResult.providersUsed || {},
-      qualityScore: pipelineResult.qualityScore,
-      visualScore: pipelineResult.visualScore,
+      qualityScore:
+        typeof pipelineResult.qualityScore === "number" &&
+        Number.isFinite(pipelineResult.qualityScore)
+          ? pipelineResult.qualityScore
+          : undefined,
+      visualScore:
+        typeof pipelineResult.visualScore === "number" &&
+        Number.isFinite(pipelineResult.visualScore)
+          ? pipelineResult.visualScore
+          : undefined,
       visualPassed: pipelineResult.visualPassed,
-      audioScore: pipelineResult.audioScore,
+      audioScore:
+        typeof pipelineResult.audioScore === "number" && Number.isFinite(pipelineResult.audioScore)
+          ? pipelineResult.audioScore
+          : undefined,
       audioPassed: pipelineResult.audioPassed,
-      contentScore: pipelineResult.contentScore,
+      contentScore:
+        typeof pipelineResult.contentScore === "number" &&
+        Number.isFinite(pipelineResult.contentScore)
+          ? pipelineResult.contentScore
+          : undefined,
       contentPassed: pipelineResult.contentPassed,
       productionSuccess: pipelineResult.productionSuccess,
-      voiceDurationSec: pipelineResult.voiceDurationSec,
-      sceneDurationsSec: pipelineResult.sceneDurationsSec,
+      voiceDurationSec:
+        typeof pipelineResult.voiceDurationSec === "number" &&
+        Number.isFinite(pipelineResult.voiceDurationSec)
+          ? pipelineResult.voiceDurationSec
+          : undefined,
+      sceneDurationsSec: Array.isArray(pipelineResult.sceneDurationsSec)
+        ? pipelineResult.sceneDurationsSec.filter(
+            (n) => typeof n === "number" && Number.isFinite(n) && n > 0
+          )
+        : undefined,
       agents,
       spentCents: 0,
       live: true,

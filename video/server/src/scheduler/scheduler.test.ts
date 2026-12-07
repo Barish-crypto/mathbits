@@ -87,6 +87,10 @@ describe("DailyQuotaScheduler", () => {
     assert.equal(plan.target, atCap.target + 5);
     assert.equal(plan.remaining, 5);
     assert.equal(plan.canProduce, true);
+
+    const ignored = await sched.resume({ extendBy: Number.NaN });
+    assert.equal(ignored.target, plan.target);
+    assert.equal(sched.pickTopic(Number.NaN), sched.pickTopic(0));
   });
 
   it("ensureLimit syncs soft cap downward for FreeLLM safety", () => {

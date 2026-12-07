@@ -29,9 +29,20 @@ export interface FinalMp4GateResult {
   hasAudio?: boolean;
 }
 
+function finiteCount(raw: unknown, fallback = 0): number {
+  const fb = typeof fallback === "number" && Number.isFinite(fallback) && fallback >= 0 ? fallback : 0;
+  return typeof raw === "number" && Number.isFinite(raw) && raw >= 0 ? raw : fb;
+}
+
 export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<FinalMp4GateResult> {
-  const minDur = input.minDurationSec ?? 8;
-  const maxDur = input.maxDurationSec ?? 90;
+  const minDur =
+    typeof input.minDurationSec === "number" && Number.isFinite(input.minDurationSec) && input.minDurationSec > 0
+      ? input.minDurationSec
+      : 8;
+  const maxDur =
+    typeof input.maxDurationSec === "number" && Number.isFinite(input.maxDurationSec) && input.maxDurationSec > 0
+      ? input.maxDurationSec
+      : 90;
 
   const structural = await evaluateSharedFfprobeGate({
     videoPath: input.videoPath,
@@ -55,17 +66,20 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
   }
 
   if (input.visualPassed === false) failReasons.push("visual_gate_failed");
-  if ((input.solidFallbackCount || 0) > 0 && (input.stockCount || 0) === 0) {
+  const solid = finiteCount(input.solidFallbackCount);
+  const stock = finiteCount(input.stockCount);
+  const svg = finiteCount(input.svgCount);
+  if (solid > 0 && stock === 0) {
     failReasons.push("solid_without_stock");
   }
-  const scenes = Math.max(1, input.sceneCount || 1);
-  const svgRatio = (input.svgCount || 0) / scenes;
+  const scenes = Math.max(1, finiteCount(input.sceneCount, 1));
+  const svgRatio = svg / scenes;
   if (svgRatio >= 1) failReasons.push("final_all_svg_scenes");
   // VP-42: SVG/stripe majority without stock must not ship as production primary
-  if (svgRatio > 0.5 && (input.stockCount || 0) === 0) {
+  if (svgRatio > 0.5 && stock === 0) {
     failReasons.push("final_svg_majority_without_stock");
   }
-  if ((input.stockCount || 0) === 0 && svgRatio > 0) {
+  if (stock === 0 && svgRatio > 0) {
     failReasons.push("final_no_stock_photos");
   }
   for (const r of input.failReasons || []) {

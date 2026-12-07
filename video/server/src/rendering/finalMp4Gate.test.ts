@@ -39,4 +39,31 @@ describe("finalMp4Gate", () => {
     assert.equal(r.passed, false);
     assert.ok(r.failReasons.includes("missing_final_mp4"));
   });
+
+  it("NaN scene/stock counts do not poison svg ratio checks", async () => {
+    const r = await evaluateFinalMp4Gate({
+      videoPath: path.join(os.tmpdir(), "no-such-final-nan.mp4"),
+      svgCount: Number.NaN,
+      stockCount: Number.NaN,
+      solidFallbackCount: Number.NaN,
+      sceneCount: Number.NaN,
+      minDurationSec: Number.NaN,
+      maxDurationSec: Number.NaN,
+    });
+    assert.equal(r.passed, false);
+    assert.ok(r.failReasons.includes("missing_final_mp4"));
+    assert.equal(r.failReasons.some((x) => /NaN/.test(x)), false);
+  });
+
+  it("Infinity sceneCount does not poison svg ratio", async () => {
+    const r = await evaluateFinalMp4Gate({
+      videoPath: path.join(os.tmpdir(), "no-such-final-inf.mp4"),
+      svgCount: 3,
+      stockCount: 0,
+      sceneCount: Number.POSITIVE_INFINITY,
+    });
+    assert.equal(r.passed, false);
+    assert.ok(r.failReasons.includes("missing_final_mp4"));
+    assert.equal(r.failReasons.some((x) => /Infinity|NaN/.test(x)), false);
+  });
 });

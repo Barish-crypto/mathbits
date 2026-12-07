@@ -47,7 +47,10 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
         const claims = parsed.claims.map((c) => ({
           claim: String(c.claim || "").trim() || input.topic,
           verified: c.verified !== false,
-          confidence: typeof c.confidence === "number" ? c.confidence : 0.7,
+          confidence:
+            typeof c.confidence === "number" && Number.isFinite(c.confidence)
+              ? Math.max(0, Math.min(1, c.confidence))
+              : 0.7,
           sources: Array.isArray(c.sources) && c.sources.length ? c.sources : ["freellm"],
         }));
         const gates = gateResearchOutput({ summary: parsed.summary.trim(), claims });

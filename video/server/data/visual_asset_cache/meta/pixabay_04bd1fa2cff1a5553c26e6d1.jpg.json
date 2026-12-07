@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_04bd1fa2cff1a5553c26e6d1.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_04bd1fa2cff1a5553c26e6d1.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "markusspiske",
+    "authorUrl": "https://pixabay.com/users/markusspiske-670330/",
+    "sourceUrl": "https://pixabay.com/photos/neourban-laptop-hardware-computer-1734494/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "1734494",
+    "fetchedAt": "2026-12-06T03:04:49.386Z"
+  },
+  "createdAt": "2026-12-06T03:04:49.387Z",
+  "bytes": 209188
+}

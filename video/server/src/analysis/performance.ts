@@ -299,16 +299,16 @@ export function manualPerformanceEntry(input: {
   completionRate?: number;
   demo?: boolean;
 }): PerformanceMetrics {
-  const hasAny = [input.views, input.likes, input.comments, input.shares, input.awtSec, input.completionRate].some(
-    (v) => typeof v === "number" && Number.isFinite(v)
-  );
+  const finiteOrUndef = (v: unknown): number | undefined =>
+    typeof v === "number" && Number.isFinite(v) ? v : undefined;
+  const views = finiteOrUndef(input.views);
+  const likes = finiteOrUndef(input.likes);
+  const comments = finiteOrUndef(input.comments);
+  const shares = finiteOrUndef(input.shares);
+  const awtSec = finiteOrUndef(input.awtSec);
+  const completionRate = finiteOrUndef(input.completionRate);
+  const hasAny = [views, likes, comments, shares, awtSec, completionRate].some((v) => v != null);
   if (!hasAny) return notConnected("Manual entry empty");
-  const views = input.views;
-  const likes = input.likes;
-  const comments = input.comments;
-  const shares = input.shares;
-  const awtSec = input.awtSec;
-  const completionRate = input.completionRate;
   return {
     connected: true,
     status: input.demo ? "DEMO" : "CONNECTED",
@@ -333,15 +333,21 @@ export function realPerformanceScore(m: PerformanceMetrics): number | null {
   // Simple honest composite from available fields — not a predictor
   let parts = 0;
   let n = 0;
-  if (typeof m.completionRate === "number") {
+  if (typeof m.completionRate === "number" && Number.isFinite(m.completionRate)) {
     parts += Math.max(0, Math.min(100, m.completionRate <= 1 ? m.completionRate * 100 : m.completionRate));
     n++;
   }
-  if (typeof m.awtSec === "number" && m.awtSec > 0) {
+  if (typeof m.awtSec === "number" && Number.isFinite(m.awtSec) && m.awtSec > 0) {
     parts += Math.max(0, Math.min(100, (m.awtSec / 30) * 100));
     n++;
   }
-  if (typeof m.views === "number" && typeof m.likes === "number" && m.views > 0) {
+  if (
+    typeof m.views === "number" &&
+    Number.isFinite(m.views) &&
+    typeof m.likes === "number" &&
+    Number.isFinite(m.likes) &&
+    m.views > 0
+  ) {
     parts += Math.max(0, Math.min(100, (m.likes / m.views) * 1000)); // engagement ratio scaled
     n++;
   }

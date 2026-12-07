@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_8f1abcca36fd95a2908652f5.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_8f1abcca36fd95a2908652f5.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "Roentahlenberg",
+    "authorUrl": "https://pixabay.com/users/Roentahlenberg-76484/",
+    "sourceUrl": "https://pixabay.com/photos/portrait-male-smoking-cigarette-322470/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "322470",
+    "fetchedAt": "2026-12-06T20:11:50.266Z"
+  },
+  "createdAt": "2026-12-06T20:11:50.268Z",
+  "bytes": 133477
+}

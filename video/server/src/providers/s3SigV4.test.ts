@@ -28,6 +28,24 @@ describe("S3 SigV4", () => {
     assert.ok(sig && /^[0-9a-f]{64}$/.test(sig));
   });
 
+  it("rejects non-finite expiresSec and Invalid Date now", () => {
+    const url = buildS3PresignedUrl({
+      method: "PUT",
+      endpoint: "https://example.r2.cloudflarestorage.com",
+      bucket: "ai-reel-factory",
+      key: "renders/demo.mp4",
+      accessKeyId: "AKIA_TEST_KEY",
+      secretAccessKey: "test-secret-key-value",
+      region: "auto",
+      expiresSec: Number.POSITIVE_INFINITY,
+      now: new Date(Number.NaN),
+    });
+    const parsed = new URL(url);
+    assert.equal(parsed.searchParams.get("X-Amz-Expires"), "900");
+    const amzDate = parsed.searchParams.get("X-Amz-Date");
+    assert.ok(amzDate && /^\d{8}T\d{6}Z$/.test(amzDate));
+  });
+
   it("deriveSigningKey is stable for known inputs", () => {
     const key = deriveSigningKey("wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", "20150830", "us-east-1", "iam");
     // AWS docs example intermediate — we only assert length/hex form here for S3 chain shape

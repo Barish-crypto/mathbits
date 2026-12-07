@@ -1,0 +1,18 @@
+{
+  "cacheKey": "pixabay_1d2334e3104b1b82b80faf10.jpg",
+  "localPath": "C:\\Project\\video\\server\\data\\visual_asset_cache\\files\\pixabay_1d2334e3104b1b82b80faf10.jpg",
+  "kind": "photo",
+  "provider": "pixabay",
+  "attribution": {
+    "provider": "pixabay",
+    "author": "markusspiske",
+    "authorUrl": "https://pixabay.com/users/markusspiske-670330/",
+    "sourceUrl": "https://pixabay.com/photos/code-html-technology-programming-3622942/",
+    "license": "Pixabay Content License",
+    "licenseUrl": "https://pixabay.com/service/license-summary/",
+    "photoId": "3622942",
+    "fetchedAt": "2026-12-06T09:50:20.368Z"
+  },
+  "createdAt": "2026-12-06T09:50:20.370Z",
+  "bytes": 166021
+}

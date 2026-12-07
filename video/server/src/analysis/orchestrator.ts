@@ -36,13 +36,23 @@ export function modulesForMode(mode: AnalysisMode): ModuleName[] {
   return MODE_MODULES[mode] || MODE_MODULES.quick;
 }
 
+/** Module abort budget — NaN/≤0 → 60s (never setTimeout(NaN/Infinity)). */
+export function resolveModuleTimeoutMs(ms: unknown, fallback = 60_000): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? Math.floor(fallback)
+      : 60_000;
+  return typeof ms === "number" && Number.isFinite(ms) && ms > 0 ? Math.floor(ms) : fb;
+}
+
 async function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  const budget = resolveModuleTimeoutMs(ms);
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       p,
       new Promise<T>((_, reject) => {
-        timer = setTimeout(() => reject(new Error(`timeout:${label}:${ms}ms`)), ms);
+        timer = setTimeout(() => reject(new Error(`timeout:${label}:${budget}ms`)), budget);
       }),
     ]);
   } finally {
@@ -107,14 +117,18 @@ export async function runModules(opts: {
           `source=${performance.source}`,
           `format=${performance.format || "unknown"}`,
           performance.note,
-          typeof performance.views === "number" ? `views=${performance.views}` : "views=absent",
+          typeof performance.views === "number" && Number.isFinite(performance.views)
+            ? `views=${performance.views}`
+            : "views=absent",
           "scrapedTikTok=false",
         ];
         if (jobRow) {
           findings.push(
             `jobId=${jobRow.jobId}`,
-            typeof jobRow.qualityScore === "number" ? `quality_score=${jobRow.qualityScore}[REAL_METRIC]` : "quality_score=ABSENT",
-            typeof jobRow.ffprobeDurationSec === "number"
+            typeof jobRow.qualityScore === "number" && Number.isFinite(jobRow.qualityScore)
+              ? `quality_score=${jobRow.qualityScore}[REAL_METRIC]`
+              : "quality_score=ABSENT",
+            typeof jobRow.ffprobeDurationSec === "number" && Number.isFinite(jobRow.ffprobeDurationSec)
               ? `ffprobe_duration_sec=${jobRow.ffprobeDurationSec}[REAL_METRIC]`
               : "ffprobe_duration_sec=ABSENT",
             jobRow.firstDivergenceStage

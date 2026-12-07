@@ -41,6 +41,18 @@ function nextId(): number {
   return rpcId++;
 }
 
+/** Search hit count — Infinity/`raw.count ?? length` must not survive into API JSON. */
+export function coercePromptSearchCount(rawCount: unknown, promptsLength: unknown): number {
+  if (typeof rawCount === "number" && Number.isFinite(rawCount) && rawCount >= 0) {
+    return Math.floor(rawCount);
+  }
+  const len =
+    typeof promptsLength === "number" && Number.isFinite(promptsLength) && promptsLength >= 0
+      ? Math.floor(promptsLength)
+      : 0;
+  return len;
+}
+
 function isMockMode(opts?: PromptsChatMcpOptions): boolean {
   if (opts?.mock) return true;
   const mode = (process.env.PROMPTS_MCP_MODE || "").toLowerCase();
@@ -58,11 +70,20 @@ export function resolvePromptsMcpMock(opts?: {
   return isMockMode();
 }
 
+/** MCP HTTP abort budget — NaN/≤0 → 20s (never setTimeout(NaN)). */
+export function resolveMcpTimeoutMs(raw: unknown, fallback = 20_000): number {
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? Math.floor(fallback)
+      : 20_000;
+  return typeof raw === "number" && Number.isFinite(raw) && raw > 0 ? Math.floor(raw) : fb;
+}
+
 export class PromptsChatMcpClient {
   readonly endpoint: string;
   private readonly mock: boolean;
   private readonly fetchImpl: typeof fetch;
-  private readonly timeoutMs: number;
+  readonly timeoutMs: number;
   private initialized = false;
   private lastSurvey: McpSurvey | null = null;
 
@@ -70,7 +91,7 @@ export class PromptsChatMcpClient {
     this.endpoint = opts.endpoint || PROMPTS_MCP_ENDPOINT;
     this.mock = isMockMode(opts);
     this.fetchImpl = opts.fetchImpl || fetch;
-    this.timeoutMs = opts.timeoutMs ?? 20_000;
+    this.timeoutMs = resolveMcpTimeoutMs(opts.timeoutMs ?? 20_000);
   }
 
   private authHeaders(): Record<string, string> {
@@ -298,7 +319,7 @@ export class PromptsChatMcpClient {
 
     return {
       query: raw.query || opts.query,
-      count: raw.count ?? (raw.prompts?.length || 0),
+      count: coercePromptSearchCount(raw.count, raw.prompts?.length),
       nextCursor: raw.nextCursor,
       prompts: (raw.prompts || []).map((p) => ({
         id: String(p.id || ""),
@@ -310,7 +331,7 @@ export class PromptsChatMcpClient {
         author: p.author ? String(p.author) : undefined,
         category: p.category ? String(p.category) : undefined,
         tags: Array.isArray(p.tags) ? p.tags.map(String) : undefined,
-        votes: typeof p.votes === "number" ? p.votes : undefined,
+        votes: typeof p.votes === "number" && Number.isFinite(p.votes) ? p.votes : undefined,
         link: p.link ? String(p.link) : undefined,
         source: "prompts.chat" as const,
       })),

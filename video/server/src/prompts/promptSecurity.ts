@@ -58,6 +58,10 @@ export interface SanitizeResult {
  * Keeps useful craft guidance; strips obvious hijack patterns; caps length.
  */
 export function sanitizeExternalPrompt(raw: string, maxChars = 900): SanitizeResult {
+  const cap =
+    typeof maxChars === "number" && Number.isFinite(maxChars) && maxChars > 0
+      ? Math.floor(maxChars)
+      : 900;
   let text = String(raw || "")
     .replace(/\u0000/g, "")
     .replace(/\r\n/g, "\n")
@@ -80,8 +84,8 @@ export function sanitizeExternalPrompt(raw: string, maxChars = 900): SanitizeRes
 
   text = redactSecrets(text);
 
-  if (text.length > maxChars) {
-    text = text.slice(0, maxChars).trim() + "…";
+  if (text.length > cap) {
+    text = text.slice(0, cap).trim() + "…";
     flags.push("truncated");
   }
 
