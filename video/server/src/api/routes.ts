@@ -3593,6 +3593,261 @@ export class ApiRouter {
         return;
       }
 
+      // ── M27 Creator Studio (aggregation over M17–M26; not a new engine) ─────
+      if (path === "/api/creator-studio/status" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        res.json(creatorStudioCore.status());
+        return;
+      }
+
+      if (path === "/api/creator-studio/dashboard" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const scope = scopedUserFilter(user);
+        const whereUser = scope.admin ? "" : " WHERE user_id = ?";
+        const params = scope.admin ? [] : [scope.userId!];
+        const andOrWhere = whereUser ? `${whereUser} AND` : " WHERE";
+        const total = (
+          this.db.prepare(`SELECT COUNT(*) AS c FROM video_jobs${whereUser}`).get(...params) as {
+            c: number;
+          }
+        ).c;
+        const inProgress = (
+          this.db
+            .prepare(
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (
+                 ${videoJobInProgressSqlList()}
+               )`
+            )
+            .get(...params) as { c: number }
+        ).c;
+        const completed = (
+          this.db
+            .prepare(
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (${videoJobCompletedSqlList()})`
+            )
+            .get(...params) as { c: number }
+        ).c;
+        const failed = (
+          this.db
+            .prepare(
+              `SELECT COUNT(*) AS c FROM video_jobs${andOrWhere} status IN (${videoJobFailedSqlList()})`
+            )
+            .get(...params) as { c: number }
+        ).c;
+        const dashboard = await creatorStudioCore.buildDashboard({
+          totalVideos: total,
+          inProgress,
+          completed,
+          failed,
+          source: "video_jobs",
+        });
+        res.json(dashboard);
+        return;
+      }
+
+      if (path === "/api/creator-studio/projects" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        const summaries = creatorStudioCore.listProjects(40);
+        if (!full) {
+          res.json({ projects: summaries });
+          return;
+        }
+        res.json({
+          projects: summaries.map((s) => creatorStudioCore.getProject(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path === "/api/creator-studio/projects" && method === "POST") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        try {
+          const project = creatorStudioCore.createProject(req.body || {});
+          res.json({ project, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/creator-studio/projects/") && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const id = path.replace("/api/creator-studio/projects/", "").split("/")[0];
+        const project = creatorStudioCore.getProject(id);
+        if (!project) {
+          res.status(404).json({ error: "Project not found" });
+          return;
+        }
+        res.json({ project });
+        return;
+      }
+
+      if (path.startsWith("/api/creator-studio/projects/") && method === "PATCH") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const id = path.replace("/api/creator-studio/projects/", "").split("/")[0];
+        try {
+          const project = creatorStudioCore.updateProject(id, req.body || {});
+          res.json({ project, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/creator-studio/campaigns" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        const summaries = creatorStudioCore.listCampaigns(40);
+        if (!full) {
+          res.json({ campaigns: summaries });
+          return;
+        }
+        res.json({
+          campaigns: summaries.map((s) => creatorStudioCore.getCampaign(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path === "/api/creator-studio/campaigns" && method === "POST") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        try {
+          const campaign = creatorStudioCore.createCampaign(req.body || {});
+          res.json({ campaign, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/creator-studio/campaigns/") && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const id = path.replace("/api/creator-studio/campaigns/", "").split("/")[0];
+        const campaign = creatorStudioCore.getCampaign(id);
+        if (!campaign) {
+          res.status(404).json({ error: "Campaign not found" });
+          return;
+        }
+        res.json({ campaign });
+        return;
+      }
+
+      if (path === "/api/creator-studio/series" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        const summaries = creatorStudioCore.listSeries(40);
+        if (!full) {
+          res.json({ series: summaries });
+          return;
+        }
+        res.json({
+          series: summaries.map((s) => creatorStudioCore.getSeries(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path === "/api/creator-studio/series" && method === "POST") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        try {
+          const series = creatorStudioCore.createSeries(req.body || {});
+          res.json({ series, spendCents: 0, fabricatedMetrics: false });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/creator-studio/series/") && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const id = path.replace("/api/creator-studio/series/", "").split("/")[0];
+        const series = creatorStudioCore.getSeries(id);
+        if (!series) {
+          res.status(404).json({ error: "Series not found" });
+          return;
+        }
+        res.json({ series });
+        return;
+      }
+
+      if (path === "/api/creator-studio/storyboard" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const creativePackageId = String(req.query?.creativePackageId || "").trim();
+        if (!creativePackageId) {
+          res.status(400).json({ error: "creativePackageId query is required" });
+          return;
+        }
+        try {
+          res.json({ storyboard: creatorStudioCore.getStoryboard(creativePackageId) });
+        } catch (err) {
+          res.status(404).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/creator-studio/library" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        res.json({ library: creatorStudioCore.getLibrary(40) });
+        return;
+      }
+
+      if (path === "/api/creator-studio/review" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const jobId = req.query?.jobId ? String(req.query.jobId) : undefined;
+        let jobTopic: string | undefined;
+        let jobStatus: string | undefined;
+        let videoPath: string | undefined;
+        if (jobId) {
+          const job = this.db.prepare("SELECT * FROM video_jobs WHERE id = ?").get(jobId) as
+            | (Record<string, unknown> & { user_id: string; topic?: string; status?: string })
+            | undefined;
+          if (!job || canAccessResource(user, job.user_id) === "deny") {
+            res.status(404).json({ error: "Job not found" });
+            return;
+          }
+          jobTopic = job.topic ? String(job.topic) : undefined;
+          jobStatus = job.status ? String(job.status) : undefined;
+          const render = this.db
+            .prepare(
+              `SELECT local_path, output_url FROM render_jobs
+               WHERE video_job_id = ? AND status = 'completed'
+               ORDER BY created_at DESC LIMIT 1`
+            )
+            .get(jobId) as { local_path?: string | null; output_url?: string | null } | undefined;
+          const wf = this.db
+            .prepare(
+              `SELECT state_json FROM workflows WHERE video_job_id = ? ORDER BY created_at DESC LIMIT 1`
+            )
+            .get(jobId) as { state_json?: string } | undefined;
+          videoPath = render?.local_path || render?.output_url || undefined;
+          if ((!videoPath || String(videoPath).startsWith("http")) && wf?.state_json) {
+            try {
+              const st = JSON.parse(wf.state_json) as { data?: { outputPath?: string } };
+              if (st.data?.outputPath) videoPath = st.data.outputPath;
+            } catch {
+              /* ignore */
+            }
+          }
+        }
+        const review = creatorStudioCore.buildReview({
+          jobId,
+          videoPath: req.query?.videoPath ? String(req.query.videoPath) : videoPath,
+          qaReportId: req.query?.qaReportId ? String(req.query.qaReportId) : undefined,
+          cinematicPackageId: req.query?.cinematicPackageId
+            ? String(req.query.cinematicPackageId)
+            : undefined,
+          jobTopic,
+          jobStatus,
+        });
+        res.json({ review });
+        return;
+      }
+
+      if (path === "/api/creator-studio/control" && method === "GET") {
+        const { creatorStudioCore } = await import("../creatorStudio/creatorStudioCore.js");
+        const control = await creatorStudioCore.buildControl();
+        res.json(control);
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 

@@ -3,9 +3,16 @@ import { describe, it } from "node:test";
 import { NAV_GROUPS } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Produce includes Dashboard / Create / Jobs / Virtual Studio / Autonomous Studio", () => {
+  it("Produce includes Dashboard / Create / Creator Studio / Jobs / Virtual Studio / Autonomous Studio", () => {
     const hrefs = NAV_GROUPS.PRODUCE.map((l) => l.href);
-    assert.deepEqual(hrefs, ["/", "/create", "/jobs", "/virtual-studio", "/studio"]);
+    assert.deepEqual(hrefs, [
+      "/",
+      "/create",
+      "/creator-studio",
+      "/jobs",
+      "/virtual-studio",
+      "/studio",
+    ]);
   });
 
   it("Intelligence covers Visual→Analysis engines", () => {
