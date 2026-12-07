@@ -1147,6 +1147,24 @@ export class ApiRouter {
         return;
       }
 
+      if (path === "/api/pipeline/create-preview" && method === "GET") {
+        const { previewCreateVoiceover } = await import("../content/createPreview.js");
+        const { loadPriorProductions } = await import("../content/priorProductions.js");
+        const priors = loadPriorProductions(this.db);
+        const preview = previewCreateVoiceover({
+          topic: String(req.query?.topic || ""),
+          brandId: String(req.query?.brandId || ""),
+          nicheId: req.query?.nicheId != null ? String(req.query.nicheId) : null,
+          hookStyle: String(req.query?.hookStyle || ""),
+          scriptTemplateId: String(req.query?.scriptTemplateId || ""),
+          language: String(req.query?.language || "vi"),
+          priorTopics: priors.map((row) => row.topic),
+          priorScripts: priors.map((row) => row.script).filter(Boolean),
+        });
+        res.json(preview);
+        return;
+      }
+
       if (path === "/api/pipeline/free-produce" && method === "POST") {
         const language = String(req.body?.language || "vi");
         const {

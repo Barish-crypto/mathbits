@@ -30,12 +30,22 @@ type CreateForm = {
 };
 
 const PROGRESS_STEPS = [
-  "Manager + trends + research",
-  "Script + storyboard (free LLM)",
-  "Voice + images (free providers)",
+  "Gửi job cho server",
+  "Chọn chủ đề chưa dùng và viết lời thoại",
+  "Giọng + ảnh",
   "FFmpeg render + QA",
-  "Metadata — almost done",
+  "Xong phần nhận job — theo dõi trang job",
 ];
+
+type ScriptPreview = {
+  topic: string;
+  redirectedFrom: string | null;
+  hook: string;
+  script: string;
+  wordCount: number;
+  source: string;
+  usedTopics: string[];
+};
 
 export default function CreatePage() {
   const router = useRouter();
@@ -43,7 +53,7 @@ export default function CreatePage() {
     topic: "",
     mode: "faceless",
     language: "vi",
-    durationTarget: 30,
+    durationTarget: 15,
   });
   const [brand, setBrand] = useState<ChannelBrand | null>(null);
   const [brandList, setBrandList] = useState<BrandSummary[]>([]);
@@ -55,6 +65,8 @@ export default function CreatePage() {
   const [progressNote, setProgressNote] = useState("");
   const [stepIndex, setStepIndex] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
+  const [scriptPreview, setScriptPreview] = useState<ScriptPreview | null>(null);
+  const [previewError, setPreviewError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -91,6 +103,48 @@ export default function CreatePage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (!pick) return;
+    const ac = new AbortController();
+    const params = new URLSearchParams({
+      language: formData.language,
+      brandId: pick.brandId,
+      nicheId: pick.nicheId || "",
+      hookStyle: pick.hookStyle || "",
+      scriptTemplateId: pick.scriptTemplateId || "",
+    });
+    if (formData.topic.trim()) params.set("topic", formData.topic.trim());
+    const timer = window.setTimeout(() => {
+      fetch(`/api/pipeline/create-preview?${params.toString()}`, {
+        cache: "no-store",
+        signal: ac.signal,
+      })
+        .then((res) => res.json())
+        .then((data: ScriptPreview & { error?: string }) => {
+          if (ac.signal.aborted) return;
+          if (!data?.script && data?.error) {
+            setPreviewError(data.error);
+            setScriptPreview(null);
+            return;
+          }
+          setScriptPreview(data);
+          setPreviewError("");
+        })
+        .catch((err: unknown) => {
+          if (ac.signal.aborted) return;
+          setPreviewError(err instanceof Error ? err.message : "Không lấy được lời thoại");
+        });
+    }, 250);
+    return () => {
+      ac.abort();
+      window.clearTimeout(timer);
+    };
+  }, [
+    pick,
+    formData.topic,
+    formData.language,
+  ]);
 
   const selectedNiche = brand?.niches.find((n) => n.id === pick?.nicheId);
   const selectedHook = brand?.hooks.find((h) => h.style === pick?.hookStyle);
@@ -141,7 +195,7 @@ export default function CreatePage() {
         headers: { "Content-Type": "application/json" },
         signal: ac.signal,
         body: JSON.stringify({
-          topic: topic || undefined,
+          topic: topic || scriptPreview?.topic || undefined,
           language: formData.language,
           durationTarget: formData.durationTarget,
           brandId: pick?.brandId,
@@ -211,7 +265,7 @@ export default function CreatePage() {
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <h1 className="text-3xl font-bold mb-2">Create New Video</h1>
       <p className="text-sm text-gray-400 mb-2">
-        Chọn brand / niche / hook / template → app tự làm 12 agents free_only → MP4.
+        Chọn niche, xem lời sẽ đọc, rồi Produce. Video 15 giây. Chủ đề đã có video sẽ bị đổi.
       </p>
       <p className="text-xs text-gray-500 mb-6">
         <code>POST /api/pipeline/free-produce</code> kèm <code>brandId</code> · mặc định lấy từ Settings → Brand
@@ -356,9 +410,14 @@ export default function CreatePage() {
                           type="button"
                           onClick={() => applySampleTopic(t)}
                           disabled={loading}
-                          className="text-left text-xs bg-gray-900 border border-gray-600 hover:border-blue-500 rounded-lg px-3 py-2 max-w-full"
+                          className={`text-left text-xs bg-gray-900 border hover:border-blue-500 rounded-lg px-3 py-2 max-w-full ${
+                            scriptPreview?.usedTopics?.includes(t)
+                              ? "border-amber-700 text-amber-100"
+                              : "border-gray-600"
+                          }`}
                         >
                           {t}
+                          {scriptPreview?.usedTopics?.includes(t) ? " · đã có video" : ""}
                         </button>
                       </li>
                     ))}
@@ -379,7 +438,7 @@ export default function CreatePage() {
             value={formData.topic}
             onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
             className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Trống = lấy sample topic của niche / brand"
+            placeholder="Trống = chủ đề chưa dùng trong niche này"
             maxLength={500}
             disabled={loading}
           />
@@ -434,7 +493,7 @@ export default function CreatePage() {
               onChange={(e) => {
                 setFormData({
                   ...formData,
-                  durationTarget: parseDurationTargetInput(e.target.value, 30),
+                  durationTarget: parseDurationTargetInput(e.target.value, 15),
                 });
               }}
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -444,6 +503,30 @@ export default function CreatePage() {
             />
           </div>
         </div>
+
+        {scriptPreview?.script && (
+          <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-2">
+            <h2 className="text-lg font-semibold">Lời sẽ đọc</h2>
+            <p className="text-sm text-gray-300">
+              Chủ đề: <span className="text-white">{scriptPreview.topic}</span>
+              <span className="text-gray-500"> · {scriptPreview.wordCount} từ</span>
+            </p>
+            {scriptPreview.redirectedFrom && (
+              <p className="text-xs text-amber-200">
+                “{scriptPreview.redirectedFrom}” đã có video, nên job này dùng chủ đề khác.
+              </p>
+            )}
+            <p className="text-sm leading-relaxed text-gray-100 whitespace-pre-wrap">
+              {scriptPreview.script}
+            </p>
+            <p className="text-xs text-gray-500">
+              Đây là lời mẫu local. Nếu FreeLLM trả lời được, câu có thể viết lại nhưng không lặp video cũ.
+            </p>
+          </section>
+        )}
+        {previewError && (
+          <p className="text-sm text-amber-200">{previewError}</p>
+        )}
 
         {loading && (
           <div className="bg-gray-800/80 border border-blue-800 rounded-lg p-4 space-y-3">
