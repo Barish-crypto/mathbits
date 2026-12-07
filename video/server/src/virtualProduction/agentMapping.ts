@@ -25,6 +25,18 @@ export const PRODUCTION_QA_VP_AGENT_MAP = {
   safeCorrectionApprove: "ManagerAgent",
 } as const;
 
+/**
+ * M21 creative concerns that touch VP (cinematography / compose) —
+ * full map lives in creative/agentMapping.ts; mirror VP-relevant rows here.
+ * Must NOT introduce a 13th BaseAgent.
+ */
+export const CREATIVE_VP_AGENT_MAP = {
+  cinematographyPlan: "StoryboardAgent",
+  adaptiveVpProduce: "ManagerAgent",
+  vpCompose: "VideoGeneratorAgent",
+  creativeQaFeedback: "QAInspectorAgent",
+} as const;
+
 export function assertNoThirteenthAgent(): void {
   const n = expectedAgentCount();
   if (n !== 12) {

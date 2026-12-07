@@ -10,7 +10,14 @@ describe("AppNav IA groups", () => {
 
   it("Intelligence covers Visual→Analysis engines", () => {
     const hrefs = NAV_GROUPS.INTELLIGENCE.map((l) => l.href);
-    assert.deepEqual(hrefs, ["/visual", "/audio", "/content", "/prompts", "/analysis"]);
+    assert.deepEqual(hrefs, [
+      "/visual",
+      "/audio",
+      "/content",
+      "/creative",
+      "/prompts",
+      "/analysis",
+    ]);
   });
 
   it("Ops covers QA / Production QA / Render / Publish / Analytics / Settings", () => {

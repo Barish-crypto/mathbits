@@ -107,6 +107,88 @@ before(() => {
   if (fs.existsSync(SCENE_SRC) && !fs.existsSync(SCENE_COPY)) {
     fs.copyFileSync(SCENE_SRC, SCENE_COPY);
   }
+  // Tip-consolidate removed Project-wt-m19 — synthesize a silent VP-like fixture locally.
+  if (!fs.existsSync(M19_COPY)) {
+    ffmpeg([
+      "-y",
+      "-f",
+      "lavfi",
+      "-i",
+      "color=c=0x224466:s=360x640:d=1.5",
+      "-c:v",
+      "libx264",
+      "-pix_fmt",
+      "yuv420p",
+      "-an",
+      M19_COPY,
+    ]);
+  }
+  if (!fs.existsSync(SCENE_COPY)) {
+    fs.writeFileSync(
+      SCENE_COPY,
+      JSON.stringify(
+        {
+          version: "1.0",
+          id: "m21-synth-m19-scene",
+          durationSec: 1.5,
+          objects: [
+            {
+              id: "box-1",
+              name: "Subject",
+              kind: "box",
+              transform: {
+                position: { x: 0, y: 1, z: 0 },
+                rotationDeg: { x: 0, y: 0, z: 0 },
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              color: [40, 120, 200],
+              size: { x: 1, y: 1, z: 1 },
+              visible: true,
+            },
+          ],
+          cameras: [
+            {
+              id: "cam-main",
+              name: "Main",
+              active: true,
+              state: {
+                position: { x: 0, y: 1.2, z: 4 },
+                lookAt: { x: 0, y: 1, z: 0 },
+                fovDeg: 45,
+                move: "orbit",
+              },
+            },
+          ],
+          lights: [
+            {
+              id: "key",
+              name: "Key",
+              kind: "directional",
+              transform: {
+                position: { x: 2, y: 4, z: 2 },
+                rotationDeg: { x: 0, y: 0, z: 0 },
+                scale: { x: 1, y: 1, z: 1 },
+              },
+              color: [255, 255, 255],
+              intensity: 1,
+              enabled: true,
+            },
+          ],
+          meta: {
+            honesty: {
+              renderMode: "true3d",
+              interactiveViewport: "real_projection",
+              offlineRender: "cpu_software",
+              notes: ["synthesized for tip-local M20 regression after worktree removal"],
+            },
+          },
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+  }
 });
 
 describe("M20 Production QA", () => {

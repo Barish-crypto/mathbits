@@ -2476,6 +2476,141 @@ export class ApiRouter {
         return;
       }
 
+      // ── M21 Intelligent Creative Director ──
+      if (path === "/api/creative/status" && method === "GET") {
+        const { listPackages } = await import("../creative/store.js");
+        const { CREATIVE_ENGINE_VERSION, CREATIVE_PACKAGE_VERSION, MAX_CREATIVE_REVIEW_ROUNDS } =
+          await import("../creative/types.js");
+        const { CREATIVE_DIRECTOR_AGENT_MAP, assertCreativeNoThirteenthAgent } = await import(
+          "../creative/agentMapping.js"
+        );
+        const { SUPPORTED_VP_MOVES } = await import("../creative/cinematographyDirectorEngine.js");
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        assertCreativeNoThirteenthAgent();
+        res.json({
+          milestone: "M21",
+          engineVersion: CREATIVE_ENGINE_VERSION,
+          packageVersion: CREATIVE_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...CREATIVE_DIRECTOR_AGENT_MAP },
+          maxReviewRounds: MAX_CREATIVE_REVIEW_ROUNDS,
+          supportedCameraMoves: [...SUPPORTED_VP_MOVES],
+          spendCents: 0,
+          features: {
+            intelligentCreativeDirector: true,
+            adaptiveProductionPlanner: true,
+            m17_1PromptIntelligence: true,
+            m19CamerasWithFallbacks: true,
+            m14AudioDirection: true,
+            m20CreativeFeedback: true,
+            noFakeEngagement: true,
+            noThirteenthAgent: true,
+            separateVirtualStudio: true,
+          },
+          recentPackages: listPackages(20),
+        });
+        return;
+      }
+
+      if (path === "/api/creative/packages" && method === "GET") {
+        const { listPackages, loadPackage } = await import("../creative/store.js");
+        const summaries = listPackages(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ packages: summaries });
+          return;
+        }
+        res.json({
+          packages: summaries.map((s) => loadPackage(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/creative/packages/") && method === "GET") {
+        const { loadPackage } = await import("../creative/store.js");
+        const id = path.replace("/api/creative/packages/", "").split("/")[0];
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Creative package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/creative/compose" && method === "POST") {
+        const { IntelligentCreativeDirector } = await import(
+          "../creative/intelligentCreativeDirector.js"
+        );
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const director = new IntelligentCreativeDirector();
+        const pkg = await director.compose({
+          topic,
+          language: req.body?.language ? String(req.body.language) : undefined,
+          durationTargetSec:
+            typeof req.body?.durationTargetSec === "number"
+              ? req.body.durationTargetSec
+              : undefined,
+          genreHint: req.body?.genreHint ? String(req.body.genreHint) : undefined,
+          audience: req.body?.audience ? String(req.body.audience) : undefined,
+          goal: req.body?.goal ? String(req.body.goal) : undefined,
+          tone: req.body?.tone ? String(req.body.tone) : undefined,
+          brandHints: Array.isArray(req.body?.brandHints)
+            ? req.body.brandHints.map(String)
+            : undefined,
+          scriptOverride: req.body?.scriptOverride
+            ? String(req.body.scriptOverride)
+            : undefined,
+          forceMethod: req.body?.forceMethod,
+          preferVp: !!req.body?.preferVp,
+          lowResources: !!req.body?.lowResources,
+          requestedMoves: Array.isArray(req.body?.requestedMoves)
+            ? req.body.requestedMoves.map(String)
+            : undefined,
+          usePromptIntelligence: req.body?.usePromptIntelligence !== false,
+          qaReportId: req.body?.qaReportId ? String(req.body.qaReportId) : undefined,
+          persist: req.body?.persist !== false,
+        });
+        res.json({
+          package: {
+            id: pkg.id,
+            engineVersion: pkg.engineVersion,
+            createdAt: pkg.createdAt,
+            brief: pkg.brief,
+            concept: pkg.concept,
+            adaptivePlan: pkg.adaptivePlan,
+            cinematography: {
+              shotCount: pkg.cinematography.shots.length,
+              executableOnVp: pkg.cinematography.executableOnVp,
+              unsupportedRequested: pkg.cinematography.unsupportedRequested,
+              notes: pkg.cinematography.notes,
+            },
+            audioDirection: pkg.audioDirection,
+            feedback: {
+              itemCount: pkg.feedback.items.length,
+              qaReportId: pkg.feedback.qaReportId,
+              overallFromQa: pkg.feedback.overallFromQa,
+              reviewRounds: pkg.feedback.reviewRounds,
+              engagementMetrics: pkg.feedback.engagementMetrics,
+              honestyNote: pkg.feedback.honestyNote,
+            },
+            promptHints: {
+              used: pkg.promptHints.used,
+              source: pkg.promptHints.source,
+            },
+            agentMapping: pkg.agentMapping,
+            limitations: pkg.limitations,
+            spendCents: 0,
+          },
+          spendCents: 0,
+        });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 
