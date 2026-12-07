@@ -45,16 +45,19 @@ function traceIndicatesFailure(workDir: string): boolean {
       requestedDurationSec?: number;
       ffprobeDurationSec?: number;
     };
-    if (t.firstDivergenceStage) return true;
-    if (
-      typeof t.requestedDurationSec === "number" &&
-      Number.isFinite(t.requestedDurationSec) &&
-      typeof t.ffprobeDurationSec === "number" &&
-      Number.isFinite(t.ffprobeDurationSec) &&
-      !durationWithinTolerance(t.ffprobeDurationSec, t.requestedDurationSec)
-    ) {
-      return true;
-    }
+    const requestedOk =
+      typeof t.requestedDurationSec === "number" && Number.isFinite(t.requestedDurationSec);
+    const probedOk =
+      typeof t.ffprobeDurationSec === "number" && Number.isFinite(t.ffprobeDurationSec);
+    const finalRecovered =
+      requestedOk &&
+      probedOk &&
+      durationWithinTolerance(t.ffprobeDurationSec as number, t.requestedDurationSec as number);
+
+    // Mid-pipeline notes (e.g. voice longer before trim) keep firstDivergenceStage even when
+    // the final MP4 already matches the request — do not treat that recovered case as hard fail.
+    if (t.firstDivergenceStage && !finalRecovered) return true;
+    if (requestedOk && probedOk && !finalRecovered) return true;
   } catch {
     /* ignore corrupt trace */
   }
@@ -66,7 +69,7 @@ export function decideStatus(workDir: string): "completed" | "qa_failed" | null 
   const finalMp4 = path.join(workDir, "final.mp4");
   if (!fs.existsSync(finalMp4) || fs.statSync(finalMp4).size < 50_000) return null;
 
-  // Duration divergence always wins over a stale/optimistic productionSuccess flag.
+  // Unrecovered duration divergence wins over a stale/optimistic productionSuccess flag.
   if (traceIndicatesFailure(workDir)) return "qa_failed";
 
   const manifestPath = path.join(workDir, "manifest.json");
@@ -82,7 +85,12 @@ export function decideStatus(workDir: string): "completed" | "qa_failed" | null 
     }
   }
 
-  // Have an MP4 but no clear success marker — treat as qa_failed (safe, inspectable)
+  // MP4 present but manifest not written yet — common while freeLivePipeline is still in
+  // QA/analytics after ffmpeg finishes. Defer; abandonStaleFreeJobs skips sizeable MP4s.
+  const mp4AgeMs = Date.now() - fs.statSync(finalMp4).mtimeMs;
+  if (Number.isFinite(mp4AgeMs) && mp4AgeMs < 10 * 60_000) return null;
+
+  // Older MP4 with no success marker — treat as qa_failed (safe, inspectable crash leftover)
   return "qa_failed";
 }
 
@@ -157,8 +165,10 @@ export function abandonStaleFreeJobs(
   for (const row of rows) {
     if (!STALE_STATUSES.has(row.status)) continue;
     const workDir = resolveFreeOutputDir(row.id, cwd);
-    // If reconcile can heal via MP4, leave for reconcileStaleFreeJobs
+    // If reconcile can heal via MP4 (or is still deciding), leave for reconcileStaleFreeJobs
     if (decideStatus(workDir) != null) continue;
+    const finalMp4 = path.join(workDir, "final.mp4");
+    if (fs.existsSync(finalMp4) && fs.statSync(finalMp4).size >= 50_000) continue;
 
     const next = "failed";
     db.prepare(

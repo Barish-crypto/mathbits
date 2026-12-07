@@ -107,7 +107,7 @@ describe("staleJobReconcile", () => {
     }
   });
 
-  it("decideStatus prefers duration_trace failure over productionSuccess=true", () => {
+  it("decideStatus prefers unrecovered duration_trace failure over productionSuccess=true", () => {
     const workDir = path.join(tmp, "decide-honesty");
     fs.mkdirSync(workDir, { recursive: true });
     fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
@@ -124,6 +124,42 @@ describe("staleJobReconcile", () => {
       })
     );
     assert.equal(decideStatus(workDir), "qa_failed");
+  });
+
+  it("decideStatus ignores recovered mid-pipeline voice divergence when final MP4 matches request", () => {
+    const workDir = path.join(tmp, "decide-recovered-voice");
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "manifest.json"),
+      JSON.stringify({ productionSuccess: true })
+    );
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify({
+        requestedDurationSec: 15,
+        voiceDurationSec: 25.272,
+        ffprobeDurationSec: 15.033,
+        firstDivergenceStage: "voice",
+        firstDivergenceDetail: "voice=25.272 vs requested=15",
+      })
+    );
+    assert.equal(decideStatus(workDir), "completed");
+  });
+
+  it("decideStatus defers fresh MP4 without manifest (in-flight after ffmpeg)", () => {
+    const workDir = path.join(tmp, "decide-inflight-mp4");
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+    fs.writeFileSync(
+      path.join(workDir, "duration_trace.json"),
+      JSON.stringify({
+        requestedDurationSec: 15,
+        ffprobeDurationSec: 15.0,
+        firstDivergenceStage: "voice",
+      })
+    );
+    assert.equal(decideStatus(workDir), null);
   });
 
   it("reconcileStaleFreeJobs tolerates NaN maxAgeMs/limit (fail-closed defaults)", () => {
@@ -179,5 +215,30 @@ describe("staleJobReconcile", () => {
       status: string;
     };
     assert.equal(row.status, "failed");
+  });
+
+  it("abandonStaleFreeJobs skips jobs that already have a sizeable final.mp4", () => {
+    const db = getDb(dbPath);
+    const jobId = `job-free-abandon-mp4-${Date.now()}`;
+    db.prepare(
+      `INSERT INTO users (id, email, name, role) VALUES (?, ?, ?, ?)`
+    ).run("u-abandon-mp4", "u-abandon-mp4@test.local", "t", "owner");
+    db.prepare(
+      `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
+    ).run(jobId, "u-abandon-mp4", "keep", "generating_video", "faceless", "vi", 30);
+    db.prepare(`UPDATE video_jobs SET updated_at = datetime('now', '-2 hours') WHERE id = ?`).run(
+      jobId
+    );
+    const workDir = path.join(tmp, "outputs", "free", jobId);
+    fs.mkdirSync(workDir, { recursive: true });
+    fs.writeFileSync(path.join(workDir, "final.mp4"), Buffer.alloc(60_000, 1));
+
+    const result = abandonStaleFreeJobs(db, { cwd: tmp, maxAgeMs: 60_000 });
+    assert.ok(!result.jobs.some((j) => j.id === jobId), JSON.stringify(result));
+    const row = db.prepare(`SELECT status FROM video_jobs WHERE id = ?`).get(jobId) as {
+      status: string;
+    };
+    assert.equal(row.status, "generating_video");
   });
 });

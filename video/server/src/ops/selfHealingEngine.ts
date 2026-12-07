@@ -141,7 +141,9 @@ export class SelfHealingEngine {
 
     switch (req.trigger) {
       case "stall": {
-        const reconciled = reconcileStaleFreeJobs(d, { maxAgeMs: 2 * 60_000 });
+        // Use default 8-minute reconcile age (not 2m): freeLivePipeline often stays in
+        // generating_video for several minutes after final.mp4 appears, before manifest write.
+        const reconciled = reconcileStaleFreeJobs(d, { maxAgeMs: 8 * 60_000 });
         const abandoned = abandonStaleFreeJobs(d, { maxAgeMs: 30 * 60_000 });
         logger.info("SelfHealingEngine stall pass", {
           reconciled: reconciled.updated,
