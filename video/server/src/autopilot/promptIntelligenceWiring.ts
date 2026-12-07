@@ -24,9 +24,10 @@ export class PromptIntelligenceWiring {
         forceMock: true,
         roles: ["script"],
       });
+      const sourceUsed = pack.provenance?.sourceUsed;
       return {
-        used: Boolean(pack.sourceUsed && pack.sourceUsed !== "safe_default"),
-        source: String(pack.sourceUsed || "promptIntelligenceCore"),
+        used: Boolean(sourceUsed && sourceUsed !== "safe_default"),
+        source: String(sourceUsed || "promptIntelligenceCore"),
         activeVersion,
         honestyNote: "Resolved via M17.1 PromptIntelligenceCore — autopilot wiring only",
       };

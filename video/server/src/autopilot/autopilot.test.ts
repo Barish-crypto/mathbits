@@ -163,7 +163,6 @@ describe("M30 secret refusal", () => {
       () =>
         autopilotCore.tick({
           topic: "x",
-          // @ts-expect-error intentional secret-like field
           api_key: "sk-test-should-refuse",
         } as never),
       /secret/i
