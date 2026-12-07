@@ -651,6 +651,58 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  // ── Optional M25 Adaptive Learning (AdaptiveLearningCore) — OBSERVE by default ──
+  // Outside PIPELINE_STAGES resume list (M18-safe). Full cycles via /api/learning/learn.
+  let learningPackageId: string | undefined = options.learningPackageId
+    ? String(options.learningPackageId)
+    : undefined;
+  if (options.enableAdaptiveLearning) {
+    await ensureActive();
+    const { AdaptiveLearningCore } = await import("../learning/adaptiveLearningCore.js");
+    const { loadPackage: loadLearningPackage } = await import("../learning/store.js");
+    let learningPkg = learningPackageId ? loadLearningPackage(learningPackageId) : null;
+    if (!learningPkg) {
+      const mode =
+        options.learningMode === "RECOMMEND" || options.learningMode === "GUARDED"
+          ? options.learningMode
+          : "OBSERVE";
+      learningPkg = await new AdaptiveLearningCore().learn({
+        topic: angledTopic,
+        mode,
+        jobId: state.jobId,
+        workflowId,
+        hooks: {
+          cinematicPackageId,
+          cinematicPreset: options.cinematicPreset,
+          continuityPackageId: continuityPackageId || undefined,
+          promptSourceUsed: promptSourceUsed ? String(promptSourceUsed) : undefined,
+        },
+        createExperiment: false,
+        applyGuardedPromptRollback: false,
+        persist: true,
+      });
+      learningPackageId = learningPkg.id;
+    }
+    providersUsed.adaptive_learning = `${learningPkg.engineVersion}:${learningPackageId}`;
+    await engine.updateStage(workflowId, "adaptive_learning", {
+      learningPackageId,
+      mode: learningPkg.mode,
+      modelWeightTraining: false,
+      trainingClaim: "none",
+      tikTokAnalytics: learningPkg.audience.tikTokAnalytics,
+      spendCents: 0,
+      evidenceNote:
+        "M25 adaptive learning stage — real events only; no weight training; TikTok analytics honesty preserved",
+    });
+    logAgent(agents, ctx, {
+      stage: "adaptive_learning",
+      agent: "AdaptiveLearningCore",
+      status: "ran",
+      providerHints: [learningPkg.engineVersion, learningPkg.mode, "no_weight_training"],
+      promptSourceUsed,
+    });
+  }
+
   // ── Voice first (for TTS↔scene sync), then visuals — stages recorded in pipeline order ──
   await ensureActive();
   const db = getDb(dbPath);

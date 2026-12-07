@@ -30,6 +30,10 @@ export interface FreeProduceInput {
   enableCinematic?: boolean;
   cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
   cinematicPackageId?: string;
+  /** M25 optional Adaptive Learning stage. */
+  enableAdaptiveLearning?: boolean;
+  learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
+  learningPackageId?: string;
 }
 
 /** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
@@ -179,6 +183,9 @@ export class FreeProductionPipeline {
     enableCinematic?: boolean;
     cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
     cinematicPackageId?: string;
+    enableAdaptiveLearning?: boolean;
+    learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
+    learningPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -241,6 +248,9 @@ export class FreeProductionPipeline {
       enableCinematic: input.enableCinematic,
       cinematicPreset: input.cinematicPreset,
       cinematicPackageId: input.cinematicPackageId,
+      enableAdaptiveLearning: input.enableAdaptiveLearning,
+      learningMode: input.learningMode,
+      learningPackageId: input.learningPackageId,
       workDir,
       dbPath,
       engine,
@@ -263,6 +273,9 @@ export class FreeProductionPipeline {
     enableCinematic?: boolean;
     cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
     cinematicPackageId?: string;
+    enableAdaptiveLearning?: boolean;
+    learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
+    learningPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -289,6 +302,9 @@ export class FreeProductionPipeline {
         enableCinematic: started.enableCinematic,
         cinematicPreset: started.cinematicPreset,
         cinematicPackageId: started.cinematicPackageId,
+        enableAdaptiveLearning: started.enableAdaptiveLearning,
+        learningMode: started.learningMode,
+        learningPackageId: started.learningPackageId,
       }
     )) as PipelineExecuteResult;
 

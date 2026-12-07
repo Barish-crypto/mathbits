@@ -67,4 +67,5 @@ server/data/creative/
 server/data/strategy/
 server/data/continuity/
 server/data/cinematic/
+server/data/learning/
 server/data/prompt_intel_cache.json

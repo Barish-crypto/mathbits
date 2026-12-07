@@ -1236,6 +1236,16 @@ export class ApiRouter {
               cinematicPackageId: req.body?.cinematicPackageId
                 ? String(req.body.cinematicPackageId)
                 : undefined,
+              enableAdaptiveLearning: !!req.body?.enableAdaptiveLearning,
+              learningMode:
+                req.body?.learningMode === "RECOMMEND" ||
+                req.body?.learningMode === "GUARDED" ||
+                req.body?.learningMode === "OBSERVE"
+                  ? req.body.learningMode
+                  : undefined,
+              learningPackageId: req.body?.learningPackageId
+                ? String(req.body.learningPackageId)
+                : undefined,
             });
             res.status(202).json({
               ...accepted,
@@ -1280,6 +1290,16 @@ export class ApiRouter {
                 : undefined,
             cinematicPackageId: req.body?.cinematicPackageId
               ? String(req.body.cinematicPackageId)
+              : undefined,
+            enableAdaptiveLearning: !!req.body?.enableAdaptiveLearning,
+            learningMode:
+              req.body?.learningMode === "RECOMMEND" ||
+              req.body?.learningMode === "GUARDED" ||
+              req.body?.learningMode === "OBSERVE"
+                ? req.body.learningMode
+                : undefined,
+            learningPackageId: req.body?.learningPackageId
+              ? String(req.body.learningPackageId)
               : undefined,
           });
           res.status(201).json({
@@ -3230,6 +3250,197 @@ export class ApiRouter {
           platePath: req.body?.platePath,
         });
         res.json({ strategy, spendCents: 0 });
+        return;
+      }
+
+      // ── M25 Adaptive Creative Learning ────────────────────────────────────
+      if (path === "/api/learning/status" && method === "GET") {
+        const { listPackages, loadLearningMemory } = await import("../learning/store.js");
+        const { LEARNING_ENGINE_VERSION, LEARNING_PACKAGE_VERSION } = await import(
+          "../learning/types.js"
+        );
+        const { LEARNING_AGENT_MAP, assertLearningNoThirteenthAgent } = await import(
+          "../learning/agentMapping.js"
+        );
+        const { listLearningExperiments } = await import("../learning/experiments.js");
+        const { PromptVersionControl } = await import("../learning/promptVersionControl.js");
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        assertLearningNoThirteenthAgent();
+        const promptVersions = new PromptVersionControl().snapshot();
+        res.json({
+          milestone: "M25",
+          engineVersion: LEARNING_ENGINE_VERSION,
+          packageVersion: LEARNING_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...LEARNING_AGENT_MAP },
+          modes: ["OBSERVE", "RECOMMEND", "GUARDED"],
+          promptVersions,
+          spendCents: 0,
+          modelWeightTraining: false,
+          trainingClaim: "none",
+          features: {
+            adaptiveLearningCore: true,
+            productionKnowledge: true,
+            creativeLearning: true,
+            productionLearning: true,
+            audienceLearning: true,
+            feedbackInterpretation: true,
+            learningEvaluation: true,
+            adaptiveOptimization: true,
+            learningMemory: true,
+            learningGovernance: true,
+            experiments: true,
+            promptVersionRollback: true,
+            m22m24Hooks: true,
+            optionalFreeProduceStage: true,
+            noThirteenthAgent: true,
+            noTikTokAutoPublish: true,
+            noFabricatedMetrics: true,
+          },
+          tikTokAnalyticsDefault: "NOT_CONNECTED",
+          memoryCount: loadLearningMemory().length,
+          experimentCount: listLearningExperiments().length,
+          recentPackages: listPackages(20),
+        });
+        return;
+      }
+
+      if (path === "/api/learning/packages" && method === "GET") {
+        const { listPackages, loadPackage } = await import("../learning/store.js");
+        const summaries = listPackages(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ packages: summaries });
+          return;
+        }
+        res.json({
+          packages: summaries.map((s) => loadPackage(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/learning/packages/") && method === "GET") {
+        const { loadPackage } = await import("../learning/store.js");
+        const id = path.replace("/api/learning/packages/", "").split("/")[0];
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Learning package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/learning/memory" && method === "GET") {
+        const { loadLearningMemory } = await import("../learning/store.js");
+        res.json({ memory: loadLearningMemory().slice(0, 100) });
+        return;
+      }
+
+      if (path === "/api/learning/experiments" && method === "GET") {
+        const { listLearningExperiments } = await import("../learning/experiments.js");
+        res.json({ experiments: listLearningExperiments() });
+        return;
+      }
+
+      if (path === "/api/learning/experiments" && method === "POST") {
+        const { createLearningExperiment } = await import("../learning/experiments.js");
+        try {
+          const exp = createLearningExperiment({
+            name: String(req.body?.name || "Untitled learning experiment"),
+            hypothesis: String(req.body?.hypothesis || ""),
+            variants: Array.isArray(req.body?.variants) ? req.body.variants : [],
+            metricsSource: req.body?.metricsSource === "imported" ? "imported" : "none",
+            promptVersion: req.body?.promptVersion ? String(req.body.promptVersion) : undefined,
+          });
+          res.status(201).json({ experiment: exp, fabricatedResults: false, spendCents: 0 });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/learning/prompt-versions" && method === "GET") {
+        const { PromptVersionControl } = await import("../learning/promptVersionControl.js");
+        res.json({
+          promptVersions: new PromptVersionControl().snapshot(),
+          modelWeightTraining: false,
+        });
+        return;
+      }
+
+      if (path === "/api/learning/prompt-rollback" && method === "POST") {
+        const { PromptVersionControl } = await import("../learning/promptVersionControl.js");
+        const version = String(req.body?.version || "").trim();
+        if (!version) {
+          res.status(400).json({ error: "version is required" });
+          return;
+        }
+        try {
+          const promptVersions = new PromptVersionControl().rollbackTo(
+            version,
+            String(req.body?.reason || "api_guarded_rollback")
+          );
+          res.json({
+            promptVersions,
+            modelWeightTraining: false,
+            trainingClaim: "none",
+            spendCents: 0,
+          });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/learning/learn" && method === "POST") {
+        const { AdaptiveLearningCore } = await import("../learning/adaptiveLearningCore.js");
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const modeRaw = String(req.body?.mode || "OBSERVE").toUpperCase();
+        const mode =
+          modeRaw === "RECOMMEND" || modeRaw === "GUARDED" || modeRaw === "OBSERVE"
+            ? modeRaw
+            : "OBSERVE";
+        const core = new AdaptiveLearningCore();
+        const pkg = await core.learn({
+          topic,
+          mode,
+          jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
+          workflowId: req.body?.workflowId ? String(req.body.workflowId) : undefined,
+          visualPassed:
+            typeof req.body?.visualPassed === "boolean" ? req.body.visualPassed : undefined,
+          audioPassed:
+            typeof req.body?.audioPassed === "boolean" ? req.body.audioPassed : undefined,
+          contentPassed:
+            typeof req.body?.contentPassed === "boolean" ? req.body.contentPassed : undefined,
+          qaOverall: req.body?.qaOverall != null ? String(req.body.qaOverall) : undefined,
+          productionSuccess:
+            typeof req.body?.productionSuccess === "boolean"
+              ? req.body.productionSuccess
+              : undefined,
+          creativeFeedbackItems: Array.isArray(req.body?.creativeFeedbackItems)
+            ? req.body.creativeFeedbackItems
+            : undefined,
+          importedAudienceMetrics: req.body?.importedAudienceMetrics || null,
+          nicheHints: Array.isArray(req.body?.nicheHints) ? req.body.nicheHints : undefined,
+          hooks: req.body?.hooks && typeof req.body.hooks === "object" ? req.body.hooks : undefined,
+          createExperiment: req.body?.createExperiment !== false,
+          applyGuardedPromptRollback: !!req.body?.applyGuardedPromptRollback,
+          guardedPromptTargetVersion: req.body?.guardedPromptTargetVersion
+            ? String(req.body.guardedPromptTargetVersion)
+            : undefined,
+          persist: req.body?.persist !== false,
+        });
+        res.json({
+          package: pkg,
+          spendCents: 0,
+          modelWeightTraining: false,
+          trainingClaim: "none",
+        });
         return;
       }
 

@@ -59,6 +59,15 @@ export interface PipelineExecuteOptions {
   cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
   /** Reuse an existing cinematic package id when set. */
   cinematicPackageId?: string;
+  /**
+   * M25: optional Adaptive Learning stage (AdaptiveLearningCore).
+   * Logged via updateStage("adaptive_learning") — outside PIPELINE_STAGES (M18-safe).
+   */
+  enableAdaptiveLearning?: boolean;
+  /** OBSERVE | RECOMMEND | GUARDED */
+  learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
+  /** Reuse / attach learning package id when set. */
+  learningPackageId?: string;
 }
 
 export interface PipelineExecuteResult {
