@@ -42,8 +42,9 @@ class WalkForwardTest(unittest.TestCase):
         self.assertIn("ShutdownTerminal=1", text)
         self.assertIn("InpSkipHours=\r\n", text.replace("\n", "\r\n"))
         # Risk and strategy inputs must survive untouched.
-        for token in ("InpRiskPercent=3.0", "InpMaxLossPerTradeUSD=3.0",
-                      "InpBOSLookback=7", "InpTrailStepR=0.05", "InpBasketEnabled=false"):
+        for token in ("InpRiskPercent=3.0", "InpMaxLossPerTradeUSD=5.0",
+                      "InpBOSLookback=7", "InpTrailStepR=0.05", "InpBasketEnabled=false",
+                      "InpMaxLossPerTradeUSD=5.0", "InpEndHour=24", "InpStartHour=0"):
             self.assertIn(token, text)
 
     def test_configs_are_utf16_with_bom(self):

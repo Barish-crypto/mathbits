@@ -22,9 +22,10 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("-Encoding Unicode", self.text)
         self.assertNotIn("findstr /c:", self.text)
 
-    def test_risk_cap_is_three_usd(self):
+    def test_risk_cap_is_five_usd(self):
         self.assertIn("InpRiskPercent=3.0", self.text)
-        self.assertIn("InpMaxLossPerTradeUSD=3.0", self.text)
+        self.assertIn("InpMaxLossPerTradeUSD=5.0", self.text)
+        self.assertNotIn("InpMaxLossPerTradeUSD=3.0", self.text)
         self.assertIn("InpDailyLossLimitUSD=9.0", self.text)
         self.assertIn("InpDailyProfitTargetUSD=30.0", self.text)
         self.assertIn("InpWeeklyLossLimitUSD=18.0", self.text)
@@ -59,14 +60,14 @@ class GoldBatTest(unittest.TestCase):
         self.assertEqual(self.text.count("InpTrailStepR=0.25"), 0)
         self.assertEqual(self.text.count("InpTrailStepR=0.5"), 0)
 
-    def test_session_window_is_tightened(self):
-        self.assertIn("InpStartHour=7", self.text)
-        self.assertIn("InpEndHour=15", self.text)
-        self.assertNotIn("InpEndHour=20", self.text)
+    def test_session_covers_the_whole_broker_day(self):
+        self.assertIn("InpStartHour=0", self.text)
+        self.assertIn("InpEndHour=24", self.text)
+        self.assertNotIn("InpEndHour=15", self.text)
 
-    def test_every_preset_skips_the_losing_hour_cluster(self):
-        self.assertEqual(self.text.count("InpSkipHours=11,12,14"), 3)
-        self.assertEqual(self.text.count("InpSkipHours=11,12\r\n"), 0)
+    def test_no_hour_is_excluded_in_any_preset(self):
+        self.assertEqual(self.text.count("InpSkipHours=\r\n"), 3)
+        self.assertEqual(self.text.count("InpSkipHours=11"), 0)
 
     def test_three_presets_are_written(self):
         self.assertIn('set "PRESET=GSV2_100.set"', self.text)

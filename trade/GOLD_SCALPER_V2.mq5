@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.23"
-#property description "V6.23: V6.22 strategy unchanged (07-15 session minus 11-12-14, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target). Adds a clock-offset log line and a basket risk-budget warning."
+#property version   "6.24"
+#property description "V6.24: whole broker day (no hour filter), 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -66,7 +66,7 @@ input double  InpMinRR              = 2.0;      // Minimum Risk:Reward ratio
 input bool    InpFlexibleTP         = true;    // DEMO: let the runner trail instead of a fixed 2R TP
 input double  InpRunnerR            = 8.0;      // Runner target in R when flexible TP is on
 input bool    InpFallbackEntry      = false;    // Must remain false; unsafe fallback is rejected at init
-input double  InpMaxLossPerTradeUSD = 3.0;      // Maximum loss of one minimum-lot order
+input double  InpMaxLossPerTradeUSD = 5.0;      // Maximum loss of one minimum-lot order
 input double  InpMaxStopPercent     = 10.0;     // Maximum stop distance as a percent of the entry price
 input bool    InpDcaEnabled         = false;    // Must remain false; DCA is disabled in this build
 input int     InpDcaMaxAdds         = 0;        // Retained for .set compatibility; DCA is disabled
@@ -97,9 +97,9 @@ input double  InpMinATRPoints       = 20;       // Minimum ATR in points (avoid 
 input double  InpMaxATRPoints       = 600;      // Maximum ATR in points (avoid chaos)
 
 input bool    InpTradeWeekdaysOnly  = true;     // No weekend trading
-input int     InpStartHour          = 7;        // Trading session start hour (broker time)
-input int     InpEndHour            = 15;       // Trading session end hour (broker time)
-input string  InpSkipHours          = "11,12,14";  // Additional excluded hours (broker time, comma separated)
+input int     InpStartHour          = 0;        // Trading session start hour (broker time)
+input int     InpEndHour            = 24;       // Trading session end hour (broker time)
+input string  InpSkipHours          = "";  // Additional excluded hours (broker time, comma separated)
 input bool    InpNewsGuardEnabled   = true;     // Enable news blackout from CSV
 input int     InpNewsBlackoutMin    = 30;       // Minutes before/after news event
 input string  InpNewsFile           = "news_blackout.csv";
@@ -3245,7 +3245,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.23 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.24 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

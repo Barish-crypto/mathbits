@@ -63,7 +63,7 @@ echo   ok
 echo   News file has no live events. Entries stay blocked until a real calendar is loaded.
 
 echo [4/5] writing presets...
-> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.23 - 100 USD account - SAFE profile
+> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.24 - 100 USD account - SAFE profile
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 3 USD cap. DCA and fallback off.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Daily profit number is a pause ceiling, not an order to trade.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News file has no live events. Entries stay blocked until a real calendar is loaded.
@@ -80,7 +80,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxLossPerTradeUSD=3.0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxLossPerTradeUSD=5.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDcaMaxAdds=0
@@ -108,9 +108,9 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMinATRPoints=20
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpTradeWeekdaysOnly=true
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpEndHour=15
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpSkipHours=11,12,14
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpStartHour=0
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpEndHour=24
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpSkipHours=
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsGuardEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpNewsFile=news_blackout.csv
@@ -136,7 +136,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.23 - 100 USD account - BASKET profile
+> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.24 - 100 USD account - BASKET profile
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; Fully guarded: risk halt, spread, ATR, session hours and news.
@@ -153,7 +153,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxLossPerTradeUSD=3.0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxLossPerTradeUSD=5.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDcaMaxAdds=0
@@ -181,9 +181,9 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMinATRPoints=20
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpTradeWeekdaysOnly=true
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpEndHour=15
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpSkipHours=11,12,14
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpStartHour=0
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpEndHour=24
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpSkipHours=
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsGuardEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpNewsFile=news_blackout.csv
@@ -209,7 +209,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.23 - DEMO ONLY - SMOKE profile
+> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.24 - DEMO ONLY - SMOKE profile
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Same guards as SAFE, except news guard is OFF for a short demo check.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Do not use this preset for live trading.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=3.0
@@ -225,7 +225,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFlexibleTP=true
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRunnerR=8.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpFallbackEntry=false
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxLossPerTradeUSD=3.0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxLossPerTradeUSD=5.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxStopPercent=10.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpDcaMaxAdds=0
@@ -253,9 +253,9 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMinATRPoints=20
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxATRPoints=600
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpTradeWeekdaysOnly=true
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpStartHour=7
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEndHour=15
->> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSkipHours=11,12,14
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpStartHour=0
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpEndHour=24
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSkipHours=
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsBlackoutMin=30
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsFile=news_blackout.csv
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBreakEvenEnabled=true
