@@ -23,6 +23,14 @@ describe("subtitleTiming", () => {
     assert.match(s, /ngủ sớm/i);
   });
 
+  it("REGRESSION: bare HOOK/BODY label lines do not leave a stray leading period", () => {
+    const s = sanitizeSpokenScript("**HOOK**\nXin chào bạn");
+    assert.equal(s.startsWith("."), false);
+    assert.equal(/^\s*\./.test(s), false);
+    assert.match(s, /^Xin chào bạn/i);
+    assert.equal(s.includes("HOOK"), false);
+  });
+
   it("restores full stops an LLM dropped between lines and inside run-ons", () => {
     assert.equal(
       sanitizeSpokenScript("Đặt laptop trên bề mặt cứng\nKê cao phía sau laptop"),
@@ -41,6 +49,15 @@ describe("subtitleTiming", () => {
     assert.deepEqual(splitSpokenSentences(bound), [bound]);
     const acronym = "Bạn có thể nhờ trợ lý viết lại email dài dòng rồi ChatGPT sẽ tóm tắt ý chính giúp bạn ngay.";
     assert.deepEqual(splitSpokenSentences(acronym), [acronym]);
+  });
+
+  it("REGRESSION: does not split multi-word names or preposition+Name run-ons", () => {
+    const vietNam =
+      "Nhiều bạn trẻ đang chọn đi du lịch bụi khắp các tỉnh thành ở Việt Nam để trải nghiệm văn hóa địa phương.";
+    assert.deepEqual(splitSpokenSentences(vietNam), [vietNam]);
+    const facebook =
+      "Hãy chia sẻ mẹo này với bạn bè của mình và đăng bài lên trang cá nhân trên Facebook để mọi người cùng biết nhé.";
+    assert.deepEqual(splitSpokenSentences(facebook), [facebook]);
   });
 
   it("REGRESSION job-free-1796649203215: a 60-char cue is split into ≤2-line cues of ≤26 chars", () => {
@@ -65,6 +82,17 @@ describe("subtitleTiming", () => {
     assert.equal(limitCueLines([{ ...cue, startSec: 0, endSec: 2 }]).length, 1);
     // Short cues pass through.
     assert.deepEqual(limitCueLines([{ text: "Lưu lại nhé!", startSec: 0, endSec: 2 }]), [{ text: "Lưu lại nhé!", startSec: 0, endSec: 2 }]);
+  });
+
+  it("REGRESSION: short comma clauses pack into ≤2 lines instead of 3 burn-in lines", () => {
+    const out = limitCueLines(
+      [{ text: "Dùng laptop, ngủ đủ, sống khỏe", startSec: 0, endSec: 2.5 }],
+      SUBTITLE_BURN_IN_LINE_CHARS,
+      SUBTITLE_DEFAULT_MIN_CUE_SEC
+    );
+    assert.equal(out.length, 1);
+    assert.ok(out[0]!.text.split("\n").length <= 2, out[0]!.text);
+    assert.match(out[0]!.text.replace(/\n/g, " "), /Dùng laptop.*sống khỏe/);
   });
 
   it("splits into short caption chunks", () => {

@@ -48,14 +48,20 @@ const RUN_ON_MIN_PART_WORDS = 6;
 /** Words that take an object — a Title-case word after them is a name, not a new sentence. */
 const RUN_ON_BINDING_WORDS = new Set([
   "quan", "về", "của", "cho", "dùng", "dụng", "là", "với", "và", "các", "những", "một", "như", "từ", "tại", "trong",
+  "trên", "vào", "qua", "ở", "bằng", "đến", "lên", "sang", "theo", "mở", "cài",
   "the", "of", "to", "for", "with", "and", "a", "an", "use", "using", "like", "from", "in", "on", "at",
 ]);
+
+/** Title-case token (e.g. Việt, Facebook, Sử) — multi-word names must not trigger run-on splits. */
+function isTitleCaseWord(w: string): boolean {
+  return /^\p{Lu}\p{Ll}*$/u.test(w);
+}
 
 /**
  * Sentence split that also breaks run-ons where an LLM dropped the full stop
  * ("…khe tản nhiệt Sử dụng laptop…"): inside a sentence of 18+ words, a
- * lowercase word followed by a Title-case word starts a new sentence when both
- * sides keep 6+ words. Names inside short sentences ("áp dụng Quy tắc 24 giờ") stay.
+ * lowercase-ending word followed by a Title-case word starts a new sentence when both
+ * sides keep 6+ words. Multi-word proper names and binding prepositions stay intact.
  */
 export function splitSpokenSentences(text: string): string[] {
   const out: string[] = [];
@@ -71,8 +77,15 @@ export function splitSpokenSentences(text: string): string[] {
     for (let i = RUN_ON_MIN_PART_WORDS; i <= words.length - RUN_ON_MIN_PART_WORDS; i++) {
       if (i - start < RUN_ON_MIN_PART_WORDS) continue;
       const prev = words[i - 1]!;
-      if (!/[\p{Ll}\p{N}]$/u.test(prev) || RUN_ON_BINDING_WORDS.has(prev.toLowerCase())) continue;
-      if (!/^\p{Lu}\p{Ll}+$/u.test(words[i]!) || !/^\p{Ll}/u.test(words[i + 1] ?? "")) continue;
+      const cur = words[i]!;
+      const next = words[i + 1] ?? "";
+      // Previous must end in lowercase/digit and must NOT itself be Title-case (avoids "Việt|Nam").
+      if (!/[\p{Ll}\p{N}]$/u.test(prev) || isTitleCaseWord(prev)) continue;
+      if (RUN_ON_BINDING_WORDS.has(prev.toLowerCase())) continue;
+      // Current Title-case starts a sentence only when the following word is lowercase
+      // (not another name token like "Nam" / "Musk").
+      if (!isTitleCaseWord(cur) || !/^\p{Ll}/u.test(next)) continue;
+      if (isTitleCaseWord(next)) continue;
       out.push(`${words.slice(start, i).join(" ")}.`);
       start = i;
     }
@@ -87,12 +100,14 @@ export function sanitizeSpokenScript(script: string): string {
     .replace(/__/g, "")
     .replace(/`+/g, "")
     .replace(/\r/g, "\n");
-  // Drop preamble / label lines
+  // Drop preamble / label lines BEFORE appending periods (avoids "HOOK." → stray ".")
   s = s
     .split("\n")
     .map((l) => l.trim())
+    .map((l) => l.replace(/^(HOOK|BODY|CTA|VISUAL)\s*[:：\-]?\s*/i, "").trim())
     .filter((l) => {
       if (!l) return false;
+      if (/^(HOOK|BODY|CTA|VISUAL)$/i.test(l)) return false;
       if (/^(dưới đây|here is|kịch bản|script|voiceover)\b/i.test(l)) return false;
       if (/^(-{2,}|#{1,3})\s*/.test(l)) return false;
       return true;
@@ -102,6 +117,7 @@ export function sanitizeSpokenScript(script: string): string {
   s = s
     .replace(/\b(HOOK|BODY|CTA|VISUAL)\s*[:：\-]?\s*/gi, " ")
     .replace(/["“”']/g, "")
+    .replace(/^\s*\.\s*/, "")
     .replace(/\s+/g, " ")
     .trim();
   // M15.1: collapse duplicated sentence tails (repeated CTA)
@@ -249,6 +265,45 @@ function balancedPairs(lines: string[]): string[][] {
 }
 
 /**
+ * Pack clause-sized chunks from splitViCaptionChunks into display lines ≤ cap.
+ * Prevents "A, B, C" becoming 3 burn-in lines when it fits on 1–2 wrapped lines.
+ */
+function packCueDisplayLines(flat: string, cap: number): string[] {
+  if (!flat) return [];
+  // Short enough for ≤2 wrapped lines — wrap instead of treating each comma clause as a line.
+  if (flat.length <= 2 * cap) {
+    return wrapViCaption(flat, cap)
+      .split("\n")
+      .map((l) => l.trim())
+      .filter(Boolean);
+  }
+  const chunks = splitViCaptionChunks(flat, cap);
+  if (chunks.length <= 2) return chunks;
+  const packed: string[] = [];
+  let cur = "";
+  for (const chunk of chunks) {
+    const next = cur ? `${cur} ${chunk}` : chunk;
+    if (next.length <= cap) {
+      cur = next;
+      continue;
+    }
+    if (cur) packed.push(cur);
+    if (chunk.length <= cap) {
+      cur = chunk;
+    } else {
+      const wrapped = wrapViCaption(chunk, cap)
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean);
+      packed.push(...wrapped.slice(0, -1));
+      cur = wrapped[wrapped.length - 1] || "";
+    }
+  }
+  if (cur) packed.push(cur);
+  return packed.length ? packed : [flat];
+}
+
+/**
  * Re-wrap cues to ≤2 lines of `lineChars`; a cue needing more lines is split into
  * consecutive cues timed by character share (a 60-char cue burned in as 4 lines over
  * the middle of the frame). Pieces shorter than `minCueSec` keep the cue whole.
@@ -262,7 +317,7 @@ export function limitCueLines(
   const out: SubtitleCue[] = [];
   for (const cue of cues) {
     const flat = cue.text.replace(/\s+/g, " ").trim();
-    const lines = splitViCaptionChunks(flat, cap);
+    const lines = packCueDisplayLines(flat, cap);
     if (lines.length <= 2) {
       out.push({ ...cue, text: lines.join("\n") || flat });
       continue;
@@ -272,7 +327,9 @@ export function limitCueLines(
     const weights = pieces.map((p) => p.join(" ").length);
     const total = weights.reduce((a, b) => a + b, 0) || 1;
     if (weights.some((w) => (w / total) * span < minCueSec * SPLIT_CUE_DWELL_FACTOR)) {
-      out.push({ ...cue, text: lines.join("\n") });
+      // Prefer ≤2 wrapped lines over a 3+ line join when dwell forbids splitting.
+      const wrapped = wrapViCaption(flat, cap);
+      out.push({ ...cue, text: wrapped.split("\n").length <= 2 ? wrapped : lines.slice(0, 2).join("\n") });
       continue;
     }
     let t = cue.startSec;
