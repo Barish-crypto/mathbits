@@ -7,6 +7,7 @@ EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.24.
 - `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa **5 USD** mỗi lệnh (cap hiệu dụng = `min(3% equity, 5 USD)`, thực tế ~4,8 USD ở equity 160). Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
 - `GSV2_BASKET.set` — opt-in. Mỗi entry là 5 lệnh 0,01 lot. Basket đóng khi lỗ 15% số dư hoặc đạt target 20% trên chi phí spread. Đây **không** phải cap 5 USD của lệnh đơn.
 - `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
+- `GSV2_FAST.set` — **demo only, CHƯA KIỂM CHỨNG**. Giữ nguyên toàn bộ guard tiền (risk 3%, daily 9, weekly 18, DD 15%, cap 5 USD); chỉ nới phần *chất lượng tín hiệu*: stop `0,6×ATR`, BOS 3 nến, retest tolerance 40pt, body 0,10, bỏ chờ pullback, `InpMinRR=1,0`, tối đa 20 lệnh/ngày. Mục đích là đo xem tần suất tăng thì kết quả ra sao. **Chưa có một backtest nào** — không dùng tiền thật.
 
 Chạy launcher:
 
@@ -14,11 +15,12 @@ Chạy launcher:
 GOLD.bat
 GOLD_BASKET.bat
 GOLD_SMOKE.bat
+GOLD_FAST.bat
 ```
 
-Có thể chọn trực tiếp: `GOLD.bat GSV2_BASKET.set` hoặc `GOLD.bat GSV2_SMOKE.set`.
+Có thể chọn trực tiếp: `GOLD.bat GSV2_BASKET.set`, `GOLD.bat GSV2_SMOKE.set`, `GOLD.bat GSV2_FAST.set`.
 
-`GOLD.bat` biên dịch EA, cài `.ex5`, ghi cả ba preset thư mục `MQL5\Presets` của terminal, tạo `startup.ini` và khởi động MT5. Mặc định luôn là hồ sơ an toàn.
+`GOLD.bat` biên dịch EA, cài `.ex5`, ghi cả bốn preset vào thư mục `MQL5\Presets` của terminal, tạo `startup.ini` và khởi động MT5. Mặc định luôn là hồ sơ an toàn.
 
 ## Lịch tin tức
 
@@ -126,13 +128,32 @@ Mục đích là để mọi con số trong changelog kiểm chứng được: b
 
 Lưu ý: DD trong audit là drawdown trên **đường cân bằng** (chỉ lệnh đã đóng), nên thấp hơn DD trên equity mà tester báo — v6.22 là 3,66% cân bằng so với 5,62% equity.
 
+## Vì sao EA vào lệnh ít
+
+```bash
+python build/entry_funnel.py            # ghi backtests/reports/funnel.md
+python build/entry_funnel.py --print    # in ra màn hình
+```
+
+Script đọc log của **phiên đang chạy**, đếm lý do `SKIP` theo từng cổng, rồi in phép tính quyết định:
+
+```
+min(equity × risk%, InpMaxLossPerTradeUSD)  >=  InpATRMultiplier × ATR
+```
+
+Đây là ràng buộc cứng, không phải heuristic. `InpRiskPercent` bị chặn ở 3,0 ngay trong `OnInit`, nên trên tài khoản 160 USD trần lỗ mỗi lệnh **không thể vượt 4,82 USD** dù đổi bất kỳ tham số nào trong preset. Stop là `1,5 × ATR`, vì vậy EA chỉ vào lệnh được khi **ATR ≤ 321 points**. Vàng M1 đang chạy 377–786 points, tức stop cần 5,66–11,78 USD — luôn vượt trần.
+
+Hệ quả cần nhớ: nâng equity một mình **không** giải quyết được, vì `InpMaxLossPerTradeUSD` là trần USD cố định; equity vượt ~167 USD là trần đứng lại ở 5,00 USD. Muốn vào lệnh ở ATR 377 points phải nâng **đồng thời** equity ≥ 189 USD **và** cap ≥ 5,66 USD.
+
+Ba cách tăng tần suất, xếp theo mức can thiệp: hạ `InpATRMultiplier` (cách duy nhất hiệu quả ngay trên tài khoản nhỏ, nhưng stop nằm trong nhiễu M1), nới chuỗi xác nhận (cắt phần lớn số phút bị chặn nhưng vẫn vô dụng khi ATR vượt trần tiền), hoặc nạp thêm vốn kèm nâng cap (cách duy nhất không đánh đổi chất lượng tín hiệu).
+
 ## Kiểm tra
 
 ```bash
 python -m unittest discover -s tests -v
 ```
 
-Bộ test hiện có 69 test, gồm static guard test đọc trực tiếp mã nguồn MQL5, test cấu hình backtest, test bộ phân tích báo cáo và test lịch tin — để tránh basket path bị tụt guard, parser đọc sai cột, hoặc file tin bị ghi sai định dạng mà không ai biết.
+Bộ test hiện có 78 test, gồm static guard test đọc trực tiếp mã nguồn MQL5, test cấu hình backtest, test bộ phân tích báo cáo và test lịch tin — để tránh basket path bị tụt guard, parser đọc sai cột, hoặc file tin bị ghi sai định dạng mà không ai biết.
 
 Biên dịch lại bằng MetaEditor:
 

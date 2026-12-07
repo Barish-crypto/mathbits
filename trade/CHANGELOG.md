@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## v6.25 — 2026-12-07
+
+**EA không đổi một dòng nào** (vẫn 6.24, cùng `.ex5`). Bản này thêm công cụ chẩn đoán và một preset đo lường, sau khi log live cho thấy EA **không thể** vào lệnh vì lý do số học chứ không phải vì chiến lược.
+
+- `build/entry_funnel.py` → `backtests/reports/funnel.md`: đọc log phiên đang chạy, đếm lý do `SKIP` theo cổng (Chain / Setup / Money / Volatility / Session), rồi in ràng buộc `min(equity × risk%, InpMaxLossPerTradeUSD) >= InpATRMultiplier × ATR` cùng bảng equity → trần lỗ → ATR tối đa.
+- **Phát hiện từ log live 07/12:** 428 phút bị chặn, **90,4% ở chuỗi xác nhận** (BOS 60,5%, retest 22,0%, nến xác nhận 6,3%). Nhưng nút thắt cuối là tiền: dòng `Min lot loss 5.6571 USD at stop 5.65714 exceeds budget 4.8204 USD - NO TRADE`. Stop = `1,5 × ATR`, ATR M1 đang 377–786 points → cần 5,66–11,78 USD, trong khi trần lỗ mỗi lệnh bị khoá ở **4,82 USD** (3% của 160,68; `InpRiskPercent` không thể vượt 3,0 vì `OnInit` từ chối). Suy ra **ATR tối đa để vào lệnh là 321 points** — thấp hơn ATR đang chạy. Đây là lý do thật, không phải bộ lọc giờ.
+- Nâng equity một mình **không** sửa được: `InpMaxLossPerTradeUSD=5.0` là trần USD cố định, equity vượt ~167 USD là trần đứng lại. Bảng trong `funnel.md` cho thấy equity 2000 USD vẫn không đủ cho stop 5,66 USD.
+- `GSV2_FAST.set` + `GOLD_FAST.bat` (qua `build/make_gold_bat.py`): preset **demo-only, chưa kiểm chứng**, giữ nguyên toàn bộ guard tiền, chỉ nới chất lượng tín hiệu — `InpATRMultiplier` 1,5 → 0,6 (đây là tham số duy nhất làm stop vừa trần 4,82 ở ATR tới 803 points), `InpBOSLookback` 7 → 3, `InpRetestTolerancePts` 15 → 40, `InpConfirmBodyMin` 0,25 → 0,10, `InpFastEntry` false → true, `InpMinRR` 2,0 → 1,0, `InpBEtriggerR`/`InpTrailStartR` 1,0 → 0,5, `InpMaxTradesPerDay` 5 → 20, `InpMaxATRPoints` 600 → 900.
+- `backtests/GOLD_SCALPER_V2.XAUUSD.M1.fast.ini` để chạy A/B FAST với SAFE trên cùng dữ liệu.
+- Verify: 78 unittest pass (69 cũ + 9 mới); EA không đổi nên không cần biên dịch lại.
+
 ## v6.24 — 2026-12-07
 
 - **Đổi hồ sơ rủi ro theo yêu cầu trực tiếp của người dùng, không phải theo kết quả backtest.** `InpStartHour` 7 → **0**, `InpEndHour` 15 → **24**, `InpSkipHours` `11,12,14` → **rỗng**, `InpMaxLossPerTradeUSD` 3.0 → **5.0**. Áp dụng đồng bộ trong EA, `build/make_gold_bat.py`, `GOLD.bat`, hai cấu hình tester và bộ test — để không lặp lại kiểu lệch giữa preset và chart đã gặp với `InpAllowCounterTrend`.

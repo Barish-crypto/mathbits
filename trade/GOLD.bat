@@ -9,6 +9,7 @@ set "EXPERT=GOLD_SCALPER_V2"
 set "PRESET=GSV2_100.set"
 set "PRESET_BASKET=GSV2_BASKET.set"
 set "PRESET_SMOKE=GSV2_SMOKE.set"
+set "PRESET_FAST=GSV2_FAST.set"
 if not "%~1"=="" set "PRESET=%~1"
 
 echo ============================================================
@@ -16,6 +17,7 @@ echo   GOLD SCALPER   single-click launcher
 echo   Default: GSV2_100.set - single order, 3 USD cap
 echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set
 echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF
+echo   Fast:    GOLD_FAST.bat  - demo only, UNVALIDATED high-frequency
 echo   News file has no live events. Entries stay blocked until fixed.
 echo ============================================================
 echo.
@@ -281,6 +283,80 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketProfitOverCost=0.20
+> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; GOLD_SCALPER_V2 v6.24 - DEMO ONLY - FAST profile (UNVALIDATED)
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; Same money guards as SAFE. The difference is how easily a setup qualifies.
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; Stop 0.6xATR, BOS 3 bars, retest tolerance 40 pt, body 0.10, no pullback wait.
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; The 9 USD daily loss halt still ends the day after roughly two losses.
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; No backtest exists for this profile. Do not run it on real money.
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRiskPercent=3.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDailyMoneyHalt=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpContinuousDemo=false
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDailyLossLimitUSD=9.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDailyProfitTargetUSD=30.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpWeeklyLossLimitUSD=18.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxDrawdownPercent=15.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxConsecLosses=3
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFlexibleTP=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRunnerR=8.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFallbackEntry=false
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxLossPerTradeUSD=5.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxStopPercent=10.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDcaEnabled=false
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDcaMaxAdds=0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpDcaStepAtr=0.5
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFallbackCooldownMin=0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSwingLookback=20
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpEMAFast=50
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpEMASlow=200
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpATRPeriod=14
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetestLookback=6
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFrameMode=1
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSweepRequired=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetestRequired=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpAllowCounterTrend=false
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFibEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFibLookback=50
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpLivermoreMode=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxSpreadPoints=50
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMinTickVolume=30
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMinATRPoints=20
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpTradeWeekdaysOnly=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpStartHour=0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpEndHour=24
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSkipHours=
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpNewsGuardEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpNewsBlackoutMin=30
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpNewsFile=news_blackout.csv
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBreakEvenEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBEBufferPoints=10
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpTrailingEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpTrailStepR=0.05
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMagic=2026112702
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpComment=GSV2
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpLogFile=GOLD_SCALPER_V2.log
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSelfMonitorEnabled=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpHealthCheckSec=15
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxDataLatencySec=30
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMinTicksPerMin=2
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMinFreeMarginUSD=5.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxPriceJumpPct=2.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetryMaxAttempts=3
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpATRMultiplier=0.6
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBOSLookback=3
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetestTolerancePts=40
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpConfirmBodyMin=0.10
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpFastEntry=true
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMinRR=1.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBERtriggerR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpTrailStartR=0.5
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxTradesPerDay=20
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxATRPoints=900
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketEnabled=false
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketOrders=5
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketLot=0.01
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketLossPercent=15.0
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketProfitOverCost=0.20
 echo   ok   (using %PRESET%)
 
 echo [5/5] launching MetaTrader...

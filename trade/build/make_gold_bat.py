@@ -10,6 +10,7 @@ ROOT = r"C:\Project\trade"
 PRESET_SAFE = "GSV2_100.set"
 PRESET_BASKET = "GSV2_BASKET.set"
 PRESET_SMOKE = "GSV2_SMOKE.set"
+PRESET_FAST = "GSV2_FAST.set"
 
 COMMON = [
     "InpRiskPercent=3.0",
@@ -98,6 +99,36 @@ SMOKE_HEADER = [
     "; Do not use this preset for live trading.",
 ]
 
+# Every value here is a deliberate departure from SAFE, chosen to raise the
+# number of entries. None of it has been backtested: the shipped evidence was
+# measured on SAFE. Treat the numbers as unknown, not as good.
+#
+# The ATR multiplier is the only one that changes whether a trade can exist at
+# all. The stop is InpATRMultiplier x ATR and the effective budget is locked at
+# 4.82 USD (3% of equity, and InpRiskPercent cannot exceed 3 in OnInit), so at
+# 1.5 the EA needs ATR <= 321 points. Gold M1 has been running 377-786 points.
+# At 0.6 the same budget covers ATR up to 803 points.
+FAST_OVERRIDES = {
+    "InpATRMultiplier": "0.6",
+    "InpBOSLookback": "3",
+    "InpRetestTolerancePts": "40",
+    "InpConfirmBodyMin": "0.10",
+    "InpFastEntry": "true",
+    "InpMinRR": "1.0",
+    "InpBERtriggerR": "0.5",
+    "InpTrailStartR": "0.5",
+    "InpMaxTradesPerDay": "20",
+    "InpMaxATRPoints": "900",
+}
+
+FAST_HEADER = [
+    "; GOLD_SCALPER_V2 v6.24 - DEMO ONLY - FAST profile (UNVALIDATED)",
+    "; Same money guards as SAFE. The difference is how easily a setup qualifies.",
+    "; Stop 0.6xATR, BOS 3 bars, retest tolerance 40 pt, body 0.10, no pullback wait.",
+    "; The 9 USD daily loss halt still ends the day after roughly two losses.",
+    "; No backtest exists for this profile. Do not run it on real money.",
+]
+
 SAFE_PRESET = SAFE_HEADER + COMMON + [
     "InpBasketEnabled=false",
     "InpBasketOrders=5",
@@ -119,6 +150,21 @@ SMOKE_PRESET = SMOKE_HEADER + [
     if not line.startswith("InpNewsGuardEnabled=")
 ] + [
     "InpNewsGuardEnabled=false",
+    "InpBasketEnabled=false",
+    "InpBasketOrders=5",
+    "InpBasketLot=0.01",
+    "InpBasketLossPercent=15.0",
+    "InpBasketProfitOverCost=0.20",
+]
+
+
+def override(base, changes):
+    """Replace only the named keys so a variant differs exactly where it says."""
+    replaced = [line for line in base if line.split("=", 1)[0] not in changes]
+    return replaced + ["%s=%s" % (key, value) for key, value in changes.items()]
+
+
+FAST_PRESET = FAST_HEADER + override(COMMON, FAST_OVERRIDES) + [
     "InpBasketEnabled=false",
     "InpBasketOrders=5",
     "InpBasketLot=0.01",
@@ -153,6 +199,7 @@ A("set \"EXPERT=GOLD_SCALPER_V2\"")
 A("set \"PRESET=GSV2_100.set\"")
 A("set \"PRESET_BASKET=GSV2_BASKET.set\"")
 A("set \"PRESET_SMOKE=GSV2_SMOKE.set\"")
+A("set \"PRESET_FAST=GSV2_FAST.set\"")
 A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
 A("")
 A("echo ============================================================")
@@ -160,6 +207,7 @@ A("echo   GOLD SCALPER   single-click launcher")
 A("echo   Default: GSV2_100.set - single order, 3 USD cap")
 A("echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set")
 A("echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF")
+A("echo   Fast:    GOLD_FAST.bat  - demo only, UNVALIDATED high-frequency")
 A("echo   News file has no live events. Entries stay blocked until fixed.")
 A("echo ============================================================")
 A("echo.")
@@ -210,6 +258,7 @@ A("echo [4/5] writing presets...")
 emit_preset(A, PRESET_SAFE, SAFE_PRESET)
 emit_preset(A, PRESET_BASKET, BASKET_PRESET)
 emit_preset(A, PRESET_SMOKE, SMOKE_PRESET)
+emit_preset(A, PRESET_FAST, FAST_PRESET)
 A("echo   ok   (using %PRESET%)")
 A("")
 A("echo [5/5] launching MetaTrader...")
@@ -251,3 +300,4 @@ def write_shortcut(filename, preset):
 
 write_shortcut("GOLD_BASKET.bat", PRESET_BASKET)
 write_shortcut("GOLD_SMOKE.bat", PRESET_SMOKE)
+write_shortcut("GOLD_FAST.bat", PRESET_FAST)
