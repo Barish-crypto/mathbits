@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v6.24 — 2026-12-07
+
+- **Đổi hồ sơ rủi ro theo yêu cầu trực tiếp của người dùng, không phải theo kết quả backtest.** `InpStartHour` 7 → **0**, `InpEndHour` 15 → **24**, `InpSkipHours` `11,12,14` → **rỗng**, `InpMaxLossPerTradeUSD` 3.0 → **5.0**. Áp dụng đồng bộ trong EA, `build/make_gold_bat.py`, `GOLD.bat`, hai cấu hình tester và bộ test — để không lặp lại kiểu lệch giữa preset và chart đã gặp với `InpAllowCounterTrend`.
+- Hệ quả: phiên thành **24/5** (T2–T6). Lệnh chỉ vào khi `1,5 × ATR ≤ min(3% equity, 5 USD)`. Ở equity 160,68 USD cap hiệu dụng là **4,82 USD**, không phải 5, vì `InpRiskPercent` vẫn bị chặn cứng ở 3.0 trong `OnInit`. Với ATR 3,17 thì stop 4,76 USD vừa lọt, trước đó bị từ chối.
+- **Toàn bộ bằng chứng cũ hết hiệu lực.** +38,73 USD/PF 4,30/DD 5,62% và mọi số trong mục Backtest đều đo trên cap 3 USD + phiên 07–15 + skip 11/12/14. Cấu hình mới chưa có backtest. Không được trích số cũ để biện minh cho cấu hình mới.
+- Rủi ro mới: daily loss 9 USD chỉ chịu được **2 lệnh lỗ** ở cap 4,82. `InpMaxTradesPerDay=5`, 3 lỗ liên tiếp dừng, weekly 18, DD 15%, profit pause 30 giữ nguyên.
+- Verify: 69 unittest pass; MetaEditor 0 errors, 0 warnings.
+
 ## v6.23 — 2026-12-07
 
 - **Không đổi chiến lược, không đổi tham số rủi ro.** v6.23 chỉ thêm khả năng quan sát và công cụ; vốn 100 USD, cap 3 USD, stop ATR, daily 9 / weekly 18 / DD 15% / profit pause 30, `InpSkipHours`, `InpBOSLookback=7`, `InpTrailStepR=0.05`, basket opt-in và mọi guard giữ nguyên.

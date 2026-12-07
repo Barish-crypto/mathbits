@@ -1,11 +1,11 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.23.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.24.
 
 ## Hồ sơ rủi ro
 
-- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa **3 USD** mỗi lệnh. Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
-- `GSV2_BASKET.set` — opt-in. Mỗi entry là 5 lệnh 0,01 lot. Basket đóng khi lỗ 15% số dư hoặc đạt target 20% trên chi phí spread. Đây **không** phải cap 3 USD của lệnh đơn.
+- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa **5 USD** mỗi lệnh (cap hiệu dụng = `min(3% equity, 5 USD)`, thực tế ~4,8 USD ở equity 160). Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
+- `GSV2_BASKET.set` — opt-in. Mỗi entry là 5 lệnh 0,01 lot. Basket đóng khi lỗ 15% số dư hoặc đạt target 20% trên chi phí spread. Đây **không** phải cap 5 USD của lệnh đơn.
 - `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
 
 Chạy launcher:
@@ -52,7 +52,7 @@ spread=0.15000 ... 0.23000
 
 ## Guard được áp dụng
 
-Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Khung mặc định 07–15 broker còn bị loại thêm các giờ `11,12,14` qua `InpSkipHours` — đây là lọc chặt hơn, chỉ chặn entry, không nới rộng phiên. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 3 USD của lệnh đơn.
+Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (cap 3 USD, phiên 07–15, skip 11/12/14). Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
 
 ## Backtest
 
