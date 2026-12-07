@@ -5,6 +5,7 @@ export type NavLink = { href: string; label: string };
 /** Functional Knowledge Universe entry only — no empty placeholder pages. */
 export const KNOWLEDGE: NavLink[] = [
   { href: "/knowledge", label: "Knowledge Universe" },
+  { href: "/research", label: "Research Library" },
   { href: "/content", label: "Content" },
   { href: "/create", label: "Video Studio" },
 ];

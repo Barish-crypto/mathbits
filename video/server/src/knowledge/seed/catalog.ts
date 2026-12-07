@@ -6,10 +6,13 @@ import type {
   AlgorithmKnowledge,
   AssessmentPlan,
   ConceptKnowledge,
+  MathematicalModelKnowledge,
   SimulationSpec,
   VisualizationSpec,
 } from "../types.js";
 import { BUBBLE_SORT_ALGORITHM_ID } from "../algorithms/bubbleSort.js";
+
+export const GRADIENT_DESCENT_MODEL_ID = "model-gradient-descent";
 
 const NOW = "2026-12-08T00:00:00.000Z";
 
@@ -260,10 +263,77 @@ export const bubbleSortAssessment: AssessmentPlan = {
   ],
 };
 
+export const gradientDescentModel: MathematicalModelKnowledge = {
+  id: GRADIENT_DESCENT_MODEL_ID,
+  title: "Gradient Descent",
+  domainId: "mathematics",
+  subdomainId: "math-optimization",
+  kind: "mathematical_model",
+  definition:
+    "An iterative first-order optimization method that updates parameters by subtracting a step size times the gradient of an objective function.",
+  explanation:
+    "Given a differentiable objective J(θ), the basic update is θ_{t+1} = θ_t − η ∇J(θ_t). The learning rate η controls step length. Under suitable assumptions (e.g., smoothness / convexity), descent methods have convergence guarantees; in nonconvex settings, iterates may approach stationary points that are not global minima. Batch, mini-batch, and stochastic variants differ in how the gradient is estimated from data.",
+  prerequisites: [],
+  learningObjectives: [
+    {
+      id: "lo-gd-1",
+      text: "Write the basic gradient descent update and explain η",
+      bloomLevel: "understand",
+    },
+    {
+      id: "lo-gd-2",
+      text: "Contrast batch, mini-batch, and SGD gradient estimates",
+      bloomLevel: "analyze",
+    },
+  ],
+  assumptions: [
+    "Objective is differentiable (or a subgradient method is used — out of basic scope)",
+    "Step size is positive and chosen with care",
+  ],
+  constraints: ["Educational model object — numerical simulator not implemented in M30.2"],
+  scientificLimitations: [
+    "Global optimality not guaranteed for general nonconvex objectives",
+    "Saddle points and poor conditioning can slow or mislead progress",
+  ],
+  evidence: [
+    {
+      id: "src-boyd-gd",
+      title: "Convex Optimization",
+      authorsOrOrg: "Boyd, Vandenberghe",
+      publicationDate: "2004",
+      urlOrIdentifier: "ISBN:978-0-521-83378-3",
+      retrievedAt: NOW,
+      claimSupported: "Gradient / descent methods under convex optimization assumptions",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Textbook citation metadata; proofs not inlined here",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [],
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["optimization", "gradient", "learning-rate", "sgd"],
+  createdAt: NOW,
+  updatedAt: NOW,
+  mathematicalFormulation: "θ_{t+1} = θ_t − η ∇J(θ_t)",
+  variables: [
+    { name: "θ", meaning: "Parameter / decision vector" },
+    { name: "t", meaning: "Iteration index", domain: "integer ≥ 0" },
+  ],
+  parameters: [
+    { name: "η", meaning: "Learning rate / step size", domain: "η > 0" },
+  ],
+  validityDomain:
+    "Differentiable objectives; rate statements typically need additional assumptions (Lipschitz gradient, strong convexity, etc.)",
+  approximationNotes: "Discrete iterative method; continuous-time gradient flow is a related but distinct model",
+};
+
 const CATALOG = [
   conceptComparisonSort,
   conceptInPlace,
   bubbleSortKnowledge,
+  gradientDescentModel,
 ] as const;
 
 export function listKnowledgeObjects() {
@@ -279,7 +349,11 @@ export function searchKnowledgeObjects(query: string) {
   if (!q) return listKnowledgeObjects();
   return CATALOG.filter((o) => {
     const hay = `${o.id} ${o.title} ${o.definition} ${o.tags.join(" ")} ${o.kind}`.toLowerCase();
-    return hay.includes(q) || (q.includes("bubble") && o.id === BUBBLE_SORT_ALGORITHM_ID);
+    return (
+      hay.includes(q) ||
+      (q.includes("bubble") && o.id === BUBBLE_SORT_ALGORITHM_ID) ||
+      (q.includes("gradient") && o.id === GRADIENT_DESCENT_MODEL_ID)
+    );
   });
 }
 

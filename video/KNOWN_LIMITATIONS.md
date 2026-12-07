@@ -2,6 +2,15 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
+## M30.2 Research Intelligence
+
+- **Not a full-text library.** OpenAlex/Crossref return metadata and abstracts when available; PDFs are not ingested.
+- **Claim extraction is rule-based**, not an LLM claim miner — may miss nuanced claims or split awkwardly.
+- **Live adapters need network**; default UI prefers local corpus. Set live mode only when intended (`preferLocalOnly: false`, `RESEARCH_LIVE` not `0`).
+- **Semantic Scholar / PubMed / DOAJ** adapters are not implemented.
+- **Contested nutrition stub** in local corpus is for contradiction tests only — not medical advice.
+- **Cached research jobs are not permanently current** (`data/research/`).
+
 ## M30.1 Knowledge Architecture
 
 - **Not a complete knowledge universe.** Taxonomy lists 12 domains; only Computer Science → Sorting has a seeded executable object (Bubble Sort).

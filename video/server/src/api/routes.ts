@@ -1923,6 +1923,124 @@ export class ApiRouter {
         return;
       }
 
+      // M30.2 Research Intelligence
+      if (path === "/api/research/status" && method === "GET") {
+        const { RESEARCH_ENGINE_VERSION, listResearchJobs } = await import("../research/index.js");
+        res.json({
+          milestone: "M30.2",
+          engineVersion: RESEARCH_ENGINE_VERSION,
+          adapters: {
+            local_corpus: { implemented: true, paid: false },
+            openalex: {
+              implemented: true,
+              paid: false,
+              note: "Polite pool; metadata/abstract only; RESEARCH_LIVE=0 forces offline",
+            },
+            crossref: {
+              implemented: true,
+              paid: false,
+              note: "Polite pool; metadata/abstract only",
+            },
+            semantic_scholar: { implemented: false },
+            pubmed: { implemented: false },
+          },
+          features: {
+            queryPlanner: true,
+            claimExtraction: true,
+            crossSourceVerification: true,
+            contradictionRecords: true,
+            teacherBridge: true,
+            fabricatedCitations: false,
+          },
+          recentJobs: listResearchJobs().slice(0, 10),
+        });
+        return;
+      }
+
+      if (path === "/api/research/plan" && method === "POST") {
+        const { planResearch } = await import("../research/index.js");
+        try {
+          const query = String(req.body?.query || "").trim();
+          const plan = planResearch(query);
+          res.json({ plan });
+        } catch (e) {
+          res.status(400).json({
+            error: "research_plan_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/research/run" && method === "POST") {
+        const { runResearchJob } = await import("../research/index.js");
+        try {
+          const query = String(req.body?.query || "").trim();
+          const offline =
+            req.body?.offline === true ||
+            req.body?.preferLocalOnly === true ||
+            String(req.query?.offline || "").toLowerCase() === "1";
+          const job = await runResearchJob({
+            query,
+            preferLocalOnly: offline,
+            persist: req.body?.persist !== false,
+          });
+          res.json({ job });
+        } catch (e) {
+          res.status(400).json({
+            error: "research_run_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path === "/api/research/jobs" && method === "GET") {
+        const { listResearchJobs } = await import("../research/index.js");
+        res.json({ jobs: listResearchJobs() });
+        return;
+      }
+
+      if (path.startsWith("/api/research/jobs/") && method === "GET") {
+        const { loadResearchJob } = await import("../research/index.js");
+        const id = path.replace("/api/research/jobs/", "").split("/")[0];
+        const job = loadResearchJob(id || "");
+        if (!job) {
+          res.status(404).json({ error: "research_job_not_found", id });
+          return;
+        }
+        res.json({ job });
+        return;
+      }
+
+      if (path === "/api/research/manual-source" && method === "POST") {
+        const { registerManualSource } = await import("../research/index.js");
+        try {
+          const source = registerManualSource({
+            title: String(req.body?.title || "").trim(),
+            authors: Array.isArray(req.body?.authors)
+              ? req.body.authors.map((a: unknown) => String(a))
+              : undefined,
+            canonicalUrl: req.body?.canonicalUrl ? String(req.body.canonicalUrl) : undefined,
+            doi: req.body?.doi ? String(req.body.doi) : undefined,
+            abstract: req.body?.abstract ? String(req.body.abstract) : undefined,
+            excerpt: req.body?.excerpt ? String(req.body.excerpt) : undefined,
+            sourceType: req.body?.sourceType,
+          });
+          if (!source.title) {
+            res.status(400).json({ error: "title_required" });
+            return;
+          }
+          res.json({ source });
+        } catch (e) {
+          res.status(400).json({
+            error: "manual_source_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
       // Prompt Intelligence — prompts.chat MCP (M15.2)
       if (path === "/api/prompts/status" && method === "GET") {
         const { promptsKeyStatus } = await import("../prompts/promptsKey.js");

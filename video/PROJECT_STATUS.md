@@ -2,10 +2,10 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
-**Product:** AI Reel Factory → **AI Knowledge Universe** (M30.1 foundation)  
-**Session:** M30.1 Knowledge Architecture & Product Foundation  
+**Product:** AI Reel Factory → **AI Knowledge Universe**  
+**Session:** M30.2 Research Intelligence & Scientific Source Verification  
 **Tip:** local `main` — do not push  
-**Verdict:** M30.1 delivers verified inventory, data-driven 12-domain taxonomy, knowledge-object contracts, provenance model, Bubble Sort deterministic engine, AI Teacher plans, MCP capability registry, `/knowledge` entry + `/api/knowledge/*`, and video compatibility documentation. Free-produce remains intact. Scientific simulation kernel and knowledge-graph DB are **not** implemented. **Do not start M30.2** until explicitly requested.
+**Verdict:** M30.2 adds provenance-aware research jobs (planner → local/OpenAlex/Crossref discovery → claims → verification → contradictions → report → AI Teacher bridge) with `/research` UI. Offline corpus path is $0 and tested. No fabricated citations. Knowledge graph (M30.3) **not** started.
 
 Prior reel work: Milestone commits M16–M30 plus short-reel quality commits remain on this branch. Prior cinematic direction under `server/src/direction/` is retained as the educational video export engine (historical label “M30.1 cinematic” in older notes).
 
@@ -31,8 +31,9 @@ Prior reel work: Milestone commits M16–M30 plus short-reel quality commits rem
 | Post-M30 short-reel commits | ✅ `6561962` `ddbcc47` `bcce676` `7a60b14` `8b65073` `6cd30ce` |
 | 15s undershoot + list coverage | ✅ accepted 2026-12-07: 15.23s / 14.90s / 15.80s, QA 100 (`produce{1,2,3}_accept.json`) |
 | Prior cinematic direction (reel) | ✅ retained in `server/src/direction/` — educational video export substrate; `CINEMATIC_DIRECTOR=0` restores legacy scene path |
-| M30.1 Knowledge Architecture | ✅ local, 2026-12-08: taxonomy + KO contracts + bubble-sort engine + teacher + MCP registry + `/knowledge` workflow. Docs: `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` |
-| Server tests | re-run after M30.1 knowledge suite |
+| M30.1 Knowledge Architecture | ✅ taxonomy + KO contracts + bubble-sort engine + teacher + MCP registry + `/knowledge`. Docs: `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` |
+| M30.2 Research Intelligence | ✅ local corpus + OpenAlex/Crossref adapters + claim/verify/contradiction/report + `/research`. Docs: `docs/M30.2_RESEARCH_INTELLIGENCE.md` |
+| Server tests | re-run after M30.2 research suite |
 | Upstream | none configured for this branch |
 
 ## Links

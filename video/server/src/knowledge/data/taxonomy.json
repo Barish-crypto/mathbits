@@ -85,7 +85,14 @@
               "id": "math-opt-intro",
               "title": "Introduction",
               "conceptIds": [],
-              "knowledgeObjectIds": [],
+              "knowledgeObjectIds": ["model-gradient-descent"],
+              "simulationCapable": false
+            },
+            {
+              "id": "math-opt-gradient-descent",
+              "title": "Gradient descent",
+              "conceptIds": [],
+              "knowledgeObjectIds": ["model-gradient-descent"],
               "simulationCapable": false
             }
           ]
