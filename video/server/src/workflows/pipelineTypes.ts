@@ -68,6 +68,15 @@ export interface PipelineExecuteOptions {
   learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
   /** Reuse / attach learning package id when set. */
   learningPackageId?: string;
+  /**
+   * M26: optional Autonomous Studio stage (MasterOrchestrator).
+   * Logged via updateStage("autonomous_studio") — outside PIPELINE_STAGES (M18-safe).
+   */
+  enableAutonomousStudio?: boolean;
+  /** MANUAL | ASSISTED | AUTONOMOUS (BATCH/SERIES via /api/studio). */
+  studioMode?: "MANUAL" | "ASSISTED" | "AUTONOMOUS";
+  /** Reuse / attach studio production id when set. */
+  studioProductionId?: string;
 }
 
 export interface PipelineExecuteResult {

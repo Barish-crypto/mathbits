@@ -1246,6 +1246,16 @@ export class ApiRouter {
               learningPackageId: req.body?.learningPackageId
                 ? String(req.body.learningPackageId)
                 : undefined,
+              enableAutonomousStudio: !!req.body?.enableAutonomousStudio,
+              studioMode:
+                req.body?.studioMode === "MANUAL" ||
+                req.body?.studioMode === "ASSISTED" ||
+                req.body?.studioMode === "AUTONOMOUS"
+                  ? req.body.studioMode
+                  : undefined,
+              studioProductionId: req.body?.studioProductionId
+                ? String(req.body.studioProductionId)
+                : undefined,
             });
             res.status(202).json({
               ...accepted,
@@ -1300,6 +1310,16 @@ export class ApiRouter {
                 : undefined,
             learningPackageId: req.body?.learningPackageId
               ? String(req.body.learningPackageId)
+              : undefined,
+            enableAutonomousStudio: !!req.body?.enableAutonomousStudio,
+            studioMode:
+              req.body?.studioMode === "MANUAL" ||
+              req.body?.studioMode === "ASSISTED" ||
+              req.body?.studioMode === "AUTONOMOUS"
+                ? req.body.studioMode
+                : undefined,
+            studioProductionId: req.body?.studioProductionId
+              ? String(req.body.studioProductionId)
               : undefined,
           });
           res.status(201).json({
@@ -3441,6 +3461,135 @@ export class ApiRouter {
           modelWeightTraining: false,
           trainingClaim: "none",
         });
+        return;
+      }
+
+      // ── M26 Autonomous Studio (MasterOrchestrator) ─────────────────────────
+      if (path === "/api/studio/status" && method === "GET") {
+        const { listProductions, loadReliability } = await import("../studio/store.js");
+        const { STUDIO_ENGINE_VERSION, STUDIO_PACKAGE_VERSION } = await import("../studio/types.js");
+        const { STUDIO_AGENT_MAP, assertStudioNoThirteenthAgent } = await import(
+          "../studio/agentMapping.js"
+        );
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        assertStudioNoThirteenthAgent();
+        res.json({
+          milestone: "M26",
+          engineVersion: STUDIO_ENGINE_VERSION,
+          packageVersion: STUDIO_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...STUDIO_AGENT_MAP },
+          modes: ["MANUAL", "ASSISTED", "AUTONOMOUS", "BATCH", "SERIES"],
+          spendCents: 0,
+          tikTokAutoPublish: false,
+          fabricatedStatus: false,
+          features: {
+            masterOrchestrator: true,
+            requestUnderstanding: true,
+            productionPlanning: true,
+            persistentDag: true,
+            agentRegistry: true,
+            agentDispatcher: true,
+            communicationBus: true,
+            agentMemoryContext: true,
+            resultValidation: true,
+            conflictResolution: true,
+            productionCompletion: true,
+            agentReliability: true,
+            m18RecoveryHooks: true,
+            m25LearningFeedbackHooks: true,
+            optionalFreeProduceStage: true,
+            noThirteenthAgent: true,
+            noTikTokAutoPublish: true,
+            jobsRemainsMonitor: true,
+            virtualStudioSeparate: true,
+          },
+          reliability: loadReliability(),
+          recentProductions: listProductions(20),
+        });
+        return;
+      }
+
+      if (path === "/api/studio/productions" && method === "GET") {
+        const { listProductions, loadProduction } = await import("../studio/store.js");
+        const summaries = listProductions(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ productions: summaries });
+          return;
+        }
+        res.json({
+          productions: summaries.map((s) => loadProduction(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/studio/productions/") && method === "GET") {
+        const { loadProduction } = await import("../studio/store.js");
+        const id = path.replace("/api/studio/productions/", "").split("/")[0];
+        const prod = loadProduction(id);
+        if (!prod) {
+          res.status(404).json({ error: "Studio production not found" });
+          return;
+        }
+        res.json({ production: prod });
+        return;
+      }
+
+      if (path === "/api/studio/reliability" && method === "GET") {
+        const { loadReliability } = await import("../studio/store.js");
+        res.json({ reliability: loadReliability(), fabricated: false });
+        return;
+      }
+
+      if (path === "/api/studio/orchestrate" && method === "POST") {
+        const { MasterOrchestrator } = await import("../studio/masterOrchestrator.js");
+        const topic = String(req.body?.topic || req.body?.brief?.topic || "").trim();
+        if (!topic && !req.body?.productionId) {
+          res.status(400).json({ error: "topic (or brief.topic) is required unless resuming productionId" });
+          return;
+        }
+        try {
+          const orch = new MasterOrchestrator();
+          const result = await orch.orchestrate({
+            brief: {
+              topic: topic || "resume",
+              niche: req.body?.niche || req.body?.brief?.niche,
+              goal: req.body?.goal || req.body?.brief?.goal,
+              count: req.body?.count ?? req.body?.brief?.count,
+              language: req.body?.language || req.body?.brief?.language,
+              durationTargetSec:
+                req.body?.durationTargetSec ?? req.body?.brief?.durationTargetSec,
+              seriesTitle: req.body?.seriesTitle || req.body?.brief?.seriesTitle,
+              notes: req.body?.notes || req.body?.brief?.notes,
+            },
+            mode: req.body?.mode,
+            approve: !!req.body?.approve,
+            productionId: req.body?.productionId ? String(req.body.productionId) : undefined,
+            dispatch: req.body?.dryRun ? { dryRun: true } : undefined,
+            jobId: req.body?.jobId ? String(req.body.jobId) : undefined,
+            tryHeal: !!req.body?.tryHeal,
+            persist: req.body?.persist !== false,
+            briefs: Array.isArray(req.body?.briefs) ? req.body.briefs : undefined,
+          });
+          if ("productions" in result) {
+            res.json({
+              batch: result,
+              spendCents: 0,
+              tikTokAutoPublish: false,
+              fabricatedStatus: false,
+            });
+          } else {
+            res.json({
+              production: result,
+              spendCents: 0,
+              tikTokAutoPublish: false,
+              fabricatedStatus: false,
+            });
+          }
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
         return;
       }
 

@@ -651,6 +651,66 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  // ── Optional M26 Autonomous Studio (MasterOrchestrator) — plan/dispatch groups ──
+  // Outside PIPELINE_STAGES resume list (M18-safe). Full control via /api/studio/*.
+  let studioProductionId: string | undefined = options.studioProductionId
+    ? String(options.studioProductionId)
+    : undefined;
+  if (options.enableAutonomousStudio) {
+    await ensureActive();
+    const { MasterOrchestrator } = await import("../studio/masterOrchestrator.js");
+    const { loadProduction: loadStudioProduction } = await import("../studio/store.js");
+    let studioProd = studioProductionId ? loadStudioProduction(studioProductionId) : null;
+    if (!studioProd) {
+      const studioModeRaw = String(options.studioMode || "MANUAL").toUpperCase();
+      const studioMode =
+        studioModeRaw === "ASSISTED" || studioModeRaw === "AUTONOMOUS" || studioModeRaw === "MANUAL"
+          ? studioModeRaw
+          : "MANUAL";
+      const orchestrated = await new MasterOrchestrator().orchestrate({
+        brief: {
+          topic: angledTopic,
+          language,
+          durationTargetSec: requestedDurationSec,
+          goal: "free_produce_verified",
+        },
+        mode: studioMode,
+        // Free-produce default MANUAL — plans DAG without blocking the encode path.
+        approve: studioMode === "AUTONOMOUS",
+        dispatch: studioMode === "AUTONOMOUS" ? { dryRun: false } : undefined,
+        jobId: state.jobId,
+        persist: true,
+      });
+      if ("productions" in orchestrated) {
+        studioProd = orchestrated.productions[0] || null;
+      } else {
+        studioProd = orchestrated;
+      }
+      studioProductionId = studioProd?.id;
+    }
+    if (studioProd && studioProductionId) {
+      providersUsed.autonomous_studio = `${studioProd.engineVersion}:${studioProductionId}`;
+      await engine.updateStage(workflowId, "autonomous_studio", {
+        studioProductionId,
+        mode: studioProd.mode,
+        status: studioProd.status,
+        verifiedPipeline: studioProd.completion?.verifiedPipeline ?? false,
+        spendCents: 0,
+        tikTokAutoPublish: false,
+        fabricatedStatus: false,
+        evidenceNote:
+          "M26 autonomous studio stage — maps onto 12 agents; no fabricated status; no TikTok auto-publish",
+      });
+      logAgent(agents, ctx, {
+        stage: "autonomous_studio",
+        agent: "MasterOrchestrator",
+        status: "ran",
+        providerHints: [studioProd.engineVersion, studioProd.mode, studioProd.status],
+        promptSourceUsed,
+      });
+    }
+  }
+
   // ── Optional M25 Adaptive Learning (AdaptiveLearningCore) — OBSERVE by default ──
   // Outside PIPELINE_STAGES resume list (M18-safe). Full cycles via /api/learning/learn.
   let learningPackageId: string | undefined = options.learningPackageId

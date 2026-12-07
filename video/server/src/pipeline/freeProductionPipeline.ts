@@ -34,6 +34,10 @@ export interface FreeProduceInput {
   enableAdaptiveLearning?: boolean;
   learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
   learningPackageId?: string;
+  /** M26 optional Autonomous Studio stage. */
+  enableAutonomousStudio?: boolean;
+  studioMode?: "MANUAL" | "ASSISTED" | "AUTONOMOUS";
+  studioProductionId?: string;
 }
 
 /** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
@@ -186,6 +190,9 @@ export class FreeProductionPipeline {
     enableAdaptiveLearning?: boolean;
     learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
     learningPackageId?: string;
+    enableAutonomousStudio?: boolean;
+    studioMode?: "MANUAL" | "ASSISTED" | "AUTONOMOUS";
+    studioProductionId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -251,6 +258,9 @@ export class FreeProductionPipeline {
       enableAdaptiveLearning: input.enableAdaptiveLearning,
       learningMode: input.learningMode,
       learningPackageId: input.learningPackageId,
+      enableAutonomousStudio: input.enableAutonomousStudio,
+      studioMode: input.studioMode,
+      studioProductionId: input.studioProductionId,
       workDir,
       dbPath,
       engine,
@@ -276,6 +286,9 @@ export class FreeProductionPipeline {
     enableAdaptiveLearning?: boolean;
     learningMode?: "OBSERVE" | "RECOMMEND" | "GUARDED";
     learningPackageId?: string;
+    enableAutonomousStudio?: boolean;
+    studioMode?: "MANUAL" | "ASSISTED" | "AUTONOMOUS";
+    studioProductionId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -305,6 +318,9 @@ export class FreeProductionPipeline {
         enableAdaptiveLearning: started.enableAdaptiveLearning,
         learningMode: started.learningMode,
         learningPackageId: started.learningPackageId,
+        enableAutonomousStudio: started.enableAutonomousStudio,
+        studioMode: started.studioMode,
+        studioProductionId: started.studioProductionId,
       }
     )) as PipelineExecuteResult;
 
