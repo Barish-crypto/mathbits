@@ -224,7 +224,7 @@ export class RepairEngine {
          ORDER BY created_at ASC
          LIMIT ?`
       )
-      .all(safeLimit) as RepairAttemptRow[];
+      .all(safeLimit) as unknown as RepairAttemptRow[];
     return rows.map(mapRow);
   }
 

@@ -121,8 +121,8 @@ export async function renderSceneJob(opts: {
     const meta = {
       jobId,
       sceneId: scene.id,
-      outputPath,
       ...result,
+      outputPath,
       spentCents: 0 as const,
     };
     fs.writeFileSync(path.join(defaultVirtualStudioOutRoot(), `${jobId}.json`), JSON.stringify(meta, null, 2));

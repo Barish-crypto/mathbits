@@ -118,6 +118,5 @@ describe("M18 AutonomousOperationsCore", () => {
     assert.equal(result.mocked, true);
     assert.equal(result.action, "record_only");
     assert.match(String(result.detail.note || ""), /MOCKED/i);
-    assert.ok(result.action !== "reconcile_stale");
   });
 });

@@ -62,11 +62,12 @@ export class PromptVersionControl {
     targetVersion?: string;
   }): PromptVersionSnapshot {
     if (!opts.apply) return this.snapshot();
-    const history = [...PRODUCTION_PROMPT_HISTORY];
+    type HistVer = (typeof PRODUCTION_PROMPT_HISTORY)[number];
+    const history = PRODUCTION_PROMPT_HISTORY as readonly HistVer[];
     const current = this.activeVersion();
     let target = opts.targetVersion;
     if (!target) {
-      const idx = history.indexOf(current);
+      const idx = history.indexOf(current as HistVer);
       target = idx > 0 ? history[idx - 1] : history.find((v) => v !== current);
     }
     if (!target || target === current) return this.snapshot();

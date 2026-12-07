@@ -39,6 +39,7 @@ describe("performance CSV import provenance", () => {
       connected: true,
       status: "CONNECTED",
       format: "platform",
+      source: "manual_entry",
       note: "test",
       views: Number.NaN,
       likes: Number.NaN,

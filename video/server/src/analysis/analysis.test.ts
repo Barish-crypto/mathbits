@@ -96,6 +96,14 @@ describe("Analysis Intelligence M15.3", () => {
           findings: [],
           evidence: [],
           score: Number.POSITIVE_INFINITY,
+          provenance: {
+            model: "test",
+            promptVersion: "test",
+            engineVersion: "test",
+            confidence: 0,
+            evidence: [],
+            status: "completed",
+          },
         },
         {
           module: "hook",
@@ -105,6 +113,14 @@ describe("Analysis Intelligence M15.3", () => {
           findings: [],
           evidence: [],
           score: 70,
+          provenance: {
+            model: "test",
+            promptVersion: "test",
+            engineVersion: "test",
+            confidence: 1,
+            evidence: [],
+            status: "completed",
+          },
         },
       ],
       notConnected()

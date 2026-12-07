@@ -11,15 +11,20 @@ import {
 } from "./childProcessRegistry.js";
 
 function fakeChild(): ChildProcess & EventEmitter {
-  const ee = new EventEmitter() as ChildProcess & EventEmitter;
-  (ee as { killed: boolean }).killed = false;
-  (ee as { exitCode: number | null }).exitCode = null;
-  (ee as { pid: number }).pid = 4242;
-  (ee as { kill: (s?: NodeJS.Signals) => boolean }).kill = function kill() {
-    (this as { killed: boolean }).killed = true;
-    this.emit("exit", 1, "SIGTERM");
-    return true;
+  const ee = new EventEmitter() as ChildProcess & EventEmitter & {
+    killed: boolean;
+    exitCode: number | null;
+    pid: number;
   };
+  ee.killed = false;
+  ee.exitCode = null;
+  ee.pid = 4242;
+  ee.kill = ((signal?: NodeJS.Signals) => {
+    void signal;
+    ee.killed = true;
+    ee.emit("exit", 1, "SIGTERM");
+    return true;
+  }) as ChildProcess["kill"];
   return ee;
 }
 

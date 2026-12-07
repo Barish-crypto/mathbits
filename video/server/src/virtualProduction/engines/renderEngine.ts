@@ -6,7 +6,11 @@
 import fs from "node:fs";
 import path from "node:path";
 import { cross, normalize, projectPoint } from "../cinemaCamera.js";
-import { applyHardwareCapsToGeometry, probeVpHardware } from "../hardwareCaps.js";
+import {
+  applyHardwareCapsToGeometry,
+  probeVpHardware,
+  type VpHardwareProfile,
+} from "../hardwareCaps.js";
 import { allocRgb, setPixel, writePpmFile } from "../ppm.js";
 import { render25dFrame } from "../render25d.js";
 import { encodeFramesToMp4 } from "../framesToMp4.js";
@@ -228,7 +232,7 @@ export class VirtualRenderEngine {
     gatePassed: boolean;
     gateFailReasons: string[];
     ffprobeDurationSec?: number;
-    hardwareCaps: typeof this.hardware.caps;
+    hardwareCaps: VpHardwareProfile["caps"];
     renderer: "cpu_software";
     gpuOffline: "unimplemented";
   }> {

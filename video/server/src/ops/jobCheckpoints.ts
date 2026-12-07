@@ -209,7 +209,7 @@ export function listCheckpointsForJob(
        WHERE job_id = ?
        ORDER BY created_at ASC, rowid ASC`
     )
-    .all(id) as JobCheckpointRow[];
+    .all(id) as unknown as JobCheckpointRow[];
   return rows.map(mapRow);
 }
 
