@@ -32,8 +32,10 @@ export function buildVoiceMusicMixFilter(opts?: {
 
 /** Burn-in subtitle force_style — VN-safe margins, flush bottom on 1080×1920. */
 export function burnInSubtitleStyle(): string {
-  // VP-90: slightly larger type for 9:16 readability; keep bottom safe margin
-  return burnInSubtitleStyleAudioSafe({ fontSize: 14, marginV: 48 });
+  // libass scales from a 384×288 script: FontSize 12 ≈ 34 px per VN glyph at 1080 wide and
+  // MarginL/R 20 ≈ 56 px, so a SUBTITLE_BURN_IN_LINE_CHARS (26) line fits without re-wrapping.
+  // FontSize 14 + MarginL/R 48 fit only ~20 chars and re-wrapped 36-char lines to 4 lines.
+  return burnInSubtitleStyleAudioSafe({ fontSize: 12, marginV: 48, marginH: 20 });
 }
 
 export { buildAdvancedVoiceMusicMix, buildSimpleVoiceMusicMix };

@@ -37,7 +37,10 @@ Updated: 2026-12-07 20:15 Asia/Saigon (UTC+7)
 - **No vision model.** Asset relevance is lexical: Pixabay tags / Pexels alt text against a hand-built concept lexicon (~140 concepts). Homonyms and loose tags still slip through (e.g. "wasted money" → waste bins). QA cannot see image meaning; `cinematic_qa.json` lists what it could not evaluate.
 - **Motion is 2D on stills.** Stock and AI stills get a sub-pixel perspective camera (`2d_transform`) or a two-layer card (`2_5d_parallax`). Only procedural plates (M19 software raster: simple geometry, not topic-specific) are `true_3d`. Crops on stills are capped at 1.5× so tight shot types depend on the asset, not on zoom.
 - **Framing is centre/thirds based**, not saliency-aware: a landscape photo cropped to 9:16 can lose its subject.
-- **Colour consistency across mixed stock is weak** (benchmark 0.48 vs 0.63 for 3 legacy stills); the shared grade reduces but does not remove drift.
+- **Colour consistency across mixed stock is weak** (benchmark 0.48 vs 0.63 for 3 legacy stills); the shared grade plus a per-still gamma pull toward mid-grey (gamma 0.75–1.35, half the gap) reduces but does not remove drift. White-background product shots stay bright because gamma keeps whites white.
+- **Voice overshoot is tempo-fitted, capped at 1.12×.** A voice more than ~12% past the render cap (request + 0.8s) still loses its tail.
+- **Caption chunking is lexical.** Cues are ≤2 lines of 26 chars, but a cue can still break inside a phrase ("trước khi vào, bật ẩn | video…").
+- **Re-producing a topic is redirected.** `free-produce` swaps a topic that is too close to a prior production for a fresh brand topic, so before/after comparisons need a reworded topic.
 - **Pexels key absent on this host**; stock is Pixabay only. Pollinations AI fallback hits 402/503 quota; then shots fall back to partially relevant stock (score ≥ 0.15) or a procedural plate.
 - **Script quality is upstream.** When FreeLLM is unavailable the template script can be awkward; the director segments and illustrates whatever script it receives.
 - **Render cost:** ~22–24s per 15s reel on the Xeon host (clips ~15s, assembly ~2.5s, finish ~4.5s) vs ~13.5s legacy; plus ~5–10s stock retrieval. NVENC is used for intermediates after a runtime probe; the final encode follows `RENDER_VIDEO_ENCODER`.

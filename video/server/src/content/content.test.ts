@@ -230,6 +230,16 @@ describe("researchSanitize", () => {
     assert.ok(noun.split(/\s+/).length <= 4);
     assert.ok(!/tiết sai/i.test(`bạn đang dùng ${noun} sai chỗ nào?`));
   });
+
+  it("vi hook templates keep the topic as a whole phrase (no 'dùng Cách giữ laptop không sai')", () => {
+    const script = buildThreeScripts({ topic: "Cách giữ laptop không bị nóng khi làm việc", language: "vi" })[0]!;
+    const texts = generateHooks({ topic: "Cách giữ laptop không bị nóng khi làm việc", script, language: "vi" }).map((h) => h.text);
+    assert.ok(texts.includes("Câu hỏi nhanh: bạn có đang làm sai cách giữ laptop không bị nóng khi làm việc?"), texts.join(" | "));
+    assert.ok(texts.includes("Cách giữ laptop không bị nóng khi làm việc: ba giây nữa bạn sẽ nhìn khác đi."));
+    assert.ok(texts.every((t) => !/dùng .* sai chỗ nào/.test(t)));
+    const rule = generateHooks({ topic: "Rule 24 giờ trước khi mua đồ", script, language: "vi" }).map((h) => h.text);
+    assert.ok(rule.includes("Câu hỏi nhanh: bạn có đang làm sai Rule 24 giờ trước khi mua đồ?"), rule.join(" | "));
+  });
 });
 
 describe("M15.1 content coverage + dedupe", () => {

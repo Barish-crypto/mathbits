@@ -28,9 +28,14 @@ describe("audioMix", () => {
 
   it("exposes readable burn-in caption style", () => {
     const s = burnInSubtitleStyle();
-    assert.match(s, /FontSize=14/);
+    assert.match(s, /FontSize=12/);
     assert.match(s, /Alignment=2/);
     assert.match(s, /MarginV=48/);
+    // A 26-char caption line must fit the burn-in width (≈0.43 em per VN glyph, 384-wide script).
+    const font = Number(/FontSize=(\d+)/.exec(s)![1]);
+    const margin = Number(/MarginL=(\d+)/.exec(s)![1]);
+    const lineWidth = 26 * 0.43 * font * (1080 / 288) / (1080 / 384);
+    assert.ok(lineWidth <= 384 - 2 * margin, `line ${lineWidth.toFixed(0)} vs usable ${384 - 2 * margin}`);
   });
 
   it("soft-trims voice when timelineSec shorter than voice", () => {

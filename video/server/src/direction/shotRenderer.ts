@@ -621,6 +621,56 @@ export function assetDecodeError(file: string): Promise<string | null> {
   return p;
 }
 
+/** Mid-grey target and the share of the gap to it that exposure normalisation closes. */
+const EXPOSURE_TARGET = 0.5;
+const EXPOSURE_PULL = 0.5;
+/** Stills within this of the target are left alone. */
+const EXPOSURE_DEADBAND = 0.12;
+const EXPOSURE_GAMMA_MIN = 0.75;
+const EXPOSURE_GAMMA_MAX = 1.35;
+
+/**
+ * eq gamma that pulls a still's mean luma (0..1) halfway to mid-grey, or null when it is
+ * already close. Mixed stock (white product shots next to dim interiors) drifted
+ * 50–60 YAVG between cuts; gamma keeps blacks and whites where they are.
+ */
+export function exposureGammaFor(meanLuma: number): number | null {
+  if (!(Number.isFinite(meanLuma) && meanLuma > 0.02 && meanLuma < 0.98)) return null;
+  if (Math.abs(meanLuma - EXPOSURE_TARGET) <= EXPOSURE_DEADBAND) return null;
+  const want = meanLuma + EXPOSURE_PULL * (EXPOSURE_TARGET - meanLuma);
+  const gamma = Math.log(meanLuma) / Math.log(want);
+  return Math.round(Math.min(EXPOSURE_GAMMA_MAX, Math.max(EXPOSURE_GAMMA_MIN, gamma)) * 1000) / 1000;
+}
+
+const lumaCache = new Map<string, Promise<number | null>>();
+
+/** Mean luma (0..1) of a still from a 64-px-wide decode; null when it cannot be measured. */
+export function stillMeanLuma(file: string): Promise<number | null> {
+  let key = path.resolve(file);
+  try {
+    const st = fs.statSync(file);
+    key += `|${st.size}|${Math.round(st.mtimeMs)}`;
+  } catch {
+    return Promise.resolve(null);
+  }
+  let p = lumaCache.get(key);
+  if (!p) {
+    p = trackedExecFile(
+      getFFmpegCommand(),
+      ["-hide_banner", "-v", "error", "-i", file, "-frames:v", "1", "-vf", "scale=64:-2,format=gray,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"],
+      { timeout: 30_000 }
+    ).then(
+      (r) => {
+        const m = /YAVG=([0-9.]+)/.exec(String(r.stdout ?? ""));
+        return m ? Number(m[1]) / 255 : null;
+      },
+      () => null
+    );
+    lumaCache.set(key, p);
+  }
+  return p;
+}
+
 const ENCODER_ERROR = /nvenc|NVENC|OpenEncodeSession|No capable devices|CUDA|Error while opening encoder|encoder/i;
 const TEXT_ERROR = /drawtext|font/i;
 
@@ -635,6 +685,10 @@ export async function renderShotClip(shot: ShotSpec, style: StyleProfile, opts: 
   const clipDir = path.join(opts.workDir, "shot_clips");
   fs.mkdirSync(clipDir, { recursive: true });
 
+  const still = primaryAsset(shot);
+  const gamma =
+    still && (still.kind === "photo" || still.kind === "ai_image") ? exposureGammaFor((await stillMeanLuma(still.localPath)) ?? Number.NaN) : null;
+  const grade = gradeFilter(style, { intensity: gradeIntensityFor(shot) });
   const c: Ctx = {
     shot,
     style,
@@ -644,7 +698,7 @@ export async function renderShotClip(shot: ShotSpec, style: StyleProfile, opts: 
     fps,
     frames,
     dur,
-    grade: gradeFilter(style, { intensity: gradeIntensityFor(shot) }),
+    grade: gamma ? [`eq=gamma=${gamma}`, grade].filter(Boolean).join(",") : grade,
     zones: opts.safeZone ? safeZoneBoxes(outW, outH, opts.safeZone) : [],
     drawText: drawTextFilter(opts, outH),
     clipDir,

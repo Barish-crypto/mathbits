@@ -202,9 +202,13 @@ export function buildSimpleVoiceMusicMix(opts?: MixOptions): string {
 export function burnInSubtitleStyleAudioSafe(opts?: {
   fontSize?: number;
   marginV?: number;
+  marginH?: number;
 }): string {
   const fontRaw = opts?.fontSize ?? 12;
   const marginRaw = opts?.marginV ?? 42;
+  const marginHRaw = opts?.marginH ?? 48;
+  const marginH =
+    typeof marginHRaw === "number" && Number.isFinite(marginHRaw) && marginHRaw >= 0 ? Math.floor(marginHRaw) : 48;
   const fontSize =
     typeof fontRaw === "number" && Number.isFinite(fontRaw) && fontRaw > 0
       ? Math.floor(fontRaw)
@@ -224,7 +228,7 @@ export function burnInSubtitleStyleAudioSafe(opts?: {
     "Shadow=0",
     "Alignment=2",
     `MarginV=${marginV}`,
-    "MarginL=48",
-    "MarginR=48",
+    `MarginL=${marginH}`,
+    `MarginR=${marginH}`,
   ].join(",");
 }

@@ -1001,6 +1001,37 @@ export async function executeFreeLivePipeline(
   if (audioReport.voice?.voiceId) providersUsed.tts_voice = audioReport.voice.voiceId;
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
 
+  // A voice past the render cap lost its last words (16.92s voice in a 15.8s reel):
+  // speed it up ≤12% and rescale the timestamps so captions and cuts stay in sync.
+  const renderCapSec = requestedDurationSec + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC;
+  const { voiceTempoForFit, applyVoiceTempo, scaleVoiceTimings } = await import("../audio/voiceFit.js");
+  const tempo = voiceTempoForFit(voiceDurationSec, renderCapSec - 0.05);
+  if (tempo && audioReport.voice) {
+    const fittedPath = path.join(workDir, "voice_fit.mp3");
+    try {
+      await applyVoiceTempo(voice.localPath, fittedPath, tempo);
+      const fittedSec = probeAudioDurationSec(fittedPath);
+      if (Number.isFinite(fittedSec) && fittedSec > 0) {
+        logger.info("Voice tempo-fitted to the render timeline", {
+          jobId: state.jobId,
+          tempo,
+          fromSec: voiceDurationSec,
+          toSec: fittedSec,
+          renderCapSec,
+        });
+        audioReport = {
+          ...audioReport,
+          voice: { ...scaleVoiceTimings(audioReport.voice, tempo), localPath: fittedPath, durationSec: fittedSec },
+        };
+        voice = { ...voice, localPath: fittedPath };
+        voiceDurationSec = fittedSec;
+        providersUsed.voice_tempo = String(tempo);
+      }
+    } catch (err) {
+      logger.warn("Voice tempo fit failed; keeping the original voice", { jobId: state.jobId, error: String(err) });
+    }
+  }
+
   durationTrace.voiceDurationSec = voiceDurationSec;
   // Follow measured voice; cap at requested + small allowance (never clip real speech
   // that still fits the ±1s gate) — never legacy hard 30
@@ -1195,6 +1226,8 @@ export async function executeFreeLivePipeline(
   // VP-90: longer maxChars + min dwell so short reels stay readable.
   const {
     enforceMinCueDwell,
+    limitCueLines,
+    SUBTITLE_BURN_IN_LINE_CHARS,
     SUBTITLE_DEFAULT_MAX_CHARS,
     SUBTITLE_DEFAULT_MIN_CUE_SEC,
     SUBTITLE_DEFAULT_MAX_CUE_SEC,
@@ -1223,11 +1256,16 @@ export async function executeFreeLivePipeline(
             maxCueSec: SUBTITLE_DEFAULT_MAX_CUE_SEC,
           }
         );
-  // Clamp first, then re-merge so a media-cap'd stub cue (<min dwell) is not left flashing
-  const voiceSyncedSubs = enforceMinCueDwell(
-    clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec),
-    SUBTITLE_DEFAULT_MIN_CUE_SEC,
-    SUBTITLE_DEFAULT_MAX_CHARS
+  // Clamp first, then re-merge so a media-cap'd stub cue (<min dwell) is not left flashing;
+  // last, re-wrap to the burn-in line width (≤2 lines per cue).
+  const voiceSyncedSubs = limitCueLines(
+    enforceMinCueDwell(
+      clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec),
+      SUBTITLE_DEFAULT_MIN_CUE_SEC,
+      SUBTITLE_DEFAULT_MAX_CHARS
+    ),
+    SUBTITLE_BURN_IN_LINE_CHARS,
+    SUBTITLE_DEFAULT_MIN_CUE_SEC
   );
   const srtPath = path.join(workDir, "subs.srt");
   {

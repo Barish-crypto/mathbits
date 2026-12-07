@@ -43,6 +43,44 @@ export function clampSubtitleCuesToMediaCap(
 }
 
 /** Strip LLM meta / markdown so captions match spoken voiceover only. */
+const RUN_ON_MIN_WORDS = 18;
+const RUN_ON_MIN_PART_WORDS = 6;
+/** Words that take an object — a Title-case word after them is a name, not a new sentence. */
+const RUN_ON_BINDING_WORDS = new Set([
+  "quan", "về", "của", "cho", "dùng", "dụng", "là", "với", "và", "các", "những", "một", "như", "từ", "tại", "trong",
+  "the", "of", "to", "for", "with", "and", "a", "an", "use", "using", "like", "from", "in", "on", "at",
+]);
+
+/**
+ * Sentence split that also breaks run-ons where an LLM dropped the full stop
+ * ("…khe tản nhiệt Sử dụng laptop…"): inside a sentence of 18+ words, a
+ * lowercase word followed by a Title-case word starts a new sentence when both
+ * sides keep 6+ words. Names inside short sentences ("áp dụng Quy tắc 24 giờ") stay.
+ */
+export function splitSpokenSentences(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of (text || "").replace(/\s+/g, " ").split(/(?<=[.!?…])\s+/)) {
+    const sentence = raw.trim();
+    if (!sentence) continue;
+    const words = sentence.split(" ");
+    if (words.length < RUN_ON_MIN_WORDS) {
+      out.push(sentence);
+      continue;
+    }
+    let start = 0;
+    for (let i = RUN_ON_MIN_PART_WORDS; i <= words.length - RUN_ON_MIN_PART_WORDS; i++) {
+      if (i - start < RUN_ON_MIN_PART_WORDS) continue;
+      const prev = words[i - 1]!;
+      if (!/[\p{Ll}\p{N}]$/u.test(prev) || RUN_ON_BINDING_WORDS.has(prev.toLowerCase())) continue;
+      if (!/^\p{Lu}\p{Ll}+$/u.test(words[i]!) || !/^\p{Ll}/u.test(words[i + 1] ?? "")) continue;
+      out.push(`${words.slice(start, i).join(" ")}.`);
+      start = i;
+    }
+    out.push(words.slice(start).join(" "));
+  }
+  return out;
+}
+
 export function sanitizeSpokenScript(script: string): string {
   let s = (script || "")
     .replace(/\*\*/g, "")
@@ -59,6 +97,7 @@ export function sanitizeSpokenScript(script: string): string {
       if (/^(-{2,}|#{1,3})\s*/.test(l)) return false;
       return true;
     })
+    .map((l, i, all) => (i < all.length - 1 && /[\p{L}\p{N}]$/u.test(l) ? `${l}.` : l))
     .join(" ");
   s = s
     .replace(/\b(HOOK|BODY|CTA|VISUAL)\s*[:：\-]?\s*/gi, " ")
@@ -66,10 +105,7 @@ export function sanitizeSpokenScript(script: string): string {
     .replace(/\s+/g, " ")
     .trim();
   // M15.1: collapse duplicated sentence tails (repeated CTA)
-  const sentences = s
-    .split(/(?<=[.!?…])\s+/)
-    .map((x) => x.trim())
-    .filter(Boolean);
+  const sentences = splitSpokenSentences(s);
   const uniq: string[] = [];
   const seen = new Set<string>();
   for (const sent of sentences) {
@@ -182,6 +218,71 @@ export function enforceMinCueDwell(
     i++;
   }
   return out.filter((c) => c.endSec > c.startSec + 0.05);
+}
+
+/** Burn-in line width that fits burnInSubtitleStyle() on 9:16 without libass re-wrapping. */
+export const SUBTITLE_BURN_IN_LINE_CHARS = 26;
+/** A split-off piece of one spoken phrase may dwell a little under the cue minimum. */
+const SPLIT_CUE_DWELL_FACTOR = 0.75;
+
+/** Group lines into ceil(n/2) cues of ≤2 lines with character counts as even as possible. */
+function balancedPairs(lines: string[]): string[][] {
+  const n = Math.ceil(lines.length / 2);
+  let best: string[][] = [];
+  let bestScore = Number.POSITIVE_INFINITY;
+  const walk = (i: number, groups: string[][]): void => {
+    if (groups.length > n) return;
+    if (i === lines.length) {
+      if (groups.length !== n) return;
+      const shortest = Math.min(...groups.map((g) => g.join(" ").length));
+      if (-shortest < bestScore) {
+        bestScore = -shortest;
+        best = groups;
+      }
+      return;
+    }
+    walk(i + 1, [...groups, [lines[i]!]]);
+    if (i + 1 < lines.length) walk(i + 2, [...groups, [lines[i]!, lines[i + 1]!]]);
+  };
+  walk(0, []);
+  return best;
+}
+
+/**
+ * Re-wrap cues to ≤2 lines of `lineChars`; a cue needing more lines is split into
+ * consecutive cues timed by character share (a 60-char cue burned in as 4 lines over
+ * the middle of the frame). Pieces shorter than `minCueSec` keep the cue whole.
+ */
+export function limitCueLines(
+  cues: SubtitleCue[],
+  lineChars = SUBTITLE_BURN_IN_LINE_CHARS,
+  minCueSec = SUBTITLE_DEFAULT_MIN_CUE_SEC
+): SubtitleCue[] {
+  const cap = clampCueMaxChars(lineChars);
+  const out: SubtitleCue[] = [];
+  for (const cue of cues) {
+    const flat = cue.text.replace(/\s+/g, " ").trim();
+    const lines = splitViCaptionChunks(flat, cap);
+    if (lines.length <= 2) {
+      out.push({ ...cue, text: lines.join("\n") || flat });
+      continue;
+    }
+    const pieces = balancedPairs(lines);
+    const span = cue.endSec - cue.startSec;
+    const weights = pieces.map((p) => p.join(" ").length);
+    const total = weights.reduce((a, b) => a + b, 0) || 1;
+    if (weights.some((w) => (w / total) * span < minCueSec * SPLIT_CUE_DWELL_FACTOR)) {
+      out.push({ ...cue, text: lines.join("\n") });
+      continue;
+    }
+    let t = cue.startSec;
+    pieces.forEach((p, k) => {
+      const end = k === pieces.length - 1 ? cue.endSec : t + (weights[k]! / total) * span;
+      out.push({ text: p.join("\n"), startSec: t, endSec: end });
+      t = end;
+    });
+  }
+  return out;
 }
 
 /**

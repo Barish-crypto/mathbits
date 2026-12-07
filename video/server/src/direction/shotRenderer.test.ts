@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import {
   backgroundCameraPath,
+  exposureGammaFor,
   frameCountFor,
   gradeIntensityFor,
   intermediateEncodeArgs,
@@ -16,6 +17,7 @@ import {
   resolveIntermediateEncoder,
   resetNvencProbeForTests,
   safeZoneBoxes,
+  stillMeanLuma,
 } from "./shotRenderer.js";
 import { cameraPathForShot, peakApparentSpeed } from "./virtualCamera.js";
 import { getStyleProfile } from "./styleProfiles.js";
@@ -224,6 +226,37 @@ describe("renderShotClip — ffmpeg (270×480)", { skip: ffmpegOk ? false : "ffm
     const r = await renderShotClip(shot, style, { outW: W, outH: H, fps: FPS, durationSec: 0.5, workDir: dir, overlay: { text: "Hello: world", style: "title" } });
     assert.equal(r.motionClass, "2d_transform");
     assert.equal((await probeFrames(r.clipPath)).frames, 15);
+  });
+
+  it("exposure: a bright still is pulled toward mid-grey before the grade, a mid one is untouched", async () => {
+    const ff = getFFmpegCommand();
+    const bright = path.join(dir, "bright.png");
+    const mid = path.join(dir, "mid.png");
+    await execFileAsync(ff, ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0xd8d8d8:s=720x1280", "-frames:v", "1", bright]);
+    await execFileAsync(ff, ["-y", "-v", "error", "-f", "lavfi", "-i", "color=c=0x808080:s=720x1280", "-frames:v", "1", mid]);
+    const b = (await stillMeanLuma(bright))!;
+    assert.ok(Math.abs(b - 0xd8 / 255) < 0.03, `bright luma ${b}`);
+    assert.ok(exposureGammaFor(b)! < 1);
+    assert.equal(exposureGammaFor((await stillMeanLuma(mid))!), null);
+    assert.equal(await stillMeanLuma(path.join(dir, "missing.png")), null);
+
+    const meanOf = async (clip: string) => {
+      const { stdout } = await execFileAsync(ff, ["-v", "error", "-i", clip, "-frames:v", "1", "-vf", "format=gray,signalstats,metadata=print:key=lavfi.signalstats.YAVG:file=-", "-f", "null", "-"]);
+      return Number(/YAVG=([0-9.]+)/.exec(stdout)![1]);
+    };
+    const neutral = getStyleProfile("documentary");
+    const shot = makeShot({ shotId: "sexp", visualAssets: [photoAsset(bright, 720, 1280)], cameraMovement: "static" });
+    const r = await renderShotClip(shot, neutral, { outW: W, outH: H, fps: FPS, durationSec: 0.5, workDir: dir });
+    const ref = await renderShotClip({ ...shot, shotId: "sexpmid", visualAssets: [photoAsset(mid, 720, 1280)] }, neutral, { outW: W, outH: H, fps: FPS, durationSec: 0.5, workDir: dir });
+    assert.ok((await meanOf(r.clipPath)) < 0xd8 - 15, "bright still darkened");
+    assert.ok(Math.abs((await meanOf(ref.clipPath)) - 0x80) < 20, "mid still keeps its exposure");
+  });
+
+  it("exposureGammaFor: deadband, direction and clamps", () => {
+    assert.equal(exposureGammaFor(0.55), null);
+    assert.ok(exposureGammaFor(0.2)! > 1 && exposureGammaFor(0.2)! <= 1.35);
+    assert.equal(exposureGammaFor(0.9), 0.75);
+    assert.equal(exposureGammaFor(Number.NaN), null);
   });
 
   it("h264_nvenc request records the encoder actually used", async () => {

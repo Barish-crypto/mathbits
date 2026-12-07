@@ -9,6 +9,8 @@ import {
   normalizeRequestedDurationSec,
   wordBudgetForDurationSec,
 } from "../pipeline/durationIntegrity.js";
+import { splitSpokenSentences } from "../pipeline/subtitleTiming.js";
+import { midSentenceTopic } from "./researchSanitize.js";
 
 export function buildStoryBeats(opts: {
   hook: string;
@@ -23,16 +25,14 @@ export function buildStoryBeats(opts: {
     22
   );
   const body = opts.script.body;
-  const sentences = body
-    .split(/(?<=[.!?…])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const sentences = splitSpokenSentences(body);
+  const topicInSentence = midSentenceTopic(opts.topic);
 
   const main = sentences[0] || body.slice(0, 120);
   const example =
     sentences[1] ||
     (vi
-      ? `Ví dụ: áp dụng 1 bước nhỏ liên quan ${opts.topic} ngay hôm nay.`
+      ? `Ví dụ: áp dụng 1 bước nhỏ liên quan đến ${topicInSentence} ngay hôm nay.`
       : `Example: apply one small ${opts.topic} step today.`);
   const insight =
     sentences[2] ||

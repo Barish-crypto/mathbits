@@ -481,19 +481,18 @@ describe("voice duration converge helpers", () => {
     const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
     const kept =
       "Câu hỏi nhanh: bạn đang dùng cafe sai chỗ nào? Thật ra, giá cả không chỉ phụ thuộc vào chi phí nguyên liệu, mà còn là sự cân bằng giữa chất lượng và chi phí vận hành.";
-    const source = `${kept} Một bí quyết nhỏ là hãy so sánh giá cả và tìm hiểu nguồn gốc nguyên liệu của các quán cà phê. Lưu lại video này nhé!`;
+    const source = `${kept} Một bí quyết nhỏ là hãy so sánh giá cả, tìm hiểu nguồn gốc nguyên liệu, rồi mới chọn quán quen mỗi sáng. Lưu lại video này nhé!`;
     const wc = (s: string) => s.split(/\s+/).filter(Boolean).length;
-    const out = appendSpokenWords(kept, 8, { language: "vi", sourceScript: source });
+    const out = appendSpokenWords(kept, 14, { language: "vi", sourceScript: source });
     const added = wc(out) - wc(kept);
-    assert.ok(added >= 6 && added <= 10, `added=${added} out=${out}`);
+    assert.ok(added >= 12 && added <= 16, `added=${added} out=${out}`);
     assert.ok(out.startsWith(kept));
     assert.match(out, /[.!?…]$/);
-    // The long sentence does not come back whole. A concrete slice of it does,
-    // and the short CTA stays last. Empty closers must not fill the gap.
-    assert.doesNotMatch(out, /bí quyết nhỏ là hãy so sánh giá cả và tìm hiểu nguồn gốc/);
+    // The long sentence does not come back whole; its leading clause does, in source
+    // order before the CTA. Empty closers must not fill the gap.
+    assert.doesNotMatch(out, /rồi mới chọn quán quen/);
     assert.doesNotMatch(out, /Hãy ghi nhớ điều này|Thử áp dụng ngay hôm nay/);
-    assert.match(out, /nguồn|so sánh giá/);
-    assert.match(out, /Lưu lại video này nhé!$/);
+    assert.match(out, /chi phí vận hành\. Một bí quyết nhỏ là hãy so sánh giá cả\. Lưu lại video này nhé!$/);
     // survives sanitize (no duplicate sentences dropped)
     assert.equal(wc(sanitizeSpokenScript(out)), wc(out));
 
@@ -507,6 +506,44 @@ describe("voice duration converge helpers", () => {
     assert.equal(appendSpokenWords(kept, Number.NaN, { language: "vi" }), kept);
     const en = appendSpokenWords("Short hook.", 5, { language: "en" });
     assert.ok(wc(en) - 2 >= 3 && wc(en) - 2 <= 7, en);
+  });
+
+  // job-free-1796648407611: the LLM body had no full stops, the 15s trim kept only the
+  // hook and the boost refilled it with clause slices ("Đặt laptop trên bề. laptop trên bề mặt.").
+  const RUN_ON_SCRIPT =
+    "Câu hỏi nhanh: bạn có đang làm sai cách giữ laptop không bị nóng? Đặt laptop trên bề mặt cứng bằng phẳng giúp tối ưu hóa luồng không khí qua khe tản nhiệt Sử dụng laptop trên bề mặt mềm như sofa hoặc giường làm tăng nguy cơ bịt kín khe thông khí. Follow để nghe tip ngắn lần sau.";
+
+  it("REGRESSION run-on body: 15s trim keeps whole content sentences, not just the hook", async () => {
+    const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
+    const out = ensureSpokenWordBudget(sanitizeSpokenScript(RUN_ON_SCRIPT), 15, { language: "vi", topic: "laptop" });
+    assert.match(out, /^Câu hỏi nhanh/);
+    assert.match(out, /Đặt laptop trên bề mặt cứng bằng phẳng giúp tối ưu hóa luồng không khí qua khe tản nhiệt\./);
+    assert.match(out, /Follow để nghe tip ngắn lần sau\.$/);
+    assert.ok(out.split(/\s+/).length >= 30, out);
+  });
+
+  it("appendSpokenWords puts a restored source sentence back in source order (CTA stays last)", async () => {
+    const { sanitizeSpokenScript } = await import("./subtitleTiming.js");
+    const source = sanitizeSpokenScript(RUN_ON_SCRIPT);
+    const kept = ensureSpokenWordBudget(source, 15, { language: "vi", topic: "laptop" });
+    const out = appendSpokenWords(kept, 20, { language: "vi", sourceScript: source });
+    assert.match(out, /khe tản nhiệt\. Sử dụng laptop trên bề mặt mềm/);
+    assert.match(out, /Follow để nghe tip ngắn lần sau\.$/);
+    assert.doesNotMatch(out, /bề\. laptop/);
+  });
+
+  it("REGRESSION job-free-1796657462924: boost never speaks mid-sentence word windows", () => {
+    const source =
+      "Bạn vừa ra khỏi nhà, chợt nhớ sạc? Nguyên nhân thường là vì sạc không có điểm dừng cố định. Khi bạn đặt chìa khóa vào túi, sạc sẽ tự nhiên nằm trong cùng túi, không còn cơ hội quên nữa. Hãy dành 10 giây để gắn sạc vào vòng đeo chìa khóa.";
+    const kept =
+      "Bạn vừa ra khỏi nhà, chợt nhớ sạc? Nguyên nhân thường là vì sạc không có điểm dừng cố định. Hãy dành 10 giây để gắn sạc vào vòng đeo chìa khóa.";
+    for (const add of [4, 8, 16]) {
+      const out = appendSpokenWords(kept, add, { language: "vi", sourceScript: source });
+      assert.doesNotMatch(out, /bạn đặt chìa khóa\. |đặt chìa khóa vào\./, out);
+      assert.doesNotMatch(out, /(^|\. )Khi bạn đặt chìa khóa vào túi\./, `lone subordinate clause: ${out}`);
+    }
+    const out = appendSpokenWords(kept, 16, { language: "vi", sourceScript: source });
+    assert.match(out, /cố định\. Khi bạn đặt chìa khóa vào túi, sạc sẽ tự nhiên nằm trong cùng túi\. Hãy dành/);
   });
 });
 

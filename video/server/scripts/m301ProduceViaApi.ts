@@ -1,7 +1,7 @@
 /**
  * M30.1 acceptance: drive a real free-produce through the running backend exactly as the
  * Create page does (POST /api/pipeline/free-produce, async), poll the job, print the result.
- * Usage: npx tsx scripts/m301ProduceViaApi.ts "<topic>" [durationSec]
+ * Usage: npx tsx scripts/m301ProduceViaApi.ts "<topic>" [durationSec]  (or M301_TOPIC="<topic>")
  * Needs the backend on BASE_URL (default http://127.0.0.1:3000) and JWT_SECRET in env.
  */
 import fs from "node:fs";
@@ -9,7 +9,8 @@ import path from "node:path";
 import { signJwt } from "../src/security/jwt.js";
 
 const base = process.env.BASE_URL || "http://127.0.0.1:3000";
-const topic = process.argv[2] || "";
+// M301_TOPIC survives npx.cmd → cmd.exe, which re-encodes Vietnamese argv on Windows.
+const topic = process.env.M301_TOPIC || process.argv[2] || "";
 const durationTarget = Number(process.argv[3] || 15);
 const secret = process.env.JWT_SECRET || "local-nightly-jwt-secret-ai-reel-2026";
 const token = signJwt({ sub: "m301-acceptance", role: "owner", email: "local@localhost" }, secret);

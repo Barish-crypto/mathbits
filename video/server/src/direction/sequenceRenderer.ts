@@ -31,7 +31,11 @@ import type { DirectedSequence, EditDecision, MotionClass, ProductionMode, Trans
 
 /** Hard cap on concurrent shot encodes regardless of hardware plan. */
 export const MAX_SHOT_CONCURRENCY = 4;
-const LEGACY_SAFE_ZONE: ShotSafeZone = { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 };
+export const LEGACY_SAFE_ZONE: ShotSafeZone = { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 };
+
+export function resolveSafeZone(safeZone: ShotSafeZone | null | undefined): ShotSafeZone | undefined {
+  return safeZone ?? undefined;
+}
 
 export const TRANSITION_SEC: Readonly<Record<TransitionKind, number>> = {
   hard_cut: 0,
@@ -57,7 +61,10 @@ export interface DirectedRenderInput {
   concurrency?: number;
   /** Intermediate encoder; default resolveIntermediateEncoder() (runtime NVENC probe). */
   encoder?: IntermediateEncoder;
-  /** Legacy darkening boxes; null disables. Default = legacy safe zone. */
+  /**
+   * Opt-in darkening boxes (LEGACY_SAFE_ZONE). Off by default: burned-in captions
+   * carry their own box, and full-width bands leave hard horizontal edges on photos.
+   */
   safeZone?: ShotSafeZone | null;
   proceduralRenderScale?: number;
   /** Virtual-camera canvas multiple (default 2×); 1.5 measured ~40% faster per perspective shot. */
@@ -250,7 +257,7 @@ async function renderInternal(input: DirectedRenderInput, force: ReadonlySet<str
     const renderDurs = clipDurationsForXfade(decisions);
     const encoder = input.encoder ?? (await resolveIntermediateEncoder());
     const concurrency = resolveShotConcurrency(input.concurrency);
-    const safeZone = input.safeZone === null ? undefined : input.safeZone ?? LEGACY_SAFE_ZONE;
+    const safeZone = resolveSafeZone(input.safeZone);
     let done = 0;
     const order = longestFirstOrder(sequence.shots.map((s) => s.productionMode), renderDurs);
     const results: ShotClipResult[] = await mapBounded(

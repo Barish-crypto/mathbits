@@ -2,6 +2,8 @@
  * M15.4 Duration integrity — propagate user target through plan→voice→render→ffprobe.
  * No renderer-only blank/silence padding to fake length.
  */
+import { splitSpokenSentences } from "./subtitleTiming.js";
+
 export const FREE_DURATION_MIN_SEC = 15;
 export const FREE_DURATION_MAX_SEC = 120;
 /** Final MP4 must match requested target within this tolerance (seconds). */
@@ -77,16 +79,15 @@ export function trimSpokenToWordBudget(
   if (!text) return text;
   const words = text.split(/\s+/).filter(Boolean);
   if (words.length <= maxWords) return text;
-  const sentences = text
-    .split(/(?<=[.!?…])\s+/)
-    .map((s) => s.trim())
-    .filter(Boolean);
+  const sentences = splitSpokenSentences(text);
   if (sentences.length >= 2) {
+    // Skip (not stop at) a sentence that does not fit: a long second sentence used to
+    // leave only the hook, and the boost then refilled it with clause fragments.
     const out: string[] = [];
     let wc = 0;
     for (const s of sentences) {
       const sw = s.split(/\s+/).filter(Boolean).length;
-      if (wc + sw > maxWords && out.length > 0) break;
+      if (wc + sw > maxWords && out.length > 0) continue;
       out.push(s);
       wc += sw;
       if (wc >= maxWords) break;
@@ -266,28 +267,28 @@ function normSentence(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
 }
 
-/** 4–6 word slices of a long sentence, skipping windows that are only function words. */
-function contentWindows(sentence: string): string[] {
-  const words = sentence
-    .replace(/[.!?…,;:]+$/g, "")
-    .split(/\s+/)
-    .filter(Boolean);
-  if (words.length <= 8) return [];
-  const windows: string[] = [];
-  for (const size of [4, 5, 6]) {
-    for (let i = 0; i + size <= words.length; i++) {
-      const slice = words.slice(i, i + size);
-      const content = slice.filter((w) => [...w].length > 3).length;
-      if (content < 2) continue;
-      windows.push(slice.join(" "));
-    }
+/** A lone leading clause starting with these is an unfinished thought ("Khi bạn đặt chìa khóa vào túi."). */
+const SUBORDINATE_OPENER = /^(khi|nếu|vì|bởi|tuy|mặc dù|để|sau khi|trước khi|when|if|because|although|while|after|before|so that)\b/i;
+
+/**
+ * Leading clause prefixes of a long sentence, cut at commas/semicolons/dashes, longest
+ * first: "Khi bạn đặt chìa khóa vào túi, sạc sẽ nằm cùng túi." Arbitrary 4–6 word
+ * windows were spoken as fragments ("bạn đặt chìa khóa. đặt chìa khóa vào.").
+ */
+function clausePrefixes(sentence: string): string[] {
+  const body = sentence.replace(/[.!?…]+$/g, "").trim();
+  const clauses = body.split(/\s*[,;]\s+|\s+[—–]\s+/).map((c) => c.trim()).filter(Boolean);
+  const out: string[] = [];
+  for (let k = clauses.length - 1; k >= 1; k--) {
+    if (k === 1 && SUBORDINATE_OPENER.test(clauses[0]!)) continue;
+    out.push(`${clauses.slice(0, k).join(", ")}.`);
   }
-  return windows;
+  return out;
 }
 
 /**
  * Append ~`addWords` words as whole sentences: short lines the trim dropped,
- * then a concrete slice of a longer dropped line, and only then a generic closer.
+ * then the leading clauses of a longer dropped line, and only then a generic closer.
  * Generic closers ("Hãy ghi nhớ điều này") were the last thing viewers heard.
  */
 export function appendSpokenWords(
@@ -298,12 +299,7 @@ export function appendSpokenWords(
   let out = (text || "").replace(/\s+/g, " ").trim();
   if (!(Number.isFinite(addWords) && addWords > 0) || !out) return out;
   const vi = (opts?.language || "vi").toLowerCase().startsWith("vi");
-  const splitSentences = (s: string) =>
-    s
-      .replace(/\s+/g, " ")
-      .split(/(?<=[.!?…])\s+/)
-      .map((x) => x.trim())
-      .filter(Boolean);
+  const splitSentences = splitSpokenSentences;
   const present = new Set(splitSentences(out).map(normSentence));
   const countWords = (s: string) => s.split(/\s+/).filter(Boolean).length;
   let remaining = Math.round(addWords);
@@ -322,17 +318,29 @@ export function appendSpokenWords(
     return chosen;
   };
   const sourceSentences = splitSentences(opts?.sourceScript || "");
+  const sourceIndex = new Map(sourceSentences.map((s, i) => [normSentence(s), i]));
   const restored = pick(sourceSentences);
   const spokenBlob = normSentence(out);
-  const unused = sourceSentences.filter((s) => !present.has(normSentence(s)));
-  const clauses = pick(
-    unused
-      .flatMap(contentWindows)
-      .filter((w) => !spokenBlob.includes(normSentence(w)))
-  );
+  const clauses: string[] = [];
+  sourceSentences.forEach((s, i) => {
+    if (remaining <= 1 || present.has(normSentence(s))) return;
+    const prefix = clausePrefixes(s).find((p) => countWords(p) <= remaining + 2 && !spokenBlob.includes(normSentence(p)));
+    if (!prefix) return;
+    clauses.push(prefix);
+    sourceIndex.set(normSentence(prefix), i);
+    present.add(normSentence(prefix));
+    remaining -= countWords(prefix);
+  });
   const closers =
     clauses.length > 0 ? [] : pick(vi ? SHORT_BOOST_LINES_VI : SHORT_BOOST_LINES_EN);
-  // Restored script lines (usually the CTA) stay last. Concrete slices sit before them.
+  // Restored lines and clause prefixes return to their source position when every kept
+  // sentence is still from the source (CTA stays last); otherwise they trail.
+  const kept = splitSentences(out);
+  if ((restored.length || clauses.length) && !closers.length && kept.every((s) => sourceIndex.has(normSentence(s)))) {
+    return [...kept, ...clauses, ...restored]
+      .sort((a, b) => sourceIndex.get(normSentence(a))! - sourceIndex.get(normSentence(b))!)
+      .join(" ");
+  }
   return [out, ...clauses, ...closers, ...restored].join(" ");
 }
 

@@ -51,6 +51,22 @@ export function shortTopicLabel(topic: string, maxWords = 8): string {
   return cut.join(" ");
 }
 
+export function upperFirst(s: string): string {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+/**
+ * Topic phrase for use inside a sentence: "Cách giữ laptop…" → "cách giữ laptop…".
+ * Keeps names/acronyms ("Rule 24", "ChatGPT", "AI") whose casing carries meaning.
+ */
+export function midSentenceTopic(topic: string): string {
+  const t = (topic || "").trim();
+  const [first = "", second = ""] = t.split(/\s+/);
+  const titleCase = /^\p{Lu}[\p{Ll}]+$/u.test(first);
+  const followedByWord = /^[\p{Ll}]/u.test(second);
+  return titleCase && followedByWord ? t.charAt(0).toLowerCase() + t.slice(1) : t;
+}
+
 /** Soft noun phrase for "bạn đang dùng X sai chỗ nào?" templates. */
 export function hookTopicNoun(topic: string, maxWords = 5): string {
   const cap =

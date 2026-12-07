@@ -8,6 +8,7 @@
  */
 import type {
   CameraMovement,
+  CameraPath,
   CreativeBrief,
   DirectedSequence,
   DirectorNote,
@@ -55,6 +56,13 @@ export const MAX_AUTO_REVISION_ROUNDS = 2;
 export const QA_REGRADE_INTENSITY = 0.8;
 export const MAX_RETIME_FRACTION = 0.2;
 const AUTO_FIXED = "auto-fixed";
+/**
+ * New photos per concept: a third clock in a 7-shot reel for "24 giờ" read as repetition;
+ * longer reels get one more per 4 shots. Deliberate reframes reuse a photo and do not count.
+ */
+export function maxShotsPerConcept(totalShots: number): number {
+  return Math.max(2, Math.ceil(totalShots / 4));
+}
 
 export interface DirectOptions {
   jobId?: string;
@@ -228,6 +236,12 @@ function initialPieces(segments: NarrationSegment[], maxShots: number): Piece[] 
  */
 function assignConcepts(pieces: Piece[]): void {
   let prevKey: string | undefined;
+  const uses = new Map<string, number>();
+  const cap = maxShotsPerConcept(pieces.length);
+  const fresh = (c: VisualConcept) => (uses.get(c.key) ?? 0) < cap;
+  const use = (c: VisualConcept | undefined) => {
+    if (c) uses.set(c.key, (uses.get(c.key) ?? 0) + 1);
+  };
   let i = 0;
   while (i < pieces.length) {
     const seg = pieces[i]!.seg;
@@ -237,14 +251,21 @@ function assignConcepts(pieces: Piece[]): void {
     const concepts = seg.concepts.length ? [...seg.concepts] : [];
     if (group.length === 1) {
       const ranked = [...concepts].sort((a, b) => Number(b.literal) - Number(a.literal) || b.confidence - a.confidence);
-      group[0]!.concept = ranked.find((c) => c.key !== prevKey) ?? ranked[0];
+      group[0]!.concept =
+        ranked.find((c) => c.key !== prevKey && fresh(c)) ?? ranked.find((c) => c.key !== prevKey) ?? ranked[0];
       group[0]!.reframeOf = undefined;
+      use(group[0]!.concept);
     } else {
-      if (concepts.length > 1 && concepts[0]!.key === prevKey) concepts.push(concepts.shift()!);
+      // Concepts already used up go last; the beat reframes its first shot rather than
+      // pulling a third photo of the same subject.
+      const walk = concepts.filter(fresh).sort((a, b) => Number(b.literal) - Number(a.literal));
+      if (walk.length > 1 && walk[0]!.key === prevKey) walk.push(walk.shift()!);
+      if (!walk.length && concepts.length) walk.push(concepts[0]!);
       group.forEach((p, k) => {
-        if (k < concepts.length) {
-          p.concept = concepts[k];
+        if (k < walk.length) {
+          p.concept = walk[k];
           p.reframeOf = undefined;
+          use(p.concept);
         } else {
           p.concept = group[0]!.concept;
           p.reframeOf = group[0];
@@ -408,7 +429,18 @@ function keepHookTight(decisions: EditDecision[], shots: ShotSpec[], fps: number
 }
 
 function withCameras(shots: ShotSpec[]): ShotSpec[] {
-  return shots.map((s) => ({ ...s, camera: cameraPathForShot(s) }));
+  return shots.map((s, i) => ({ ...s, camera: cameraFor(s, i === shots.length - 1) }));
+}
+
+/**
+ * The closing shot keeps moving into the last frame: an eased stop left the final
+ * 0.5s below the frozen-tail threshold (cinematic QA ending:dead_tail).
+ */
+export function cameraFor(shot: ShotSpec, closesSequence: boolean): CameraPath {
+  const path = cameraPathForShot(shot);
+  if (!closesSequence || shot.cameraMovement === "static" || shot.cameraMovement === "handheld_drift") return path;
+  const keyframes = path.keyframes.map((k, i) => (i === path.keyframes.length - 1 && i > 0 ? { ...k, easing: "linear" as const } : k));
+  return { ...path, keyframes };
 }
 
 /** Rebuild contiguous starts from durations; last shot absorbs drift so the end is exactly totalSec. */
@@ -720,7 +752,7 @@ export function reviseFromQa(
     switch (req.action) {
       case "change_camera": {
         shot.cameraMovement = pickMovement([], [shot.cameraMovement, shots[i - 1]?.cameraMovement, shots[i + 1]?.cameraMovement]);
-        shot.camera = cameraPathForShot(shot);
+        shot.camera = cameraFor(shot, i === shots.length - 1);
         changed.add(shot.shotId);
         break;
       }
@@ -772,7 +804,7 @@ export function reviseFromQa(
   if (retimed.size) {
     const tiled = retileShots(shots, copy.totalSec);
     tiled.forEach((s, j) => {
-      shots[j] = retimed.has(j) ? { ...s, camera: cameraPathForShot(s) } : s;
+      shots[j] = retimed.has(j) ? { ...s, camera: cameraFor(s, j === tiled.length - 1) } : s;
       if (retimed.has(j)) changed.add(s.shotId);
     });
   }

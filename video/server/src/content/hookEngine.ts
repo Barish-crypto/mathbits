@@ -2,7 +2,7 @@
  * Hook engine — multiple openings, first 1–3s focus, anti-misleading.
  */
 import type { HookCandidate, ScriptVariant } from "./types.js";
-import { hookTopicNoun, shortTopicLabel } from "./researchSanitize.js";
+import { midSentenceTopic, shortTopicLabel, upperFirst } from "./researchSanitize.js";
 
 function misleadingRisk(text: string): number {
   const t = text.toLowerCase();
@@ -32,21 +32,24 @@ export function generateHooks(opts: {
 }): HookCandidate[] {
   const vi = opts.language.toLowerCase().startsWith("vi");
   const topic = shortTopicLabel(opts.topic, 6);
-  const noun = hookTopicNoun(opts.topic, 4);
+  // Templates keep the topic as a whole phrase (label or object) — slotting a
+  // truncated noun into "dùng X sai chỗ nào" produced "dùng Cách giữ laptop không sai…".
+  const label = upperFirst(shortTopicLabel(opts.topic, 10));
+  const object = midSentenceTopic(shortTopicLabel(opts.topic, 10));
   const base = opts.script.hook;
   const alts = vi
     ? [
         base,
-        `Ba giây nữa bạn sẽ nhìn ${noun} khác đi.`,
-        `Đừng làm ${noun} theo cách cũ nếu bạn muốn kết quả khác.`,
-        `Câu hỏi nhanh: bạn đang dùng ${noun} sai chỗ nào?`,
+        `${label}: ba giây nữa bạn sẽ nhìn khác đi.`,
+        `${label}: đừng làm theo cách cũ nếu bạn muốn kết quả khác.`,
+        `Câu hỏi nhanh: bạn có đang làm sai ${object}?`,
         ...(opts.extra || []),
       ]
     : [
         base,
-        `In three seconds you'll see ${noun} differently.`,
-        `Don't approach ${noun} the old way if you want a different result.`,
-        `Quick question: where is your ${noun} approach leaking time?`,
+        `${label}: in three seconds you'll see it differently.`,
+        `${label}: don't do it the old way if you want a different result.`,
+        `Quick question: are you getting ${object} wrong?`,
         ...(opts.extra || []),
       ];
 

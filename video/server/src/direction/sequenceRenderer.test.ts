@@ -10,6 +10,7 @@ import { resetAdaptiveConcurrencyCacheForTests } from "../perf/adaptiveConcurren
 import { renderForConfig } from "../rendering/renderJobManager.js";
 import type { RenderJobConfig, RenderSubtitle } from "../rendering/types.js";
 import {
+  LEGACY_SAFE_ZONE,
   MAX_SHOT_CONCURRENCY,
   directedInputFromConfig,
   editDecisionsForSequence,
@@ -18,6 +19,7 @@ import {
   mapBounded,
   renderDirectedSequence,
   rerenderShots,
+  resolveSafeZone,
   resolveShotConcurrency,
 } from "./sequenceRenderer.js";
 import { getStyleProfile } from "./styleProfiles.js";
@@ -200,6 +202,12 @@ describe("sequenceRenderer helpers + job routing", () => {
     assert.deepEqual(out, ["A", "B", "C", "D"]);
     assert.deepEqual(started, [2, 0, 3, 1]);
     assert.deepEqual(longestFirstOrder(["2d_composition", "procedural_3d", "stock_composite", "2_5d_layered"], [2, 2, 3, 2]), [1, 0, 3, 2]);
+  });
+
+  it("safe-zone darkening boxes are opt-in", () => {
+    assert.equal(resolveSafeZone(undefined), undefined);
+    assert.equal(resolveSafeZone(null), undefined);
+    assert.deepEqual(resolveSafeZone(LEGACY_SAFE_ZONE), LEGACY_SAFE_ZONE);
   });
 
   it("shot concurrency is hard-capped at 4", () => {

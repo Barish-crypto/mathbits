@@ -4,8 +4,11 @@ import {
   buildVoiceSyncedSubtitles,
   clampSubtitleCuesToMediaCap,
   enforceMinCueDwell,
+  limitCueLines,
+  SUBTITLE_BURN_IN_LINE_CHARS,
   sanitizeSpokenScript,
   splitIntoCaptionChunks,
+  splitSpokenSentences,
   SUBTITLE_DEFAULT_MIN_CUE_SEC,
 } from "./subtitleTiming.js";
 
@@ -18,6 +21,50 @@ describe("subtitleTiming", () => {
     assert.equal(s.includes("**"), false);
     assert.match(s, /Xin chào/i);
     assert.match(s, /ngủ sớm/i);
+  });
+
+  it("restores full stops an LLM dropped between lines and inside run-ons", () => {
+    assert.equal(
+      sanitizeSpokenScript("Đặt laptop trên bề mặt cứng\nKê cao phía sau laptop"),
+      "Đặt laptop trên bề mặt cứng. Kê cao phía sau laptop"
+    );
+    const runOn =
+      "Đặt laptop trên bề mặt cứng bằng phẳng giúp tối ưu hóa luồng không khí qua khe tản nhiệt Sử dụng laptop trên bề mặt mềm như sofa làm tăng nguy cơ bịt kín khe thông khí.";
+    assert.deepEqual(splitSpokenSentences(runOn), [
+      "Đặt laptop trên bề mặt cứng bằng phẳng giúp tối ưu hóa luồng không khí qua khe tản nhiệt.",
+      "Sử dụng laptop trên bề mặt mềm như sofa làm tăng nguy cơ bịt kín khe thông khí.",
+    ]);
+    // Names inside sentences stay: short sentences, binding words, acronyms.
+    const names = "Hãy thử áp dụng Quy tắc 24 giờ trước khi mua bất cứ thứ gì bạn nghĩ là cần gấp ngay lúc này.";
+    assert.deepEqual(splitSpokenSentences(names), [names]);
+    const bound = "Ví dụ: áp dụng 1 bước nhỏ liên quan Cách giữ laptop không bị nóng khi làm việc ngay hôm nay nhé.";
+    assert.deepEqual(splitSpokenSentences(bound), [bound]);
+    const acronym = "Bạn có thể nhờ trợ lý viết lại email dài dòng rồi ChatGPT sẽ tóm tắt ý chính giúp bạn ngay.";
+    assert.deepEqual(splitSpokenSentences(acronym), [acronym]);
+  });
+
+  it("REGRESSION job-free-1796649203215: a 60-char cue is split into ≤2-line cues of ≤26 chars", () => {
+    const cue = {
+      text: "giờ và xem xét lại. Hãy thử ngay và\nkiểm soát chi tiêu của bạn!",
+      startSec: 11.25,
+      endSec: 15.66,
+    };
+    const out = limitCueLines([cue], SUBTITLE_BURN_IN_LINE_CHARS, SUBTITLE_DEFAULT_MIN_CUE_SEC);
+    assert.ok(out.length >= 2, JSON.stringify(out));
+    for (const c of out) {
+      const lines = c.text.split("\n");
+      assert.ok(lines.length <= 2, c.text);
+      for (const l of lines) assert.ok(l.length <= SUBTITLE_BURN_IN_LINE_CHARS, l);
+      // split-off pieces of one phrase may dwell down to 0.75 × the cue minimum
+      assert.ok(c.endSec - c.startSec >= SUBTITLE_DEFAULT_MIN_CUE_SEC * 0.75 - 1e-9, `${c.text} ${c.endSec - c.startSec}`);
+    }
+    assert.equal(out[0]!.startSec, 11.25);
+    assert.equal(out[out.length - 1]!.endSec, 15.66);
+    assert.equal(out.map((c) => c.text.replace(/\n/g, " ")).join(" "), cue.text.replace(/\n/g, " "));
+    // Too short to split → stays one cue rather than flashing.
+    assert.equal(limitCueLines([{ ...cue, startSec: 0, endSec: 2 }]).length, 1);
+    // Short cues pass through.
+    assert.deepEqual(limitCueLines([{ text: "Lưu lại nhé!", startSec: 0, endSec: 2 }]), [{ text: "Lưu lại nhé!", startSec: 0, endSec: 2 }]);
   });
 
   it("splits into short caption chunks", () => {

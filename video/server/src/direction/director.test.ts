@@ -2,8 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
   HOOK_MAX_SEC,
+  cameraFor,
   directSequence,
   finalizeAfterAssets,
+  maxShotsPerConcept,
   persistableSequence,
   reviewSequence,
   reviseFromQa,
@@ -195,6 +197,63 @@ describe("director: 50s salary-split script", () => {
     assertReframesOnly(seq);
     assert.ok(seq.shots.some((s) => s.continuityReferences.length === 1), "at least one deliberate reframe");
     assert.equal(seq.style.id, "documentary");
+  });
+});
+
+describe("director: concept variety (job-free-1796649203215)", () => {
+  const RULE24_PHRASES = [
+    { text: "Câu hỏi nhanh: bạn đang dùng Rule 24 sai chỗ nào?", startSec: 0, endSec: 3.4 },
+    { text: "Hãy thử áp dụng Quy tắc 24 giờ trước", startSec: 3.5, endSec: 6 },
+    { text: "khi mua bất cứ thứ gì bạn nghĩ là cần gấp.", startSec: 6.1, endSec: 8.8 },
+    { text: "Khi có nhu cầu mua sắm, hãy đợi 24 giờ và xem xét lại.", startSec: 8.9, endSec: 12.6 },
+    { text: "Hãy thử ngay và kiểm soát chi tiêu của bạn!", startSec: 12.7, endSec: 15.6 },
+  ];
+  const seq = directSequence({
+    topic: "Rule 24 giờ trước khi mua đồ cần gấp",
+    language: "vi",
+    durationSec: 15.6,
+    spokenText: RULE24_PHRASES.map((p) => p.text).join(" "),
+    phrases: RULE24_PHRASES,
+  });
+
+  it(`never pulls more than ${maxShotsPerConcept(7)} new photos of one concept in a short reel`, () => {
+    const fresh = seq.shots.filter((s) => s.continuityReferences.length === 0);
+    const counts = new Map<string, number>();
+    for (const s of fresh) counts.set(s.visualConcept?.key ?? "", (counts.get(s.visualConcept?.key ?? "") ?? 0) + 1);
+    const cap = maxShotsPerConcept(seq.shots.length);
+    for (const [key, n] of counts) assert.ok(n <= cap, `${key} used ${n}× (cap ${cap}): ${seq.shots.map((s) => s.visualConcept?.key).join(",")}`);
+    assertReframesOnly(seq);
+    assertTiles(seq);
+  });
+
+  it("a split hook beat leads with its literal concept (clock), not 'question'", () => {
+    assert.equal(seq.shots[0]!.visualConcept?.key, "wait_24h");
+  });
+
+  it("a symbolic-only hook opens on the topic's literal subject, not a stock 'curious person'", () => {
+    const hook = directSequence({
+      topic: "Rule 24 giờ trước khi mua đồ cần gấp",
+      language: "vi",
+      durationSec: 15,
+      spokenText: "Câu hỏi nhanh: bạn đang sai chỗ nào? Khi có nhu cầu mua sắm, hãy đợi một ngày. Lưu lại nhé.",
+    });
+    const first = hook.shots[0]!.visualConcept!;
+    assert.equal(first.literal, true, `${first.key} ${first.subject}`);
+    assert.notEqual(first.key, "question");
+  });
+
+  it("the closing shot keeps moving into its last frame (no eased stop → dead tail)", () => {
+    const last = seq.shots[seq.shots.length - 1]!;
+    assert.notEqual(last.cameraMovement, "static");
+    assert.equal(last.camera!.keyframes.at(-1)!.easing, "linear");
+    assert.ok(seq.shots.slice(0, -1).every((s) => s.camera!.keyframes.at(-1)!.easing !== "linear" || s.cameraMovement === "static"));
+    const still = { ...last, cameraMovement: "static" as const };
+    assert.deepEqual(cameraFor(still, true).keyframes, cameraFor(still, false).keyframes);
+  });
+
+  it("maxShotsPerConcept scales with reel length", () => {
+    assert.equal(maxShotsPerConcept(7), 2);
+    assert.equal(maxShotsPerConcept(16), 4);
   });
 });
 

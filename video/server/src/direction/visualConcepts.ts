@@ -498,7 +498,13 @@ function symbolicFallback(purpose: NarrativePurpose): VisualConcept {
 /** Concepts for one narration segment, ordered by position in the text. */
 export const conceptsForText: ConceptsForText = (text, ctx) => {
   const direct = conceptsFromHits(lexiconHits(text), "lexicon", 1, 1);
+  const topic = () => conceptsFromHits(lexiconHits(ctx?.topic ?? ""), "topic", 0.6, 0.5).slice(0, 2);
+  // Only symbolic words ("câu hỏi", "bất ngờ") → lead with the topic's literal subject,
+  // otherwise a hook opens on a stock "curious person" unrelated to the video.
+  if (direct.length && !direct.some((c) => c.literal)) {
+    const lead = topic().filter((c) => c.literal && !direct.some((d) => d.key === c.key));
+    return [...lead, ...direct].slice(0, MAX_CONCEPTS);
+  }
   if (direct.length) return direct;
-  const topic = conceptsFromHits(lexiconHits(ctx?.topic ?? ""), "topic", 0.6, 0.5).slice(0, 2);
-  return [...topic, symbolicFallback(ctx?.purpose ?? "explanation")];
+  return [...topic(), symbolicFallback(ctx?.purpose ?? "explanation")];
 };
