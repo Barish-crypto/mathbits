@@ -62,3 +62,5 @@ server/data/prompts_mcp_*.json
 server/data/prompt_library.json
 server/data/m15_2_*.db
 server/data/m15_2_*.db-*
+server/data/production_qa/
+server/data/prompt_intel_cache.json

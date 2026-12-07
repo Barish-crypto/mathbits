@@ -2,7 +2,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import fs from "node:fs";
 import { parseFraction } from "../utils/parseFraction.js";
-import { getFFprobeCommand } from "../utils/platform.js";
+import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -61,7 +61,7 @@ export class VideoInspector {
 
       report.durationSec = parseFloat(data.format?.duration || "0");
 
-      const { stderr: stderrDetect } = await execFileAsync("ffmpeg", [
+      const { stderr: stderrDetect } = await execFileAsync(getFFmpegCommand(), [
         "-i", videoPath,
         "-vf", "blackdetect=d=0.5:pix_th=0.1,volumedetect",
         "-af", "volumedetect",

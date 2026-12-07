@@ -13,10 +13,11 @@ describe("AppNav IA groups", () => {
     assert.deepEqual(hrefs, ["/visual", "/audio", "/content", "/prompts", "/analysis"]);
   });
 
-  it("Ops covers QA / Render / Publish / Analytics / Settings", () => {
+  it("Ops covers QA / Production QA / Render / Publish / Analytics / Settings", () => {
     const hrefs = NAV_GROUPS.OPS.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/qa",
+      "/production-qa",
       "/rendering",
       "/publishing",
       "/analytics",

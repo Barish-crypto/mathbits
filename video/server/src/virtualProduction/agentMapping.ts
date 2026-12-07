@@ -15,6 +15,16 @@ export const VIRTUAL_PRODUCTION_AGENT_MAP = {
   voice: "VoiceEditorAgent",
 } as const;
 
+/**
+ * M20 Production QA concerns → existing agents (libraries under QAInspectorAgent).
+ * Must NOT introduce a 13th BaseAgent.
+ */
+export const PRODUCTION_QA_VP_AGENT_MAP = {
+  virtualSceneInspect: "QAInspectorAgent",
+  productionQaCore: "QAInspectorAgent",
+  safeCorrectionApprove: "ManagerAgent",
+} as const;
+
 export function assertNoThirteenthAgent(): void {
   const n = expectedAgentCount();
   if (n !== 12) {

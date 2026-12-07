@@ -19,6 +19,7 @@ export const INTELLIGENCE: NavLink[] = [
 
 export const OPS: NavLink[] = [
   { href: "/qa", label: "QA" },
+  { href: "/production-qa", label: "Production QA" },
   { href: "/rendering", label: "Render" },
   { href: "/publishing", label: "Publish" },
   { href: "/analytics", label: "Analytics" },

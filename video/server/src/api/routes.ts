@@ -2297,6 +2297,131 @@ export class ApiRouter {
         return;
       }
 
+      // ── M20 Production Quality Intelligence ──
+      if (path === "/api/production-qa/status" && method === "GET") {
+        const { listReports } = await import("../productionQa/store.js");
+        const {
+          PRODUCTION_QA_ENGINE_VERSION,
+          PRODUCTION_QA_RUBRIC_VERSION,
+          PRESERVED_M15_ANALYZER_VERSION,
+          PRESERVED_M15_RUBRIC_VERSION,
+        } = await import("../productionQa/types.js");
+        const { PRODUCTION_QA_AGENT_MAP, PRODUCTION_QA_SUPPORT_AGENTS } = await import(
+          "../productionQa/rubrics.js"
+        );
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        res.json({
+          milestone: "M20",
+          engineVersion: PRODUCTION_QA_ENGINE_VERSION,
+          rubricVersion: PRODUCTION_QA_RUBRIC_VERSION,
+          preservedM15: {
+            analyzerVersion: PRESERVED_M15_ANALYZER_VERSION,
+            rubricVersion: PRESERVED_M15_RUBRIC_VERSION,
+          },
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...PRODUCTION_QA_AGENT_MAP, ...PRODUCTION_QA_SUPPORT_AGENTS },
+          spendCents: 0,
+          features: {
+            ffmpegMeasuredFirst: true,
+            ocrAsr: "NOT_CONNECTED",
+            separateVirtualSceneInspector: true,
+            m15CalibrationPreserved: true,
+            m18IdempotentSafeFixes: true,
+            noThirteenthAgent: true,
+            evidenceKinds: ["measured", "heuristic", "subjective", "unavailable", "mocked"],
+          },
+          recentReports: listReports(20),
+        });
+        return;
+      }
+
+      if (path === "/api/production-qa/reports" && method === "GET") {
+        const { listReports, loadReport } = await import("../productionQa/store.js");
+        const summaries = listReports(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ reports: summaries });
+          return;
+        }
+        res.json({
+          reports: summaries.map((s) => loadReport(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/production-qa/reports/") && method === "GET") {
+        const { loadReport } = await import("../productionQa/store.js");
+        const id = path.replace("/api/production-qa/reports/", "").split("/")[0];
+        const report = loadReport(id);
+        if (!report) {
+          res.status(404).json({ error: "Production QA report not found" });
+          return;
+        }
+        res.json({ report });
+        return;
+      }
+
+      if (path === "/api/production-qa/run" && method === "POST") {
+        const { ProductionQualityIntelligenceCore } = await import(
+          "../productionQa/productionQualityIntelligenceCore.js"
+        );
+        const videoPath = req.body?.videoPath ? String(req.body.videoPath) : undefined;
+        const workDir = req.body?.workDir ? String(req.body.workDir) : undefined;
+        const videoJobId = req.body?.videoJobId ? String(req.body.videoJobId) : undefined;
+        if (videoJobId && user) {
+          const owner = this.getVideoJobOwner(videoJobId);
+          if (owner && canAccessResource(user, owner) === "deny") {
+            res.status(404).json({ error: "Video job not found" });
+            return;
+          }
+        }
+        const core = new ProductionQualityIntelligenceCore();
+        const report = await core.run({
+          videoPath,
+          workDir,
+          videoJobId,
+          subsPath: req.body?.subsPath ? String(req.body.subsPath) : undefined,
+          script: req.body?.script ? String(req.body.script) : undefined,
+          storyboardJson: req.body?.storyboardJson,
+          sceneJsonPath: req.body?.sceneJsonPath ? String(req.body.sceneJsonPath) : undefined,
+          virtualStudio: !!req.body?.virtualStudio,
+          expectedDurationSec:
+            typeof req.body?.expectedDurationSec === "number"
+              ? req.body.expectedDurationSec
+              : undefined,
+          contentFailReasons: Array.isArray(req.body?.contentFailReasons)
+            ? req.body.contentFailReasons.map(String)
+            : undefined,
+          applySafeFixes: !!req.body?.applySafeFixes,
+          mocked: !!req.body?.mocked,
+          tenantUserId: user?.id,
+        });
+        res.json({
+          report: {
+            id: report.id,
+            overallStatus: report.overallStatus,
+            overallScore: report.overallScore,
+            confidence: report.confidence,
+            pathKind: report.pathKind,
+            corrections: report.corrections,
+            limitations: report.limitations,
+            mocked: report.mocked,
+            createdAt: report.createdAt,
+            evidenceRoot: report.evidenceRoot,
+            inspectors: report.inspectors.map((i) => ({
+              inspectorId: i.inspectorId,
+              status: i.status,
+              score: i.score,
+              confidence: i.confidence,
+              findingCount: i.findings.length,
+              owningAgent: i.owningAgent,
+            })),
+          },
+          spendCents: 0,
+        });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 
