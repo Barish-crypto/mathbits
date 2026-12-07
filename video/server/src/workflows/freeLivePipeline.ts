@@ -597,6 +597,60 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  // ── Optional M24 Cinematic (CinematicRenderCore) — plan-only in free-produce path ──
+  // Outside PIPELINE_STAGES resume list (M18-safe). Full encode available via /api/cinematic/compose.
+  let cinematicPackageId: string | undefined = options.cinematicPackageId
+    ? String(options.cinematicPackageId)
+    : undefined;
+  if (options.enableCinematic) {
+    await ensureActive();
+    const { CinematicRenderCore } = await import("../cinematic/cinematicRenderCore.js");
+    const { loadPackage } = await import("../cinematic/store.js");
+    let cinematicPkg = cinematicPackageId ? loadPackage(cinematicPackageId) : null;
+    if (!cinematicPkg) {
+      const vsMode = options.virtualStudioMode;
+      const method =
+        vsMode === "true3d" || vsMode === true
+          ? "vp_true3d"
+          : vsMode === "2.5d"
+            ? "vp_25d"
+            : "vp_true3d";
+      cinematicPkg = await new CinematicRenderCore().compose({
+        topic: angledTopic,
+        language,
+        preset: options.cinematicPreset || "PREVIEW",
+        method,
+        cameraMove: "dolly_in",
+        executeRender: false,
+        persist: true,
+        runM20Quality: false,
+      });
+      cinematicPackageId = cinematicPkg.id;
+    }
+    providersUsed.cinematic = `${cinematicPkg.engineVersion}:${cinematicPackageId}`;
+    await engine.updateStage(workflowId, "cinematic", {
+      cinematicPackageId,
+      preset: cinematicPkg.strategy.preset.id,
+      method: cinematicPkg.strategy.method,
+      offlineRaster: "cpu_software",
+      gpuOffline: "unimplemented",
+      encodeClaim: cinematicPkg.hardware.encodeClaim,
+      evidenceNote:
+        "M24 cinematic plan stage — offline raster cpu_software; full encode via /api/cinematic/compose",
+    });
+    logAgent(agents, ctx, {
+      stage: "cinematic",
+      agent: "CinematicRenderCore",
+      status: "ran",
+      providerHints: [
+        cinematicPkg.engineVersion,
+        cinematicPkg.strategy.preset.id,
+        "cpu_software",
+      ],
+      promptSourceUsed,
+    });
+  }
+
   // ── Voice first (for TTS↔scene sync), then visuals — stages recorded in pipeline order ──
   await ensureActive();
   const db = getDb(dbPath);

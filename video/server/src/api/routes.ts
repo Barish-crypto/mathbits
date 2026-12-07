@@ -1225,6 +1225,17 @@ export class ApiRouter {
               continuityPackageId: req.body?.continuityPackageId
                 ? String(req.body.continuityPackageId)
                 : undefined,
+              enableCinematic: !!req.body?.enableCinematic,
+              cinematicPreset:
+                req.body?.cinematicPreset === "PREVIEW" ||
+                req.body?.cinematicPreset === "STANDARD" ||
+                req.body?.cinematicPreset === "CINEMATIC" ||
+                req.body?.cinematicPreset === "MAXIMUM"
+                  ? req.body.cinematicPreset
+                  : undefined,
+              cinematicPackageId: req.body?.cinematicPackageId
+                ? String(req.body.cinematicPackageId)
+                : undefined,
             });
             res.status(202).json({
               ...accepted,
@@ -1258,6 +1269,17 @@ export class ApiRouter {
             enableContinuity: !!req.body?.enableContinuity,
             continuityPackageId: req.body?.continuityPackageId
               ? String(req.body.continuityPackageId)
+              : undefined,
+            enableCinematic: !!req.body?.enableCinematic,
+            cinematicPreset:
+              req.body?.cinematicPreset === "PREVIEW" ||
+              req.body?.cinematicPreset === "STANDARD" ||
+              req.body?.cinematicPreset === "CINEMATIC" ||
+              req.body?.cinematicPreset === "MAXIMUM"
+                ? req.body.cinematicPreset
+                : undefined,
+            cinematicPackageId: req.body?.cinematicPackageId
+              ? String(req.body.cinematicPackageId)
               : undefined,
           });
           res.status(201).json({
@@ -3043,6 +3065,171 @@ export class ApiRouter {
           bind,
           spendCents: 0,
         });
+        return;
+      }
+
+      // ── M24 Cinematic Rendering ──────────────────────────────────────────
+      if (path === "/api/cinematic/status" && method === "GET") {
+        const { listPackages } = await import("../cinematic/store.js");
+        const { CINEMATIC_ENGINE_VERSION, CINEMATIC_PACKAGE_VERSION } = await import(
+          "../cinematic/types.js"
+        );
+        const { CINEMATIC_AGENT_MAP, assertCinematicNoThirteenthAgent } = await import(
+          "../cinematic/agentMapping.js"
+        );
+        const { listCinematicPresets } = await import("../cinematic/presets.js");
+        const { effectHonestyCatalog } = await import("../cinematic/cinematicEffects.js");
+        const { expectedAgentCount } = await import("../agents/agentRegistry.js");
+        const { probeHardware } = await import("../perf/hardwareProbe.js");
+        assertCinematicNoThirteenthAgent();
+        const hw = probeHardware();
+        res.json({
+          milestone: "M24",
+          engineVersion: CINEMATIC_ENGINE_VERSION,
+          packageVersion: CINEMATIC_PACKAGE_VERSION,
+          agentCount: expectedAgentCount(),
+          agentMapping: { ...CINEMATIC_AGENT_MAP },
+          presets: listCinematicPresets().map((p) => ({
+            id: p.id,
+            width: p.width,
+            height: p.height,
+            fps: p.fps,
+            crf: p.crf,
+            description: p.description,
+          })),
+          effectHonesty: effectHonestyCatalog(),
+          hardware: {
+            cpuModel: hw.cpuModel,
+            logicalCpus: hw.logicalCpus,
+            totalMemGb: Math.round(hw.totalMemGb * 100) / 100,
+            gpuName: hw.gpu.name,
+            gpuVramMiB: hw.gpu.memoryTotalMiB,
+            offlineRaster: "cpu_software",
+            gpuOffline: "unimplemented",
+            dualXeon120GbNarrative: false,
+          },
+          spendCents: 0,
+          features: {
+            cinematicRenderCore: true,
+            renderStrategyEngine: true,
+            cinematicCamera: true,
+            cinematicLighting: true,
+            cinematicMotion: true,
+            cinematicCompositing: true,
+            cinematicEffects: true,
+            cinematicColor: true,
+            renderOptimization: true,
+            renderQualityM20: true,
+            hybridCompositing: true,
+            adaptiveScheduler: true,
+            presets: true,
+            optionalFreeProduceStage: true,
+            noThirteenthAgent: true,
+            noTikTokAutoPublish: true,
+          },
+          recentPackages: listPackages(20),
+        });
+        return;
+      }
+
+      if (path === "/api/cinematic/packages" && method === "GET") {
+        const { listPackages, loadPackage } = await import("../cinematic/store.js");
+        const summaries = listPackages(40);
+        const full = req.query?.full === "1" || req.query?.full === "true";
+        if (!full) {
+          res.json({ packages: summaries });
+          return;
+        }
+        res.json({
+          packages: summaries.map((s) => loadPackage(s.id)).filter(Boolean),
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/cinematic/packages/") && method === "GET") {
+        const { loadPackage } = await import("../cinematic/store.js");
+        const id = path.replace("/api/cinematic/packages/", "").split("/")[0];
+        const pkg = loadPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Cinematic package not found" });
+          return;
+        }
+        res.json({ package: pkg });
+        return;
+      }
+
+      if (path === "/api/cinematic/presets" && method === "GET") {
+        const { listCinematicPresets } = await import("../cinematic/presets.js");
+        res.json({ presets: listCinematicPresets() });
+        return;
+      }
+
+      if (path === "/api/cinematic/compose" && method === "POST") {
+        const { CinematicRenderCore } = await import("../cinematic/cinematicRenderCore.js");
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const presetRaw = String(req.body?.preset || "STANDARD").toUpperCase();
+        const preset =
+          presetRaw === "PREVIEW" ||
+          presetRaw === "STANDARD" ||
+          presetRaw === "CINEMATIC" ||
+          presetRaw === "MAXIMUM"
+            ? presetRaw
+            : "STANDARD";
+        const methodRaw = String(req.body?.method || "").trim();
+        const method =
+          methodRaw === "vp_25d" ||
+          methodRaw === "vp_true3d" ||
+          methodRaw === "classic_2d_ffmpeg" ||
+          methodRaw === "hybrid"
+            ? methodRaw
+            : undefined;
+        const executeRender = req.body?.executeRender !== false;
+        const workDir = req.body?.workDir
+          ? String(req.body.workDir)
+          : undefined;
+        const core = new CinematicRenderCore();
+        const pkg = await core.compose({
+          topic,
+          language: req.body?.language ? String(req.body.language) : undefined,
+          preset,
+          method,
+          cameraMove: req.body?.cameraMove ? String(req.body.cameraMove) : undefined,
+          lightingLook: req.body?.lightingLook,
+          durationSec:
+            typeof req.body?.durationSec === "number" ? req.body.durationSec : undefined,
+          workDir,
+          executeRender,
+          persist: req.body?.persist !== false,
+          runM20Quality: req.body?.runM20Quality !== false,
+          platePath: req.body?.platePath ? String(req.body.platePath) : undefined,
+        });
+        res.json({
+          package: pkg,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path === "/api/cinematic/plan" && method === "POST") {
+        const { RenderStrategyEngine } = await import("../cinematic/renderStrategyEngine.js");
+        const topic = String(req.body?.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const strategy = new RenderStrategyEngine().plan({
+          topic,
+          preset: req.body?.preset,
+          method: req.body?.method,
+          cameraMove: req.body?.cameraMove,
+          lightingLook: req.body?.lightingLook,
+          platePath: req.body?.platePath,
+        });
+        res.json({ strategy, spendCents: 0 });
         return;
       }
 

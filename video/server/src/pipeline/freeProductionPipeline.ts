@@ -26,6 +26,10 @@ export interface FreeProduceInput {
   /** M23 optional Character & World Continuity stage. */
   enableContinuity?: boolean;
   continuityPackageId?: string;
+  /** M24 optional Cinematic Rendering stage. */
+  enableCinematic?: boolean;
+  cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
+  cinematicPackageId?: string;
 }
 
 /** Free-path scene count — NaN/≤0 → 3, clamped to [2, 6]. */
@@ -172,6 +176,9 @@ export class FreeProductionPipeline {
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
     enableContinuity?: boolean;
     continuityPackageId?: string;
+    enableCinematic?: boolean;
+    cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
+    cinematicPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -231,6 +238,9 @@ export class FreeProductionPipeline {
       strategyResearchDepth: input.strategyResearchDepth,
       enableContinuity: input.enableContinuity,
       continuityPackageId: input.continuityPackageId,
+      enableCinematic: input.enableCinematic,
+      cinematicPreset: input.cinematicPreset,
+      cinematicPackageId: input.cinematicPackageId,
       workDir,
       dbPath,
       engine,
@@ -250,6 +260,9 @@ export class FreeProductionPipeline {
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
     enableContinuity?: boolean;
     continuityPackageId?: string;
+    enableCinematic?: boolean;
+    cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
+    cinematicPackageId?: string;
     workDir: string;
     dbPath: string;
     engine: WorkflowEngine;
@@ -273,6 +286,9 @@ export class FreeProductionPipeline {
         strategyResearchDepth: started.strategyResearchDepth,
         enableContinuity: started.enableContinuity,
         continuityPackageId: started.continuityPackageId,
+        enableCinematic: started.enableCinematic,
+        cinematicPreset: started.cinematicPreset,
+        cinematicPackageId: started.cinematicPackageId,
       }
     )) as PipelineExecuteResult;
 

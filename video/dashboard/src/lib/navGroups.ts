@@ -16,6 +16,7 @@ export const INTELLIGENCE: NavLink[] = [
   { href: "/strategy", label: "Strategy" },
   { href: "/creative", label: "Creative" },
   { href: "/continuity", label: "Continuity" },
+  { href: "/cinematic", label: "Cinematic" },
   { href: "/prompts", label: "Prompts" },
   { href: "/analysis", label: "Analysis" },
 ];

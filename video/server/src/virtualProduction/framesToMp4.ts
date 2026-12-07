@@ -30,6 +30,11 @@ export async function encodeFramesToMp4(opts: {
   fps: number;
   /** pattern relative to framesDir */
   pattern?: string;
+  /**
+   * M24: optional video encode args after `-i` (e.g. libx264 CRF from cinematic preset).
+   * When omitted, keeps legacy libx264 +faststart defaults.
+   */
+  videoEncodeArgs?: string[];
 }): Promise<string> {
   const ffmpeg = getFFmpegCommand();
   const outDir = path.dirname(opts.outputPath);
@@ -39,20 +44,12 @@ export async function encodeFramesToMp4(opts: {
   const input = path.join(opts.framesDir, pattern);
   const fps = clampVpEncodeFps(opts.fps);
 
-  const args = [
-    "-y",
-    "-framerate",
-    String(fps),
-    "-i",
-    input,
-    "-c:v",
-    "libx264",
-    "-pix_fmt",
-    "yuv420p",
-    "-movflags",
-    "+faststart",
-    opts.outputPath,
-  ];
+  const encodeTail =
+    opts.videoEncodeArgs && opts.videoEncodeArgs.length > 0
+      ? opts.videoEncodeArgs
+      : ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-movflags", "+faststart"];
+
+  const args = ["-y", "-framerate", String(fps), "-i", input, ...encodeTail, opts.outputPath];
 
   logger.info("VP frames→MP4", { ffmpeg, outputPath: opts.outputPath, fps });
   await execFileAsync(ffmpeg, args, { windowsHide: true, maxBuffer: 8 * 1024 * 1024 });

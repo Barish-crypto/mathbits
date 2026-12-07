@@ -50,6 +50,15 @@ export interface PipelineExecuteOptions {
   enableContinuity?: boolean;
   /** Reuse an existing continuity package id when set. */
   continuityPackageId?: string;
+  /**
+   * M24: optional Cinematic Rendering stage (CinematicRenderCore).
+   * Logged via updateStage("cinematic") — outside PIPELINE_STAGES (M18-safe).
+   */
+  enableCinematic?: boolean;
+  /** PREVIEW | STANDARD | CINEMATIC | MAXIMUM */
+  cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
+  /** Reuse an existing cinematic package id when set. */
+  cinematicPackageId?: string;
 }
 
 export interface PipelineExecuteResult {
