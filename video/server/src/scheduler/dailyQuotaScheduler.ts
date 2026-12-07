@@ -212,10 +212,16 @@ export class DailyQuotaScheduler {
       // freeze $0 production once ffmpeg_local / local_svg / edge_tts return.
       canProduce = false;
       reason = "Missing ready free providers for image/tts/compose";
-    } else if (remaining <= 0) {
+    } else if (daily.produced >= daily.target) {
+      // Sticky pause only when the day is actually done — never because in-flight
+      // reservations temporarily drive getEffectiveRemaining() to 0.
       canProduce = false;
       reason = "Daily target reached — POST /api/scheduler/daily/resume with extendBy";
       this.quotas.setDailyPaused(true);
+    } else if (remaining <= 0) {
+      // produced < target but in-flight slots fill the gap — soft-block this tick only.
+      canProduce = false;
+      reason = "In-flight production holding daily slots";
     } else if (daily.paused) {
       // Sticky pause from earlier quota events — keep blocked until explicit resume.
       canProduce = false;
