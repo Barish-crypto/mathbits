@@ -32,6 +32,31 @@ export function listBrandSummaries(): BrandSummary[] {
   }));
 }
 
+/** Sample topics, preferred niche first, then the rest of the brand. */
+export function brandTopicCandidates(opts: {
+  brandId?: string;
+  nicheId?: string | null;
+}): string[] {
+  const brand = getBrandPack(opts.brandId || "xam-nhung-co-tam");
+  if (!brand) return [];
+  const nicheId = (opts.nicheId || "").trim();
+  const preferred = nicheId
+    ? brand.niches.find((n) => n.id === nicheId)?.sampleTopics ?? []
+    : [];
+  const rest = brand.niches
+    .filter((n) => n.id !== nicheId)
+    .flatMap((n) => n.sampleTopics);
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const topic of [...preferred, ...rest]) {
+    const t = (topic || "").trim();
+    if (!t || seen.has(t)) continue;
+    seen.add(t);
+    out.push(t);
+  }
+  return out;
+}
+
 export function getBrandPack(id: string): ChannelBrandPack | null {
   const key = (id || "").trim().toLowerCase();
   if (!key) return null;

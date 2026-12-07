@@ -2,8 +2,9 @@
  * Apply channel brand pack templates onto multi-script variants (VI).
  */
 import type { ScriptStyle, ScriptVariant } from "../types.js";
-import { nicheSpokenFacts } from "../nicheFacts.js";
-import { shortTopicLabel } from "../researchSanitize.js";
+import { nicheSpokenFacts, orderFactsForTopic } from "../nicheFacts.js";
+import { sentenceWasSpoken } from "../priorProductions.js";
+import { hookTopicNoun } from "../researchSanitize.js";
 import { parseBrandHintTokens } from "./registry.js";
 import { XAM_NHUNG_CO_TAM, isXamBrandHint, renderXamHook } from "./xamNhungCoTam.js";
 import type { BrandHookStyle } from "./types.js";
@@ -14,6 +15,14 @@ function wc(s: string): number {
 
 function joinScript(hook: string, body: string, cta: string): string {
   return [hook, body, cta].map((x) => x.trim()).filter(Boolean).join(" ");
+}
+
+function spokenCta(topic: string): string {
+  if (/cafe|cà phê/i.test(topic)) return "Save lại trước khi gọi ly cafe tiếp theo.";
+  if (/mua|sắm|chi tiêu|\bví\b/i.test(topic)) return "Save lại trước khi bấm mua.";
+  if (/ngủ|thức khuya/i.test(topic)) return "Save lại trước khi thức khuya hôm nay.";
+  if (/họp|inbox|zoom/i.test(topic)) return "Save lại trước cuộc họp sau.";
+  return "Follow để nghe tip ngắn lần sau.";
 }
 
 function hookStyleIndex(style?: BrandHookStyle | null): number {
@@ -46,6 +55,8 @@ export function buildBrandAwareScripts(opts: {
   scriptTemplateId?: string;
   researchSummary?: string;
   claims?: string[];
+  /** Voiceovers already produced — do not speak those sentences again. */
+  priorScripts?: string[];
 }): ScriptVariant[] {
   const brandId = resolveBrandId(opts);
   if (brandId !== "xam-nhung-co-tam") return [];
@@ -58,14 +69,39 @@ export function buildBrandAwareScripts(opts: {
     ? XAM_NHUNG_CO_TAM.scriptTemplates.find((t) => t.id === preferredTemplateId)
     : undefined;
 
-  const label = shortTopicLabel(opts.topic, 8);
-  const bank = nicheSpokenFacts(opts.topic, opts.language);
-  const tipA = (opts.claims && opts.claims[0]) || bank[0] || `${label}: thử một bước nhỏ trong 2 phút.`;
+  const priorScripts = (opts.priorScripts || []).map((s) => s.trim()).filter(Boolean);
+  const hookShift = priorScripts.length % XAM_NHUNG_CO_TAM.hooks.length;
+  const label = hookTopicNoun(
+    opts.topic.replace(/^(tại sao|vì sao|làm sao|cách|how to|why)\s+/i, "").trim() || opts.topic,
+    4
+  );
+  const bank = nicheSpokenFacts(opts.topic, opts.language).filter(
+    (fact) => !sentenceWasSpoken(fact, priorScripts)
+  );
+  const rankedClaims = orderFactsForTopic(
+    (opts.claims || []).map((c) => c.trim()).filter(Boolean),
+    opts.topic
+  ).filter((claim) => !sentenceWasSpoken(claim, priorScripts));
+  const topicTokens = new Set(
+    opts.topic
+      .toLowerCase()
+      .split(/[^\p{L}\p{N}]+/u)
+      .filter((t) => t.length >= 3)
+  );
+  const onTopic = (s: string) => {
+    const words = s.toLowerCase().split(/[^\p{L}\p{N}]+/u);
+    return words.some((w) => w.length >= 3 && topicTokens.has(w));
+  };
+  // Off-topic research claims must not bury the fact that actually names the subject.
+  const tipA =
+    (rankedClaims[0] && onTopic(rankedClaims[0]) ? rankedClaims[0] : "") ||
+    bank[0] ||
+    `${label}: thử một bước nhỏ trong 2 phút.`;
   const tipB =
-    (opts.claims && opts.claims[1]) ||
-    bank[1] ||
-    `Ghi lại kết quả sau vài lần thử ngắn thay vì nhồi hết lý thuyết.`;
-  const cta = XAM_NHUNG_CO_TAM.ctaBank[0]!;
+    rankedClaims.find((c) => c !== tipA && onTopic(c)) ||
+    bank.find((f) => f !== tipA && onTopic(f)) ||
+    "";
+  const cta = spokenCta(opts.topic);
   const preferredIdx = hookStyleIndex(preferredHook);
 
   const specs: Array<{ style: ScriptStyle; label: string; hookIdx: number; body: string }> = [
@@ -73,19 +109,19 @@ export function buildBrandAwareScripts(opts: {
       style: "curiosity",
       label: "A · Xàm mở",
       hookIdx: 0,
-      body: `Thật ra không cần kế hoạch 10 bước. Chỉ cần: ${tipA} Ví dụ nhỏ: ${tipB}`,
+      body: tipB ? `${tipA} ${tipB}` : tipA,
     },
     {
       style: "storytelling",
       label: "B · Tự thú",
       hookIdx: 2,
-      body: `Mình đổi cách: ${tipA} Sau vài lần thử ngắn, ${tipB}`,
+      body: tipB ? `${tipA} ${tipB}` : tipA,
     },
     {
       style: "educational",
       label: "C · Hai ý",
       hookIdx: 4,
-      body: `Một (hơi xàm nhưng thật): ${tipA} Hai (có tâm): ${tipB}`,
+      body: tipB ? `Một: ${tipA} Hai: ${tipB}` : tipA,
     },
   ];
 
@@ -102,7 +138,7 @@ export function buildBrandAwareScripts(opts: {
   }
 
   return specs.map((s) => {
-    const hook = renderXamHook(label, s.hookIdx);
+    const hook = renderXamHook(label, s.hookIdx + hookShift);
     const fullText = joinScript(hook, s.body, cta);
     return {
       style: s.style,

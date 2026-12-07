@@ -144,6 +144,39 @@ describe("Xàm nhưng có tâm brand pack", () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
+  it("skips a spoken cafe sentence and a hook already used", () => {
+    const prior =
+      "Cafe mang đi mỗi ngày trông rẻ, nhưng cộng cả tháng thường đắt hơn gói tự pha có chủ đích.";
+    const first = buildBrandAwareScripts({
+      topic: "Tại sao cafe mang đi rẻ lại đắt hơn bạn nghĩ",
+      language: "vi",
+      brandId: "xam-nhung-co-tam",
+    })[0]!;
+    const next = buildBrandAwareScripts({
+      topic: "Tại sao cafe mang đi rẻ lại đắt hơn bạn nghĩ",
+      language: "vi",
+      brandId: "xam-nhung-co-tam",
+      priorScripts: [first.fullText],
+    })[0]!;
+    assert.match(first.fullText, /cafe mang đi mỗi ngày/i);
+    assert.doesNotMatch(next.fullText, /cafe mang đi mỗi ngày/i);
+    assert.doesNotMatch(next.fullText, /nghe xàm nha/i);
+    assert.notEqual(next.hook, first.hook);
+    assert.ok(prior.length > 20);
+  });
+
+  it("leads a cafe topic with the cafe fact, not a generic money rule", () => {
+    const scripts = buildBrandAwareScripts({
+      topic: "Tại sao cafe mang đi rẻ lại đắt hơn bạn nghĩ",
+      language: "vi",
+      brandId: "xam-nhung-co-tam",
+    });
+    const spoken = scripts.map((s) => s.fullText).join(" ");
+    assert.match(spoken, /cafe mang đi/i);
+    assert.match(spoken, /Save lại trước khi gọi ly cafe/);
+    assert.doesNotMatch(spoken, /kế hoạch 10 bước|Hãy ghi nhớ điều này|ghi nhận nhịp|não drama|24 giờ/);
+  });
+
   it("honors preferred hook style in brand scripts", () => {
     const scripts = buildBrandAwareScripts({
       topic: "Rule 24 giờ trước khi mua đồ cần gấp",

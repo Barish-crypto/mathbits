@@ -1185,6 +1185,30 @@ export class ApiRouter {
             topicAutoPicked = true;
           }
         }
+        let topicRedirectedFrom: string | undefined;
+        try {
+          const { loadPriorProductions, pickFreshTopic, topicTooClose } = await import(
+            "../content/priorProductions.js"
+          );
+          const { brandTopicCandidates } = await import("../content/brands/registry.js");
+          const priors = loadPriorProductions(getDb());
+          const priorTopics = priors.map((row) => row.topic);
+          if (!topic || topicTooClose(topic, priorTopics)) {
+            const fresh = pickFreshTopic(
+              brandTopicCandidates({ brandId, nicheId }),
+              priorTopics
+            );
+            if (fresh && fresh !== topic) {
+              topicRedirectedFrom = topic || undefined;
+              topic = fresh;
+              topicAutoPicked = true;
+            }
+          }
+        } catch (e) {
+          logger.warn("Fresh-topic lookup skipped", {
+            error: e instanceof Error ? e.message : String(e),
+          });
+        }
         const styleHint =
           String(req.body?.styleHint || "").trim() ||
           buildBrandStyleHint({
@@ -1261,6 +1285,7 @@ export class ApiRouter {
               ...accepted,
               topic,
               topicAutoPicked,
+              topicRedirectedFrom: topicRedirectedFrom || null,
               brandId: brandId || null,
               nicheId: nicheId || null,
               hookStyle: hookStyle || null,
@@ -1326,6 +1351,7 @@ export class ApiRouter {
             ...result,
             topic,
             topicAutoPicked,
+            topicRedirectedFrom: topicRedirectedFrom || null,
             brandId: brandId || null,
             nicheId: nicheId || null,
             hookStyle: hookStyle || null,

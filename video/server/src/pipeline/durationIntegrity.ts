@@ -266,11 +266,29 @@ function normSentence(s: string): string {
   return s.toLowerCase().replace(/[^\p{L}\p{N}\s]/gu, "").replace(/\s+/g, " ").trim();
 }
 
+/** 4–6 word slices of a long sentence, skipping windows that are only function words. */
+function contentWindows(sentence: string): string[] {
+  const words = sentence
+    .replace(/[.!?…,;:]+$/g, "")
+    .split(/\s+/)
+    .filter(Boolean);
+  if (words.length <= 8) return [];
+  const windows: string[] = [];
+  for (const size of [4, 5, 6]) {
+    for (let i = 0; i + size <= words.length; i++) {
+      const slice = words.slice(i, i + size);
+      const content = slice.filter((w) => [...w].length > 3).length;
+      if (content < 2) continue;
+      windows.push(slice.join(" "));
+    }
+  }
+  return windows;
+}
+
 /**
- * Append ~`addWords` words as whole sentences: first sentences of `sourceScript`
- * that the budget trim dropped, then short (4-8 word) closers. Sentence-level
- * granularity is what lets a 15s reel land within ±1s — the long coaching lines in
- * ensureSpokenWordBudget add ~20 words (~7s) per append.
+ * Append ~`addWords` words as whole sentences: short lines the trim dropped,
+ * then a concrete slice of a longer dropped line, and only then a generic closer.
+ * Generic closers ("Hãy ghi nhớ điều này") were the last thing viewers heard.
  */
 export function appendSpokenWords(
   text: string,
@@ -303,10 +321,19 @@ export function appendSpokenWords(
     }
     return chosen;
   };
-  const restored = pick(splitSentences(opts?.sourceScript || ""));
-  const closers = pick(vi ? SHORT_BOOST_LINES_VI : SHORT_BOOST_LINES_EN);
-  // Restored script lines (usually the CTA) stay last.
-  return [out, ...closers, ...restored].join(" ");
+  const sourceSentences = splitSentences(opts?.sourceScript || "");
+  const restored = pick(sourceSentences);
+  const spokenBlob = normSentence(out);
+  const unused = sourceSentences.filter((s) => !present.has(normSentence(s)));
+  const clauses = pick(
+    unused
+      .flatMap(contentWindows)
+      .filter((w) => !spokenBlob.includes(normSentence(w)))
+  );
+  const closers =
+    clauses.length > 0 ? [] : pick(vi ? SHORT_BOOST_LINES_VI : SHORT_BOOST_LINES_EN);
+  // Restored script lines (usually the CTA) stay last. Concrete slices sit before them.
+  return [out, ...clauses, ...closers, ...restored].join(" ");
 }
 
 /**

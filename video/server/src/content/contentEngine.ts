@@ -35,6 +35,8 @@ export interface ResolveContentInput {
   durationTargetSec?: number;
   workDir: string;
   historyTitles?: string[];
+  /** Spoken scripts from earlier jobs. Repeated sentences are dropped. */
+  priorScripts?: string[];
   /** Prior QA self-improve patches injected into creative prompts. */
   lessonPatches?: string[];
   /** M17.1 Prompt Intelligence craft hints for topic/script/hook enrich. */
@@ -105,6 +107,7 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       scriptTemplateId: input.scriptTemplateId,
       researchSummary: safeSummary,
       claims: claimsForScripts,
+      priorScripts: input.priorScripts,
     });
     let scripts =
       brandScripts.length >= 3
@@ -122,7 +125,8 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       selectedTopic.title,
       language,
       input.researchSummary,
-      input.promptHints
+      input.promptHints,
+      input.priorScripts
     );
 
     const lockedTpl = input.scriptTemplateId
@@ -327,21 +331,33 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
     topic: string,
     language: string,
     research?: string,
-    promptHints?: PromptAgentHints
+    promptHints?: PromptAgentHints,
+    priorScripts?: string[]
   ): Promise<ScriptVariant[]> {
     const vi = language.startsWith("vi");
+    const priors = (priorScripts || []).map((s) => s.trim()).filter(Boolean);
+    const avoid = priors
+      .map((s) => s.replace(/\s+/g, " ").trim().slice(0, 140))
+      .filter(Boolean)
+      .slice(0, 3)
+      .join(" | ");
     const craft = promptHints?.scriptHint
       ? `\nCraft guidance: ${promptHints.scriptHint.slice(0, 280)}`
       : "";
+    const avoidLine = avoid
+      ? vi
+        ? `\nKhông lặp các câu đã dùng: ${avoid}`
+        : `\nDo not repeat lines already used: ${avoid}`
+      : "";
     const prompt = vi
       ? `Viết 3 biến thể voiceover ngắn (mỗi cái hook+body+cta) về "${topic}".
-Research: ${(research || "").slice(0, 200)}${craft}
+Research: ${(research || "").slice(0, 200)}${craft}${avoidLine}
 JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
-Không bịa số liệu/%/view.`
+Không bịa số liệu/%/view. Mỗi biến thể phải khác các video trước.`
       : `Write 3 short voiceover variants (hook+body+cta each) about "${topic}".
-Research: ${(research || "").slice(0, 200)}${craft}
+Research: ${(research || "").slice(0, 200)}${craft}${avoidLine}
 JSON: {"variants":[{"style":"curiosity|storytelling|educational","hook":"...","body":"...","cta":"..."}]}
-Do NOT invent statistics, %, or view counts.`;
+Do NOT invent statistics, %, or view counts. Each variant must differ from earlier videos.`;
     try {
       const live = await freeAgentChat(prompt, { label: "ContentMultiScript" });
       if (!live) return scripts;
@@ -359,6 +375,8 @@ Do NOT invent statistics, %, or view counts.`;
         const { detectListCoverageGap } = await import("./contentScore.js");
         if (detectListCoverageGap(fullText)) continue;
         if (/tiết sai chỗ/i.test(String(v.hook))) continue;
+        const { scriptTooClose } = await import("./priorProductions.js");
+        if (scriptTooClose(fullText, priors)) continue;
         byStyle.set(style, {
           ...byStyle.get(style)!,
           hook: String(v.hook).trim(),

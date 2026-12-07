@@ -238,6 +238,42 @@ export async function executeFreeLivePipeline(
   );
   // Prefer a sharper angle only for generic seeds (keeps specific user topics intact)
   let angledTopic = pickAngledTopic(topic, trendsOut.trends);
+  const { loadPriorProductions, pickFreshTopic, topicTooClose } = await import(
+    "../content/priorProductions.js"
+  );
+  const { getDb } = await import("../db/index.js");
+  const { brandTopicCandidates, parseBrandHintTokens } = await import(
+    "../content/brands/registry.js"
+  );
+  const priorRows = loadPriorProductions(getDb(dbPath), { excludeJobId: state.jobId });
+  const priorTopics = priorRows.map((row) => row.topic);
+  const priorScripts = priorRows.map((row) => row.script).filter(Boolean);
+  if (topicTooClose(angledTopic, priorTopics)) {
+    const hint = parseBrandHintTokens(options.styleHint);
+    const fresh = pickFreshTopic(
+      brandTopicCandidates({ brandId: hint.brandId || undefined, nicheId: hint.nicheId }),
+      priorTopics
+    );
+    if (fresh && fresh !== angledTopic) {
+      logger.info("Replacing topic already used by a recent video", {
+        jobId: state.jobId,
+        from: angledTopic,
+        to: fresh,
+      });
+      angledTopic = fresh;
+      try {
+        getDb(dbPath).prepare("UPDATE video_jobs SET topic = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?").run(
+          fresh,
+          state.jobId
+        );
+      } catch (e) {
+        logger.warn("Could not store replacement topic", {
+          jobId: state.jobId,
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }
+  }
   await engine.updateStage(workflowId, "trend_hunt", { trends: trendsOut, angledTopic });
   logAgent(agents, ctx, {
     stage: "trend_hunt",
@@ -388,6 +424,8 @@ export async function executeFreeLivePipeline(
     workDir,
     lessonPatches: uniqueLessonPatches,
     promptHints,
+    historyTitles: priorTopics,
+    priorScripts,
   });
   durationTrace.contentPlanDurationSec = contentReport.story.reduce((a, b) => {
     const t = b.targetSec;

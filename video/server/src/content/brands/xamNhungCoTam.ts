@@ -119,10 +119,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
       nameVi: "Xàm mở → lật tip",
       beats: ["hook_xam", "doi_lap", "tip_that", "vi_du", "cta_am"],
       skeletonVi:
-        "Nghe hơi xàm — nhưng {label} đang làm bạn chậm hơn bạn nghĩ. " +
-        "Thật ra không cần kế hoạch 10 bước. Chỉ cần: {tipA} " +
-        "Ví dụ nhỏ: {tipB} " +
-        "Save clip này; follow Xàm nhưng có tâm để lấy tip thật, nói chuyện hơi xàm.",
+        "{tipA} Nghe hơi xàm, nhưng đó là {label}. {tipB} Follow Xàm nhưng có tâm để lấy tip ngắn kiểu này.",
       preferStyle: "curiosity",
     },
     {
@@ -130,9 +127,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
       nameVi: "Tự thú → có tâm",
       beats: ["hook_xam", "tip_that", "vi_du", "cta_am"],
       skeletonVi:
-        "Tuần trước mình suýt bỏ cuộc vì {label}. " +
-        "Mình đổi cách: {tipA} Sau vài lần thử ngắn, {tipB} " +
-        "Nếu bạn cũng đang kẹt, follow để đi tiếp cùng nhau — xàm một chút, có tâm một chút.",
+        "{label}: {tipA} {tipB} Follow để nghe tiếp, không giảng.",
       preferStyle: "storytelling",
     },
     {
@@ -140,9 +135,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
       nameVi: "Hai ý nhỏ đủ dùng",
       beats: ["hook_xam", "tip_that", "tip_that", "cta_am"],
       skeletonVi:
-        "{label}: 2 ý cần nhớ — một ý xàm, một ý có tâm. " +
-        "Một: {tipA} Hai: {tipB} " +
-        "Follow để nhận thêm giải thích ngắn, dễ nhớ, không giảng đạo.",
+        "{label}. Một: {tipA} Hai: {tipB} Follow nếu muốn bản ngắn hơn.",
       preferStyle: "educational",
     },
   ],

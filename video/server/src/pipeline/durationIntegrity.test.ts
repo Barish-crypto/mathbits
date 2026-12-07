@@ -488,8 +488,11 @@ describe("voice duration converge helpers", () => {
     assert.ok(added >= 6 && added <= 10, `added=${added} out=${out}`);
     assert.ok(out.startsWith(kept));
     assert.match(out, /[.!?…]$/);
-    // dropped 22-word source sentence does not fit; short CTA is restored and stays last
-    assert.doesNotMatch(out, /bí quyết nhỏ/);
+    // The long sentence does not come back whole. A concrete slice of it does,
+    // and the short CTA stays last. Empty closers must not fill the gap.
+    assert.doesNotMatch(out, /bí quyết nhỏ là hãy so sánh giá cả và tìm hiểu nguồn gốc/);
+    assert.doesNotMatch(out, /Hãy ghi nhớ điều này|Thử áp dụng ngay hôm nay/);
+    assert.match(out, /nguồn|so sánh giá/);
     assert.match(out, /Lưu lại video này nhé!$/);
     // survives sanitize (no duplicate sentences dropped)
     assert.equal(wc(sanitizeSpokenScript(out)), wc(out));
