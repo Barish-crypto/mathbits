@@ -11,6 +11,7 @@ import {
   DURATION_MATCH_TOLERANCE_SEC,
   FREE_DURATION_MAX_SEC,
   SPOKEN_WORDS_PER_SEC,
+  classifyVoiceDurationGap,
   durationMismatchReason,
   durationWithinTolerance,
   ensureSpokenWordBudget,
@@ -18,6 +19,8 @@ import {
   normalizeRequestedDurationSec,
   pickDurationTargetFromBody,
   resolveRenderDurationSec,
+  severeVoiceOvershootSec,
+  shouldAcceptVoiceDurationRetry,
   trimSpokenToWordBudget,
   wordBudgetForDurationSec,
   type DurationStageTrace,
@@ -303,6 +306,50 @@ describe("durationIntegrity M15.4", () => {
     assert.ok(
       doubled.split(/\s+/).filter(Boolean).length <= baseWc + 2,
       "doubled script must collapse under sanitize"
+    );
+  });
+});
+
+describe("voice duration converge helpers", () => {
+  it("severeVoiceOvershootSec does not floor at 15s for short reels", () => {
+    assert.ok(severeVoiceOvershootSec(15) < 15, String(severeVoiceOvershootSec(15)));
+    assert.equal(severeVoiceOvershootSec(15), Math.max(4, 15 * 0.35));
+    assert.ok(severeVoiceOvershootSec(60) >= 21);
+  });
+
+  it("classifyVoiceDurationGap flags wave11-style 25s voice on 15s request as severe_long", () => {
+    assert.equal(classifyVoiceDurationGap(13.1, 15), "short");
+    assert.equal(classifyVoiceDurationGap(15.2, 15), "ok");
+    assert.equal(classifyVoiceDurationGap(25.272, 15), "severe_long");
+  });
+
+  it("shouldAcceptVoiceDurationRetry rejects boost leaps into severe overshoot", () => {
+    assert.equal(
+      shouldAcceptVoiceDurationRetry({
+        kind: "short",
+        prevDur: 13.1,
+        retryDur: 25.272,
+        requestedDurationSec: 15,
+      }),
+      false
+    );
+    assert.equal(
+      shouldAcceptVoiceDurationRetry({
+        kind: "short",
+        prevDur: 13.1,
+        retryDur: 15.5,
+        requestedDurationSec: 15,
+      }),
+      true
+    );
+    assert.equal(
+      shouldAcceptVoiceDurationRetry({
+        kind: "severe_long",
+        prevDur: 25.272,
+        retryDur: 16.0,
+        requestedDurationSec: 15,
+      }),
+      true
     );
   });
 });

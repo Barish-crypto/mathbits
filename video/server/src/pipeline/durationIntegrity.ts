@@ -113,6 +113,52 @@ export function durationWithinTolerance(
 }
 
 /**
+ * How far past the request counts as "severe" TTS overshoot that must trim.
+ * Floor at a few seconds (not 15) so short 15s reels still reject ~25s voice.
+ */
+export function severeVoiceOvershootSec(requestedDurationSec: number): number {
+  const requested = normalizeRequestedDurationSec(requestedDurationSec);
+  return Math.max(4, DURATION_MATCH_TOLERANCE_SEC * 3, requested * 0.35);
+}
+
+/** Classify measured voice vs request for the freeLivePipeline converge loop. */
+export function classifyVoiceDurationGap(
+  voiceDurationSec: number,
+  requestedDurationSec: number
+): "short" | "severe_long" | "ok" {
+  const requested = normalizeRequestedDurationSec(requestedDurationSec);
+  if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) return "ok";
+  if (voiceDurationSec < requested - DURATION_MATCH_TOLERANCE_SEC) return "short";
+  if (voiceDurationSec > requested + severeVoiceOvershootSec(requested)) return "severe_long";
+  return "ok";
+}
+
+/**
+ * Accept a TTS retry only when it moves toward the target without leaping into
+ * severe overshoot (boost) or undershoot (trim).
+ */
+export function shouldAcceptVoiceDurationRetry(opts: {
+  kind: "short" | "severe_long";
+  prevDur: number;
+  retryDur: number;
+  requestedDurationSec: number;
+}): boolean {
+  const { kind, prevDur, retryDur } = opts;
+  const requested = normalizeRequestedDurationSec(opts.requestedDurationSec);
+  if (!(Number.isFinite(retryDur) && retryDur > 0)) return false;
+  if (!(Number.isFinite(prevDur) && prevDur > 0)) return false;
+  if (kind === "short") {
+    const severe = severeVoiceOvershootSec(requested);
+    return retryDur >= prevDur && retryDur <= requested + severe;
+  }
+  // trim: must get shorter, but not collapse far below the request
+  return (
+    retryDur < prevDur &&
+    retryDur >= requested - Math.max(DURATION_MATCH_TOLERANCE_SEC * 2, requested * 0.25)
+  );
+}
+
+/**
  * Resolve post-TTS render budget:
  * - Prefer measured voice length (no fake pad).
  * - Cap at requested (normalized); floor at min(requested, voice) window.

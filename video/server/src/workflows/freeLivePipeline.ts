@@ -23,11 +23,14 @@ import {
 } from "../pipeline/sceneTiming.js";
 import {
   DURATION_MATCH_TOLERANCE_SEC,
+  classifyVoiceDurationGap,
   durationMismatchReason,
   ensureSpokenWordBudget,
   findFirstDurationDivergence,
   normalizeRequestedDurationSec,
   resolveRenderDurationSec,
+  shouldAcceptVoiceDurationRetry,
+  severeVoiceOvershootSec,
   trimSpokenToWordBudget,
   type DurationStageTrace,
 } from "../pipeline/durationIntegrity.js";
@@ -817,18 +820,19 @@ export async function executeFreeLivePipeline(
   // Aggressive trim↔boost oscillation left ~53–56s (qa_failed). Only trim when
   // voice is severely long; always boost until within ±1s short of target.
   // Do NOT double the script — sanitizeSpokenScript drops duplicate sentences.
-  const severeOvershootSec = Math.max(15, requestedDurationSec * 0.35);
+  // severeVoiceOvershootSec floors at ~4s (not 15) so 15s reels still reject ~25s voice.
+  const severeOvershootSec = severeVoiceOvershootSec(requestedDurationSec);
   for (let attempt = 0; attempt < 3; attempt++) {
     if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) break;
-    const short =
-      voiceDurationSec < requestedDurationSec - DURATION_MATCH_TOLERANCE_SEC;
-    const severeLong = voiceDurationSec > requestedDurationSec + severeOvershootSec;
-    if (!short && !severeLong) break;
+    const gap = classifyVoiceDurationGap(voiceDurationSec, requestedDurationSec);
+    if (gap === "ok") break;
+    const short = gap === "short";
 
     let label: string;
     if (short) {
       const deficit = requestedDurationSec - voiceDurationSec;
-      const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 10;
+      // Small step-ups only — attempt*10 previously leapt 13s→25s on short reels.
+      const boostTarget = requestedDurationSec + Math.ceil(deficit) + attempt * 2;
       spokenText = ensureSpokenWordBudget(spokenText, boostTarget, {
         language,
         topic: angledTopic,
@@ -860,11 +864,16 @@ export async function executeFreeLivePipeline(
     });
     if (!(retry.voice?.localPath && fs.existsSync(retry.voice.localPath))) continue;
     const retryDur = pickVoiceDur(retry.voice.durationSec, retry.voice.localPath);
-    if (!(Number.isFinite(retryDur) && retryDur > 0)) continue;
-    const improved = short
-      ? retryDur >= voiceDurationSec
-      : retryDur < voiceDurationSec;
-    if (!improved) continue;
+    if (
+      !shouldAcceptVoiceDurationRetry({
+        kind: short ? "short" : "severe_long",
+        prevDur: voiceDurationSec,
+        retryDur,
+        requestedDurationSec,
+      })
+    ) {
+      continue;
+    }
     audioReport = retry;
     voice = { localPath: retry.voice.localPath, provider: retry.voice.provider };
     voiceDurationSec = retryDur;
@@ -877,6 +886,7 @@ export async function executeFreeLivePipeline(
       label,
       voiceDurationSec,
       requestedDurationSec,
+      severeOvershootSec,
     });
   }
 
