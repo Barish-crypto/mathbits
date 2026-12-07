@@ -94,6 +94,9 @@ describe("M27 Creator Studio invariants", () => {
     assert.equal(st.features.businessIntelligenceWorkspace, true);
     assert.ok(st.panes.includes("business-intelligence"));
     assert.equal(st.businessIntelligencePath, "/business-intelligence");
+    assert.ok(st.panes.includes("autopilot"));
+    assert.equal(st.autopilotPath, "/autopilot");
+    assert.equal(st.features.autopilotControlCenter, true);
   });
 
   it("refuses secret-like project payloads", () => {

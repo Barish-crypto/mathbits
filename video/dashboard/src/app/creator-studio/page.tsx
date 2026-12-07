@@ -15,7 +15,8 @@ type Pane =
   | "review"
   | "control"
   | "distribution"
-  | "business-intelligence";
+  | "business-intelligence"
+  | "autopilot";
 
 interface DashboardPayload {
   milestone?: string;
@@ -138,6 +139,7 @@ const PANES: Array<{ id: Pane; label: string }> = [
   { id: "control", label: "Control" },
   { id: "distribution", label: "Distribution" },
   { id: "business-intelligence", label: "Business Intelligence" },
+  { id: "autopilot", label: "Autopilot" },
 ];
 
 export default function CreatorStudioPage() {
@@ -160,6 +162,15 @@ export default function CreatorStudioPage() {
     packages?: Array<{ id: string; topic: string; variantCount: number }>;
     publishingDisabledByDefault?: boolean;
     distributionPath?: string;
+  } | null>(null);
+  const [autopilot, setAutopilot] = useState<{
+    policy?: { mode?: string; dailyTarget?: number; dailyTargetIsClaim?: boolean };
+    loopActive?: boolean;
+    publishingDisabled?: boolean;
+    financialOpsDisabled?: boolean;
+    spendCents?: number;
+    dailyTargetHonesty?: string;
+    autopilotPath?: string;
   } | null>(null);
   const [bi, setBi] = useState<{
     revenue?: { message?: string; connected?: boolean; revenueUsd?: { value: null; provenance?: string } };
@@ -254,11 +265,27 @@ export default function CreatorStudioPage() {
     setBi(body);
   };
 
+  const loadAutopilot = async () => {
+    const res = await fetch("/api/autopilot/workspace", { cache: "no-store" });
+    const body = await parseFetchJson<{
+      policy?: { mode?: string; dailyTarget?: number; dailyTargetIsClaim?: boolean };
+      loopActive?: boolean;
+      publishingDisabled?: boolean;
+      financialOpsDisabled?: boolean;
+      spendCents?: number;
+      dailyTargetHonesty?: string;
+      error?: string;
+    }>(res);
+    if (!res.ok) throw new Error(body.error || "autopilot workspace failed");
+    setAutopilot({ ...body, autopilotPath: "/autopilot" });
+  };
+
   useEffect(() => {
     if (pane === "library") void loadLibrary().catch((e) => setError(String(e.message || e)));
     if (pane === "control" || pane === "virtual") void loadControl().catch((e) => setError(String(e.message || e)));
     if (pane === "distribution") void loadDistribution().catch((e) => setError(String(e.message || e)));
     if (pane === "business-intelligence") void loadBi().catch((e) => setError(String(e.message || e)));
+    if (pane === "autopilot") void loadAutopilot().catch((e) => setError(String(e.message || e)));
   }, [pane]);
 
   const createProject = async () => {
@@ -1015,6 +1042,31 @@ export default function CreatorStudioPage() {
               )}
             </ul>
           </div>
+        </section>
+      )}
+
+      {pane === "autopilot" && (
+        <section className="space-y-4 rounded border border-zinc-800 bg-zinc-900/40 p-4">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="text-zinc-100 font-medium">Autopilot Control Center (M30)</h2>
+            <Link href="/autopilot" className="text-cyan-300 underline text-sm">
+              Full Autopilot →
+            </Link>
+          </div>
+          <p className="text-zinc-400 text-sm">
+            Default ASSISTED. Publishing {String(autopilot?.publishingDisabled !== false)}. Financial ops{" "}
+            {String(autopilot?.financialOpsDisabled !== false)}. Spend ${autopilot?.spendCents ?? 0}.
+          </p>
+          <p className="text-amber-200/90 text-sm">
+            {autopilot?.dailyTargetHonesty ||
+              "dailyTarget is a configurable quota hint — not a sustained capacity claim"}
+          </p>
+          <ul className="grid gap-2 text-sm sm:grid-cols-2 text-zinc-300">
+            <li>Mode: {autopilot?.policy?.mode || "ASSISTED"}</li>
+            <li>Daily target: {autopilot?.policy?.dailyTarget ?? 20} (not a claim)</li>
+            <li>Loop active: {String(autopilot?.loopActive ?? false)}</li>
+            <li>Claim flag: {String(autopilot?.policy?.dailyTargetIsClaim ?? false)}</li>
+          </ul>
         </section>
       )}
     </div>

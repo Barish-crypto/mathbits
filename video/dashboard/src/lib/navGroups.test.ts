@@ -3,13 +3,14 @@ import { describe, it } from "node:test";
 import { NAV_GROUPS } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Produce includes Dashboard / Create / Creator Studio / Distribution / Jobs / Virtual Studio / Autonomous Studio", () => {
+  it("Produce includes Dashboard / Create / Creator Studio / Distribution / Autopilot / Jobs / Virtual Studio / Autonomous Studio", () => {
     const hrefs = NAV_GROUPS.PRODUCE.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/",
       "/create",
       "/creator-studio",
       "/distribution",
+      "/autopilot",
       "/jobs",
       "/virtual-studio",
       "/studio",

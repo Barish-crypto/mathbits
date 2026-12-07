@@ -72,6 +72,7 @@ server/data/studio/
 server/data/creator_studio/
 server/data/distribution/
 server/data/business_intelligence/
+server/data/autopilot/
 server/data/prompt_intel_cache.json
 server/data/virtual_studio/
 server/data/visual_asset_cache/

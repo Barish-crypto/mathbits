@@ -4154,6 +4154,99 @@ export class ApiRouter {
         return;
       }
 
+      // ——— M30 Creative Autopilot ———
+      if (path === "/api/autopilot/status" && method === "GET") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        res.json(autopilotCore.status());
+        return;
+      }
+
+      if (path === "/api/autopilot/policy" && method === "GET") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        res.json(autopilotCore.policy());
+        return;
+      }
+
+      if (path === "/api/autopilot/policy" && method === "POST") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        try {
+          res.json(autopilotCore.setPolicy(req.body || {}));
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/autopilot/workspace" && method === "GET") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        res.json(await autopilotCore.workspace());
+        return;
+      }
+
+      if (path === "/api/autopilot/plan" && method === "POST") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        try {
+          const plan = await autopilotCore.plan(req.body || {});
+          res.json({ plan, spendCents: 0, fabricatedMetrics: false, publishingDisabled: true });
+        } catch (err) {
+          const status = httpStatusFromError(err, 400);
+          res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/autopilot/tick" && method === "POST") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        try {
+          const tick = await autopilotCore.tick(req.body || {});
+          res.json({
+            tick,
+            spendCents: 0,
+            fabricatedMetrics: false,
+            publishingDisabled: true,
+            financialOpsDisabled: true,
+          });
+        } catch (err) {
+          const status = httpStatusFromError(err, 400);
+          res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/autopilot/loop" && method === "POST") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        try {
+          const action = String(req.body?.action || "status") as "start" | "stop" | "status";
+          res.json(autopilotCore.loop(action));
+        } catch (err) {
+          const status = httpStatusFromError(err, 400);
+          res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/autopilot/packages" && method === "GET") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        res.json({
+          packages: autopilotCore.listPackages(40),
+          fabricatedMetrics: false,
+          spendCents: 0,
+        });
+        return;
+      }
+
+      if (path.startsWith("/api/autopilot/packages/") && method === "GET") {
+        const { autopilotCore } = await import("../autopilot/autopilotCore.js");
+        const id = path.replace("/api/autopilot/packages/", "").split("/")[0];
+        const pkg = autopilotCore.getPackage(id);
+        if (!pkg) {
+          res.status(404).json({ error: "Autopilot package not found" });
+          return;
+        }
+        res.json({ package: pkg, fabricatedMetrics: false, spendCents: 0 });
+        return;
+      }
+
       // 404
       res.status(404).json({ error: "Not found" });
 

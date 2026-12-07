@@ -89,6 +89,7 @@ export class CreatorStudioCore {
         unifiedCreativeEntry: true,
         distributionWorkspace: true,
         businessIntelligenceWorkspace: true,
+        autopilotControlCenter: true,
         noThirteenthAgent: true,
         reusesM17toM26: true,
       },
@@ -104,9 +105,11 @@ export class CreatorStudioCore {
         "control",
         "distribution",
         "business-intelligence",
+        "autopilot",
       ],
       distributionPath: "/distribution" as const,
       businessIntelligencePath: "/business-intelligence" as const,
+      autopilotPath: "/autopilot" as const,
     };
   }
 
