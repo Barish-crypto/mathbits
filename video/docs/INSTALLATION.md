@@ -99,14 +99,6 @@ $env:DATABASE_PATH = "C:\Project\video\server\data\reel_factory.db"
 npm test
 ```
 
-## 8. Optional: legacy client
-
-```powershell
-cd C:\Project\video\client
-npm install
-npm run dev
-```
-
 ## Troubleshooting
 
 | Symptom | Fix |

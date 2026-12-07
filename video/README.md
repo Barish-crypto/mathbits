@@ -15,7 +15,7 @@ Pipeline concept:
 | Workflow | Durable-ish engine (pause / resume / cancel) + 12 agents |
 | Rendering | FFmpeg / FFprobe (9:16, 1080×1920, 30fps, H.264) |
 | AI | Pluggable LLM gateway (FreeLLMAPI / OpenAI / Gemini) + image/voice/video/storage adapters |
-| Frontend | **dashboard/** Next.js 14 + Tailwind; **client/** legacy Vite |
+| Frontend | **dashboard/** Next.js 14 + Tailwind (only UI) |
 | Deploy | `docker-compose.yml` + `server/Dockerfile` (optional) |
 
 ## Project structure
@@ -23,8 +23,7 @@ Pipeline concept:
 ```
 video/
   server/          # API, agents, workflow, render, publish, analytics
-  dashboard/       # Next.js App Router UI (8 pages)
-  client/          # Legacy Vite React client
+  dashboard/       # Next.js App Router UI
   docs/            # API + installation guides
   .env.example     # Placeholder secrets only — copy to .env
   PROJECT_STATUS.md

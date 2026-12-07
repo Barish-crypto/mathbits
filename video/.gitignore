@@ -72,3 +72,9 @@ server/data/studio/
 server/data/creator_studio/
 server/data/distribution/
 server/data/prompt_intel_cache.json
+server/data/virtual_studio/
+server/data/visual_asset_cache/
+server/data/m17_baseline/**/*.mp4
+server/data/m17_baseline/load_*/
+server/data/m17_baseline/load_matrix/
+server/data/debug_*.txt
