@@ -413,6 +413,15 @@ export default function VirtualStudioPage() {
             </span>
             <span className="text-sm">{honesty.summary}</span>
           </div>
+          {honesty.failReasons.length > 0 && (
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-xs opacity-90">
+              {honesty.failReasons.map((reason) => (
+                <li key={reason} className="font-mono">
+                  {reason}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
       )}
 
@@ -555,12 +564,12 @@ export default function VirtualStudioPage() {
               <input
                 type="number"
                 min={2}
-                max={8}
+                max={12}
                 className="ml-2 w-20 rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 text-white"
                 value={durationSec}
                 onChange={(e) => {
                   const n = Number(e.target.value);
-                  setDurationSec(Number.isFinite(n) ? Math.min(8, Math.max(2, n)) : 4);
+                  setDurationSec(Number.isFinite(n) ? Math.min(12, Math.max(2, n)) : 4);
                 }}
               />
             </label>
@@ -693,6 +702,14 @@ export default function VirtualStudioPage() {
         <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-medium">Render preview</h2>
+            <a
+              className="text-sm text-teal-300 underline"
+              href={videoSrc}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open MP4 deep-link
+            </a>
             <span className="font-mono text-xs text-gray-500">{previewJobId}</span>
           </div>
           <video key={videoSrc} className="w-full max-w-md rounded-lg bg-black" controls playsInline preload="metadata" src={videoSrc} />

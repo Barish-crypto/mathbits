@@ -292,8 +292,9 @@ describe("ApiRouter", () => {
     ).run(`rj-${jobId}`, jobId, "queued", Number.POSITIVE_INFINITY);
     const out = await call(router, { method: "GET", path: "/api/render-jobs" });
     assert.equal(out.statusCode, 200);
-    const rows = out.payload as Array<{ id: string; progress: number }>;
-    const row = rows.find((r) => r.id === `rj-${jobId}`);
+    const body = out.payload as { items: Array<{ id: string; progress: number }> };
+    assert.ok(Array.isArray(body.items));
+    const row = body.items.find((r) => r.id === `rj-${jobId}`);
     assert.ok(row);
     assert.equal(row!.progress, 0);
   });
@@ -321,8 +322,11 @@ describe("ApiRouter", () => {
     );
     const out = await call(router, { method: "GET", path: "/api/jobs" });
     assert.equal(out.statusCode, 200);
-    const rows = out.payload as Array<{ id: string; duration_target: number | null }>;
-    const row = rows.find((r) => r.id === jobId);
+    const body = out.payload as {
+      items: Array<{ id: string; duration_target: number | null }>;
+    };
+    assert.ok(Array.isArray(body.items));
+    const row = body.items.find((r) => r.id === jobId);
     assert.ok(row);
     assert.equal(row!.duration_target, null);
   });
