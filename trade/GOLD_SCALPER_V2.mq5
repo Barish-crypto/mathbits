@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.24"
-#property description "V6.24: whole broker day (no hour filter), 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target."
+#property version   "6.28"
+#property description "V6.28: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; hard freshness gates and local audit trail."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -486,6 +486,7 @@ private:
    string   m_filename;
    datetime m_events[200];
    int      m_count;
+   int      m_future_count;
    datetime m_last_load;
    bool     m_usable;
    CTradeLogger *m_log;
@@ -493,6 +494,7 @@ private:
    void Reload()
    {
       m_count = 0;
+      m_future_count = 0;
       m_usable = false;
       // No calendar is needed when the guard is off. When it is on, an
       // unreadable or empty calendar must stop entries, not silently allow them.
@@ -512,6 +514,7 @@ private:
          return;
       }
 
+      datetime now = TimeCurrent();
       while(!FileIsEnding(h))
       {
          string line = FileReadString(h);
@@ -519,7 +522,12 @@ private:
          StringTrimRight(line);
          if(line == "" || StringGetCharacter(line, 0) == '#') continue;
          datetime t = StringToTime(line);
-         if(t > 0 && m_count < 200) m_events[m_count++] = t;
+         if(t > 0 && m_count < 200)
+         {
+            m_events[m_count++] = t;
+            // A calendar made only of past events cannot prove "news clear".
+            if(t > now) m_future_count++;
+         }
       }
       FileClose(h);
       m_last_load = TimeCurrent();
@@ -527,6 +535,10 @@ private:
       if(m_count == 0 && m_log != NULL)
          (*m_log).Log("WARN", StringFormat(
             "News calendar '%s' has 0 active events. Entries blocked until a real calendar is loaded.",
+            m_filename));
+      if(m_future_count == 0 && m_log != NULL)
+         (*m_log).Log("WARN", StringFormat(
+            "News calendar '%s' has no future events. Entries blocked until the calendar is refreshed.",
             m_filename));
    }
 
@@ -538,6 +550,7 @@ public:
       m_filename = filename;
       m_log = logger;
       m_count = 0;
+      m_future_count = 0;
       m_last_load = 0;
       m_usable = false;
       Reload();
@@ -550,6 +563,11 @@ public:
       if(!m_usable)
       {
          reason = "News calendar unavailable or empty - NO TRADE";
+         return false;
+      }
+      if(m_future_count <= 0)
+      {
+         reason = "News calendar has no future events - refresh calendar - NO TRADE";
          return false;
       }
 
@@ -569,7 +587,7 @@ public:
 
    bool HasLoadedEvents() const
    {
-      return m_enabled && m_usable && m_count > 0;
+      return m_enabled && m_usable && m_future_count > 0;
    }
 };
 
@@ -2219,6 +2237,20 @@ private:
    {
       return StringFormat("GSV2_MON_%I64d_%I64d_%s", m_login, m_magic, m_symbol);
    }
+
+   // Master Brain hard gate: "data fresh". A warning alone is not a gate.
+   // Backtests advance simulated time faster than broker ticks, so they use
+   // the same relaxed allowance as the existing health audit.
+   bool IsDataFresh(int &lag, int &allowed) const
+   {
+      bool tester = (MQLInfoInteger(MQL_TESTER) != 0);
+      datetime symbol_time = (datetime)SymbolInfoInteger(m_symbol, SYMBOL_TIME);
+      allowed = (tester ? 300 : m_max_latency_sec);
+      if(symbol_time <= 0) { lag = -1; return false; }
+      lag = (int)(TimeCurrent() - symbol_time);
+      if(lag < 0) lag = 0;
+      return (lag <= allowed);
+   }
    string KeySafe()  const { return Prefix() + "_SAFE"; }
    string KeyCode()  const { return Prefix() + "_CODE"; }
    string KeySince() const { return Prefix() + "_SINCE"; }
@@ -2397,11 +2429,11 @@ private:
       if(spread > InpMaxSpreadPoints)
          LogOnce("WARNING", "SPREAD", StringFormat("Spread %I64d points exceeds limit %d", spread, InpMaxSpreadPoints), true);
 
-      datetime symbol_time = (datetime)SymbolInfoInteger(m_symbol, SYMBOL_TIME);
-      int lag = (int)(TimeCurrent() - symbol_time);
-      int allowed = tester ? 300 : m_max_latency_sec;
-      if(lag > allowed)
-         LogOnce("WARNING", "STALE_DATA", StringFormat("Symbol time lag %d s exceeds %d s", lag, allowed), true);
+      int lag = 0;
+      int allowed = 0;
+      if(!IsDataFresh(lag, allowed))
+         LogOnce("WARNING", "STALE_DATA", StringFormat(
+            "Symbol time lag %d s exceeds %d s; new entries blocked", lag, allowed), true);
 
       if(m_tick_window > 0 && TimeCurrent() - m_tick_window >= 60)
       {
@@ -2506,6 +2538,16 @@ public:
          SetSafe(MON_PRICE, "Invalid bid/ask quote", true);
    }
 
+   bool DataFresh(string &reason) const
+   {
+      if(!m_enabled) return true;
+      int lag = 0;
+      int allowed = 0;
+      if(IsDataFresh(lag, allowed)) return true;
+      reason = StringFormat("Market data stale: symbol time lag %d s exceeds %d s", lag, allowed);
+      return false;
+   }
+
    bool BeforeTrade()
    {
       if(!m_enabled) return true;
@@ -2517,6 +2559,7 @@ public:
          reason = "Symbol trading restricted";
       else if(SymbolInfoInteger(m_symbol, SYMBOL_SPREAD) > InpMaxSpreadPoints)
          reason = "Spread above limit";
+      else if(!DataFresh(reason)) { }
       if(reason != "")
       {
          LogOnce("WARNING", "BEFORE_TRADE", StringFormat("Entry blocked: %s", reason), true);
@@ -2663,6 +2706,34 @@ string TrendText(ENUM_TREND trend)
    if(trend == TREND_UP) return "UP";
    if(trend == TREND_DOWN) return "DOWN";
    return "FLAT";
+}
+
+// Audit trail for the Master Brain hard gates that this EA can verify locally.
+// The 17 external skill outputs are NOT available inside MT5, so this log says
+// EA-local-only and never claims a Risk/Portfolio Manager approval or a
+// confidence derived from missing evidence.
+void LogEntryAudit(bool want_buy, const string mode)
+{
+   ENUM_TREND side = (want_buy ? TREND_UP : TREND_DOWN);
+   ENUM_TREND frames[6];
+   frames[0] = g_trend.TrendD1();
+   frames[1] = g_trend.TrendH1();
+   frames[2] = g_trend.TrendM45();
+   frames[3] = g_trend.TrendM30();
+   frames[4] = g_trend.TrendM5();
+   frames[5] = g_trend.TrendM1();
+   int aligned = 0;
+   int opposed = 0;
+   int neutral = 0;
+   for(int i = 0; i < 6; i++)
+   {
+      if(frames[i] == TREND_NEUTRAL) neutral++;
+      else if(frames[i] == side) aligned++;
+      else opposed++;
+   }
+   g_logger.Log("AUDIT", StringFormat(
+      "decision=%s mode=%s gates=risk:ok,news:ok,data:ok,spread:ok,monitor:ok alignment=%d/6 opposed=%d neutral=%d evidence=EA-local-only",
+      (want_buy ? "BUY" : "SELL"), mode, aligned, opposed, neutral));
 }
 
 bool TimeFilterOK(string &reason)
@@ -3254,7 +3325,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.24 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.28 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
@@ -3700,6 +3771,11 @@ void RunBasket()
       g_logger.Log("SKIP", reason);
       return;
    }
+   if(!g_monitor.DataFresh(reason))
+   {
+      g_logger.Log("SKIP", reason);
+      return;
+   }
    if(!g_monitor.BeforeTrade()) return;
 
    double m1_open = iOpen(_Symbol, PERIOD_M1, 1);
@@ -3754,6 +3830,7 @@ void RunBasket()
       "BASKET %s x%d lot %.2f. Loss limit %.2f (%.0f%% of balance) is %.5f price. Target %.2f is %.5f price, %.0f%% above the spread.",
       want_buy ? "BUY" : "SELL", InpBasketOrders, InpBasketLot, loss_money, InpBasketLossPercent,
       sl_dist, target_money, tp_dist, InpBasketProfitOverCost * 100.0));
+   LogEntryAudit(want_buy, "BASKET");
 
    string cap_key = MakeGlobalKey("GSV2_BCAP", AccountInfoInteger(ACCOUNT_LOGIN), _Symbol, InpMagic);
    GlobalVariableSet(cap_key, AccountInfoDouble(ACCOUNT_BALANCE));
@@ -3870,6 +3947,7 @@ void OnTick()
    }
    if(!TimeFilterOK(reason)) { g_logger.Log("SKIP", reason); return; }
    if(!g_news.CanTrade(reason)) { g_logger.Log("SKIP", reason); return; }
+   if(!g_monitor.DataFresh(reason)) { g_logger.Log("SKIP", reason); return; }
 
    g_logger.Log("INFO", StringFormat(
       "Higher frames: D1=%s H1=%s M45=%s M30=%s M5=%s",
@@ -3997,6 +4075,7 @@ void OnTick()
    }
    g_exec.UseComment(scalp ? (InpComment + "S") : InpComment);
    if(!g_monitor.BeforeTrade()) return;
+   LogEntryAudit(want_buy, scalp ? "SCALP" : "PLAN");
    bool order_sent = TryOpenMarket(want_buy, scalp ? "SCALP" : "PLAN");
    g_monitor.AfterOrder(order_sent, g_exec.LastRetcode(), g_exec.LastOpenedPosId());
    // The confirmed setup is consumed whether the order was sent or rejected;

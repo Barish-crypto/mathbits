@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v6.28 — 2026-12-08
+
+- **Áp dụng Gold Master Brain vào EA mà không cấp quyền live.** Chạy `decision_engine.py` với dữ liệu trung thực (không có skill output, không có approval) cho kết quả `WAIT / bias neutral / confidence low`, thiếu 10 directional skill và cả 6 hard gate. Đây là bằng chứng EA chỉ có thể tự chứng minh các gate nội bộ; nó không được tự nhận Risk Manager/Portfolio Manager đã phê duyệt.
+- **Data fresh thành hard gate:** `CSelfMonitor::DataFresh()` chặn cả SAFE lẫn BASKET khi `SYMBOL_TIME` trễ quá `InpMaxDataLatencySec` (tester dùng 300 giây). `BeforeTrade()` soát lại ngay trước khi gửi lệnh. Trước bản này chỉ có log `STALE_DATA` warning.
+- **News clear thành hard gate có bằng chứng:** `CNewsGuard` đếm `m_future_count`; lịch chỉ có event quá khứ bị chặn với lý do `News calendar has no future events - refresh calendar - NO TRADE`. `HasLoadedEvents()` cũng yêu cầu có event tương lai.
+- **Audit trail cục bộ:** mỗi lệnh ghi `AUDIT decision=... mode=... gates=risk:ok,news:ok,data:ok,spread:ok,monitor:ok alignment=N/6 ... evidence=EA-local-only`. `alignment` chỉ đếm 6 khung cùng hướng, không phải confidence của 17 skill.
+- **Không đổi tiền/chiến lược:** vốn 100 USD, cap hiệu dụng 3 USD, stop ATR, daily 9 / weekly 18 / DD 15% / profit pause 30, basket stop 15% và target 20% giữ nguyên. Rủi ro cấu trúc basket stop 15% số dư > daily loss 9 USD vẫn được log cảnh báo và ghi rõ trong README; không tự sửa.
+- Cập nhật phiên bản EA 6.24 → **6.28**, tái sinh `GOLD.bat` từ `build/make_gold_bat.py` (chỉ dòng header preset), `.ex5` từ MetaEditor. Verify: **84 unittest pass** (81 cũ + 3 guard mới); MetaEditor **0 errors, 0 warnings**. Không chạy tester, không lệnh thật, không push.
+
 ## v6.27 — 2026-12-08
 
 - **Chỉ thêm log, không đổi guard hay chiến lược.** `LogAccountFit()` giờ in thêm dòng `Budget fit: budget X at Y x ATR allows M1 ATR <= Z points; current W points`, tính `Z = budget / (InpATRMultiplier × lỗ ở volume tối thiểu cho 1.0 USD giá)`. Trên tài khoản 100 USD con số đó là **200 points** ở multiplier 1,5 và **500 points** ở 0,6 — người dùng thấy ngay limits trong log EA mà không cần chạy tool ngoài.
