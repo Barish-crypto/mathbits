@@ -62,12 +62,12 @@ export default function AutopilotPage() {
       fetch("/api/autopilot/status", { cache: "no-store" }),
       fetch("/api/autopilot/workspace", { cache: "no-store" }),
     ]);
-    const st = await parseFetchJson<StatusPayload>(stRes);
-    const ws = await parseFetchJson<WorkspacePayload>(wsRes);
-    if (!stRes.ok) throw new Error(st.error || "status failed");
-    if (!wsRes.ok) throw new Error(ws.error || "workspace failed");
-    setStatus(st);
-    setWorkspace(ws);
+    const st = await parseFetchJson<StatusPayload & { error?: string }>(stRes);
+    const ws = await parseFetchJson<WorkspacePayload & { error?: string }>(wsRes);
+    if (!st.ok) throw new Error(st.data.error || "status failed");
+    if (!ws.ok) throw new Error(ws.data.error || "workspace failed");
+    setStatus(st.data);
+    setWorkspace(ws.data);
   }, []);
 
   useEffect(() => {
@@ -85,8 +85,8 @@ export default function AutopilotPage() {
         body: JSON.stringify({ topic, mode: "ASSISTED" }),
       });
       const body = await parseFetchJson<{ error?: string; plan?: { id?: string; slots?: unknown[] } }>(res);
-      if (!res.ok) throw new Error(body.error || "plan failed");
-      setMessage(`Plan ${body.plan?.id || "?"} · slots ${body.plan?.slots?.length ?? 0}`);
+      if (!body.ok) throw new Error(body.data.error || "plan failed");
+      setMessage(`Plan ${body.data.plan?.id || "?"} · slots ${body.data.plan?.slots?.length ?? 0}`);
       await refresh();
     } catch (e) {
       setError(String((e as Error).message || e));
@@ -116,10 +116,10 @@ export default function AutopilotPage() {
         error?: string;
         tick?: { id?: string; studioStatus?: string | null; permission?: { allowed?: boolean; reason?: string } };
       }>(res);
-      if (!res.ok) throw new Error(body.error || "tick failed");
+      if (!body.ok) throw new Error(body.data.error || "tick failed");
       setMessage(
-        `Tick ${body.tick?.id || "?"} · studio ${body.tick?.studioStatus || "n/a"} · ${
-          body.tick?.permission?.allowed ? "allowed" : body.tick?.permission?.reason || "denied"
+        `Tick ${body.data.tick?.id || "?"} · studio ${body.data.tick?.studioStatus || "n/a"} · ${
+          body.data.tick?.permission?.allowed ? "allowed" : body.data.tick?.permission?.reason || "denied"
         }`
       );
       await refresh();
@@ -140,8 +140,8 @@ export default function AutopilotPage() {
         body: JSON.stringify({ action }),
       });
       const body = await parseFetchJson<{ error?: string; loopActive?: boolean; honestyNote?: string }>(res);
-      if (!res.ok) throw new Error(body.error || "loop failed");
-      setMessage(body.honestyNote || `loopActive=${String(body.loopActive)}`);
+      if (!body.ok) throw new Error(body.data.error || "loop failed");
+      setMessage(body.data.honestyNote || `loopActive=${String(body.data.loopActive)}`);
       await refresh();
     } catch (e) {
       setError(String((e as Error).message || e));

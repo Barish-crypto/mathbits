@@ -3,9 +3,9 @@
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
 **Product:** AI Reel Factory → **AI Knowledge Universe**  
-**Session:** M30.4 AI Teacher & Pedagogical Reasoning Engine  
+**Session:** M30.4.5 Website Experience & Design System Overhaul  
 **Tip:** local `main` — do not push  
-**Verdict:** M30.4 adds Teacher Orchestrator, learner/session SQLite persistence, 12 pedagogical strategies, adaptive levels 1–5, Socratic+pause/resume, misconception detection, answer evaluation, graph/research grounding with offline fallback, and `/teacher` Teacher Studio. No fake mastery or fabricated citations. **M30.5 not started.**
+**Verdict:** M30.4.5 redesigns product IA and design system (Discover nav, Knowledge Universe home, Explore, knowledge detail), keeps Studio Ops secondary, preserves video workflows. No empty fake hubs. **M30.5 not started.**
 
 Prior reel work: Milestone commits M16–M30 plus short-reel quality commits remain on this branch. Prior cinematic direction under `server/src/direction/` is retained as the educational video export engine (historical label “M30.1 cinematic” in older notes).
 
@@ -35,7 +35,9 @@ Prior reel work: Milestone commits M16–M30 plus short-reel quality commits rem
 | M30.2 Research Intelligence | ✅ local corpus + OpenAlex/Crossref + claim/verify/report + `/research`. Docs: `docs/M30.2_RESEARCH_INTELLIGENCE.md` |
 | M30.3 Knowledge Graph | ✅ SQLite adjacency + GD seed + `/graph` explorer + propose/review. Docs: `docs/M30_3_FINAL_REPORT.md` |
 | M30.4 AI Teacher | ✅ Orchestrator + learner model + lesson planner + Socratic/session + evaluator + `/teacher`. Docs: `docs/M30_4_FINAL_REPORT.md` |
+| M30.4.5 Website UX | ✅ Design tokens + Discover IA + home/explore/detail + build. Docs: `docs/M30_4_5_FINAL_REPORT.md` |
 | Server tests | 1171 pass / 0 fail / 1 skipped after M30.4 (2026-12-08) |
+| Dashboard tests | 122 pass / 0 fail after M30.4.5; `npm run build` success |
 | Upstream | none configured for this branch |
 
 ## Links

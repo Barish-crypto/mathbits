@@ -24,6 +24,7 @@ interface PublishingJob {
   error: string | null;
   output_url: string | null;
   created_at: string;
+  updated_at?: string;
 }
 
 export default function PublishingPage() {
@@ -171,7 +172,7 @@ export default function PublishingPage() {
                     </span>
                     <span>
                       Updated:{" "}
-                      {Number.isFinite(Date.parse(job.updated_at))
+                      {job.updated_at && Number.isFinite(Date.parse(job.updated_at))
                         ? new Date(job.updated_at).toLocaleString()
                         : "—"}
                     </span>

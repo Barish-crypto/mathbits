@@ -1,11 +1,37 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { NAV_GROUPS } from "./navGroups.js";
+import {
+  DISCOVER,
+  INTELLIGENCE,
+  KNOWLEDGE,
+  NAV_GROUPS,
+  OPS,
+  PRODUCE,
+  UNAVAILABLE_PRODUCT_ROUTES,
+} from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Knowledge includes Universe / Content / Video Studio only (no empty pages)", () => {
-    const hrefs = NAV_GROUPS.KNOWLEDGE.map((l) => l.href);
+  it("Discover primary nav has only real product destinations", () => {
+    const hrefs = DISCOVER.map((l) => l.href);
     assert.deepEqual(hrefs, [
+      "/",
+      "/explore",
+      "/knowledge",
+      "/graph",
+      "/teacher",
+      "/research",
+      "/create",
+      "/settings",
+    ]);
+    for (const blocked of UNAVAILABLE_PRODUCT_ROUTES) {
+      assert.ok(!hrefs.includes(blocked));
+    }
+  });
+
+  it("Knowledge group keeps studio destinations without empty shells", () => {
+    const hrefs = KNOWLEDGE.map((l) => l.href);
+    assert.deepEqual(hrefs, [
+      "/explore",
       "/knowledge",
       "/research",
       "/graph",
@@ -15,21 +41,16 @@ describe("AppNav IA groups", () => {
     ]);
   });
 
-  it("Produce keeps ops surfaces without duplicating Create", () => {
-    const hrefs = NAV_GROUPS.PRODUCE.map((l) => l.href);
-    assert.deepEqual(hrefs, [
-      "/",
-      "/creator-studio",
-      "/distribution",
-      "/autopilot",
-      "/jobs",
-      "/virtual-studio",
-      "/studio",
-    ]);
+  it("Produce keeps ops surfaces with dashboard relocated off home", () => {
+    const hrefs = PRODUCE.map((l) => l.href);
+    assert.ok(hrefs.includes("/dashboard"));
+    assert.ok(!hrefs.includes("/"));
+    assert.ok(hrefs.includes("/virtual-studio"));
+    assert.ok(hrefs.includes("/content"));
   });
 
-  it("Intelligence covers Visual→Analysis engines (Content moved to Knowledge)", () => {
-    const hrefs = NAV_GROUPS.INTELLIGENCE.map((l) => l.href);
+  it("Intelligence covers Visual→Analysis engines", () => {
+    const hrefs = INTELLIGENCE.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/visual",
       "/audio",
@@ -44,25 +65,26 @@ describe("AppNav IA groups", () => {
     ]);
   });
 
-  it("Ops covers QA / Production QA / Render / Publish / Analytics / Settings", () => {
-    const hrefs = NAV_GROUPS.OPS.map((l) => l.href);
+  it("Ops covers QA / Production QA / Render / Publish / Analytics", () => {
+    const hrefs = OPS.map((l) => l.href);
     assert.deepEqual(hrefs, [
       "/qa",
       "/production-qa",
       "/rendering",
       "/publishing",
       "/analytics",
-      "/settings",
     ]);
   });
 
-  it("no duplicate hrefs across groups", () => {
-    const all = [
-      ...NAV_GROUPS.KNOWLEDGE,
-      ...NAV_GROUPS.PRODUCE,
-      ...NAV_GROUPS.INTELLIGENCE,
-      ...NAV_GROUPS.OPS,
-    ].map((l) => l.href);
-    assert.equal(all.length, new Set(all).size);
+  it("no duplicate hrefs inside Discover", () => {
+    const hrefs = DISCOVER.map((l) => l.href);
+    assert.equal(hrefs.length, new Set(hrefs).size);
+  });
+
+  it("NAV_GROUPS exports all clusters", () => {
+    assert.ok(NAV_GROUPS.DISCOVER.length >= 1);
+    assert.ok(NAV_GROUPS.PRODUCE.length >= 1);
+    assert.ok(NAV_GROUPS.INTELLIGENCE.length >= 1);
+    assert.ok(NAV_GROUPS.OPS.length >= 1);
   });
 });

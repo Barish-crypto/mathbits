@@ -153,8 +153,23 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
 
   it("Home/Settings/Analysis use parseFetchJson", () => {
     assert.match(read("page.tsx"), /parseFetchJson/);
+    assert.match(read("dashboard/page.tsx"), /parseFetchJson/);
     assert.match(read("settings/page.tsx"), /parseFetchJson/);
     assert.match(read("analysis/page.tsx"), /parseFetchJson/);
+  });
+
+  it("M30.4.5 Knowledge Universe home + explore + detail wired to real APIs", () => {
+    const home = read("page.tsx");
+    assert.match(home, /AI Knowledge Universe/);
+    assert.match(home, /\/api\/knowledge\/taxonomy/);
+    assert.match(home, /\/api\/knowledge\/objects/);
+    assert.doesNotMatch(home, /Total Videos/);
+    assert.match(read("dashboard/page.tsx"), /Ops Dashboard|Free production board/);
+    assert.match(read("explore/ExplorePageInner.tsx"), /\/api\/knowledge\/objects/);
+    assert.match(read("explore/ExplorePageInner.tsx"), /\/api\/graph\/resolve/);
+    assert.match(read("knowledge/[id]/page.tsx"), /\/api\/knowledge\/objects\//);
+    assert.match(read("api/knowledge/objects/[id]/route.ts"), /\/api\/knowledge\/objects\//);
+    assert.doesNotMatch(home, /\/simulations|\/learning-paths|\/experiments/);
   });
 
   it("Virtual Studio + Analytics use parseFetchJson", () => {
@@ -309,18 +324,21 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /Number\.isFinite\(plan\.fps\)/);
   });
 
-  it("Home/Settings lastSuccessAt Date.parse finite", () => {
-    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+  it("Ops Dashboard/Settings lastSuccessAt Date.parse finite", () => {
+    assert.match(read("dashboard/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
   });
 
-  it("Home/Settings cooldownUntil Date.parse finite", () => {
-    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
+  it("Ops Dashboard/Settings cooldownUntil Date.parse finite", () => {
+    assert.match(
+      read("dashboard/page.tsx"),
+      /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/
+    );
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
   });
 
-  it("Home spending uses finite spentCents guard", () => {
-    const home = read("page.tsx");
+  it("Ops Dashboard spending uses finite spentCents guard", () => {
+    const home = read("dashboard/page.tsx");
     assert.match(home, /spentCents/);
     assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
     assert.match(home, /Number\.isFinite\(board\.daily\.produced\)/);

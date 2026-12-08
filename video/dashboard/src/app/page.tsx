@@ -1,103 +1,74 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
 import { parseFetchJson } from "@/lib/parseFetchJson";
-import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
+import { Badge, Button, EmptyState, ErrorBanner, Input, LoadingBlock, Panel } from "@/components/ui";
 
-type Stats = {
-  totalVideos: number;
-  inProgress: number;
-  completed: number;
-  failed: number;
-};
-
-type CapQuota = {
-  capability: string;
-  used: number;
-  limitValue: number | null;
-  remaining: number | null;
-  cooldownUntil: string | null;
-  nearExhaustion: boolean;
-  lastError: string | null;
-};
-
-type StatusProvider = {
+type TaxonomyDomain = {
   id: string;
-  name: string;
-  capabilities: string[];
-  costTier: string;
-  status: string;
-  keyConfigured: boolean;
-  keyFingerprint: string | null;
-  remainingQuotaHint: string | null;
-  quotas?: CapQuota[];
-  lastSuccessAt: string | null;
-  lastError: string | null;
-  allowedUnderCostMode: boolean;
+  number: string;
+  title: string;
+  summary: string;
+  subdomains?: Array<{
+    topics?: Array<{ knowledgeObjectIds?: string[]; simulationCapable?: boolean }>;
+  }>;
 };
 
-type StatusBoard = {
-  costMode: string;
-  daily: {
-    produced: number;
-    target: number;
-    remaining: number;
-    spentCents: number;
-    paused: boolean;
-    windowDay?: string;
-  };
-  imageOrder?: string[];
-  preferPollinations?: boolean;
-  ttsCircuit?: TtsCircuitSnap;
-  providers: StatusProvider[];
+type ObjectSummary = {
+  id: string;
+  title: string;
+  kind: string;
+  domainId: string;
+  verificationStatus: string;
+  tags: string[];
 };
 
-function statusClass(status: string): string {
-  if (status === "ready") return "bg-green-700";
-  if (status === "cooldown" || status === "exhausted") return "bg-orange-700";
-  if (status === "needs_key" || status === "needs_registration") return "bg-yellow-700";
-  if (status === "disabled") return "bg-gray-600";
-  return "bg-red-800";
-}
+type TeacherStatus = {
+  milestone?: string;
+  features?: { offlineDeterministic?: boolean };
+};
 
-export default function Home() {
-  const [stats, setStats] = useState<Stats | null>(null);
-  const [board, setBoard] = useState<StatusBoard | null>(null);
+type GraphStatus = {
+  stats?: { nodes: number; edges: number; verified: number };
+};
+
+export default function KnowledgeUniverseHome() {
+  const router = useRouter();
+  const [domains, setDomains] = useState<TaxonomyDomain[]>([]);
+  const [objects, setObjects] = useState<ObjectSummary[]>([]);
+  const [teacher, setTeacher] = useState<TeacherStatus | null>(null);
+  const [graph, setGraph] = useState<GraphStatus | null>(null);
+  const [q, setQ] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [boardError, setBoardError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const res = await fetch("/api/stats", { cache: "no-store" });
-        const { ok, status, data } = await parseFetchJson<Stats & { error?: string }>(res);
-        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
-        if (!cancelled) {
-          setStats(data as Stats);
-          setError(null);
-        }
+        const [tax, objs, teach, g] = await Promise.all([
+          fetch("/api/knowledge/taxonomy", { cache: "no-store" }),
+          fetch("/api/knowledge/objects", { cache: "no-store" }),
+          fetch("/api/teacher/status", { cache: "no-store" }),
+          fetch("/api/graph/status", { cache: "no-store" }),
+        ]);
+        const t = await parseFetchJson<{ domains?: TaxonomyDomain[]; error?: string }>(tax);
+        const o = await parseFetchJson<{ objects?: ObjectSummary[]; error?: string }>(objs);
+        const te = await parseFetchJson<TeacherStatus & { error?: string }>(teach);
+        const gs = await parseFetchJson<GraphStatus & { error?: string }>(g);
+        if (cancelled) return;
+        if (!t.ok) throw new Error(t.data?.error || `taxonomy HTTP ${t.status}`);
+        if (!o.ok) throw new Error(o.data?.error || `objects HTTP ${o.status}`);
+        setDomains(t.data?.domains || []);
+        setObjects(o.data?.objects || []);
+        if (te.ok) setTeacher(te.data as TeacherStatus);
+        if (gs.ok) setGraph(gs.data as GraphStatus);
+        setError(null);
       } catch (e) {
-        if (!cancelled) {
-          setStats(null);
-          setError(e instanceof Error ? e.message : String(e));
-        }
-      }
-    })();
-    (async () => {
-      try {
-        const res = await fetch("/api/providers/status", { cache: "no-store" });
-        const { ok, status, data } = await parseFetchJson<StatusBoard & { error?: string }>(res);
-        if (!ok) throw new Error(data?.error || `HTTP ${status}`);
-        if (!cancelled) {
-          setBoard(data as StatusBoard);
-          setBoardError(null);
-        }
-      } catch (e) {
-        if (!cancelled) {
-          setBoard(null);
-          setBoardError(e instanceof Error ? e.message : String(e));
-        }
+        if (!cancelled) setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
     })();
     return () => {
@@ -105,173 +76,202 @@ export default function Home() {
     };
   }, []);
 
-  const finiteStat = (n: number | undefined): string | number =>
-    typeof n === "number" && Number.isFinite(n) ? n : "—";
-  const cards = [
-    { label: "Total Videos", value: finiteStat(stats?.totalVideos), color: "bg-blue-600" },
-    { label: "In Progress", value: finiteStat(stats?.inProgress), color: "bg-yellow-600" },
-    { label: "Completed", value: finiteStat(stats?.completed), color: "bg-green-600" },
-    { label: "Failed", value: finiteStat(stats?.failed), color: "bg-red-600" },
-  ];
+  const interactive = useMemo(() => {
+    const ids = new Set<string>();
+    for (const d of domains) {
+      for (const sd of d.subdomains || []) {
+        for (const topic of sd.topics || []) {
+          if (topic.simulationCapable) {
+            for (const id of topic.knowledgeObjectIds || []) ids.add(id);
+          }
+        }
+      }
+    }
+    return objects.filter((o) => ids.has(o.id));
+  }, [domains, objects]);
 
-  const freeProviders = (board?.providers || []).filter(
-    (p) => p.allowedUnderCostMode && !["openai", "elevenlabs", "gemini"].includes(p.id)
-  );
-  const dailyRemaining =
-    board?.daily?.remaining != null && Number.isFinite(board.daily.remaining)
-      ? board.daily.remaining
-      : board &&
-          Number.isFinite(board.daily.target) &&
-          Number.isFinite(board.daily.produced)
-        ? Math.max(0, board.daily.target - board.daily.produced)
-        : null;
-  const spentCents =
-    board && Number.isFinite(board.daily.spentCents) ? board.daily.spentCents : null;
-  const ttsAlert = ttsCircuitAlertLines(board?.ttsCircuit);
+  const onSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const query = q.trim();
+    router.push(query ? `/explore?q=${encodeURIComponent(query)}` : "/explore");
+  };
 
   return (
-    <div className="text-white">
-      <h1 className="text-3xl font-bold mb-2">Dashboard</h1>
-      <p className="text-gray-400 mb-8">Free production board — status, quota, daily remaining</p>
-
-      {error ? <p className="text-red-400 mb-4 text-sm">Stats unavailable: {error}</p> : null}
-
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-        {cards.map((stat) => (
-          <div key={stat.label} className={`${stat.color} rounded-lg p-4`}>
-            <div className="text-sm opacity-80">{stat.label}</div>
-            <div className="text-2xl font-bold">{stat.value}</div>
+    <div className="ku-fade-in space-y-16 pb-16">
+      <section className="relative -mx-4 sm:-mx-6 overflow-hidden ku-hero-mesh border-b border-ku-border">
+        <div className="ku-container py-14 sm:py-20 max-w-4xl">
+          <p className="text-[11px] uppercase tracking-[0.28em] text-ku-accentText mb-4">
+            Universal Science · Algorithms · Interactive Learning
+          </p>
+          <h1 className="ku-display text-4xl sm:text-6xl leading-[1.05] text-ku-text">
+            AI Knowledge Universe
+          </h1>
+          <p className="mt-5 text-lg text-ku-muted max-w-2xl leading-relaxed">
+            Explore grounded knowledge, learn with an AI teacher, and follow evidence — not
+            decorative dashboards.
+          </p>
+          <form onSubmit={onSearch} className="mt-8 flex flex-col sm:flex-row gap-3 max-w-xl">
+            <label className="sr-only" htmlFor="home-search">
+              Search knowledge
+            </label>
+            <Input
+              id="home-search"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="Search concepts, algorithms, theories…"
+              className="flex-1"
+            />
+            <Button type="submit">Explore Knowledge</Button>
+          </form>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <a href="/teacher">
+              <Button variant="secondary" type="button">
+                Start Learning
+              </Button>
+            </a>
+            <a href="/graph" className="text-sm text-ku-muted hover:text-ku-accentText self-center px-2">
+              Open Knowledge Graph →
+            </a>
           </div>
-        ))}
-      </div>
-
-      <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
-        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-xl font-bold">Free Providers</h2>
-          {board ? (
-            <span className="text-xs text-gray-400 font-mono">
-              image order: {(board.imageOrder || []).join(" → ") || "—"}
-              {board.preferPollinations ? " · prefer Pollinations" : ""}
-            </span>
-          ) : null}
         </div>
-
-        {boardError ? (
-          <p className="text-red-400 text-sm mb-4">Provider board unavailable: {boardError}</p>
-        ) : null}
-
-        {ttsAlert ? (
-          <div className="mb-4 rounded-lg border border-orange-700/70 bg-orange-950/40 px-4 py-3 text-sm text-orange-100">
-            <div className="font-medium">{ttsAlert.title}</div>
-            <div className="mt-1 text-xs text-orange-200/90">{ttsAlert.detail}</div>
-          </div>
-        ) : null}
-
-        {board ? (
-          <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-sm">
-            <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Cost mode</div>
-              <div className="font-bold">{board.costMode}</div>
-            </div>
-            <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Daily produced</div>
-              <div className="font-bold">
-                {Number.isFinite(board.daily.produced) && Number.isFinite(board.daily.target)
-                  ? `${board.daily.produced}/${board.daily.target}`
-                  : "—"}
-              </div>
-            </div>
-            <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Daily remaining</div>
-              <div className="font-bold text-emerald-300">{dailyRemaining ?? "—"}</div>
-            </div>
-            <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Spending</div>
-              <div className="font-bold">
-                {spentCents != null ? `$${(spentCents / 100).toFixed(2)}` : "—"}
-              </div>
-            </div>
-            <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Paused</div>
-              <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
-            </div>
-          </div>
-        ) : !boardError ? (
-          <p className="text-gray-400 mb-4 text-sm">Loading free provider board…</p>
-        ) : null}
-
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-gray-700 text-gray-400">
-                <th className="pb-2 pr-3">Provider</th>
-                <th className="pb-2 pr-3">Caps</th>
-                <th className="pb-2 pr-3">Status</th>
-                <th className="pb-2 pr-3">Quota remaining</th>
-                <th className="pb-2">Last OK / error</th>
-              </tr>
-            </thead>
-            <tbody>
-              {freeProviders.map((p) => {
-                const imageQ = p.quotas?.find((q) => q.capability === "image");
-                return (
-                  <tr key={p.id} className="border-b border-gray-800 align-top">
-                    <td className="py-2.5 pr-3">
-                      <div className="font-medium">{p.name}</div>
-                      <div className="text-xs text-gray-500 font-mono">{p.id}</div>
-                    </td>
-                    <td className="py-2.5 pr-3 text-gray-400">{p.capabilities.join(", ")}</td>
-                    <td className="py-2.5 pr-3">
-                      <span className={`px-2 py-1 rounded text-xs ${statusClass(p.status)}`}>
-                        {p.status}
-                      </span>
-                      {imageQ?.nearExhaustion ? (
-                        <div className="text-xs text-orange-300 mt-1">image near limit</div>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 pr-3 font-mono text-xs">
-                      {p.remainingQuotaHint ?? "—"}
-                      {imageQ?.cooldownUntil && Number.isFinite(Date.parse(imageQ.cooldownUntil)) && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
-                        <div className="text-orange-300 mt-1">
-                          cooldown until {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 text-xs text-gray-400">
-                      {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
-                      {p.lastError ? <div className="text-red-400 mt-1">{p.lastError}</div> : null}
-                    </td>
-                  </tr>
-                );
-              })}
-              {!board && !boardError ? (
-                <tr>
-                  <td colSpan={5} className="py-4 text-gray-500">
-                    —
-                  </td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
-        </div>
-        <p className="text-xs text-gray-500 mt-4">
-          free_only: không dùng paid. Khi FreeLLM image gần hết quota hoặc 429 → ưu tiên Pollinations, rồi FFmpeg
-          still. Chi tiết key setup tại{" "}
-          <a href="/settings" className="text-blue-400 hover:underline">
-            Settings → Free Providers
-          </a>
-          .
-        </p>
       </section>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <a href="/create" className="bg-blue-600 hover:bg-blue-700 rounded-lg p-4 text-center font-medium">
-          Create New Video
-        </a>
-        <a href="/jobs" className="bg-gray-700 hover:bg-gray-600 rounded-lg p-4 text-center font-medium">
-          View Jobs
-        </a>
-      </div>
+      {error ? <ErrorBanner message={error} /> : null}
+      {loading ? <LoadingBlock label="Loading taxonomy and knowledge objects…" /> : null}
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="ku-display text-2xl text-ku-text">Explore the Universe</h2>
+          <p className="text-sm text-ku-muted mt-1">
+            Domains from the live taxonomy backend — not a hardcoded marketing list.
+          </p>
+        </div>
+        {domains.length === 0 && !loading ? (
+          <EmptyState title="No domains available" detail="Taxonomy API returned an empty list." />
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {domains.map((d) => (
+              <a
+                key={d.id}
+                href={`/explore?domain=${encodeURIComponent(d.id)}`}
+                className="group block rounded-xl border border-ku-border bg-ku-surface/40 px-4 py-4 hover:border-ku-accent/40 transition"
+              >
+                <div className="text-[11px] ku-mono text-ku-faint">{d.number}</div>
+                <div className="mt-1 font-medium text-ku-text group-hover:text-ku-accentText">
+                  {d.title}
+                </div>
+                <p className="mt-2 text-sm text-ku-muted line-clamp-3">{d.summary}</p>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="ku-display text-2xl text-ku-text">Featured Knowledge</h2>
+          <p className="text-sm text-ku-muted mt-1">Seeded knowledge objects from the catalog.</p>
+        </div>
+        {objects.length === 0 && !loading ? (
+          <EmptyState title="No knowledge objects" detail="Catalog is empty or API unavailable." />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {objects.map((o) => (
+              <a
+                key={o.id}
+                href={`/knowledge/${encodeURIComponent(o.id)}`}
+                className="rounded-xl border border-ku-border px-4 py-4 hover:bg-ku-surface2/40 transition"
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div>
+                    <div className="font-medium text-ku-text">{o.title}</div>
+                    <div className="text-xs text-ku-faint mt-1 ku-mono">
+                      {o.kind} · {o.domainId}
+                    </div>
+                  </div>
+                  <Badge tone="neutral">{o.verificationStatus}</Badge>
+                </div>
+                {o.tags?.length ? (
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {o.tags.slice(0, 4).map((t) => (
+                      <span key={t} className="text-[11px] text-ku-muted">
+                        #{t}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4">
+        <div>
+          <h2 className="ku-display text-2xl text-ku-text">Interactive Discoveries</h2>
+          <p className="text-sm text-ku-muted mt-1">
+            Only topics marked simulationCapable in taxonomy with a real knowledge object.
+          </p>
+        </div>
+        {interactive.length === 0 ? (
+          <EmptyState
+            title="No interactive modules listed"
+            detail="When simulationCapable topics gain objects, they appear here. M30.5 engines are not claimed."
+          />
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {interactive.map((o) => (
+              <a
+                key={o.id}
+                href={`/knowledge/${encodeURIComponent(o.id)}`}
+                className="rounded-xl border border-ku-accent/25 bg-ku-accentDim px-4 py-4"
+              >
+                <div className="font-medium text-ku-accentText">{o.title}</div>
+                <div className="text-xs text-ku-muted mt-1">Open knowledge detail / workflow</div>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Panel>
+          <h2 className="ku-display text-xl text-ku-text">Learning</h2>
+          <p className="mt-2 text-sm text-ku-muted">
+            AI Teacher plans lessons from knowledge graph and research context when available.
+            Progress is never invented.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href="/teacher">
+              <Button type="button">Open AI Teacher</Button>
+            </a>
+            {teacher?.milestone ? (
+              <Badge tone="accent">{teacher.milestone}</Badge>
+            ) : (
+              <Badge tone="warn">Teacher status unavailable</Badge>
+            )}
+          </div>
+        </Panel>
+        <Panel>
+          <h2 className="ku-display text-xl text-ku-text">Research & Graph</h2>
+          <p className="mt-2 text-sm text-ku-muted">
+            Citations and relationships stay provenance-aware. Unverified edges stay labeled.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3 text-sm text-ku-muted">
+            <a href="/research" className="hover:text-ku-accentText">
+              Research Library →
+            </a>
+            <a href="/graph" className="hover:text-ku-accentText">
+              Graph Explorer →
+            </a>
+            {graph?.stats ? (
+              <span className="ku-mono text-xs text-ku-faint">
+                nodes={graph.stats.nodes} edges={graph.stats.edges} verified={graph.stats.verified}
+              </span>
+            ) : null}
+          </div>
+        </Panel>
+      </section>
     </div>
   );
 }

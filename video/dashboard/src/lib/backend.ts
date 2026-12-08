@@ -36,7 +36,7 @@ function discoverLanIpv4(): string[] {
   } catch {
     /* ignore */
   }
-  return [...new Set(ips)];
+  return Array.from(new Set(ips));
 }
 
 /**
@@ -52,7 +52,7 @@ function lanBackendCandidates(primary: string): string[] {
   for (const ip of discoverLanIpv4()) {
     out.push(`http://${ip}:3000`);
   }
-  return [...new Set(out)];
+  return Array.from(new Set(out));
 }
 
 let cache: BackendUrlCache = emptyBackendUrlCache();

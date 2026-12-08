@@ -15,6 +15,7 @@ describe("parseFetchJson", () => {
     const out = await parseFetchJson<{ a: number }>(fakeRes(200, '{"a":1}'));
     assert.equal(out.ok, true);
     assert.equal(out.data.a, 1);
+    assert.equal(out.a, 1);
   });
 
   it("throws with raw text when not JSON", async () => {

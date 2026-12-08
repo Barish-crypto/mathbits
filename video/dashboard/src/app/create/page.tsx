@@ -583,7 +583,7 @@ export default function CreatePage() {
       </form>
 
       <div className="mt-8 flex gap-4 text-sm">
-        <Link href="/" className="text-blue-400 hover:text-blue-300">
+        <Link href="/dashboard" className="text-blue-400 hover:text-blue-300">
           ← Back to Dashboard
         </Link>
         <Link href="/jobs" className="text-blue-400 hover:text-blue-300">

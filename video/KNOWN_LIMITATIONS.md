@@ -2,6 +2,15 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
+## M30.4.5 Website Experience
+
+- Primary Discover nav only lists real backends; Simulations / Learning Paths / Experiments / My Learning hubs are **not** shipped as empty pages.
+- Light theme CSS variables exist; UI toggle not shipped.
+- Ops/Intelligence pages largely retain older gray styling (functional, not fully restyled).
+- Graph Explorer remains list/detail (no force-directed canvas).
+- Home First Load JS ~90.7 kB (build report); Lighthouse score not claimed without a measured run.
+- Search history is local browser storage only.
+
 ## M30.4 AI Teacher
 
 - Deterministic offline path is primary; FreeLLM enrichment is optional (`TEACHER_LIVE`) and never treated as scientific evidence.

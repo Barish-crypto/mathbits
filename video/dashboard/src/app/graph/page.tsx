@@ -36,6 +36,7 @@ type NodeDetail = {
 };
 
 export default function GraphExplorerPage() {
+  // List/detail explorer — intentional mobile-safe fallback (no fake force-directed canvas).
   const [status, setStatus] = useState<GraphStatus | null>(null);
   const [query, setQuery] = useState("Gradient Descent");
   const [detail, setDetail] = useState<NodeDetail | null>(null);
@@ -115,13 +116,14 @@ export default function GraphExplorerPage() {
     ) || [];
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-sky-400/80">M30.3 Knowledge Graph</p>
-        <h1 className="text-3xl font-semibold text-white">Graph Explorer</h1>
-        <p className="text-gray-400 max-w-3xl">
+    <div className="space-y-8 ku-fade-in">
+      <header className="space-y-2 max-w-3xl">
+        <p className="text-[11px] uppercase tracking-[0.22em] text-ku-accentText">M30.3 Knowledge Graph</p>
+        <h1 className="ku-display text-3xl sm:text-4xl text-ku-text">Graph Explorer</h1>
+        <p className="text-ku-muted">
           Explore evidence-backed concept relationships. Expansion is bounded; UNVERIFIED and
-          CONTESTED edges stay visible. Multi-hop paths are not treated as direct causation.
+          CONTESTED edges stay visible. Multi-hop paths are not treated as direct causation. List
+          view is the mobile-safe fallback (no fabricated canvas).
         </p>
       </header>
 

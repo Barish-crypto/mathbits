@@ -170,11 +170,11 @@ export default function TeacherStudioPage() {
   };
 
   return (
-    <div className="space-y-8">
-      <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-violet-400/80">M30.4 AI Teacher</p>
-        <h1 className="text-3xl font-semibold text-white">Teacher Studio</h1>
-        <p className="text-gray-400 max-w-3xl">
+    <div className="space-y-8 ku-fade-in">
+      <header className="space-y-2 max-w-3xl">
+        <p className="text-[11px] uppercase tracking-[0.22em] text-ku-accentText">M30.4 AI Teacher</p>
+        <h1 className="ku-display text-3xl sm:text-4xl text-ku-text">AI Teacher</h1>
+        <p className="text-ku-muted">
           Grounded teaching: Knowledge Graph prerequisites, research evidence notes, adaptive levels,
           practice evaluation, and misconception remediation. No fake mastery meters.
         </p>
@@ -219,7 +219,7 @@ export default function TeacherStudioPage() {
             type="button"
             disabled={busy}
             onClick={start}
-            className="rounded-lg bg-violet-700 hover:bg-violet-600 disabled:opacity-50 px-4 py-2 text-sm text-white"
+            className="rounded-lg bg-ku-accent text-ku-bg hover:brightness-110 disabled:opacity-50 px-4 py-2.5 text-sm font-semibold min-h-[44px]"
           >
             {busy ? "Working…" : "Start lesson plan"}
           </button>
@@ -291,7 +291,7 @@ export default function TeacherStudioPage() {
                 type="button"
                 disabled={busy}
                 onClick={() => submit(q.id)}
-                className="rounded bg-violet-800 hover:bg-violet-700 px-3 py-1.5 text-xs text-white"
+                className="rounded-lg bg-ku-accent/90 text-ku-bg hover:brightness-110 px-3 py-2 text-xs font-semibold min-h-[40px]"
               >
                 Submit answer
               </button>

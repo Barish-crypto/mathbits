@@ -1,8 +1,19 @@
 /** Safe text→JSON parse for dashboard fetch helpers (HTML/proxy errors). */
 
-export async function parseFetchJson<T = unknown>(
-  res: Response
-): Promise<{ ok: boolean; status: number; data: T; raw: string }> {
+export type ParsedFetchJson<T> = T & {
+  ok: boolean;
+  status: number;
+  data: T;
+  raw: string;
+};
+
+/**
+ * Returns both:
+ * - modern shape: `{ ok, status, data, raw }`
+ * - legacy compatibility: payload fields also on the top level (for older pages
+ *   that treated the return value as the JSON body itself)
+ */
+export async function parseFetchJson<T = unknown>(res: Response): Promise<ParsedFetchJson<T>> {
   const raw = await res.text();
   let data: T;
   try {
@@ -10,5 +21,9 @@ export async function parseFetchJson<T = unknown>(
   } catch {
     throw new Error(raw?.trim() || `HTTP ${res.status}`);
   }
-  return { ok: res.ok, status: res.status, data, raw };
+  const meta = { ok: res.ok, status: res.status, data, raw };
+  if (data !== null && typeof data === "object" && !Array.isArray(data)) {
+    return Object.assign({}, data as object, meta) as ParsedFetchJson<T>;
+  }
+  return meta as ParsedFetchJson<T>;
 }
