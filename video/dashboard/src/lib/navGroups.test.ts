@@ -5,7 +5,14 @@ import { NAV_GROUPS } from "./navGroups.js";
 describe("AppNav IA groups", () => {
   it("Knowledge includes Universe / Content / Video Studio only (no empty pages)", () => {
     const hrefs = NAV_GROUPS.KNOWLEDGE.map((l) => l.href);
-    assert.deepEqual(hrefs, ["/knowledge", "/research", "/graph", "/content", "/create"]);
+    assert.deepEqual(hrefs, [
+      "/knowledge",
+      "/research",
+      "/graph",
+      "/teacher",
+      "/content",
+      "/create",
+    ]);
   });
 
   it("Produce keeps ops surfaces without duplicating Create", () => {

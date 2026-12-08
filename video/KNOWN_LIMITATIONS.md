@@ -2,6 +2,17 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
+## M30.4 AI Teacher
+
+- Deterministic offline path is primary; FreeLLM enrichment is optional (`TEACHER_LIVE`) and never treated as scientific evidence.
+- Topic depth is strongest on seeded bundles (Gradient Descent, Bubble Sort, Evolution, Newtonian intro); other topics get generic scaffolding + explicit uncertainty.
+- Misconception detection is pattern/evidence based — not a clinical or psychometric diagnosis.
+- Single correct answers are **capped**; mastery requires repeated demonstrated evidence.
+- Lesson time estimates are approximate; no fake progress meters in UI.
+- Streaming token UI is not implemented (turn-based APIs only).
+- Spaced-review strategy is registered; no productized calendar/daemon yet.
+- Experimental/sim teaching depends on M30.1 KO sims when present — Teacher does not invent lab results.
+
 ## M30.3 Knowledge Graph
 
 - Seed subgraph is **educational** (Gradient Descent cluster); not a complete science graph.
@@ -24,7 +35,7 @@ Updated: 2026-12-08 Asia/Saigon (UTC+7)
 - **Not a complete knowledge universe.** Taxonomy lists 12 domains; only Computer Science → Sorting has a seeded executable object (Bubble Sort).
 - **No scientific simulation kernel.** Physics/biology/etc. have contracts only (`SimulationSpec.scientificallyValidated` stays `false`).
 - **No knowledge-graph database.** Relations are fields on knowledge objects.
-- **Teacher is offline-first templates** grounded in knowledge objects — not a fine-tuned tutor model.
+- **M30.1 teacher helpers** remain offline-first KO templates; **M30.4** adds the full orchestrator/session product on top (still not a fine-tuned tutor model).
 - **Research provenance for seeds is textbook metadata**, not live PDF/page ingestion. AI text is never stored as `isAiGenerated: false` evidence.
 - **MCP is optional.** Basic explain+simulate works with `mcpMock` / local engines. `code_execution` via MCP is forbidden.
 - **Video path not auto-wired to simulation steps.** `videoCompat` documents the shared-state rule; free-produce still uses spoken scripts + cinematic direction.

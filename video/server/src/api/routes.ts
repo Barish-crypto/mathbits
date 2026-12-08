@@ -2201,6 +2201,196 @@ export class ApiRouter {
         return;
       }
 
+      // M30.4 AI Teacher
+      if (path === "/api/teacher/status" && method === "GET") {
+        const { TEACHER_ENGINE_VERSION, STRATEGY_REGISTRY } = await import("../teacher/index.js");
+        res.json({
+          milestone: "M30.4",
+          engineVersion: TEACHER_ENGINE_VERSION,
+          strategies: STRATEGY_REGISTRY.map((s) => s.id),
+          features: {
+            learnerModel: true,
+            lessonPlanner: true,
+            adaptiveLevels: true,
+            socratic: true,
+            misconceptionDetection: true,
+            graphIntegration: true,
+            researchIntegration: true,
+            offlineDeterministic: true,
+            fakeMasteryForbidden: true,
+          },
+        });
+        return;
+      }
+
+      if (path === "/api/teacher/learners" && method === "POST") {
+        const { createLearner } = await import("../teacher/index.js");
+        const learner = createLearner({
+          language: req.body?.language ? String(req.body.language) : "vi",
+          goals: Array.isArray(req.body?.goals) ? req.body.goals.map(String) : [],
+        });
+        res.json({ learner });
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/learners/") && method === "GET") {
+        const { getLearner, listSessionsForLearner, exportLearnerData } = await import(
+          "../teacher/index.js"
+        );
+        const id = path.replace("/api/teacher/learners/", "").split("/")[0] || "";
+        if (path.endsWith("/export")) {
+          res.json(exportLearnerData(id));
+          return;
+        }
+        const learner = getLearner(id);
+        if (!learner) {
+          res.status(404).json({ error: "learner_not_found" });
+          return;
+        }
+        res.json({ learner, sessions: listSessionsForLearner(id) });
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/learners/") && method === "DELETE") {
+        const { deleteLearnerData } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/learners/", "").split("/")[0] || "";
+        res.json(deleteLearnerData(id));
+        return;
+      }
+
+      if (path === "/api/teacher/sessions" && method === "POST") {
+        const { startSession } = await import("../teacher/index.js");
+        const { clampExplanationLevel } = await import("../teacher/types.js");
+        try {
+          const session = startSession({
+            topic: String(req.body?.topic || "").trim(),
+            learnerId: req.body?.learnerId ? String(req.body.learnerId) : undefined,
+            level:
+              req.body?.level != null && req.body?.level !== ""
+                ? clampExplanationLevel(Number(req.body.level))
+                : undefined,
+            language: req.body?.language ? String(req.body.language) : undefined,
+            preferSocratic: req.body?.preferSocratic === true,
+          });
+          res.json({ session });
+        } catch (e) {
+          res.status(400).json({
+            error: "session_start_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && path.endsWith("/plan") && method === "POST") {
+        const { planSession } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").replace(/\/plan$/, "");
+        try {
+          const result = await planSession(id, {
+            strategy: req.body?.strategy,
+            allowLive: req.body?.allowLive === true,
+          });
+          res.json(result);
+        } catch (e) {
+          res.status(400).json({
+            error: "plan_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && path.endsWith("/teach") && method === "POST") {
+        const { teachOrSocratic } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").replace(/\/teach$/, "");
+        try {
+          const result = await teachOrSocratic(id, {
+            learnerReply: req.body?.learnerReply ? String(req.body.learnerReply) : undefined,
+            allowLive: req.body?.allowLive === true,
+          });
+          res.json(result);
+        } catch (e) {
+          res.status(400).json({
+            error: "teach_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && path.endsWith("/answer") && method === "POST") {
+        const { submitPracticeAnswer } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").replace(/\/answer$/, "");
+        try {
+          const result = submitPracticeAnswer(
+            id,
+            String(req.body?.questionId || ""),
+            String(req.body?.answer || "")
+          );
+          res.json(result);
+        } catch (e) {
+          res.status(400).json({
+            error: "answer_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && path.endsWith("/pause") && method === "POST") {
+        const { pauseSession } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").replace(/\/pause$/, "");
+        try {
+          res.json({ session: pauseSession(id) });
+        } catch (e) {
+          res.status(400).json({ error: "pause_failed", message: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && path.endsWith("/resume") && method === "POST") {
+        const { resumeSession } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").replace(/\/resume$/, "");
+        try {
+          res.json({ session: resumeSession(id) });
+        } catch (e) {
+          res.status(400).json({ error: "resume_failed", message: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      if (path.startsWith("/api/teacher/sessions/") && method === "GET") {
+        const { getSession } = await import("../teacher/index.js");
+        const id = path.replace("/api/teacher/sessions/", "").split("/")[0] || "";
+        const session = getSession(id);
+        if (!session) {
+          res.status(404).json({ error: "session_not_found" });
+          return;
+        }
+        res.json({ session });
+        return;
+      }
+
+      if (path === "/api/teacher/run" && method === "POST") {
+        const { runDiagnosticToCompletion } = await import("../teacher/index.js");
+        const { clampExplanationLevel } = await import("../teacher/types.js");
+        try {
+          const result = await runDiagnosticToCompletion({
+            topic: String(req.body?.topic || "").trim(),
+            level: clampExplanationLevel(req.body?.level != null ? Number(req.body.level) : 2),
+            learnerId: req.body?.learnerId ? String(req.body.learnerId) : undefined,
+            answers: req.body?.answers,
+          });
+          res.json(result);
+        } catch (e) {
+          res.status(400).json({
+            error: "teacher_run_failed",
+            message: e instanceof Error ? e.message : String(e),
+          });
+        }
+        return;
+      }
+
       // Prompt Intelligence — prompts.chat MCP (M15.2)
       if (path === "/api/prompts/status" && method === "GET") {
         const { promptsKeyStatus } = await import("../prompts/promptsKey.js");

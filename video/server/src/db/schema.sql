@@ -492,3 +492,19 @@ CREATE TABLE IF NOT EXISTS kg_edge_evidence (
   FOREIGN KEY (edge_id) REFERENCES kg_edges(id) ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS idx_kg_edge_evidence_edge ON kg_edge_evidence(edge_id);
+
+-- M30.4 AI Teacher (also ensured by teacher/migrate.ts)
+CREATE TABLE IF NOT EXISTS teacher_learners (
+  learner_id TEXT PRIMARY KEY,
+  payload_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS teacher_sessions (
+  session_id TEXT PRIMARY KEY,
+  learner_id TEXT NOT NULL,
+  phase TEXT NOT NULL,
+  topic TEXT NOT NULL,
+  payload_json TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_teacher_sessions_learner ON teacher_sessions(learner_id);
