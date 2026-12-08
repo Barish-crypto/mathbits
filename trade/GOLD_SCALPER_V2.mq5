@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.31"
-#property description "V6.31: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; decisions audited."
+#property version   "6.32"
+#property description "V6.32: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; data-fresh gate before ATR."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -3375,7 +3375,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.31 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.32 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
@@ -3814,6 +3814,13 @@ void RunBasket()
       LogDecision("SKIP", reason);
       return;
    }
+   // Data freshness must be judged before ATR. A stale feed makes ATR read 0.0,
+   // which otherwise looks like a volatility filter and hides the real cause.
+   if(!g_monitor.DataFresh(reason))
+   {
+      LogDecision("SKIP", reason);
+      return;
+   }
    double atr_pts = (g_broker.Point() > 0.0 ? g_trend.ATR_M1() / g_broker.Point() : 0.0);
    if(atr_pts <= 0.0 || atr_pts < InpMinATRPoints || atr_pts > InpMaxATRPoints)
    {
@@ -3827,11 +3834,6 @@ void RunBasket()
       return;
    }
    if(!g_news.CanTrade(reason))
-   {
-      LogDecision("SKIP", reason);
-      return;
-   }
-   if(!g_monitor.DataFresh(reason))
    {
       LogDecision("SKIP", reason);
       return;
@@ -3990,6 +3992,8 @@ void OnTick()
    if(!g_risk.CanTrade(reason)) { LogDecision("SKIP", reason); return; }
    if(!g_spread.IsSpreadOK(reason)) { LogDecision("SKIP", reason); return; }
    if(!g_spread.IsLiquidityOK(reason)) { LogDecision("SKIP", reason); return; }
+   // A stale feed makes ATR read 0.0; report the real cause before volatility.
+   if(!g_monitor.DataFresh(reason)) { LogDecision("SKIP", reason); return; }
    double atr_pts = (g_broker.Point() > 0.0 ? g_trend.ATR_M1() / g_broker.Point() : 0.0);
    if(atr_pts <= 0.0 || atr_pts < InpMinATRPoints || atr_pts > InpMaxATRPoints)
    {
@@ -3999,7 +4003,6 @@ void OnTick()
    }
    if(!TimeFilterOK(reason)) { LogDecision("SKIP", reason); return; }
    if(!g_news.CanTrade(reason)) { LogDecision("SKIP", reason); return; }
-   if(!g_monitor.DataFresh(reason)) { LogDecision("SKIP", reason); return; }
 
    g_logger.Log("INFO", StringFormat(
       "Higher frames: D1=%s H1=%s M45=%s M30=%s M5=%s",

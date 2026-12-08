@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.32 — 2026-12-09
+
+- **Sửa chẩn đoán, không tăng rủi ro.** Log phiên EA 08/12 20:36–23:20 cho **143 phút liên tiếp** `M1 ATR 0.0 points outside [20,600]`, trong khi log monitor cùng lúc ghi `Symbol time lag ... 1260 s` và `Only 0 ticks in the last minute`. Đây là **feed dữ liệu trễ**, không phải ATR cao hay guard tiền quá chặt.
+- Từ v6.32, `DataFresh()` được kiểm tra **trước** phép tính ATR ở cả `RunBasket()` và `OnTick()`. Lý do WAIT giờ là `Market data stale: symbol time lag ...`, không còn bị ghi nhầm thành volatility. `build/entry_funnel.py` thêm nhóm **Data** để phân loại đúng.
+- Không đổi chiến lược hay tiền: vốn 100 USD, `1.0×ATR`, cap 3 USD, daily 9 / weekly 18 / DD 15%, BOS 7, pullback, basket stop/target giữ nguyên.
+- Verify: **89 unittest pass** (thêm 1 static guard cho thứ tự gate), MetaEditor **0 errors, 0 warnings**; `GOLD.bat` được tái sinh từ generator. Không chạy tester/lệnh thật, không push.
+
 ## v6.31 — 2026-12-08
 
 - **Tăng tần suất bằng bằng chứng, không bằng ép lệnh.** Chạy được A/B thật sau khi mở terminal để local tester agent authorize (các lượt trước bị `Core 01 tester agent authorization error`, báo cáo rỗng đã khôi phục). Cùng `Deposit=100`, `Leverage=1:500`, `2026.08.01–12.01`, news guard off: SAFE `1,5×ATR` **42 lệnh / +5,55 USD / PF 1,12 / DD equity 12,23% / ngày tệ −8,35**; FAST `0,6×ATR` **33 lệnh / +41,75 USD / PF 1,86 / DD equity 15,12% / ngày tệ −10,08**; MID `1,0×ATR` **49 lệnh / +13,94 USD / PF 1,22 / DD equity 14,41% / ngày tệ −5,32**.

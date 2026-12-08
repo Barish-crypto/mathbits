@@ -27,10 +27,10 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_31(self):
-        self.assertIn('#property version   "6.31"', self.src)
+    def test_version_is_6_32(self):
+        self.assertIn('#property version   "6.32"', self.src)
+        self.assertNotIn('#property version   "6.31"', self.src)
         self.assertNotIn('#property version   "6.30"', self.src)
-        self.assertNotIn('#property version   "6.29"', self.src)
 
     def test_startup_log_reports_atr_ceiling_for_small_account(self):
         # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
@@ -123,16 +123,17 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_description_matches_the_shipped_behaviour(self):
         line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
-        self.assertIn("V6.31", line)
+        self.assertIn("V6.32", line)
         self.assertIn("whole broker day", line)
         self.assertIn("0.05R trail", line)
         self.assertIn("7-bar M1 BOS", line)
         self.assertIn("1.0xATR stop", line)
+        self.assertIn("data-fresh gate before ATR", line)
         self.assertNotIn("0.25R trail", line)
 
     def test_startup_log_does_not_advertise_an_old_version(self):
-        self.assertIn('"V6.31 preservation rules', self.src)
-        self.assertNotIn('"V6.30 preservation rules', self.src)
+        self.assertIn('"V6.32 preservation rules', self.src)
+        self.assertNotIn('"V6.31 preservation rules', self.src)
 
     def test_atr_multiplier_default_is_the_validated_1_0(self):
         # A/B on 100 USD: 1.0 gave 49 trades, net +13.94, DD equity 14.41%.
@@ -148,6 +149,15 @@ class SourceGuardTest(unittest.TestCase):
         on_tick = self.src[self.src.index("void OnTick()"):]
         self.assertIn("g_monitor.DataFresh(reason)", self.body)
         self.assertIn("g_monitor.DataFresh(reason)", on_tick)
+
+    def test_data_fresh_is_reported_before_atr_in_both_paths(self):
+        # A stale feed makes ATR read 0.0; the log must say "Market data stale",
+        # not "M1 ATR 0.0 points", otherwise the funnel blames volatility.
+        on_tick = self.src[self.src.index("void OnTick()"):]
+        for body in (self.body, on_tick):
+            fresh = body.index("g_monitor.DataFresh(reason)")
+            atr = body.index("double atr_pts =")
+            self.assertLess(fresh, atr)
 
     def test_news_calendar_must_have_future_events(self):
         # A calendar made only of past events cannot prove "news clear".

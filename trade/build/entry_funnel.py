@@ -39,6 +39,7 @@ GROUPS = (
     ("Session", ("Outside trading session", "weekend")),
     ("News", ("news", "blackout")),
     ("Liquidity", ("spread", "Liquidity", "tick volume")),
+    ("Data", ("Market data stale", "Symbol time lag")),
     ("Terminal", ("Automated trading disabled", "restricted")),
     ("Other", ()),
 )

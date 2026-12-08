@@ -37,6 +37,7 @@ class FunnelTest(unittest.TestCase):
         self.assertEqual(ef.group_of("M1 confirmation candle rejected"), "Chain")
         self.assertEqual(ef.group_of("Min lot loss 5.65 USD"), "Money")
         self.assertEqual(ef.group_of("M1 ATR 700.0 points outside [20, 600]"), "Volatility")
+        self.assertEqual(ef.group_of("Market data stale: symbol time lag 1260 s"), "Data")
         self.assertEqual(ef.group_of("Waiting for an M5 liquidity sweep"), "Setup")
 
     def test_counts_only_the_last_session(self):

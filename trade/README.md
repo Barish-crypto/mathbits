@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.31.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.32.
 
 ## Hồ sơ rủi ro
 
@@ -56,11 +56,11 @@ spread=0.15000 ... 0.23000
 
 Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (phiên 07–15, skip 11/12/14); riêng cap 3 USD của bản cũ bằng đúng ngân sách hiệu dụng hiện tại trên vốn 100 USD, nên số liệu đó vẫn dùng được cho khía cạnh tiền. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
 
-## Hard gates theo Gold Master Brain (v6.31)
+## Hard gates theo Gold Master Brain (v6.32)
 
 EA không gọi 17 skill bên ngoài được, nên không tự nhận "đã có Risk Manager/Portfolio Manager phê duyệt" hay confidence từ dữ liệu không có. Những gì MT5 quan sát được thì biến thành gate cứng, dùng chung cho SAFE và BASKET:
 
-- **Risk / news / data**: risk halt, lịch tin có event tương lai, và `SYMBOL_TIME` không trễ quá `InpMaxDataLatencySec` (**30 giây**; tester 300 giây). `BeforeTrade()` soát lại data fresh ngay trước khi gửi lệnh.
+- **Risk / news / data**: risk halt, lịch tin có event tương lai, và `SYMBOL_TIME` không trễ quá `InpMaxDataLatencySec` (**30 giây**; tester 300 giây). Từ v6.32 gate data fresh được kiểm tra **trước** ATR ở cả SAFE và BASKET: feed trễ từng làm ATR đọc `0.0` và bị ghi nhầm thành lỗi volatility. `BeforeTrade()` cũng soát lại trước khi gửi lệnh.
 - **Execution readiness**: terminal cho phép algo, symbol ở chế độ FULL. Trước v6.29 gate này chỉ có ở nhánh SAFE; BASKET đã được bổ sung.
 - **Portfolio**: không mở plan mới khi đã có vị thế cùng magic/symbol; equity phải có sẵn. Đây là gate cục bộ, **không phải** Portfolio Manager approval bên ngoài.
 - **Monitor / spread**: safe mode và spread vẫn là gate chặn entry ở cả hai nhánh.
