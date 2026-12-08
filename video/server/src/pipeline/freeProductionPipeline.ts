@@ -17,7 +17,7 @@ export function resolveFreeProduceMode(raw?: string | null): FreeProduceMode {
 }
 
 const CINEMATIC_STYLE_SUFFIX =
-  "cinematic vertical filmic lighting, deliberate camera move, high contrast grade, no faces";
+  "cinematic vertical algorithm diagram lighting, deliberate camera move, high contrast grade, teal board, no faces no portrait";
 
 export function withCinematicStyleHint(styleHint?: string, mode?: FreeProduceMode): string {
   const base = String(styleHint || "").trim();

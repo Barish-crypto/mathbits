@@ -1,9 +1,21 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { XAM_NHUNG_CO_TAM } from "../content/brands/xamNhungCoTam.js";
-import { conceptsForText, foldVietnamese, LEXICON_SIZE } from "./visualConcepts.js";
+import {
+  conceptsForText,
+  foldVietnamese,
+  isAlgorithmVisualBrief,
+  LEXICON_SIZE,
+} from "./visualConcepts.js";
 
 const ctx = { topic: "", language: "vi", purpose: "explanation" as const };
+const algoCtx = {
+  topic: "",
+  language: "vi",
+  purpose: "explanation" as const,
+  brandId: "xam-nhung-co-tam",
+  nicheId: "sorting",
+};
 const keys = (text: string, c: Parameters<typeof conceptsForText>[1] = ctx) => conceptsForText(text, c).map((x) => x.key);
 
 describe("visualConcepts", () => {
@@ -66,13 +78,33 @@ describe("visualConcepts", () => {
     assert.deepEqual(keys("Mở app ngân hàng rồi ghi chú lại hóa đơn"), ["banking_app", "notes", "receipt"]);
   });
 
-  it("covers every brand niche sample topic with a lexicon concept", () => {
+  it("covers every brand niche sample topic with an algorithm lexicon concept", () => {
+    assert.equal(isAlgorithmVisualBrief({ brandId: "xam-nhung-co-tam" }), true);
     for (const niche of XAM_NHUNG_CO_TAM.niches) {
       for (const topic of niche.sampleTopics) {
-        const out = conceptsForText(topic, ctx);
-        assert.equal(out[0].source, "lexicon", topic);
+        const out = conceptsForText(topic, { ...algoCtx, nicheId: niche.id, topic });
+        assert.equal(out[0].source, "lexicon", `${topic} → ${out[0]?.key}`);
+        assert.match(
+          `${out[0].subject} ${out[0].queries[0]}`,
+          /algorithm|array|sort|search|stack|queue|hash|graph|gradient|recursion|complexity|diagram|big o|node|bars/i,
+          topic
+        );
+        for (const q of out[0].queries) {
+          assert.doesNotMatch(q, /facepalm|curious person|tilting head/i, `${topic}: ${q}`);
+        }
       }
     }
+  });
+
+  it("keeps MathBits hooks on algorithm diagrams, not lifestyle faces", () => {
+    const out = conceptsForText("Câu hỏi nhanh: bạn có đang làm sai Bubble", {
+      ...algoCtx,
+      topic: "Bubble Sort hoạt động thế nào",
+      purpose: "hook",
+    });
+    assert.equal(out[0].key, "bubble_sort");
+    assert.equal(out[0].source, "topic");
+    assert.doesNotMatch(out[0].queries[0], /person|facepalm/i);
   });
 
   it("falls back to topic then symbolic concepts when nothing matches", () => {

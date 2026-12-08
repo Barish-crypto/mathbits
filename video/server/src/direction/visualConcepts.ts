@@ -20,6 +20,40 @@ export function foldVietnamese(text: string): string {
 const NOISE = ["robot", "humanoid", "mannequin", "3d render", "3d illustration", "cgi"];
 /** Abstract architecture — wrong unless the concept is a place. */
 const ARCH = ["skyscraper", "glass building", "architecture", "building facade"];
+/** Faces / lifestyle — wrong for MathBits algorithm explainers. */
+const FACE = [
+  "person",
+  "face",
+  "portrait",
+  "selfie",
+  "woman",
+  "man",
+  "girl",
+  "boy",
+  "anime",
+  "human face",
+  "facepalm",
+  "model",
+  "influencer",
+];
+const ALGO_NEG = [
+  ...FACE,
+  "coffee",
+  "cafe",
+  "flat lay desk aesthetic",
+  "checklist graphic",
+  "fountain pen",
+  "mountain sunrise",
+  "lifestyle stock",
+];
+
+export const ALGO_NICHES = new Set([
+  "sorting",
+  "searching",
+  "complexity",
+  "data-structures",
+  "graphs-ml",
+]);
 
 interface LexEntry {
   key: string;
@@ -35,17 +69,99 @@ interface LexEntry {
   conf?: number;
   /** Folded words; at least one must occur near the match (sense rule). */
   context?: string[];
+  /** Algorithm / CS explainer concepts (MathBits). */
+  domain?: "algorithm";
 }
 
 type Opts = Omit<LexEntry, "key" | "terms" | "subject" | "queries">;
+
+function uniq(list: string[]): string[] {
+  return [...new Set(list.filter(Boolean))];
+}
 
 function L(key: string, terms: string[], subject: string, queries: string[], opts: Opts = {}): LexEntry {
   return { key, terms, subject, queries, ...opts };
 }
 
+/** Algorithm lexicon helper — always bans faces/lifestyle in negatives. */
+function A(key: string, terms: string[], subject: string, queries: string[], opts: Opts = {}): LexEntry {
+  return L(key, terms, subject, queries, {
+    ...opts,
+    domain: "algorithm",
+    neg: uniq([...(opts.neg ?? []), ...ALGO_NEG]),
+    environment: opts.environment ?? "algorithm diagram board",
+  });
+}
+
 const FOOD_WRONG = ["chia seed", "chia", "pudding", "berry", "bowl", "smoothie", "breakfast", "granola", "yogurt"];
 
 const LEXICON: LexEntry[] = [
+  // ── Algorithms / CS (MathBits) — multi-word first ──
+  A("bubble_sort", ["bubble sort", "bubblesort", "sắp xếp nổi bọt", "sap xep noi bot"],
+    "bubble sort array bars swapping",
+    ["bubble sort algorithm bars swapping adjacent elements diagram", "vertical array bars bubble sort animation still teal accent", "sorting algorithm chalkboard adjacent swap arrows no people"],
+    { action: "swapping adjacent bars" }),
+  A("quick_sort", ["quick sort", "quicksort", "chia để trị", "chia de tri", "divide and conquer sort"],
+    "quick sort partition pivot diagram",
+    ["quick sort partition pivot array diagram teal", "divide and conquer sorting bars chalkboard", "algorithm pivot split array visualization no people"],
+    { action: "partitioning around pivot" }),
+  A("merge_sort", ["merge sort", "mergesort", "sắp xếp trộn", "sap xep tron"],
+    "merge sort divide merge diagram",
+    ["merge sort divide and merge array diagram", "two sorted halves merging into one bars", "algorithm merge step chalkboard teal"],
+    { action: "merging sorted halves" }),
+  A("binary_search", ["binary search", "tìm kiếm nhị phân", "tim kiem nhi phan"],
+    "binary search mid pointer on sorted array",
+    ["binary search mid low high pointers on sorted array diagram", "halving search space algorithm chalkboard", "sorted array binary search teal accent no people"],
+    { action: "halving search range" }),
+  A("linear_search", ["linear search", "tìm kiếm tuyến tính", "tim kiem tuyen tinh", "sequential search"],
+    "linear search scanning array left to right",
+    ["linear search scanning each array element diagram", "sequential search pointer walking array bars", "algorithm linear scan chalkboard no people"],
+    { action: "scanning sequentially" }),
+  A("sorting_algo", ["sorting", "sắp xếp", "sap xep", "thuật toán sắp xếp", "sort algorithm"],
+    "sorting algorithm array bars",
+    ["sorting algorithm colored array bars diagram", "unordered bars becoming sorted visualization", "algorithm sorting board teal accent no people"],
+    { action: "sorting bars" }),
+  A("big_o", ["big o", "big-o", "độ phức tạp", "do phuc tap", "time complexity", "o(n)", "o(1)", "o(n²)", "o(n^2)", "o(n log n)", "o(n2)"],
+    "big O complexity growth curves",
+    ["big O notation complexity curves o(n) vs o(n2) diagram", "algorithm complexity chart chalkboard teal", "time complexity growth curves educational board no people"],
+    { action: "comparing growth curves" }),
+  A("stack_ds", ["stack vs queue", "stack", "ngăn xếp", "ngan xep", "lifo"],
+    "stack data structure push pop diagram",
+    ["stack data structure push pop vertical diagram", "LIFO stack blocks algorithm board", "stack visualization teal accent no people"],
+    { action: "push pop on stack" }),
+  A("queue_ds", ["queue", "hàng đợi", "hang doi", "fifo"],
+    "queue data structure enqueue dequeue diagram",
+    ["queue data structure FIFO diagram left to right", "enqueue dequeue blocks algorithm board", "queue visualization teal no people"],
+    { action: "enqueue dequeue" }),
+  A("hash_map", ["hash map", "hashmap", "hash table", "bảng băm", "bang bam"],
+    "hash map key value buckets diagram",
+    ["hash map key to bucket diagram teal", "hash table slots algorithm chalkboard", "key value hash function visualization no people"],
+    { action: "mapping key to bucket" }),
+  A("linked_list", ["linked list", "danh sách liên kết", "danh sach lien ket"],
+    "linked list nodes with pointers",
+    ["linked list nodes connected by arrows diagram", "singly linked list algorithm board", "node pointer chain visualization teal no people"],
+    { action: "following next pointers" }),
+  A("array_ds", ["mảng đã sort", "mang da sort", "mảng", "mang", "array vs", "array"],
+    "array indexed cells diagram",
+    ["array data structure indexed cells diagram", "vertical array boxes with indices teal", "algorithm array board no people"],
+    { action: "indexing cells" }),
+  A("bfs_dfs", ["bfs vs dfs", "bfs", "dfs", "breadth first", "depth first", "duyệt đồ thị", "duyet do thi"],
+    "graph BFS DFS traversal diagram",
+    ["graph tree BFS DFS traversal arrows diagram", "algorithm graph search board teal", "nodes edges traversal visualization no people"],
+    { action: "traversing graph nodes" }),
+  A("gradient_descent", ["gradient descent", "gradient", "hạ gradient", "ha gradient"],
+    "gradient descent loss curve downhill",
+    ["gradient descent ball rolling down loss curve diagram", "ML optimization slope chalkboard teal", "loss function minimum visualization no people"],
+    { action: "descending loss curve" }),
+  A("recursion_algo", ["recursion", "đệ quy", "de quy", "recursive"],
+    "recursion call stack tree diagram",
+    ["recursion call stack tree diagram teal", "recursive function calling itself chalkboard", "algorithm recursion visualization no people"],
+    { action: "unwinding call stack" }),
+  A("algorithm_generic", ["thuật toán", "thuat toan", "algorithm", "algorithms", "cs tip", "phỏng vấn thuật toán"],
+    "algorithm steps on diagram board",
+    ["algorithm steps diagram on teal chalkboard", "computer science algorithm board no people", "abstract data structure visualization vertical 9:16"],
+    { action: "showing algorithm steps", literal: false, conf: 0.55 }),
+
   // ── Spending / pocket money ──
   L("takeaway_coffee", ["cafe mang đi", "cà phê mang đi", "cafe take away", "coffee mang đi", "takeaway coffee", "coffee to go", "take away coffee"],
     "takeaway coffee cup", ["hand holding takeaway coffee cup street", "paper coffee cup to go morning commute", "barista handing takeaway coffee cup"],
@@ -154,7 +270,7 @@ const LEXICON: LexEntry[] = [
     ["hand holding banh mi sandwich", "quick breakfast on small table"], { action: "eating breakfast" }),
   L("snack_craving", ["đói", "thèm ăn", "ăn vặt", "hungry", "craving", "snack"], "late night snack craving",
     ["person opening fridge at night", "hand reaching for snack bag"], { action: "reaching for snack" }),
-  L("checklist", ["việc cần làm", "danh sách", "to do", "todo", "checklist", "list"], "to do checklist",
+  L("checklist", ["việc cần làm", "danh sách việc", "to do", "todo", "checklist", "to-do list"], "to do checklist",
     ["hand ticking checklist on paper", "to do list notepad on desk"], { action: "ticking boxes" }),
   L("leaving_home", ["ra khỏi nhà", "ra khỏi cửa", "trước khi đi", "leaving home"], "person leaving home at door",
     ["person putting on shoes at front door", "hand opening apartment door"], { action: "opening door", environment: "front door" }),
@@ -164,7 +280,7 @@ const LEXICON: LexEntry[] = [
     ["keys hanging on wall hook", "small hook inside coat"], { neg: ["fishing", "fish hook", "boxing"] }),
   L("backpack", ["ba lô", "balo", "túi xách", "backpack", "túi"], "backpack packing",
     ["hands packing backpack on bed", "person zipping backpack"], { action: "packing bag" }),
-  L("quick_timer", ["10 giây", "mười giây", "ba giây", "2 phút", "hai phút", "5 phút", "15 phút", "phút", "giây", "timer"], "stopwatch timer",
+  L("quick_timer", ["10 giây", "mười giây", "ba giây", "2 phút", "hai phút", "5 phút", "15 phút", "timer", "đồng hồ bấm giờ"], "stopwatch timer",
     ["hand holding stopwatch close up", "phone timer counting down"]),
 
   // ── Brain / emotion ──
@@ -346,6 +462,20 @@ const STOP_PHRASES = ["ví dụ", "chẳng hạn", "xàm nhưng có tâm", "bây
 /** Number of distinct concept keys in the lexicon. */
 export const LEXICON_SIZE = new Set(LEXICON.map((e) => e.key)).size;
 
+const ALGO_BRIEF_RE =
+  /thuat toan|algorithm|bubble sort|quick sort|merge sort|binary search|linear search|big o|hash map|linked list|gradient|recursion|bfs|dfs|stack vs|queue|o\(n/;
+
+export function isAlgorithmVisualBrief(ctx?: {
+  brandId?: string;
+  nicheId?: string;
+  topic?: string;
+} | null): boolean {
+  if (!ctx) return false;
+  if (ctx.brandId === "xam-nhung-co-tam") return true;
+  if (ctx.nicheId && ALGO_NICHES.has(ctx.nicheId)) return true;
+  return ALGO_BRIEF_RE.test(foldVietnamese(ctx.topic || ""));
+}
+
 interface Tok {
   raw: string;
   fold: string;
@@ -429,10 +559,6 @@ function lexiconHits(text: string): Hit[] {
   return hits;
 }
 
-function uniq(list: string[]): string[] {
-  return [...new Set(list.filter(Boolean))];
-}
-
 function round2(n: number): number {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
 }
@@ -480,25 +606,135 @@ const SYMBOLIC: Record<NarrativePurpose, { subject: string; action?: string; que
   cta: { subject: "hand tapping save button on phone", action: "tapping screen", queries: ["hand tapping save button on phone screen", "finger tapping follow button on phone"] },
 };
 
-function symbolicFallback(purpose: NarrativePurpose): VisualConcept {
-  const s = SYMBOLIC[purpose] ?? SYMBOLIC.explanation;
+/** Faceless diagram fallbacks — MathBits / algorithm briefs only. */
+const ALGO_SYMBOLIC: Record<NarrativePurpose, { subject: string; action?: string; queries: string[] }> = {
+  hook: {
+    subject: "algorithm puzzle diagram with highlighted bars",
+    action: "revealing problem",
+    queries: [
+      "algorithm puzzle unordered array bars diagram teal",
+      "computer science hook diagram chalkboard no people",
+    ],
+  },
+  context: {
+    subject: "algorithm overview board with labeled steps",
+    action: "framing steps",
+    queries: [
+      "algorithm overview steps on chalkboard teal",
+      "data structure context diagram vertical no people",
+    ],
+  },
+  problem: {
+    subject: "wrong algorithm path crossed out on board",
+    action: "showing mistake",
+    queries: [
+      "crossed out wrong sorting path on algorithm board",
+      "incorrect array order marked red diagram no people",
+    ],
+  },
+  explanation: {
+    subject: "algorithm step diagram with arrows",
+    action: "explaining step",
+    queries: [
+      "algorithm step by step arrows on teal board",
+      "array bars with swap arrows educational diagram no people",
+    ],
+  },
+  example: {
+    subject: "small numbered array example on diagram",
+    action: "walking example",
+    queries: [
+      "small numbered array example algorithm diagram",
+      "worked example sorting four elements chalkboard no people",
+    ],
+  },
+  evidence: {
+    subject: "complexity comparison chart on board",
+    action: "showing evidence",
+    queries: [
+      "big O comparison chart algorithm board",
+      "complexity bars evidence diagram teal no people",
+    ],
+  },
+  emphasis: {
+    subject: "highlighted key algorithm rule on board",
+    action: "emphasizing rule",
+    queries: [
+      "highlighted algorithm rule box on chalkboard",
+      "key insight callout on data structure diagram no people",
+    ],
+  },
+  transition: {
+    subject: "algorithm beat transition arrows",
+    action: "moving to next step",
+    queries: [
+      "algorithm transition arrows between steps diagram",
+      "next step chevron on teal algorithm board no people",
+    ],
+  },
+  payoff: {
+    subject: "sorted array success diagram",
+    action: "showing result",
+    queries: [
+      "sorted array bars success diagram teal",
+      "algorithm solved checkmark on chalkboard no people",
+    ],
+  },
+  cta: {
+    subject: "algorithm series follow card diagram",
+    action: "invite follow",
+    queries: [
+      "algorithm series icon board teal no people",
+      "computer science tip card diagram vertical 9:16",
+    ],
+  },
+};
+
+function symbolicFallback(purpose: NarrativePurpose, algo = false): VisualConcept {
+  const table = algo ? ALGO_SYMBOLIC : SYMBOLIC;
+  const s = table[purpose] ?? table.explanation;
   const c: VisualConcept = {
-    key: `symbolic_${SYMBOLIC[purpose] ? purpose : "explanation"}`,
+    key: `symbolic_${table[purpose] ? purpose : "explanation"}`,
     subject: s.subject,
-    negativeTerms: uniq([...NOISE, ...ARCH]),
+    negativeTerms: uniq([...NOISE, ...ARCH, ...(algo ? ALGO_NEG : [])]),
     queries: s.queries.slice(),
     literal: false,
     confidence: 0.3,
     source: "symbolic_fallback",
   };
   if (s.action) c.action = s.action;
+  if (algo) c.environment = "algorithm diagram board";
   return c;
 }
 
 /** Concepts for one narration segment, ordered by position in the text. */
 export const conceptsForText: ConceptsForText = (text, ctx) => {
-  const direct = conceptsFromHits(lexiconHits(text), "lexicon", 1, 1);
-  const topic = () => conceptsFromHits(lexiconHits(ctx?.topic ?? ""), "topic", 0.6, 0.5).slice(0, 2);
+  const algo = isAlgorithmVisualBrief(ctx);
+  const purpose = ctx?.purpose ?? "explanation";
+  const pack = (hits: Hit[], source: VisualConcept["source"], scale: number, cap: number) =>
+    conceptsFromHits(
+      algo ? hits.filter((h) => h.entry.domain === "algorithm") : hits,
+      source,
+      scale,
+      cap
+    );
+  // Algorithm briefs: never fall back to lifestyle lexicon (facepalm / coffee / curious person).
+  const directHits = lexiconHits(text);
+  const topicHits = lexiconHits(ctx?.topic ?? "");
+  const direct = pack(directHits, "lexicon", 1, 1);
+  const topic = () => pack(topicHits, "topic", 0.6, 0.5).slice(0, 2);
+
+  if (algo) {
+    const prefer = direct.length ? direct : topic();
+    if (prefer.length && !prefer.some((c) => c.literal)) {
+      const lead = topic().filter((c) => c.literal && !prefer.some((d) => d.key === c.key));
+      const merged = [...lead, ...prefer].slice(0, MAX_CONCEPTS);
+      if (merged.length) return merged;
+    }
+    if (prefer.length) return prefer.slice(0, MAX_CONCEPTS);
+    return [symbolicFallback(purpose, true)];
+  }
+
   // Only symbolic words ("câu hỏi", "bất ngờ") → lead with the topic's literal subject,
   // otherwise a hook opens on a stock "curious person" unrelated to the video.
   if (direct.length && !direct.some((c) => c.literal)) {
@@ -506,5 +742,5 @@ export const conceptsForText: ConceptsForText = (text, ctx) => {
     return [...lead, ...direct].slice(0, MAX_CONCEPTS);
   }
   if (direct.length) return direct;
-  return [...topic(), symbolicFallback(ctx?.purpose ?? "explanation")];
+  return [...topic(), symbolicFallback(purpose, false)];
 };

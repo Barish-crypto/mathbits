@@ -422,6 +422,8 @@ export type SegmentNarration = (input: {
   spokenText: string;
   /** Video topic; concept fallback for segments with no lexicon hit (defaults to spokenText). */
   topic?: string;
+  brandId?: string;
+  nicheId?: string;
   totalSec: number;
   language: string;
   phrases?: CreativeBrief["phrases"];
@@ -431,7 +433,16 @@ export type SegmentNarration = (input: {
 }) => NarrationSegment[];
 
 /** direction/visualConcepts.ts (A3) */
-export type ConceptsForText = (text: string, ctx: { topic: string; language: string; purpose: NarrativePurpose }) => VisualConcept[];
+export type ConceptsForText = (
+  text: string,
+  ctx: {
+    topic: string;
+    language: string;
+    purpose: NarrativePurpose;
+    brandId?: string;
+    nicheId?: string;
+  }
+) => VisualConcept[];
 
 /** direction/visualAlignment.ts (A3) */
 export type ScoreAssetRelevance = RelevanceScorer;

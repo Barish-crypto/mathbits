@@ -662,6 +662,8 @@ export function directSequence(brief: CreativeBrief, opts: DirectOptions = {}): 
     phrases: brief.phrases,
     words: brief.words,
     topic: brief.topic,
+    brandId: brief.brandId,
+    nicheId: brief.nicheId,
     maxSegments: Math.min(defaultSegCap, maxShots),
   });
   if (!segments.length) throw new Error("directSequence: narration produced no segments");

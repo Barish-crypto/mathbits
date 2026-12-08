@@ -67,13 +67,23 @@ export interface PlanCinematicResult {
 
 function aiPromptFor(shot: ShotSpec, palette: string[]): string {
   const c = shot.visualConcept;
+  const algo =
+    !!c &&
+    (/algorithm|diagram|array|sort|hash|stack|queue|graph|big o|recursion|complexity/i.test(
+      `${c.key} ${c.subject} ${c.queries?.[0] || ""}`
+    ) ||
+      (c.negativeTerms || []).includes("face") ||
+      (c.negativeTerms || []).includes("portrait"));
+  const finish = algo
+    ? "vertical 9:16 educational algorithm diagram illustration, teal accent, clean board, no people, no face, no portrait, no anime, no text watermark"
+    : "vertical 9:16 photoreal editorial still, natural light, no text, no watermark";
   return [
     c?.subject || shot.subject,
     c?.action || shot.subjectAction,
     c?.environment || shot.environment,
     shot.shotType.replace(/_/g, " "),
     palette.slice(0, 3).join(" "),
-    "vertical 9:16 photoreal editorial still, natural light, no text, no watermark",
+    finish,
   ]
     .filter(Boolean)
     .join(", ")

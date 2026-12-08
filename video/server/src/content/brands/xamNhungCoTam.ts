@@ -32,7 +32,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
     energy: "curious → clear-educational",
   },
   visualStyleHint:
-    "cinematic vertical filmic algorithm explainer, teal accent light, deliberate camera move, clean typography overlays, no faces",
+    "cinematic vertical algorithm diagram explainer, teal accent array bars and board overlays, deliberate camera move, no faces no portrait no lifestyle stock",
   niches: [
     {
       id: "sorting",

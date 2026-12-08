@@ -308,7 +308,13 @@ export const segmentNarration: SegmentNarration = (input) => {
       endSec: i === last ? total : round3(u.end),
       timingFromTts: fromTts,
       purpose,
-      concepts: conceptsForText(texts[i], { topic: input.topic?.trim() || spoken || texts.join(" "), language, purpose }),
+      concepts: conceptsForText(texts[i], {
+        topic: input.topic?.trim() || spoken || texts.join(" "),
+        language,
+        purpose,
+        brandId: input.brandId,
+        nicheId: input.nicheId,
+      }),
     } satisfies NarrationSegment;
   }).map((s, i, all) => (i > 0 ? { ...s, startSec: all[i - 1].endSec } : s));
 };
