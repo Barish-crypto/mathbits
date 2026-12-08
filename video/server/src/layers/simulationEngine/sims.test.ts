@@ -58,4 +58,66 @@ describe("computational Simulation Engine", () => {
     assert.ok(r.frames.every((f) => !/unordered|trước khi sort/i.test(`${f.title} ${f.caption}`)));
     assert.ok(r.frames.some((f) => (f.buckets || []).some((b) => b.entries.length > 0)));
   });
+
+  it("BFS vs DFS uses graph layout with both traversals — never binary_search board", () => {
+    const topic = "BFS vs DFS";
+    assert.equal(detectAlgorithmVizKind(topic), "graph");
+    const r = framesForTopic(topic, 24);
+    assert.equal(r.kind, "graph");
+    assert.ok(r.frames.every((f) => f.layout === "graph"));
+    assert.ok(r.frames.some((f) => f.algoName === "BFS"));
+    assert.ok(r.frames.some((f) => f.algoName === "DFS"));
+    assert.ok(r.frames.every((f) => !/binary_search|Binary Search/i.test(`${f.algoName} ${f.title}`)));
+    assert.ok(r.frames.some((f) => /đã thăm/i.test(f.status || "")));
+    assert.ok(r.frames.some((f) => /hàng đợi|ngăn xếp/i.test(f.caption || "")));
+  });
+
+  it("graphs-ml niche does not force Gradient/Recursion onto BFS board", () => {
+    assert.equal(detectAlgorithmVizKind("Gradient Descent là gì", "graphs-ml"), "gradient");
+    assert.equal(detectAlgorithmVizKind("Recursion giải thích dễ", "graphs-ml"), "recursion");
+    assert.equal(detectAlgorithmVizKind("BFS vs DFS", "graphs-ml"), "graph");
+    assert.equal(framesForTopic("Gradient Descent là gì", 8, "graphs-ml").kind, "gradient");
+    assert.equal(framesForTopic("Recursion giải thích dễ", 8, "graphs-ml").kind, "recursion");
+  });
+
+  it("Gradient Descent uses loss-landscape bars — never BFS/binary_search board", () => {
+    const topic = "Gradient Descent là gì";
+    const r = framesForTopic(topic, 16, "graphs-ml");
+    assert.equal(r.kind, "gradient");
+    assert.ok(r.frames.every((f) => f.layout === "bars"));
+    assert.ok(r.frames.every((f) => f.algoName === "Gradient Descent"));
+    assert.ok(r.frames.every((f) => (f.array?.length || 0) >= 7));
+    assert.ok(r.frames.every((f) => typeof f.cursorX === "number"));
+    assert.ok(r.frames.some((f) => (f.cursorX || 0) > 3.2));
+    assert.ok(r.frames.some((f) => (f.cursorX || 9) < 3.2));
+    assert.ok(r.frames.some((f) => /loss|grad|đáy|Trượt|truot/i.test(`${f.title} ${f.caption}`)));
+    assert.ok(r.frames.every((f) => !/BFS|DFS|binary_search|Binary Search/i.test(`${f.algoName} ${f.title}`)));
+    const sim = runSimulation("gradient", { shotCount: 12, topic });
+    assert.equal(sim.simId, "sim-gradient-v3");
+    assert.ok(sim.frames.some((f) => f.label === "done"));
+  });
+
+  it("Stack/LinkedList/Recursion/BigO cells never claim Binary Search identity", () => {
+    for (const topic of [
+      "Stack vs Queue",
+      "Linked list vs array",
+      "Recursion giải thích dễ",
+      "O(1) nghĩa là gì",
+    ]) {
+      const r = framesForTopic(topic, 12);
+      assert.ok(r.frames.length >= 1, topic);
+      assert.ok(
+        r.frames.every((f) => !/^Binary Search$/i.test(String(f.algoName || ""))),
+        topic
+      );
+      if (topic.startsWith("Stack")) {
+        assert.ok(r.frames.some((f) => f.algoName === "Stack"));
+        assert.ok(r.frames.some((f) => f.algoName === "Queue"));
+      }
+      if (topic.startsWith("Linked")) {
+        assert.ok(r.frames.some((f) => f.algoName === "Linked List"));
+        assert.ok(r.frames.some((f) => f.algoName === "Array"));
+      }
+    }
+  });
 });

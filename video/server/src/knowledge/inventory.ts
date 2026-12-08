@@ -182,10 +182,15 @@ export const LEGACY_INVENTORY: readonly InventoryItem[] = [
   {
     id: "algorithm-execution",
     name: "Deterministic algorithm execution engine",
-    status: "E",
-    paths: [],
-    note: "Missing before M30.1; bubble-sort seed engine added in this milestone.",
-    reusableForKnowledgeUniverse: false,
+    status: "A",
+    paths: [
+      "server/src/knowledge/algorithms/",
+      "server/src/knowledge/algorithms/mergeSort.ts",
+      "server/src/knowledge/algorithms/bubbleSort.ts",
+      "server/src/knowledge/algorithms/binarySearch.ts",
+    ],
+    note: "Live engines: Merge Sort, Bubble Sort, Binary Search — shared AlgorithmExecutionResult for Knowledge + video export.",
+    reusableForKnowledgeUniverse: true,
   },
   {
     id: "computational-simulation-engine",

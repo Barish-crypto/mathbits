@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { LangSwitch } from "@/components/LangSwitch";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 
 type Stats = {
   totalVideos: number;
@@ -61,6 +64,7 @@ function statusClass(status: string): string {
 }
 
 export default function Home() {
+  const [lang, setLang] = useUiLang();
   const [stats, setStats] = useState<Stats | null>(null);
   const [board, setBoard] = useState<StatusBoard | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -108,10 +112,10 @@ export default function Home() {
   const finiteStat = (n: number | undefined): string | number =>
     typeof n === "number" && Number.isFinite(n) ? n : "—";
   const cards = [
-    { label: "Total Videos", value: finiteStat(stats?.totalVideos), color: "bg-blue-600" },
-    { label: "In Progress", value: finiteStat(stats?.inProgress), color: "bg-yellow-600" },
-    { label: "Completed", value: finiteStat(stats?.completed), color: "bg-green-600" },
-    { label: "Failed", value: finiteStat(stats?.failed), color: "bg-red-600" },
+    { label: uiCopy.dashboard(lang, "totalVideos"), value: finiteStat(stats?.totalVideos), color: "bg-blue-600" },
+    { label: uiCopy.dashboard(lang, "inProgress"), value: finiteStat(stats?.inProgress), color: "bg-yellow-600" },
+    { label: uiCopy.dashboard(lang, "completed"), value: finiteStat(stats?.completed), color: "bg-green-600" },
+    { label: uiCopy.dashboard(lang, "failed"), value: finiteStat(stats?.failed), color: "bg-red-600" },
   ];
 
   const freeProviders = (board?.providers || []).filter(
@@ -131,16 +135,34 @@ export default function Home() {
 
   return (
     <div className="text-white">
-      <h1 className="text-3xl font-bold mb-2">Ops Dashboard</h1>
-      <p className="text-gray-400 mb-8">
-        Free production board — status, quota, daily remaining. Product home:{" "}
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-2">
+        <h1 className="text-3xl font-bold">{uiCopy.dashboard(lang, "title")}</h1>
+        <LangSwitch lang={lang} onChange={setLang} />
+      </div>
+      <p className="text-gray-400 mb-2">
+        {uiCopy.dashboard(lang, "blurb")}{" "}
         <a href="/" className="text-teal-300 hover:underline">
           MathBits
         </a>{" "}
-        (1 board · 20–25s · <code className="text-gray-500">music_only</code> · không hook).
+        ·{" "}
+        <a href="/create" className="text-teal-300 hover:underline">
+          {uiCopy.dashboard(lang, "linkCreate")}
+        </a>{" "}
+        /{" "}
+        <a href="/jobs" className="text-teal-300 hover:underline">
+          {uiCopy.dashboard(lang, "linkJobs")}
+        </a>
+      </p>
+      <p className="text-xs text-gray-500 mb-8">
+        {uiCopy.dashboard(lang, "productMeta")} ·{" "}
+        <code className="text-gray-500">music_only</code>
       </p>
 
-      {error ? <p className="text-red-400 mb-4 text-sm">Stats unavailable: {error}</p> : null}
+      {error ? (
+        <p className="text-red-400 mb-4 text-sm">
+          {uiCopy.dashboard(lang, "statsErr", { err: error })}
+        </p>
+      ) : null}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
         {cards.map((stat) => (
@@ -153,7 +175,7 @@ export default function Home() {
 
       <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 mb-8">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-          <h2 className="text-xl font-bold">Free Providers</h2>
+          <h2 className="text-xl font-bold">{uiCopy.dashboard(lang, "freeProviders")}</h2>
           {board ? (
             <span className="text-xs text-gray-400 font-mono">
               image order: {(board.imageOrder || []).join(" → ") || "—"}
@@ -163,7 +185,9 @@ export default function Home() {
         </div>
 
         {boardError ? (
-          <p className="text-red-400 text-sm mb-4">Provider board unavailable: {boardError}</p>
+          <p className="text-red-400 text-sm mb-4">
+            {uiCopy.dashboard(lang, "boardUnavailable", { err: boardError })}
+          </p>
         ) : null}
 
         {ttsAlert ? (
@@ -176,11 +200,11 @@ export default function Home() {
         {board ? (
           <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6 text-sm">
             <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Cost mode</div>
+              <div className="text-gray-400">{uiCopy.dashboard(lang, "costMode")}</div>
               <div className="font-bold">{board.costMode}</div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Daily produced</div>
+              <div className="text-gray-400">{uiCopy.settings(lang, "dailyOutput")}</div>
               <div className="font-bold">
                 {Number.isFinite(board.daily.produced) && Number.isFinite(board.daily.target)
                   ? `${board.daily.produced}/${board.daily.target}`
@@ -188,18 +212,20 @@ export default function Home() {
               </div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Daily remaining</div>
+              <div className="text-gray-400">{uiCopy.dashboard(lang, "dailyRemaining")}</div>
               <div className="font-bold text-emerald-300">{dailyRemaining ?? "—"}</div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Spending</div>
+              <div className="text-gray-400">{uiCopy.dashboard(lang, "spending")}</div>
               <div className="font-bold">
                 {spentCents != null ? `$${(spentCents / 100).toFixed(2)}` : "—"}
               </div>
             </div>
             <div className="bg-gray-700/80 rounded p-3">
-              <div className="text-gray-400">Paused</div>
-              <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
+              <div className="text-gray-400">{uiCopy.dashboard(lang, "paused")}</div>
+              <div className="font-bold">
+                {board.daily.paused ? uiCopy.settings(lang, "yes") : uiCopy.settings(lang, "no")}
+              </div>
             </div>
           </div>
         ) : !boardError ? (
@@ -272,10 +298,10 @@ export default function Home() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <a href="/create" className="bg-blue-600 hover:bg-blue-700 rounded-lg p-4 text-center font-medium">
-          Create New Video
+          {uiCopy.dashboard(lang, "linkCreate")}
         </a>
         <a href="/jobs" className="bg-gray-700 hover:bg-gray-600 rounded-lg p-4 text-center font-medium">
-          View Jobs
+          {uiCopy.dashboard(lang, "linkJobs")}
         </a>
       </div>
     </div>

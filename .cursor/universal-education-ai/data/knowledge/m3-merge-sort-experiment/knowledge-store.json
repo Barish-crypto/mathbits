@@ -1,0 +1,1003 @@
+{
+  "schema_version": "1.0.0",
+  "ontology_version": "1.0.0",
+  "ontology": [
+    {
+      "id": "domain.mathematics",
+      "kind": "Domain",
+      "title": "Mathematics",
+      "definition": "Study of quantity, structure, space, and change.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.mathematics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.physics",
+      "kind": "Domain",
+      "title": "Physics",
+      "definition": "Study of matter, energy, and their interactions.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.physics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.chemistry",
+      "kind": "Domain",
+      "title": "Chemistry",
+      "definition": "Study of substances, composition, and reactions.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.chemistry"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.biology",
+      "kind": "Domain",
+      "title": "Biology",
+      "definition": "Study of living organisms and life processes.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.biology"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.computer_science",
+      "kind": "Domain",
+      "title": "Computer Science",
+      "definition": "Study of computation, algorithms, and information systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.computer_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.artificial_intelligence",
+      "kind": "Domain",
+      "title": "Artificial Intelligence",
+      "definition": "Study of intelligent agents and machine learning systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.artificial_intelligence"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.astronomy",
+      "kind": "Domain",
+      "title": "Astronomy",
+      "definition": "Study of celestial objects and the universe.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.astronomy"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.earth_science",
+      "kind": "Domain",
+      "title": "Earth Science",
+      "definition": "Study of Earth systems and planetary processes.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.earth_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.engineering",
+      "kind": "Domain",
+      "title": "Engineering",
+      "definition": "Application of science to design and build systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.engineering"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.medicine_life_sciences",
+      "kind": "Domain",
+      "title": "Medicine and Life Sciences",
+      "definition": "Health, clinical science, and life-science practice.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.medicine_life_sciences"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.neuroscience",
+      "kind": "Domain",
+      "title": "Neuroscience",
+      "definition": "Study of nervous systems and neural computation.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.neuroscience"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.psychology",
+      "kind": "Domain",
+      "title": "Psychology",
+      "definition": "Study of mind, behavior, and cognition.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.psychology"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.economics",
+      "kind": "Domain",
+      "title": "Economics",
+      "definition": "Study of production, distribution, and consumption.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.economics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.history",
+      "kind": "Domain",
+      "title": "History",
+      "definition": "Study of past human events and societies.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.history"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.geography",
+      "kind": "Domain",
+      "title": "Geography",
+      "definition": "Study of places, environments, and spatial relations.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.geography"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.philosophy",
+      "kind": "Domain",
+      "title": "Philosophy",
+      "definition": "Study of fundamental questions of existence, knowledge, and values.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.philosophy"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.social_sciences",
+      "kind": "Domain",
+      "title": "Social Sciences",
+      "definition": "Study of societies and social relationships.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.social_sciences"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.linguistics",
+      "kind": "Domain",
+      "title": "Linguistics",
+      "definition": "Scientific study of language.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.linguistics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.information_theory",
+      "kind": "Domain",
+      "title": "Information Theory",
+      "definition": "Mathematical study of information quantification and transmission.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.information_theory"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "domain.interdisciplinary_science",
+      "kind": "Domain",
+      "title": "Interdisciplinary Science",
+      "definition": "Cross-cutting scientific inquiry spanning multiple domains.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.interdisciplinary_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "node.merge_sort",
+      "type": "Algorithm",
+      "title": "Merge Sort",
+      "description": "Divide-and-conquer comparison sort",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {
+        "paradigm": "divide_and_conquer"
+      },
+      "source_refs": [
+        "src.af8e2355",
+        "src.d9793145"
+      ],
+      "evidence_refs": [
+        "ev.4cc0d287",
+        "ev.9fecb493"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "node.divide_and_conquer",
+      "type": "Concept",
+      "title": "Divide and Conquer",
+      "description": "Algorithmic paradigm",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {},
+      "source_refs": [],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.431Z",
+      "updated_at": "2026-12-08T17:52:12.431Z"
+    },
+    {
+      "id": "node.merge_sort_viz_spec",
+      "type": "Model",
+      "title": "Merge Sort Visualization Spec (M2.2 Agent B)",
+      "description": "Structured simulation_spec from host-mediated Agent B",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {
+        "from_session": "sess-db1d0e62"
+      },
+      "source_refs": [],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.449Z",
+      "updated_at": "2026-12-08T17:52:12.449Z"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge.929c5c38",
+      "source_node_id": "node.merge_sort",
+      "target_node_id": "node.divide_and_conquer",
+      "relationship_type": "SPECIALIZES",
+      "description": "",
+      "confidence": "high",
+      "confidence_justification": "Standard classification of mergesort",
+      "provenance": [
+        "m3-experiment",
+        "CLRS-pattern"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.432Z"
+    },
+    {
+      "id": "edge.d4f2db7a",
+      "source_node_id": "node.merge_sort_viz_spec",
+      "target_node_id": "node.merge_sort",
+      "relationship_type": "IMPLEMENTS",
+      "description": "",
+      "confidence": "medium",
+      "confidence_justification": "Viz spec models mergesort states; pedagogical model",
+      "provenance": [
+        "m22-agent-B",
+        "m3-link"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.449Z"
+    },
+    {
+      "id": "edge.3c369737",
+      "source_node_id": "node.merge_sort_viz_spec",
+      "target_node_id": "node.merge_sort",
+      "relationship_type": "EXPLAINS",
+      "description": "",
+      "confidence": "medium",
+      "confidence_justification": "Educational visualization of algorithm behavior",
+      "provenance": [
+        "m22-agent-B"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:52:12.449Z"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "src.af8e2355",
+      "title": "Merge sort — Wikipedia",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": "https://en.wikipedia.org/wiki/Merge_sort",
+      "source_type": "reputable_reference_work",
+      "retrieved_at": "2026-12-08T17:52:12.432Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "note": "Used as tertiary reference; primary textbook not re-fetched this run",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:52:12.432Z"
+    },
+    {
+      "source_id": "src.d9793145",
+      "title": "Introduction to Algorithms (CLRS)",
+      "authors": [
+        "Cormen",
+        "Leiserson",
+        "Rivest",
+        "Stein"
+      ],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": null,
+      "source_type": "academic_book",
+      "retrieved_at": null,
+      "consulted": false,
+      "language": "en",
+      "metadata": {
+        "note": "Referenced by Agents; not re-opened in this Node process",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi",
+          "url"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:52:12.432Z"
+    },
+    {
+      "source_id": "src.6deea76f",
+      "title": "M2.2 Agent A research artifact (sess-db1d0e62)",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": null,
+      "source_type": "other_documented",
+      "retrieved_at": "2026-12-08T17:52:12.432Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "path": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-A-research.result.txt",
+        "host_agent": "2f5039c4-d6f9-4138-85d7-ab5914a9a0d3",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi",
+          "url"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:52:12.432Z"
+    },
+    {
+      "source_id": "src.d3939ecf",
+      "title": "M2.2 Agent C scientific evidence (sess-db1d0e62)",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": null,
+      "source_type": "other_documented",
+      "retrieved_at": "2026-12-08T17:52:12.432Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "path": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-C-qa.result.txt",
+        "host_agent": "07dedfb7-7612-4135-89df-18a6417399c9",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi",
+          "url"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:52:12.432Z"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev.4cc0d287",
+      "claim_id": "claim.afed9fa6",
+      "source_id": "src.af8e2355",
+      "artifact_ref": null,
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Wikipedia/algorithm analysis: T(n)=2T(n/2)+n → O(n log n) via master theorem / recursion tree.",
+      "locator": "https://en.wikipedia.org/wiki/Merge_sort",
+      "methodology": null,
+      "limitations": [
+        "Tertiary encyclopedia; not a peer-reviewed primary source"
+      ],
+      "reliability_assessment": null,
+      "reviewer": "m3-orchestrator",
+      "created_at": "2026-12-08T17:52:12.434Z"
+    },
+    {
+      "evidence_id": "ev.9fecb493",
+      "claim_id": "claim.afed9fa6",
+      "source_id": "src.d3939ecf",
+      "artifact_ref": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-C-qa.result.txt",
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Independent Merge Sort fact-check of Agent A research and Agent B visualization. Core divide-and-conquer recurrence, Θ(n log n) time, Θ(n) auxiliary space, stability-with-≤, and von Neumann 1945 attribution are supported by MIT 6.006, Harvard CS125, and Wikipedia (cross-checked 2026-12-09). Agent B demo trace on [38,27,43,3]→[3,27,38,43] with 5 head comparisons is independently reproduced. Agent A",
+      "locator": null,
+      "methodology": null,
+      "limitations": [
+        "Depends on Agent C host-mediated review"
+      ],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:52:12.434Z"
+    },
+    {
+      "evidence_id": "ev.bd816290",
+      "claim_id": "claim.a360cd98",
+      "source_id": "src.6deea76f",
+      "artifact_ref": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-A-research.result.txt",
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Agent A research HUD claimed comparisons_final_merge=6 for this narrative step.",
+      "locator": null,
+      "methodology": null,
+      "limitations": [
+        "Agent-generated metric; requires independent reproduction"
+      ],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:52:12.449Z"
+    },
+    {
+      "evidence_id": "ev.5a53bae0",
+      "claim_id": "claim.a360cd98",
+      "source_id": null,
+      "artifact_ref": "local://independent_merge_count",
+      "evidence_type": "computational_reproduction",
+      "supporting_or_refuting": "refuting",
+      "excerpt_or_data_reference": "{\"left\":[2,4,5],\"right\":[0,1,3],\"result\":[0,1,2,3,4,5],\"comparisons\":4,\"expected_by_agent_a\":6,\"independent_count\":4}",
+      "locator": null,
+      "methodology": "Local two-pointer stable merge implementation in m3-merge-sort-knowledge.mts",
+      "limitations": [
+        "Validates this instance only"
+      ],
+      "reliability_assessment": null,
+      "reviewer": "m3-independent-runner",
+      "created_at": "2026-12-08T17:52:12.449Z"
+    },
+    {
+      "evidence_id": "ev.da9ff549",
+      "claim_id": "claim.a360cd98",
+      "source_id": "src.d3939ecf",
+      "artifact_ref": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-C-qa.result.txt",
+      "evidence_type": "refuting",
+      "supporting_or_refuting": "refuting",
+      "excerpt_or_data_reference": "M2.2 Agent C independently reported comparisons_final_merge should be 4, not 6.",
+      "locator": null,
+      "methodology": null,
+      "limitations": [],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:52:12.449Z"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "claim.afed9fa6",
+      "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+      "domain": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "claim_type": "algorithmic",
+      "status": "SUPPORTED",
+      "supporting_evidence": [
+        "ev.4cc0d287",
+        "ev.9fecb493"
+      ],
+      "refuting_evidence": [],
+      "uncertainty": [],
+      "scope": "standard array mergesort teaching model",
+      "assumptions": [
+        "Two-way divide",
+        "linear merge cost"
+      ],
+      "limitations": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-fact-check-pass",
+          "decision": "SUPPORTED",
+          "rationale": "Supporting evidence from reference + prior independent review artifact",
+          "at": "2026-12-08T17:52:12.434Z"
+        }
+      ],
+      "version": 3,
+      "created_at": "2026-12-08T17:52:12.433Z",
+      "updated_at": "2026-12-08T17:52:12.434Z",
+      "superseded_by": null
+    },
+    {
+      "claim_id": "claim.a360cd98",
+      "statement": "On merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, the number of head comparisons is 6.",
+      "domain": [
+        "domain.computer_science"
+      ],
+      "claim_type": "algorithmic",
+      "status": "CONTESTED",
+      "supporting_evidence": [
+        "ev.bd816290"
+      ],
+      "refuting_evidence": [
+        "ev.5a53bae0",
+        "ev.da9ff549"
+      ],
+      "uncertainty": [
+        "Only this instance; not asymptotic complexity"
+      ],
+      "scope": "specific demo HUD metric from Agent A research steps",
+      "assumptions": [
+        "two-pointer merge",
+        "≤ prefers left"
+      ],
+      "limitations": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent-runner",
+          "decision": "REFUTED",
+          "rationale": "Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+          "at": "2026-12-08T17:52:12.449Z"
+        }
+      ],
+      "version": 3,
+      "created_at": "2026-12-08T17:52:12.448Z",
+      "updated_at": "2026-12-08T17:52:12.449Z",
+      "superseded_by": null
+    }
+  ],
+  "revisions": [
+    {
+      "revision_id": "rev.c788b96a",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.afed9fa6",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.afed9fa6",
+        "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard array mergesort teaching model",
+        "assumptions": [
+          "Two-way divide",
+          "linear merge cost"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:52:12.433Z",
+        "updated_at": "2026-12-08T17:52:12.433Z",
+        "superseded_by": null
+      },
+      "author": "m3-orchestrator",
+      "timestamp": "2026-12-08T17:52:12.433Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.2d634ac9",
+      "parent_revision_id": "rev.c788b96a",
+      "entity_type": "claim",
+      "entity_id": "claim.afed9fa6",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.afed9fa6",
+        "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.4cc0d287",
+          "ev.9fecb493"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard array mergesort teaching model",
+        "assumptions": [
+          "Two-way divide",
+          "linear merge cost"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-fact-check-pass",
+            "decision": "SUPPORTED",
+            "rationale": "Supporting evidence from reference + prior independent review artifact",
+            "at": "2026-12-08T17:52:12.434Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:52:12.433Z",
+        "updated_at": "2026-12-08T17:52:12.434Z",
+        "superseded_by": null
+      },
+      "author": "m3-fact-check-pass",
+      "timestamp": "2026-12-08T17:52:12.434Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-fact-check-pass",
+          "decision": "SUPPORTED",
+          "rationale": "Supporting evidence from reference + prior independent review artifact",
+          "at": "2026-12-08T17:52:12.434Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.c9a7e02b",
+      "parent_revision_id": "rev.2d634ac9",
+      "entity_type": "claim",
+      "entity_id": "claim.afed9fa6",
+      "change_description": "UNDER_REVIEW → SUPPORTED: Supporting evidence from reference + prior independent review artifact",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.afed9fa6",
+        "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "SUPPORTED",
+        "supporting_evidence": [
+          "ev.4cc0d287",
+          "ev.9fecb493"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard array mergesort teaching model",
+        "assumptions": [
+          "Two-way divide",
+          "linear merge cost"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-fact-check-pass",
+            "decision": "SUPPORTED",
+            "rationale": "Supporting evidence from reference + prior independent review artifact",
+            "at": "2026-12-08T17:52:12.434Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:52:12.433Z",
+        "updated_at": "2026-12-08T17:52:12.434Z",
+        "superseded_by": null
+      },
+      "author": "m3-fact-check-pass",
+      "timestamp": "2026-12-08T17:52:12.448Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-fact-check-pass",
+          "decision": "SUPPORTED",
+          "rationale": "Supporting evidence from reference + prior independent review artifact",
+          "at": "2026-12-08T17:52:12.434Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.f846a472",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.a360cd98",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.a360cd98",
+        "statement": "On merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, the number of head comparisons is 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [
+          "Only this instance; not asymptotic complexity"
+        ],
+        "scope": "specific demo HUD metric from Agent A research steps",
+        "assumptions": [
+          "two-pointer merge",
+          "≤ prefers left"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:52:12.448Z",
+        "updated_at": "2026-12-08T17:52:12.448Z",
+        "superseded_by": null
+      },
+      "author": "m3-from-agent-a-artifact",
+      "timestamp": "2026-12-08T17:52:12.449Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.14f042b8",
+      "parent_revision_id": "rev.f846a472",
+      "entity_type": "claim",
+      "entity_id": "claim.a360cd98",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.a360cd98",
+        "statement": "On merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, the number of head comparisons is 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.bd816290"
+        ],
+        "refuting_evidence": [
+          "ev.5a53bae0",
+          "ev.da9ff549"
+        ],
+        "uncertainty": [
+          "Only this instance; not asymptotic complexity"
+        ],
+        "scope": "specific demo HUD metric from Agent A research steps",
+        "assumptions": [
+          "two-pointer merge",
+          "≤ prefers left"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-independent-runner",
+            "decision": "REFUTED",
+            "rationale": "Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+            "at": "2026-12-08T17:52:12.449Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:52:12.448Z",
+        "updated_at": "2026-12-08T17:52:12.449Z",
+        "superseded_by": null
+      },
+      "author": "m3-independent-runner",
+      "timestamp": "2026-12-08T17:52:12.449Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent-runner",
+          "decision": "REFUTED",
+          "rationale": "Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+          "at": "2026-12-08T17:52:12.449Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.7d5782b6",
+      "parent_revision_id": "rev.14f042b8",
+      "entity_type": "claim",
+      "entity_id": "claim.a360cd98",
+      "change_description": "UNDER_REVIEW → CONTESTED: Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.a360cd98",
+        "statement": "On merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, the number of head comparisons is 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "CONTESTED",
+        "supporting_evidence": [
+          "ev.bd816290"
+        ],
+        "refuting_evidence": [
+          "ev.5a53bae0",
+          "ev.da9ff549"
+        ],
+        "uncertainty": [
+          "Only this instance; not asymptotic complexity"
+        ],
+        "scope": "specific demo HUD metric from Agent A research steps",
+        "assumptions": [
+          "two-pointer merge",
+          "≤ prefers left"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-independent-runner",
+            "decision": "REFUTED",
+            "rationale": "Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+            "at": "2026-12-08T17:52:12.449Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:52:12.448Z",
+        "updated_at": "2026-12-08T17:52:12.449Z",
+        "superseded_by": null
+      },
+      "author": "m3-independent-runner",
+      "timestamp": "2026-12-08T17:52:12.449Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent-runner",
+          "decision": "REFUTED",
+          "rationale": "Independent merge count=4; Agent A claimed 6. Conflict preserved with supporting agent artifact + refuting reproduction.",
+          "at": "2026-12-08T17:52:12.449Z"
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-08T17:52:12.449Z"
+}

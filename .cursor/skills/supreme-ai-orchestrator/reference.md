@@ -1,0 +1,189 @@
+# Supreme AI Orchestrator — reference (Master Workflow v2.0 / M2)
+
+## M1 + M2 integration package
+
+Machine-readable registry, router, execution planner, contracts, and M2 orchestrator live in:
+
+`C:/Project/.cursor/universal-education-ai/`
+
+- Registry: `data/skills.registry.json`
+- M2 entry: `src/orchestrator/orchestrator.ts` → `runOrchestrator`
+- Adapters: `src/adapters/{host,sequential,cursor-task}-adapter.ts`
+- Tests: `npm test` in that package (M1 + M2)
+- Reports: `reports/M2_AUDIT_REPORT.md`, `reports/M2_IMPLEMENTATION_REPORT.md`
+- Do not duplicate skill markdown; load this registry when coordinating.
+- Do not claim parallel Cursor Task runs from Node unless `hostDispatch` was injected and `real_host_dispatches > 0`.
+
+## Skill id ↔ folder
+
+| # | Folder under `.cursor/skills/` |
+|---|------------------------------|
+| 01 | `algorithm-video-creator` |
+| 02 | `algorithm-researcher` |
+| 03 | `algorithm-animator` |
+| 04 | `mathematics-visualizer` |
+| 05 | `physics-simulator` |
+| 06 | `ai-visualization-engineer` |
+| 07 | `3d-motion-designer` |
+| 08 | `educational-scriptwriter` |
+| 09 | `storyboard-architect` |
+| 10 | `video-rendering-engineer` |
+| 11 | `audio-narration-engineer` |
+| 12 | `scientific-accuracy-fact-checker` |
+| 13 | `interactive-learning-experience-designer` |
+| 14 | `educational-platform-architect` |
+| 15 | `supreme-ai-orchestrator` |
+
+Before executing a specialist task: read that skill’s `SKILL.md` (and `reference.md` if needed).
+
+## Phase map (diagram ↔ procedure)
+
+| Master diagram | Phases | Specialists |
+|----------------|--------|-------------|
+| USER INPUT | 0 | 15 |
+| ORCHESTRATOR | 0 plan / assign | 15 |
+| Phase A Research | 1 | 02 + 04/05/06 |
+| Phase B Verification | 2 | 12 |
+| Phase C Creation | 3–4 | 08, 09, 03, 07 (+01) |
+| Phase D Production | 5–6 | 11, 10 (+01, `review-video`) |
+| Phase E Interactive Education | 7–8 | 13, 14 |
+| FINAL GATE & DELIVERY | 9–10 | 15 (+12 delta, `review-video`) |
+
+## Dependency graph (default)
+
+```mermaid
+flowchart TD
+  P0[Phase0 Requirements] --> P1[Phase1 Research]
+  P1 --> G1[Gate1]
+  G1 --> P2[Phase2 Fact-check]
+  P2 --> G2[Gate2]
+  G2 --> P3[Phase3 Script/Storyboard]
+  G2 --> P4[Phase4 Visual/Sim]
+  G2 --> P7[Phase7 Interactive]
+  P3 --> G3[Gate3]
+  P4 --> G4[Gate4]
+  G3 --> P5[Phase5 Audio]
+  G4 --> P5
+  P5 --> P6[Phase6 Render]
+  G4 --> P6
+  P6 --> G5[Gate5 Sync]
+  G5 --> G6[Gate6 Media]
+  P7 --> G7[Gate7 LX]
+  G6 --> P8[Phase8 Platform opt]
+  G7 --> P8
+  P8 --> G8[Gate8 Delivery]
+  G6 --> G8
+  G2 --> G8
+```
+
+## Task record schema
+
+```yaml
+task_id: T-02
+title: "Research black hole teaching model"
+assigned_skill: "02-algorithm-researcher"  # or skill folder name
+input_artifacts: ["req/R1.md"]
+expected_output: "research/black-hole-pack.md"
+dependencies: ["T-01"]
+status: PENDING  # PENDING|READY|RUNNING|COMPLETED|PARTIAL|FAILED|BLOCKED|NEEDS_REVIEW
+validation_criteria:
+  - "Definitions + formulas + assumptions + references present"
+  - "Unresolved questions listed"
+  - "No fabricated DOIs"
+error_report: null
+```
+
+## Gate → fail action
+
+| Gate | Fail → |
+|------|--------|
+| 1 | Expand research / domain specialist; BLOCK dependents |
+| 2 | Return to 02/05/… ; no script approval |
+| 3 | Rework 08/09 |
+| 4 | Rework 03–07; re-run 12 on visuals |
+| 5 | Rework 11 timings / 10 mux |
+| 6 | Re-encode; `review-video` inspect; never claim done |
+| 7 | Fix 13 controls/quizzes |
+| 8 | Fill missing files/reports |
+
+Critical scientific errors (skill 12 S0) **block approval**.
+
+## Reasonable defaults (when user omits)
+
+| Field | Default |
+|-------|---------|
+| Language | VI if user writes VI; else EN |
+| Short video | 60s if asked “60 giây”; else MathBits free ~20–25s music_only |
+| Aspect | 9:16 1080×1920 30fps for shorts |
+| Audio | music_only unless narration requested |
+| Tools | FFmpeg local, seeded/lavfi music, Edge/SAPI TTS free path |
+| 3D | procedural_3d / schematic; label limits |
+| Platform redesign | skip unless asked |
+
+## Black Hole runbook (quick)
+
+1. P0 — R: 60s video, 3D anim, interactive gravity/horizon, audience as stated.  
+2. P1 — 02+05 research; Newtonian demo + schematic GR labels.  
+3. P2 — 12 verify; block if −η/force law wrong or unlabeled GR claims.  
+4. P3 — 08 VI script; 09 storyboard 9:16.  
+5. P4 — 05 sim + 07 3D look; 03 only if algorithm board used.  
+6. P5 — 11 VI narration if required.  
+7. P6 — 10 render; verify MP4; optional 01 free-produce if spine fits.  
+8. P7 — 13 mass/distance/horizon explore + quizzes.  
+9. P8 — 14 only if packaging into KO/CMS.  
+10. P9–10 — gates + delivery manifest.
+
+## Delivery package layout
+
+```text
+delivery/<projectId>/
+  00_requirements.md
+  01_skill_selection.md
+  02_execution_plan.md
+  03_dependency_graph.md
+  04_research/
+  05_factcheck/
+  06_script_storyboard/
+  07_animation_simulation/
+  08_audio/
+  09_video/
+  10_interactive/
+  11_platform/          # optional
+  12_qa_report.md
+  13_execution_summary.md
+```
+
+Mark each artifact: COMPLETED | PARTIAL | BLOCKED | UNVERIFIED.
+
+## Execution summary must include
+
+- Requirement coverage table  
+- Skills invoked (numbers)  
+- Gates passed/failed  
+- File paths + job ids  
+- Limitations / approximations  
+- Free vs paid tools used  
+- Residual risks  
+
+## M2 module map
+
+| Capability | Module |
+|------------|--------|
+| Live Skill Loading | `src/orchestrator/skill-loader.ts` |
+| Task Decomposition | `src/orchestrator/task-decomposer.ts` |
+| Dependencies / waves | `src/orchestrator/dependency-manager.ts` |
+| Dispatch | `src/orchestrator/agent-dispatcher.ts` |
+| Artifacts | `src/orchestrator/artifact-manager.ts` |
+| Supervisor | `src/orchestrator/supervisor.ts` + `src/validation/quality-gates.ts` |
+| Recovery | `src/orchestrator/recovery-manager.ts` |
+| Execution state | `src/orchestrator/execution-state.ts` |
+| Host boundary | `src/adapters/host-adapter.ts`, `cursor-task-adapter.ts`, `sequential-adapter.ts` |
+| Execution Bridge (M2.1) | `src/bridge/execution-bridge.ts` |
+| TaskEnvelope | `src/bridge/task-envelope.ts` |
+| Receipts / ingestion | `src/bridge/execution-receipt.ts`, `result-ingestion.ts` |
+
+## MathBits notes
+
+- Free spine often single `algorithm_viz` + music_only — still run full master workflow artifacts when user asks for lesson package.  
+- Shared sim state between interactive (13) and video (10/01).  
+- Do not call 2D zoom/pan true 3D (07 honesty).  

@@ -1,5 +1,8 @@
 /** Pure helpers for Jobs list / detail async / in-flight UX. */
 
+import type { UiLang } from "./uiLocale";
+import { uiCopy } from "./uiLocale";
+
 /** Keep aligned with server VIDEO_JOB_IN_PROGRESS_STATUSES (drift smoke). */
 export const JOB_IN_FLIGHT_STATUSES = [
   "queued",
@@ -88,19 +91,21 @@ export function produceBannerTone(opts: {
   return isJobTerminal(status) ? "failed" : "inflight";
 }
 
-export function produceBannerCopy(tone: ProduceBannerTone, status?: string | null): string {
-  if (tone === "pending") return "Đang tải trạng thái job sau produce…";
+export function produceBannerCopy(
+  tone: ProduceBannerTone,
+  status?: string | null,
+  lang: UiLang = "vi"
+): string {
+  if (tone === "pending") return uiCopy.jobs(lang, "bannerPending");
   if (tone === "inflight") {
-    return `Pipeline đang chạy nền (status: ${status || "…" }). Trang tự refresh mỗi 2.5s.`;
+    return uiCopy.jobs(lang, "bannerInflight", { status: status || "…" });
   }
   if (tone === "failed") {
     const s = String(status || "failed").toLowerCase();
-    if (s === "qa_failed") {
-      return "Produce kết thúc qa_failed — MP4 có thể inspect được, không đồng nghĩa quality pass.";
-    }
-    return `Produce kết thúc với status: ${status || "failed"} — xem log / video (nếu có) bên dưới.`;
+    if (s === "qa_failed") return uiCopy.jobs(lang, "qaFailedBanner");
+    return uiCopy.jobs(lang, "bannerFailed", { status: status || "failed" });
   }
-  return "Free 9-agent produce xong — xem video / agent log bên dưới.";
+  return uiCopy.jobs(lang, "bannerSuccess");
 }
 
 export function produceBannerClass(tone: ProduceBannerTone): string {

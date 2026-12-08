@@ -12,6 +12,7 @@ import {
   frameCountFor,
   gradeIntensityFor,
   intermediateEncodeArgs,
+  isAlgorithmVizPrimary,
   lastProceduralRasterMode,
   renderShotClip,
   resolveIntermediateEncoder,
@@ -88,6 +89,24 @@ describe("shotRenderer — pure helpers", () => {
     assert.equal(gradeIntensityFor({ narrativePurpose: "context" }), 0.85);
     assert.equal(gradeIntensityFor({ narrativePurpose: "hook", renderingInstructions: ["grade_intensity:0.4"] }), 0.4);
     assert.equal(gradeIntensityFor({ narrativePurpose: "hook", renderingInstructions: ["grade_intensity=3"] }), 1);
+  });
+
+  it("algorithm_viz primary forces grade intensity 0 (preserve final_improved look)", () => {
+    const shot = makeShot({
+      shotId: "algo-grade",
+      narrativePurpose: "hook",
+      visualAssets: [
+        {
+          assetId: "algorithm_viz:gradient",
+          localPath: "x.png",
+          provider: "algorithm_viz",
+          kind: "ai_image",
+          metadataText: "gd",
+        },
+      ],
+    });
+    assert.equal(isAlgorithmVizPrimary(shot), true);
+    assert.equal(gradeIntensityFor(shot), 0);
   });
 
   it("intermediate encode args: libx264 crf 18 or nvenc cq", () => {
@@ -303,5 +322,45 @@ describe("renderShotClip — ffmpeg (270×480)", { skip: ffmpegOk ? false : "ffm
     );
     const frames = (await probeFrames(r.clipPath)).frames;
     assert.ok(frames >= 12 && frames <= 16, `frames=${frames}`);
+  });
+
+  it("REGRESSION: Gradient Descent through rim_light grade stays ungraded (final_improved parity)", async () => {
+    const { attachAlgorithmVisuals } = await import("./algorithmViz.js");
+    const algoDir = path.join(dir, "algo_gd_grade");
+    fs.mkdirSync(algoDir, { recursive: true });
+    const attached = await attachAlgorithmVisuals(
+      [
+        makeShot({
+          shotId: "gd1",
+          durationSec: 1.2,
+          cameraMovement: "static",
+          productionMode: "stock_composite",
+        }),
+      ],
+      algoDir,
+      { topic: "Gradient Descent là gì", brandId: "xam-nhung-co-tam", nicheId: "graphs-ml" }
+    );
+    assert.ok(attached);
+    const shot = attached!.shots[0]!;
+    assert.equal(gradeIntensityFor(shot), 0);
+    assert.match(String(shot.renderingInstructions || []), /grade_intensity:0/);
+    const rim = getStyleProfile("rim_light");
+    const r = await renderShotClip(shot, rim, {
+      outW: 540,
+      outH: 960,
+      fps: 30,
+      durationSec: 1.2,
+      workDir: dir,
+      force: true,
+      safeZone: { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 },
+    });
+    assert.ok(
+      r.attempts.some((a) => a.startsWith("algorithm_viz_realtime") && a.includes(": ok")),
+      r.attempts.join("\n")
+    );
+    // Cache key / finishing must not bake vignette/noise from rim_light onto the board.
+    const meta = JSON.parse(fs.readFileSync(`${r.clipPath}.json`, "utf8")) as { attempts?: string[] };
+    const joined = `${r.attempts.join("|")}|${JSON.stringify(meta)}`;
+    assert.doesNotMatch(joined, /vignette=|noise=alls/);
   });
 });

@@ -1,0 +1,274 @@
+# Host-Mediated Specialist Task
+
+execution_id: exec-m22-live-1796751631420
+task_id: task-B-viz
+skill_id: 04 (DO NOT CHANGE)
+skill_version_hash: 69b9c617cd1b@1796748707201
+role: simulation
+
+## Objective
+Create a Merge Sort visualization specification: visual states, transitions, labels, and timing. Structured visualization artifact.
+
+## Skill Instructions (full SKILL.md — follow exactly)
+---
+name: mathematics-visualizer
+description: Expert in converting mathematical concepts, theorems, formulas and models into scientifically accurate 2D/3D animations and interactive visualizations. Covers arithmetic, algebra, geometry, trigonometry, calculus, linear algebra, probability, statistics, number theory, discrete mathematics, topology, fractals and applied mathematics.
+disable-model-invocation: true
+---
+
+# Mathematics Visualizer
+
+Scope: mathematical concepts → accurate visuals in `C:/Project/video` (MathBits) and related educational labs. Never edit `trade/`. Never invent theorems, limit results, or numerical values — derive from stated formulas with explicit domains/conditions. Never call 2D camera moves "3D". Label teaching simplifications (e.g. Riemann sums with finite partitions).
+
+Related skills:
+
+- `algorithm-researcher` — sourced background when history/proofs need citations  
+- `algorithm-animator` — shared `f(t)` clock, controls, lerp patterns  
+- `algorithm-video-creator` — TikTok/free-produce export  
+- `review-video` — inspect produced MP4s  
+
+MathBits already ships continuous math-adjacent boards (e.g. **gradient descent** via `algorithmViz` / `sims`). Prefer extending that `state = f(t)` model over one-off filmstrips.
+
+## When to use
+
+1. Visualize equations and functions.
+2. Animate derivatives and integrals.
+3. Visualize 2D/3D geometry.
+4. Animate vectors, matrices and linear transformations.
+5. Visualize probability and statistical distributions.
+6. Visualize complex numbers.
+7. Animate fractals and Mandelbrot sets.
+8. Demonstrate mathematical theorems.
+9. Create parameter-driven dynamic graphs.
+10. Explain mathematical proofs step by step.
+11. Build interactive math lessons.
+12. Produce educational math videos.
+
+## Example
+
+**Input:** Create an educational animation explaining derivatives using a moving tangent on y=x^2, showing how slope changes as x changes and explaining the limit as delta x approaches zero.
+
+**Expected output:** Mathematical analysis, formulas and conditions, 2D/3D model, step-by-step animation, interactive parameters, clear narration, numerical examples, simulation source code and mathematical validation.
+
+## Accuracy rules
+
+- State **domain**, **assumptions**, and **notation** before animating.
+- Limits/derivatives/integrals: show the defining process (secant → tangent, partition → integral), not only the closed form.
+- Numerical HUD values must match the formula at the current parameter (tolerance documented in tests).
+- Proof animations: one claim per beat; never skip a justified step without labeling “omitted algebra”.
+- Randomness (probability): use seeded RNGs; show seed in design notes.
+- Fractals: document escape radius, max iter, color mapping; deterministic for fixed viewport/seed.
+
+## Workflow
+
+```
+- [ ] 1. Analysis — concept, formulas, conditions, common misconceptions
+- [ ] 2. Model — coordinates, objects (curve, tangent, vectors, mesh), parameters
+- [ ] 3. Beats — pedagogical sequence (intuition → formal → numerical check)
+- [ ] 4. Parameters — which knobs are interactive (x0, Δx, a,b, …)
+- [ ] 5. Animate — continuous f(t) + discrete teaching locks
+- [ ] 6. Narration/timeline — cues aligned to beats (VO optional off music_only)
+- [ ] 7. Implement + validate — pure samplers + numeric/symbolic checks
+- [ ] 8. Export / lesson — MP4 via free-produce or interactive lab
+```
+
+### Derivative example (canonical)
+
+For \(y=x^2\) at movable \(x_0\):
+
+1. Plot curve; mark point \((x_0, x_0^2)\).
+2. Show secant through \(x_0\) and \(x_0+\Delta x\); HUD: \(\frac{f(x_0+\Delta x)-f(x_0)}{\Delta x}\).
+3. Animate \(\Delta x \to 0\); secant → tangent; slope → \(2x_0\).
+4. Sweep \(x_0\) with tangent; compare numeric slope vs \(f'(x_0)\).
+5. State definition + domain (\(\mathbb{R}\) for this \(f\)).
+
+Interactive params: `x0`, `deltaX`, `playLimit`, `sweepX0`. Schema: [reference.md](reference.md).
+
+### Parameter-driven graphs
+
+Expose a small parameter set; every frame is `sample(params, t)`. Changing a param must recompute deterministically. Prefer continuous fields (`cursorX`, heights, angles) compatible with `vizFrameAt`-style sampling when wiring into MathBits boards.
+
+### Proofs and theorems
+
+Beat structure: hypothesis → construction → key lemma → conclusion → counterexample/boundary if useful. Keep on-screen algebra short; park full algebra in narration or side panel notes.
+
+## MathBits wiring
+
+| Need | Where |
+|------|--------|
+| Continuous board encode | `video/server/src/direction/algorithmViz.ts` |
+| Discrete/continuous sims | `video/server/src/layers/simulationEngine/sims.ts` |
+| Gradient / applied math demos | kind `gradient` (extend pattern for new math kinds) |
+| Knowledge models | `video/server/src/knowledge/types.ts` (`MathematicalModelKnowledge`, …) |
+| Research citations | `video/server/src/research/` |
+| Free export defaults | 9:16, 20–25s, `music_only` — see [video/AGENT.md](../../../video/AGENT.md) |
+
+New pure-math kinds (derivative, matrix transform, Mandelbrot): add deterministic sampler + tests; do not overload unrelated algorithm boards.
+
+## Output package
+
+1. **Mathematical analysis** — concept + misconceptions  
+2. **Formulas and conditions** — with domain  
+3. **2D/3D model** — objects and coordinates  
+4. **Step-by-step animation** — beats + `t` mapping  
+5. **Interactive parameters** — names, ranges, defaults  
+6. **Narration** — beat-aligned script (artifact even if music_only export)  
+7. **Numerical examples** — worked values matching HUD  
+8. **Simulation source code** — pure `sample(params,t)`  
+9. **Mathematical validation** — tests comparing HUD to formula  
+
+## Tests
+
+```powershell
+npx tsc --noEmit -p tsconfig.json
+npx tsx --test src/direction/algorithmViz.test.ts
+npx tsx --test src/layers/simulationEngine/sims.test.ts
+# plus new math sampler tests
+npm test
+```
+
+Assert numeric HUD vs closed form within epsilon; assert limit sequence monotonicity or convergence where claimed.
+
+## Additional resources
+
+- Parameter schema, derivative fixture, validation checklist: [reference.md](reference.md)
+
+
+## Reference
+# Mathematics Visualizer — reference
+
+## Domain coverage (teaching map)
+
+| Area | Typical objects | Parameters |
+|------|-----------------|------------|
+| Functions / algebra | graphs, roots, asymptotes | coeffs, window |
+| Calculus | secant/tangent, area strips | `x0`, `Δx`, `a`,`b`, `n` |
+| Geometry / trig | polygons, unit circle | angles, radii |
+| Linear algebra | vectors, basis, matrix image | matrix entries, `t` morph |
+| Probability / stats | pdf/cdf, samples | μ, σ, seed, `n` |
+| Complex | Argand point, multiplication | `z`, powers |
+| Fractals | escape-time set | center, zoom, maxIter |
+| Discrete / number theory | lattices, modular clock | modulus, generators |
+| Topology / applied | deformations, phase line | homotopy `t`, params |
+
+## Sampler contract
+
+```text
+frame = sample(params, t01)  // pure, deterministic
+```
+
+Required properties:
+
+- Same `(params, t)` → identical frame  
+- HUD numerics derived from formulas, not hard-coded decoration  
+- Discrete proof locks optional via step list + shared clock (see `algorithm-animator`)
+
+## Derivative demo fixture (`y = x^2`)
+
+```json
+{
+  "conceptId": "derivative-tangent-x2",
+  "formula": "f(x)=x^2",
+  "derivative": "f'(x)=2x",
+  "domain": "R",
+  "params": {
+    "x0": { "default": 1, "min": -3, "max": 3 },
+    "deltaX": { "default": 1.5, "min": 0.02, "max": 2 },
+    "mode": ["secant", "limit", "sweep"]
+  },
+  "beats": [
+    { "id": "curve", "t": [0, 0.15], "show": ["graph", "point"] },
+    { "id": "secant", "t": [0.15, 0.45], "show": ["secant", "slopeHud"] },
+    { "id": "limit", "t": [0.45, 0.75], "animate": "deltaX->eps", "show": ["tangent"] },
+    { "id": "sweep", "t": [0.75, 1], "animate": "x0", "show": ["tangent", "fprimeHud"] }
+  ],
+  "hud": {
+    "secantSlope": "(f(x0+dx)-f(x0))/dx",
+    "tangentSlope": "2*x0"
+  },
+  "validation": [
+    "abs(secantSlope - (2*x0+dx)) < 1e-9",
+    "abs(tangentSlope - 2*x0) < 1e-9",
+    "as dx decreases, abs(secantSlope - tangentSlope) decreases for this f"
+  ]
+}
+```
+
+## Linear transform morph
+
+- Animate \(A_t = (1-t)I + tA\) or column-wise image of a unit square/grid.
+- Show determinant sign / area scaling when relevant; label orientation flip if \(\det<0\).
+
+## Probability distributions
+
+- Plot analytic pdf/cdf when available; overlay seeded histogram separately.
+- State support (e.g. \(x\in\mathbb{R}\) vs \([0,1]\)).
+
+## Fractals (Mandelbrot)
+
+```text
+params: centerRe, centerIm, scale, maxIter, escapeR
+color: continuous iter or histogram — document mapping
+tests: known point membership (e.g. 0 in set; 2+0i escapes quickly)
+```
+
+## Validation checklist
+
+- [ ] Formulas on-screen match analysis section  
+- [ ] Domain / undefined points handled (holes, asymptotes)  
+- [ ] Numeric HUD vs formula within epsilon  
+- [ ] Limit/integral animations show process, not only result  
+- [ ] Parameter ranges prevent silent NaN (clamp or show undefined)  
+- [ ] Seeded stochastic demos  
+- [ ] 3D only when a true third axis/mesh exists  
+- [ ] Export path declared (interactive only vs MathBits MP4)
+
+## MathBits extension pattern
+
+1. Pure sampler module + unit tests (formula identities)  
+2. Map samples → board frames (`bars`/`cells`/`graph` or new math board)  
+3. Optional kind in `detectAlgorithmVizKind` / sim registry if free-produce topic should hit it  
+4. Produce + contact-sheet when video requested  
+
+Existing analog: `gradient` board uses continuous `cursorX` / `lossValue` — reuse that pattern for calculus cursors and sweeps.
+
+
+## Input Artifacts
+[]
+
+## Dependencies
+(none)
+
+## Expected Outputs
+- mathematical_model
+- simulation_spec
+
+## Acceptance Criteria
+- Produces structured artifact matching expected type
+- Includes evidence array with concrete claims
+- Does not invent unsupported citations
+- Addresses: Create a Merge Sort visualization specification: visual states, transitions, labels, and timing. Str
+
+## Restrictions
+- Do not change assigned skill_id
+- Do not invent research, citations, or media
+- Do not claim success without evidence
+- Do not include secrets in outputs
+- Do not silently change skill_id or role
+- Do not invent citations or scientific claims without sources
+
+## Required Return Format
+Return a single JSON object (optionally inside a fenced json block) with:
+{
+  "execution_id": "exec-m22-live-1796751631420",
+  "task_id": "task-B-viz",
+  "skill_id": "04",
+  "agent_identifier": "<your agent id or name>",
+  "status": "COMPLETED" | "PARTIAL" | "FAILED",
+  "summary": "<string>",
+  "outputs": { ... },
+  "artifacts": [{ "artifact_type", "filename_or_reference", "description", "content" }],
+  "evidence": ["..."],
+  "errors": []
+}
+Do not claim COMPLETED without artifacts and evidence.

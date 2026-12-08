@@ -21,6 +21,9 @@ import {
 } from "@/lib/createProduceUx";
 import { ALGORITHM_TOPIC_SUGGESTIONS } from "@/lib/navGroups";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
+import { LangSwitch } from "@/components/LangSwitch";
 
 type CreateForm = {
   topic: string;
@@ -31,13 +34,13 @@ type CreateForm = {
 
 const ALGO_DURATIONS = [20, 22, 25] as const;
 
-const PROGRESS_STEPS = [
-  "Gửi job cho server",
-  "Algorithm Engine chạy từng bước",
-  "Simulation f(t) trên 1 board",
-  "Render continuous + nhạc epic → QA",
-  "Xong — mở trang Jobs",
-];
+const PROGRESS_KEYS = [
+  "progress1",
+  "progress2",
+  "progress3",
+  "progress4",
+  "progress5",
+] as const;
 
 type ScriptPreview = {
   topic: string;
@@ -48,6 +51,7 @@ type ScriptPreview = {
 
 export default function CreatePage() {
   const router = useRouter();
+  const [uiLang, setUiLang] = useUiLang();
   const [formData, setFormData] = useState<CreateForm>({
     topic: "",
     language: "vi",
@@ -74,6 +78,11 @@ export default function CreatePage() {
       /* ignore */
     }
   }, []);
+
+  // Keep produce content language aligned with UI preference by default.
+  useEffect(() => {
+    setFormData((f) => (f.language === uiLang ? f : { ...f, language: uiLang }));
+  }, [uiLang]);
 
   useEffect(() => {
     let cancelled = false;
@@ -169,15 +178,15 @@ export default function CreatePage() {
     setElapsedSec(0);
     setProgressNote(
       topic
-        ? "Gửi job async — 1 board sim + nhạc epic (thường 3–5 phút)…"
-        : "No topic — auto-pick niche rồi job async…"
+        ? uiCopy.create(uiLang, "startWithTopic")
+        : uiCopy.create(uiLang, "startNoTopic")
     );
 
     const startedAt = Date.now();
     const tick = window.setInterval(() => {
       const elapsed = Math.floor((Date.now() - startedAt) / 1000);
       setElapsedSec(elapsed);
-      setStepIndex((i) => Math.min(i + 1, PROGRESS_STEPS.length - 1));
+      setStepIndex((i) => Math.min(i + 1, PROGRESS_KEYS.length - 1));
       setProgressNote(freeProduceProgressHint(elapsed));
     }, 2000);
 
@@ -216,12 +225,17 @@ export default function CreatePage() {
       if (!data.jobId) throw new Error("API did not return jobId");
 
       setCreatedJobId(data.jobId);
-      setStepIndex(PROGRESS_STEPS.length - 1);
+      setStepIndex(PROGRESS_KEYS.length - 1);
       if (data.async || status === 202) {
         setProgressNote(
           data.topicAutoPicked
-            ? `Đã nhận job — topic tự chọn: “${data.topic}” · đang chạy nền (${data.status || "scripting"})`
-            : `Đã nhận job — đang chạy nền (${data.status || "scripting"}). Theo dõi trang job.`
+            ? uiCopy.create(uiLang, "jobAcceptedAuto", {
+                topic: data.topic || "",
+                status: data.status || "scripting",
+              })
+            : uiCopy.create(uiLang, "jobAccepted", {
+                status: data.status || "scripting",
+              })
         );
         router.push(`/jobs/${encodeURIComponent(data.jobId)}?produced=1&async=1`);
       } else {
@@ -258,24 +272,26 @@ export default function CreatePage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-2">Create — xuất TikTok</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-2">
+        <h1 className="text-3xl font-bold">{uiCopy.create(uiLang, "title")}</h1>
+        <LangSwitch lang={uiLang} onChange={setUiLang} />
+      </div>
       <p className="text-sm text-gray-400 mb-2">
-        Một ý thuật toán →{" "}
+        {uiCopy.create(uiLang, "blurbLead")}{" "}
         <strong className="text-teal-300/90 font-medium">
-          1 board simulation + nhạc epic
+          {uiCopy.create(uiLang, "blurbStrong")}
         </strong>
-        . Không hook / không TTS / không caption. Hash map · Binary Search · Bubble Sort từ sim
-        deterministic.
+        {uiCopy.create(uiLang, "blurbTail")}
       </p>
       <p className="text-xs text-gray-500 mb-6">
-        MathBits · 20–25s · <code>music_only</code> · single-board ·{" "}
+        {uiCopy.create(uiLang, "metaLine")}{" "}
         <Link href="/knowledge" className="text-teal-400/90 hover:underline">
-          Simulate trên Knowledge
+          {uiCopy.create(uiLang, "metaSim")}
         </Link>
       </p>
 
       <div className="max-w-2xl mb-6">
-        <p className="text-sm font-medium mb-2">Gợi ý chủ đề</p>
+        <p className="text-sm font-medium mb-2">{uiCopy.create(uiLang, "topics")}</p>
         <ul className="flex flex-wrap gap-2">
           {ALGORITHM_TOPIC_SUGGESTIONS.map((t) => (
             <li key={t}>
@@ -295,13 +311,13 @@ export default function CreatePage() {
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Brand & niche</h2>
+            <h2 className="text-lg font-semibold">{uiCopy.create(uiLang, "brandNiche")}</h2>
             {brand ? (
               <p className="text-sm text-gray-400 mt-1">
                 {brand.displayName} — {brand.tagline}
               </p>
             ) : (
-              <p className="text-sm text-gray-500 mt-1">Đang tải brand…</p>
+              <p className="text-sm text-gray-500 mt-1">{uiCopy.create(uiLang, "brandLoading")}</p>
             )}
             {brandError && <p className="text-sm text-red-300 mt-2">{brandError}</p>}
           </div>
@@ -310,7 +326,7 @@ export default function CreatePage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium mb-2" htmlFor="brand">
-                  Brand
+                  {uiCopy.create(uiLang, "brand")}
                 </label>
                 <select
                   id="brand"
@@ -345,7 +361,7 @@ export default function CreatePage() {
 
               <div>
                 <label className="block text-sm font-medium mb-2" htmlFor="niche">
-                  Niche
+                  {uiCopy.create(uiLang, "niche")}
                 </label>
                 <select
                   id="niche"
@@ -367,7 +383,7 @@ export default function CreatePage() {
 
               {selectedNiche && selectedNiche.sampleTopics.length > 0 && (
                 <div className="md:col-span-2">
-                  <p className="text-sm font-medium mb-2">Sample trong niche</p>
+                  <p className="text-sm font-medium mb-2">{uiCopy.create(uiLang, "nicheSamples")}</p>
                   <ul className="flex flex-wrap gap-2">
                     {selectedNiche.sampleTopics.map((t) => (
                       <li key={t}>
@@ -395,7 +411,8 @@ export default function CreatePage() {
 
         <div>
           <label className="block text-sm font-medium mb-2" htmlFor="topic">
-            Topic <span className="text-gray-500 font-normal">(optional)</span>
+            {uiCopy.create(uiLang, "topic")}{" "}
+            <span className="text-gray-500 font-normal">{uiCopy.create(uiLang, "topicOptional")}</span>
           </label>
           <input
             id="topic"
@@ -412,7 +429,7 @@ export default function CreatePage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2" htmlFor="language">
-              Language
+              {uiCopy.create(uiLang, "contentLang")}
             </label>
             <select
               id="language"
@@ -421,14 +438,15 @@ export default function CreatePage() {
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
               disabled={loading}
             >
-              <option value="vi">Vietnamese</option>
+              <option value="vi">Tiếng Việt</option>
               <option value="en">English</option>
             </select>
+            <p className="text-xs text-gray-500 mt-1">{uiCopy.create(uiLang, "contentLangHelp")}</p>
           </div>
 
           <div>
             <label className="block text-sm font-medium mb-2" htmlFor="duration">
-              Duration
+              {uiCopy.create(uiLang, "duration")}
             </label>
             <select
               id="duration"
@@ -443,19 +461,19 @@ export default function CreatePage() {
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
               disabled={loading}
             >
-              <option value={20}>20s — hơi nhanh</option>
-              <option value={22}>22s — mặc định (dễ đọc)</option>
-              <option value={25}>25s — chậm nhất</option>
+              <option value={20}>{uiCopy.create(uiLang, "dur20")}</option>
+              <option value={22}>{uiCopy.create(uiLang, "dur22")}</option>
+              <option value={25}>{uiCopy.create(uiLang, "dur25")}</option>
             </select>
-            <p className="text-xs text-gray-500 mt-1">
-              Board sim chậm vừa để theo compare/swap — không cần hook.
-            </p>
+            <p className="text-xs text-gray-500 mt-1">{uiCopy.create(uiLang, "durationHelp")}</p>
           </div>
         </div>
 
         {scriptPreview?.redirectedFrom ? (
           <p className="text-xs text-amber-200">
-            “{scriptPreview.redirectedFrom}” đã có video — job sẽ dùng chủ đề khác trong niche.
+            {uiCopy.create(uiLang, "redirectedTopic", {
+              from: scriptPreview.redirectedFrom,
+            })}
           </p>
         ) : null}
         {previewError ? <p className="text-sm text-amber-200">{previewError}</p> : null}
@@ -464,24 +482,29 @@ export default function CreatePage() {
           <div className="bg-gray-800/80 border border-teal-800 rounded-lg p-4 space-y-3">
             <p className="text-teal-200 text-sm font-medium">{progressNote}</p>
             <ol className="space-y-2 text-sm">
-              {PROGRESS_STEPS.map((label, i) => (
-                <li
-                  key={label}
-                  className={
-                    i < stepIndex
-                      ? "text-green-400"
-                      : i === stepIndex
-                        ? "text-white"
-                        : "text-gray-500"
-                  }
-                >
-                  {i < stepIndex ? "✓" : i === stepIndex ? "→" : "·"} {label}
-                </li>
-              ))}
+              {PROGRESS_KEYS.map((key, i) => {
+                const label = uiCopy.create(uiLang, key);
+                return (
+                  <li
+                    key={key}
+                    className={
+                      i < stepIndex
+                        ? "text-green-400"
+                        : i === stepIndex
+                          ? "text-white"
+                          : "text-gray-500"
+                    }
+                  >
+                    {i < stepIndex ? "✓" : i === stepIndex ? "→" : "·"} {label}
+                  </li>
+                );
+              })}
             </ol>
             <p className="text-xs text-gray-500">
-              Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · render nền
-              thường 3–5 phút. Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
+              {uiCopy.create(uiLang, "progressFoot", {
+                sec: Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000),
+                elapsed: elapsedSec,
+              })}
             </p>
           </div>
         )}
@@ -510,19 +533,19 @@ export default function CreatePage() {
           disabled={loading || !pick}
           className="w-full bg-teal-600 hover:bg-teal-500 disabled:opacity-50 rounded-lg py-3 font-medium text-lg"
         >
-          {loading ? "Đang gửi job…" : "Produce — 1 board + nhạc"}
+          {loading ? uiCopy.create(uiLang, "submitBusy") : uiCopy.create(uiLang, "submitIdle")}
         </button>
       </form>
 
       <div className="mt-8 flex gap-4 text-sm">
         <Link href="/dashboard" className="text-teal-400 hover:text-teal-300">
-          ← Dashboard
+          {uiCopy.create(uiLang, "linkDash")}
         </Link>
         <Link href="/jobs" className="text-teal-400 hover:text-teal-300">
-          Jobs
+          {uiCopy.create(uiLang, "linkJobs")}
         </Link>
         <Link href="/settings" className="text-teal-400 hover:text-teal-300">
-          Settings
+          {uiCopy.create(uiLang, "linkSettings")}
         </Link>
       </div>
     </main>

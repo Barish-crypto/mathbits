@@ -331,6 +331,28 @@ describe("ContentIntelligenceEngine", () => {
     assert.ok(report.scores.overall >= 0);
     assert.ok(fs.existsSync(path.join(workDir, "content_report.json")));
   });
+
+  it("does not throw Assignment-to-const when sanitizing MathBits algorithm topics", async () => {
+    const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "m15-mathbits-"));
+    const engine = new ContentIntelligenceEngine();
+    const report = await engine.resolveAll({
+      jobId: "test-mathbits-bs",
+      topic: "Binary Search tìm kiếm nhị phân",
+      language: "vi",
+      researchSummary: "Binary Search cần mảng đã sort; mỗi bước bỏ một nửa khoảng tìm.",
+      researchClaims: [
+        {
+          claim: "Binary Search cần mảng đã sort; mỗi bước bỏ một nửa khoảng tìm.",
+          confidence: 0.72,
+          sources: ["local_niche_bank"],
+        },
+      ],
+      durationTargetSec: 25,
+      workDir,
+    });
+    assert.ok(report.optimizedScript.length > 20);
+    assert.match(report.selectedTopic.title, /Binary Search|tìm kiếm/i);
+  });
 });
 
 describe("hook enrichment honesty", () => {

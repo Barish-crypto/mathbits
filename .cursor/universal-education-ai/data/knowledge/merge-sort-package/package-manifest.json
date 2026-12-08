@@ -1,0 +1,173 @@
+{
+  "package_id": "knowledge.merge_sort.v1",
+  "title": "Merge Sort — M3 Acceptance Knowledge Package",
+  "created_at": "2026-12-08T17:54:31.671Z",
+  "store_file": "C:\\Project\\.cursor\\universal-education-ai\\data\\knowledge\\merge-sort-package\\knowledge-store.json",
+  "criteria": {
+    "1_concepts": [
+      "Merge Sort",
+      "Divide and Conquer",
+      "Recursion",
+      "Asymptotic Complexity Analysis",
+      "Sorting Stability"
+    ],
+    "2_sources_retrieved": [
+      {
+        "id": "src.58fb13f3",
+        "title": "Merge sort — Wikipedia",
+        "url": "https://en.wikipedia.org/wiki/Merge_sort",
+        "retrieved_at": "2026-12-08T17:54:31.671Z"
+      },
+      {
+        "id": "src.39066400",
+        "title": "MIT 6.006 Recitation 08 — Merge Sort (Spring 2011)",
+        "url": "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+        "retrieved_at": "2026-12-08T17:54:31.671Z"
+      },
+      {
+        "id": "src.a70ff17c",
+        "title": "Harvard CS125 Lecture 4 — Divide and Conquer (Fall 2016)",
+        "url": "https://people.seas.harvard.edu/~cs125/fall16/lec4.pdf",
+        "retrieved_at": "2026-12-08T17:54:31.671Z"
+      },
+      {
+        "id": "src.c25d818f",
+        "title": "M2.2 Agent C scientific evidence (sess-db1d0e62)",
+        "url": null,
+        "retrieved_at": "2026-12-08T17:54:31.671Z"
+      },
+      {
+        "id": "src.89a9de7d",
+        "title": "M2.2 Agent A research artifact (sess-db1d0e62)",
+        "url": null,
+        "retrieved_at": "2026-12-08T17:54:31.671Z"
+      }
+    ],
+    "3_claims": [
+      {
+        "id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "status": "SUPPORTED",
+        "version": 5
+      },
+      {
+        "id": "claim.12c853fb",
+        "statement": "Most common merge-sort implementations are stable: equal keys keep relative input order when merge prefers ≤ from the left run.",
+        "status": "SUPPORTED",
+        "version": 3
+      },
+      {
+        "id": "claim.e43222a1",
+        "statement": "Merge sort works by recursively dividing the list into halves, sorting each half, then merging two sorted runs in linear time.",
+        "status": "SUPPORTED",
+        "version": 3
+      },
+      {
+        "id": "claim.5613c618",
+        "statement": "When merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, head comparisons equal 6.",
+        "status": "CONTESTED",
+        "version": 3
+      }
+    ],
+    "4_evidence_count": 8,
+    "5_relationships": [
+      {
+        "from": "concept.merge_sort",
+        "to": "concept.divide_and_conquer",
+        "type": "SPECIALIZES"
+      },
+      {
+        "from": "concept.merge_sort",
+        "to": "concept.recursion",
+        "type": "DEPENDS_ON"
+      },
+      {
+        "from": "concept.merge_sort",
+        "to": "concept.complexity_analysis",
+        "type": "MEASURED_BY"
+      },
+      {
+        "from": "concept.merge_sort",
+        "to": "concept.sorting_stability",
+        "type": "RELATED_TO"
+      },
+      {
+        "from": "concept.recursion",
+        "to": "concept.divide_and_conquer",
+        "type": "RELATED_TO"
+      }
+    ],
+    "6_verification": {
+      "supported": [
+        "claim.9da81830",
+        "claim.12c853fb",
+        "claim.e43222a1"
+      ],
+      "contested": [
+        "claim.5613c618"
+      ],
+      "independent_merge": {
+        "result": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "comparisons": 4
+      }
+    },
+    "7_versioning": {
+      "complexity_claim_id": "claim.9da81830",
+      "version_before_clarification": 3,
+      "version_after": 5,
+      "revision_count": 5,
+      "revisions": [
+        {
+          "id": "rev.0eca5c39",
+          "parent": null,
+          "change": "Claim proposed",
+          "author": "m3-acceptance",
+          "at": "2026-12-08T17:54:31.678Z"
+        },
+        {
+          "id": "rev.383aac66",
+          "parent": "rev.0eca5c39",
+          "change": "PROPOSED → UNDER_REVIEW: Entered review",
+          "author": "m3-verifier",
+          "at": "2026-12-08T17:54:31.679Z"
+        },
+        {
+          "id": "rev.2929733d",
+          "parent": "rev.383aac66",
+          "change": "UNDER_REVIEW → SUPPORTED: Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "author": "m3-verifier",
+          "at": "2026-12-08T17:54:31.693Z"
+        },
+        {
+          "id": "rev.f9fb6825",
+          "parent": "rev.2929733d",
+          "change": "SUPPORTED → UNDER_REVIEW: Clarify wording to include master/tree method naming for educators",
+          "author": "m3-acceptance",
+          "at": "2026-12-08T17:54:31.694Z"
+        },
+        {
+          "id": "rev.0c17e5a7",
+          "parent": "rev.f9fb6825",
+          "change": "UNDER_REVIEW → SUPPORTED: Wording clarified; evidence unchanged (MIT tree method + Wikipedia master theorem). Version bump for education clarity.",
+          "author": "m3-acceptance",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ]
+    }
+  },
+  "stats": {
+    "nodes": 5,
+    "edges": 5,
+    "sources": 5,
+    "claims": 4,
+    "evidence": 8,
+    "revisions": 14
+  }
+}

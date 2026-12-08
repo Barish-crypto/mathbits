@@ -315,7 +315,19 @@ export function shotWindowStats(frames: FrameStat[], shot: Pick<ShotSpec, "shotI
   };
 }
 
+function isAlgorithmVizShot(shot: ShotSpec): boolean {
+  const a = shot.visualAssets?.[0];
+  if (!a) return false;
+  if (a.provider === "algorithm_viz") return true;
+  const attr = a.attribution as
+    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string }
+    | undefined;
+  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline);
+}
+
 function isStaticByDesign(shot: ShotSpec): boolean {
+  // MathBits single-board: motion is board state f(t), not camera Ken Burns — treat as designed.
+  if (isAlgorithmVizShot(shot)) return true;
   if (shot.camera) return shot.camera.motionClass === "static";
   return shot.cameraMovement === "static";
 }
@@ -664,8 +676,10 @@ export async function buildCinematicReport(
 
   // Hook.
   const first = shots[0];
+  const mathBitsSingleBoard = shots.length === 1 && !!first && isAlgorithmVizShot(first);
   if (first) {
-    if (first.durationSec > T.hookMaxSec && opts.pseudoShots !== "windows") {
+    // MathBits product is one continuous 20–25s board — not a multi-shot hook edit.
+    if (first.durationSec > T.hookMaxSec && opts.pseudoShots !== "windows" && !mathBitsSingleBoard) {
       findings.push({
         id: "hook:long",
         category: "cinematic",
@@ -677,7 +691,7 @@ export async function buildCinematicReport(
       });
     }
     const st = shotStats[0]!;
-    if (st.frames >= 3 && st.ydif < T.staticYdif) {
+    if (st.frames >= 3 && st.ydif < T.staticYdif && !mathBitsSingleBoard) {
       findings.push({
         id: "hook:static",
         category: "cinematic",

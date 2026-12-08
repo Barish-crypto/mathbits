@@ -1,0 +1,15 @@
+---
+description: Auto-load Universal Education AI skills for MathBits / algorithm video work
+alwaysApply: true
+---
+
+# Universal Education Skills
+
+When the user asks about educational videos, algorithm visualizations, MathBits produce, storyboards, narration, rendering, scientific accuracy, or orchestrating the education pipeline:
+
+1. Prefer skills under `.cursor/skills/` (junction to `C:/Project/.cursor/skills`).
+2. For multi-step education production, read and follow `supreme-ai-orchestrator` first, then delegate to the named specialist skills.
+3. Load a skill by reading its `SKILL.md` (and `reference.md` when present) before acting — naming a skill is not enough.
+4. Package registry/orchestrator code lives at `C:/Project/.cursor/universal-education-ai/` — use it when the orchestrator skill requires M1/M2 routing.
+
+Trigger examples: merge sort video, improve visualization, storyboard, fact-check, render final.mp4, music/narration for reels, algorithm animator.

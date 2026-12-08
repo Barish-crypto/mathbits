@@ -128,7 +128,6 @@ export async function executeFreeLivePipeline(
   if (!state) throw new Error("Workflow not found");
   if (state.cancelled) throw new Error("Workflow cancelled");
 
-  const topic = String(state.data.topic || "untitled");
   const mode = String(state.data.mode || "faceless");
   const language = String(state.data.language || "vi");
   const ctx = buildContext(state, userId);
@@ -146,13 +145,37 @@ export async function executeFreeLivePipeline(
     });
   }
 
+  const {
+    isAlgorithmVisualBrief,
+  } = await import("../direction/visualConcepts.js");
+  const {
+    preferredAlgorithmDurationSec,
+    sanitizeMathBitsTopic,
+    sanitizeMathBitsDurationClaims,
+  } = await import("../direction/algorithmViz.js");
+
+  // Source-of-truth: never keep legacy "15 giây" bait on MathBits free produce.
+  const rawTopic = String(state.data.topic || "untitled");
+  const topic = sanitizeMathBitsTopic(rawTopic) || rawTopic;
+  if (topic !== rawTopic) {
+    try {
+      getDb(dbPath)
+        .prepare("UPDATE video_jobs SET topic = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .run(topic, state.jobId);
+      state.data.topic = topic;
+    } catch (e) {
+      logger.warn("Could not persist sanitized MathBits topic", {
+        jobId: state.jobId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+
   let requestedDurationSecEarly = normalizeRequestedDurationSec(
     options.durationTargetSec ?? 30,
     30
   );
   {
-    const { isAlgorithmVisualBrief } = await import("../direction/visualConcepts.js");
-    const { preferredAlgorithmDurationSec } = await import("../direction/algorithmViz.js");
     if (isAlgorithmVisualBrief({ topic })) {
       requestedDurationSecEarly = preferredAlgorithmDurationSec(12, requestedDurationSecEarly);
     }
@@ -451,12 +474,12 @@ export async function executeFreeLivePipeline(
   );
   providersUsed.script = "content_intelligence";
   providersUsed.content_style = contentReport.selectedScript.style;
-  const scriptText = contentReport.optimizedScript;
+  const scriptText = sanitizeMathBitsDurationClaims(contentReport.optimizedScript);
   const liveScript = {
-    hook: contentReport.selectedHook.text,
-    body: contentReport.selectedScript.body,
+    hook: sanitizeMathBitsDurationClaims(contentReport.selectedHook.text),
+    body: sanitizeMathBitsDurationClaims(contentReport.selectedScript.body),
     cta: contentReport.selectedScript.cta,
-    variants: contentReport.hooks.slice(0, 3).map((h) => h.text),
+    variants: contentReport.hooks.slice(0, 3).map((h) => sanitizeMathBitsDurationClaims(h.text)),
     language,
     style: contentReport.selectedScript.style,
     contentScore: contentReport.scores.overall,

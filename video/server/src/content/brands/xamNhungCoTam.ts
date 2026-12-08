@@ -8,7 +8,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
   id: "xam-nhung-co-tam",
   displayName: "MathBits",
   language: "vi",
-  tagline: "Thuật toán 15 giây — rõ, nhanh, nhớ được.",
+  tagline: "Thuật toán 20–25 giây — rõ, chậm vừa, nhớ được.",
   tone: {
     voice: [
       "Giảng ngắn như bạn học CS kể cho bạn mình",
@@ -36,20 +36,20 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
   niches: [
     {
       id: "sorting",
-      labelVi: "Sorting",
+      labelVi: "Sắp xếp",
       audience: "Người mới học CS / ôn phỏng vấn nhẹ",
       sampleTopics: [
         "Bubble Sort hoạt động thế nào",
-        "Quick Sort chia để trị trong 15 giây",
+        "Quick Sort chia để trị",
         "Merge Sort vs Bubble Sort",
       ],
     },
     {
       id: "searching",
-      labelVi: "Searching",
+      labelVi: "Tìm kiếm",
       audience: "Ai cần hiểu tìm kiếm cơ bản",
       sampleTopics: [
-        "Binary Search trong 15 giây",
+        "Binary Search tìm kiếm nhị phân",
         "Linear Search khi nào đủ dùng",
         "Binary Search cần mảng đã sort",
       ],
@@ -76,7 +76,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
     },
     {
       id: "graphs-ml",
-      labelVi: "Graph & ML cơ bản",
+      labelVi: "Đồ thị & ML cơ bản",
       audience: "Ai tò mò BFS/DFS / gradient",
       sampleTopics: [
         "BFS vs DFS",
@@ -98,8 +98,8 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
     },
     {
       style: "tu_thu",
-      templateVi: "Mình từng sợ {label}. Giờ giải thích được trong 15 giây.",
-      example: "Mình từng sợ recursion. Giờ giải thích được trong 15 giây.",
+      templateVi: "Mình từng sợ {label}. Giờ giải thích được trong một clip ngắn.",
+      example: "Mình từng sợ recursion. Giờ giải thích được trong một clip ngắn.",
     },
     {
       style: "cau_hoi",
@@ -156,7 +156,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
 
 /** Default pilot topic for ~60s free-produce matching brand. */
 export const XAM_PILOT_TOPIC =
-  "Binary Search trong 15 giây — tại sao phải sort trước";
+  "Binary Search — tại sao phải sort trước";
 
 export function isXamBrandHint(hint?: string): boolean {
   const h = (hint || "").toLowerCase();

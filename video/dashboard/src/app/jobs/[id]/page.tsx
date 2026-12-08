@@ -12,6 +12,8 @@ import {
   produceBannerTone,
 } from "@/lib/jobsStatus";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { localeTag, uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 
 interface AgentLog {
   stage?: string;
@@ -54,6 +56,7 @@ interface JobDetail {
 export default function JobDetailPage() {
   const params = useParams<{ id: string }>();
   const jobId = params?.id;
+  const [lang] = useUiLang();
   const [job, setJob] = useState<JobDetail | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
@@ -115,13 +118,13 @@ export default function JobDetailPage() {
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <h1 className="text-3xl font-bold">Job status</h1>
+        <h1 className="text-3xl font-bold">{uiCopy.jobs(lang, "detailTitle")}</h1>
         <div className="flex gap-3 text-sm">
-          <Link href="/jobs" className="text-blue-400 hover:text-blue-300">
-            ← All jobs
+          <Link href="/jobs" className="text-teal-400 hover:text-teal-300">
+            {uiCopy.jobs(lang, "backJobs")}
           </Link>
-          <Link href="/create" className="text-blue-400 hover:text-blue-300">
-            Create another
+          <Link href="/create" className="text-teal-400 hover:text-teal-300">
+            {uiCopy.jobs(lang, "createAnother")}
           </Link>
         </div>
       </div>
@@ -134,12 +137,12 @@ export default function JobDetailPage() {
           });
           return (
             <div className={`mb-6 rounded-lg p-4 text-sm border ${produceBannerClass(tone)}`}>
-              {produceBannerCopy(tone, job?.status)}
+              {produceBannerCopy(tone, job?.status, lang)}
             </div>
           );
         })()}
 
-      {loading && <div className="text-gray-400">Loading job…</div>}
+      {loading && <div className="text-gray-400">{uiCopy.jobs(lang, "loadingDetail")}</div>}
       {error && (
         <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">
           {error}
@@ -153,15 +156,21 @@ export default function JobDetailPage() {
               className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${jobStatusBadgeClass(job.status)}`}
             >
               {job.status}
-              {isJobInFlight(job.status) ? " · async" : ""}
+              {isJobInFlight(job.status) ? uiCopy.jobs(lang, "asyncMark") : ""}
             </span>
             {job.production?.currentStage && (
               <span className="text-xs text-gray-400">stage: {job.production.currentStage}</span>
             )}
             {isJobInFlight(job.status) && (
-              <span className="text-xs text-amber-200/90">Auto-refresh 2.5s · visualize/render nền</span>
+              <span className="text-xs text-amber-200/90">{uiCopy.jobs(lang, "autoRefresh")}</span>
             )}
           </div>
+
+          {job.status === "qa_failed" && (
+            <p className="text-sm text-amber-100/95 border border-amber-800/50 rounded-lg px-3 py-2 bg-amber-950/20">
+              {uiCopy.jobs(lang, "qaFailedBanner")}
+            </p>
+          )}
 
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
             <div>
@@ -197,7 +206,7 @@ export default function JobDetailPage() {
               <dt className="text-gray-400">Created</dt>
               <dd>
                 {Number.isFinite(Date.parse(job.created_at))
-                  ? new Date(job.created_at).toLocaleString()
+                  ? new Date(job.created_at).toLocaleString(localeTag(lang))
                   : "—"}
               </dd>
             </div>
@@ -205,7 +214,7 @@ export default function JobDetailPage() {
               <dt className="text-gray-400">Updated</dt>
               <dd>
                 {job.updated_at && Number.isFinite(Date.parse(job.updated_at))
-                  ? new Date(job.updated_at).toLocaleString()
+                  ? new Date(job.updated_at).toLocaleString(localeTag(lang))
                   : "—"}
               </dd>
             </div>
@@ -222,10 +231,10 @@ export default function JobDetailPage() {
           {showVideo && videoSrc && (
             <section className="space-y-2">
               <h2 className="text-lg font-semibold">
-                Output video
+                {uiCopy.jobs(lang, "outputVideo")}
                 {job.status === "qa_failed" ? (
                   <span className="ml-2 text-xs font-normal text-amber-300">
-                    (qa_failed — inspectable, not a quality pass)
+                    {uiCopy.jobs(lang, "qaFailedHint")}
                   </span>
                 ) : null}
               </h2>
@@ -244,8 +253,7 @@ export default function JobDetailPage() {
 
           {terminalWithoutVideo && (
             <p className="text-sm text-amber-200/90 border border-amber-800/50 rounded-lg px-3 py-2 bg-amber-950/20">
-              Job <span className="font-mono">{job.status}</span> nhưng chưa có MP4 artifact
-              (hasVideo/output_url trống) — không mount player giả.
+              {uiCopy.jobs(lang, "noMp4", { status: job.status })}
             </p>
           )}
 
@@ -308,10 +316,7 @@ export default function JobDetailPage() {
             </div>
           )}
 
-          <p className="text-xs text-gray-500">
-            Create → <code>free-produce</code> → 9-agent <code>freeOnlyLive</code> · algorithm
-            topics = 1 board continuous sim. Soft caps: <code>docs/FREE_IMAGE_SOFT_CAPS.md</code>
-          </p>
+          <p className="text-xs text-gray-500">{uiCopy.jobs(lang, "foot")}</p>
         </div>
       )}
     </main>

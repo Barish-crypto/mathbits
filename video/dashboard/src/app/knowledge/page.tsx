@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 
 type KnowledgeStatus = {
   milestone: string;
@@ -66,6 +68,7 @@ type WorkflowPackage = {
 };
 
 export default function KnowledgeUniversePage() {
+  const [lang] = useUiLang();
   const [status, setStatus] = useState<KnowledgeStatus | null>(null);
   const [domains, setDomains] = useState<TaxonomyDomain[]>([]);
   const [objects, setObjects] = useState<ObjectSummary[]>([]);
@@ -155,16 +158,13 @@ export default function KnowledgeUniversePage() {
     <div className="space-y-8">
       <header className="space-y-2">
         <p className="text-xs uppercase tracking-[0.2em] text-cyan-400/80">
-          Algorithm Engine · Interactive learn
+          {uiCopy.knowledge(lang, "eyebrow")}
         </p>
-        <h1 className="text-3xl font-semibold text-white">Knowledge Universe</h1>
+        <h1 className="text-3xl font-semibold text-white">{uiCopy.knowledge(lang, "title")}</h1>
         <p className="text-gray-400 max-w-3xl">
-          Chạy Algorithm Engine + Simulation thật (Bubble Sort, Binary Search, Hash map, …). Export
-          TikTok: <strong className="text-gray-300 font-medium">1 board continuous</strong>{" "}
-          (f(t)), ~20–25s, <code>music_only</code> — không hook / TTS / caption. Không invent
-          lo/mid/hi hay swap. Xuất reel tại{" "}
+          {uiCopy.knowledge(lang, "blurb")}{" "}
           <a href="/create" className="text-cyan-400 hover:underline">
-            Create
+            {uiCopy.knowledge(lang, "createLink")}
           </a>
           .
         </p>
@@ -179,17 +179,17 @@ export default function KnowledgeUniversePage() {
       {status && (
         <section className="grid gap-4 md:grid-cols-3">
           <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4">
-            <div className="text-xs text-gray-500">Product</div>
+            <div className="text-xs text-gray-500">{uiCopy.knowledge(lang, "product")}</div>
             <div className="text-lg text-white">{status.product}</div>
             <div className="text-sm text-gray-400">{status.engineVersion}</div>
           </div>
           <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4">
-            <div className="text-xs text-gray-500">Taxonomy domains</div>
+            <div className="text-xs text-gray-500">{uiCopy.knowledge(lang, "taxonomy")}</div>
             <div className="text-lg text-white">{status.domainCount}</div>
             <div className="text-sm text-gray-400">v{status.taxonomyVersion}</div>
           </div>
           <div className="rounded-xl border border-gray-700 bg-gray-800/60 p-4">
-            <div className="text-xs text-gray-500">Inventory (A/B/C/E)</div>
+            <div className="text-xs text-gray-500">{uiCopy.knowledge(lang, "inventory")}</div>
             <div className="text-sm text-gray-300">
               A {status.inventoryCounts.A ?? 0} · B {status.inventoryCounts.B ?? 0} · C{" "}
               {status.inventoryCounts.C ?? 0} · E {status.inventoryCounts.E ?? 0}
@@ -200,13 +200,13 @@ export default function KnowledgeUniversePage() {
       )}
 
       <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-4 space-y-4">
-        <h2 className="text-lg text-white">Educational workflow</h2>
+        <h2 className="text-lg text-white">{uiCopy.knowledge(lang, "workflow")}</h2>
         <div className="flex flex-col md:flex-row gap-3 flex-wrap">
           <input
             className="flex-1 min-w-[12rem] rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="binary search / bubble sort"
+            placeholder={uiCopy.knowledge(lang, "placeholderQuery")}
           />
           <input
             className="md:w-64 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
@@ -218,8 +218,8 @@ export default function KnowledgeUniversePage() {
             className="md:w-28 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
             value={targetText}
             onChange={(e) => setTargetText(e.target.value)}
-            placeholder="target"
-            title="Binary Search target"
+            placeholder={uiCopy.knowledge(lang, "placeholderTarget")}
+            title={uiCopy.knowledge(lang, "targetTitle")}
           />
           <button
             type="button"
@@ -227,14 +227,22 @@ export default function KnowledgeUniversePage() {
             onClick={runWorkflow}
             className="rounded-lg bg-cyan-700 hover:bg-cyan-600 disabled:opacity-50 px-4 py-2 text-white text-sm font-medium"
           >
-            {busy ? "Running…" : "Explain + simulate"}
+            {busy ? uiCopy.knowledge(lang, "runBusy") : uiCopy.knowledge(lang, "runIdle")}
           </button>
         </div>
-        <p className="text-xs text-gray-500">
-          Engines live: <code>algo-bubble-sort</code>, <code>algo-binary-search</code>. Cùng
-          AlgorithmExecutionResult với pipeline export. Three.js preview = bước sau.
-        </p>
+        <p className="text-xs text-gray-500">{uiCopy.knowledge(lang, "enginesHint")}</p>
         <div className="flex flex-wrap gap-2 text-xs">
+          <button
+            type="button"
+            className="rounded border border-gray-600 px-2 py-1 text-gray-300 hover:border-cyan-600"
+            onClick={() => {
+              setQuery("merge sort");
+              setArrayText("38, 27, 43, 3, 9, 82, 10");
+              setTargetText("");
+            }}
+          >
+            {uiCopy.knowledge(lang, "demoMerge")}
+          </button>
           <button
             type="button"
             className="rounded border border-gray-600 px-2 py-1 text-gray-300 hover:border-cyan-600"
@@ -244,7 +252,7 @@ export default function KnowledgeUniversePage() {
               setTargetText("");
             }}
           >
-            Bubble Sort demo
+            {uiCopy.knowledge(lang, "demoBubble")}
           </button>
           <button
             type="button"
@@ -255,7 +263,7 @@ export default function KnowledgeUniversePage() {
               setTargetText("24");
             }}
           >
-            Binary Search demo
+            {uiCopy.knowledge(lang, "demoBinary")}
           </button>
         </div>
       </section>
@@ -268,32 +276,34 @@ export default function KnowledgeUniversePage() {
               <span className="text-xs text-cyan-400">({pkg.knowledgeObject.kind})</span>
             </h3>
             <p className="text-sm text-gray-300">{pkg.knowledgeObject.definition}</p>
-            <div className="text-xs text-gray-500">Teacher level: {pkg.teachingPlan.level}</div>
+            <div className="text-xs text-gray-500">
+              {uiCopy.knowledge(lang, "teacherLevel")}: {pkg.teachingPlan.level}
+            </div>
             <p className="text-sm text-gray-400">{pkg.teachingPlan.explanation}</p>
             <div className="grid gap-2 text-xs">
               <div>
-                <span className="text-gray-500">Known: </span>
+                <span className="text-gray-500">{uiCopy.knowledge(lang, "known")}: </span>
                 {pkg.teachingPlan.whatIsKnown.join(" · ")}
               </div>
               <div>
-                <span className="text-gray-500">Assumed: </span>
+                <span className="text-gray-500">{uiCopy.knowledge(lang, "assumed")}: </span>
                 {pkg.teachingPlan.whatIsAssumed.join(" · ") || "—"}
               </div>
               <div>
-                <span className="text-gray-500">Simplified: </span>
+                <span className="text-gray-500">{uiCopy.knowledge(lang, "simplified")}: </span>
                 {pkg.teachingPlan.whatIsSimplified.join(" · ")}
               </div>
               <div>
-                <span className="text-amber-400/90">Out of scope: </span>
+                <span className="text-amber-400/90">{uiCopy.knowledge(lang, "outOfScope")}: </span>
                 {pkg.teachingPlan.outOfScope.join(" · ")}
               </div>
             </div>
             <div className="text-xs text-gray-500">
-              Video compat topic: {pkg.videoCompat.topicSuggestion}
+              {uiCopy.knowledge(lang, "videoCompat")}: {pkg.videoCompat.topicSuggestion}
             </div>
           </div>
           <div className="rounded-xl border border-gray-700 bg-gray-800/50 p-4 space-y-3">
-            <h3 className="text-white font-medium">Deterministic execution</h3>
+            <h3 className="text-white font-medium">{uiCopy.knowledge(lang, "execution")}</h3>
             {pkg.execution ? (
               <>
                 <div className="text-xs text-gray-500">
@@ -312,10 +322,10 @@ export default function KnowledgeUniversePage() {
                 </ol>
               </>
             ) : (
-              <p className="text-sm text-gray-500">No execution engine for this object.</p>
+              <p className="text-sm text-gray-500">{uiCopy.knowledge(lang, "noEngine")}</p>
             )}
             <div className="text-xs text-amber-300/80">
-              Not implemented yet: {pkg.honesty.notImplemented.join(", ")}
+              {uiCopy.knowledge(lang, "notImplemented")}: {pkg.honesty.notImplemented.join(", ")}
             </div>
           </div>
         </section>
@@ -324,8 +334,8 @@ export default function KnowledgeUniversePage() {
       <section className="space-y-3">
         <h2 className="text-lg text-white">
           {status?.domainCount != null
-            ? `${status.domainCount} knowledge domains`
-            : "Knowledge domains"}
+            ? uiCopy.knowledge(lang, "domainsCount", { n: status.domainCount })
+            : uiCopy.knowledge(lang, "domainsTitle")}
         </h2>
         <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
           {domains.map((d) => (
@@ -339,7 +349,7 @@ export default function KnowledgeUniversePage() {
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-lg text-white">Seeded knowledge objects</h2>
+        <h2 className="text-lg text-white">{uiCopy.knowledge(lang, "objectsTitle")}</h2>
         <ul className="text-sm text-gray-300 space-y-1">
           {objects.map((o) => (
             <li key={o.id}>
@@ -348,10 +358,7 @@ export default function KnowledgeUniversePage() {
             </li>
           ))}
         </ul>
-        <p className="text-xs text-gray-500">
-          Existing Create / Video Studio remain available for reel export. Learning Paths and empty
-          studio pages are intentionally not fabricated in M30.1.
-        </p>
+        <p className="text-xs text-gray-500">{uiCopy.knowledge(lang, "objectsFoot")}</p>
       </section>
     </div>
   );

@@ -12,8 +12,11 @@ import {
   saveBrandPreference,
 } from "@/lib/brands";
 import { brandPreview } from "@/lib/brandPreview";
+import { LangSwitch } from "@/components/LangSwitch";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines } from "@/lib/ttsCircuitUi";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 
 interface ProviderRow {
   id: string;
@@ -84,6 +87,7 @@ interface StatusBoard {
 }
 
 export default function SettingsPage() {
+  const [lang, setLang] = useUiLang();
   const [providers, setProviders] = useState<ProviderRow[]>([]);
   const [budgets, setBudgets] = useState<BudgetPolicy[]>([]);
   const [board, setBoard] = useState<StatusBoard | null>(null);
@@ -252,7 +256,16 @@ export default function SettingsPage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-6">System Settings</h1>
+      <div className="flex flex-wrap items-start justify-between gap-4 mb-6">
+        <h1 className="text-3xl font-bold">{uiCopy.settings(lang, "title")}</h1>
+        <div className="rounded-lg border border-gray-700 bg-gray-800/60 p-3 space-y-2 max-w-md">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm font-medium">{uiCopy.settings(lang, "langTitle")}</span>
+            <LangSwitch lang={lang} onChange={setLang} />
+          </div>
+          <p className="text-xs text-gray-400">{uiCopy.settings(lang, "langHelp")}</p>
+        </div>
+      </div>
 
       {error && <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">{error}</div>}
 
@@ -260,17 +273,17 @@ export default function SettingsPage() {
         <nav className="flex gap-4 flex-wrap" role="tablist">
           {(
             [
-              ["free", "Free Providers"],
-              ["brand", "Brand"],
-              ["providers", "DB Providers"],
-              ["budgets", "Budget Policies"],
-              ["system", "System"],
+              ["free", uiCopy.settings(lang, "tabFree")],
+              ["brand", uiCopy.settings(lang, "tabBrand")],
+              ["providers", uiCopy.settings(lang, "tabProviders")],
+              ["budgets", uiCopy.settings(lang, "tabBudgets")],
+              ["system", uiCopy.settings(lang, "tabSystem")],
             ] as const
           ).map(([id, label]) => (
             <button
               key={id}
               onClick={() => setActiveTab(id)}
-              className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === id ? "bg-blue-600 text-white" : "text-gray-400 hover:text-white"}`}
+              className={`px-4 py-2 rounded-t-lg font-medium ${activeTab === id ? "bg-teal-600 text-white" : "text-gray-400 hover:text-white"}`}
               role="tab"
               aria-selected={activeTab === id}
             >
@@ -284,9 +297,11 @@ export default function SettingsPage() {
         <section className="space-y-6">
           <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-              <h2 className="text-xl font-bold">$0 Free production board</h2>
+              <h2 className="text-xl font-bold">{uiCopy.settings(lang, "freeBoard")}</h2>
               {board?.preferPollinations ? (
-                <span className="text-xs text-orange-300">Prefer Pollinations (image chain)</span>
+                <span className="text-xs text-orange-300">
+                  {uiCopy.settings(lang, "preferPollinations")}
+                </span>
               ) : null}
             </div>
             {board ? (
@@ -306,11 +321,11 @@ export default function SettingsPage() {
                 })()}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 text-sm">
                   <div className="bg-gray-700 rounded p-3">
-                    <div className="text-gray-400">Cost mode</div>
+                    <div className="text-gray-400">{uiCopy.settings(lang, "costMode")}</div>
                     <div className="font-bold">{board.costMode}</div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
-                    <div className="text-gray-400">Daily output</div>
+                    <div className="text-gray-400">{uiCopy.settings(lang, "dailyOutput")}</div>
                     <div className="font-bold">
                       {Number.isFinite(board.daily.produced) && Number.isFinite(board.daily.target)
                         ? `${board.daily.produced}/${board.daily.target}`
@@ -318,7 +333,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
-                    <div className="text-gray-400">Daily remaining</div>
+                    <div className="text-gray-400">{uiCopy.settings(lang, "dailyRemaining")}</div>
                     <div className="font-bold text-emerald-300">
                       {Number.isFinite(board.daily.remaining)
                         ? board.daily.remaining
@@ -329,7 +344,7 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
-                    <div className="text-gray-400">Spending</div>
+                    <div className="text-gray-400">{uiCopy.settings(lang, "spending")}</div>
                     <div className="font-bold">
                       {Number.isFinite(board.daily.spentCents)
                         ? `$${(board.daily.spentCents / 100).toFixed(2)}`
@@ -337,26 +352,30 @@ export default function SettingsPage() {
                     </div>
                   </div>
                   <div className="bg-gray-700 rounded p-3">
-                    <div className="text-gray-400">Paused</div>
-                    <div className="font-bold">{board.daily.paused ? "yes" : "no"}</div>
+                    <div className="text-gray-400">{uiCopy.settings(lang, "paused")}</div>
+                    <div className="font-bold">
+                      {board.daily.paused
+                        ? uiCopy.settings(lang, "yes")
+                        : uiCopy.settings(lang, "no")}
+                    </div>
                   </div>
                 </div>
               </>
             ) : (
-              <p className="text-gray-400 mb-4">Status board unavailable</p>
+              <p className="text-gray-400 mb-4">{uiCopy.settings(lang, "boardUnavailable")}</p>
             )}
 
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-gray-700">
-                    <th className="pb-2">Provider</th>
-                    <th className="pb-2">Caps</th>
-                    <th className="pb-2">Tier</th>
-                    <th className="pb-2">Status</th>
-                    <th className="pb-2">Key</th>
-                    <th className="pb-2">Quota left</th>
-                    <th className="pb-2">Last OK / error</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colProvider")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colCaps")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colTier")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colStatus")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colKey")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colQuota")}</th>
+                    <th className="pb-2">{uiCopy.settings(lang, "colLast")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -382,7 +401,9 @@ export default function SettingsPage() {
                             {p.status}
                           </span>
                           {imageQ?.nearExhaustion ? (
-                            <div className="text-xs text-orange-300 mt-1">image near limit</div>
+                            <div className="text-xs text-orange-300 mt-1">
+                              {uiCopy.settings(lang, "nearLimit")}
+                            </div>
                           ) : null}
                         </td>
                         <td className="py-2 font-mono text-xs">
@@ -409,13 +430,11 @@ export default function SettingsPage() {
           </div>
 
           <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-            <h2 className="text-xl font-bold mb-4">Secure key setup</h2>
-            <p className="text-gray-400 text-sm mb-4">
-              Paste a key once. Dashboard never shows the full secret again — only a fingerprint. Paid providers are rejected while cost mode is free_only.
-            </p>
+            <h2 className="text-xl font-bold mb-4">{uiCopy.settings(lang, "keySetup")}</h2>
+            <p className="text-gray-400 text-sm mb-4">{uiCopy.settings(lang, "keySetupHelp")}</p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm mb-1">Provider</label>
+                <label className="block text-sm mb-1">{uiCopy.settings(lang, "colProvider")}</label>
                 <select
                   className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
                   value={keyProvider}
@@ -426,7 +445,7 @@ export default function SettingsPage() {
                 </select>
               </div>
               <div>
-                <label className="block text-sm mb-1">Base URL</label>
+                <label className="block text-sm mb-1">{uiCopy.settings(lang, "baseUrl")}</label>
                 <input
                   className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
                   value={keyBaseUrl}
@@ -434,14 +453,14 @@ export default function SettingsPage() {
                 />
               </div>
               <div className="md:col-span-2">
-                <label className="block text-sm mb-1">API key</label>
+                <label className="block text-sm mb-1">{uiCopy.settings(lang, "apiKey")}</label>
                 <input
                   type="password"
                   autoComplete="off"
                   className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
                   value={keyValue}
                   onChange={(e) => setKeyValue(e.target.value)}
-                  placeholder="Will not be displayed again"
+                  placeholder={uiCopy.settings(lang, "keyPlaceholder")}
                 />
               </div>
             </div>
@@ -449,7 +468,7 @@ export default function SettingsPage() {
               onClick={submitKey}
               className="mt-4 bg-blue-600 hover:bg-blue-700 rounded-lg px-5 py-2 font-medium"
             >
-              Save encrypted key
+              {uiCopy.settings(lang, "saveKey")}
             </button>
             {keyMsg ? <p className="mt-3 text-sm text-gray-300">{keyMsg}</p> : null}
           </div>
@@ -459,11 +478,8 @@ export default function SettingsPage() {
       {activeTab === "brand" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
           <div>
-            <h2 className="text-xl font-bold">Brand mặc định</h2>
-            <p className="text-sm text-gray-400 mt-1">
-              Create chỉ dùng brand + niche (MathBits: 1 board · music_only · không hook). Tab này
-              chỉ lưu preference — không render video.
-            </p>
+            <h2 className="text-xl font-bold">{uiCopy.settings(lang, "brandTitle")}</h2>
+            <p className="text-sm text-gray-400 mt-1">{uiCopy.settings(lang, "brandHelp")}</p>
           </div>
           {!brand || !brandPick ? (
             <div className="space-y-3">
@@ -544,9 +560,7 @@ export default function SettingsPage() {
                 <p>
                   Tone: {brand.tone.energy} · {brand.tone.voice[0]}
                 </p>
-                <p className="text-gray-500">
-                  Reel thuật toán không dùng hook/template — chỉ brand + niche cho Create.
-                </p>
+                <p className="text-gray-500">{uiCopy.settings(lang, "brandNoHook")}</p>
               </div>
               <button
                 type="button"
@@ -582,20 +596,20 @@ export default function SettingsPage() {
 
       {activeTab === "providers" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">AI Providers (DB rows)</h2>
+          <h2 className="text-xl font-bold mb-4">{uiCopy.settings(lang, "providersTitle")}</h2>
           {loading ? (
-            <div className="text-center py-8 text-gray-400">Loading...</div>
+            <div className="text-center py-8 text-gray-400">{uiCopy.settings(lang, "loading")}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-gray-700">
                     <th className="pb-3 font-medium">ID</th>
-                    <th className="pb-3 font-medium">Name</th>
-                    <th className="pb-3 font-medium">Type</th>
-                    <th className="pb-3 font-medium">Base URL</th>
-                    <th className="pb-3 font-medium">Key</th>
-                    <th className="pb-3 font-medium">Status</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colName")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colType")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "baseUrl")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colKey")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colStatus")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -622,18 +636,18 @@ export default function SettingsPage() {
 
       {activeTab === "budgets" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">Budget Policies</h2>
-          <p className="text-sm text-gray-400 mb-4">Free production enforces spentCents=0 regardless of these rows.</p>
+          <h2 className="text-xl font-bold mb-4">{uiCopy.settings(lang, "budgetsTitle")}</h2>
+          <p className="text-sm text-gray-400 mb-4">{uiCopy.settings(lang, "budgetsHelp")}</p>
           {loading ? (
-            <div className="text-center py-8 text-gray-400">Loading...</div>
+            <div className="text-center py-8 text-gray-400">{uiCopy.settings(lang, "loading")}</div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left">
                 <thead>
                   <tr className="border-b border-gray-700">
-                    <th className="pb-3 font-medium">Name</th>
-                    <th className="pb-3 font-medium">Limit</th>
-                    <th className="pb-3 font-medium">Status</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colName")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colLimit")}</th>
+                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colStatus")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -657,7 +671,7 @@ export default function SettingsPage() {
 
       {activeTab === "system" && (
         <section className="bg-gray-800 rounded-lg p-6 border border-gray-700 space-y-4">
-          <h2 className="text-xl font-bold">System / Daily auto</h2>
+          <h2 className="text-xl font-bold">{uiCopy.settings(lang, "systemTitle")}</h2>
           <p className="text-gray-400 text-sm">
             COST_MODE=free_only · daily target ~20 · spentCents must stay $0 · no TikTok publish.
             Soft caps: see <code className="text-gray-300">docs/FREE_IMAGE_SOFT_CAPS.md</code>.

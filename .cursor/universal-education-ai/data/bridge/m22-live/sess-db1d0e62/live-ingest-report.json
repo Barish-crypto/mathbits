@@ -1,0 +1,216 @@
+{
+  "evidence": {
+    "session_id": "sess-db1d0e62",
+    "host_identifier": "cursor-chat-task",
+    "tasks_submitted": 3,
+    "agents_started": 3,
+    "completed": 3,
+    "failed": 0,
+    "needs_review": 0,
+    "mock_executions": 0,
+    "manual_executions": 0,
+    "host_mediated_executions": 3,
+    "parallel_verified": true,
+    "parallel_evidence": [
+      "A and B parallel launch in same host message (M2.2 live verification)"
+    ],
+    "skill_instructions_loaded": true,
+    "conversation_id": "ab9cc2ac-5db3-4584-95df-2ca53f2080c4",
+    "supervisor": {
+      "approved": true,
+      "status": "COMPLETED",
+      "gates": [
+        {
+          "gate": "task_completeness",
+          "passed": true,
+          "details": [
+            "All 3 tasks completed"
+          ]
+        },
+        {
+          "gate": "skill_compliance",
+          "passed": true,
+          "details": [
+            "All tasks loaded real SKILL.md content"
+          ]
+        },
+        {
+          "gate": "artifact_validity",
+          "passed": true,
+          "details": [
+            "5 artifacts valid"
+          ]
+        },
+        {
+          "gate": "scientific_accuracy",
+          "passed": true,
+          "details": [
+            "1 evidence artifact(s) present"
+          ],
+          "evidence_required": true,
+          "evidence_present": true
+        },
+        {
+          "gate": "output_quality",
+          "passed": true,
+          "details": [
+            "No failed skill_results"
+          ]
+        },
+        {
+          "gate": "final_integration",
+          "passed": true,
+          "details": [
+            "No blocked tasks",
+            "No artifact conflicts",
+            "Ready for handoff"
+          ]
+        }
+      ],
+      "corrections_requested": [],
+      "rejected_outputs": [],
+      "notes": [
+        "Supervisor approved all quality gates"
+      ]
+    }
+  },
+  "tasks": [
+    {
+      "task_id": "task-A-research",
+      "state": "COMPLETED",
+      "host_run_id": "host-m22-a-exec-m22-live-1796751631420-20261209T004100Z",
+      "agent": null,
+      "receipt": {
+        "receipt_id": "rcpt-b2f5f3cf027f",
+        "execution_id": "exec-m22-live-1796751631420",
+        "task_id": "task-A-research",
+        "host_identifier": "cursor-chat-task",
+        "host_run_id": "host-m22-a-exec-m22-live-1796751631420-20261209T004100Z",
+        "execution_mode": "host_mediated",
+        "confirmed_at": "2026-12-08T17:45:09.517Z",
+        "host_confirmation": "CURSOR_TASK_A_20261209T004100Z",
+        "real_host_execution": true,
+        "notes": [
+          "Host-mediated Cursor Task result"
+        ]
+      },
+      "artifact_count": 1
+    },
+    {
+      "task_id": "task-B-viz",
+      "state": "COMPLETED",
+      "host_run_id": "host-B-7207ce06c40c-20261208174143",
+      "agent": null,
+      "receipt": {
+        "receipt_id": "rcpt-4501cb37c37a",
+        "execution_id": "exec-m22-live-1796751631420",
+        "task_id": "task-B-viz",
+        "host_identifier": "cursor-chat-task",
+        "host_run_id": "host-B-7207ce06c40c-20261208174143",
+        "execution_mode": "host_mediated",
+        "confirmed_at": "2026-12-08T17:45:09.519Z",
+        "host_confirmation": "CURSOR_TASK_B_20261208174143",
+        "real_host_execution": true,
+        "notes": [
+          "Host-mediated Cursor Task result"
+        ]
+      },
+      "artifact_count": 2
+    },
+    {
+      "task_id": "task-C-qa",
+      "state": "COMPLETED",
+      "host_run_id": "host-C-qa-1796751844669",
+      "agent": null,
+      "receipt": {
+        "receipt_id": "rcpt-0fbef31c3e36",
+        "execution_id": "exec-m22-live-1796751631420",
+        "task_id": "task-C-qa",
+        "host_identifier": "cursor-chat-task",
+        "host_run_id": "host-C-qa-1796751844669",
+        "execution_mode": "host_mediated",
+        "confirmed_at": "2026-12-08T17:45:09.520Z",
+        "host_confirmation": "CURSOR_TASK_C_20261208T174404Z",
+        "real_host_execution": true,
+        "notes": [
+          "Host-mediated Cursor Task result"
+        ]
+      },
+      "artifact_count": 2
+    }
+  ],
+  "supervisor": {
+    "approved": true,
+    "status": "COMPLETED",
+    "gates": [
+      {
+        "gate": "task_completeness",
+        "passed": true,
+        "details": [
+          "All 3 tasks completed"
+        ]
+      },
+      {
+        "gate": "skill_compliance",
+        "passed": true,
+        "details": [
+          "All tasks loaded real SKILL.md content"
+        ]
+      },
+      {
+        "gate": "artifact_validity",
+        "passed": true,
+        "details": [
+          "5 artifacts valid"
+        ]
+      },
+      {
+        "gate": "scientific_accuracy",
+        "passed": true,
+        "details": [
+          "1 evidence artifact(s) present"
+        ],
+        "evidence_required": true,
+        "evidence_present": true
+      },
+      {
+        "gate": "output_quality",
+        "passed": true,
+        "details": [
+          "No failed skill_results"
+        ]
+      },
+      {
+        "gate": "final_integration",
+        "passed": true,
+        "details": [
+          "No blocked tasks",
+          "No artifact conflicts",
+          "Ready for handoff"
+        ]
+      }
+    ],
+    "corrections_requested": [],
+    "rejected_outputs": [],
+    "notes": [
+      "Supervisor approved all quality gates"
+    ]
+  },
+  "plan_waves": [
+    {
+      "wave_index": 0,
+      "task_ids": [
+        "task-A-research",
+        "task-B-viz"
+      ],
+      "parallel_eligible": true
+    },
+    {
+      "wave_index": 1,
+      "task_ids": [
+        "task-C-qa"
+      ],
+      "parallel_eligible": false
+    }
+  ]
+}

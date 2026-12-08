@@ -57,6 +57,9 @@ dashboard/.fe_restart_token.tmp
 
 server/data/.pixabay_api_key
 server/data/.pexels_api_key
+server/data/.epidemic_mcp_api_key
+server/data/music/epidemic/
+server/data/_epidemic_*
 server/data/.prompts_chat_mcp_key
 server/data/prompts_mcp_*.json
 server/data/prompt_library.json

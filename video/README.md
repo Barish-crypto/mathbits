@@ -7,8 +7,10 @@ Legacy name: AI Reel Factory. Learning UI at `/knowledge`; export at `/create`.
 
 Pipeline (free path):
 
-`TOPIC → Algorithm Engine → Simulation f(t) → 1 board render → epic bed → QA`  
+`TOPIC (+ niche) → Algorithm/Sim → 1 board f(t) → music_only → QA → Jobs`  
 (Hook / TTS / character / publish are outside the default MathBits spine.)
+
+- **Board kinds + niches:** Merge Sort / Bubble Sort / Binary Search from Algorithm Engine; graph / hash_map / concept cells from Simulation. Niches (VI): Sắp xếp · Tìm kiếm · Độ phức tạp · Cấu trúc dữ liệu · Đồ thị & ML. Topic title wins over niche for kind detect. UI locale VI/EN (`mathbits.uiLang`).
 
 ## Stack
 

@@ -53,16 +53,18 @@ function bedFilter(mood: ContentAudioMood, durationSec: number): string {
   const fadeOutSt = Math.max(0.5, d - 1.5);
   switch (mood) {
     case "epic_trend":
-      // Primary music-only bed: pulsing bass + mid pad + bright shimmer + soft noise drive.
+      // Primary music-only bed: pulsing bass + fifth + pad + shimmer + soft noise drive.
+      // Chains must be `;`-separated labeled graphs for -filter_complex.
       return [
-        `sine=frequency=55:sample_rate=44100:duration=${d},tremolo=f=2:d=0.85,volume=0.55[bass]`,
-        `sine=frequency=110:sample_rate=44100:duration=${d},tremolo=f=2:d=0.55,volume=0.28[sub]`,
-        `sine=frequency=220:sample_rate=44100:duration=${d},tremolo=f=1:d=0.35,volume=0.16[pad]`,
-        `sine=frequency=440:sample_rate=44100:duration=${d},tremolo=f=4:d=0.25,volume=0.08[hi]`,
-        `anoisesrc=color=pink:sample_rate=44100:duration=${d},highpass=f=200,lowpass=f=2500,volume=0.045[drive]`,
-        `[bass][sub][pad][hi][drive]amix=inputs=5:duration=longest:normalize=0,`,
-        `highpass=f=40,lowpass=f=6000,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=1.2,volume=1.15[aout]`,
-      ].join("");
+        `sine=frequency=55:sample_rate=44100:duration=${d},tremolo=f=2:d=0.85,volume=0.62[bass]`,
+        `sine=frequency=82.5:sample_rate=44100:duration=${d},tremolo=f=2:d=0.7,volume=0.34[fifth]`,
+        `sine=frequency=110:sample_rate=44100:duration=${d},tremolo=f=2:d=0.55,volume=0.3[sub]`,
+        `sine=frequency=220:sample_rate=44100:duration=${d},tremolo=f=1:d=0.4,volume=0.18[pad]`,
+        `sine=frequency=330:sample_rate=44100:duration=${d},tremolo=f=0.5:d=0.3,volume=0.1[air]`,
+        `sine=frequency=440:sample_rate=44100:duration=${d},tremolo=f=4:d=0.28,volume=0.09[hi]`,
+        `anoisesrc=color=pink:sample_rate=44100:duration=${d},highpass=f=180,lowpass=f=2800,volume=0.05[drive]`,
+        `[bass][fifth][sub][pad][air][hi][drive]amix=inputs=7:duration=longest:normalize=0,highpass=f=40,lowpass=f=7000,afade=t=in:st=0:d=0.3,afade=t=out:st=${fadeOutSt}:d=1.2,volume=1.25[aout]`,
+      ].join(";");
     case "tech_focus":
       return `sine=frequency=110:sample_rate=44100:duration=${d},volume=0.05[a0];sine=frequency=165:sample_rate=44100:duration=${d},volume=0.035[a1];sine=frequency=220:sample_rate=44100:duration=${d},volume=0.02[a2];[a0][a1][a2]amix=inputs=3:duration=longest,lowpass=f=1200,volume=0.7[aout]`;
     case "product_bright":
@@ -154,11 +156,39 @@ export async function copyOrLoopMusicToDuration(
   };
 }
 
-/** Primary music for music-only reels: local epic track if present, else generated epic_trend bed. */
+/**
+ * Primary music for music-only reels:
+ * Epidemic Sound (MCP) → local data/music → generated epic_trend bed.
+ */
 export async function resolveTrendEpicMusic(
   outPath: string,
   durationSec: number
 ): Promise<MusicRenderResult> {
+  const epidemicOff =
+    String(process.env.EPIDEMIC_MUSIC || "1").trim().toLowerCase() === "0" ||
+    String(process.env.EPIDEMIC_MUSIC || "").trim().toLowerCase() === "false";
+  if (!epidemicOff) {
+    try {
+      const { resolveEpidemicTrackFile, epidemicAttribution, isEpidemicConfigured } =
+        await import("./epidemicMcp.js");
+      if (isEpidemicConfigured()) {
+        const got = await resolveEpidemicTrackFile();
+        if (got) {
+          const looped = await copyOrLoopMusicToDuration(got.localPath, outPath, durationSec);
+          return {
+            localPath: looped.localPath,
+            provider: "epidemic_sound",
+            durationSec: clampMusicDurationSec(durationSec),
+            mood: "epic_trend",
+            attribution: epidemicAttribution(got.recording, got.quality),
+          };
+        }
+      }
+    } catch {
+      /* fall through to local / generated bed */
+    }
+  }
+
   const local = pickLocalTrendMusic();
   if (local) {
     try {
@@ -179,35 +209,24 @@ export async function renderMoodMusic(
   const ffmpeg = getFFmpegCommand();
   const d = Math.max(2, clampMusicDurationSec(durationSec));
   const filter = bedFilter(mood, d);
-  // filter_complex with labeled pads needs -filter_complex
-  const usesLabels = filter.includes("[a0]");
-  if (usesLabels) {
-    await execFileAsync(ffmpeg, [
-      "-y",
-      "-filter_complex",
-      filter,
-      "-map",
-      "[aout]",
-      "-t",
-      String(d),
-      "-c:a",
-      "libmp3lame",
-      "-q:a",
-      "5",
-      outPath,
-    ]);
-  } else {
-    await execFileAsync(ffmpeg, [
-      "-y",
-      "-f",
-      "lavfi",
-      "-i",
-      `sine=frequency=180:sample_rate=44100:duration=${d}`,
-      "-af",
-      "volume=0.06",
-      outPath,
-    ]);
+  // All mood beds emit labeled [aout] — must use -filter_complex (not quiet sine fallback).
+  if (!filter.includes("[aout]")) {
+    throw new Error(`mood bed missing [aout] pad: ${mood}`);
   }
+  await execFileAsync(ffmpeg, [
+    "-y",
+    "-filter_complex",
+    filter,
+    "-map",
+    "[aout]",
+    "-t",
+    String(d),
+    "-c:a",
+    "libmp3lame",
+    "-q:a",
+    "4",
+    outPath,
+  ]);
 
   if (!fs.existsSync(outPath) || fs.statSync(outPath).size < 200) {
     throw new Error("mood music render failed");

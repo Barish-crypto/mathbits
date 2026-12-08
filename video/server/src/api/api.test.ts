@@ -415,13 +415,19 @@ describe("ApiRouter", () => {
     assert.equal(out.statusCode, 200);
     const body = out.payload as {
       audioScorePass: number;
-      features: { ducking: boolean; loudnorm: boolean };
-      providers: Record<string, { blockedUnderFreeOnly?: boolean }>;
+      features: { ducking: boolean; loudnorm: boolean; epidemicMusic?: boolean };
+      providers: Record<
+        string,
+        { blockedUnderFreeOnly?: boolean; configured?: boolean; role?: string }
+      >;
     };
     assert.ok(body.audioScorePass >= 50);
     assert.equal(body.features.ducking, true);
     assert.equal(body.features.loudnorm, true);
     assert.equal(body.providers.elevenlabs?.blockedUnderFreeOnly, true);
+    assert.ok(body.providers.epidemic_sound);
+    assert.equal(typeof body.providers.epidemic_sound.configured, "boolean");
+    assert.match(String(body.providers.epidemic_sound.role || ""), /BGM|MCP/i);
   });
 
   it("POST /api/audio/plan returns voice plan", async () => {
@@ -582,7 +588,7 @@ describe("ApiRouter", () => {
     assert.ok(body.brand.hooks.length >= 4);
     assert.ok(body.brand.scriptTemplates.length >= 3);
     assert.equal(body.brand.displayName, "MathBits");
-    assert.match(body.brand.tagline, /thuật toán|15 giây/i);
+    assert.match(body.brand.tagline, /thuật toán|20–25|20-25|giây/i);
   });
 
   it("PUT /api/settings/brand persists preference", async () => {

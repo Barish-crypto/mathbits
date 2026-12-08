@@ -398,6 +398,8 @@ export function findFirstDurationDivergence(
   }
   for (const s of stages) {
     if (s.value == null || !Number.isFinite(s.value)) continue;
+    // music_only / empty SRT: subtitle_end=0 is intentional, not a duration fail.
+    if (s.stage === "subtitle_end" && s.value === 0) continue;
     if (!durationWithinTolerance(s.value, req, toleranceSec)) {
       const delta = s.value - req;
       out.firstDivergenceStage = s.stage;

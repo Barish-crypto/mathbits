@@ -1,0 +1,61 @@
+{
+  "caps": {
+    "task_tool_available_in_chat": true,
+    "node_can_launch_task": false,
+    "parallel_tasks_in_chat": true,
+    "mode": "host_mediated",
+    "notes": [
+      "Node cannot invoke Cursor Task",
+      "Chat host Task tool available — host-mediated execution permitted"
+    ]
+  },
+  "session_id": "sess-db1d0e62",
+  "execution_id": "exec-m22-live-1796751631420",
+  "objective": "Merge Sort educational package: research + visualization + scientific verification",
+  "waves": [
+    {
+      "wave_index": 0,
+      "task_ids": [
+        "task-A-research",
+        "task-B-viz"
+      ],
+      "parallel_eligible": true
+    },
+    {
+      "wave_index": 1,
+      "task_ids": [
+        "task-C-qa"
+      ],
+      "parallel_eligible": false
+    }
+  ],
+  "tasks": [
+    {
+      "task_id": "task-A-research",
+      "skill_id": "02",
+      "state": "READY",
+      "skill_bytes": 5342,
+      "skill_hash": "e1907f933ca6@1796748625999",
+      "deps": []
+    },
+    {
+      "task_id": "task-B-viz",
+      "skill_id": "04",
+      "state": "READY",
+      "skill_bytes": 6201,
+      "skill_hash": "69b9c617cd1b@1796748707201",
+      "deps": []
+    },
+    {
+      "task_id": "task-C-qa",
+      "skill_id": "12",
+      "state": "BLOCKED",
+      "skill_bytes": 5929,
+      "skill_hash": "75c056223beb@1796749001196",
+      "deps": [
+        "task-A-research",
+        "task-B-viz"
+      ]
+    }
+  ]
+}

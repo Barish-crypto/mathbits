@@ -17,7 +17,7 @@
               "id": "cs-sorting-comparison",
               "title": "Comparison-based sorting",
               "conceptIds": ["concept-comparison-sort", "concept-in-place"],
-              "knowledgeObjectIds": ["algo-bubble-sort"],
+              "knowledgeObjectIds": ["algo-bubble-sort", "algo-merge-sort"],
               "simulationCapable": true
             }
           ]

@@ -1,0 +1,1596 @@
+{
+  "schema_version": "1.0.0",
+  "ontology_version": "1.0.0",
+  "ontology": [
+    {
+      "id": "domain.mathematics",
+      "kind": "Domain",
+      "title": "Mathematics",
+      "definition": "Study of quantity, structure, space, and change.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.mathematics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.physics",
+      "kind": "Domain",
+      "title": "Physics",
+      "definition": "Study of matter, energy, and their interactions.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.physics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.chemistry",
+      "kind": "Domain",
+      "title": "Chemistry",
+      "definition": "Study of substances, composition, and reactions.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.chemistry"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.biology",
+      "kind": "Domain",
+      "title": "Biology",
+      "definition": "Study of living organisms and life processes.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.biology"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.computer_science",
+      "kind": "Domain",
+      "title": "Computer Science",
+      "definition": "Study of computation, algorithms, and information systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.computer_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.artificial_intelligence",
+      "kind": "Domain",
+      "title": "Artificial Intelligence",
+      "definition": "Study of intelligent agents and machine learning systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.artificial_intelligence"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.astronomy",
+      "kind": "Domain",
+      "title": "Astronomy",
+      "definition": "Study of celestial objects and the universe.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.astronomy"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.earth_science",
+      "kind": "Domain",
+      "title": "Earth Science",
+      "definition": "Study of Earth systems and planetary processes.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.earth_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.engineering",
+      "kind": "Domain",
+      "title": "Engineering",
+      "definition": "Application of science to design and build systems.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.engineering"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.medicine_life_sciences",
+      "kind": "Domain",
+      "title": "Medicine and Life Sciences",
+      "definition": "Health, clinical science, and life-science practice.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.medicine_life_sciences"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.neuroscience",
+      "kind": "Domain",
+      "title": "Neuroscience",
+      "definition": "Study of nervous systems and neural computation.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.neuroscience"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.psychology",
+      "kind": "Domain",
+      "title": "Psychology",
+      "definition": "Study of mind, behavior, and cognition.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.psychology"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.economics",
+      "kind": "Domain",
+      "title": "Economics",
+      "definition": "Study of production, distribution, and consumption.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.economics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.history",
+      "kind": "Domain",
+      "title": "History",
+      "definition": "Study of past human events and societies.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.history"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.geography",
+      "kind": "Domain",
+      "title": "Geography",
+      "definition": "Study of places, environments, and spatial relations.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.geography"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.philosophy",
+      "kind": "Domain",
+      "title": "Philosophy",
+      "definition": "Study of fundamental questions of existence, knowledge, and values.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.philosophy"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.social_sciences",
+      "kind": "Domain",
+      "title": "Social Sciences",
+      "definition": "Study of societies and social relationships.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.social_sciences"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.linguistics",
+      "kind": "Domain",
+      "title": "Linguistics",
+      "definition": "Scientific study of language.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.linguistics"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.information_theory",
+      "kind": "Domain",
+      "title": "Information Theory",
+      "definition": "Mathematical study of information quantification and transmission.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.information_theory"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "domain.interdisciplinary_science",
+      "kind": "Domain",
+      "title": "Interdisciplinary Science",
+      "definition": "Cross-cutting scientific inquiry spanning multiple domains.",
+      "parent_ids": [],
+      "domain_ids": [
+        "domain.interdisciplinary_science"
+      ],
+      "aliases": [],
+      "properties": {},
+      "ontology_version": "1.0.0",
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    }
+  ],
+  "nodes": [
+    {
+      "id": "concept.merge_sort",
+      "type": "Algorithm",
+      "title": "Merge Sort",
+      "description": "Efficient general-purpose comparison-based sorting algorithm using divide-and-conquer.",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {
+        "aliases": [
+          "mergesort",
+          "merge-sort"
+        ]
+      },
+      "source_refs": [
+        "src.58fb13f3",
+        "src.39066400",
+        "src.a70ff17c"
+      ],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "concept.divide_and_conquer",
+      "type": "Concept",
+      "title": "Divide and Conquer",
+      "description": "Paradigm: divide problem, conquer subproblems, combine solutions (Harvard CS125 / mergesort exemplar).",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {},
+      "source_refs": [
+        "src.a70ff17c",
+        "src.39066400"
+      ],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "concept.recursion",
+      "type": "Concept",
+      "title": "Recursion",
+      "description": "Self-referential problem reduction; merge sort recursively sorts halves then merges.",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {},
+      "source_refs": [
+        "src.39066400",
+        "src.58fb13f3"
+      ],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "concept.complexity_analysis",
+      "type": "Concept",
+      "title": "Asymptotic Complexity Analysis",
+      "description": "Big-O / Θ analysis via recurrences and master/tree methods.",
+      "domains": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "ontology_refs": [],
+      "properties": {},
+      "source_refs": [],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    },
+    {
+      "id": "concept.sorting_stability",
+      "type": "Property",
+      "title": "Sorting Stability",
+      "description": "Relative order of equal keys preserved between input and output.",
+      "domains": [
+        "domain.computer_science"
+      ],
+      "ontology_refs": [],
+      "properties": {},
+      "source_refs": [],
+      "evidence_refs": [],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.675Z",
+      "updated_at": "2026-12-08T17:54:31.675Z"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge.abfea49c",
+      "source_node_id": "concept.merge_sort",
+      "target_node_id": "concept.divide_and_conquer",
+      "relationship_type": "SPECIALIZES",
+      "description": "Merge sort is an instance of divide-and-conquer",
+      "confidence": "high",
+      "confidence_justification": "MIT rec08 + Harvard lec4 + Wikipedia classify mergesort as D&C",
+      "provenance": [
+        "src.39066400",
+        "src.a70ff17c",
+        "src.58fb13f3"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.677Z"
+    },
+    {
+      "id": "edge.dabaf748",
+      "source_node_id": "concept.merge_sort",
+      "target_node_id": "concept.recursion",
+      "relationship_type": "DEPENDS_ON",
+      "description": "Top-down mergesort recursively sorts halves",
+      "confidence": "high",
+      "confidence_justification": "MIT rec08 algorithm steps 1–2; Wikipedia top-down pseudocode",
+      "provenance": [
+        "src.39066400",
+        "src.58fb13f3"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.678Z"
+    },
+    {
+      "id": "edge.039d4d1a",
+      "source_node_id": "concept.merge_sort",
+      "target_node_id": "concept.complexity_analysis",
+      "relationship_type": "MEASURED_BY",
+      "description": "Runtime analyzed via recurrence T(n)=2T(n/2)+O(n)",
+      "confidence": "high",
+      "confidence_justification": "MIT tree method / master theorem examples; Wikipedia Analysis section",
+      "provenance": [
+        "src.39066400",
+        "src.58fb13f3"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.678Z"
+    },
+    {
+      "id": "edge.6e4e575d",
+      "source_node_id": "concept.merge_sort",
+      "target_node_id": "concept.sorting_stability",
+      "relationship_type": "RELATED_TO",
+      "description": "Most common implementations are stable when merge uses ≤ left preference",
+      "confidence": "medium",
+      "confidence_justification": "Wikipedia: most implementations stable; not all variants",
+      "provenance": [
+        "src.58fb13f3"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.678Z"
+    },
+    {
+      "id": "edge.7d0d8374",
+      "source_node_id": "concept.recursion",
+      "target_node_id": "concept.divide_and_conquer",
+      "relationship_type": "RELATED_TO",
+      "description": "Recursive decomposition is the usual vehicle for D&C algorithms",
+      "confidence": "medium",
+      "confidence_justification": "Conceptual link; not identical concepts",
+      "provenance": [
+        "src.a70ff17c"
+      ],
+      "version": 1,
+      "created_at": "2026-12-08T17:54:31.678Z"
+    }
+  ],
+  "sources": [
+    {
+      "source_id": "src.58fb13f3",
+      "title": "Merge sort — Wikipedia",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": "https://en.wikipedia.org/wiki/Merge_sort",
+      "source_type": "reputable_reference_work",
+      "retrieved_at": "2026-12-08T17:54:31.671Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "retrieval": "tinyfish_fetch_content",
+        "local_copy": "retrieved/wikipedia-merge-sort.md",
+        "bytes": 40419,
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:54:31.676Z"
+    },
+    {
+      "source_id": "src.39066400",
+      "title": "MIT 6.006 Recitation 08 — Merge Sort (Spring 2011)",
+      "authors": [],
+      "publication": null,
+      "publication_date": "2011-03-02",
+      "publisher": "MIT CSAIL / 6.006",
+      "doi": null,
+      "url": "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+      "source_type": "university_publication",
+      "retrieved_at": "2026-12-08T17:54:31.671Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "retrieval": "tinyfish_fetch_content",
+        "local_copy": "retrieved/mit-6.006-rec08.md",
+        "bytes": 6292,
+        "unknown_fields": [
+          "publication",
+          "doi"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:54:31.676Z"
+    },
+    {
+      "source_id": "src.a70ff17c",
+      "title": "Harvard CS125 Lecture 4 — Divide and Conquer (Fall 2016)",
+      "authors": [],
+      "publication": null,
+      "publication_date": "2016",
+      "publisher": "Harvard SEAS",
+      "doi": null,
+      "url": "https://people.seas.harvard.edu/~cs125/fall16/lec4.pdf",
+      "source_type": "university_publication",
+      "retrieved_at": "2026-12-08T17:54:31.671Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "retrieval": "tinyfish_fetch_content",
+        "local_copy": "retrieved/harvard-cs125-lec4.md",
+        "bytes": 18746,
+        "unknown_fields": [
+          "publication",
+          "doi"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:54:31.676Z"
+    },
+    {
+      "source_id": "src.c25d818f",
+      "title": "M2.2 Agent C scientific evidence (sess-db1d0e62)",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": null,
+      "source_type": "other_documented",
+      "retrieved_at": "2026-12-08T17:54:31.671Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "path": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-C-qa.result.txt",
+        "host_agent": "07dedfb7-7612-4135-89df-18a6417399c9",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi",
+          "url"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:54:31.677Z"
+    },
+    {
+      "source_id": "src.89a9de7d",
+      "title": "M2.2 Agent A research artifact (sess-db1d0e62)",
+      "authors": [],
+      "publication": null,
+      "publication_date": null,
+      "publisher": null,
+      "doi": null,
+      "url": null,
+      "source_type": "other_documented",
+      "retrieved_at": "2026-12-08T17:54:31.671Z",
+      "consulted": true,
+      "language": "en",
+      "metadata": {
+        "path": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-A-research.result.txt",
+        "host_agent": "2f5039c4-d6f9-4138-85d7-ab5914a9a0d3",
+        "unknown_fields": [
+          "publication",
+          "publication_date",
+          "publisher",
+          "doi",
+          "url"
+        ]
+      },
+      "source_version": "1",
+      "created_at": "2026-12-08T17:54:31.677Z"
+    }
+  ],
+  "evidence": [
+    {
+      "evidence_id": "ev.02cc5ca1",
+      "claim_id": "claim.9da81830",
+      "source_id": "src.39066400",
+      "artifact_ref": null,
+      "evidence_type": "mathematical_proof",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "MIT 6.006 rec08: Merge sort a=2, b=2, f(n)=O(n); recursion tree work O(n) per level × O(log n) levels → O(n log n).",
+      "locator": "rec08.pdf — Merge Sort + Tree Method",
+      "methodology": "Citation from retrieved university PDF",
+      "limitations": [
+        "Course notes, not a journal article"
+      ],
+      "reliability_assessment": null,
+      "reviewer": "m3-acceptance",
+      "created_at": "2026-12-08T17:54:31.679Z"
+    },
+    {
+      "evidence_id": "ev.961ae02e",
+      "claim_id": "claim.9da81830",
+      "source_id": "src.58fb13f3",
+      "artifact_ref": null,
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Wikipedia Analysis: T(n)=2T(n/2)+n; closed form via master theorem; average/worst O(n log n).",
+      "locator": "https://en.wikipedia.org/wiki/Merge_sort#Analysis",
+      "methodology": null,
+      "limitations": [
+        "Tertiary encyclopedia"
+      ],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.679Z"
+    },
+    {
+      "evidence_id": "ev.23f4f174",
+      "claim_id": "claim.12c853fb",
+      "source_id": "src.58fb13f3",
+      "artifact_ref": null,
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Wikipedia: Most implementations of merge sort are stable… Unlike some quicksorts, merge sort is a stable sort. Pseudocode uses ≤ for left preference.",
+      "locator": "lead + Analysis + top-down merge",
+      "methodology": null,
+      "limitations": [
+        "Tertiary; 'most' not 'all'"
+      ],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.693Z"
+    },
+    {
+      "evidence_id": "ev.11ec700e",
+      "claim_id": "claim.e43222a1",
+      "source_id": "src.39066400",
+      "artifact_ref": null,
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "MIT rec08 steps: (1) length 1 → sorted; (2) split halves and recursively merge-sort; (3) merge sorted halves. Merge is O(n).",
+      "locator": "rec08.pdf — Merge Sort",
+      "methodology": null,
+      "limitations": [],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.693Z"
+    },
+    {
+      "evidence_id": "ev.715c177d",
+      "claim_id": "claim.e43222a1",
+      "source_id": "src.a70ff17c",
+      "artifact_ref": null,
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "Harvard CS125 lec4: mergesort divides into sublists, conquers by sorting, combines solutions — divide, conquer, combine.",
+      "locator": "lec4.pdf — Divide and Conquer intro",
+      "methodology": null,
+      "limitations": [],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.694Z"
+    },
+    {
+      "evidence_id": "ev.5ea51a32",
+      "claim_id": "claim.5613c618",
+      "source_id": "src.89a9de7d",
+      "artifact_ref": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-A-research.result.txt",
+      "evidence_type": "supporting",
+      "supporting_or_refuting": "supporting",
+      "excerpt_or_data_reference": "M2.2 Agent A research HUD claimed comparisons_final_merge=6 for the final merge narrative.",
+      "locator": null,
+      "methodology": null,
+      "limitations": [
+        "Agent-generated metric"
+      ],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.694Z"
+    },
+    {
+      "evidence_id": "ev.fec915b9",
+      "claim_id": "claim.5613c618",
+      "source_id": null,
+      "artifact_ref": "local://independent_merge_count",
+      "evidence_type": "computational_reproduction",
+      "supporting_or_refuting": "refuting",
+      "excerpt_or_data_reference": "{\"left\":[2,4,5],\"right\":[0,1,3],\"result\":[0,1,2,3,4,5],\"comparisons\":4,\"agent_a_claimed\":6}",
+      "locator": null,
+      "methodology": "Local two-pointer stable merge in acceptance script",
+      "limitations": [],
+      "reliability_assessment": null,
+      "reviewer": "m3-independent",
+      "created_at": "2026-12-08T17:54:31.694Z"
+    },
+    {
+      "evidence_id": "ev.d1974668",
+      "claim_id": "claim.5613c618",
+      "source_id": "src.c25d818f",
+      "artifact_ref": "C:\\Project\\.cursor\\universal-education-ai\\data\\bridge\\m22-live\\sess-db1d0e62\\task-C-qa.result.txt",
+      "evidence_type": "refuting",
+      "supporting_or_refuting": "refuting",
+      "excerpt_or_data_reference": "M2.2 Agent C independently reported comparisons_final_merge should be 4, not 6.",
+      "locator": null,
+      "methodology": null,
+      "limitations": [],
+      "reliability_assessment": null,
+      "reviewer": null,
+      "created_at": "2026-12-08T17:54:31.694Z"
+    }
+  ],
+  "claims": [
+    {
+      "claim_id": "claim.9da81830",
+      "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+      "domain": [
+        "domain.computer_science",
+        "domain.mathematics"
+      ],
+      "claim_type": "algorithmic",
+      "status": "SUPPORTED",
+      "supporting_evidence": [
+        "ev.02cc5ca1",
+        "ev.961ae02e"
+      ],
+      "refuting_evidence": [],
+      "uncertainty": [],
+      "scope": "standard two-way merge sort teaching model",
+      "assumptions": [
+        "balanced split",
+        "linear-time merge"
+      ],
+      "limitations": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "at": "2026-12-08T17:54:31.679Z"
+        }
+      ],
+      "version": 5,
+      "created_at": "2026-12-08T17:54:31.678Z",
+      "updated_at": "2026-12-08T17:54:31.694Z",
+      "superseded_by": null
+    },
+    {
+      "claim_id": "claim.12c853fb",
+      "statement": "Most common merge-sort implementations are stable: equal keys keep relative input order when merge prefers ≤ from the left run.",
+      "domain": [
+        "domain.computer_science"
+      ],
+      "claim_type": "algorithmic",
+      "status": "SUPPORTED",
+      "supporting_evidence": [
+        "ev.23f4f174"
+      ],
+      "refuting_evidence": [],
+      "uncertainty": [],
+      "scope": "Typical array/list teaching implementations; not every in-place variant",
+      "assumptions": [
+        "Merge uses non-strict ≤ favoring left"
+      ],
+      "limitations": [
+        "Some in-place mergesorts are not stable (Wikipedia notes Katajainen et al.)"
+      ],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+          "at": "2026-12-08T17:54:31.693Z"
+        }
+      ],
+      "version": 3,
+      "created_at": "2026-12-08T17:54:31.693Z",
+      "updated_at": "2026-12-08T17:54:31.693Z",
+      "superseded_by": null
+    },
+    {
+      "claim_id": "claim.e43222a1",
+      "statement": "Merge sort works by recursively dividing the list into halves, sorting each half, then merging two sorted runs in linear time.",
+      "domain": [
+        "domain.computer_science"
+      ],
+      "claim_type": "definition",
+      "status": "SUPPORTED",
+      "supporting_evidence": [
+        "ev.11ec700e",
+        "ev.715c177d"
+      ],
+      "refuting_evidence": [],
+      "uncertainty": [],
+      "scope": "Top-down / recursive presentation",
+      "assumptions": [],
+      "limitations": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Operating principle corroborated by MIT + Harvard course materials.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ],
+      "version": 3,
+      "created_at": "2026-12-08T17:54:31.693Z",
+      "updated_at": "2026-12-08T17:54:31.694Z",
+      "superseded_by": null
+    },
+    {
+      "claim_id": "claim.5613c618",
+      "statement": "When merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, head comparisons equal 6.",
+      "domain": [
+        "domain.computer_science"
+      ],
+      "claim_type": "algorithmic",
+      "status": "CONTESTED",
+      "supporting_evidence": [
+        "ev.5ea51a32"
+      ],
+      "refuting_evidence": [
+        "ev.fec915b9",
+        "ev.d1974668"
+      ],
+      "uncertainty": [],
+      "scope": "Specific demo HUD metric from Agent A (not asymptotic claim)",
+      "assumptions": [
+        "two-pointer merge"
+      ],
+      "limitations": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent",
+          "decision": "REFUTED",
+          "rationale": "Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ],
+      "version": 3,
+      "created_at": "2026-12-08T17:54:31.694Z",
+      "updated_at": "2026-12-08T17:54:31.694Z",
+      "superseded_by": null
+    }
+  ],
+  "revisions": [
+    {
+      "revision_id": "rev.0eca5c39",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.9da81830",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard two-way merge sort teaching model",
+        "assumptions": [
+          "balanced split",
+          "linear-time merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:54:31.678Z",
+        "updated_at": "2026-12-08T17:54:31.678Z",
+        "superseded_by": null
+      },
+      "author": "m3-acceptance",
+      "timestamp": "2026-12-08T17:54:31.678Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.383aac66",
+      "parent_revision_id": "rev.0eca5c39",
+      "entity_type": "claim",
+      "entity_id": "claim.9da81830",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.02cc5ca1",
+          "ev.961ae02e"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard two-way merge sort teaching model",
+        "assumptions": [
+          "balanced split",
+          "linear-time merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+            "at": "2026-12-08T17:54:31.679Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:54:31.678Z",
+        "updated_at": "2026-12-08T17:54:31.679Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.679Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "at": "2026-12-08T17:54:31.679Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.2929733d",
+      "parent_revision_id": "rev.383aac66",
+      "entity_type": "claim",
+      "entity_id": "claim.9da81830",
+      "change_description": "UNDER_REVIEW → SUPPORTED: Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "SUPPORTED",
+        "supporting_evidence": [
+          "ev.02cc5ca1",
+          "ev.961ae02e"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard two-way merge sort teaching model",
+        "assumptions": [
+          "balanced split",
+          "linear-time merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+            "at": "2026-12-08T17:54:31.679Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:54:31.678Z",
+        "updated_at": "2026-12-08T17:54:31.679Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.693Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "at": "2026-12-08T17:54:31.679Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.403afab2",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.12c853fb",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.12c853fb",
+        "statement": "Most common merge-sort implementations are stable: equal keys keep relative input order when merge prefers ≤ from the left run.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Typical array/list teaching implementations; not every in-place variant",
+        "assumptions": [
+          "Merge uses non-strict ≤ favoring left"
+        ],
+        "limitations": [
+          "Some in-place mergesorts are not stable (Wikipedia notes Katajainen et al.)"
+        ],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.693Z",
+        "superseded_by": null
+      },
+      "author": "m3-acceptance",
+      "timestamp": "2026-12-08T17:54:31.693Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.d918f821",
+      "parent_revision_id": "rev.403afab2",
+      "entity_type": "claim",
+      "entity_id": "claim.12c853fb",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.12c853fb",
+        "statement": "Most common merge-sort implementations are stable: equal keys keep relative input order when merge prefers ≤ from the left run.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.23f4f174"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Typical array/list teaching implementations; not every in-place variant",
+        "assumptions": [
+          "Merge uses non-strict ≤ favoring left"
+        ],
+        "limitations": [
+          "Some in-place mergesorts are not stable (Wikipedia notes Katajainen et al.)"
+        ],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+            "at": "2026-12-08T17:54:31.693Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.693Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.693Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+          "at": "2026-12-08T17:54:31.693Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.485c46ff",
+      "parent_revision_id": "rev.d918f821",
+      "entity_type": "claim",
+      "entity_id": "claim.12c853fb",
+      "change_description": "UNDER_REVIEW → SUPPORTED: Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.12c853fb",
+        "statement": "Most common merge-sort implementations are stable: equal keys keep relative input order when merge prefers ≤ from the left run.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "SUPPORTED",
+        "supporting_evidence": [
+          "ev.23f4f174"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Typical array/list teaching implementations; not every in-place variant",
+        "assumptions": [
+          "Merge uses non-strict ≤ favoring left"
+        ],
+        "limitations": [
+          "Some in-place mergesorts are not stable (Wikipedia notes Katajainen et al.)"
+        ],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+            "at": "2026-12-08T17:54:31.693Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.693Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.693Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Qualified claim matches Wikipedia wording; limitations recorded for non-stable variants.",
+          "at": "2026-12-08T17:54:31.693Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.f303cbdd",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.e43222a1",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.e43222a1",
+        "statement": "Merge sort works by recursively dividing the list into halves, sorting each half, then merging two sorted runs in linear time.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "definition",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Top-down / recursive presentation",
+        "assumptions": [],
+        "limitations": [],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.693Z",
+        "superseded_by": null
+      },
+      "author": "m3-acceptance",
+      "timestamp": "2026-12-08T17:54:31.693Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.79a967bb",
+      "parent_revision_id": "rev.f303cbdd",
+      "entity_type": "claim",
+      "entity_id": "claim.e43222a1",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.e43222a1",
+        "statement": "Merge sort works by recursively dividing the list into halves, sorting each half, then merging two sorted runs in linear time.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "definition",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.11ec700e",
+          "ev.715c177d"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Top-down / recursive presentation",
+        "assumptions": [],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Operating principle corroborated by MIT + Harvard course materials.",
+            "at": "2026-12-08T17:54:31.694Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Operating principle corroborated by MIT + Harvard course materials.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.527c390e",
+      "parent_revision_id": "rev.79a967bb",
+      "entity_type": "claim",
+      "entity_id": "claim.e43222a1",
+      "change_description": "UNDER_REVIEW → SUPPORTED: Operating principle corroborated by MIT + Harvard course materials.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.e43222a1",
+        "statement": "Merge sort works by recursively dividing the list into halves, sorting each half, then merging two sorted runs in linear time.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "definition",
+        "status": "SUPPORTED",
+        "supporting_evidence": [
+          "ev.11ec700e",
+          "ev.715c177d"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Top-down / recursive presentation",
+        "assumptions": [],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Operating principle corroborated by MIT + Harvard course materials.",
+            "at": "2026-12-08T17:54:31.694Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:54:31.693Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-verifier",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Operating principle corroborated by MIT + Harvard course materials.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.2c6bd643",
+      "parent_revision_id": null,
+      "entity_type": "claim",
+      "entity_id": "claim.5613c618",
+      "change_description": "Claim proposed",
+      "changed_fields": [
+        "status",
+        "statement"
+      ],
+      "snapshot": {
+        "claim_id": "claim.5613c618",
+        "statement": "When merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, head comparisons equal 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "PROPOSED",
+        "supporting_evidence": [],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "Specific demo HUD metric from Agent A (not asymptotic claim)",
+        "assumptions": [
+          "two-pointer merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [],
+        "version": 1,
+        "created_at": "2026-12-08T17:54:31.694Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-from-agent-a",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": []
+    },
+    {
+      "revision_id": "rev.fb40052b",
+      "parent_revision_id": "rev.2c6bd643",
+      "entity_type": "claim",
+      "entity_id": "claim.5613c618",
+      "change_description": "PROPOSED → UNDER_REVIEW: Entered review",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.5613c618",
+        "statement": "When merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, head comparisons equal 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.5ea51a32"
+        ],
+        "refuting_evidence": [
+          "ev.fec915b9",
+          "ev.d1974668"
+        ],
+        "uncertainty": [],
+        "scope": "Specific demo HUD metric from Agent A (not asymptotic claim)",
+        "assumptions": [
+          "two-pointer merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-independent",
+            "decision": "REFUTED",
+            "rationale": "Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+            "at": "2026-12-08T17:54:31.694Z"
+          }
+        ],
+        "version": 2,
+        "created_at": "2026-12-08T17:54:31.694Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-independent",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent",
+          "decision": "REFUTED",
+          "rationale": "Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.d30a55f7",
+      "parent_revision_id": "rev.fb40052b",
+      "entity_type": "claim",
+      "entity_id": "claim.5613c618",
+      "change_description": "UNDER_REVIEW → CONTESTED: Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.5613c618",
+        "statement": "When merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, head comparisons equal 6.",
+        "domain": [
+          "domain.computer_science"
+        ],
+        "claim_type": "algorithmic",
+        "status": "CONTESTED",
+        "supporting_evidence": [
+          "ev.5ea51a32"
+        ],
+        "refuting_evidence": [
+          "ev.fec915b9",
+          "ev.d1974668"
+        ],
+        "uncertainty": [],
+        "scope": "Specific demo HUD metric from Agent A (not asymptotic claim)",
+        "assumptions": [
+          "two-pointer merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-independent",
+            "decision": "REFUTED",
+            "rationale": "Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+            "at": "2026-12-08T17:54:31.694Z"
+          }
+        ],
+        "version": 3,
+        "created_at": "2026-12-08T17:54:31.694Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-independent",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-independent",
+          "decision": "REFUTED",
+          "rationale": "Independent count=4. Supporting Agent A artifact retained → status CONTESTED.",
+          "at": "2026-12-08T17:54:31.694Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.f9fb6825",
+      "parent_revision_id": "rev.2929733d",
+      "entity_type": "claim",
+      "entity_id": "claim.9da81830",
+      "change_description": "SUPPORTED → UNDER_REVIEW: Clarify wording to include master/tree method naming for educators",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "UNDER_REVIEW",
+        "supporting_evidence": [
+          "ev.02cc5ca1",
+          "ev.961ae02e"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard two-way merge sort teaching model",
+        "assumptions": [
+          "balanced split",
+          "linear-time merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+            "at": "2026-12-08T17:54:31.679Z"
+          }
+        ],
+        "version": 4,
+        "created_at": "2026-12-08T17:54:31.678Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-acceptance",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "at": "2026-12-08T17:54:31.679Z"
+        }
+      ]
+    },
+    {
+      "revision_id": "rev.0c17e5a7",
+      "parent_revision_id": "rev.f9fb6825",
+      "entity_type": "claim",
+      "entity_id": "claim.9da81830",
+      "change_description": "UNDER_REVIEW → SUPPORTED: Wording clarified; evidence unchanged (MIT tree method + Wikipedia master theorem). Version bump for education clarity.",
+      "changed_fields": [
+        "status",
+        "version"
+      ],
+      "snapshot": {
+        "claim_id": "claim.9da81830",
+        "statement": "Merge sort sorts n elements in O(n log n) time via recurrence T(n)=2T(n/2)+O(n) (a=2,b=2,f(n)=O(n)).",
+        "domain": [
+          "domain.computer_science",
+          "domain.mathematics"
+        ],
+        "claim_type": "algorithmic",
+        "status": "SUPPORTED",
+        "supporting_evidence": [
+          "ev.02cc5ca1",
+          "ev.961ae02e"
+        ],
+        "refuting_evidence": [],
+        "uncertainty": [],
+        "scope": "standard two-way merge sort teaching model",
+        "assumptions": [
+          "balanced split",
+          "linear-time merge"
+        ],
+        "limitations": [],
+        "reviewer_decisions": [
+          {
+            "reviewer_id": "m3-verifier",
+            "decision": "SUPPORTED",
+            "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+            "at": "2026-12-08T17:54:31.679Z"
+          }
+        ],
+        "version": 5,
+        "created_at": "2026-12-08T17:54:31.678Z",
+        "updated_at": "2026-12-08T17:54:31.694Z",
+        "superseded_by": null
+      },
+      "author": "m3-acceptance",
+      "timestamp": "2026-12-08T17:54:31.694Z",
+      "source_changes": [],
+      "evidence_changes": [],
+      "reviewer_decisions": [
+        {
+          "reviewer_id": "m3-verifier",
+          "decision": "SUPPORTED",
+          "rationale": "Consistent mathematical analysis across MIT notes and Wikipedia; tree/master methods agree.",
+          "at": "2026-12-08T17:54:31.679Z"
+        }
+      ]
+    }
+  ],
+  "updated_at": "2026-12-08T17:54:31.695Z"
+}

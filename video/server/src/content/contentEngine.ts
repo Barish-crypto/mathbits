@@ -19,6 +19,10 @@ import type { ContentJobReport, ScriptVariant } from "./types.js";
 import type { PromptAgentHints } from "../prompts/types.js";
 import { logger } from "../utils/logger.js";
 import { freeAgentChat, extractJson } from "../agents/freeLlmAssist.js";
+import {
+  sanitizeMathBitsDurationClaims,
+  sanitizeMathBitsTopic,
+} from "../direction/algorithmViz.js";
 
 export interface ResolveContentInput {
   jobId: string;
@@ -85,7 +89,7 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       extraIdeas,
       historyTitles: input.historyTitles,
     });
-    const selectedTopic = selectBestTopic(topicIdeas);
+    let selectedTopic = selectBestTopic(topicIdeas);
 
     const safeSummary = isMetaResearchText(input.researchSummary || "")
       ? undefined
@@ -196,15 +200,25 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
     }
 
     // Rebuild final script — dedupe CTA if retention/spoken already ends with it
-    const optimizedScript = dedupeSpokenScript(
-      [
-        selectedHook.text,
-        stripHookEcho(spoken, selectedHook.text),
-        listFit.changed ? listFit.cta : selectedScript.cta,
-      ]
-        .map((x) => x.trim())
-        .filter(Boolean)
-        .join(" ")
+    selectedTopic = {
+      ...selectedTopic,
+      title: sanitizeMathBitsTopic(selectedTopic.title) || selectedTopic.title,
+    };
+    selectedHook = {
+      ...selectedHook,
+      text: sanitizeMathBitsDurationClaims(selectedHook.text),
+    };
+    const optimizedScript = sanitizeMathBitsDurationClaims(
+      dedupeSpokenScript(
+        [
+          selectedHook.text,
+          stripHookEcho(spoken, selectedHook.text),
+          listFit.changed ? listFit.cta : selectedScript.cta,
+        ]
+          .map((x) => x.trim())
+          .filter(Boolean)
+          .join(" ")
+      )
     );
 
     const claims = extractClaimsFromScript(optimizedScript, input.researchClaims);

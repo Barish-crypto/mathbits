@@ -60,10 +60,15 @@ export const UNAVAILABLE_PRODUCT_ROUTES = [
   "/mathematics",
 ] as const;
 
-/** Suggested algorithm topics for Create (content titles, not a learning app). */
+/**
+ * Suggested algorithm topics for Create — aligned with brand niche sampleTopics
+ * (Sắp xếp / Tìm kiếm / Độ phức tạp / Cấu trúc dữ liệu / Đồ thị & ML).
+ * Real deterministic engines today: Merge Sort, Bubble Sort, Binary Search.
+ */
 export const ALGORITHM_TOPIC_SUGGESTIONS = [
+  "Merge Sort chia để trị",
   "Bubble Sort hoạt động thế nào",
-  "Binary Search trong 15 giây",
+  "Binary Search tìm kiếm nhị phân",
   "Big O: O(n) vs O(n²)",
   "Quick Sort chia để trị",
   "Stack vs Queue",

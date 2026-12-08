@@ -1,0 +1,589 @@
+{
+  "execution_id": "exec-m22-live-1796751631420",
+  "task_id": "task-B-viz",
+  "skill_id": "04",
+  "agent_identifier": "agent-B-mathematics-visualizer",
+  "status": "COMPLETED",
+  "summary": "Merge Sort visualization specification for demo array A=[38,27,43,3]: divide-and-conquer tree as discrete teaching locks on a shared f(t) clock, with merge pairwise comparisons, HUD recurrence T(n)=2T(n/2)+Θ(n), and supported complexity/stability claims only.",
+  "outputs": {
+    "mathematical_model": {
+      "conceptId": "merge-sort-divide-conquer",
+      "algorithm": "merge_sort",
+      "notation": {
+        "A": "input array of n comparable keys",
+        "mid": "floor((lo+hi)/2) split index for inclusive [lo,hi)",
+        "L": "left sorted run A[lo..mid)",
+        "R": "right sorted run A[mid..hi)",
+        "T(n)": "comparison cost recurrence for top-down merge sort"
+      },
+      "domain": {
+        "keys": "totally ordered set under pairwise ≤",
+        "n": "n ≥ 0 integer; base case n ≤ 1 is already sorted",
+        "model": "comparison model; classic implementation uses Θ(n) auxiliary buffer"
+      },
+      "assumptions": [
+        "Top-down recursive merge sort (not bottom-up timsort variant)",
+        "Demo uses fixed finite array; teaching simplification labeled where recursion tree is shown fully expanded",
+        "Stability: on equal keys, merge prefers the left run element first",
+        "2D bar/cell board only — no 3D camera claims"
+      ],
+      "formulas": {
+        "split": "mid = lo + floor((hi-lo)/2)",
+        "recurrence": "T(n) = 2 T(floor(n/2)) + Θ(n) for n > 1; T(0)=T(1)=Θ(1)",
+        "closed_form_teaching": "T(n) = Θ(n log n) for n ≥ 1 in the comparison model (standard master-method / recursion-tree bound)",
+        "merge_invariant": "after k writes, out[0..k) is sorted and contains the k smallest elements of L∪R under stable ≤"
+      },
+      "demo_input": {
+        "A0": [38, 27, 43, 3],
+        "n": 4,
+        "sorted_result": [3, 27, 38, 43]
+      },
+      "common_misconceptions": [
+        {
+          "wrong": "Merge sort is always in-place like heapsort",
+          "corrective": "Classic merge needs Θ(n) extra space for the merge buffer (in-place mergesort exists but is not this teaching demo)."
+        },
+        {
+          "wrong": "Best case is O(n) because already-sorted arrays skip work",
+          "corrective": "Standard top-down merge sort still divides and merges fully → Θ(n log n) comparisons even on sorted input (unlike adaptive insertion sort)."
+        },
+        {
+          "wrong": "Split order matters for correctness of the final permutation",
+          "corrective": "Any balanced split that eventually merges sorted runs yields a correctly sorted array; mid choice only affects tree shape, not sortedness."
+        }
+      ],
+      "interactive_params": {
+        "array": { "default": [38, 27, 43, 3], "note": "recompute entire discrete step list deterministically" },
+        "step": { "default": 0, "min": 0, "max": "numSteps-1" },
+        "t01": { "default": 0, "min": 0, "max": 1, "role": "shared continuous clock; maps onto step + local lerp" },
+        "highlightEquals": { "default": true, "role": "show stable left-preference on ties" },
+        "showRecurrenceHud": { "default": true }
+      },
+      "sampler_contract": "frame = sample(params, t01) // pure, deterministic; same (params,t) → identical frame",
+      "layout": "bars",
+      "coordinate_model": {
+        "space": "2D",
+        "x": "index i in current active subarray or output buffer",
+        "y": "key value as bar height",
+        "depth_axis": "recursion depth drawn as vertical stack of row bands (still 2D layout, not 3D)"
+      }
+    },
+    "simulation_spec": {
+      "algorithm": "merge_sort",
+      "filename_or_reference": "merge-sort-viz.json"
+    }
+  },
+  "artifacts": [
+    {
+      "artifact_type": "mathematical_model",
+      "filename_or_reference": "merge-sort-model.json",
+      "description": "Domain, recurrence, misconceptions, and interactive parameters for Merge Sort teaching viz",
+      "content": {
+        "conceptId": "merge-sort-divide-conquer",
+        "formula": "T(n)=2T(⌊n/2⌋)+Θ(n), T(1)=Θ(1)",
+        "domain": "n≥0 integers; keys totally ordered",
+        "demo": [38, 27, 43, 3],
+        "result": [3, 27, 38, 43],
+        "validation": [
+          "sorted(demo) equals [3,27,38,43]",
+          "each merge output length equals |L|+|R|",
+          "HUD comparisons_count increases only on pairwise head comparisons during merge",
+          "final array is nondecreasing"
+        ]
+      }
+    },
+    {
+      "artifact_type": "simulation_spec",
+      "filename_or_reference": "merge-sort-viz.json",
+      "description": "Merge Sort visualization specification",
+      "content": {
+        "algorithm": "merge_sort",
+        "version": "1.0.0",
+        "demo_array": [38, 27, 43, 3],
+        "board": {
+          "layout": "bars",
+          "width": 1080,
+          "height": 1920,
+          "rows": [
+            { "id": "input", "y_norm": 0.18, "label": "A" },
+            { "id": "left_run", "y_norm": 0.42, "label": "L" },
+            { "id": "right_run", "y_norm": 0.58, "label": "R" },
+            { "id": "merge_out", "y_norm": 0.78, "label": "out" }
+          ],
+          "colors": {
+            "unsorted": "#5B7C8A",
+            "active_range": "#2A9D8F",
+            "left_run": "#1D6A8A",
+            "right_run": "#C77D3A",
+            "comparing": "#E9C46A",
+            "written": "#2E7D4F",
+            "inactive": "#3A4550",
+            "stable_tie": "#9B59B6"
+          }
+        },
+        "states": [
+          {
+            "id": "S0_intro",
+            "phase": "intro",
+            "array": [38, 27, 43, 3],
+            "active_range": [0, 4],
+            "depth": 0,
+            "focus": null,
+            "hud": {
+              "caption": "Merge sort: divide until size ≤ 1, then merge sorted runs",
+              "n": 4,
+              "comparisons": 0,
+              "recurrence": "T(n)=2T(⌊n/2⌋)+Θ(n)"
+            },
+            "visible": ["input", "recurrenceHud", "title"]
+          },
+          {
+            "id": "S1_split_root",
+            "phase": "divide",
+            "array": [38, 27, 43, 3],
+            "active_range": [0, 4],
+            "mid": 2,
+            "depth": 0,
+            "partitions": { "L": [38, 27], "R": [43, 3] },
+            "hud": {
+              "caption": "Split [0,4) at mid=2 → L=[38,27], R=[43,3]",
+              "formula": "mid = lo + ⌊(hi−lo)/2⌋ = 2",
+              "comparisons": 0
+            },
+            "visible": ["input", "splitMarker", "rangeBrace"]
+          },
+          {
+            "id": "S2_split_left",
+            "phase": "divide",
+            "array": [38, 27],
+            "active_range": [0, 2],
+            "mid": 1,
+            "depth": 1,
+            "partitions": { "L": [38], "R": [27] },
+            "parent": "S1_split_root",
+            "hud": {
+              "caption": "Recurse left: split [38,27] → [38] | [27]",
+              "comparisons": 0
+            },
+            "visible": ["input", "depthBand", "splitMarker"]
+          },
+          {
+            "id": "S3_base_38",
+            "phase": "base",
+            "array": [38],
+            "active_range": [0, 1],
+            "depth": 2,
+            "hud": {
+              "caption": "Base case: n=1 → already sorted",
+              "comparisons": 0
+            },
+            "visible": ["input", "baseBadge"]
+          },
+          {
+            "id": "S4_base_27",
+            "phase": "base",
+            "array": [27],
+            "active_range": [1, 2],
+            "depth": 2,
+            "hud": {
+              "caption": "Base case: n=1 → already sorted",
+              "comparisons": 0
+            },
+            "visible": ["input", "baseBadge"]
+          },
+          {
+            "id": "S5_merge_left_pair",
+            "phase": "merge",
+            "L": [38],
+            "R": [27],
+            "out": [],
+            "i": 0,
+            "j": 0,
+            "compare": [38, 27],
+            "depth": 1,
+            "hud": {
+              "caption": "Merge: compare heads 38 and 27 → take 27",
+              "comparisons": 1,
+              "invariant": "out is sorted prefix of L∪R"
+            },
+            "visible": ["left_run", "right_run", "merge_out", "compareHighlight"]
+          },
+          {
+            "id": "S6_merge_left_done",
+            "phase": "merge",
+            "L": [38],
+            "R": [27],
+            "out": [27, 38],
+            "i": 1,
+            "j": 1,
+            "depth": 1,
+            "hud": {
+              "caption": "Left half sorted: [27,38]",
+              "comparisons": 1
+            },
+            "visible": ["merge_out", "written"]
+          },
+          {
+            "id": "S7_split_right",
+            "phase": "divide",
+            "array": [43, 3],
+            "active_range": [2, 4],
+            "mid": 3,
+            "depth": 1,
+            "partitions": { "L": [43], "R": [3] },
+            "hud": {
+              "caption": "Recurse right: split [43,3] → [43] | [3]",
+              "comparisons": 1
+            },
+            "visible": ["input", "depthBand", "splitMarker"]
+          },
+          {
+            "id": "S8_base_43",
+            "phase": "base",
+            "array": [43],
+            "depth": 2,
+            "hud": { "caption": "Base case n=1", "comparisons": 1 },
+            "visible": ["input", "baseBadge"]
+          },
+          {
+            "id": "S9_base_3",
+            "phase": "base",
+            "array": [3],
+            "depth": 2,
+            "hud": { "caption": "Base case n=1", "comparisons": 1 },
+            "visible": ["input", "baseBadge"]
+          },
+          {
+            "id": "S10_merge_right_pair",
+            "phase": "merge",
+            "L": [43],
+            "R": [3],
+            "out": [],
+            "compare": [43, 3],
+            "depth": 1,
+            "hud": {
+              "caption": "Merge: compare 43 and 3 → take 3",
+              "comparisons": 2
+            },
+            "visible": ["left_run", "right_run", "merge_out", "compareHighlight"]
+          },
+          {
+            "id": "S11_merge_right_done",
+            "phase": "merge",
+            "out": [3, 43],
+            "depth": 1,
+            "hud": {
+              "caption": "Right half sorted: [3,43]",
+              "comparisons": 2
+            },
+            "visible": ["merge_out", "written"]
+          },
+          {
+            "id": "S12_merge_root_step1",
+            "phase": "merge",
+            "L": [27, 38],
+            "R": [3, 43],
+            "out": [],
+            "i": 0,
+            "j": 0,
+            "compare": [27, 3],
+            "depth": 0,
+            "hud": {
+              "caption": "Root merge: compare 27 vs 3 → take 3",
+              "comparisons": 3,
+              "invariant": "out[0..k) = k smallest of L∪R (stable ≤)"
+            },
+            "visible": ["left_run", "right_run", "merge_out", "compareHighlight", "invariantHud"]
+          },
+          {
+            "id": "S13_merge_root_step2",
+            "phase": "merge",
+            "L": [27, 38],
+            "R": [3, 43],
+            "out": [3],
+            "i": 0,
+            "j": 1,
+            "compare": [27, 43],
+            "depth": 0,
+            "hud": {
+              "caption": "Compare 27 vs 43 → take 27",
+              "comparisons": 4
+            },
+            "visible": ["left_run", "right_run", "merge_out", "compareHighlight"]
+          },
+          {
+            "id": "S14_merge_root_step3",
+            "phase": "merge",
+            "L": [27, 38],
+            "R": [3, 43],
+            "out": [3, 27],
+            "i": 1,
+            "j": 1,
+            "compare": [38, 43],
+            "depth": 0,
+            "hud": {
+              "caption": "Compare 38 vs 43 → take 38",
+              "comparisons": 5
+            },
+            "visible": ["left_run", "right_run", "merge_out", "compareHighlight"]
+          },
+          {
+            "id": "S15_merge_root_drain",
+            "phase": "merge",
+            "L": [27, 38],
+            "R": [3, 43],
+            "out": [3, 27, 38],
+            "i": 2,
+            "j": 1,
+            "append_from": "R",
+            "depth": 0,
+            "hud": {
+              "caption": "L exhausted → append remaining R: 43",
+              "comparisons": 5,
+              "note": "tail copy needs no further comparisons"
+            },
+            "visible": ["merge_out", "drainArrow"]
+          },
+          {
+            "id": "S16_done",
+            "phase": "done",
+            "array": [3, 27, 38, 43],
+            "active_range": [0, 4],
+            "depth": 0,
+            "hud": {
+              "caption": "Sorted: [3,27,38,43]",
+              "comparisons": 5,
+              "complexity": "Θ(n log n) comparisons for this top-down merge sort family",
+              "space": "Θ(n) auxiliary merge buffer (classic)"
+            },
+            "visible": ["input", "doneBadge", "complexityHud"]
+          }
+        ],
+        "transitions": [
+          {
+            "id": "T0",
+            "from": "S0_intro",
+            "to": "S1_split_root",
+            "trigger": "auto",
+            "animation": { "type": "fade_in_split_marker", "lerp": "ease_out", "duration_s": 0.8 },
+            "pedagogy": "intuition → first formal split"
+          },
+          {
+            "id": "T1",
+            "from": "S1_split_root",
+            "to": "S2_split_left",
+            "trigger": "auto",
+            "animation": { "type": "zoom_active_range", "range": [0, 2], "duration_s": 0.7 },
+            "pedagogy": "descend left subtree"
+          },
+          {
+            "id": "T2",
+            "from": "S2_split_left",
+            "to": "S3_base_38",
+            "trigger": "auto",
+            "animation": { "type": "pulse_singleton", "duration_s": 0.5 }
+          },
+          {
+            "id": "T3",
+            "from": "S3_base_38",
+            "to": "S4_base_27",
+            "trigger": "auto",
+            "animation": { "type": "slide_focus", "duration_s": 0.45 }
+          },
+          {
+            "id": "T4",
+            "from": "S4_base_27",
+            "to": "S5_merge_left_pair",
+            "trigger": "auto",
+            "animation": { "type": "dual_run_layout", "duration_s": 0.7 },
+            "pedagogy": "base cases → first merge"
+          },
+          {
+            "id": "T5",
+            "from": "S5_merge_left_pair",
+            "to": "S6_merge_left_done",
+            "trigger": "auto",
+            "animation": {
+              "type": "bar_fly",
+              "path": "compare_winner_to_out",
+              "then": "append_remaining_L",
+              "duration_s": 1.0
+            },
+            "numeric_check": "out == [27,38]"
+          },
+          {
+            "id": "T6",
+            "from": "S6_merge_left_done",
+            "to": "S7_split_right",
+            "trigger": "auto",
+            "animation": { "type": "zoom_active_range", "range": [2, 4], "duration_s": 0.7 }
+          },
+          {
+            "id": "T7",
+            "from": "S7_split_right",
+            "to": "S8_base_43",
+            "trigger": "auto",
+            "animation": { "type": "pulse_singleton", "duration_s": 0.45 }
+          },
+          {
+            "id": "T8",
+            "from": "S8_base_43",
+            "to": "S9_base_3",
+            "trigger": "auto",
+            "animation": { "type": "slide_focus", "duration_s": 0.4 }
+          },
+          {
+            "id": "T9",
+            "from": "S9_base_3",
+            "to": "S10_merge_right_pair",
+            "trigger": "auto",
+            "animation": { "type": "dual_run_layout", "duration_s": 0.65 }
+          },
+          {
+            "id": "T10",
+            "from": "S10_merge_right_pair",
+            "to": "S11_merge_right_done",
+            "trigger": "auto",
+            "animation": { "type": "bar_fly", "duration_s": 0.95 },
+            "numeric_check": "out == [3,43]"
+          },
+          {
+            "id": "T11",
+            "from": "S11_merge_right_done",
+            "to": "S12_merge_root_step1",
+            "trigger": "auto",
+            "animation": { "type": "present_two_sorted_runs", "L": [27, 38], "R": [3, 43], "duration_s": 0.8 },
+            "pedagogy": "combine sorted halves"
+          },
+          {
+            "id": "T12",
+            "from": "S12_merge_root_step1",
+            "to": "S13_merge_root_step2",
+            "trigger": "auto",
+            "animation": { "type": "bar_fly", "winner": 3, "duration_s": 0.75 },
+            "numeric_check": "out == [3]"
+          },
+          {
+            "id": "T13",
+            "from": "S13_merge_root_step2",
+            "to": "S14_merge_root_step3",
+            "trigger": "auto",
+            "animation": { "type": "bar_fly", "winner": 27, "duration_s": 0.75 },
+            "numeric_check": "out == [3,27]"
+          },
+          {
+            "id": "T14",
+            "from": "S14_merge_root_step3",
+            "to": "S15_merge_root_drain",
+            "trigger": "auto",
+            "animation": { "type": "bar_fly", "winner": 38, "duration_s": 0.75 },
+            "numeric_check": "out == [3,27,38]"
+          },
+          {
+            "id": "T15",
+            "from": "S15_merge_root_drain",
+            "to": "S16_done",
+            "trigger": "auto",
+            "animation": { "type": "append_tail_then_celebrate", "duration_s": 1.1 },
+            "numeric_check": "out == [3,27,38,43]"
+          }
+        ],
+        "labels": [
+          { "id": "L_title", "text": "Merge Sort", "anchor": "top", "states": ["S0_intro"] },
+          { "id": "L_split", "text": "mid = lo + ⌊(hi−lo)/2⌋", "anchor": "hud", "states": ["S1_split_root", "S2_split_left", "S7_split_right"] },
+          { "id": "L_base", "text": "Base: n ≤ 1 already sorted", "anchor": "callout", "states": ["S3_base_38", "S4_base_27", "S8_base_43", "S9_base_3"] },
+          { "id": "L_merge_op", "text": "Merge: take smaller head of L or R", "anchor": "hud", "phase": "merge" },
+          { "id": "L_invariant", "text": "Invariant: out[0..k) sorted", "anchor": "side", "states": ["S12_merge_root_step1", "S13_merge_root_step2", "S14_merge_root_step3"] },
+          { "id": "L_drain", "text": "One run empty → copy the other", "anchor": "callout", "states": ["S15_merge_root_drain"] },
+          { "id": "L_complexity", "text": "Time Θ(n log n) · Extra space Θ(n)", "anchor": "hud", "states": ["S16_done"] },
+          { "id": "L_stable", "text": "Stable if equal keys prefer L", "anchor": "footnote", "states": ["S16_done"], "teaching_note": "Demo has no ties; policy stated for completeness" },
+          { "id": "L_simplification", "text": "Teaching simplification: full recursion tree shown for n=4; production viz may collapse finished subtrees", "anchor": "footer", "states": ["S0_intro", "S16_done"] }
+        ],
+        "timing": {
+          "clock": "shared_t01",
+          "total_duration_s": 22.0,
+          "export_default": { "aspect": "9:16", "duration_s": "20-25", "audio": "music_only" },
+          "t_mapping": [
+            { "t": [0.00, 0.06], "state": "S0_intro" },
+            { "t": [0.06, 0.12], "state": "S1_split_root" },
+            { "t": [0.12, 0.18], "state": "S2_split_left" },
+            { "t": [0.18, 0.22], "state": "S3_base_38" },
+            { "t": [0.22, 0.26], "state": "S4_base_27" },
+            { "t": [0.26, 0.34], "state": "S5_merge_left_pair" },
+            { "t": [0.34, 0.40], "state": "S6_merge_left_done" },
+            { "t": [0.40, 0.46], "state": "S7_split_right" },
+            { "t": [0.46, 0.50], "state": "S8_base_43" },
+            { "t": [0.50, 0.54], "state": "S9_base_3" },
+            { "t": [0.54, 0.62], "state": "S10_merge_right_pair" },
+            { "t": [0.62, 0.68], "state": "S11_merge_right_done" },
+            { "t": [0.68, 0.76], "state": "S12_merge_root_step1" },
+            { "t": [0.76, 0.84], "state": "S13_merge_root_step2" },
+            { "t": [0.84, 0.90], "state": "S14_merge_root_step3" },
+            { "t": [0.90, 0.95], "state": "S15_merge_root_drain" },
+            { "t": [0.95, 1.00], "state": "S16_done" }
+          ],
+          "local_lerp": "within each t-interval, animate transition of the outgoing edge; discrete lock at interval end",
+          "hold_ms_on_compare": 350,
+          "beats": [
+            { "id": "intuition", "t": [0.00, 0.12], "goal": "show whole array and first split" },
+            { "id": "divide_left", "t": [0.12, 0.26], "goal": "descend to base cases on left" },
+            { "id": "merge_left", "t": [0.26, 0.40], "goal": "merge two singletons into [27,38]" },
+            { "id": "divide_right", "t": [0.40, 0.54], "goal": "mirror divide on right half" },
+            { "id": "merge_right", "t": [0.54, 0.68], "goal": "merge into [3,43]" },
+            { "id": "merge_root", "t": [0.68, 0.95], "goal": "pairwise head merge of two sorted runs" },
+            { "id": "wrap", "t": [0.95, 1.00], "goal": "state result + Θ(n log n) / Θ(n) space" }
+          ]
+        },
+        "narration_cues": [
+          { "t": 0.02, "line": "Merge sort divides the array, sorts each half, then merges." },
+          { "t": 0.08, "line": "Split four elements into two pairs." },
+          { "t": 0.20, "line": "A single element is already sorted — that is the base case." },
+          { "t": 0.30, "line": "Merging means repeatedly taking the smaller head of the two runs." },
+          { "t": 0.70, "line": "Now merge the two sorted halves into the final array." },
+          { "t": 0.96, "line": "Done. Cost grows like n log n; classic merge uses linear extra space." }
+        ],
+        "sample_pseudocode": "function sample(params, t01) {\n  const steps = buildMergeSortSteps(params.array); // pure, deterministic\n  const { stateIndex, localU } = mapT01ToStep(t01, TIMING.t_mapping);\n  const a = steps[stateIndex];\n  const b = steps[Math.min(stateIndex + 1, steps.length - 1)];\n  return lerpFrame(a, b, localU); // HUD numerics from step data, not decoration\n}",
+        "claims": [
+          {
+            "id": "v1",
+            "statement": "Top-down merge sort recursively splits [lo,hi) at mid=lo+⌊(hi−lo)/2⌋ until subarray length ≤ 1, then merges adjacent sorted runs by repeatedly selecting the smaller head.",
+            "verdict": "supported",
+            "basis": "Standard divide-and-conquer merge sort definition; demo steps S1–S16 instantiate this on A=[38,27,43,3]."
+          },
+          {
+            "id": "v2",
+            "statement": "For the worked example A=[38,27,43,3], the algorithm yields [3,27,38,43] with the merge comparison sequence shown in states S5,S10,S12–S14 (5 head comparisons) plus tail copies without comparison.",
+            "verdict": "supported",
+            "basis": "Direct execution trace of stable two-pointer merge on the generated sorted runs [27,38] and [3,43]."
+          },
+          {
+            "id": "v3",
+            "statement": "The comparison cost of standard top-down merge sort satisfies T(n)=2T(⌊n/2⌋)+Θ(n) for n>1 with T(1)=Θ(1), which solves to Θ(n log n).",
+            "verdict": "supported",
+            "basis": "Standard recurrence / master theorem teaching result for evenly split divide-and-conquer with linear merge; not a new empirical claim."
+          },
+          {
+            "id": "v4",
+            "statement": "Classic merge sort uses Θ(n) auxiliary memory for the merge buffer (distinct from in-place variants).",
+            "verdict": "supported",
+            "basis": "Standard space analysis of merge using an output/temporary array of length n."
+          },
+          {
+            "id": "v5",
+            "statement": "When the merge prefers the left run on equal keys, the sort is stable.",
+            "verdict": "supported",
+            "basis": "Standard stability argument for merge sort; demo array has distinct keys so stability is policy-labeled, not empirically exercised."
+          }
+        ]
+      }
+    }
+  ],
+  "evidence": [
+    "Artifact simulation_spec merge-sort-viz.json includes 17 visual states (S0–S16), 16 transitions (T0–T15), 9 labels, and t∈[0,1] timing mapped to a 22s / 9:16 music_only export window.",
+    "Worked numeric trace: [38,27,43,3] → splits to [38]|[27] and [43]|[3] → merges to [27,38] and [3,43] → root merge [3,27,38,43] with HUD comparison counts 0→5 matching pairwise head compares only.",
+    "mathematical_model states domain (totally ordered keys, n≥0), recurrence T(n)=2T(⌊n/2⌋)+Θ(n), and labels teaching simplifications (full tree for n=4; 2D bars only).",
+    "Claims v1–v5 are limited to standard merge-sort definitions/complexity/space/stability; no invented citations or numerical constants beyond the explicit demo trace.",
+    "Sampler contract declared as pure sample(params,t01) with discrete teaching locks + local lerp, aligned to mathematics-visualizer / algorithm-animator shared clock pattern."
+  ],
+  "errors": []
+}

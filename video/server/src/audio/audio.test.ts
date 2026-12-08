@@ -369,10 +369,59 @@ describe("musicLibrary", () => {
   it("renders epic_trend bed loud enough for music-only lead", async () => {
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-epic-"));
     const out = path.join(tmp, "epic.mp3");
-    const r = await resolveTrendEpicMusic(out, 5);
-    assert.ok(fs.existsSync(r.localPath));
-    assert.ok(fs.statSync(r.localPath).size > 800);
+    const emptyMusic = path.join(tmp, "empty-music");
+    fs.mkdirSync(emptyMusic, { recursive: true });
+    const prevEpidemic = process.env.EPIDEMIC_MUSIC;
+    const prevMusicDir = process.env.FREE_MUSIC_DIR;
+    process.env.EPIDEMIC_MUSIC = "0";
+    process.env.FREE_MUSIC_DIR = emptyMusic;
+    try {
+      const r = await resolveTrendEpicMusic(out, 5);
+      assert.ok(fs.existsSync(r.localPath));
+      // Multi-layer epic filter_complex (~40KB+/5s) — quiet sine fallback was ~8–12KB and wrong path.
+      assert.ok(fs.statSync(r.localPath).size > 20_000, `epic bed too small: ${fs.statSync(r.localPath).size}`);
+      assert.equal(r.mood, "epic_trend");
+      assert.equal(r.provider, "ffmpeg_local");
+    } finally {
+      if (prevEpidemic === undefined) delete process.env.EPIDEMIC_MUSIC;
+      else process.env.EPIDEMIC_MUSIC = prevEpidemic;
+      if (prevMusicDir === undefined) delete process.env.FREE_MUSIC_DIR;
+      else process.env.FREE_MUSIC_DIR = prevMusicDir;
+    }
+  });
+
+  it("prefers Epidemic Sound when MCP key is configured", async () => {
+    const { isEpidemicConfigured } = await import("./epidemicMcp.js");
+    if (!isEpidemicConfigured()) return;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-epidemic-"));
+    const out = path.join(tmp, "epic.mp3");
+    const emptyMusic = path.join(tmp, "empty-music");
+    fs.mkdirSync(emptyMusic, { recursive: true });
+    const prevMusicDir = process.env.FREE_MUSIC_DIR;
+    const prevEpidemic = process.env.EPIDEMIC_MUSIC;
+    process.env.FREE_MUSIC_DIR = emptyMusic;
+    process.env.EPIDEMIC_MUSIC = "1";
+    try {
+      const r = await resolveTrendEpicMusic(out, 5);
+      assert.equal(r.provider, "epidemic_sound");
+      assert.equal(r.mood, "epic_trend");
+      assert.ok(fs.existsSync(r.localPath));
+      assert.ok(fs.statSync(r.localPath).size > 5_000);
+      assert.equal(r.attribution.provider, "epidemic_sound");
+    } finally {
+      if (prevMusicDir === undefined) delete process.env.FREE_MUSIC_DIR;
+      else process.env.FREE_MUSIC_DIR = prevMusicDir;
+      if (prevEpidemic === undefined) delete process.env.EPIDEMIC_MUSIC;
+      else process.env.EPIDEMIC_MUSIC = prevEpidemic;
+    }
+  });
+
+  it("renderMoodMusic epic_trend uses filter_complex bed (not quiet sine)", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-epic-fc-"));
+    const out = path.join(tmp, "epic_fc.mp3");
+    const r = await renderMoodMusic(out, "epic_trend", 4);
     assert.equal(r.mood, "epic_trend");
+    assert.ok(fs.statSync(r.localPath).size > 16_000);
   });
 });
 

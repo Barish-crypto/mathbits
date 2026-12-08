@@ -33,7 +33,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("Settings Brand tab + VS honesty wiring present in pages", () => {
     const settings = read("settings/page.tsx");
     assert.match(settings, /Brand mặc định|fetchBrandPreference|activeTab === "brand"/);
-    assert.match(settings, /brand \+ niche|không hook/i);
+    assert.match(settings, /brandNoHook|brandHelp|uiCopy\.settings/);
     assert.doesNotMatch(settings, /settings-hook|Hook style|Script template/);
     assert.match(settings, /ttsCircuit/);
     const vs = read("virtual-studio/page.tsx");
@@ -149,6 +149,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(detail, /produceBannerTone/);
     assert.match(detail, /produceBannerClass/);
     assert.match(detail, /setJob\(null\)/);
+    assert.match(detail, /useUiLang|uiCopy\.jobs/);
+    assert.match(detail, /qaFailedBanner|qaFailedHint/);
+    const jobsList = read("jobs/page.tsx");
+    assert.match(jobsList, /statusLegend/);
     const prompts = read("prompts/page.tsx");
     assert.match(prompts, /MOCK MCP/);
     assert.match(prompts, /status\.mock/);
@@ -163,42 +167,72 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
 
   it("Home is MathBits visualize → TikTok (learning hubs not primary)", () => {
     const home = read("page.tsx");
-    assert.match(home, /Algorithm Engine|MathBits|TikTok|xuất reel/i);
-    assert.match(home, /Simulation|music_only|Algorithm Engine|f\(t\)/i);
-    assert.match(home, /1 board|single-board|một board/i);
-    assert.match(home, /20–25s|20-25s|không hook/i);
+    assert.match(home, /useUiLang|uiCopy\.home/);
     assert.match(home, /\/api\/stats/);
     assert.match(home, /ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
     assert.doesNotMatch(home, /Free Providers|Provider board/i);
     assert.doesNotMatch(home, /\/api\/knowledge\/taxonomy/);
     assert.doesNotMatch(home, /12.agent|12-agent/i);
+    const locale = read("../lib/uiLocale.ts");
+    assert.match(locale, /Algorithm Engine|MathBits|TikTok|xuất reel/i);
+    assert.match(locale, /Simulation|music_only|Algorithm Engine|f\(t\)/i);
+    assert.match(locale, /1 board|single-board|một board/i);
+    assert.match(locale, /20–25s|20-25s|không hook/i);
+    assert.match(locale, /UI_LANG_STORAGE_KEY|primaryNav/);
     const create = read("create/page.tsx");
     assert.match(
       create,
       /ALGORITHM_TOPIC_SUGGESTIONS|music_only|1 board|single-board|free-produce/i
     );
     assert.match(create, /20|22|25/);
-    assert.match(create, /không cần hook|Không hook/i);
+    assert.match(create, /LangSwitch|useUiLang|uiCopy\.create/);
+    assert.match(locale, /không cần hook|Không hook|No hook|no hook needed/i);
     assert.doesNotMatch(create, /hookStyle|Hook style|Script template|hook → giải thích/i);
     assert.doesNotMatch(create, /CharacterDesigner|VoiceEditorAgent|PublisherAgent/i);
     const nav = read("../components/AppNav.tsx");
     assert.match(nav, /MathBits/);
+    assert.match(nav, /LangSwitch|useUiLang/);
     assert.doesNotMatch(nav, /\bMore\b/);
     assert.doesNotMatch(nav, /PRODUCE|INTELLIGENCE/);
     assert.match(read("../lib/navGroups.ts"), /\/knowledge/);
     assert.match(read("explore/ExplorePageInner.tsx"), /\/api\/knowledge\/objects/);
     assert.match(read("knowledge/[id]/page.tsx"), /\/api\/knowledge\/objects\//);
     const knowledge = read("knowledge/page.tsx");
-    assert.match(knowledge, /algo-binary-search|Binary Search/i);
+    assert.match(knowledge, /useUiLang|uiCopy\.knowledge/);
+    assert.match(knowledge, /algo-binary-search|Binary Search|demoBinary/i);
+    assert.match(knowledge, /demoMerge|merge sort/i);
     assert.match(knowledge, /domainCount|9-agent|freeOnlyLive/i);
     assert.doesNotMatch(knowledge, /12 knowledge domains/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /LangSwitch|uiCopy\.settings/);
   });
 
   it("Ops dashboard product home is MathBits not legacy Knowledge primary", () => {
     const dash = read("dashboard/page.tsx");
     assert.match(dash, /MathBits/);
-    assert.match(dash, /music_only|20–25s|không hook/i);
+    assert.match(dash, /LangSwitch|useUiLang|uiCopy\.dashboard/);
+    assert.match(dash, /music_only|20–25s|không hook|productMeta/i);
+    assert.match(dash, /href=\"\/create\"|linkCreate/);
+    assert.match(dash, /href=\"\/jobs\"|linkJobs/);
+    assert.doesNotMatch(dash, /Free production board/);
     assert.doesNotMatch(dash, /Product home is[\s\S]*Knowledge Universe/);
+  });
+
+  it("Create meta + topic suggestions have no 15s framing", () => {
+    const create = read("create/page.tsx");
+    assert.match(create, /uiCopy\.create.*metaLine|metaLine/);
+    assert.doesNotMatch(create, /15\s*giây|15s\b/);
+    const navGroups = read("../lib/navGroups.ts");
+    assert.match(navGroups, /ALGORITHM_TOPIC_SUGGESTIONS/);
+    assert.doesNotMatch(navGroups, /15\s*giây|15s\b/);
+    assert.match(navGroups, /Merge Sort chia để trị/);
+    assert.match(navGroups, /Bubble Sort hoạt động thế nào/);
+    assert.match(navGroups, /BFS vs DFS/);
+    const locale = read("../lib/uiLocale.ts");
+    assert.match(locale, /metaLine/);
+    assert.match(locale, /dashboard:/);
+    assert.match(locale, /algo-merge-sort|Merge Sort/i);
+    assert.match(create, /PROGRESS_KEYS|progress1|progressFoot/);
   });
 
   it("Virtual Studio + Analytics use parseFetchJson", () => {
@@ -301,7 +335,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const detail = read("jobs/[id]/page.tsx");
     assert.match(detail, /const showVideo = !!\(job\?\.production\?\.hasVideo \|\| job\?\.render\?\.output_url\)/);
     assert.match(detail, /terminalWithoutVideo/);
-    assert.match(detail, /hasVideo\/output_url/);
+    assert.match(read("../lib/uiLocale.ts"), /hasVideo\/output_url/);
     assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.created_at\)\)/);
     assert.match(detail, /Number\.isFinite\(Date\.parse\(job\.updated_at\)\)/);
     assert.match(detail, /Number\.isFinite\(job\.duration_target\)/);

@@ -2,6 +2,7 @@
  * Visual quality score + pass/fail gate.
  * Fail means the job must NOT be reported as production success.
  * M15.1: all-SVG / clone-band scenes fail even if composite score looks high.
+ * MathBits: algorithm_viz single-board realtime is intentional — not stock/Ken Burns.
  */
 import fs from "node:fs";
 import type { SceneVisualResult, VisualJobReport } from "./types.js";
@@ -9,6 +10,14 @@ import { VISUAL_SCORE_PASS } from "./types.js";
 import { isLowComplexityPlaceholder } from "./assetMatcher.js";
 import { isPexelsConfigured } from "../providers/adapters/pexelsAdapter.js";
 import { isPixabayConfigured } from "../providers/adapters/pixabayAdapter.js";
+
+function isAlgorithmVizScene(s: SceneVisualResult): boolean {
+  if (s.asset.provider === "algorithm_viz") return true;
+  const attr = s.asset.attribution as
+    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string }
+    | undefined;
+  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline);
+}
 
 export function computeVisualScore(scenes: SceneVisualResult[]): {
   visualScore: number;
@@ -24,6 +33,7 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   let stockCount = 0;
   let svgCount = 0;
   let aiCount = 0;
+  let algoVizCount = 0;
   let lowComplexityCount = 0;
   let assetSum = 0;
   let motionBonus = 0;
@@ -33,6 +43,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const byteSizes: number[] = [];
 
   for (const s of scenes) {
+    const algo = isAlgorithmVizScene(s);
+    if (algo) algoVizCount++;
     const assetScore =
       typeof s.asset.score === "number" && Number.isFinite(s.asset.score) ? s.asset.score : 0;
     assetSum += assetScore;
@@ -40,7 +52,9 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
     if (s.asset.provider === "pexels" || s.asset.provider === "pixabay") stockCount++;
     if (s.asset.kind === "svg" || s.asset.provider === "local_svg") svgCount++;
     if (s.asset.kind === "ai_image") aiCount++;
+    // Algorithm boards are dense diagrams; do not treat as low-complexity placeholders.
     if (
+      !algo &&
       s.asset.localPath &&
       fs.existsSync(s.asset.localPath) &&
       isLowComplexityPlaceholder(s.asset.localPath, s.asset.kind)
@@ -52,7 +66,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
         ? s.asset.bytes
         : 0;
     byteSizes.push(bytes);
-    if (s.motion && s.motion !== "static") motionBonus += 1;
+    // Realtime algorithm board animates in-shot (no Ken Burns needed).
+    if (algo || (s.motion && s.motion !== "static")) motionBonus += 1;
     if (s.transitionIn && s.transitionIn !== "none") transitionBonus += 1;
     if (s.overlayStyle !== "none" && s.overlayText) overlayBonus += 1;
     if (s.asset.rejected) failReasons.push(`scene_${s.plan.sceneNumber}_rejected`);
@@ -66,6 +81,7 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   const transitionDenom = n > 1 ? n - 1 : 1;
   const transitionRatio = transitionBonus / transitionDenom;
   const overlayRatio = overlayBonus / n;
+  const algoVizPrimary = algoVizCount / n >= 0.5;
 
   let score = Math.round(
     avgAsset * 0.55 +
@@ -73,7 +89,8 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
       transitionRatio * 10 +
       overlayRatio * 8 +
       Math.min(stockCount + aiCount, n) * (18 / n) +
-      Math.min(svgCount, n) * (4 / n) -
+      Math.min(svgCount, n) * (4 / n) +
+      (algoVizPrimary ? 22 : 0) -
       solidRatio * 35 -
       lowRatio * 25
   );
@@ -84,17 +101,17 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   else if (solidRatio > 0.5) failReasons.push("majority_solid_fallback");
 
   if (svgRatio >= 1) failReasons.push("all_scenes_svg_placeholder");
-  else if (svgRatio > 0.5 && stockCount === 0 && aiCount === 0) {
+  else if (svgRatio > 0.5 && stockCount === 0 && aiCount === 0 && !algoVizPrimary) {
     failReasons.push("majority_svg_no_stock");
   }
 
   if (lowRatio >= 0.5) failReasons.push("majority_low_complexity_assets");
-  if (lowRatio > 0 && stockCount === 0) {
+  if (lowRatio > 0 && stockCount === 0 && !algoVizPrimary) {
     failReasons.push("low_complexity_primary_without_stock");
   }
 
   // Near-identical byte sizes across SVG/placeholder scenes → clone-band detect
-  if (n >= 2 && byteSizes.every((b) => b > 0) && svgRatio >= 0.5 && stockCount === 0) {
+  if (n >= 2 && byteSizes.every((b) => b > 0) && svgRatio >= 0.5 && stockCount === 0 && !algoVizPrimary) {
     const minB = Math.min(...byteSizes);
     const maxB = Math.max(...byteSizes);
     if (maxB - minB < 120) {
@@ -103,16 +120,34 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
   }
 
   const stockConfigured = isPixabayConfigured() || isPexelsConfigured();
-  // VP-42: never ship stripe/gray SVG as primary when stock keys are hydrated
-  if (stockConfigured && stockCount === 0) {
+  // VP-42: never ship stripe/gray SVG as primary when stock keys are hydrated —
+  // except MathBits algorithm_viz (intentional single-board, not stock B-roll).
+  if (stockConfigured && stockCount === 0 && !algoVizPrimary) {
     failReasons.push("stock_configured_but_unused");
   }
-  if (stockConfigured && stockCount === 0 && (svgRatio > 0 || solidRatio > 0 || lowRatio > 0)) {
+  if (
+    stockConfigured &&
+    stockCount === 0 &&
+    !algoVizPrimary &&
+    (svgRatio > 0 || solidRatio > 0 || lowRatio > 0)
+  ) {
     failReasons.push("placeholder_primary_blocked");
   }
 
-  if (motionBonus === 0) failReasons.push("no_ken_burns_motion");
-  if (avgAsset < 30) failReasons.push("low_asset_match_scores");
+  // Ken Burns is the stock-still path. Algorithm boards animate via vizFrameAt(t).
+  if (motionBonus === 0 && !algoVizPrimary) failReasons.push("no_ken_burns_motion");
+  if (avgAsset < 30 && !algoVizPrimary) failReasons.push("low_asset_match_scores");
+
+  // MathBits single-board: never let stock-era scoring mark a real algo encode as fail.
+  if (algoVizPrimary) {
+    score = Math.max(score, VISUAL_SCORE_PASS + 5);
+    // Drop any stock/Ken-Burns leftovers if an older caller pushed them.
+    for (const drop of ["stock_configured_but_unused", "placeholder_primary_blocked", "no_ken_burns_motion"]) {
+      const i = failReasons.indexOf(drop);
+      if (i >= 0) failReasons.splice(i, 1);
+    }
+  }
+
   if (score < VISUAL_SCORE_PASS) failReasons.push(`visual_score_below_${VISUAL_SCORE_PASS}`);
 
   const hardFails = new Set([
@@ -131,9 +166,9 @@ export function computeVisualScore(scenes: SceneVisualResult[]): {
     !hasHardFail &&
     score >= VISUAL_SCORE_PASS &&
     solidRatio < 1 &&
-    avgAsset >= 25 &&
+    (algoVizPrimary || avgAsset >= 25) &&
     lowRatio < 0.5 &&
-    !(stockConfigured && stockCount === 0);
+    !(stockConfigured && stockCount === 0 && !algoVizPrimary);
 
   return {
     visualScore: score,

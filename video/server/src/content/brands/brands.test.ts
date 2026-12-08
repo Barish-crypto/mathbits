@@ -88,7 +88,7 @@ describe("MathBits brand pack", () => {
 
   it("buildBrandAwareScripts yields 3 VI variants with brand hooks", () => {
     const scripts = buildBrandAwareScripts({
-      topic: "Binary Search trong 15 giây",
+      topic: "Binary Search tìm kiếm nhị phân",
       language: "vi",
       brandId: "xam-nhung-co-tam",
     });
@@ -180,7 +180,7 @@ describe("MathBits brand pack", () => {
 
   it("honors preferred hook style in brand scripts", () => {
     const scripts = buildBrandAwareScripts({
-      topic: "Binary Search trong 15 giây",
+      topic: "Binary Search tìm kiếm nhị phân",
       language: "vi",
       brandId: "xam-nhung-co-tam",
       hookStyle: "cau_hoi",

@@ -1,0 +1,880 @@
+{
+  "version": "1.0.0",
+  "milestone": "M1",
+  "skillsRootRelative": "../skills",
+  "skills": [
+    {
+      "skill_id": "01",
+      "name": "algorithm-video-creator",
+      "description": "AI-powered expert for designing, simulating and producing scientifically accurate educational algorithm videos using 2D/3D animation, step-by-step visualization, narration and subtitles.",
+      "responsibilities": [
+        "free-produce orchestration",
+        "algorithm board export",
+        "produce/QA handoff"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "nicheId": {
+            "type": "string"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "language": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "type": "string"
+          },
+          "script": {
+            "type": "string"
+          },
+          "storyboard": {
+            "type": "string"
+          },
+          "animationSource": {
+            "type": "string"
+          },
+          "videoPath": {
+            "type": "string"
+          },
+          "validationReport": {
+            "type": "string"
+          }
+        }
+      },
+      "dependencies": [
+        "03",
+        "10",
+        "12"
+      ],
+      "activation_conditions": [
+        "produce algorithm video",
+        "free-produce",
+        "tiktok algorithm reel"
+      ],
+      "quality_requirements": [
+        "sim before render",
+        "qa gates",
+        "no invented step states"
+      ],
+      "folder": "algorithm-video-creator",
+      "skill_file": "algorithm-video-creator/SKILL.md"
+    },
+    {
+      "skill_id": "02",
+      "name": "algorithm-researcher",
+      "description": "Expert in researching, discovering, classifying and analyzing algorithms across scientific disciplines for educational visualization.",
+      "responsibilities": [
+        "sourced research",
+        "complexity",
+        "animation-ready data",
+        "references"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "domain": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "profile": {
+            "type": "object"
+          },
+          "references": {
+            "type": "array"
+          },
+          "animationReadyData": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "research",
+        "papers",
+        "history",
+        "algorithm analysis",
+        "astronomy research"
+      ],
+      "quality_requirements": [
+        "no fabricated citations",
+        "label simplifications"
+      ],
+      "folder": "algorithm-researcher",
+      "skill_file": "algorithm-researcher/SKILL.md"
+    },
+    {
+      "skill_id": "03",
+      "name": "algorithm-animator",
+      "description": "Expert in scientifically accurate algorithm animations and interactive f(t) simulations.",
+      "responsibilities": [
+        "state transitions",
+        "vizFrameAt",
+        "controls",
+        "correctness tests"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "algorithm",
+          "demoInput"
+        ],
+        "properties": {
+          "algorithm": {
+            "type": "string"
+          },
+          "demoInput": {
+            "type": "array"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "steps": {
+            "type": "array"
+          },
+          "controls": {
+            "type": "object"
+          },
+          "tests": {
+            "type": "string"
+          }
+        }
+      },
+      "dependencies": [
+        "02"
+      ],
+      "activation_conditions": [
+        "sorting",
+        "searching",
+        "algorithm animation",
+        "bfs",
+        "dfs",
+        "quick sort",
+        "binary search"
+      ],
+      "quality_requirements": [
+        "deterministic steps",
+        "shared clock for lab and video"
+      ],
+      "folder": "algorithm-animator",
+      "skill_file": "algorithm-animator/SKILL.md"
+    },
+    {
+      "skill_id": "04",
+      "name": "mathematics-visualizer",
+      "description": "Expert in converting mathematical concepts into accurate 2D/3D animations and interactive visualizations.",
+      "responsibilities": [
+        "formulas",
+        "plots",
+        "derivatives",
+        "validation"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "concept"
+        ],
+        "properties": {
+          "concept": {
+            "type": "string"
+          },
+          "formula": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "analysis": {
+            "type": "string"
+          },
+          "sampler": {
+            "type": "string"
+          },
+          "validation": {
+            "type": "array"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "equation",
+        "derivative",
+        "integral",
+        "matrix",
+        "gradient descent math",
+        "fractal",
+        "probability"
+      ],
+      "quality_requirements": [
+        "HUD matches formula",
+        "domain stated"
+      ],
+      "folder": "mathematics-visualizer",
+      "skill_file": "mathematics-visualizer/SKILL.md"
+    },
+    {
+      "skill_id": "05",
+      "name": "physics-simulator",
+      "description": "Expert in modeling and simulating physical laws for educational 2D/3D simulations and videos.",
+      "responsibilities": [
+        "equations",
+        "integrators",
+        "orbits",
+        "validation"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "phenomenon"
+        ],
+        "properties": {
+          "phenomenon": {
+            "type": "string"
+          },
+          "params": {
+            "type": "object"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": "object"
+          },
+          "initialConditions": {
+            "type": "object"
+          },
+          "validation": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "gravity",
+        "orbit",
+        "collision",
+        "black hole",
+        "relativity",
+        "electromagnetism",
+        "wave"
+      ],
+      "quality_requirements": [
+        "units",
+        "regime labeled",
+        "conservation checks when claimed"
+      ],
+      "folder": "physics-simulator",
+      "skill_file": "physics-simulator/SKILL.md"
+    },
+    {
+      "skill_id": "06",
+      "name": "ai-visualization-engineer",
+      "description": "Expert in visualizing AI architectures, training and inference for educational simulations and videos.",
+      "responsibilities": [
+        "NN diagrams",
+        "attention",
+        "GD viz",
+        "toy tensor demos"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "architecture"
+        ],
+        "properties": {
+          "architecture": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "diagram": {
+            "type": "string"
+          },
+          "tensors": {
+            "type": "object"
+          },
+          "validation": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [
+        "04"
+      ],
+      "activation_conditions": [
+        "neural network",
+        "transformer",
+        "llm",
+        "backpropagation",
+        "diffusion",
+        "reinforcement"
+      ],
+      "quality_requirements": [
+        "declared toy dims",
+        "computed attention weights"
+      ],
+      "folder": "ai-visualization-engineer",
+      "skill_file": "ai-visualization-engineer/SKILL.md"
+    },
+    {
+      "skill_id": "07",
+      "name": "3d-motion-designer",
+      "description": "Expert in 3D motion graphics for educational videos without distorting scientific meaning.",
+      "responsibilities": [
+        "true_3d scenes",
+        "camera",
+        "lighting",
+        "identity"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "visualBrief"
+        ],
+        "properties": {
+          "visualBrief": {
+            "type": "string"
+          },
+          "productionMode": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "sceneLayout": {
+            "type": "object"
+          },
+          "camera": {
+            "type": "object"
+          },
+          "renderSettings": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "3d",
+        "true_3d",
+        "procedural_3d",
+        "camera flythrough",
+        "cinematic"
+      ],
+      "quality_requirements": [
+        "never label 2D as 3D",
+        "science owns state"
+      ],
+      "folder": "3d-motion-designer",
+      "skill_file": "3d-motion-designer/SKILL.md"
+    },
+    {
+      "skill_id": "08",
+      "name": "educational-scriptwriter",
+      "description": "Expert educational science scriptwriter for clear, pedagogically sound narration and hooks.",
+      "responsibilities": [
+        "hooks",
+        "scripts",
+        "VO structure",
+        "quizzes copy"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "topic",
+          "audience"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "audience": {
+            "type": "string"
+          },
+          "durationSec": {
+            "type": "number"
+          },
+          "language": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "objectives": {
+            "type": "array"
+          },
+          "hook": {
+            "type": "string"
+          },
+          "scenes": {
+            "type": "array"
+          },
+          "voiceOver": {
+            "type": "string"
+          }
+        }
+      },
+      "dependencies": [
+        "02"
+      ],
+      "activation_conditions": [
+        "script",
+        "narration",
+        "hook",
+        "lesson copy",
+        "voice-over text"
+      ],
+      "quality_requirements": [
+        "anti-misleading hooks",
+        "VO matches sim"
+      ],
+      "folder": "educational-scriptwriter",
+      "skill_file": "educational-scriptwriter/SKILL.md"
+    },
+    {
+      "skill_id": "09",
+      "name": "storyboard-architect",
+      "description": "Expert in storyboard architecture and production-ready scene planning.",
+      "responsibilities": [
+        "scenes",
+        "camera",
+        "timing",
+        "continuity",
+        "shot list"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "script": {
+            "type": "string"
+          },
+          "aspect": {
+            "type": "string"
+          },
+          "durationSec": {
+            "type": "number"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "scenes": {
+            "type": "array"
+          },
+          "shotList": {
+            "type": "array"
+          },
+          "transitions": {
+            "type": "array"
+          }
+        }
+      },
+      "dependencies": [
+        "08"
+      ],
+      "activation_conditions": [
+        "storyboard",
+        "shot list",
+        "scene-by-scene",
+        "visual pacing"
+      ],
+      "quality_requirements": [
+        "narrativePurpose per scene",
+        "honest motionClass"
+      ],
+      "folder": "storyboard-architect",
+      "skill_file": "storyboard-architect/SKILL.md"
+    },
+    {
+      "skill_id": "10",
+      "name": "video-rendering-engineer",
+      "description": "Expert in automated video rendering pipelines, FFmpeg encoding and media validation.",
+      "responsibilities": [
+        "timeline",
+        "encode",
+        "thumbs",
+        "recovery"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "timeline"
+        ],
+        "properties": {
+          "timeline": {
+            "type": "object"
+          },
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          },
+          "fps": {
+            "type": "number"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "mp4Path": {
+            "type": "string"
+          },
+          "encodeSettings": {
+            "type": "object"
+          },
+          "renderReport": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [
+        "09"
+      ],
+      "activation_conditions": [
+        "render",
+        "ffmpeg",
+        "mp4",
+        "encode",
+        "thumbnail"
+      ],
+      "quality_requirements": [
+        "ffprobe verify",
+        "yuv420p",
+        "no false success"
+      ],
+      "folder": "video-rendering-engineer",
+      "skill_file": "video-rendering-engineer/SKILL.md"
+    },
+    {
+      "skill_id": "11",
+      "name": "audio-narration-engineer",
+      "description": "Expert in TTS, narration, music, SFX and A/V synchronization for educational videos.",
+      "responsibilities": [
+        "TTS plan",
+        "mix",
+        "SRT",
+        "music_only vs voice"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "script"
+        ],
+        "properties": {
+          "script": {
+            "type": "string"
+          },
+          "language": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "music_only",
+              "voice"
+            ]
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "voicePath": {
+            "type": "string"
+          },
+          "subtitles": {
+            "type": "string"
+          },
+          "mixReport": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [
+        "08"
+      ],
+      "activation_conditions": [
+        "narration",
+        "tts",
+        "subtitle",
+        "voice-over",
+        "vietnamese narration",
+        "sfx"
+      ],
+      "quality_requirements": [
+        "no mid-word clip",
+        "licensed/local beds"
+      ],
+      "folder": "audio-narration-engineer",
+      "skill_file": "audio-narration-engineer/SKILL.md"
+    },
+    {
+      "skill_id": "12",
+      "name": "scientific-accuracy-fact-checker",
+      "description": "Expert in scientific verification for educational visualization systems.",
+      "responsibilities": [
+        "claim audit",
+        "formula check",
+        "severity",
+        "approval status"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "package"
+        ],
+        "properties": {
+          "package": {
+            "type": "object"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "findings": {
+            "type": "array"
+          },
+          "approvalStatus": {
+            "type": "string"
+          },
+          "corrections": {
+            "type": "array"
+          }
+        }
+      },
+      "dependencies": [
+        "02"
+      ],
+      "activation_conditions": [
+        "fact-check",
+        "verify",
+        "scientific accuracy",
+        "validate formula",
+        "unsupported claim"
+      ],
+      "quality_requirements": [
+        "S0 blocks approval",
+        "no fake VERIFIED"
+      ],
+      "folder": "scientific-accuracy-fact-checker",
+      "skill_file": "scientific-accuracy-fact-checker/SKILL.md"
+    },
+    {
+      "skill_id": "13",
+      "name": "interactive-learning-experience-designer",
+      "description": "Expert in interactive learning experiences, simulations UX and assessments.",
+      "responsibilities": [
+        "learner journey",
+        "controls",
+        "quizzes",
+        "progress"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "level": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "journey": {
+            "type": "array"
+          },
+          "parameters": {
+            "type": "array"
+          },
+          "assessments": {
+            "type": "array"
+          }
+        }
+      },
+      "dependencies": [
+        "05",
+        "04",
+        "03"
+      ],
+      "activation_conditions": [
+        "interactive",
+        "lab",
+        "quiz",
+        "learning by doing",
+        "sandbox",
+        "challenge"
+      ],
+      "quality_requirements": [
+        "controls bind real state",
+        "scientific win conditions"
+      ],
+      "folder": "interactive-learning-experience-designer",
+      "skill_file": "interactive-learning-experience-designer/SKILL.md"
+    },
+    {
+      "skill_id": "14",
+      "name": "educational-platform-architect",
+      "description": "Expert in end-to-end architectures for large-scale visual educational platforms.",
+      "responsibilities": [
+        "SAD",
+        "taxonomy",
+        "KG",
+        "API",
+        "CMS",
+        "scale"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "goal"
+        ],
+        "properties": {
+          "goal": {
+            "type": "string"
+          },
+          "scale": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "architectureDoc": {
+            "type": "string"
+          },
+          "schemas": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "platform",
+        "architecture",
+        "taxonomy",
+        "knowledge graph",
+        "cms",
+        "lms",
+        "api design"
+      ],
+      "quality_requirements": [
+        "deterministic sims",
+        "phased scale"
+      ],
+      "folder": "educational-platform-architect",
+      "skill_file": "educational-platform-architect/SKILL.md"
+    },
+    {
+      "skill_id": "15",
+      "name": "supreme-ai-orchestrator",
+      "description": "Supreme command system coordinating the visual education skill ecosystem.",
+      "responsibilities": [
+        "routing",
+        "deps",
+        "gates",
+        "delivery package"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "request"
+        ],
+        "properties": {
+          "request": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "requirementAnalysis": {
+            "type": "object"
+          },
+          "executionPlan": {
+            "type": "object"
+          },
+          "deliveryPackage": {
+            "type": "object"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "coordinate",
+        "orchestrate",
+        "full lesson",
+        "master workflow",
+        "end-to-end educational"
+      ],
+      "quality_requirements": [
+        "delegate not freestyle",
+        "gates before complete"
+      ],
+      "folder": "supreme-ai-orchestrator",
+      "skill_file": "supreme-ai-orchestrator/SKILL.md"
+    }
+  ],
+  "helper_skills": [
+    {
+      "skill_id": "helper-review-video",
+      "name": "review-video",
+      "folder": "review-video",
+      "note": "Not in canonical 15; used for post-render inspection",
+      "skill_file": "review-video/SKILL.md",
+      "optional": true
+    }
+  ]
+}

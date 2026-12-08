@@ -25,6 +25,12 @@ import {
   BINARY_SEARCH_ENGINE_ID,
   executeBinarySearch,
 } from "../knowledge/algorithms/binarySearch.js";
+import {
+  MERGE_SORT_ALGORITHM_ID,
+  MERGE_SORT_DEMO_ARRAY,
+  MERGE_SORT_ENGINE_ID,
+  executeMergeSort,
+} from "../knowledge/algorithms/mergeSort.js";
 import type { AlgorithmStepEvent } from "../knowledge/types.js";
 import { runSimulation, type SimKind } from "../layers/simulationEngine/sims.js";
 import { foldVietnamese, isAlgorithmVisualBrief } from "./visualConcepts.js";
@@ -34,6 +40,7 @@ const execFileAsync = promisify(execFile);
 
 export type AlgorithmVizKind =
   | "bubble_sort"
+  | "merge_sort"
   | "sorting"
   | "binary_search"
   | "linear_search"
@@ -48,6 +55,7 @@ export type AlgorithmVizKind =
   | "generic";
 
 const DEMO_ARRAY = [5, 2, 8, 1, 4] as const;
+const MERGE_DEMO_ARRAY = [...MERGE_SORT_DEMO_ARRAY] as number[];
 /** TikTok-style Binary Search demo (equal cells, not bar heights). */
 const BINARY_SEARCH_ARRAY = BINARY_SEARCH_DEMO_ARRAY;
 const BINARY_SEARCH_TARGET = BINARY_SEARCH_DEMO_TARGET;
@@ -77,6 +85,23 @@ const BUBBLE_SORT_CODE = [
   "            break",
 ] as const;
 
+/** Compact teaching snippet — highlight lines map via codeLineForMergeLabel. */
+const MERGE_SORT_CODE = [
+  "def merge_sort(a):",
+  "    if len(a) <= 1: return a",
+  "    mid = len(a) // 2",
+  "    left = merge_sort(a[:mid])",
+  "    right = merge_sort(a[mid:])",
+  "    return merge(left, right)",
+  "def merge(L, R):",
+  "    i = j = 0; out = []",
+  "    while i < len(L) and j < len(R):",
+  "        if L[i] <= R[j]:  # stable",
+  "            out.append(L[i]); i += 1",
+  "        else:",
+  "            out.append(R[j]); j += 1",
+] as const;
+
 function codeLineForBubbleLabel(label: string): number {
   switch (label) {
     case "initial":
@@ -94,6 +119,25 @@ function codeLineForBubbleLabel(label: string): number {
   }
 }
 
+function codeLineForMergeLabel(label: string): number {
+  switch (label) {
+    case "initial":
+      return 1;
+    case "base_case":
+      return 2;
+    case "divide":
+      return 3;
+    case "merge_compare":
+      return 10;
+    case "merge_done":
+      return 6;
+    case "done":
+      return 6;
+    default:
+      return 4;
+  }
+}
+
 /** Topic is about time complexity (O(1), Big-O, …) — must win over misleading sorting niche. */
 export function topicImpliesBigO(tFolded: string): boolean {
   return (
@@ -106,20 +150,29 @@ export function topicImpliesBigO(tFolded: string): boolean {
 export function detectAlgorithmVizKind(topic: string, nicheId?: string): AlgorithmVizKind {
   const t = foldVietnamese(topic || "");
   const n = String(nicheId || "").toLowerCase();
-  // Comparisons (Merge vs Bubble) are conceptual sorting — not a single bubble-sort trace.
+  // Topic wins first — niche is only a fallback when the title is generic/empty.
+  // (Bug: graphs-ml niche used to force Gradient/Recursion onto the BFS board.)
   if (/merge\s*sort/.test(t) && /bubble\s*sort/.test(t)) return "sorting";
+  if (/merge\s*sort|sap xep tron/.test(t)) return "merge_sort";
   if (/bubble\s*sort|sap xep noi bot/.test(t)) return "bubble_sort";
   if (/binary\s*search|tim kiem nhi phan/.test(t)) return "binary_search";
   if (/linear\s*search|tim kiem tuyen tinh/.test(t)) return "linear_search";
-  if (topicImpliesBigO(t) || n === "complexity") return "big_o";
+  if (topicImpliesBigO(t)) return "big_o";
   if (/stack|queue|ngan xep|hang doi/.test(t)) return "stack_queue";
   if (/hash\s*map|hash\s*table|bang bam/.test(t)) return "hash_map";
   if (/linked\s*list|danh sach lien ket/.test(t)) return "linked_list";
-  if (/\bbfs\b|\bdfs\b|do thi|graph/.test(t) || n === "graphs-ml") return "graph";
-  if (/gradient|ha gradient/.test(t)) return "gradient";
+  // Gradient before graph — niches like graphs-ml must not steal "Gradient Descent" topics.
+  if (/gradient|descent|ha gradient|dao ham/.test(t)) return "gradient";
   if (/recursion|de quy/.test(t)) return "recursion";
-  if (/quick\s*sort|merge\s*sort|sorting|sap xep|sort/.test(t) || n === "sorting") return "sorting";
-  if (/mang|array/.test(t) || n === "data-structures") return "array";
+  if (/\bbfs\b|\bdfs\b|do thi|\bgraph\b/.test(t)) return "graph";
+  if (/quick\s*sort|sorting|sap xep|\bsort\b/.test(t)) return "sorting";
+  if (/mang|\barray\b/.test(t)) return "array";
+
+  if (n === "complexity") return "big_o";
+  if (n === "graphs-ml") return "graph";
+  if (n === "sorting") return "sorting";
+  if (n === "searching") return "binary_search";
+  if (n === "data-structures") return "array";
   return "generic";
 }
 
@@ -135,8 +188,8 @@ export interface VizFrame {
   markers?: { lo?: number; mid?: number; hi?: number; target?: number };
   title: string;
   caption?: string;
-  /** Equal cells (search) vs height bars (sort / big-O) vs hash buckets. */
-  layout?: "cells" | "bars" | "buckets";
+  /** Equal cells (search) vs height bars (sort / big-O) vs hash buckets vs graph tree. */
+  layout?: "cells" | "bars" | "buckets" | "graph";
   /** Hash-map bucket table (when layout === "buckets"). */
   buckets?: Array<{ slot: number; entries: Array<{ key: string; value: string }> }>;
   /** e.g. Binary Search */
@@ -149,6 +202,45 @@ export interface VizFrame {
   codeLine?: number;
   /** Continuous bar heights during morph; labels always use `array`. */
   heights?: number[];
+  /** Fractional board cursor (Gradient Descent ball) — lerps without integer snap. */
+  cursorX?: number;
+  /** Continuous loss / metric for HUD during morph. */
+  lossValue?: number;
+  /**
+   * Indexes whose `array[i]` value differs from the previous teaching frame.
+   * Derived only from consecutive engine states — never invented.
+   * Drawn as on-board Δ / DOI markers so learners see *where* the step changed.
+   */
+  changed?: number[];
+}
+
+/**
+ * Mark indexes that learners should notice between consecutive frames:
+ * 1) value diffs in `array` (swap / merge write)
+ * 2) else newly highlighted indexes (pointer / compare moved) — covers Binary Search
+ * Never invents indexes outside those two evidence sources.
+ */
+export function annotateArrayChanges(frames: VizFrame[]): VizFrame[] {
+  return frames.map((f, i) => {
+    if (i === 0) return { ...f, changed: [] };
+    const prevF = frames[i - 1]!;
+    const prev = prevF.array || [];
+    const cur = f.array || [];
+    const n = Math.max(prev.length, cur.length);
+    const changed: number[] = [];
+    for (let j = 0; j < n; j++) {
+      if (prev[j] !== cur[j]) changed.push(j);
+    }
+    if (!changed.length) {
+      const prevHi = new Set(prevF.highlight || []);
+      for (const h of f.highlight || []) {
+        if (typeof h === "number" && Number.isFinite(h) && !prevHi.has(h)) {
+          changed.push(Math.floor(h));
+        }
+      }
+    }
+    return { ...f, changed: [...new Set(changed)].sort((a, b) => a - b) };
+  });
 }
 
 function asNumberArray(state: Record<string, unknown> | undefined): number[] {
@@ -250,12 +342,98 @@ function bubbleStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
 export function bubbleSortSteps(array: number[] = [...DEMO_ARRAY]): VizFrame[] {
   const result = executeBubbleSort({ array });
   const steps = result.steps.length ? result.steps : [];
-  return steps.map((step, i) => bubbleStepToFrame(step, i));
+  return annotateArrayChanges(steps.map((step, i) => bubbleStepToFrame(step, i)));
 }
 
 /** Evenly sample execution steps so each shot gets a real algorithm state. */
 export function sampleBubbleSortFrames(shotCount: number, array: number[] = [...DEMO_ARRAY]): VizFrame[] {
   return subsampleFrames(bubbleSortSteps(array), shotCount);
+}
+
+function mergeStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
+  const arr = asNumberArray(step.state);
+  const lo = typeof step.state?.lo === "number" ? Math.floor(step.state.lo) : 0;
+  const hi = typeof step.state?.hi === "number" ? Math.floor(step.state.hi) : arr.length;
+  const mid = typeof step.state?.mid === "number" ? Math.floor(step.state.mid) : undefined;
+  const dim: number[] = [];
+  for (let k = 0; k < arr.length; k++) {
+    if (k < lo || k >= hi) dim.push(k);
+  }
+  const hiIdx: number[] = [];
+  const hl = step.highlight || {};
+  for (const key of ["left", "right"] as const) {
+    const v = hl[key];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) hiIdx.push(Math.floor(v));
+  }
+  if (!hiIdx.length && mid != null) hiIdx.push(mid);
+  const title =
+    step.label === "done"
+      ? "Đã sắp xếp xong"
+      : step.label === "divide"
+        ? "Chia đôi đoạn"
+        : step.label === "base_case"
+          ? "Đoạn 1 phần tử — đã sắp"
+          : step.label === "merge_compare"
+            ? "So sánh đầu hai nửa"
+            : step.label === "merge_done"
+              ? "Gộp hai nửa đã sắp"
+              : step.label === "initial"
+                ? "Mảng ban đầu"
+                : step.label;
+  const took = step.state?.took;
+  const caption =
+    step.label === "divide"
+      ? "chia để trị · hai nửa"
+      : step.label === "merge_compare"
+        ? took === "left"
+          ? "≤ → lấy phần tử trái (ổn định)"
+          : "lấy phần tử phải"
+        : step.label === "merge_done"
+          ? "đoạn đã gộp"
+          : step.label === "done"
+            ? "O(n log n) · ổn định"
+            : "Merge Sort";
+  const statusParts = [`bước ${index + 1}`, `đoạn [${lo},${hi})`];
+  if (typeof step.state?.mergeComparisons === "number") {
+    statusParts.push(`so sánh ${step.state.mergeComparisons}`);
+  }
+  if (typeof step.state?.totalComparisons === "number") {
+    statusParts.push(`tổng ${step.state.totalComparisons}`);
+  }
+  return {
+    index,
+    label: step.label,
+    array: arr,
+    highlight: hiIdx,
+    dim,
+    markers:
+      mid != null
+        ? { lo, mid, hi: Math.max(lo, hi - 1) }
+        : hi > lo
+          ? { lo, hi: Math.max(lo, hi - 1) }
+          : undefined,
+    title,
+    caption,
+    algoName: "Merge Sort",
+    complexity: "O(n log n)",
+    status: statusParts.join(" · "),
+    layout: "bars",
+    codeLine: codeLineForMergeLabel(step.label),
+  };
+}
+
+/** Full Merge Sort execution trace (divide / merge compares). */
+export function mergeSortSteps(array: number[] = [...MERGE_DEMO_ARRAY]): VizFrame[] {
+  const result = executeMergeSort({ array });
+  const steps = result.steps.length ? result.steps : [];
+  return annotateArrayChanges(steps.map((step, i) => mergeStepToFrame(step, i)));
+}
+
+export function sampleMergeSortFrames(
+  shotCount: number,
+  array: number[] = [...MERGE_DEMO_ARRAY]
+): VizFrame[] {
+  return subsampleFrames(mergeSortSteps(array), shotCount);
 }
 
 function subsampleFrames(steps: VizFrame[], shotCount: number): VizFrame[] {
@@ -267,7 +445,8 @@ function subsampleFrames(steps: VizFrame[], shotCount: number): VizFrame[] {
     const idx = Math.min(steps.length - 1, Math.round(t * (steps.length - 1)));
     frames.push({ ...steps[idx]!, index: i });
   }
-  return frames;
+  // Recompute Δ against the *sampled* sequence so markers match what the reel shows.
+  return annotateArrayChanges(frames);
 }
 
 /** Contiguous step window for one shot (always ≥1, prefers ≥2 for motion). */
@@ -302,13 +481,14 @@ export function lerpVizFrame(a: VizFrame, b: VizFrame, t: number): VizFrame {
   const lo = lerpOpt(a.markers?.lo, b.markers?.lo, tt);
   const mid = lerpOpt(a.markers?.mid, b.markers?.mid, tt);
   const hi = lerpOpt(a.markers?.hi, b.markers?.hi, tt);
+  // Keep fractional lo/mid/hi during morph so search/sort pointers glide (not hop).
   const markers =
     a.markers || b.markers
       ? {
           ...(snap.markers || {}),
-          ...(lo != null ? { lo: Math.round(lo) } : {}),
-          ...(mid != null ? { mid: Math.round(mid) } : {}),
-          ...(hi != null ? { hi: Math.round(hi) } : {}),
+          ...(lo != null ? { lo } : {}),
+          ...(mid != null ? { mid } : {}),
+          ...(hi != null ? { hi } : {}),
           target: b.markers?.target ?? a.markers?.target,
         }
       : undefined;
@@ -322,6 +502,18 @@ export function lerpVizFrame(a: VizFrame, b: VizFrame, t: number): VizFrame {
           return v + (bv - v) * tt;
         })
       : undefined;
+  const cursorX = lerpOpt(
+    a.cursorX ?? a.markers?.mid,
+    b.cursorX ?? b.markers?.mid,
+    tt
+  );
+  const lossValue = lerpOpt(a.lossValue, b.lossValue, tt);
+  const changed =
+    tt < 0.4
+      ? a.changed
+      : tt > 0.55
+        ? b.changed
+        : [...new Set([...(a.changed || []), ...(b.changed || [])])];
   return {
     ...snap,
     array: tt < 0.5 ? a.array : b.array,
@@ -329,22 +521,69 @@ export function lerpVizFrame(a: VizFrame, b: VizFrame, t: number): VizFrame {
     highlight,
     dim: tt < 0.5 ? a.dim : b.dim,
     markers,
+    changed,
+    ...(cursorX != null ? { cursorX } : {}),
+    ...(lossValue != null ? { lossValue } : {}),
   };
 }
 
 /**
- * Hold fraction inside each step→step segment (rest is pointer/bar lerp).
- * High hold = readable teaching pace; morph is a short beat between states.
+ * Per-kind motion profile — TikTok-competitive glide across all boards, not only Gradient.
+ * Hold = fraction of each segment spent frozen on keyframe (rest = eased morph).
  */
-const SEG_HOLD = 0.78;
+export function motionProfileFor(hint: string): {
+  hold: number;
+  motionFps: number;
+  denseMinSteps: number;
+} {
+  const k = foldVietnamese(hint || "");
+  if (/gradient|descent/.test(k)) return { hold: 0.08, motionFps: 24, denseMinSteps: 48 };
+  if (/binary|linear|search|bubble|quick|merge|selection|\bsort\b/.test(k)) {
+    return { hold: 0.22, motionFps: 24, denseMinSteps: 40 };
+  }
+  if (/hash|graph|bfs|dfs|stack|queue|recursion|linked|big.?o|array/.test(k)) {
+    return { hold: 0.16, motionFps: 24, denseMinSteps: 36 };
+  }
+  return { hold: 0.32, motionFps: 20, denseMinSteps: 28 };
+}
+
+function segmentHoldFor(a: VizFrame, b: VizFrame): number {
+  const hint = `${a.algoName || ""} ${b.algoName || ""} ${a.layout || ""} ${a.label || ""}`;
+  return motionProfileFor(hint).hold;
+}
+
+/** Pixel x for a (possibly fractional) cell/bar index — enables pointer glide. */
+export function fractionalLayoutCx(
+  layouts: Array<{ cx: number }>,
+  idx: number | undefined
+): number | null {
+  if (idx == null || !Number.isFinite(idx) || layouts.length === 0) return null;
+  const max = layouts.length - 1;
+  const clamped = Math.max(0, Math.min(max, idx));
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(max, Math.ceil(clamped));
+  const f = clamped - i0;
+  return Math.round(layouts[i0]!.cx + (layouts[i1]!.cx - layouts[i0]!.cx) * f);
+}
 
 function easeInOutCubic(t: number): number {
   const x = Math.max(0, Math.min(1, t));
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 }
 
-/** Relative screen time for a board state — swaps / endpoints linger longer. */
-export function stepPacingWeight(frame: Pick<VizFrame, "label">): number {
+/** Relative screen time for a board state — endpoints linger; mid steps stay even for glide. */
+export function stepPacingWeight(frame: Pick<VizFrame, "label" | "algoName">): number {
+  const smoothFamily = /gradient|binary|linear|search|bubble|hash|bfs|dfs|stack|queue|recursion|linked|big\s*o/i.test(
+    frame.algoName || ""
+  );
+  if (smoothFamily) {
+    if (frame.label === "done" || frame.label === "found") return 2.6;
+    if (frame.label === "initial" || frame.label === "setup") return 1.15;
+    if (frame.label === "while") return 0.85; // don't stall on identical lo/hi boards
+    if (frame.label === "swap") return 1.35;
+    if (frame.label === "mid" || frame.label === "go_left" || frame.label === "go_right") return 1.25;
+    return 1.0;
+  }
   switch (frame.label) {
     case "initial":
       return 2.4;
@@ -401,8 +640,9 @@ export function vizFrameAt(steps: VizFrame[], t01: number): VizFrame {
       const local = Math.max(0, Math.min(1, (target - acc) / Math.max(1e-6, w)));
       const a = steps[s]!;
       const b = steps[s + 1]!;
-      if (local <= SEG_HOLD) return { ...a, index: s };
-      const mt = easeInOutCubic((local - SEG_HOLD) / Math.max(1e-6, 1 - SEG_HOLD));
+      const hold = segmentHoldFor(a, b);
+      if (local <= hold) return { ...a, index: s };
+      const mt = easeInOutCubic((local - hold) / Math.max(1e-6, 1 - hold));
       return { ...lerpVizFrame(a, b, mt), index: s };
     }
     acc = end;
@@ -527,11 +767,11 @@ function binaryStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
     label === "setup"
       ? "Binary Search"
       : label === "while"
-        ? "while lo <= hi"
+        ? "con lo <= hi?"
         : label === "mid"
           ? `mid = ${midVal}`
           : label === "found"
-            ? `found ${target}`
+            ? `tim thay ${target}`
             : label === "go_right"
               ? `${midVal} < ${target}`
               : label === "go_left"
@@ -539,28 +779,28 @@ function binaryStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
                 : label;
   const caption =
     label === "setup"
-      ? "sorted array - init lo hi"
+      ? "mang da sort · gan lo / hi"
       : label === "while"
-        ? `${lo} <= ${hi}`
+        ? `lo=${lo} · hi=${hi} · con trong khoang`
         : label === "mid"
           ? "mid = (lo + hi) // 2"
           : label === "found"
-            ? `nums[mid] == target - return ${mid}`
+            ? `nums[mid] == target · return ${mid}`
             : label === "go_right"
-              ? "search right - lo = mid + 1"
+              ? "bo nua trai · lo = mid + 1"
               : label === "go_left"
-                ? "search left - hi = mid - 1"
+                ? "bo nua phai · hi = mid - 1"
                 : label;
   const status =
     label === "found"
-      ? `target ${target} - found at ${mid}`
+      ? `target ${target} · tim tai ${mid}`
       : label === "setup"
-        ? `target ${target} - ${sorted.length} left`
+        ? `target ${target} · ${sorted.length} o`
         : label === "go_right"
-          ? `target ${target} - drop left`
+          ? `target ${target} · bo trai`
           : label === "go_left"
-            ? `target ${target} - drop right`
-            : `target ${target} - ${leftCount(lo, hi)} left`;
+            ? `target ${target} · bo phai`
+            : `target ${target} · con ${leftCount(lo, hi)}`;
   return bsBase(sorted, target, {
     index,
     label,
@@ -575,6 +815,30 @@ function binaryStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
 }
 
 /**
+ * MathBits topics must not promise legacy 15s reels — strip duration bait from titles.
+ * (Create/niche samples and user paste often still say "trong 15 giây".)
+ */
+export function sanitizeMathBitsTopic(topic: string): string {
+  return String(topic || "")
+    .replace(/\btrong\s*1[05]\s*giây\b/gi, "")
+    .replace(/\b1[05]\s*giây\b/gi, "")
+    .replace(/\bin\s*1[05]\s*s(ec(onds?)?)?\b/gi, "")
+    .replace(/\b1[05]\s*s\b/gi, "")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.!?])/g, "$1")
+    .trim();
+}
+
+/** Rewrite spoken/script duration claims to the live MathBits window (20–25s). */
+export function sanitizeMathBitsDurationClaims(text: string): string {
+  return String(text || "")
+    .replace(/\btrong\s*1[05]\s*giây\b/gi, "trong 20–25 giây")
+    .replace(/\b1[05]\s*giây\b/gi, "20–25 giây")
+    .replace(/\bin\s*1[05]\s*s(ec(onds?)?)?\b/gi, "in 20–25 seconds")
+    .replace(/\b1[05]-second\b/gi, "20–25 second");
+}
+
+/**
  * Full Binary Search pointer trace from Algorithm Engine (TikTok cells + code sync).
  * Same steps as interactive learning — no forked lo/mid/hi logic.
  */
@@ -584,7 +848,7 @@ export function binarySearchSteps(
 ): VizFrame[] {
   const sorted = array.slice().sort((a, b) => a - b);
   const result = executeBinarySearch({ array: sorted, target });
-  return result.steps.map((step, i) => binaryStepToFrame(step, i));
+  return annotateArrayChanges(result.steps.map((step, i) => binaryStepToFrame(step, i)));
 }
 
 /** Real binary-search pointer steps sampled one board per shot. */
@@ -598,10 +862,12 @@ export function sampleBinarySearchFrames(
 
 /** Dense step list for animated clips (no shot subsampling). */
 export function denseFramesForKind(kind: AlgorithmVizKind, topic?: string): VizFrame[] {
+  const dense = motionProfileFor(kind).denseMinSteps;
   if (kind === "bubble_sort") return bubbleSortSteps([...DEMO_ARRAY]);
+  if (kind === "merge_sort") return mergeSortSteps([...MERGE_DEMO_ARRAY]);
   if (kind === "binary_search") return binarySearchSteps([...BINARY_SEARCH_ARRAY], BINARY_SEARCH_TARGET);
   // Computational Simulation Engine owns all other kinds (incl. hash_map).
-  return conceptualFrames(kind, 24, topic);
+  return conceptualFrames(kind, dense, topic);
 }
 
 export function conceptualFrames(kind: AlgorithmVizKind, shotCount: number, topic = ""): VizFrame[] {
@@ -612,7 +878,12 @@ export function conceptualFrames(kind: AlgorithmVizKind, shotCount: number, topi
   if (kind === "bubble_sort") {
     return sampleBubbleSortFrames(n, [...DEMO_ARRAY]);
   }
-  const sim = runSimulation(kind as SimKind, { shotCount: n, topic });
+  if (kind === "merge_sort") {
+    return sampleMergeSortFrames(n, [...MERGE_DEMO_ARRAY]);
+  }
+  const profile = motionProfileFor(kind);
+  const count = Math.max(n, profile.denseMinSteps);
+  const sim = runSimulation(kind as SimKind, { shotCount: count, topic });
   return sim.frames as VizFrame[];
 }
 
@@ -627,6 +898,13 @@ export function framesForTopic(
       kind,
       frames: sampleBubbleSortFrames(shotCount, [...DEMO_ARRAY]),
       engineId: "exec-bubble-sort-v1",
+    };
+  }
+  if (kind === "merge_sort") {
+    return {
+      kind,
+      frames: sampleMergeSortFrames(shotCount, [...MERGE_DEMO_ARRAY]),
+      engineId: MERGE_SORT_ENGINE_ID,
     };
   }
   if (kind === "binary_search") {
@@ -792,12 +1070,136 @@ type BoardFrame = Pick<
   | "codeLine"
   | "buckets"
   | "heights"
+  | "cursorX"
+  | "lossValue"
+  | "changed"
 >;
 
 function fontArg(fontFile: string): string {
   return fontFile.includes(":") || fontFile.includes("/") || fontFile.includes("\\")
     ? fontFile.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "$1\\:")
     : fontFile;
+}
+
+export interface CodeSnippetLine {
+  /** 1-based original line number in the full file. */
+  ln: number;
+  text: string;
+}
+
+/**
+ * Compact code window for 9:16 reels — at most 3 lines centered on the active step.
+ * Full 8–10 line IDE dumps are unreadable on phone with music_only.
+ */
+export function compactCodeWindow(
+  lines: readonly string[],
+  highlight1: number,
+  maxLines = 3
+): { lines: CodeSnippetLine[]; focusIndex: number } {
+  const n = lines.length;
+  if (n === 0) return { lines: [], focusIndex: 0 };
+  const win = Math.max(1, Math.min(maxLines, n));
+  const hi = Math.max(1, Math.min(n, Math.floor(Number(highlight1)) || 1));
+  let start = Math.max(1, hi - Math.floor((win - 1) / 2));
+  let end = start + win - 1;
+  if (end > n) {
+    end = n;
+    start = Math.max(1, end - win + 1);
+  }
+  const out: CodeSnippetLine[] = [];
+  for (let ln = start; ln <= end; ln++) {
+    out.push({ ln, text: lines[ln - 1]! });
+  }
+  const focusIndex = Math.max(
+    0,
+    out.findIndex((l) => l.ln === hi)
+  );
+  return { lines: out, focusIndex };
+}
+
+/** Shared compact editor chrome + 1–3 line snippet (lavfi drawbox/drawtext). */
+function appendCompactCodePanel(
+  parts: string[],
+  opts: {
+    w: number;
+    h: number;
+    codeTop: number;
+    codeH: number;
+    fileName: string;
+    lines: readonly string[];
+    highlight1: number;
+    monoFont: string;
+    textWriter?: DrawTextWriter;
+    accent?: string;
+    maxLines?: number;
+    fontSize?: number;
+  }
+): void {
+  const {
+    w,
+    codeTop,
+    codeH,
+    fileName,
+    lines,
+    highlight1,
+    monoFont,
+    textWriter,
+  } = opts;
+  const accent = opts.accent || hex("#38bdf8");
+  const maxLines = opts.maxLines ?? 3;
+  const fontSize = opts.fontSize ?? 32;
+  const codeX = Math.floor(w * 0.06);
+  const codeW = Math.floor(w * 0.88);
+  const snippet = compactCodeWindow(lines, highlight1, maxLines);
+  const lineH = Math.max(44, Math.floor(fontSize * 1.45));
+  const headerH = 52;
+  const startY = codeTop + headerH + 8;
+  const indentPx = Math.max(10, Math.floor(fontSize * 0.4));
+
+  parts.push(
+    `drawbox=x=${codeX}:y=${codeTop}:w=${codeW}:h=${codeH}:color=${hex("#020617")}@0.96:t=fill`
+  );
+  parts.push(`drawbox=x=${codeX}:y=${codeTop}:w=${codeW}:h=3:color=${accent}@0.5:t=fill`);
+  parts.push(`drawbox=x=${codeX + 22}:y=${codeTop + 22}:w=12:h=12:color=0xef4444@1:t=fill`);
+  parts.push(`drawbox=x=${codeX + 42}:y=${codeTop + 22}:w=12:h=12:color=0xeab308@1:t=fill`);
+  parts.push(`drawbox=x=${codeX + 62}:y=${codeTop + 22}:w=12:h=12:color=0x22c55e@1:t=fill`);
+  parts.push(
+    drawTextSpec(
+      monoFont,
+      fileName,
+      `x=${codeX + 88}:y=${codeTop + 16}:fontsize=${Math.max(22, fontSize - 8)}:fontcolor=0x94a3b8`,
+      textWriter,
+      "pyname"
+    )
+  );
+
+  snippet.lines.forEach((row, i) => {
+    const y = startY + i * lineH;
+    if (y + lineH > codeTop + codeH - 8) return;
+    const lead = row.text.match(/^( *)/)?.[1]?.length ?? 0;
+    const body = row.text.slice(lead);
+    const active = i === snippet.focusIndex;
+    if (active) {
+      parts.push(
+        `drawbox=x=${codeX + 8}:y=${y - 6}:w=${codeW - 16}:h=${lineH}:color=${hex("#1e3a8a")}@0.65:t=fill`
+      );
+      parts.push(
+        `drawbox=x=${codeX}:y=${y - 6}:w=6:h=${lineH}:color=${accent}@1:t=fill`
+      );
+    }
+    parts.push(
+      `drawtext=fontfile=${monoFont}:text=${row.ln}:x=${codeX + 20}:y=${y}:fontsize=${Math.max(20, fontSize - 8)}:fontcolor=${active ? "0x93c5fd" : "0x64748b"}`
+    );
+    parts.push(
+      drawTextSpec(
+        monoFont,
+        body,
+        `x=${codeX + 58 + lead * indentPx}:y=${y}:fontsize=${fontSize}:fontcolor=${active ? "0xf8fafc" : "0xcbd5e1"}`,
+        textWriter,
+        `code${row.ln}`
+      )
+    );
+  });
 }
 
 /** Equal-size cells + lo/mid/hi pointers + code panel (TikTok Binary Search style). */
@@ -809,16 +1211,22 @@ export function buildSearchBoardLavfi(
   textWriter?: DrawTextWriter
 ): string {
   const arr = frame.array.length ? frame.array : [...BINARY_SEARCH_ARRAY];
-  const marginX = Math.floor(w * 0.06);
-  const boardY = Math.floor(h * 0.2);
-  const cellH = Math.max(88, Math.min(120, Math.floor(h * 0.062)));
-  const gap = Math.max(6, Math.floor(w * 0.012));
+  // Keep side margins generous so lo/hi on edge cells never clip in 9:16.
+  const marginX = Math.floor(w * 0.055);
+  const boardY = Math.floor(h * 0.175);
+  const cellH = Math.max(92, Math.min(124, Math.floor(h * 0.064)));
+  const gap = Math.max(5, Math.floor(w * 0.01));
   const usable = w - marginX * 2 - gap * (arr.length - 1);
-  const cellW = Math.max(48, Math.floor(usable / arr.length));
+  const cellW = Math.max(52, Math.floor(usable / arr.length));
   const hi = new Set(frame.highlight || []);
   const dim = new Set(frame.dim || []);
+  const changed = new Set(frame.changed || []);
   const font = fontFile || resolveDrawFont();
-  const parts: string[] = [];
+  const parts: string[] = [
+    `drawbox=x=0:y=0:w=${w}:h=${h}:color=${hex("#020617")}@1:t=fill`,
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.125)}:color=${hex("#0f172a")}@0.98:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.125) - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.55:t=fill`,
+  ];
   const layouts: Array<{ i: number; x: number; cx: number }> = [];
   const codeLines =
     frame.algoName === "Linear Search"
@@ -840,7 +1248,15 @@ export function buildSearchBoardLavfi(
     parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${fill}@${alpha}:t=fill`);
     if (hi.has(i)) {
       parts.push(
+        `drawbox=x=${x - 3}:y=${boardY - 3}:w=${cellW + 6}:h=${cellH + 6}:color=${hex("#38bdf8")}@0.25:t=fill`
+      );
+      parts.push(
         `drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${hex("#60a5fa")}@1:t=4`
+      );
+    }
+    if (changed.has(i)) {
+      parts.push(
+        `drawbox=x=${x - 5}:y=${boardY - 5}:w=${cellW + 10}:h=${cellH + 10}:color=${hex("#22d3ee")}@1:t=5`
       );
     }
   });
@@ -885,44 +1301,70 @@ export function buildSearchBoardLavfi(
       parts.push(
         `drawtext=fontfile=${ff}:text=${L.i}:x=${L.cx}-text_w/2:y=${boardY + cellH + 16}:fontsize=26:fontcolor=0x6b7280`
       );
+      if (changed.has(L.i)) {
+        parts.push(
+          drawTextSpec(
+            ff,
+            "DOI",
+            `x=${L.cx}-text_w/2:y=${boardY - 78}:fontsize=22:fontcolor=0x22d3ee:borderw=2:bordercolor=0x020617`,
+            textWriter,
+            `chg${L.i}`
+          )
+        );
+      }
+    }
+    if (changed.size > 0) {
+      const idxs = [...changed].sort((a, b) => a - b).join(",");
+      parts.push(
+        drawTextSpec(
+          ff,
+          `thay doi @ ${idxs}`,
+          `x=(w-text_w)/2:y=${boardY + cellH + 88}:fontsize=28:fontcolor=0x67e8f9`,
+          textWriter,
+          "chgBanner"
+        )
+      );
     }
 
     const m = frame.markers || {};
     const pointerY = boardY - 52;
     const tag = (idx: number | undefined, name: string, color: string) => {
-      if (idx == null || !Number.isFinite(idx) || idx < 0 || idx >= layouts.length) return;
-      const L = layouts[idx]!;
+      const cx = fractionalLayoutCx(layouts, idx);
+      if (cx == null) return;
       parts.push(
-        `drawtext=fontfile=${ff}:text=${name}:x=${L.cx}-text_w/2:y=${pointerY}:fontsize=30:fontcolor=${color}`
+        `drawtext=fontfile=${ff}:text=${name}:x=${cx}-text_w/2:y=${pointerY}:fontsize=30:fontcolor=${color}`
       );
-      parts.push(`drawbox=x=${L.cx - 1}:y=${pointerY + 36}:w=3:h=${boardY - (pointerY + 36)}:color=${color}@0.9:t=fill`);
-      parts.push(`drawbox=x=${L.cx - 5}:y=${boardY - 8}:w=10:h=10:color=${color}@1:t=fill`);
+      parts.push(`drawbox=x=${cx - 1}:y=${pointerY + 36}:w=3:h=${boardY - (pointerY + 36)}:color=${color}@0.9:t=fill`);
+      parts.push(`drawbox=x=${cx - 6}:y=${boardY - 10}:w=12:h=12:color=${color}@1:t=fill`);
     };
     tag(m.lo, "lo", "0x60a5fa");
     tag(m.hi, "hi", "0x60a5fa");
     tag(m.mid, "mid", "0xfbbf24");
 
-    if (frame.status || frame.caption) {
+    const hudY = boardY + cellH + 48;
+    if (frame.status) {
       parts.push(
         drawTextSpec(
           ff,
-          frame.status || frame.caption || "",
-          `x=(w-text_w)/2:y=${boardY + cellH + 70}:fontsize=34:fontcolor=0x60a5fa`,
+          frame.status,
+          `x=(w-text_w)/2:y=${hudY}:fontsize=36:fontcolor=0x67e8f9`,
           textWriter,
           "status"
         )
       );
     }
+    const fmtIdx = (v: number) =>
+      Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1);
     const vars: string[] = [];
-    if (m.lo != null) vars.push(`lo = ${m.lo}`);
-    if (m.mid != null) vars.push(`mid = ${m.mid}`);
-    if (m.hi != null) vars.push(`hi = ${m.hi}`);
+    if (m.lo != null) vars.push(`lo = ${fmtIdx(m.lo)}`);
+    if (m.mid != null) vars.push(`mid = ${fmtIdx(m.mid)}`);
+    if (m.hi != null) vars.push(`hi = ${fmtIdx(m.hi)}`);
     if (vars.length) {
       parts.push(
         drawTextSpec(
           ff,
           vars.join("  "),
-          `x=(w-text_w)/2:y=${boardY + cellH + 118}:fontsize=30:fontcolor=0x9ca3af`,
+          `x=(w-text_w)/2:y=${hudY + 42}:fontsize=30:fontcolor=0xcbd5e1`,
           textWriter,
           "vars"
         )
@@ -933,61 +1375,28 @@ export function buildSearchBoardLavfi(
         drawTextSpec(
           ff,
           frame.caption,
-          `x=(w-text_w)/2:y=${boardY + cellH + 166}:fontsize=28:fontcolor=0x9ca3af`,
+          `x=(w-text_w)/2:y=${hudY + 84}:fontsize=28:fontcolor=0x94a3b8`,
           textWriter,
           "caption"
         )
       );
     }
 
-    const codeTop = Math.floor(h * 0.52);
-    const codeH = Math.floor(h * 0.42);
-    const codeX = Math.floor(w * 0.06);
-    const codeW = Math.floor(w * 0.88);
+    // Compact 3-line snippet under HUD — readable on phone, leaves room for cells.
     const codeFile =
       frame.algoName === "Linear Search" ? "linear_search.py" : "binary_search.py";
-    parts.push(`drawbox=x=${codeX}:y=${codeTop}:w=${codeW}:h=${codeH}:color=${hex("#111827")}@0.92:t=fill`);
-    parts.push(
-      drawTextSpec(
-        ff,
-        codeFile,
-        `x=${codeX + 90}:y=${codeTop + 22}:fontsize=26:fontcolor=0x9ca3af`,
-        textWriter,
-        "pyname"
-      )
-    );
-    parts.push(`drawbox=x=${codeX + 24}:y=${codeTop + 30}:w=14:h=14:color=0xef4444@1:t=fill`);
-    parts.push(`drawbox=x=${codeX + 46}:y=${codeTop + 30}:w=14:h=14:color=0xeab308@1:t=fill`);
-    parts.push(`drawbox=x=${codeX + 68}:y=${codeTop + 30}:w=14:h=14:color=0x22c55e@1:t=fill`);
-    const lineH = 42;
-    const startY = codeTop + 70;
-    const highlight = Math.max(1, Math.min(codeLines.length, frame.codeLine || 3));
-    const indentPx = 14; // visual step per space (Arial collapses; Consolas ~fixed)
-    for (let i = 0; i < codeLines.length; i++) {
-      const y = startY + i * lineH;
-      if (y + lineH > codeTop + codeH - 20) break;
-      const ln = i + 1;
-      const raw = codeLines[i]!;
-      const lead = raw.match(/^( *)/)?.[1]?.length ?? 0;
-      const body = raw.slice(lead);
-      if (ln === highlight) {
-        parts.push(
-          `drawbox=x=${codeX + 8}:y=${y - 6}:w=${codeW - 16}:h=${lineH}:color=${hex("#1e3a8a")}@0.55:t=fill`
-        );
-      }
-      parts.push(
-        `drawtext=fontfile=${ff}:text=${ln}:x=${codeX + 24}:y=${y}:fontsize=24:fontcolor=0x6b7280`
-      );
-      parts.push(
-        drawTextSpec(
-          ff,
-          body,
-          `x=${codeX + 70 + lead * indentPx}:y=${y}:fontsize=24:fontcolor=0xe5e7eb`,
-          textWriter,
-          `code${ln}`
-        )
-      );
-    }
+    appendCompactCodePanel(parts, {
+      w,
+      h,
+      codeTop: Math.floor(h * 0.68),
+      codeH: Math.floor(h * 0.24),
+      fileName: codeFile,
+      lines: codeLines,
+      highlight1: frame.codeLine || 3,
+      monoFont: ff,
+      textWriter,
+      fontSize: 34,
+    });
   }
   return parts.join(",");
 }
@@ -1032,22 +1441,26 @@ export function buildSearchBoardSvg(w: number, h: number, frame: VizFrame): stri
   ]
     .filter(Boolean)
     .join(", ");
-  const codeTop = Math.floor(h * 0.52);
-  const codeH = Math.floor(h * 0.42);
+  const codeTop = Math.floor(h * 0.68);
+  const codeH = Math.floor(h * 0.24);
   const codeX = Math.floor(w * 0.06);
   const codeW = Math.floor(w * 0.88);
-  const highlight = Math.max(1, Math.min(BINARY_SEARCH_CODE.length, frame.codeLine || 3));
-  const codeLines = BINARY_SEARCH_CODE.map((line, i) => {
-    const ln = i + 1;
-    const y = codeTop + 88 + i * 42;
-    const bg =
-      ln === highlight
-        ? `<rect x="${codeX + 8}" y="${y - 28}" width="${codeW - 16}" height="40" rx="6" fill="#1e3a8a" opacity="0.55"/>`
+  const snippet = compactCodeWindow(BINARY_SEARCH_CODE, frame.codeLine || 3, 3);
+  const codeLines = snippet.lines
+    .map((row, i) => {
+      const y = codeTop + 70 + i * 48;
+      const active = i === snippet.focusIndex;
+      const bg = active
+        ? `<rect x="${codeX + 8}" y="${y - 30}" width="${codeW - 16}" height="46" rx="6" fill="#1e3a8a" opacity="0.65"/>
+  <rect x="${codeX}" y="${y - 30}" width="6" height="46" fill="#38bdf8"/>`
         : "";
-    return `${bg}
-  <text x="${codeX + 28}" y="${y}" fill="#6b7280" font-size="22" font-family="Consolas, monospace">${ln}</text>
-  <text x="${codeX + 70}" y="${y}" fill="#e5e7eb" font-size="22" font-family="Consolas, monospace">${escXml(line)}</text>`;
-  }).join("\n  ");
+      const lead = row.text.match(/^( *)/)?.[1]?.length ?? 0;
+      const body = row.text.slice(lead);
+      return `${bg}
+  <text x="${codeX + 28}" y="${y}" fill="${active ? "#93c5fd" : "#64748b"}" font-size="24" font-family="Consolas, monospace">${row.ln}</text>
+  <text x="${codeX + 70 + lead * 12}" y="${y}" fill="${active ? "#f8fafc" : "#cbd5e1"}" font-size="32" font-family="Consolas, monospace">${escXml(body)}</text>`;
+    })
+    .join("\n  ");
   return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
   <rect width="${w}" height="${h}" fill="#000000"/>
@@ -1061,11 +1474,12 @@ export function buildSearchBoardSvg(w: number, h: number, frame: VizFrame): stri
   <text x="${w / 2}" y="${boardY + cellH + 78}" text-anchor="middle" fill="#60a5fa" font-size="32" font-family="Arial">${status}</text>
   <text x="${w / 2}" y="${boardY + cellH + 122}" text-anchor="middle" fill="#9ca3af" font-size="28" font-family="Arial">${escXml(vars)}</text>
   <text x="${w / 2}" y="${boardY + cellH + 166}" text-anchor="middle" fill="#9ca3af" font-size="26" font-family="Arial">${caption}</text>
-  <rect x="${codeX}" y="${codeTop}" width="${codeW}" height="${codeH}" rx="24" fill="#111827" opacity="0.95"/>
-  <circle cx="${codeX + 32}" cy="${codeTop + 36}" r="8" fill="#ef4444"/>
-  <circle cx="${codeX + 56}" cy="${codeTop + 36}" r="8" fill="#eab308"/>
-  <circle cx="${codeX + 80}" cy="${codeTop + 36}" r="8" fill="#22c55e"/>
-  <text x="${codeX + 110}" y="${codeTop + 42}" fill="#9ca3af" font-size="24" font-family="Arial">binary_search.py</text>
+  <rect x="${codeX}" y="${codeTop}" width="${codeW}" height="${codeH}" rx="18" fill="#020617" opacity="0.96"/>
+  <rect x="${codeX}" y="${codeTop}" width="${codeW}" height="3" fill="#38bdf8" opacity="0.5"/>
+  <circle cx="${codeX + 28}" cy="${codeTop + 28}" r="6" fill="#ef4444"/>
+  <circle cx="${codeX + 48}" cy="${codeTop + 28}" r="6" fill="#eab308"/>
+  <circle cx="${codeX + 68}" cy="${codeTop + 28}" r="6" fill="#22c55e"/>
+  <text x="${codeX + 92}" y="${codeTop + 34}" fill="#94a3b8" font-size="24" font-family="Arial">binary_search.py</text>
   ${codeLines}
 </svg>`;
 }
@@ -1148,12 +1562,16 @@ export function buildHashMapBoardLavfi(
   const font = fontFile || resolveDrawFont();
   const parts: string[] = [
     `drawbox=x=0:y=0:w=${w}:h=${h}:color=${hex("#020617")}@1:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.12) - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.45:t=fill`,
   ];
   buckets.forEach((b, i) => {
     const x = marginX + i * (bw + gap);
     const fill = hi.has(i) ? hex("#1d4ed8") : hex("#111827");
     parts.push(`drawbox=x=${x}:y=${top}:w=${bw}:h=${bh}:color=${fill}@0.95:t=fill`);
     if (hi.has(i)) {
+      parts.push(
+        `drawbox=x=${x - 4}:y=${top - 4}:w=${bw + 8}:h=${bh + 8}:color=${hex("#38bdf8")}@0.2:t=fill`
+      );
       parts.push(`drawbox=x=${x}:y=${top}:w=${bw}:h=${bh}:color=${hex("#93c5fd")}@1:t=4`);
     }
     (b.entries || []).slice(0, 4).forEach((e, j) => {
@@ -1234,6 +1652,746 @@ export function buildHashMapBoardLavfi(
   return parts.join(",");
 }
 
+function isSearchBoardAlgo(algoName?: string): boolean {
+  return /^(binary search|linear search)$/i.test(String(algoName || "").trim());
+}
+
+function conceptCodeFor(frame: BoardFrame): { file: string; lines: readonly string[] } {
+  const name = String(frame.algoName || "").toLowerCase();
+  const label = String(frame.label || "").toLowerCase();
+  if (name.includes("stack") || label === "stack") {
+    return {
+      file: "stack.py",
+      lines: [
+        "stack = []",
+        "stack.append(x)  # push",
+        "top = stack[-1]",
+        "x = stack.pop()  # LIFO",
+      ],
+    };
+  }
+  if (name.includes("queue") || label === "queue") {
+    return {
+      file: "queue.py",
+      lines: [
+        "from collections import deque",
+        "q = deque()",
+        "q.append(x)     # enqueue",
+        "x = q.popleft()  # FIFO",
+      ],
+    };
+  }
+  if (name.includes("linked")) {
+    return {
+      file: "linked_list.py",
+      lines: [
+        "cur = head",
+        "while cur:",
+        "    visit(cur.val)",
+        "    cur = cur.next",
+      ],
+    };
+  }
+  if (name.includes("recursion")) {
+    return {
+      file: "recursion.py",
+      lines: [
+        "def fact(n):",
+        "    if n <= 1:",
+        "        return 1",
+        "    return n * fact(n - 1)",
+      ],
+    };
+  }
+  if (name === "array") {
+    return {
+      file: "array.py",
+      lines: [
+        "a = [5, 2, 8, 1, 4]",
+        "x = a[i]      # O(1)",
+        "a[i] = y",
+        "# index trực tiếp, không duyệt",
+      ],
+    };
+  }
+  if (name.includes("big o")) {
+    return {
+      file: "big_o.py",
+      lines: [
+        "# O(1)  — 1 bước, không phụ thuộc n",
+        "# O(log n) — chia đôi",
+        "# O(n)  — tuyến tính",
+        "# O(n²) — vòng lồng vòng",
+      ],
+    };
+  }
+  if (name.includes("gradient")) {
+    return {
+      file: "gradient_descent.py",
+      lines: [
+        "def gd(f, x, lr, steps):",
+        "    for _ in range(steps):",
+        "        g = grad(f, x)   # dao ham",
+        "        x = x - lr * g   # nguoc grad",
+        "        if abs(g) < eps:",
+        "            break",
+        "    return x",
+      ],
+    };
+  }
+  return {
+    file: "concept.py",
+    lines: [
+      "# trạng thái thuật toán",
+      "state = f(t)",
+      "highlight = active",
+      "# xem board phía trên",
+    ],
+  };
+}
+
+/** Equal cells for Stack/List/Recursion/Array/BigO — never Binary Search chrome. */
+export function buildConceptCellsLavfi(
+  w: number,
+  h: number,
+  frame: BoardFrame,
+  fontFile?: string | null,
+  textWriter?: DrawTextWriter
+): string {
+  const arr = frame.array.length ? frame.array : [...DEMO_ARRAY];
+  const marginX = Math.floor(w * 0.06);
+  const boardY = Math.floor(h * 0.18);
+  const cellH = Math.max(80, Math.min(112, Math.floor(h * 0.058)));
+  const gap = Math.max(6, Math.floor(w * 0.012));
+  const usable = w - marginX * 2 - gap * Math.max(0, arr.length - 1);
+  const cellW = Math.max(48, Math.floor(usable / Math.max(1, arr.length)));
+  const hi = new Set(frame.highlight || []);
+  const dim = new Set(frame.dim || []);
+  const font = fontFile || resolveDrawFont();
+  const parts: string[] = [
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.12)}:color=${hex("#020617")}@0.5:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.12) - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.45:t=fill`,
+  ];
+  const code = conceptCodeFor(frame);
+  const layouts: Array<{ cx: number }> = [];
+
+  arr.forEach((v, i) => {
+    const x = marginX + i * (cellW + gap);
+    const cx = x + Math.floor(cellW / 2);
+    layouts.push({ cx });
+    const fill = hi.has(i) ? hex("#3b82f6") : dim.has(i) ? hex("#1f2937") : hex("#374151");
+    const alpha = dim.has(i) && !hi.has(i) ? "0.45" : "0.95";
+    parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${fill}@${alpha}:t=fill`);
+    if (hi.has(i)) {
+      parts.push(
+        `drawbox=x=${x - 3}:y=${boardY - 3}:w=${cellW + 6}:h=${cellH + 6}:color=${hex("#38bdf8")}@0.22:t=fill`
+      );
+      parts.push(
+        `drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${hex("#93c5fd")}@1:t=4`
+      );
+    }
+  });
+  // Glide tip under active cursor when markers.mid / cursorX is fractional.
+  {
+    const tip = fractionalLayoutCx(layouts, frame.cursorX ?? frame.markers?.mid);
+    if (tip != null) {
+      parts.push(`drawbox=x=${tip - 5}:y=${boardY + cellH + 4}:w=10:h=10:color=${hex("#38bdf8")}@1:t=fill`);
+      parts.push(
+        `drawbox=x=${tip - 1}:y=${boardY - 28}:w=3:h=28:color=${hex("#38bdf8")}@0.75:t=fill`
+      );
+    }
+  }
+
+  if (font) {
+    const ff = fontArg(font);
+    parts.push(
+      drawTextSpec(
+        ff,
+        frame.algoName || "Concept",
+        `x=${marginX}:y=${Math.floor(h * 0.04)}:fontsize=48:fontcolor=0xffffff`,
+        textWriter,
+        "algo"
+      )
+    );
+    const badgeW = 200;
+    const badgeX = w - marginX - badgeW;
+    const badgeY = Math.floor(h * 0.035);
+    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=52:color=${hex("#1d4ed8")}@0.35:t=fill`);
+    parts.push(
+      drawTextSpec(
+        ff,
+        frame.complexity || "—",
+        `x=${badgeX + 100}-text_w/2:y=${badgeY + 12}:fontsize=26:fontcolor=0x93c5fd`,
+        textWriter,
+        "bigO"
+      )
+    );
+    arr.forEach((v, i) => {
+      const x = marginX + i * (cellW + gap);
+      const cx = x + Math.floor(cellW / 2);
+      const muted = dim.has(i) && !hi.has(i);
+      parts.push(
+        drawTextSpec(
+          ff,
+          String(v),
+          `x=${cx}-text_w/2:y=${boardY + Math.floor(cellH / 2) - 16}:fontsize=32:fontcolor=${muted ? "0x6b7280" : "0xf9fafb"}`,
+          textWriter,
+          `v${i}`
+        )
+      );
+      parts.push(
+        `drawtext=fontfile=${ff}:text=${i}:x=${cx}-text_w/2:y=${boardY + cellH + 12}:fontsize=22:fontcolor=0x6b7280`
+      );
+    });
+    if (frame.status) {
+      parts.push(
+        drawTextSpec(
+          ff,
+          frame.status,
+          `x=(w-text_w)/2:y=${boardY + cellH + 56}:fontsize=30:fontcolor=0x38bdf8`,
+          textWriter,
+          "status"
+        )
+      );
+    }
+    if (frame.caption) {
+      parts.push(
+        drawTextSpec(
+          ff,
+          frame.caption.slice(0, 64),
+          `x=(w-text_w)/2:y=${boardY + cellH + 100}:fontsize=26:fontcolor=0xcbd5e1`,
+          textWriter,
+          "caption"
+        )
+      );
+    }
+    appendCompactCodePanel(parts, {
+      w,
+      h,
+      codeTop: Math.floor(h * 0.68),
+      codeH: Math.floor(h * 0.24),
+      fileName: code.file,
+      lines: code.lines,
+      highlight1: typeof frame.codeLine === "number" ? frame.codeLine : 2,
+      monoFont: ff,
+      textWriter,
+      fontSize: 32,
+    });
+  }
+  return parts.join(",");
+}
+
+export function buildConceptCellsSvg(w: number, h: number, frame: VizFrame): string {
+  const arr = frame.array.length ? frame.array : [...DEMO_ARRAY];
+  const marginX = Math.floor(w * 0.06);
+  const boardY = Math.floor(h * 0.18);
+  const cellH = Math.max(80, Math.min(112, Math.floor(h * 0.058)));
+  const gap = Math.max(6, Math.floor(w * 0.012));
+  const usable = w - marginX * 2 - gap * Math.max(0, arr.length - 1);
+  const cellW = Math.max(48, Math.floor(usable / Math.max(1, arr.length)));
+  const hi = new Set(frame.highlight || []);
+  const dim = new Set(frame.dim || []);
+  const code = conceptCodeFor(frame);
+  const cells = arr
+    .map((v, i) => {
+      const x = marginX + i * (cellW + gap);
+      const fill = hi.has(i) ? "#3b82f6" : dim.has(i) ? "#1f2937" : "#374151";
+      return `<rect x="${x}" y="${boardY}" width="${cellW}" height="${cellH}" rx="8" fill="${fill}"/>
+  <text x="${x + cellW / 2}" y="${boardY + cellH / 2 + 10}" text-anchor="middle" fill="#f9fafb" font-size="30" font-family="Arial">${v}</text>
+  <text x="${x + cellW / 2}" y="${boardY + cellH + 24}" text-anchor="middle" fill="#6b7280" font-size="20" font-family="Arial">${i}</text>`;
+    })
+    .join("\n");
+  const codeTop = Math.floor(h * 0.68);
+  const snippet = compactCodeWindow(
+    code.lines,
+    typeof frame.codeLine === "number" ? frame.codeLine : 2,
+    3
+  );
+  const codeBlock = snippet.lines
+    .map((row, i) => {
+      const y = codeTop + 70 + i * 48;
+      const active = i === snippet.focusIndex;
+      const lead = row.text.match(/^( *)/)?.[1]?.length ?? 0;
+      const body = row.text.slice(lead);
+      const bg = active
+        ? `<rect x="${marginX + 8}" y="${y - 30}" width="${w - marginX * 2 - 16}" height="46" rx="6" fill="#1e3a8a" opacity="0.65"/>`
+        : "";
+      return `${bg}
+  <text x="${marginX + 28}" y="${y}" fill="${active ? "#93c5fd" : "#64748b"}" font-size="22" font-family="Consolas,monospace">${row.ln}</text>
+  <text x="${marginX + 70 + lead * 12}" y="${y}" fill="${active ? "#f8fafc" : "#cbd5e1"}" font-size="30" font-family="Consolas,monospace">${body
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")}</text>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <rect width="${w}" height="${h}" fill="#000000"/>
+  <text x="${marginX}" y="64" fill="#ffffff" font-size="44" font-family="Arial" font-weight="700">${frame.algoName || "Concept"}</text>
+  <text x="${w - marginX - 100}" y="60" text-anchor="middle" fill="#93c5fd" font-size="24" font-family="Arial">${frame.complexity || "—"}</text>
+  ${cells}
+  <text x="${w / 2}" y="${boardY + cellH + 56}" text-anchor="middle" fill="#38bdf8" font-size="28" font-family="Arial">${frame.status || ""}</text>
+  <text x="${w / 2}" y="${boardY + cellH + 96}" text-anchor="middle" fill="#cbd5e1" font-size="22" font-family="Arial">${(frame.caption || "").slice(0, 64)}</text>
+  <rect x="${marginX}" y="${codeTop}" width="${w - marginX * 2}" height="${Math.floor(h * 0.24)}" rx="12" fill="#020617" opacity="0.96"/>
+  <text x="${marginX + 24}" y="${codeTop + 32}" fill="#94a3b8" font-size="22" font-family="Arial">${code.file}</text>
+  ${codeBlock}
+</svg>`;
+}
+
+const GRAPH_NODE_POS: Array<{ x: number; y: number; label: string }> = [
+  { x: 0.5, y: 0.2, label: "A" },
+  { x: 0.28, y: 0.32, label: "B" },
+  { x: 0.72, y: 0.32, label: "C" },
+  { x: 0.16, y: 0.44, label: "D" },
+  { x: 0.4, y: 0.44, label: "E" },
+];
+const GRAPH_EDGES: Array<[number, number]> = [
+  [0, 1],
+  [0, 2],
+  [1, 3],
+  [1, 4],
+];
+
+const BFS_CODE = [
+  "def bfs(start):",
+  "    q = deque([start])",
+  "    seen = {start}",
+  "    while q:",
+  "        u = q.popleft()",
+  "        for v in nbrs(u):",
+  "            if v not in seen:",
+  "                seen.add(v)",
+  "                q.append(v)",
+] as const;
+
+const DFS_CODE = [
+  "def dfs(start):",
+  "    st = [start]",
+  "    seen = {start}",
+  "    while st:",
+  "        u = st.pop()",
+  "        for v in nbrs(u):",
+  "            if v not in seen:",
+  "                seen.add(v)",
+  "                st.append(v)",
+] as const;
+
+function drawEdgeBoxes(
+  parts: string[],
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  color: string
+): void {
+  // Orthogonal connector (HV) — lavfi has no diagonal line primitive.
+  const mx = Math.round((x1 + x2) / 2);
+  const yTop = Math.min(y1, y2);
+  const yBot = Math.max(y1, y2);
+  const xLeft = Math.min(x1, mx);
+  const xRight = Math.max(x1, mx);
+  parts.push(
+    `drawbox=x=${xLeft}:y=${y1 - 1}:w=${Math.max(2, xRight - xLeft)}:h=3:color=${color}@0.55:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${mx - 1}:y=${yTop}:w=3:h=${Math.max(2, yBot - yTop)}:color=${color}@0.55:t=fill`
+  );
+  const x2Left = Math.min(mx, x2);
+  const x2Right = Math.max(mx, x2);
+  parts.push(
+    `drawbox=x=${x2Left}:y=${y2 - 1}:w=${Math.max(2, x2Right - x2Left)}:h=3:color=${color}@0.55:t=fill`
+  );
+}
+
+/** Tree board + queue/stack strip + BFS/DFS code (not Binary Search cells). */
+export function buildGraphBoardLavfi(
+  w: number,
+  h: number,
+  frame: BoardFrame,
+  fontFile?: string | null,
+  textWriter?: DrawTextWriter
+): string {
+  const font = fontFile || resolveDrawFont();
+  const parts: string[] = [
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.11)}:color=${hex("#020617")}@0.55:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.11) - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.5:t=fill`,
+  ];
+  const hi = new Set(frame.highlight || []);
+  const dim = new Set(frame.dim || []);
+  const isDfs = /dfs/i.test(frame.algoName || "") || frame.label === "dfs";
+  const codeLines = isDfs ? DFS_CODE : BFS_CODE;
+  const nodeR = Math.max(36, Math.floor(w * 0.048));
+
+  const centers = GRAPH_NODE_POS.map((p) => ({
+    cx: Math.floor(w * p.x),
+    cy: Math.floor(h * p.y),
+    label: p.label,
+  }));
+
+  for (const [a, b] of GRAPH_EDGES) {
+    const A = centers[a]!;
+    const B = centers[b]!;
+    const lit = hi.has(a) || hi.has(b) || (dim.has(a) && dim.has(b));
+    drawEdgeBoxes(parts, A.cx, A.cy, B.cx, B.cy, lit ? hex("#64748b") : hex("#334155"));
+  }
+
+  centers.forEach((c, i) => {
+    const active = hi.has(i);
+    const visited = dim.has(i) || (frame.array[i] ?? 0) > 0;
+    const fill = active ? hex("#3b82f6") : visited ? hex("#1e3a5f") : hex("#1f2937");
+    const alpha = dim.has(i) && !active ? "0.55" : "0.95";
+    const x = c.cx - nodeR;
+    const y = c.cy - nodeR;
+    const d = nodeR * 2;
+    parts.push(`drawbox=x=${x}:y=${y}:w=${d}:h=${d}:color=${fill}@${alpha}:t=fill`);
+    if (active) {
+      parts.push(
+        `drawbox=x=${x - 8}:y=${y - 8}:w=${d + 16}:h=${d + 16}:color=${hex("#38bdf8")}@0.2:t=fill`
+      );
+      parts.push(`drawbox=x=${x}:y=${y}:w=${d}:h=${d}:color=${hex("#93c5fd")}@1:t=4`);
+    }
+  });
+
+  if (font) {
+    const ff = fontArg(font);
+    parts.push(
+      drawTextSpec(
+        ff,
+        frame.algoName || (isDfs ? "DFS" : "BFS"),
+        `x=${Math.floor(w * 0.06)}:y=${Math.floor(h * 0.035)}:fontsize=52:fontcolor=0xffffff`,
+        textWriter,
+        "algo"
+      )
+    );
+    const badgeW = 180;
+    const badgeX = w - Math.floor(w * 0.06) - badgeW;
+    const badgeY = Math.floor(h * 0.032);
+    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=52:color=${hex("#1d4ed8")}@0.35:t=fill`);
+    parts.push(
+      drawTextSpec(
+        ff,
+        frame.complexity || "O(V+E)",
+        `x=${badgeX + 90}-text_w/2:y=${badgeY + 12}:fontsize=28:fontcolor=0x93c5fd`,
+        textWriter,
+        "bigO"
+      )
+    );
+
+    centers.forEach((c, i) => {
+      const muted = dim.has(i) && !hi.has(i);
+      parts.push(
+        drawTextSpec(
+          ff,
+          c.label,
+          `x=${c.cx}-text_w/2:y=${c.cy - 14}:fontsize=34:fontcolor=${muted ? "0x94a3b8" : "0xf8fafc"}`,
+          textWriter,
+          `gn${i}`
+        )
+      );
+      const ord = frame.array[i] ?? 0;
+      if (ord > 0) {
+        parts.push(
+          drawTextSpec(
+            ff,
+            String(ord),
+            `x=${c.cx}-text_w/2:y=${c.cy + nodeR + 8}:fontsize=22:fontcolor=0x38bdf8`,
+            textWriter,
+            `go${i}`
+          )
+        );
+      }
+    });
+
+    if (frame.status) {
+      parts.push(
+        drawTextSpec(
+          ff,
+          frame.status,
+          `x=(w-text_w)/2:y=${Math.floor(h * 0.52)}:fontsize=30:fontcolor=0x38bdf8`,
+          textWriter,
+          "status"
+        )
+      );
+    }
+    if (frame.caption) {
+      parts.push(
+        drawTextSpec(
+          ff,
+          frame.caption.slice(0, 64),
+          `x=(w-text_w)/2:y=${Math.floor(h * 0.555)}:fontsize=24:fontcolor=0xcbd5e1`,
+          textWriter,
+          "caption"
+        )
+      );
+    }
+
+    appendCompactCodePanel(parts, {
+      w,
+      h,
+      codeTop: Math.floor(h * 0.68),
+      codeH: Math.floor(h * 0.24),
+      fileName: isDfs ? "dfs.py" : "bfs.py",
+      lines: codeLines,
+      highlight1:
+        typeof frame.codeLine === "number" && Number.isFinite(frame.codeLine)
+          ? frame.codeLine
+          : 4,
+      monoFont: ff,
+      textWriter,
+      fontSize: 32,
+    });
+  }
+  return parts.join(",");
+}
+
+export function buildGraphBoardSvg(w: number, h: number, frame: VizFrame): string {
+  const hi = new Set(frame.highlight || []);
+  const dim = new Set(frame.dim || []);
+  const isDfs = /dfs/i.test(frame.algoName || "") || frame.label === "dfs";
+  const codeLines = isDfs ? DFS_CODE : BFS_CODE;
+  const nodeR = Math.max(36, Math.floor(w * 0.048));
+  const centers = GRAPH_NODE_POS.map((p) => ({
+    cx: Math.floor(w * p.x),
+    cy: Math.floor(h * p.y),
+    label: p.label,
+  }));
+  const edges = GRAPH_EDGES.map(([a, b]) => {
+    const A = centers[a]!;
+    const B = centers[b]!;
+    return `<path d="M${A.cx} ${A.cy} H${Math.round((A.cx + B.cx) / 2)} V${B.cy} H${B.cx}" fill="none" stroke="#475569" stroke-width="3"/>`;
+  }).join("\n");
+  const nodes = centers
+    .map((c, i) => {
+      const active = hi.has(i);
+      const visited = dim.has(i) || (frame.array[i] ?? 0) > 0;
+      const fill = active ? "#3b82f6" : visited ? "#1e3a5f" : "#1f2937";
+      const ord = frame.array[i] ?? 0;
+      return `<rect x="${c.cx - nodeR}" y="${c.cy - nodeR}" width="${nodeR * 2}" height="${nodeR * 2}" rx="16" fill="${fill}" ${active ? 'stroke="#93c5fd" stroke-width="4"' : ""}/>
+  <text x="${c.cx}" y="${c.cy + 10}" text-anchor="middle" fill="#f8fafc" font-size="32" font-family="Consolas,monospace">${c.label}</text>
+  ${ord > 0 ? `<text x="${c.cx}" y="${c.cy + nodeR + 22}" text-anchor="middle" fill="#38bdf8" font-size="20" font-family="Arial">${ord}</text>` : ""}`;
+    })
+    .join("\n");
+  const panelX = Math.floor(w * 0.06);
+  const panelY = Math.floor(h * 0.68);
+  const panelW = w - panelX * 2;
+  const panelH = Math.floor(h * 0.24);
+  const snippet = compactCodeWindow(
+    codeLines,
+    typeof frame.codeLine === "number" && Number.isFinite(frame.codeLine) ? frame.codeLine : 4,
+    3
+  );
+  const code = snippet.lines
+    .map((row, i) => {
+      const y = panelY + 70 + i * 48;
+      const active = i === snippet.focusIndex;
+      const lead = row.text.match(/^( *)/)?.[1]?.length ?? 0;
+      const body = row.text.slice(lead);
+      const bg = active
+        ? `<rect x="${panelX + 8}" y="${y - 30}" width="${panelW - 16}" height="46" fill="#1e3a8a" opacity="0.65"/>`
+        : "";
+      return `${bg}<text x="${panelX + 28}" y="${y}" fill="${active ? "#93c5fd" : "#64748b"}" font-size="22" font-family="Consolas,monospace">${row.ln}</text>
+  <text x="${panelX + 70 + lead * 12}" y="${y}" fill="${active ? "#f8fafc" : "#cbd5e1"}" font-size="30" font-family="Consolas,monospace">${body
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")}</text>`;
+    })
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+  <rect width="${w}" height="${h}" fill="#000000"/>
+  <text x="${Math.floor(w * 0.06)}" y="70" fill="#ffffff" font-size="48" font-family="Arial" font-weight="700">${frame.algoName || (isDfs ? "DFS" : "BFS")}</text>
+  <text x="${w - Math.floor(w * 0.06) - 90}" y="66" text-anchor="middle" fill="#93c5fd" font-size="26" font-family="Arial">${frame.complexity || "O(V+E)"}</text>
+  ${edges}
+  ${nodes}
+  <text x="${w / 2}" y="${Math.floor(h * 0.52)}" text-anchor="middle" fill="#38bdf8" font-size="28" font-family="Arial">${frame.status || ""}</text>
+  <text x="${w / 2}" y="${Math.floor(h * 0.555)}" text-anchor="middle" fill="#cbd5e1" font-size="22" font-family="Arial">${(frame.caption || "").slice(0, 64)}</text>
+  <rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="12" fill="#0f172a" opacity="0.92"/>
+  <text x="${panelX + 24}" y="${panelY + 36}" fill="#94a3b8" font-size="24" font-family="Arial">${isDfs ? "dfs.py" : "bfs.py"}</text>
+  ${code}
+</svg>`;
+}
+
+/**
+ * Signature Gradient Descent board — continuous ball on a loss valley (not hop-bar teaching).
+ * Built for TikTok pacing: glow cursor, live loss HUD, direction cue, code that matches.
+ */
+export function buildGradientBoardLavfi(
+  w: number,
+  h: number,
+  frame: BoardFrame,
+  fontFile?: string | null,
+  textWriter?: DrawTextWriter,
+  uiFontFile?: string | null
+): string {
+  const arr = frame.array.length ? frame.array : [10, 5, 2, 1, 2, 5, 10, 17, 26];
+  const max = Math.max(...arr.map((v) => Math.abs(v)), 1);
+  const marginX = Math.floor(w * 0.07);
+  const marginTop = Math.floor(h * 0.18);
+  const marginBottom = Math.floor(h * 0.36);
+  const areaH = Math.max(80, h - marginTop - marginBottom);
+  const gap = Math.max(6, Math.floor(w * 0.012));
+  const usable = w - marginX * 2 - gap * (arr.length - 1);
+  const barW = Math.max(12, Math.floor(usable / arr.length));
+  const font = fontFile || resolveDrawFont();
+  const uiFont = uiFontFile || font;
+  const parts: string[] = [
+    `drawbox=x=0:y=0:w=${w}:h=${h}:color=${hex("#020617")}@1:t=fill`,
+    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.14)}:color=${hex("#0f172a")}@0.98:t=fill`,
+    `drawbox=x=0:y=${Math.floor(h * 0.14) - 3}:w=${w}:h=3:color=${hex("#22d3ee")}@0.55:t=fill`,
+  ];
+
+  const layouts: Array<{ i: number; x: number; y: number; bh: number; cx: number; top: number }> = [];
+  arr.forEach((v, i) => {
+    const bh = Math.max(16, Math.floor((Math.abs(v) / max) * areaH));
+    const x = marginX + i * (barW + gap);
+    const y = marginTop + areaH - bh;
+    const dist = Math.abs(i - 3);
+    const cool = dist <= 1 ? hex("#0ea5e9") : dist <= 3 ? hex("#1e3a5f") : hex("#1e293b");
+    parts.push(`drawbox=x=${x}:y=${y}:w=${barW}:h=${bh}:color=${cool}@0.92:t=fill`);
+    // Soft top cap — reads as a continuous ridge, not raw spreadsheet bars.
+    parts.push(
+      `drawbox=x=${x}:y=${y}:w=${barW}:h=${Math.max(4, Math.floor(barW * 0.22))}:color=${hex("#38bdf8")}@0.35:t=fill`
+    );
+    layouts.push({ i, x, y, bh, cx: x + Math.floor(barW / 2), top: y });
+  });
+
+  const cursor =
+    frame.cursorX != null && Number.isFinite(frame.cursorX)
+      ? frame.cursorX
+      : frame.markers?.mid != null
+        ? frame.markers.mid
+        : 0;
+  const clamped = Math.max(0, Math.min(arr.length - 1, cursor));
+  const i0 = Math.floor(clamped);
+  const i1 = Math.min(arr.length - 1, i0 + 1);
+  const frac = clamped - i0;
+  const L0 = layouts[i0]!;
+  const L1 = layouts[i1]!;
+  const ballCx = Math.round(L0.cx + (L1.cx - L0.cx) * frac);
+  const ballTop = Math.round(L0.top + (L1.top - L0.top) * frac);
+  const lossLive =
+    frame.lossValue != null && Number.isFinite(frame.lossValue)
+      ? frame.lossValue
+      : arr[Math.round(clamped)] ?? 1;
+  const gradLive = 2 * (clamped - 3);
+
+  // Ground line under valley.
+  parts.push(
+    `drawbox=x=${marginX}:y=${marginTop + areaH + 2}:w=${w - marginX * 2}:h=3:color=${hex("#334155")}@0.9:t=fill`
+  );
+
+  // Descent trail — ghost discs behind the ball (signature motion cue).
+  for (const back of [0.55, 0.3, 0.12]) {
+    const tx = Math.max(0, clamped + back * Math.sign(gradLive || 1));
+    const ti0 = Math.floor(Math.min(arr.length - 1, Math.max(0, tx)));
+    const ti1 = Math.min(arr.length - 1, ti0 + 1);
+    const tf = Math.min(arr.length - 1, Math.max(0, tx)) - ti0;
+    const tcx = Math.round(layouts[ti0]!.cx + (layouts[ti1]!.cx - layouts[ti0]!.cx) * tf);
+    const tty = Math.round(layouts[ti0]!.top + (layouts[ti1]!.top - layouts[ti0]!.top) * tf);
+    const r = Math.max(6, Math.floor(barW * 0.28));
+    parts.push(
+      `drawbox=x=${tcx - r}:y=${tty - r * 2 - 8}:w=${r * 2}:h=${r * 2}:color=${hex("#22d3ee")}@${0.12 + back * 0.15}:t=fill`
+    );
+  }
+
+  // Glow + ball on the ridge.
+  const br = Math.max(14, Math.floor(barW * 0.55));
+  const by = ballTop - br * 2 - 6;
+  parts.push(
+    `drawbox=x=${ballCx - br - 10}:y=${by - 10}:w=${(br + 10) * 2}:h=${(br + 10) * 2}:color=${hex("#22d3ee")}@0.18:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${ballCx - br}:y=${by}:w=${br * 2}:h=${br * 2}:color=${hex("#67e8f9")}@0.95:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${ballCx - Math.floor(br * 0.45)}:y=${by + Math.floor(br * 0.25)}:w=${Math.floor(br * 0.7)}:h=${Math.floor(br * 0.55)}:color=${hex("#ecfeff")}@0.55:t=fill`
+  );
+  // Stem to axis.
+  parts.push(
+    `drawbox=x=${ballCx - 2}:y=${ballTop}:w=4:h=${marginTop + areaH - ballTop}:color=${hex("#22d3ee")}@0.55:t=fill`
+  );
+
+  if (font) {
+    const ff = fontArg(uiFont || font);
+    const mono = fontArg(font);
+    const hx = Math.floor(w * 0.06);
+    parts.push(
+      drawTextSpec(
+        ff,
+        "Gradient Descent",
+        `x=${hx}:y=${Math.floor(h * 0.028)}:fontsize=46:fontcolor=0xffffff`,
+        textWriter,
+        "algo"
+      )
+    );
+    parts.push(`drawbox=x=${w - hx - 170}:y=${Math.floor(h * 0.025)}:w=170:h=44:color=${hex("#083344")}@0.9:t=fill`);
+    parts.push(
+      drawTextSpec(
+        ff,
+        "iterative",
+        `x=${w - hx - 85}-text_w/2:y=${Math.floor(h * 0.034)}:fontsize=24:fontcolor=0x67e8f9`,
+        textWriter,
+        "bigO"
+      )
+    );
+    parts.push(
+      drawTextSpec(
+        ff,
+        frame.title || "Truot theo -grad",
+        `x=(w-text_w)/2:y=${Math.floor(h * 0.085)}:fontsize=34:fontcolor=0x67e8f9`,
+        textWriter,
+        "title"
+      )
+    );
+    if (frame.caption) {
+      parts.push(
+        drawTextSpec(
+          ff,
+          frame.caption,
+          `x=(w-text_w)/2:y=${Math.floor(h * 0.125)}:fontsize=26:fontcolor=0x94a3b8`,
+          textWriter,
+          "caption"
+        )
+      );
+    }
+    // Live HUD — big loss number (the “hook” without Create hook UI).
+    const hudY = marginTop + areaH + 28;
+    parts.push(
+      drawTextSpec(
+        ff,
+        `LOSS  ${lossLive.toFixed(1)}`,
+        `x=(w-text_w)/2:y=${hudY}:fontsize=52:fontcolor=0xf0f9ff:borderw=2:bordercolor=0x0ea5e9`,
+        textWriter,
+        "status"
+      )
+    );
+    const dir = Math.abs(gradLive) < 0.15 ? "dung" : gradLive > 0 ? "<<  xuong day" : "xuong day  >>";
+    parts.push(
+      drawTextSpec(
+        ff,
+        dir,
+        `x=(w-text_w)/2:y=${hudY + 58}:fontsize=28:fontcolor=0x38bdf8`,
+        textWriter,
+        "dir"
+      )
+    );
+
+    const code = conceptCodeFor(frame);
+    appendCompactCodePanel(parts, {
+      w,
+      h,
+      codeTop: Math.floor(h * 0.66),
+      codeH: Math.floor(h * 0.26),
+      fileName: code.file,
+      lines: code.lines,
+      highlight1: frame.codeLine || 4,
+      monoFont: mono,
+      textWriter,
+      accent: hex("#22d3ee"),
+      fontSize: 32,
+    });
+  }
+  return parts.join(",");
+}
+
 /** Build lavfi drawbox(+drawtext) chain for labeled vertical array bars. */
 export function buildArrayBarsLavfi(
   w: number,
@@ -1243,29 +2401,49 @@ export function buildArrayBarsLavfi(
   textWriter?: DrawTextWriter,
   uiFontFile?: string | null
 ): string {
+  if (/gradient/i.test(frame.algoName || "")) {
+    return buildGradientBoardLavfi(w, h, frame, fontFile, textWriter, uiFontFile);
+  }
+  if (frame.layout === "graph") return buildGraphBoardLavfi(w, h, frame, fontFile, textWriter);
   if (frame.layout === "buckets") return buildHashMapBoardLavfi(w, h, frame, fontFile, textWriter);
-  if (frame.layout === "cells") return buildSearchBoardLavfi(w, h, frame, fontFile, textWriter);
+  if (frame.layout === "cells") {
+    // Binary/Linear Search own the lo/mid/hi board. Everything else with equal cells
+    // must NOT inherit binary_search.py (Stack, Linked List, Recursion, Big O, …).
+    if (isSearchBoardAlgo(frame.algoName)) {
+      return buildSearchBoardLavfi(w, h, frame, fontFile, textWriter);
+    }
+    return buildConceptCellsLavfi(w, h, frame, fontFile, textWriter);
+  }
   const arr = frame.array.length ? frame.array : [...DEMO_ARRAY];
   const heights =
     frame.heights && frame.heights.length === arr.length ? frame.heights : arr;
   const max = Math.max(...heights.map((v) => Math.abs(v)), ...arr.map((v) => Math.abs(v)), 1);
   const isBubble = /bubble/i.test(frame.algoName || "") || frame.label === "swap" || frame.label === "compare";
+  const isMerge = /merge\s*sort/i.test(frame.algoName || "");
+  const isGradient = /gradient/i.test(frame.algoName || "");
   const isSwap = frame.label === "swap";
+  const useCodePanel = isBubble || isMerge || isGradient;
+  const landscapeBoard = w > h;
   const marginX = Math.floor(w * 0.08);
-  // Bars in upper half; progress/legend then code panel below (no overlap).
-  const marginTop = Math.floor(h * (isBubble ? 0.19 : 0.22));
-  const marginBottom = Math.floor(h * (isBubble ? 0.5 : 0.2));
+  // Bars dominate; compact 3-line code snippet sits in lower band (not a full IDE dump).
+  // Landscape educational: keep markers above a ~160px subtitle safe band.
+  const marginTop = Math.floor(h * (useCodePanel ? 0.17 : landscapeBoard ? 0.16 : 0.22));
+  const marginBottom = Math.floor(
+    h * (useCodePanel ? 0.38 : landscapeBoard ? 0.28 : 0.2)
+  );
   const areaH = Math.max(40, h - marginTop - marginBottom);
   const gap = Math.max(10, Math.floor(w * 0.022));
   const usable = w - marginX * 2 - gap * (arr.length - 1);
   const barW = Math.max(14, Math.floor(usable / arr.length));
   const hi = new Set(frame.highlight || []);
   const dim = new Set(frame.dim || []);
+  const changed = new Set(frame.changed || []);
   const font = fontFile || resolveDrawFont();
   const uiFont = uiFontFile || font;
-  const activeColor = isSwap ? hex("#e76f51") : hex("#e9c46a");
+  const activeColor = isSwap ? hex("#e76f51") : isGradient ? hex("#38bdf8") : hex("#e9c46a");
   const sortedColor = hex("#52b788");
-  const idleColor = hex("#2a9d8f");
+  const idleColor = isGradient ? hex("#334155") : hex("#2a9d8f");
+  const changeColor = hex("#22d3ee");
   const parts: string[] = [
     `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.15)}:color=${hex("#102a43")}@0.95:t=fill`,
   ];
@@ -1279,7 +2457,15 @@ export function buildArrayBarsLavfi(
     parts.push(`drawbox=x=${x}:y=${y}:w=${barW}:h=${bh}:color=${color}@${alpha}:t=fill`);
     if (hi.has(i)) {
       parts.push(
-        `drawbox=x=${x}:y=${y}:w=${barW}:h=${bh}:color=${isSwap ? hex("#ffb4a2") : hex("#f4d35e")}@1:t=4`
+        `drawbox=x=${x}:y=${y}:w=${barW}:h=${bh}:color=${
+          isSwap ? hex("#ffb4a2") : isGradient ? hex("#7dd3fc") : hex("#f4d35e")
+        }@1:t=4`
+      );
+    }
+    // Explicit change marker: cyan outer ring on indexes whose value just changed.
+    if (changed.has(i)) {
+      parts.push(
+        `drawbox=x=${Math.max(0, x - 4)}:y=${Math.max(0, y - 4)}:w=${barW + 8}:h=${bh + 8}:color=${changeColor}@1:t=5`
       );
     }
     layouts.push({ i, x, y, bh, cx: x + Math.floor(barW / 2) });
@@ -1314,7 +2500,9 @@ export function buildArrayBarsLavfi(
       drawTextSpec(
         ff,
         frame.title || "algorithm",
-        `x=(w-text_w)/2:y=${Math.floor(h * 0.08)}:fontsize=40:fontcolor=${isSwap ? "0xe76f51" : "0xe9c46a"}:borderw=2:bordercolor=0x0b1f33`,
+        `x=(w-text_w)/2:y=${Math.floor(h * 0.08)}:fontsize=${isGradient ? 34 : 40}:fontcolor=${
+          isSwap ? "0xe76f51" : isGradient ? "0x38bdf8" : "0xe9c46a"
+        }:borderw=2:bordercolor=0x0b1f33`,
         textWriter,
         "title"
       )
@@ -1330,32 +2518,54 @@ export function buildArrayBarsLavfi(
         )
       );
     }
+    const landscape = w > h;
+    const valueFs = landscape ? 52 : 38;
+    const indexFs = landscape ? 40 : 26;
+    const markerFs = landscape ? 42 : 28;
     for (const L of layouts) {
       const v = Math.round(arr[L.i]!); // discrete label — never mid-morph floats
       parts.push(
         drawTextSpec(
           ff,
           String(v),
-          `x=${L.cx}-text_w/2:y=${L.y - 44}:fontsize=38:fontcolor=0xf8fafc:borderw=2:bordercolor=0x0b1f33`,
+          `x=${L.cx}-text_w/2:y=${L.y - 44}:fontsize=${valueFs}:fontcolor=0xf8fafc:borderw=2:bordercolor=0x0b1f33`,
           textWriter,
           `v${L.i}`
         )
       );
       parts.push(
-        `drawtext=fontfile=${ff}:text=${L.i}:x=${L.cx}-text_w/2:y=${marginTop + areaH + 14}:fontsize=26:fontcolor=0x627d98`
+        `drawtext=fontfile=${ff}:text=${L.i}:x=${L.cx}-text_w/2:y=${marginTop + areaH + 14}:fontsize=${indexFs}:fontcolor=0x9fb3c8`
       );
+      // On-board "DOI" flag exactly above bars whose value changed this step.
+      if (changed.has(L.i)) {
+        parts.push(
+          drawTextSpec(
+            ff,
+            "DOI",
+            `x=${L.cx}-text_w/2:y=${Math.max(8, L.y - 78)}:fontsize=${landscape ? 28 : 22}:fontcolor=0x22d3ee:borderw=2:bordercolor=0x0b1f33`,
+            textWriter,
+            `chg${L.i}`
+          )
+        );
+      }
     }
     const m = frame.markers || {};
     const tag = (idx: number | undefined, name: string, color: string) => {
-      if (idx == null || !Number.isFinite(idx) || idx < 0 || idx >= layouts.length) return;
-      const L = layouts[idx]!;
+      const cx = fractionalLayoutCx(layouts, idx);
+      if (cx == null) return;
       parts.push(
-        `drawtext=fontfile=${ff}:text=${name}:x=${L.cx}-text_w/2:y=${marginTop + areaH + 48}:fontsize=28:fontcolor=${color}:borderw=1:bordercolor=0x0b1f33`
+        `drawtext=fontfile=${ff}:text=${name}:x=${cx}-text_w/2:y=${marginTop + areaH + 48}:fontsize=${markerFs}:fontcolor=${color}:borderw=1:bordercolor=0x0b1f33`
       );
     };
-    if (isBubble) {
+    if (isGradient) {
+      tag(m.mid, "x", "0x38bdf8");
+    } else if (isBubble) {
       tag(m.lo, "j", isSwap ? "0xe76f51" : "0xe9c46a");
       tag(m.hi, "j+1", isSwap ? "0xe76f51" : "0xe9c46a");
+    } else if (isMerge) {
+      tag(m.lo, "lo", "0x9fb3c8");
+      tag(m.mid, "mid", "0xe9c46a");
+      tag(m.hi, "hi", "0x9fb3c8");
     } else {
       tag(m.lo, "lo", "0x9fb3c8");
       tag(m.mid, "mid", "0xe9c46a");
@@ -1371,8 +2581,8 @@ export function buildArrayBarsLavfi(
       m.lo < layouts.length &&
       m.hi < layouts.length
     ) {
-      const x1 = layouts[m.lo]!.cx;
-      const x2 = layouts[m.hi]!.cx;
+      const x1 = fractionalLayoutCx(layouts, m.lo) ?? layouts[Math.floor(m.lo)]!.cx;
+      const x2 = fractionalLayoutCx(layouts, m.hi) ?? layouts[Math.floor(m.hi)]!.cx;
       const by = marginTop + areaH + 84;
       const left = Math.min(x1, x2) - 24;
       const width = Math.abs(x2 - x1) + 48;
@@ -1382,14 +2592,22 @@ export function buildArrayBarsLavfi(
       parts.push(`drawbox=x=${left + width - 4}:y=${by - 10}:w=4:h=24:color=${bracket}@0.85:t=fill`);
     }
 
-    // Progress: locked suffix grows from the right (bubble settles at the end).
+    // Progress: bubble locks from the right; gradient fills as x nears the min.
     const locked = dim.size;
-    const progressY = isBubble ? Math.floor(h * 0.515) : marginTop + areaH + 100;
+    const progressY = useCodePanel ? Math.floor(h * 0.58) : marginTop + areaH + 100;
     const progX = marginX;
     const progW = w - marginX * 2;
     const progH = 14;
     parts.push(`drawbox=x=${progX}:y=${progressY}:w=${progW}:h=${progH}:color=${hex("#1f2937")}@0.9:t=fill`);
-    if (arr.length > 0 && locked > 0) {
+    if (isGradient && arr.length > 1 && m.mid != null && Number.isFinite(m.mid)) {
+      const startX = arr.length - 1;
+      const minX = 3;
+      const progressed = Math.max(0, Math.min(1, (startX - Number(m.mid)) / Math.max(1, startX - minX)));
+      const fillW = Math.max(4, Math.floor(progW * progressed));
+      parts.push(
+        `drawbox=x=${progX}:y=${progressY}:w=${fillW}:h=${progH}:color=${hex("#38bdf8")}@0.95:t=fill`
+      );
+    } else if (arr.length > 0 && locked > 0) {
       const fillW = Math.max(4, Math.floor((progW * locked) / arr.length));
       parts.push(
         `drawbox=x=${progX + progW - fillW}:y=${progressY}:w=${fillW}:h=${progH}:color=${sortedColor}@0.95:t=fill`
@@ -1398,15 +2616,26 @@ export function buildArrayBarsLavfi(
       parts.push(`drawbox=x=${progX}:y=${progressY}:w=${progW}:h=${progH}:color=${sortedColor}@0.95:t=fill`);
     }
 
-    if (isBubble) {
-      // Color swatches (legend) — readable without relying on VI glyphs in mono fonts.
-      const legY = Math.floor(h * 0.535);
+    if (useCodePanel) {
+      const legY = Math.floor(h * 0.605);
       const sw = 22;
-      const items: Array<{ color: string; label: string; id: string }> = [
-        { color: hex("#e9c46a"), label: "so sanh", id: "leg1" },
-        { color: hex("#e76f51"), label: "doi cho", id: "leg2" },
-        { color: hex("#52b788"), label: "da chot", id: "leg3" },
-      ];
+      const items: Array<{ color: string; label: string; id: string }> = isGradient
+        ? [
+            { color: hex("#38bdf8"), label: "x hien tai", id: "leg1" },
+            { color: hex("#334155"), label: "loss L(x)", id: "leg2" },
+            { color: hex("#52b788"), label: "gan min", id: "leg3" },
+          ]
+        : isMerge
+          ? [
+              { color: hex("#e9c46a"), label: "so sanh", id: "leg1" },
+              { color: hex("#2a9d8f"), label: "trong doan", id: "leg2" },
+              { color: hex("#52b788"), label: "ngoai doan", id: "leg3" },
+            ]
+          : [
+              { color: hex("#e9c46a"), label: "so sanh", id: "leg1" },
+              { color: hex("#e76f51"), label: "doi cho", id: "leg2" },
+              { color: hex("#52b788"), label: "da chot", id: "leg3" },
+            ];
       let lx = marginX;
       for (const it of items) {
         parts.push(`drawbox=x=${lx}:y=${legY}:w=${sw}:h=${sw}:color=${it.color}@1:t=fill`);
@@ -1422,75 +2651,58 @@ export function buildArrayBarsLavfi(
         lx += 210;
       }
 
-      // Code panel (TikTok Binary Search style).
-      const codeTop = Math.floor(h * 0.57);
-      const codeH = Math.floor(h * 0.35);
-      const codeX = Math.floor(w * 0.06);
-      const codeW = Math.floor(w * 0.88);
-      parts.push(`drawbox=x=${codeX}:y=${codeTop}:w=${codeW}:h=${codeH}:color=${hex("#111827")}@0.94:t=fill`);
-      parts.push(`drawbox=x=${codeX + 24}:y=${codeTop + 28}:w=14:h=14:color=0xef4444@1:t=fill`);
-      parts.push(`drawbox=x=${codeX + 46}:y=${codeTop + 28}:w=14:h=14:color=0xeab308@1:t=fill`);
-      parts.push(`drawbox=x=${codeX + 68}:y=${codeTop + 28}:w=14:h=14:color=0x22c55e@1:t=fill`);
-      parts.push(
-        drawTextSpec(
-          mono,
-          "bubble_sort.py",
-          `x=${codeX + 96}:y=${codeTop + 20}:fontsize=26:fontcolor=0x9ca3af`,
-          textWriter,
-          "pyname"
-        )
-      );
-      const lineH = 36;
-      const startY = codeTop + 58;
-      const highlight = Math.max(1, Math.min(BUBBLE_SORT_CODE.length, frame.codeLine || 5));
-      const indentPx = 12;
-      for (let i = 0; i < BUBBLE_SORT_CODE.length; i++) {
-        const y = startY + i * lineH;
-        if (y + lineH > codeTop + codeH - 12) break;
-        const ln = i + 1;
-        const raw = BUBBLE_SORT_CODE[i]!;
-        const lead = raw.match(/^( *)/)?.[1]?.length ?? 0;
-        const body = raw.slice(lead);
-        if (ln === highlight) {
+      const concept = isGradient ? conceptCodeFor(frame) : null;
+      const codeLines = concept ? concept.lines : isMerge ? MERGE_SORT_CODE : BUBBLE_SORT_CODE;
+      const codeFile = concept ? concept.file : isMerge ? "merge_sort.py" : "bubble_sort.py";
+      appendCompactCodePanel(parts, {
+        w,
+        h,
+        codeTop: Math.floor(h * 0.64),
+        codeH: Math.floor(h * 0.24),
+        fileName: codeFile,
+        lines: codeLines,
+        highlight1: frame.codeLine || (isGradient ? 4 : isMerge ? 3 : 5),
+        monoFont: mono,
+        textWriter,
+        accent: isGradient ? hex("#22d3ee") : hex("#38bdf8"),
+        fontSize: 34,
+      });
+      {
+        const chg =
+          changed.size > 0 ? ` · doi ${[...changed].sort((a, b) => a - b).join(",")}` : "";
+        const statusLine = `${frame.status || ""}${chg}`.trim();
+        if (statusLine) {
           parts.push(
-            `drawbox=x=${codeX + 8}:y=${y - 4}:w=${codeW - 16}:h=${lineH}:color=${hex("#1e3a8a")}@0.55:t=fill`
+            drawTextSpec(
+              ff,
+              statusLine,
+              `x=(w-text_w)/2:y=${Math.floor(h * 0.945)}:fontsize=28:fontcolor=${
+                changed.size ? "0x67e8f9" : "0x60a5fa"
+              }`,
+              textWriter,
+              "status"
+            )
           );
         }
-        parts.push(
-          `drawtext=fontfile=${mono}:text=${ln}:x=${codeX + 20}:y=${y}:fontsize=22:fontcolor=0x6b7280`
-        );
-        parts.push(
-          drawTextSpec(
-            mono,
-            body,
-            `x=${codeX + 58 + lead * indentPx}:y=${y}:fontsize=22:fontcolor=0xe5e7eb`,
-            textWriter,
-            `bcode${ln}`
-          )
-        );
-      }
-      if (frame.status) {
-        parts.push(
-          drawTextSpec(
-            ff,
-            frame.status,
-            `x=(w-text_w)/2:y=${Math.floor(h * 0.945)}:fontsize=28:fontcolor=0x60a5fa`,
-            textWriter,
-            "status"
-          )
-        );
       }
     } else {
-      if (frame.status) {
-        parts.push(
-          drawTextSpec(
-            ff,
-            frame.status,
-            `x=(w-text_w)/2:y=${Math.floor(h * 0.87)}:fontsize=32:fontcolor=0x60a5fa`,
-            textWriter,
-            "status"
-          )
-        );
+      {
+        const chg =
+          changed.size > 0 ? ` · doi ${[...changed].sort((a, b) => a - b).join(",")}` : "";
+        const statusLine = `${frame.status || ""}${chg}`.trim();
+        if (statusLine) {
+          parts.push(
+            drawTextSpec(
+              ff,
+              statusLine,
+              `x=(w-text_w)/2:y=${Math.floor(h * 0.87)}:fontsize=32:fontcolor=${
+                changed.size ? "0x67e8f9" : "0x60a5fa"
+              }`,
+              textWriter,
+              "status"
+            )
+          );
+        }
       }
       if (m.target != null && Number.isFinite(m.target)) {
         parts.push(
@@ -1514,8 +2726,12 @@ export function buildArrayBarsSvg(
   frame: VizFrame,
   meta?: { kind: string; engineId?: string }
 ): string {
+  if (frame.layout === "graph") return buildGraphBoardSvg(w, h, frame);
   if (frame.layout === "buckets") return buildHashMapBoardSvg(w, h, frame);
-  if (frame.layout === "cells") return buildSearchBoardSvg(w, h, frame);
+  if (frame.layout === "cells") {
+    if (isSearchBoardAlgo(frame.algoName)) return buildSearchBoardSvg(w, h, frame);
+    return buildConceptCellsSvg(w, h, frame);
+  }
   const arr = frame.array.length ? frame.array : [...DEMO_ARRAY];
   const max = Math.max(...arr.map((v) => Math.abs(v)), 1);
   const isBubble = /bubble/i.test(frame.algoName || "");
@@ -1562,8 +2778,10 @@ export function buildArrayBarsSvg(
   const pointerLabels = pointerNames
     .map(([key, name]) => {
       const idx = m[key];
-      if (idx == null || idx < 0 || idx >= layouts.length) return "";
-      const L = layouts[idx]!;
+      if (idx == null || !Number.isFinite(Number(idx))) return "";
+      const i = Math.max(0, Math.min(layouts.length - 1, Math.floor(Number(idx))));
+      const L = layouts[i];
+      if (!L) return "";
       const color = isSwap ? "#e76f51" : name === "mid" ? "#e9c46a" : "#e9c46a";
       return `<text x="${L.cx}" y="${marginTop + areaH + 72}" text-anchor="middle" fill="${color}" font-size="30" font-family="Arial" font-weight="700">${name}</text>`;
     })
@@ -1572,13 +2790,14 @@ export function buildArrayBarsSvg(
   if (
     m.lo != null &&
     m.hi != null &&
-    m.lo >= 0 &&
-    m.hi >= m.lo &&
-    m.lo < layouts.length &&
-    m.hi < layouts.length
+    Number.isFinite(Number(m.lo)) &&
+    Number.isFinite(Number(m.hi)) &&
+    Number(m.hi) >= Number(m.lo)
   ) {
-    const x1 = layouts[m.lo]!.cx;
-    const x2 = layouts[m.hi]!.cx;
+    const i1 = Math.max(0, Math.min(layouts.length - 1, Math.floor(Number(m.lo))));
+    const i2 = Math.max(0, Math.min(layouts.length - 1, Math.floor(Number(m.hi))));
+    const x1 = layouts[i1]!.cx;
+    const x2 = layouts[i2]!.cx;
     const by = marginTop + areaH + 96;
     const stroke = isSwap ? "#e76f51" : "#627d98";
     rangeBracket = `<line x1="${x1}" y1="${by}" x2="${x2}" y2="${by}" stroke="${stroke}" stroke-width="4"/>
@@ -1628,8 +2847,11 @@ async function renderArrayBarsPngLavfi(
   const vf = buildArrayBarsLavfi(w, h, frame, localFont, writer, uiFont);
   if (!/drawtext/.test(vf)) return false;
   const base = path.basename(outPngPath);
-  const bg =
-    frame.layout === "cells" || frame.layout === "buckets" ? "0x000000" : "0x0b1f33";
+  const bg = /gradient/i.test(frame.algoName || "")
+    ? "0x020617"
+    : frame.layout === "cells" || frame.layout === "buckets" || frame.layout === "graph"
+      ? "0x000000"
+      : "0x0b1f33";
   // textfile= sidecars keep real Python (`//`, `==`, `[]`); pass -vf via argv (no shell).
   await execFileAsync(
     getFFmpegCommand(),
@@ -1672,6 +2894,8 @@ export async function renderArrayBarsPng(
 
 /** Sample clock for lavfi rasters during encode (upsample to outFps). */
 export const ALGO_MOTION_FPS = 15;
+/** Higher sample rate for continuous-cursor boards (Gradient Descent glide). */
+export const ALGO_MOTION_FPS_SMOOTH = 24;
 
 /**
  * MathBits teaching clips: slow enough to read each compare/swap.
@@ -1791,10 +3015,12 @@ export async function renderAlgorithmTimelineMp4(
   opts?: { durationSec?: number; outFps?: number; motionFps?: number; width?: number; height?: number }
 ): Promise<{ mp4Path: string; frameCount: number }> {
   const tl = readAlgorithmTimeline(timelineFile);
+  const profileFps = motionProfileFor(String(tl.kind || "")).motionFps;
   const r = await renderAlgorithmClipMp4(outMp4Path, tl.steps, {
     durationSec: opts?.durationSec ?? tl.durationSec,
     outFps: opts?.outFps,
-    motionFps: opts?.motionFps ?? ALGO_MOTION_FPS,
+    // Never fall back to the legacy 15fps default for MathBits boards.
+    motionFps: opts?.motionFps ?? profileFps,
     width: opts?.width,
     height: opts?.height,
     kind: tl.kind,
@@ -1858,7 +3084,8 @@ export async function attachAlgorithmVisuals(
   const cellBoard =
     frame.layout === "cells" ||
     frame.layout === "buckets" ||
-    steps.some((s) => s.layout === "cells" || s.layout === "buckets");
+    frame.layout === "graph" ||
+    steps.some((s) => s.layout === "cells" || s.layout === "buckets" || s.layout === "graph");
   const asset: ShotAssetRef = {
     assetId: `algorithm_viz:${kind}:single_board:timeline`,
     localPath: png,
@@ -1888,6 +3115,8 @@ export async function attachAlgorithmVisuals(
     environment: cellBoard ? "algorithm search board with code" : "algorithm diagram board",
     composition: "centered",
     transitionIn: "cut",
+    // Preserve lavfi board colors (match improve-* / final_improved look).
+    renderingInstructions: ["grade_intensity:0", "mathbits_algo_board"],
     visualConcept: {
       key: kind === "bubble_sort" ? "bubble_sort" : kind,
       subject: cellBoard ? `${kind} equal cells board` : `${kind} array bars`,
@@ -1924,7 +3153,7 @@ export async function attachAlgorithmVisuals(
         realtime: true,
         singleBoard: true,
         model: "state_f_t",
-        motionFps: ALGO_MOTION_FPS,
+        motionFps: motionProfileFor(kind).motionFps,
         durationSec: totalDur,
         frames: steps,
         denseStepCount: steps.length,

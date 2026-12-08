@@ -1,7 +1,6 @@
 ---
 name: review-video
 description: Review a produced final.mp4 from the video AI app (C:/Project/video), write improvement proposals, fix the root causes with tests, re-produce through the real backend and commit. Use when the user attaches outputs/free/<job>/final.mp4 files and asks what to add, remove or fix.
-disable-model-invocation: true
 ---
 
 # Review a produced video

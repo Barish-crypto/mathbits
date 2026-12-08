@@ -21,6 +21,8 @@ import { DEFAULT_RENDER_SCALE, buildConceptScene, cameraForMovement, parsePalett
 import { renderTrue3dFrame } from "../virtualProduction/renderTrue3d.js";
 import {
   ALGO_MOTION_FPS,
+  motionProfileFor,
+  readAlgorithmTimeline,
   renderAlgorithmTimelineMp4,
   timelinePathForPoster,
 } from "./algorithmViz.js";
@@ -169,8 +171,15 @@ function drawTextFilter(opts: ShotRenderOptions, h: number): string | null {
   return `drawtext=text='${text}':fontcolor=white:fontsize=${size}:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`;
 }
 
+/** MathBits algorithm board — keep lavfi colors as authored (no rim-light grade). */
+export function isAlgorithmVizPrimary(shot: Pick<ShotSpec, "visualAssets">): boolean {
+  const a = shot.visualAssets?.[0];
+  return !!(a && a.provider === "algorithm_viz");
+}
+
 /** grade_intensity:x / grade_intensity=x in renderingInstructions overrides the purpose default. */
-export function gradeIntensityFor(shot: Pick<ShotSpec, "narrativePurpose" | "renderingInstructions">): number {
+export function gradeIntensityFor(shot: Pick<ShotSpec, "narrativePurpose" | "renderingInstructions" | "visualAssets">): number {
+  if (isAlgorithmVizPrimary(shot)) return 0;
   for (const ins of shot.renderingInstructions ?? []) {
     const m = /grade_intensity\s*[:=]\s*([0-9]*\.?[0-9]+)/i.exec(String(ins));
     if (m) {
@@ -534,6 +543,13 @@ function resolveAlgorithmTimelinePath(asset: ShotAssetRef): string | null {
 function algorithmRealtimePlan(c: Ctx, asset: ShotAssetRef): Plan | null {
   const timeline = resolveAlgorithmTimelinePath(asset);
   if (!timeline) return null;
+  let motionFps = ALGO_MOTION_FPS;
+  try {
+    const kind = String(readAlgorithmTimeline(timeline).kind || "");
+    motionFps = motionProfileFor(kind).motionFps;
+  } catch {
+    /* keep default */
+  }
   const platePath = path.join(c.clipDir, `${safeId(c.shot.shotId)}_algo_live.mp4`);
   const vf =
     `scale=${c.outW}:${c.outH}:force_original_aspect_ratio=decrease,` +
@@ -542,13 +558,13 @@ function algorithmRealtimePlan(c: Ctx, asset: ShotAssetRef): Plan | null {
   const plan = simplePlan(c, "algorithm_viz_realtime", videoInput(platePath, c.dur), vf, "stock_composite");
   plan.motionClass = "2d_transform";
   plan.asset = platePath;
-  plan.cacheKey = { algoRealtime: true, timeline, dur: c.dur, fps: c.fps, motionFps: ALGO_MOTION_FPS };
+  plan.cacheKey = { algoRealtime: true, timeline, dur: c.dur, fps: c.fps, motionFps };
   plan.prepare = async () => {
     if (fs.existsSync(platePath) && fs.statSync(platePath).size > 8_000) return;
     await renderAlgorithmTimelineMp4(platePath, timeline, {
       durationSec: c.dur,
       outFps: c.fps,
-      motionFps: ALGO_MOTION_FPS,
+      motionFps,
       width: c.outW,
       height: c.outH,
     });
@@ -746,9 +762,14 @@ export async function renderShotClip(shot: ShotSpec, style: StyleProfile, opts: 
   fs.mkdirSync(clipDir, { recursive: true });
 
   const still = primaryAsset(shot);
+  const algoBoard = isAlgorithmVizPrimary(shot);
+  // Signature algorithm boards (e.g. Gradient Descent final_improved) are authored in lavfi —
+  // rim-light grade / exposure pull / safe-zone dimmers wash out cyan HUD + cursor trail.
   const gamma =
-    still && (still.kind === "photo" || still.kind === "ai_image") ? exposureGammaFor((await stillMeanLuma(still.localPath)) ?? Number.NaN) : null;
-  const grade = gradeFilter(style, { intensity: gradeIntensityFor(shot) });
+    !algoBoard && still && (still.kind === "photo" || still.kind === "ai_image")
+      ? exposureGammaFor((await stillMeanLuma(still.localPath)) ?? Number.NaN)
+      : null;
+  const grade = algoBoard ? "" : gradeFilter(style, { intensity: gradeIntensityFor(shot) });
   const c: Ctx = {
     shot,
     style,
@@ -759,8 +780,8 @@ export async function renderShotClip(shot: ShotSpec, style: StyleProfile, opts: 
     frames,
     dur,
     grade: gamma ? [`eq=gamma=${gamma}`, grade].filter(Boolean).join(",") : grade,
-    zones: opts.safeZone ? safeZoneBoxes(outW, outH, opts.safeZone) : [],
-    drawText: drawTextFilter(opts, outH),
+    zones: !algoBoard && opts.safeZone ? safeZoneBoxes(outW, outH, opts.safeZone) : [],
+    drawText: algoBoard ? null : drawTextFilter(opts, outH),
     clipDir,
   };
   const plans = buildPlans(c);

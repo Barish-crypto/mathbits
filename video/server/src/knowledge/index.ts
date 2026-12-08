@@ -27,6 +27,13 @@ export {
   BINARY_SEARCH_DEMO_TARGET,
 } from "./algorithms/binarySearch.js";
 export {
+  executeMergeSort,
+  mergeSortEngine,
+  MERGE_SORT_ALGORITHM_ID,
+  MERGE_SORT_ENGINE_ID,
+  MERGE_SORT_DEMO_ARRAY,
+} from "./algorithms/mergeSort.js";
+export {
   getAlgorithmEngine,
   listAlgorithmEngines,
   resolveAlgorithmIdFromTopic,

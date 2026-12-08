@@ -42,3 +42,15 @@ export function getPixabayApiKey(): string | undefined {
 export function getPexelsApiKey(): string | undefined {
   return loadProviderKeyFromFile("PEXELS_API_KEY", ".pexels_api_key");
 }
+
+/** Epidemic Sound MCP account API key (https://www.epidemicsound.com/account/api-keys). */
+export function getEpidemicMcpApiKey(): string | undefined {
+  return (
+    loadProviderKeyFromFile("EPIDEMIC_SOUND_MCP_API_KEY", ".epidemic_mcp_api_key") ||
+    loadProviderKeyFromFile("EPIDEMIC_API_KEY", ".epidemic_mcp_api_key")
+  );
+}
+
+export function isEpidemicConfigured(): boolean {
+  return !!getEpidemicMcpApiKey();
+}

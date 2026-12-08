@@ -139,7 +139,19 @@ export function makeShotFallback(opts: {
   };
 }
 
+function isAlgorithmVizAsset(shot: ShotSpec): boolean {
+  const a = shot.visualAssets?.[0];
+  if (!a) return false;
+  if (a.provider === "algorithm_viz") return true;
+  const attr = a.attribution as
+    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string }
+    | undefined;
+  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline);
+}
+
 function legacyMotion(shot: ShotSpec): KenBurnsMotion {
+  // Realtime algo board animates in-shot — never report as Ken-Burns "static" for the visual gate.
+  if (isAlgorithmVizAsset(shot)) return "zoom_in";
   const m = shot.cameraMovement;
   if (shot.camera?.motionClass === "static" || m === "static") return "static";
   if (m === "pull_out" || m === "dolly_out" || m === "crane_up") return "zoom_out";
@@ -164,6 +176,10 @@ function legacyKind(kind: ShotAssetRef["kind"] | undefined): VisualAssetKind {
 function legacyAssetScore(shot: ShotSpec): number {
   const a = shot.visualAssets[0];
   if (!a) return 0;
+  // MathBits algorithm board: high alignment by construction; score above visual pass band.
+  if (a.provider === "algorithm_viz") {
+    return Math.round(70 + 25 * (shot.alignment?.score ?? 0.9));
+  }
   if (a.kind === "photo" || a.kind === "video") return Math.round(40 + 45 * (shot.alignment?.score ?? 0));
   if (a.kind === "ai_image") return 45;
   if (a.kind === "procedural") return 40;

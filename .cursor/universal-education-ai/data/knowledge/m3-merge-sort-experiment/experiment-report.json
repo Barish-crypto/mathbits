@@ -1,0 +1,75 @@
+{
+  "experiment": "M3 Merge Sort Knowledge Package",
+  "store_file": "C:\\Project\\.cursor\\universal-education-ai\\data\\knowledge\\m3-merge-sort-experiment\\knowledge-store.json",
+  "independent_merge": {
+    "result": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "comparisons": 4
+  },
+  "nodes": 3,
+  "edges": 3,
+  "sources": [
+    {
+      "id": "src.af8e2355",
+      "title": "Merge sort — Wikipedia",
+      "consulted": true
+    },
+    {
+      "id": "src.d9793145",
+      "title": "Introduction to Algorithms (CLRS)",
+      "consulted": false
+    },
+    {
+      "id": "src.6deea76f",
+      "title": "M2.2 Agent A research artifact (sess-db1d0e62)",
+      "consulted": true
+    },
+    {
+      "id": "src.d3939ecf",
+      "title": "M2.2 Agent C scientific evidence (sess-db1d0e62)",
+      "consulted": true
+    }
+  ],
+  "claims": [
+    {
+      "id": "claim.afed9fa6",
+      "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+      "status": "SUPPORTED",
+      "version": 3,
+      "supporting": 2,
+      "refuting": 0,
+      "reviews": 1
+    },
+    {
+      "id": "claim.a360cd98",
+      "statement": "On merging sorted runs [2,4,5] and [0,1,3] with stable ≤ left preference, the number of head comparisons is 6.",
+      "status": "CONTESTED",
+      "version": 3,
+      "supporting": 1,
+      "refuting": 2,
+      "reviews": 1
+    }
+  ],
+  "hud_claim_status": "CONTESTED",
+  "contradictions": [
+    {
+      "kind": "contradiction",
+      "description": "Claim claim.a360cd98 has supporting and refuting evidence",
+      "node_ids": [],
+      "edge_ids": [],
+      "labeled_as_analogy": false,
+      "is_causal_claim": false,
+      "evidence_backed": true,
+      "caveats": [
+        "Conflict preserved — do not auto-resolve"
+      ]
+    }
+  ],
+  "note": "Task completion of M2.2 Agents is not treated as automatic SUPPORTED; HUD claim independently re-checked."
+}

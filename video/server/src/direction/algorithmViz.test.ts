@@ -12,18 +12,25 @@ import {
   buildArrayBarsSvg,
   buildSearchBoardSvg,
   clampAlgorithmDurationSec,
+  annotateArrayChanges,
+  compactCodeWindow,
   detectAlgorithmVizKind,
   expandMotionFrames,
   framesForTopic,
   LABELED_ALGO_PNG_MIN_BYTES,
+  fractionalLayoutCx,
   lerpVizFrame,
   makeDrawTextWriter,
+  mergeSortSteps,
+  motionProfileFor,
   preferredAlgorithmDurationSec,
   readAlgorithmTimeline,
   renderAlgorithmClipMp4,
   renderArrayBarsPng,
   sampleBinarySearchFrames,
   sampleBubbleSortFrames,
+  sanitizeMathBitsDurationClaims,
+  sanitizeMathBitsTopic,
   sliceStepsForShot,
   stepPacingWeight,
   timelinePathForPoster,
@@ -111,6 +118,72 @@ describe("algorithmViz", () => {
     assert.ok(morphing || a.array.every((v, i) => v === b.array[i]), "heights morph or arrays equal");
   });
 
+  it("Gradient Descent cursorX lerps continuously and board is signature lavfi", () => {
+    const { kind, frames } = framesForTopic("Gradient Descent là gì", 20, "graphs-ml");
+    assert.equal(kind, "gradient");
+    assert.ok(frames.length >= 40, "dense GD keyframes");
+    const a = frames[2]!;
+    const b = frames[3]!;
+    const mid = lerpVizFrame(a, b, 0.5);
+    assert.ok(typeof mid.cursorX === "number");
+    assert.ok(
+      Math.abs((mid.cursorX || 0) - ((a.cursorX || 0) + (b.cursorX || 0)) / 2) < 0.05
+    );
+    // Mid-shot should not sit stuck on an integer hop for long — glide present.
+    const midShot = vizFrameAt(frames, 0.45);
+    assert.ok(typeof midShot.cursorX === "number");
+    assert.ok(!Number.isInteger(midShot.cursorX!) || Math.abs(midShot.cursorX! - 3) < 0.2);
+    const lavfi = buildArrayBarsLavfi(1080, 1920, midShot);
+    assert.match(lavfi, /gradient_descent\.py/i);
+    assert.match(lavfi, /LOSS/i);
+    assert.doesNotMatch(lavfi, /binary_search\.py/i);
+  });
+
+  it("motion profiles cover major kinds with smooth FPS + low hold", () => {
+    for (const kind of [
+      "gradient",
+      "binary_search",
+      "bubble_sort",
+      "graph",
+      "hash_map",
+      "stack_queue",
+      "recursion",
+      "big_o",
+    ]) {
+      const p = motionProfileFor(kind);
+      assert.ok(p.motionFps >= 20, kind);
+      assert.ok(p.hold <= 0.35, kind);
+      assert.ok(p.denseMinSteps >= 28, kind);
+    }
+    assert.ok(motionProfileFor("gradient").hold < motionProfileFor("bubble_sort").hold);
+    const layouts = [{ cx: 100 }, { cx: 200 }, { cx: 300 }];
+    assert.equal(fractionalLayoutCx(layouts, 1.5), 250);
+    assert.equal(fractionalLayoutCx(layouts, 0), 100);
+  });
+
+  it("Binary Search markers stay fractional during morph (pointer glide)", () => {
+    const steps = binarySearchSteps();
+    assert.ok(steps.length >= 3);
+    const a = steps[0]!;
+    const b = steps[1]!;
+    const mid = lerpVizFrame(a, b, 0.4);
+    if (a.markers?.mid != null && b.markers?.mid != null && a.markers.mid !== b.markers.mid) {
+      assert.ok(typeof mid.markers?.mid === "number");
+      assert.ok(!Number.isInteger(mid.markers!.mid!));
+    }
+    const hold = motionProfileFor("binary_search").hold;
+    assert.ok(hold < 0.5, "search morph dominates segment");
+  });
+
+  it("Binary Search board copy is VI teaching (no English init caption) + topic sanitize drops 15s", () => {
+    const steps = binarySearchSteps();
+    assert.ok(steps.every((s) => !/sorted array - init/i.test(`${s.caption} ${s.title}`)));
+    assert.ok(steps.some((s) => /mang da sort|lo|hi|mid|tim/i.test(`${s.caption} ${s.title} ${s.status}`)));
+    assert.equal(sanitizeMathBitsTopic("Binary Search trong 15 giây"), "Binary Search");
+    assert.match(sanitizeMathBitsDurationClaims("Hoc Binary Search trong 15 giây"), /20–25 giây/);
+    assert.equal(motionProfileFor("binary_search").motionFps, 24);
+  });
+
   it("binary search frames use TikTok-style cells, target 24 @ index 2", () => {
     const steps = sampleBinarySearchFrames(32);
     assert.ok(steps.every((f) => f.layout === "cells"));
@@ -124,7 +197,7 @@ describe("algorithmViz", () => {
     assert.ok(found);
     assert.equal(found!.highlight[0], 2);
     assert.equal(found!.codeLine, 6);
-    assert.ok(found!.status?.includes("found at 2"));
+    assert.ok(/tim tai 2|found at 2/i.test(found!.status || ""));
   });
 
   it("framesForTopic uses the bubble-sort engine id", () => {
@@ -187,7 +260,64 @@ describe("algorithmViz", () => {
     assert.match(vf, /drawbox=.*h=4/); // active [j,j+1] bracket
   });
 
-  it("builds search board lavfi with cells, pointers, and code panel", () => {
+  it("Merge Sort frames carry codeLine for compact panel", () => {
+    const frames = mergeSortSteps();
+    assert.ok(frames.length > 3);
+    for (const f of frames) {
+      assert.equal(f.algoName, "Merge Sort");
+      assert.ok(typeof f.codeLine === "number" && f.codeLine! >= 1);
+    }
+    const divide = frames.find((f) => f.label === "divide");
+    const compare = frames.find((f) => f.label === "merge_compare");
+    assert.ok(divide);
+    assert.ok(compare);
+    assert.equal(divide!.codeLine, 3);
+    assert.equal(compare!.codeLine, 10);
+    const lavfi = buildArrayBarsLavfi(1080, 1920, compare!, "C:/Windows/Fonts/consola.ttf");
+    assert.match(lavfi, /merge_sort|L\[i\]|stable/i);
+  });
+
+  it("marks DOI indexes where array values or focus actually change", () => {
+    const bub = bubbleSortSteps([4, 2, 3]);
+    assert.deepEqual(bub[0]!.changed, []);
+    const swap = bub.find((f) => f.label === "swap");
+    assert.ok(swap);
+    assert.ok((swap!.changed || []).length >= 2, "swap must mark both exchanged indexes");
+    const lavfi = buildArrayBarsLavfi(1080, 1920, swap!, "C:/Windows/Fonts/consola.ttf");
+    assert.match(lavfi, /DOI|thay doi|0x22d3ee/);
+
+    const bin = binarySearchSteps();
+    const withFocus = bin.find((f, i) => i > 0 && (f.changed || []).length > 0);
+    assert.ok(withFocus, "binary search should mark new mid/focus");
+
+    const manual = annotateArrayChanges([
+      { index: 0, label: "a", array: [1, 2], highlight: [0], title: "t" },
+      { index: 1, label: "b", array: [2, 1], highlight: [0, 1], title: "t" },
+    ]);
+    assert.deepEqual(manual[1]!.changed, [0, 1]);
+  });
+
+  it("compactCodeWindow keeps ≤3 lines centered on the active step", () => {
+    const lines = [
+      "def bubble_sort(a):",
+      "    n = len(a)",
+      "    for i in range(n):",
+      "        swapped = False",
+      "        for j in range(n - 1 - i):",
+      "            if a[j] > a[j + 1]:",
+      "                a[j], a[j + 1] = a[j + 1], a[j]",
+      "                swapped = True",
+      "        if not swapped:",
+      "            break",
+    ];
+    const win = compactCodeWindow(lines, 7, 3);
+    assert.equal(win.lines.length, 3);
+    assert.equal(win.lines[win.focusIndex]!.ln, 7);
+    assert.match(win.lines[win.focusIndex]!.text, /a\[j\], a\[j \+ 1\]/);
+    assert.ok(win.lines.every((l) => l.ln >= 6 && l.ln <= 8));
+  });
+
+  it("builds search board lavfi with cells, pointers, and compact code snippet", () => {
     const mid = sampleBinarySearchFrames(32).find((f) => f.label === "mid" && f.markers?.mid === 2)!;
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "viz-dt-"));
     try {
@@ -201,12 +331,35 @@ describe("algorithmViz", () => {
       const files = fs.readdirSync(dir).filter((f) => f.endsWith(".txt"));
       assert.ok(files.length >= 3);
       const blob = files.map((f) => fs.readFileSync(path.join(dir, f), "utf8")).join("\n");
-      assert.match(blob, /binary_search\.py|def binary_search/);
+      assert.match(blob, /binary_search\.py/);
       assert.match(blob, /mid = \(lo \+ hi\) \/\/ 2/);
-      assert.match(blob, /nums\[mid\] == target/);
-      assert.match(blob, /return mid/);
-      // Indent is applied via x= offset so nesting stays visible with proportional fonts.
-      assert.match(vf, /x=\d+:y=\d+:fontsize=24:fontcolor=0xe5e7eb/);
+      // Compact window — not the whole 10-line file.
+      assert.doesNotMatch(blob, /def binary_search[\s\S]*hi = mid - 1/);
+      assert.match(vf, /fontsize=34:fontcolor=0xf8fafc|fontsize=34:fontcolor=0xcbd5e1/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("bubble board lavfi uses compact code snippet not full IDE dump", () => {
+    const swap = sampleBubbleSortFrames(24).find((f) => f.label === "swap")!;
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "viz-bubble-"));
+    try {
+      const writer = makeDrawTextWriter(dir);
+      const vf = buildArrayBarsLavfi(1080, 1920, swap, "_drawfont.ttf", writer);
+      assert.match(vf, /1e3a8a/);
+      const blob = fs
+        .readdirSync(dir)
+        .filter((f) => f.endsWith(".txt"))
+        .map((f) => fs.readFileSync(path.join(dir, f), "utf8"))
+        .join("\n");
+      assert.match(blob, /bubble_sort\.py/);
+      assert.match(blob, /a\[j\], a\[j \+ 1\]|a\[j \+ 1\], a\[j\]/);
+      // Full 10-line dump would include both def + break; snippet around swap should not.
+      assert.ok(
+        !blob.includes("def bubble_sort") || !blob.includes("break"),
+        "should not embed the entire bubble_sort.py body"
+      );
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }

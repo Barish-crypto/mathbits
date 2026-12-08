@@ -17,6 +17,7 @@ set "TOKEN_FILE=%SERVER%\data\.nightly_api_token"
 set "FREELLM_KEY_FILE=%SERVER%\data\.freellm_api_key"
 set "PIXABAY_KEY_FILE=%SERVER%\data\.pixabay_api_key"
 set "PEXELS_KEY_FILE=%SERVER%\data\.pexels_api_key"
+set "EPIDEMIC_KEY_FILE=%SERVER%\data\.epidemic_mcp_api_key"
 set "PROMPTS_CHAT_KEY_FILE=%SERVER%\data\.prompts_chat_mcp_key"
 set "DB=%SERVER%\data\reel_factory.db"
 
@@ -111,6 +112,14 @@ if exist "%PEXELS_KEY_FILE%" (
   echo [..] No Pexels key file
 )
 
+set "EPIDEMIC_SOUND_MCP_API_KEY="
+if exist "%EPIDEMIC_KEY_FILE%" (
+  set /p EPIDEMIC_SOUND_MCP_API_KEY=<"%EPIDEMIC_KEY_FILE%"
+  echo [OK] Epidemic Sound MCP key file found
+) else (
+  echo [..] No Epidemic Sound MCP key file
+)
+
 set "PROMPTS_API_KEY="
 if exist "%PROMPTS_CHAT_KEY_FILE%" (
   set /p PROMPTS_API_KEY=<"%PROMPTS_CHAT_KEY_FILE%"
@@ -138,7 +147,7 @@ echo [..] Freeing stale listeners on BE port %BE_PORT% (if any)
 powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %BE_PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>nul
 call :sleep2
 echo [..] Starting MathBits backend on 0.0.0.0:%BE_PORT% ...
-start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE

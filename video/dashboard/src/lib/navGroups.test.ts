@@ -33,6 +33,7 @@ describe("AppNav IA groups", () => {
 
   it("algorithm topic suggestions exist for Create content titles", () => {
     assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.length >= 5);
+    assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /Merge Sort/i.test(t)));
     assert.ok(
       ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /sort|search|big o|hash|bfs|dfs|gradient/i.test(t))
     );

@@ -4,12 +4,13 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   countInFlightJobs,
-  inFlightBannerText,
   isJobInFlight,
   jobStatusBadgeClass,
   jobsPollIntervalMs,
 } from "@/lib/jobsStatus";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { localeTag, uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 import { unwrapList } from "@/lib/unwrapList";
 
 interface Job {
@@ -23,6 +24,7 @@ interface Job {
 }
 
 export default function JobsPage() {
+  const [lang] = useUiLang();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,7 +47,7 @@ export default function JobsPage() {
       const list = unwrapList<Job>(data);
       jobsRef.current = list;
       setJobs(list);
-      setLastRefresh(new Date().toLocaleTimeString("vi-VN"));
+      setLastRefresh(new Date().toLocaleTimeString(localeTag(lang)));
       setError("");
     } catch (e) {
       jobsRef.current = [];
@@ -70,24 +72,33 @@ export default function JobsPage() {
     return () => {
       if (timer) clearTimeout(timer);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- poll loop once on mount
   }, []);
 
   const inFlight = countInFlightJobs(jobs);
-  const banner = inFlightBannerText(inFlight);
+  const banner =
+    inFlight > 0 ? uiCopy.jobs(lang, "banner", { n: inFlight }) : "";
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <div className="flex flex-wrap justify-between items-center gap-3 mb-6">
-        <h1 className="text-3xl font-bold">Video Jobs</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3 mb-2">
+        <h1 className="text-3xl font-bold">{uiCopy.jobs(lang, "title")}</h1>
         <div className="flex items-center gap-3">
           {lastRefresh && (
-            <span className="text-xs text-gray-500 font-mono">refresh {lastRefresh}</span>
+            <span className="text-xs text-gray-500 font-mono">
+              {uiCopy.jobs(lang, "refresh", { t: lastRefresh })}
+            </span>
           )}
-          <Link href="/create" className="bg-blue-600 hover:bg-blue-700 rounded-lg px-4 py-2 font-medium">
-            Create New Job
+          <Link
+            href="/create"
+            className="bg-teal-600 hover:bg-teal-500 rounded-lg px-4 py-2 font-medium"
+          >
+            {uiCopy.jobs(lang, "create")}
           </Link>
         </div>
       </div>
+      <p className="text-sm text-gray-400 mb-1">{uiCopy.jobs(lang, "subtitle")}</p>
+      <p className="text-xs text-gray-500 mb-6">{uiCopy.jobs(lang, "statusLegend")}</p>
 
       {banner && (
         <div className="mb-4 rounded-lg border border-amber-700/60 bg-amber-950/30 px-4 py-3 text-sm text-amber-100">
@@ -95,26 +106,33 @@ export default function JobsPage() {
         </div>
       )}
 
-      {error && <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">{error}</div>}
+      {error && (
+        <div className="bg-red-900/30 border border-red-600 rounded-lg p-4 text-red-300 mb-6">
+          {error}
+        </div>
+      )}
 
       {loading ? (
-        <div className="text-center py-12 text-gray-400">Loading...</div>
+        <div className="text-center py-12 text-gray-400">{uiCopy.jobs(lang, "loading")}</div>
       ) : jobs.length === 0 ? (
         <div className="text-center py-12 text-gray-400">
-          No jobs yet. <Link href="/create" className="text-blue-400 hover:text-blue-300 ml-2">Create your first job</Link>
+          {uiCopy.jobs(lang, "empty")}{" "}
+          <Link href="/create" className="text-teal-400 hover:text-teal-300 ml-2">
+            {uiCopy.jobs(lang, "emptyCta")}
+          </Link>
         </div>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left">
             <thead>
               <tr className="border-b border-gray-700">
-                <th className="pb-3 font-medium">ID</th>
-                <th className="pb-3 font-medium">Topic</th>
-                <th className="pb-3 font-medium">Mode</th>
-                <th className="pb-3 font-medium">Language</th>
-                <th className="pb-3 font-medium">Status</th>
-                <th className="pb-3 font-medium">Created</th>
-                <th className="pb-3 font-medium">Actions</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colId")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colTopic")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colMode")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colLang")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colStatus")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colCreated")}</th>
+                <th className="pb-3 font-medium">{uiCopy.jobs(lang, "colActions")}</th>
               </tr>
             </thead>
             <tbody>
@@ -125,15 +143,24 @@ export default function JobsPage() {
                   <td className="py-3 capitalize">{job.mode}</td>
                   <td className="py-3">{job.language}</td>
                   <td className="py-3">
-                    <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${jobStatusBadgeClass(job.status)}`}>
+                    <span
+                      className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${jobStatusBadgeClass(job.status)}`}
+                    >
                       {job.status}
-                      {isJobInFlight(job.status) ? " · async" : ""}
+                      {isJobInFlight(job.status) ? uiCopy.jobs(lang, "asyncMark") : ""}
                     </span>
                   </td>
-                  <td className="py-3 text-sm text-gray-400">{Number.isFinite(Date.parse(job.created_at)) ? new Date(job.created_at).toLocaleString() : "—"}</td>
+                  <td className="py-3 text-sm text-gray-400">
+                    {Number.isFinite(Date.parse(job.created_at))
+                      ? new Date(job.created_at).toLocaleString(localeTag(lang))
+                      : "—"}
+                  </td>
                   <td className="py-3">
-                    <Link href={`/jobs/${job.id}`} className="text-blue-400 hover:text-blue-300 text-sm font-medium">
-                      View
+                    <Link
+                      href={`/jobs/${job.id}`}
+                      className="text-teal-400 hover:text-teal-300 text-sm font-medium"
+                    >
+                      {uiCopy.jobs(lang, "view")}
                     </Link>
                   </td>
                 </tr>

@@ -1,9 +1,17 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { PRIMARY, type NavLink } from "@/lib/navGroups";
+import { LangSwitch } from "@/components/LangSwitch";
+import { primaryNav, uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 
-function LinkRow({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => void }) {
+function LinkRow({
+  links,
+  onNavigate,
+}: {
+  links: Array<{ href: string; label: string }>;
+  onNavigate?: () => void;
+}) {
   return (
     <div className="flex flex-wrap gap-1">
       {links.map((l) => (
@@ -23,6 +31,8 @@ function LinkRow({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => v
 export function AppNav() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileId = useId();
+  const [lang, setLang] = useUiLang();
+  const links = primaryNav(lang);
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -41,12 +51,15 @@ export function AppNav() {
             MathBits
           </div>
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
-            1 board · 20–25s · TikTok
+            {uiCopy.nav(lang, "tagline")}
           </div>
         </a>
 
-        <nav className="hidden lg:flex items-center gap-1 min-w-0" aria-label="Primary">
-          {PRIMARY.map((l) => (
+        <nav
+          className="hidden lg:flex items-center gap-1 min-w-0"
+          aria-label={lang === "en" ? "Primary" : "Điều hướng chính"}
+        >
+          {links.map((l) => (
             <a
               key={l.href}
               href={l.href}
@@ -58,11 +71,12 @@ export function AppNav() {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LangSwitch lang={lang} onChange={setLang} compact />
           <a
             href="/create"
             className="hidden sm:inline-flex rounded-lg bg-ku-accent text-ku-bg px-3 py-2 text-sm font-semibold hover:brightness-110 min-h-[40px] items-center"
           >
-            Tạo video
+            {uiCopy.nav(lang, "createCta")}
           </a>
           <button
             type="button"
@@ -71,7 +85,7 @@ export function AppNav() {
             aria-controls={mobileId}
             onClick={() => setMobileOpen((v) => !v)}
           >
-            Menu
+            {uiCopy.nav(lang, "menu")}
           </button>
         </div>
       </div>
@@ -81,7 +95,7 @@ export function AppNav() {
           id={mobileId}
           className="lg:hidden border-t border-ku-border bg-ku-elevated px-4 py-4 space-y-4"
         >
-          <LinkRow links={PRIMARY} onNavigate={() => setMobileOpen(false)} />
+          <LinkRow links={links} onNavigate={() => setMobileOpen(false)} />
         </div>
       ) : null}
     </header>

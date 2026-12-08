@@ -1,0 +1,267 @@
+{
+  "execution_id": "exec-m22-live-1796751631420",
+  "task_id": "task-C-qa",
+  "skill_id": "12",
+  "agent_identifier": "Agent-C-qa-scientific-fact-checker",
+  "status": "COMPLETED",
+  "summary": "Independent Merge Sort fact-check of Agent A research and Agent B visualization. Core divide-and-conquer recurrence, Θ(n log n) time, Θ(n) auxiliary space, stability-with-≤, and von Neumann 1945 attribution are supported by MIT 6.006, Harvard CS125, and Wikipedia (cross-checked 2026-12-09). Agent B demo trace on [38,27,43,3]→[3,27,38,43] with 5 head comparisons is independently reproduced. Agent A final-array result is correct, but HUD comparisons_final_merge=6 is refuted (independent execution yields 4). Scientific approval: CHANGES_REQUIRED (S1 HUD numeric error in research steps); viz package otherwise APPROVED_WITH_LABELS.",
+  "outputs": {
+    "scientific_approval": "CHANGES_REQUIRED",
+    "s0_count": 0,
+    "s1_count": 1,
+    "s2_count": 3,
+    "modes_checked": ["research_claims", "pseudocode", "demo_trace_A", "demo_trace_B", "hud_numerics", "sources", "narration_cues_B"],
+    "agent_a_research": "PARTIAL_PASS_WITH_S1",
+    "agent_b_viz": "APPROVED_WITH_LABELS",
+    "primary_blocking_issue": "task-A research step final_merge hud.comparisons_final_merge claims 6; independent stable two-pointer merge of [2,4,5]×[0,1,3] uses 4 head comparisons"
+  },
+  "artifacts": [
+    {
+      "artifact_type": "scientific_evidence",
+      "filename_or_reference": "merge-sort-scientific-evidence.json",
+      "description": "Claim-level verification of Merge Sort research + visualization with independent execution and source fetches",
+      "content": {
+        "topic": "merge_sort",
+        "approval": "CHANGES_REQUIRED",
+        "claims": [
+          {
+            "id": "c1",
+            "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": [
+              "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+              "https://people.seas.harvard.edu/~cs125/fall16/lec4.pdf",
+              "https://en.wikipedia.org/wiki/Merge_sort"
+            ],
+            "evidence_note": "MIT rec08 states a=2,b=2,f(n)=O(n) and recursion-tree O(n log n). Wikipedia states T(n)=2T(n/2)+n → O(n log n) via master theorem. Harvard lec4 uses mergesort as D&C exemplar and notes same recurrence family for FFT (T(n)=2T(n/2)+Θ(n))."
+          },
+          {
+            "id": "c2",
+            "statement": "Standard array merge sort uses Θ(n) auxiliary space; it is not in-place in the usual teaching implementation.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Wikipedia analysis/space table: O(n) auxiliary for common array form; linked-list form can be O(1) auxiliary pointers. Agent A/B correctly qualify classic array teaching form."
+          },
+          {
+            "id": "c3",
+            "statement": "Most common merge implementations are stable (preserve relative order of equal keys) when merge prefers ≤ from the left run.",
+            "verdict": "supported",
+            "research_status": "STRONGLY_SUPPORTED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Wikipedia: most implementations are stable; top-down merge pseudocode uses ≤ for left preference. Agent B labels stability policy; demo keys are distinct so stability is not empirically exercised (educational_simplification / policy label — OK)."
+          },
+          {
+            "id": "c4",
+            "statement": "Merge sort was invented by John von Neumann in 1945; detailed bottom-up analysis with Goldstine by 1948.",
+            "verdict": "supported",
+            "research_status": "STRONGLY_SUPPORTED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Wikipedia attributes invention to von Neumann 1945 citing Knuth TAOCP Vol.3 p.158; 1948 Goldstine & von Neumann report noted. Agent A correctly marks Knuth access as metadata_only — do not upgrade to VERIFIED from tertiary alone without primary-page check."
+          },
+          {
+            "id": "c5",
+            "statement": "On random RAM arrays, tuned quicksort often outperforms mergesort in practice, while mergesort remains preferable when stability or sequential/external access matters.",
+            "verdict": "supported",
+            "research_status": "STRONGLY_SUPPORTED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Wikipedia comparison section matches the claim with architecture caveats. Agent A note that this is comparative guidance, not a universal wall-clock law, is appropriate. Keep as labeled comparative claim."
+          },
+          {
+            "id": "a-demo-final",
+            "statement": "On instance [5,2,4,1,3,0], top-down merge sort yields [0,1,2,3,4,5] with left/right merges as narrated in Agent A steps.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": ["independent_execution"],
+            "evidence_note": "Independent Node execution reproduced splits [5,2,4]|[1,3,0], left→[2,4,5], right→[0,1,3], final→[0,1,2,3,4,5]."
+          },
+          {
+            "id": "a-hud-final-merge-cmp",
+            "statement": "Agent A step final_merge HUD claims comparisons_final_merge=6 for merging [2,4,5] with [0,1,3].",
+            "verdict": "refuted",
+            "research_status": "CONTRADICTED",
+            "sources": ["independent_execution"],
+            "evidence_note": "Stable two-pointer merge: 2vs0→0, 2vs1→1, 2vs3→2, 4vs3→3, then drain [4,5] with no further comparisons → 4 head comparisons. Total sort comparisons on this instance = 10, not 6. Severity S1 (HUD ≠ algorithm)."
+          },
+          {
+            "id": "v1",
+            "statement": "Top-down merge sort recursively splits [lo,hi) at mid=lo+⌊(hi−lo)/2⌋ until length ≤ 1, then merges by selecting the smaller head.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": [
+              "https://en.wikipedia.org/wiki/Merge_sort",
+              "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+              "independent_execution"
+            ],
+            "evidence_note": "Matches standard definition; Agent B states S1–S16 instantiate this correctly on A=[38,27,43,3]."
+          },
+          {
+            "id": "v2",
+            "statement": "For A=[38,27,43,3], result is [3,27,38,43] with 5 head comparisons (S5,S10,S12–S14) plus tail copies without comparison.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": ["independent_execution"],
+            "evidence_note": "Independent execution: merges [27,38] (1), [3,43] (1), root [3,27,38,43] (3) → total 5. Matches Agent B HUD progression 0→5."
+          },
+          {
+            "id": "v3",
+            "statement": "T(n)=2T(⌊n/2⌋)+Θ(n) for n>1, T(1)=Θ(1), solves to Θ(n log n).",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": [
+              "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+              "https://en.wikipedia.org/wiki/Merge_sort"
+            ],
+            "evidence_note": "Same as c1; Agent B floor form is the precise discrete teaching form."
+          },
+          {
+            "id": "v4",
+            "statement": "Classic merge sort uses Θ(n) auxiliary memory for the merge buffer.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Consistent with c2; Agent B correctly distinguishes in-place variants."
+          },
+          {
+            "id": "v5",
+            "statement": "When the merge prefers the left run on equal keys, the sort is stable.",
+            "verdict": "supported",
+            "research_status": "STRONGLY_SUPPORTED",
+            "sources": ["https://en.wikipedia.org/wiki/Merge_sort"],
+            "evidence_note": "Standard argument. Agent B explicitly notes demo has no ties — policy labeled, not empirically shown. Keep educational_simplification label if narrated as demonstrated."
+          },
+          {
+            "id": "cross-ab-instance",
+            "statement": "Agent A and Agent B use the same demo instance for Merge Sort handoff.",
+            "verdict": "refuted",
+            "research_status": "CONTRADICTED",
+            "sources": ["task-A-research.result.txt", "task-B-viz.result.txt"],
+            "evidence_note": "A uses [5,2,4,1,3,0]; B uses [38,27,43,3]. Not a scientific falsehood of either package alone, but a handoff inconsistency (S2). Both traces are internally valid on their own instances."
+          },
+          {
+            "id": "src-urls-live",
+            "statement": "Cited open URLs (Wikipedia Merge sort, MIT 6.006 rec08.pdf, Harvard CS125 lec4.pdf) resolve and contain the cited Merge Sort material.",
+            "verdict": "supported",
+            "research_status": "VERIFIED",
+            "sources": [
+              "https://en.wikipedia.org/wiki/Merge_sort",
+              "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+              "https://people.seas.harvard.edu/~cs125/fall16/lec4.pdf"
+            ],
+            "evidence_note": "TinyFish fetch_content retrieved all three successfully on 2026-12-09 during this QA run. No fabricated DOIs observed in packages."
+          }
+        ],
+        "evidence": [
+          "Independent Node merge-sort executor on [5,2,4,1,3,0]: final=[0,1,2,3,4,5], totalComparisons=10, finalMergeLocalComparisons=4 (refutes A hud 6).",
+          "Independent Node merge-sort executor on [38,27,43,3]: final=[3,27,38,43], totalComparisons=5 (supports B v2 / HUD).",
+          "Fetched MIT 6.006 rec08.pdf: Merge Sort O(n log n); a=2,b=2,f(n)=O(n); recursion tree O(n log n).",
+          "Fetched Harvard CS125 lec4.pdf: mergesort as divide/conquer/combine exemplar; same T(n)=2T(n/2)+Θ(n) family referenced.",
+          "Fetched Wikipedia Merge_sort: von Neumann 1945; stability; O(n) aux array space; T(n)=2T(n/2)+n; practical quicksort vs mergesort comparison.",
+          "Agent B narration cues align with states (divide → base → merge heads → Θ(n log n)/Θ(n) space); no VO↔sim contradiction found in provided cues.",
+          "No S0 wrong-law / wrong-direction findings in either package's core algorithm claims."
+        ]
+      }
+    },
+    {
+      "artifact_type": "qa_report",
+      "filename_or_reference": "merge-sort-qa-report.md",
+      "description": "Scientific fact-check report per scientific-accuracy-fact-checker template",
+      "content": {
+        "title": "Fact-check: Merge Sort (M2.2 live exec-m22-live-1796751631420)",
+        "verdict": {
+          "status": "CHANGES_REQUIRED",
+          "s0_s1_counts": "S0=0, S1=1",
+          "modes_checked": "research claims / pseudocode / Agent A demo steps / Agent B sim states+HUD / narration cues / open sources"
+        },
+        "claims_inventory": [
+          { "id": "c1", "claim": "T(n)=2T(n/2)+Θ(n) → Θ(n log n)", "location": "A research + B HUD", "type": "formula", "status": "VERIFIED", "evidence": "MIT+Harvard+Wikipedia+independent math" },
+          { "id": "c2", "claim": "Θ(n) aux space (array)", "location": "A+B", "type": "algorithm_property", "status": "VERIFIED", "evidence": "Wikipedia space analysis" },
+          { "id": "c3", "claim": "Stable with ≤ left preference", "location": "A+B", "type": "algorithm_property", "status": "STRONGLY_SUPPORTED", "evidence": "Wikipedia; B demo lacks ties" },
+          { "id": "c4", "claim": "von Neumann 1945", "location": "A history", "type": "historical_claim", "status": "STRONGLY_SUPPORTED", "evidence": "Wikipedia→Knuth; Knuth full text not fetched" },
+          { "id": "c5", "claim": "Quicksort often faster in RAM practice", "location": "A comparisons", "type": "interpretation", "status": "STRONGLY_SUPPORTED", "evidence": "Wikipedia comparison; architecture-dependent" },
+          { "id": "a-hud", "claim": "comparisons_final_merge=6", "location": "A step final_merge hud", "type": "simulation", "status": "CONTRADICTED", "evidence": "Independent merge uses 4 comparisons" },
+          { "id": "v2", "claim": "B demo 5 comparisons → [3,27,38,43]", "location": "B states S5–S16", "type": "simulation", "status": "VERIFIED", "evidence": "Independent execution matches" }
+        ],
+        "formula_and_calculation": [
+          "Recurrence T(n)=2T(⌊n/2⌋)+Θ(n), T(1)=Θ(1) is the standard top-down mergesort teaching form; master/recursion-tree → Θ(n log n).",
+          "Split mid=lo+⌊(hi−lo)/2⌋ on half-open ranges is correct (B S1 mid=2 for [0,4); A mid=3 for n=6).",
+          "Merge invariant (out prefix sorted / k smallest under stable ≤) is correct when both inputs are sorted."
+        ],
+        "algorithm_and_simulation": [
+          "A pseudocode (top-down MERGE_SORT + MERGE with ≤) matches Wikipedia list form and is scientifically sound; buffer management labeled educational_simplification.",
+          "A worked merges on [5,2,4,1,3,0] produce correct intermediate runs [2,4], [2,4,5], [0,3], [0,1,3], final [0,1,2,3,4,5].",
+          "A omits explicit base/split frames for [2]|[4] after showing [5]|[2,4] — pedagogical compression (S2), not incorrect if labeled.",
+          "B states S0–S16 + transitions T0–T15 are internally consistent; numeric_check outs match independent merges.",
+          "B comparison HUD increments only on pairwise head compares (correct teaching rule)."
+        ],
+        "narration_vs_animation": [
+          "B cues at t≈0.02/0.08/0.20/0.30/0.70/0.96 match divide → base → merge → complexity wrap; no contradiction found in provided package.",
+          "A has no separate narration track; captions match stated merges except the final-merge comparison count HUD."
+        ],
+        "sources": [
+          "MIT 6.006 Recitation 08 (fetched PDF) — open educational_resource",
+          "Harvard CS125 Lecture 4 (fetched PDF) — open educational_resource",
+          "Wikipedia Merge sort (fetched) — tertiary; used with cross-check",
+          "CLRS local corpus / Knuth TAOCP — cited by A; Knuth marked metadata_only (appropriate); CLRS local paraphrase not re-fetched as full text this run"
+        ],
+        "findings": {
+          "S0_Blocking": [],
+          "S1_Major": [
+            {
+              "issue": "Agent A research step `final_merge` sets hud.comparisons_final_merge=6, but merging [2,4,5] with [0,1,3] requires 4 head comparisons under the package's own ≤ merge rule.",
+              "correction": "Set comparisons_final_merge to 4 (or rename field to total_comparisons=10 if that was the intent). Add a regression assertion: merge([2,4,5],[0,1,3]).comparisons === 4."
+            }
+          ],
+          "S2_Minor": [
+            {
+              "issue": "Demo instance mismatch: A=[5,2,4,1,3,0] vs B=[38,27,43,3].",
+              "correction": "Pick one shared instance for video handoff, or explicitly document dual-demo mapping."
+            },
+            {
+              "issue": "A compresses [2,4] split/base frames; B fully expands n=4 tree (labeled simplification).",
+              "correction": "Keep B label; add A label 'intermediate singleton frames omitted' if those steps feed the board."
+            },
+            {
+              "issue": "Stability claimed but B demo has distinct keys only.",
+              "correction": "Retain footnote already present, or add a one-beat equal-key example if VO asserts 'demonstrated stability'."
+            }
+          ],
+          "S3_Nit": [
+            {
+              "issue": "c5 practical performance claim rests mainly on Wikipedia comparison section.",
+              "correction": "Optional: add a second practical source or keep soft wording already present."
+            }
+          ]
+        },
+        "corrections_in_order": [
+          "Fix A final_merge HUD comparison count 6 → 4 (or clarify total=10).",
+          "Align A/B demo instance for downstream video creator, or document two demos.",
+          "Keep educational_simplification / stability-policy labels on screen.",
+          "Do not upgrade c4 beyond STRONGLY_SUPPORTED without Knuth page evidence."
+        ],
+        "retest": [
+          "Unit: merge comparison counter on [2,4,5]×[0,1,3] === 4",
+          "Unit: full sort [5,2,4,1,3,0] === [0,1,2,3,4,5] and totalComparisons === 10",
+          "Unit: full sort [38,27,43,3] === [3,27,38,43] and totalComparisons === 5",
+          "Re-check HUD captions after A patch; spot-check B states unchanged"
+        ],
+        "scientific_approval_status": "CHANGES_REQUIRED"
+      }
+    }
+  ],
+  "evidence": [
+    "c1 supported: MIT 6.006 rec08 + Harvard CS125 lec4 + Wikipedia confirm T(n)=2T(n/2)+Θ(n) → Θ(n log n).",
+    "c2 supported: Wikipedia states O(n) auxiliary for common array mergesort.",
+    "c3 supported (STRONGLY_SUPPORTED): Wikipedia stability + ≤ left-preference pseudocode; B policy-labeled without tie demo.",
+    "c4 supported (STRONGLY_SUPPORTED): Wikipedia/Knuth attribution; primary Knuth text not fetched this run.",
+    "c5 supported (STRONGLY_SUPPORTED): Wikipedia practical comparison section with caveats.",
+    "a-demo-final supported: independent execution [5,2,4,1,3,0]→[0,1,2,3,4,5].",
+    "a-hud-final-merge-cmp REFUTED: comparisons_final_merge should be 4 not 6 (S1).",
+    "v1–v4 supported; v2 independently matched (5 comparisons on [38,27,43,3]).",
+    "v5 supported with label: stability policy stated, not exercised on distinct-key demo.",
+    "Source URLs live-fetched via TinyFish on 2026-12-09; no invented citations.",
+    "Approval: CHANGES_REQUIRED until A HUD numeric fix; B viz APPROVED_WITH_LABELS."
+  ],
+  "errors": []
+}

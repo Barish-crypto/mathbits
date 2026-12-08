@@ -155,6 +155,24 @@ describe("M30.1 educational workflow", () => {
     });
     assert.equal(pkg.knowledgeObject.kind, "algorithm");
   });
+
+  it("resolves merge sort engine + knowledge object from query", async () => {
+    assert.ok(listAlgorithmEngines().some((e) => e.algorithmId === "algo-merge-sort"));
+    const hits = searchKnowledgeObjects("merge sort");
+    assert.ok(hits.some((h) => h.id === "algo-merge-sort"));
+    const pkg = await runEducationalKnowledgeWorkflow({
+      query: "merge sort",
+      executionInput: { array: [38, 27, 43, 3, 9, 82, 10] },
+      persist: false,
+      mcpMock: true,
+    });
+    assert.equal(pkg.knowledgeObject.id, "algo-merge-sort");
+    assert.ok(pkg.execution);
+    assert.deepEqual((pkg.execution!.output as { array: number[] }).array, [
+      3, 9, 10, 27, 38, 43, 82,
+    ]);
+    assert.equal(pkg.execution!.engineId, "exec-merge-sort-v1");
+  });
 });
 
 describe("M30.1 MCP registry", () => {

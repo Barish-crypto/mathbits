@@ -246,6 +246,20 @@ describe("durationIntegrity M15.4", () => {
     assert.ok(d.firstDivergenceDetail?.includes("30"));
   });
 
+  it("ignores subtitle_end=0 (music_only empty SRT) when other stages match", () => {
+    const d = findFirstDurationDivergence({
+      requestedDurationSec: 22,
+      contentPlanDurationSec: 22,
+      storyboardTotalDurationSec: 22,
+      voiceDurationSec: 22,
+      sceneAllocDurationSec: 22,
+      subtitleEndSec: 0,
+      renderTimelineSec: 22,
+      ffprobeDurationSec: 22,
+    });
+    assert.equal(d.firstDivergenceStage, undefined, d.firstDivergenceDetail);
+  });
+
   it("findFirstDurationDivergence never prints NaN for bad requested", () => {
     const d = findFirstDurationDivergence({
       requestedDurationSec: Number.NaN,

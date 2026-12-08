@@ -1,10 +1,10 @@
-# AI Knowledge Universe — System Architecture
+# MathBits — System Architecture
 
 ## Overview
 
-AI Knowledge Universe is an extensible knowledge and scientific visualization platform. Interactive learning and cinematic educational video must share one knowledge + simulation source of truth. The legacy AI Reel Factory free-produce path remains the educational video export substrate (`server/src/direction/`, FFmpeg, TTS).
+**MathBits** is the TikTok-facing product: topic + brand niche → Algorithm / Simulation Engine → **one animated board** `f(t)` → **music_only** bed → QA → Jobs. Default export is a vertical **20–25s** MP4 (no TTS, no caption, no Create hook).
 
-See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, knowledge objects, algorithm execution contracts).
+The wider Knowledge Universe labs (Teacher, Graph, Virtual Studio, …) share knowledge + simulation contracts; free-produce remains the educational video export path (`server/src/direction/`, FFmpeg). See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for taxonomy / algorithm execution foundations.
 
 ## Architecture Layers
 
@@ -12,7 +12,8 @@ See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, k
 - Next.js 14 App Router (`dashboard/`) — only UI
 - Local all-in-one: `MO-DASHBOARD.bat` serves FE at `http://127.0.0.1:3002`
 - TypeScript, Tailwind CSS
-- Dark-mode responsive UI
+- Primary product: Home · Create · Jobs · Knowledge · Settings
+- UI locale VI/EN (`mathbits.uiLang` / `LangSwitch`); Ops board at `/dashboard`
 
 ### 2. Backend (API + Workflow Engine)
 - Node.js + TypeScript — default `HOST=0.0.0.0` `PORT=3000` (LAN-reachable)
@@ -22,34 +23,39 @@ See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, k
 - 9 pipeline agents (`AGENT_CATALOG`; CharacterDesigner / VoiceEditor / Publisher outside spine)
 
 ### 3. Rendering Engine
-- FFmpeg for video composition
+- FFmpeg for video composition / realtime board encode
 - FFprobe for quality verification
-- 9:16 vertical (1080x1920, 30 FPS, H.264 MP4, AAC)
+- 9:16 vertical (1080×1920, 30 FPS, H.264 MP4, AAC)
+- Algorithm boards: bars · cells · buckets · graph (+ concept cells for non-search kinds)
 
 ### 4. AI Provider Gateway
 - Provider-agnostic LLM gateway
 - OpenAI-compatible endpoints
 - Support for OpenAI, Gemini, FreeLLMAPI
-- Pluggable adapters for image/video/voice/avatar
+- Pluggable adapters for image/video/voice/avatar (voice unused on music_only default)
 
 ### 5. Publishing Integrations
 - TikTok Content Posting API (mock)
 - Instagram Graph API (mock)
 - YouTube Data API v3 (mock)
-- OAuth authorization (mock)
+- OAuth authorization (mock) — outside automatic free-produce
 
 ### 6. Analytics & Growth
 - Platform-specific analytics adapters (mock)
 - Performance comparison and A/B testing (mock)
 - AI-assisted recommendations
 
-## Data Flow
+## Data Flow (MathBits free-produce)
 
 ```
-INPUT → RESEARCH → SCRIPT → STORYBOARD →
-VISUAL GENERATION → VIDEO GENERATION → QA → METADATA → ANALYTICS
-(Publish / TTS / character design: outside default free-produce spine)
+TOPIC (+ niche) → detectAlgorithmVizKind (topic first)
+  → Algorithm Engine | Computational Simulation
+  → 1 board animate f(t)
+  → music_only epic bed
+  → QA → Jobs (completed | qa_failed with inspectable MP4)
 ```
+
+Brand niches (VI): **Sắp xếp** · **Tìm kiếm** · **Độ phức tạp** · **Cấu trúc dữ liệu** · **Đồ thị & ML cơ bản**.
 
 ## Database Schema
 

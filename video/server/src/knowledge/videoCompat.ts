@@ -24,7 +24,7 @@ export function buildVideoCompat(knowledgeTitle: string, knowledgeId: string): V
       "Interactive learning and video export must consume the same AlgorithmExecutionResult / SimulationSpec; LLM must not invent states for either path.",
     notes: [
       `Knowledge object ${knowledgeId} can seed the free-produce topic string today`,
-      "Bubble Sort + Binary Search share AlgorithmExecutionResult across learn + export",
+      "Merge Sort + Bubble Sort + Binary Search share AlgorithmExecutionResult across learn + export",
       "Audio default is music_only; FFmpeg lavfi boards package f(t) samples for TikTok",
       "Do not fork a second implementation of an algorithm for video frames",
     ],

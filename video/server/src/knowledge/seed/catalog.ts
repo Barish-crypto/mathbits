@@ -16,6 +16,10 @@ import {
   BINARY_SEARCH_DEMO_ARRAY,
   BINARY_SEARCH_DEMO_TARGET,
 } from "../algorithms/binarySearch.js";
+import {
+  MERGE_SORT_ALGORITHM_ID,
+  MERGE_SORT_DEMO_ARRAY,
+} from "../algorithms/mergeSort.js";
 
 export const GRADIENT_DESCENT_MODEL_ID = "model-gradient-descent";
 
@@ -268,6 +272,172 @@ export const bubbleSortAssessment: AssessmentPlan = {
   ],
 };
 
+export const mergeSortKnowledge: AlgorithmKnowledge = {
+  id: MERGE_SORT_ALGORITHM_ID,
+  title: "Merge Sort",
+  domainId: "cs-algorithms",
+  subdomainId: "cs-sorting",
+  kind: "algorithm",
+  definition:
+    "A stable, comparison-based divide-and-conquer sorting algorithm that recursively splits an array into halves, sorts each half, then merges the sorted halves into one ordered sequence.",
+  explanation:
+    "Merge sort divides the input until subarrays of length ≤ 1 (already sorted), then merges adjacent sorted runs with a two-pointer scan that always takes the smaller head. The merge uses Θ(n) comparisons in the worst case for n elements; across the recursion tree the total work is Θ(n log n). Unlike adjacent-swap sorts, correctness comes from the merge invariant, not from bubbling values to the end.",
+  prerequisites: ["concept-comparison-sort"],
+  learningObjectives: [
+    {
+      id: "lo-merge-1",
+      text: "Trace divide and merge on a small array and list each merged run",
+      bloomLevel: "apply",
+    },
+    {
+      id: "lo-merge-2",
+      text: "State Θ(n log n) time and why the algorithm is stable under ≤ merges",
+      bloomLevel: "understand",
+    },
+  ],
+  assumptions: [
+    "Elements are totally ordered",
+    "Array is finite and fits in memory",
+    "Merge compares with ≤ so equal keys keep left-before-right order",
+  ],
+  constraints: [
+    "Educational demo engine accepts at most 64 finite numbers",
+    "Classic top-down form uses Θ(n) auxiliary space for merges",
+  ],
+  scientificLimitations: [
+    "Not an in-place adjacent-swap sort; auxiliary arrays dominate teaching demos",
+    "Constant factors and cache behavior differ from heapsort/quicksort in practice",
+  ],
+  evidence: [
+    {
+      id: "src-clrs-merge",
+      title: "Introduction to Algorithms (CLRS)",
+      authorsOrOrg: "Cormen, Leiserson, Rivest, Stein",
+      publicationDate: "2009",
+      urlOrIdentifier: "ISBN:978-0-262-03384-8",
+      retrievedAt: NOW,
+      relevantPassage: "Chapter on divide-and-conquer / merge sort",
+      claimSupported: "Merge sort is a classical Θ(n log n) comparison sort via divide-and-merge",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Textbook citation metadata; proofs not inlined here",
+      isAiGenerated: false,
+    },
+    {
+      id: "src-knuth-merge",
+      title: "The Art of Computer Programming, Volume 3: Sorting and Searching",
+      authorsOrOrg: "Donald E. Knuth",
+      publicationDate: "1998",
+      urlOrIdentifier: "ISBN:978-0-201-89685-5",
+      retrievedAt: NOW,
+      claimSupported: "Merging sorted runs is a classical sorting building block",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Historical analysis; not a runtime citation fetch",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [
+    { targetId: "concept-comparison-sort", relation: "prerequisite" },
+    { targetId: BUBBLE_SORT_ALGORITHM_ID, relation: "related" },
+  ],
+  visualizationSpecId: "viz-merge-sort-array",
+  simulationSpecId: "sim-merge-sort",
+  teachingPlanId: "teach-merge-sort",
+  assessmentPlanId: "assess-merge-sort",
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["sorting", "o-nlogn", "stable", "divide-conquer", "teaching", "merge sort"],
+  createdAt: NOW,
+  updatedAt: NOW,
+  pseudocode: [
+    "procedure mergeSort(A[lo..hi]):",
+    "  if lo ≥ hi: return",
+    "  mid ← ⌊(lo+hi)/2⌋",
+    "  mergeSort(A[lo..mid])",
+    "  mergeSort(A[mid+1..hi])",
+    "  merge(A, lo, mid, hi)  // stable two-pointer merge",
+  ].join("\n"),
+  inputSchema: [
+    { name: "array", type: "array", description: "Numbers to sort ascending", required: true },
+  ],
+  outputSchema: [
+    { name: "array", type: "array", description: "Non-decreasing permutation of the input" },
+  ],
+  preconditions: ["array length ≥ 0", "every element is a finite number"],
+  postconditions: ["output is sorted ascending", "output is a permutation of input", "equal keys keep relative order"],
+  invariants: [
+    "After merging a range, that contiguous subarray is sorted",
+    "Recursive calls sort left and right halves before the merge",
+  ],
+  complexity: {
+    time: "Θ(n log n) comparisons in the worst, average, and best case for distinct keys",
+    space: "Θ(n) auxiliary for classic top-down merge buffers",
+    notes: "Teaching complexity; ignore language runtime constants",
+  },
+  testFixtures: [
+    { id: "fix-empty", input: { array: [] }, expectedOutput: { array: [] } },
+    { id: "fix-sorted", input: { array: [1, 2, 3] }, expectedOutput: { array: [1, 2, 3] } },
+    { id: "fix-reverse", input: { array: [3, 2, 1] }, expectedOutput: { array: [1, 2, 3] } },
+    {
+      id: "fix-demo",
+      input: { array: [...MERGE_SORT_DEMO_ARRAY] },
+      expectedOutput: { array: [...MERGE_SORT_DEMO_ARRAY].sort((a, b) => a - b) },
+    },
+  ],
+};
+
+export const mergeSortSimulationSpec: SimulationSpec = {
+  id: "sim-merge-sort",
+  knowledgeObjectId: MERGE_SORT_ALGORITHM_ID,
+  systemClass: ["deterministic", "discrete"],
+  variables: [
+    { name: "array", meaning: "Current permutation / board display values", unit: "dimensionless" },
+    { name: "lo", meaning: "Left index of active range", domain: "integer ≥ 0" },
+    { name: "hi", meaning: "Right index of active range", domain: "integer ≥ -1" },
+    { name: "mid", meaning: "Split index before merge", domain: "integer or null" },
+    { name: "phase", meaning: "divide | merge | done" },
+  ],
+  parameters: [],
+  equations: [],
+  initialConditions: { array: "user-provided" },
+  validityDomain: "Finite arrays of comparable total-ordered keys; demo engine: ≤64 finite numbers",
+  limitations: [
+    "Not a physical simulation",
+    "Does not model cache/branch costs",
+    "scientificallyValidated remains false for physical claims — this is a CS algorithm trace",
+  ],
+  scientificallyValidated: false,
+};
+
+export const mergeSortVisualizationSpec: VisualizationSpec = {
+  id: "viz-merge-sort-array",
+  knowledgeObjectId: MERGE_SORT_ALGORITHM_ID,
+  kind: "state_diagram",
+  bindsToStateKeys: ["array", "lo", "mid", "hi", "phase", "displayDuringMerge"],
+  rendererHint: "array_bars_divide_merge_highlight",
+  decorativeOnly: false,
+};
+
+export const mergeSortAssessment: AssessmentPlan = {
+  id: "assess-merge-sort",
+  knowledgeObjectId: MERGE_SORT_ALGORITHM_ID,
+  items: [
+    {
+      id: "q1",
+      prompt: "Trace merge sort on [38, 27, 43, 3] and list the array after each merge.",
+      kind: "trace_algorithm",
+      expectedNotes: "Halves merge to sorted runs; final [3, 27, 38, 43]",
+    },
+    {
+      id: "q2",
+      prompt: "Why is merge sort Θ(n log n) even on already-sorted input?",
+      kind: "explain",
+      expectedNotes: "Every level still merges n elements across log n levels",
+    },
+  ],
+};
+
 export const binarySearchKnowledge: AlgorithmKnowledge = {
   id: BINARY_SEARCH_ALGORITHM_ID,
   title: "Binary Search",
@@ -492,6 +662,7 @@ const CATALOG = [
   conceptComparisonSort,
   conceptInPlace,
   bubbleSortKnowledge,
+  mergeSortKnowledge,
   binarySearchKnowledge,
   gradientDescentModel,
 ] as const;
@@ -512,6 +683,8 @@ export function searchKnowledgeObjects(query: string) {
     return (
       hay.includes(q) ||
       (q.includes("bubble") && o.id === BUBBLE_SORT_ALGORITHM_ID) ||
+      ((q.includes("merge") || q.includes("trộn") || q.includes("tron")) &&
+        o.id === MERGE_SORT_ALGORITHM_ID) ||
       ((q.includes("binary") || q.includes("nhị phân") || q.includes("nhi phan")) &&
         o.id === BINARY_SEARCH_ALGORITHM_ID) ||
       (q.includes("gradient") && o.id === GRADIENT_DESCENT_MODEL_ID)
@@ -521,18 +694,21 @@ export function searchKnowledgeObjects(query: string) {
 
 export function getSimulationSpec(id: string): SimulationSpec | null {
   if (id === bubbleSortSimulationSpec.id) return bubbleSortSimulationSpec;
+  if (id === mergeSortSimulationSpec.id) return mergeSortSimulationSpec;
   if (id === binarySearchSimulationSpec.id) return binarySearchSimulationSpec;
   return null;
 }
 
 export function getVisualizationSpec(id: string): VisualizationSpec | null {
   if (id === bubbleSortVisualizationSpec.id) return bubbleSortVisualizationSpec;
+  if (id === mergeSortVisualizationSpec.id) return mergeSortVisualizationSpec;
   if (id === binarySearchVisualizationSpec.id) return binarySearchVisualizationSpec;
   return null;
 }
 
 export function getAssessmentPlan(id: string): AssessmentPlan | null {
   if (id === bubbleSortAssessment.id) return bubbleSortAssessment;
+  if (id === mergeSortAssessment.id) return mergeSortAssessment;
   if (id === binarySearchAssessment.id) return binarySearchAssessment;
   return null;
 }

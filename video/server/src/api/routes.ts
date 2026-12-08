@@ -1565,6 +1565,7 @@ export class ApiRouter {
         const { isFreeLlmConfigured, freeLlmListModels } = await import(
           "../providers/adapters/freeLlmApiAdapter.js"
         );
+        const { isEpidemicConfigured } = await import("../audio/epidemicMcp.js");
         const edge = await edgeTtsHealth();
         const circuit = getEdgeTtsCircuitSnapshot();
         const viVoices = edge.ok && !isEdgeTtsCircuitOpen() ? await listVietnameseEdgeVoices() : [];
@@ -1576,6 +1577,13 @@ export class ApiRouter {
             .filter((id) => /audio|speech|tts|omni|music/i.test(id))
             .slice(0, 12);
         }
+        const epidemicConfigured = isEpidemicConfigured();
+        const epidemicMusicOff =
+          String(process.env.EPIDEMIC_MUSIC || "1").trim().toLowerCase() === "0" ||
+          String(process.env.EPIDEMIC_MUSIC || "").trim().toLowerCase() === "false";
+        const epidemicAllowPreview = !["0", "false", "no"].includes(
+          String(process.env.EPIDEMIC_ALLOW_PREVIEW ?? "1").trim().toLowerCase()
+        );
         res.json({
           audioScorePass: AUDIO_SCORE_PASS,
           ttsCircuit: circuit,
@@ -1589,6 +1597,7 @@ export class ApiRouter {
             loudnorm: true,
             limiter: true,
             subtitleSyncGates: true,
+            epidemicMusic: epidemicConfigured && !epidemicMusicOff,
           },
           providers: {
             edge_tts: {
@@ -1611,9 +1620,19 @@ export class ApiRouter {
               configured: process.platform === "win32",
               license: "Windows SAPI local",
             },
+            epidemic_sound: {
+              configured: epidemicConfigured,
+              enabled: !epidemicMusicOff,
+              allowPreview: epidemicAllowPreview,
+              role: "primary epic BGM for music_only (MCP SearchRecordings → DownloadRecording or LQ preview)",
+              docs: "https://www.epidemicsound.com/account/api-keys",
+              keyFile: "server/data/.epidemic_mcp_api_key",
+              license:
+                "Epidemic Sound MCP — HQ needs subscription DownloadRecording; LQ preview is not claimed commercialUse",
+            },
             ffmpeg_local: {
               configured: true,
-              role: "mood BGM/SFX lavfi beds — project-owned",
+              role: "mood BGM/SFX lavfi beds — fallback after Epidemic / local music",
               license: "Generated locally",
             },
             elevenlabs: {

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { ALGORITHM_TOPIC_SUGGESTIONS } from "@/lib/navGroups";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
 import { Button, ErrorBanner, Panel } from "@/components/ui";
 
 type Stats = {
@@ -13,6 +15,7 @@ type Stats = {
 };
 
 export default function Home() {
+  const [lang] = useUiLang();
   const [stats, setStats] = useState<Stats | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -40,58 +43,60 @@ export default function Home() {
     <div className="text-ku-text space-y-8 ku-fade-in">
       <section className="space-y-4">
         <p className="text-[11px] uppercase tracking-[0.22em] text-ku-accentText">
-          MathBits · 1 board · 20–25s · TikTok
+          {uiCopy.home(lang, "eyebrow")}
         </p>
-        <h1 className="ku-display text-3xl sm:text-4xl">Chạy thuật toán thật → xuất reel</h1>
-        <p className="text-ku-muted max-w-2xl">
-          Một board + simulation liên tục (state = f(t)). Binary Search / Bubble Sort / Hash map từ
-          engine deterministic; MP4 nhạc epic — không hook, không TTS, không caption.
-        </p>
+        <h1 className="ku-display text-3xl sm:text-4xl">{uiCopy.home(lang, "title")}</h1>
+        <p className="text-ku-muted max-w-2xl">{uiCopy.home(lang, "blurb")}</p>
         <div className="flex flex-wrap gap-3">
           <a href="/create">
-            <Button type="button">Tạo video mới</Button>
+            <Button type="button">{uiCopy.home(lang, "ctaCreate")}</Button>
           </a>
           <a href="/knowledge">
             <Button type="button" variant="secondary">
-              Simulate trên web
+              {uiCopy.home(lang, "ctaSim")}
             </Button>
           </a>
           <a href="/jobs">
             <Button type="button" variant="ghost">
-              Jobs
+              {uiCopy.home(lang, "ctaJobs")}
             </Button>
           </a>
         </div>
         {stats ? (
           <p className="text-xs text-ku-faint">
-            Jobs: {stats.completed} xong · {stats.inProgress} đang chạy · {stats.failed} lỗi
+            {uiCopy.home(lang, "stats", {
+              done: stats.completed,
+              run: stats.inProgress,
+              fail: stats.failed,
+            })}
           </p>
         ) : null}
-        {error ? <ErrorBanner message={`Stats unavailable: ${error}`} /> : null}
+        {error ? <ErrorBanner message={uiCopy.home(lang, "statsErr", { err: error })} /> : null}
       </section>
 
       <Panel className="space-y-3">
-        <h2 className="font-medium">Pipeline</h2>
+        <h2 className="font-medium">{uiCopy.home(lang, "pipeline")}</h2>
         <ol className="text-sm text-ku-muted space-y-1.5 list-decimal list-inside">
           <li>
-            <span className="text-ku-text">Algorithm Engine</span> — chạy thật, emit bước
+            <span className="text-ku-text">{uiCopy.home(lang, "p1")}</span>
           </li>
           <li>
-            <span className="text-ku-text">Simulation</span> — discrete sim · state = f(t)
+            <span className="text-ku-text">{uiCopy.home(lang, "p2")}</span>
           </li>
           <li>
-            <span className="text-ku-text">Render</span> —{" "}
-            <strong className="text-ku-text font-medium">1 board</strong> animate suốt clip
+            <span className="text-ku-text">{uiCopy.home(lang, "p3")}</span>
           </li>
           <li>
-            <span className="text-ku-text">Export</span> — TikTok MP4 · 20–25s ·{" "}
-            <code className="text-ku-muted">music_only</code> · không hook
+            <span className="text-ku-text">{uiCopy.home(lang, "p4")}</span>
+          </li>
+          <li>
+            <span className="text-ku-text">{uiCopy.home(lang, "p5")}</span>
           </li>
         </ol>
       </Panel>
 
       <Panel className="space-y-3">
-        <h2 className="font-medium">Gợi ý chủ đề</h2>
+        <h2 className="font-medium">{uiCopy.home(lang, "topics")}</h2>
         <div className="flex flex-wrap gap-2">
           {ALGORITHM_TOPIC_SUGGESTIONS.map((topic) => (
             <a

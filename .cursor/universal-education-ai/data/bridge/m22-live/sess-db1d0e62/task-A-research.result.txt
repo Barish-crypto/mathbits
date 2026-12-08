@@ -1,0 +1,372 @@
+{
+  "execution_id": "exec-m22-live-1796751631420",
+  "task_id": "task-A-research",
+  "skill_id": "02",
+  "agent_identifier": "Agent-A-research",
+  "status": "COMPLETED",
+  "summary": "Structured Merge Sort research for educational visualization: divide-and-conquer profile, top-down steps on instance [5,2,4,1,3,0], Θ(n log n) time / O(n) auxiliary space (array), stability, comparisons vs quicksort/heapsort, and verified textbook/course sources (CLRS local corpus, Knuth via Wikipedia bibliography, MIT 6.006, Harvard CS125 notes).",
+  "outputs": {
+    "algorithm": "merge_sort",
+    "research_complete": true,
+    "animation_ready": true,
+    "primary_demo_instance": [5, 2, 4, 1, 3, 0]
+  },
+  "artifacts": [
+    {
+      "artifact_type": "research_report",
+      "filename_or_reference": "merge-sort-research.json",
+      "description": "Merge Sort research",
+      "content": {
+        "algorithm": "merge_sort",
+        "profile": {
+          "id": "merge-sort",
+          "name": "Merge Sort",
+          "aliases": ["mergesort", "merge-sort"],
+          "domains": ["computer-science", "algorithms", "sorting"],
+          "problemClass": "comparison-based-sorting",
+          "inputs": ["sequence (array or list) of n comparable keys"],
+          "outputs": ["permutation of input in nondecreasing order"],
+          "related": ["quicksort", "heapsort", "insertion_sort", "timsort", "external_merge_sort"]
+        },
+        "history": {
+          "origin": "Invented by John von Neumann in 1945; detailed bottom-up analysis appeared with Goldstine and von Neumann by 1948.",
+          "milestones": [
+            "1945 — von Neumann invents merge sort",
+            "1948 — Goldstine & von Neumann report analyzes bottom-up merge sort",
+            "Classic textbook treatments in Knuth TAOCP Vol. 3 §5.2.4 and CLRS divide-and-conquer chapters"
+          ],
+          "claim_status": "STRONGLY_SUPPORTED",
+          "source_ids": ["src-wikipedia-mergesort", "src-knuth-taocp3", "src-clrs-local"]
+        },
+        "principles": {
+          "intuition": "Divide the sequence into halves, recursively sort each half, then merge two already-sorted runs into one sorted run in linear time.",
+          "invariants": [
+            "A singleton (or empty) run is sorted.",
+            "After merge(L,R), the result is sorted if L and R were sorted.",
+            "Typical array implementations that take ≤ from the left run when keys compare equal are stable."
+          ],
+          "paradigm": "divide-and-conquer"
+        },
+        "formulas": {
+          "recurrence": "T(n) = 2 T(n/2) + Θ(n) for n > 1; T(1) = Θ(1)",
+          "closed_form": "T(n) = Θ(n log n) by Master Theorem / recursion-tree (log n levels, Θ(n) work per level)",
+          "variables": {
+            "n": "number of elements",
+            "T(n)": "running time (comparison / RAM model teaching abstraction)",
+            "a": "2 subproblems",
+            "b": "2 (halve size)",
+            "f(n)": "Θ(n) merge cost"
+          }
+        },
+        "pseudocode": {
+          "variant": "top-down list/array teaching form (educational_simplification of buffer management)",
+          "code": [
+            "function MERGE_SORT(A):",
+            "  if length(A) <= 1: return A",
+            "  mid = floor(length(A) / 2)",
+            "  left  = MERGE_SORT(A[0 .. mid-1])",
+            "  right = MERGE_SORT(A[mid .. n-1])",
+            "  return MERGE(left, right)",
+            "",
+            "function MERGE(L, R):",
+            "  result = empty",
+            "  while L and R nonempty:",
+            "    if first(L) <= first(R): append first(L); advance L",
+            "    else: append first(R); advance R",
+            "  append remaining of L or R",
+            "  return result"
+          ]
+        },
+        "steps": [
+          {
+            "index": 0,
+            "label": "init",
+            "title": "Merge Sort — start",
+            "caption": "Input A = [5, 2, 4, 1, 3, 0]. Recursively divide, then merge sorted halves.",
+            "highlight": [0, 1, 2, 3, 4, 5],
+            "markers": { "range": [0, 5] },
+            "state": { "array": [5, 2, 4, 1, 3, 0], "phase": "divide", "depth": 0 },
+            "hud": { "n": 6, "depth": 0, "comparisons": 0 },
+            "codeLine": 1
+          },
+          {
+            "index": 1,
+            "label": "split_root",
+            "title": "Divide root",
+            "caption": "Split into left [5,2,4] and right [1,3,0].",
+            "highlight": [0, 1, 2],
+            "markers": { "left": [0, 2], "right": [3, 5], "mid": 3 },
+            "state": { "array": [5, 2, 4, 1, 3, 0], "left": [5, 2, 4], "right": [1, 3, 0], "phase": "divide", "depth": 1 },
+            "hud": { "n": 6, "depth": 1, "mid": 3 },
+            "codeLine": 3
+          },
+          {
+            "index": 2,
+            "label": "split_left",
+            "title": "Divide left half",
+            "caption": "[5,2,4] → [5] | [2,4].",
+            "highlight": [0],
+            "markers": { "focus": "left", "left": [5], "right": [2, 4] },
+            "state": { "array": [5, 2, 4, 1, 3, 0], "active": [5, 2, 4], "phase": "divide", "depth": 2 },
+            "hud": { "depth": 2, "subproblem": "L" },
+            "codeLine": 3
+          },
+          {
+            "index": 3,
+            "label": "base_5",
+            "title": "Base case",
+            "caption": "Singleton [5] is sorted.",
+            "highlight": [0],
+            "markers": { "sorted_run": [5] },
+            "state": { "run": [5], "phase": "base", "depth": 3 },
+            "hud": { "depth": 3 },
+            "codeLine": 2
+          },
+          {
+            "index": 4,
+            "label": "merge_2_4",
+            "title": "Merge [2] and [4]",
+            "caption": "Compare 2≤4 → emit 2, then 4. Run = [2,4].",
+            "highlight": [1, 2],
+            "markers": { "L": [2], "R": [4], "out": [2, 4] },
+            "state": { "left": [2], "right": [4], "merged": [2, 4], "phase": "merge", "depth": 2 },
+            "hud": { "comparisons": 1, "mergedLen": 2 },
+            "codeLine": 6
+          },
+          {
+            "index": 5,
+            "label": "merge_5_24",
+            "title": "Merge [5] and [2,4]",
+            "caption": "2≤5 → 2; 4≤5 → 4; then 5. Left half sorted: [2,4,5].",
+            "highlight": [0, 1, 2],
+            "markers": { "L": [5], "R": [2, 4], "out": [2, 4, 5] },
+            "state": { "left": [5], "right": [2, 4], "merged": [2, 4, 5], "phase": "merge", "depth": 1 },
+            "hud": { "comparisons": 3, "mergedLen": 3 },
+            "codeLine": 6
+          },
+          {
+            "index": 6,
+            "label": "sort_right",
+            "title": "Sort right half",
+            "caption": "[1,3,0] → recursively → [0,1,3].",
+            "highlight": [3, 4, 5],
+            "markers": { "right_final": [0, 1, 3] },
+            "state": {
+              "right_trace": [
+                { "split": [[1], [3, 0]] },
+                { "merge": { "in": [[3], [0]], "out": [0, 3] } },
+                { "merge": { "in": [[1], [0, 3]], "out": [0, 1, 3] } }
+              ],
+              "phase": "merge",
+              "depth": 1
+            },
+            "hud": { "subproblem": "R", "right": [0, 1, 3] },
+            "codeLine": 5
+          },
+          {
+            "index": 7,
+            "label": "final_merge",
+            "title": "Final merge",
+            "caption": "Merge [2,4,5] with [0,1,3] → [0,1,2,3,4,5].",
+            "highlight": [0, 1, 2, 3, 4, 5],
+            "markers": { "L": [2, 4, 5], "R": [0, 1, 3], "out": [0, 1, 2, 3, 4, 5] },
+            "state": { "array": [0, 1, 2, 3, 4, 5], "phase": "done", "depth": 0 },
+            "hud": { "comparisons_final_merge": 6, "sorted": true },
+            "codeLine": 6
+          }
+        ],
+        "complexity": {
+          "time": "O(n log n)",
+          "time_tight": "Θ(n log n) typical top-down/bottom-up (best/average/worst all Θ(n log n) for standard non-natural merge sort)",
+          "space": "O(n)",
+          "space_notes": "Common array implementations use Θ(n) auxiliary buffer + O(log n) recursion stack; linked-list mergesort can use Θ(1) extra pointers beyond input nodes.",
+          "model": "comparison model / RAM teaching model; n = input length",
+          "best_average_worst": {
+            "best": "Θ(n log n) typical; natural mergesort can be Ω(n) on already-sorted input",
+            "average": "Θ(n log n)",
+            "worst": "Θ(n log n)"
+          },
+          "assumptions": [
+            "Keys comparable with total order",
+            "Standard binary merge (not adaptive natural-run variant unless stated)",
+            "Array auxiliary space counted for common teaching implementation"
+          ],
+          "evidence_sources": ["src-mit-6006-rec08", "src-clrs-local", "src-wikipedia-mergesort", "src-harvard-cs125"]
+        },
+        "claims": [
+          {
+            "id": "c1",
+            "statement": "Merge sort is a divide-and-conquer comparison sort with recurrence T(n)=2T(n/2)+Θ(n), solving to Θ(n log n).",
+            "verdict": "supported",
+            "status": "VERIFIED",
+            "sources": ["src-mit-6006-rec08", "src-harvard-cs125", "src-clrs-local"]
+          },
+          {
+            "id": "c2",
+            "statement": "Standard array merge sort uses Θ(n) auxiliary space; it is not in-place in the usual teaching implementation.",
+            "verdict": "supported",
+            "status": "VERIFIED",
+            "sources": ["src-wikipedia-mergesort", "src-clrs-local"]
+          },
+          {
+            "id": "c3",
+            "statement": "Most common merge implementations are stable (preserve relative order of equal keys).",
+            "verdict": "supported",
+            "status": "STRONGLY_SUPPORTED",
+            "sources": ["src-wikipedia-mergesort"]
+          },
+          {
+            "id": "c4",
+            "statement": "Merge sort was invented by John von Neumann in 1945; Knuth attributes early suggestion to von Neumann.",
+            "verdict": "supported",
+            "status": "STRONGLY_SUPPORTED",
+            "sources": ["src-wikipedia-mergesort", "src-knuth-taocp3"]
+          },
+          {
+            "id": "c5",
+            "statement": "On random RAM arrays, tuned quicksort often outperforms mergesort in practice, while mergesort remains preferable when stability or sequential/external access matters.",
+            "verdict": "supported",
+            "status": "STRONGLY_SUPPORTED",
+            "note": "Practice performance is architecture-dependent; treat as comparative guidance, not a universal wall-clock law.",
+            "sources": ["src-wikipedia-mergesort"]
+          }
+        ],
+        "comparisons": [
+          {
+            "axis": "worst-case time",
+            "merge_sort": "Θ(n log n)",
+            "quicksort": "Θ(n²) naive; expected Θ(n log n)",
+            "heapsort": "Θ(n log n)",
+            "insertion_sort": "Θ(n²)"
+          },
+          {
+            "axis": "auxiliary space (typical array)",
+            "merge_sort": "Θ(n)",
+            "quicksort": "Θ(log n) stack expected",
+            "heapsort": "Θ(1)",
+            "insertion_sort": "Θ(1)"
+          },
+          {
+            "axis": "stability",
+            "merge_sort": "yes (typical)",
+            "quicksort": "no (typical)",
+            "heapsort": "no",
+            "insertion_sort": "yes"
+          },
+          {
+            "axis": "shared_instance_note",
+            "note": "For video comparison beats, run mergesort vs quicksort on the same array [5,2,4,1,3,0] and report comparisons + whether order of equal keys is preserved (add duplicate keys if demoing stability)."
+          }
+        ],
+        "limitations_and_edge_cases": [
+          "Θ(n) extra memory can dominate on memory-tight devices (array form).",
+          "Constant factors and cache behavior often lose to tuned quicksort on in-memory random arrays.",
+          "n=0 / n=1 are immediate base cases.",
+          "Already-sorted input still costs Θ(n log n) for non-natural mergesort (educational_simplification if claiming 'always same cost').",
+          "Stability depends on merge tie-break (≤ from left); implementations that use < can break stability.",
+          "In-place mergesort variants exist but are more complex and may sacrifice stability or constants."
+        ],
+        "sources": [
+          {
+            "id": "src-clrs-local",
+            "title": "Introduction to Algorithms (CLRS) — sorting / divide-and-conquer mergesort treatment",
+            "authors": "Cormen, Leiserson, Rivest, Stein",
+            "year": 2009,
+            "venue": "MIT Press (3rd ed.)",
+            "isbn": "978-0-262-03384-8",
+            "note": "Real textbook; local MathBits corpus entry local-clrs-sorting (metadata + short paraphrase, not full text). Access: local_corpus",
+            "access": "local_corpus"
+          },
+          {
+            "id": "src-knuth-taocp3",
+            "title": "The Art of Computer Programming, Vol. 3: Sorting and Searching — §5.2.4 Sorting by Merging",
+            "authors": "Donald E. Knuth",
+            "year": 1998,
+            "venue": "Addison-Wesley (2nd ed.)",
+            "isbn": "0-201-89685-0",
+            "note": "Authoritative historical attribution of mergesort to von Neumann (p.158 cited via secondary bibliography). Access: metadata_only (not fetched full text this run)",
+            "access": "metadata_only"
+          },
+          {
+            "id": "src-wikipedia-mergesort",
+            "title": "Merge sort",
+            "authors": "Wikipedia contributors",
+            "year": 2026,
+            "venue": "Wikipedia",
+            "url": "https://en.wikipedia.org/wiki/Merge_sort",
+            "note": "Fetched 2026-12-09; used for algorithm outline, complexity table, history pointers, and bibliography cross-check. educational_resource / tertiary — claims cross-checked against MIT/Harvard/CLRS.",
+            "access": "open"
+          },
+          {
+            "id": "src-mit-6006-rec08",
+            "title": "6.006 Intro to Algorithms — Recitation 08: Merge Sort",
+            "authors": "MIT 6.006 course staff",
+            "year": 2011,
+            "venue": "MIT CSAIL course materials",
+            "url": "https://courses.csail.mit.edu/6.006/spring11/rec/rec08.pdf",
+            "note": "Fetched PDF; states O(n log n) mergesort, divide/conquer/merge steps, recurrence a=2,b=2,f(n)=O(n), recursion-tree sum O(n log n).",
+            "access": "open"
+          },
+          {
+            "id": "src-harvard-cs125",
+            "title": "CS125 Lecture 4 — Divide and Conquer (mergesort as D&C exemplar)",
+            "authors": "Harvard SEAS CS125",
+            "year": 2016,
+            "venue": "Harvard course notes",
+            "url": "https://people.seas.harvard.edu/~cs125/fall16/lec4.pdf",
+            "note": "Fetched PDF; mergesort as divide/conquer/combine template; same T(n)=2T(n/2)+Θ(n) recurrence family.",
+            "access": "open"
+          },
+          {
+            "id": "src-jeffe-notes",
+            "title": "Algorithms notes — Divide and Conquer (Mergesort; Knuth attribution)",
+            "authors": "Jeff Erickson",
+            "year": null,
+            "venue": "University of Illinois teaching notes",
+            "url": "http://jeffe.cs.illinois.edu/teaching/373/notes/01-divide.pdf",
+            "note": "Search hit confirms Knuth attribution and divide steps; PDF not fully extracted this run — treat as corroborating educational_resource.",
+            "access": "open"
+          }
+        ],
+        "animation_ready": {
+          "demo": {
+            "layout": "bars",
+            "instance": { "array": [5, 2, 4, 1, 3, 0] },
+            "hud": ["depth", "comparisons", "mergedLen", "phase"],
+            "variant": "top-down"
+          },
+          "steps": "see content.steps",
+          "terminalAssertions": [
+            "final array equals sorted([5,2,4,1,3,0])",
+            "every merge input pair was previously sorted",
+            "number of divide levels is ceil(log2 n)"
+          ],
+          "vizProposal": {
+            "shortBeatsSec": [0, 3, 7, 12, 17, 22],
+            "comparison": { "other": "quicksort", "sharedInstance": true, "metric": "comparisons_and_stability" },
+            "boardNotes": "Bar chart; pulse active subarray during divide; dual pointers during merge; stack depth HUD; optional ghost buffer row for O(n) aux space."
+          }
+        },
+        "handoff_to_video_creator": {
+          "engine_gap": "Confirm detectAlgorithmVizKind / sims supports merge_sort bars+merge pointers; if missing, extend-engine is a separate task.",
+          "checklist": [
+            "Profile + pseudocode stable",
+            "Concrete demo [5,2,4,1,3,0] steps reproducible",
+            "Layout bars + HUD depth/comparisons",
+            "References attached to claims c1–c5"
+          ]
+        }
+      }
+    }
+  ],
+  "evidence": [
+    "c1 VERIFIED: MIT 6.006 rec08 + Harvard CS125 + CLRS local corpus support T(n)=2T(n/2)+Θ(n) → Θ(n log n).",
+    "c2 VERIFIED: Wikipedia merge-sort analysis + CLRS-style teaching consensus on Θ(n) auxiliary array space.",
+    "c3 STRONGLY_SUPPORTED: Wikipedia states most implementations are stable; pseudocode uses ≤ for left preference.",
+    "c4 STRONGLY_SUPPORTED: Wikipedia (citing Knuth TAOCP Vol.3 p.158) attributes invention to von Neumann (1945).",
+    "c5 STRONGLY_SUPPORTED: Wikipedia comparison section notes practical quicksort vs stable/sequential advantages of mergesort.",
+    "Demo steps manually executed on [5,2,4,1,3,0] → [0,1,2,3,4,5].",
+    "TinyFish fetch_content retrieved Wikipedia, MIT PDF, and Harvard PDF on 2026-12-09 (no fabricated DOIs)."
+  ],
+  "errors": []
+}
