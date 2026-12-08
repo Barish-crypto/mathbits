@@ -9,6 +9,8 @@ import { directSequence, finalizeAfterAssets, persistableSequence, reviseFromQa,
 import { resolveShotAssets, type ShotAssetLogEntry } from "./shotAssets.js";
 import { scoreAssetRelevance } from "./visualAlignment.js";
 import { proceduralAvailable } from "./proceduralShot.js";
+import { attachAlgorithmVisuals } from "./algorithmViz.js";
+import { isAlgorithmVisualBrief } from "./visualConcepts.js";
 import { computeImageDHash } from "./dhash.js";
 import { analyzeFinalMp4 } from "./cinematicQa.js";
 import { planTargetedRevisions } from "./revisionPlanner.js";
@@ -235,7 +237,22 @@ export async function planCinematicProduction(input: PlanCinematicInput): Promis
 
   getPixabayApiKey();
   getPexelsApiKey();
-  const hasStock = !input.skipStock && (isPixabayConfigured() || isPexelsConfigured());
+  const algoBrief = isAlgorithmVisualBrief(input.brief);
+  let workingShots = planned.shots;
+  if (algoBrief) {
+    try {
+      const attached = await attachAlgorithmVisuals(planned.shots, input.workDir, input.brief);
+      if (attached?.shots.length) workingShots = attached.shots;
+    } catch (e) {
+      logger.warn("algorithm viz attach failed — falling back to stock/AI", {
+        jobId: input.jobId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  // MathBits / algorithm topics: prefer real viz stills; do not pull lifestyle stock.
+  const hasStock =
+    !algoBrief && !input.skipStock && (isPixabayConfigured() || isPexelsConfigured());
   const recentIds = loadRecentStockIds();
   for (const id of input.excludeAssetIds ?? []) {
     recentIds.add(id);
@@ -244,11 +261,11 @@ export async function planCinematicProduction(input: PlanCinematicInput): Promis
   const t1 = Date.now();
   const resolve = input.resolveAssets ?? resolveShotAssets;
   const resolved = await resolve({
-    shots: planned.shots,
+    shots: workingShots,
     workDir: input.workDir,
     scorer: scoreAssetRelevance,
     recentIds,
-    skipStock: input.skipStock || !hasStock,
+    skipStock: algoBrief || input.skipStock || !hasStock,
     fallback: makeShotFallback({
       workDir: input.workDir,
       palette: planned.style.palette,

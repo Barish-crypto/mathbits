@@ -28,8 +28,8 @@ export function buildVideoCompat(knowledgeTitle: string, knowledgeId: string): V
       "Do not fork a second bubble-sort implementation for video frames",
     ],
     notYetWired: [
-      "Automatic injection of execution steps into shot list (later cinematic education milestones)",
       "Subtitle sync from algorithm step timestamps",
+      "Non-bubble-sort topics still use conceptual bars (engines land per algorithm)",
     ],
   };
 }
