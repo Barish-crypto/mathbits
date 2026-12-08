@@ -3,7 +3,7 @@
 export type NavLink = { href: string; label: string };
 
 /**
- * Primary product: create algorithm-themed reels → edit/render → TikTok.
+ * Primary product: MathBits cinematic algorithm reels (visualize) → edit/render → TikTok.
  * Knowledge learning surfaces are not primary.
  */
 export const PRIMARY: NavLink[] = [

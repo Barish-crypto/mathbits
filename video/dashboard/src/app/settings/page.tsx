@@ -286,7 +286,7 @@ export default function SettingsPage() {
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-xl font-bold">$0 Free production board</h2>
               {board?.preferPollinations ? (
-                <span className="text-xs text-orange-300">Prefer Pollinations (FreeLLM image low/429)</span>
+                <span className="text-xs text-orange-300">Prefer Pollinations (image chain)</span>
               ) : null}
             </div>
             {board ? (

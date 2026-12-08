@@ -33,8 +33,8 @@ type CreateForm = {
 const PROGRESS_STEPS = [
   "Gửi job cho server",
   "Chọn chủ đề chưa dùng và viết lời thoại",
-  "Giọng + ảnh",
-  "FFmpeg render + QA",
+  "Giọng + visualize thuật toán (array bars)",
+  "FFmpeg cinematic render + QA",
   "Xong phần nhận job — theo dõi trang job",
 ];
 
@@ -276,12 +276,15 @@ export default function CreatePage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-2">Create — video thuật toán</h1>
+      <h1 className="text-3xl font-bold mb-2">Create — MathBits visualize</h1>
       <p className="text-sm text-gray-400 mb-2">
-        Tiêu đề/chủ đề nên liên quan thuật toán. Pipeline: script → render → QA → TikTok. Không phải app học tập.
+        Chủ đề phải là thuật toán. Mặc định <strong className="text-teal-300/90 font-medium">Cinematic</strong> +
+        visualize array bars (Bubble Sort lấy state từ execution engine). Pipeline: script → visualize →
+        render → QA → TikTok.
       </p>
       <p className="text-xs text-gray-500 mb-6">
-        <code>POST /api/pipeline/free-produce</code> kèm <code>brandId</code> · mặc định lấy từ Settings → Brand
+        Brand MathBits · Duration gợi ý <strong className="text-gray-400 font-medium">15s</strong> cho một
+        thuật toán · <code>POST /api/pipeline/free-produce</code>
       </p>
 
       <div className="max-w-2xl mb-6">
@@ -530,6 +533,7 @@ export default function CreatePage() {
               max={120}
               disabled={loading}
             />
+            <p className="text-xs text-gray-500 mt-1">15s = một ý thuật toán (hook → giải thích → ví dụ).</p>
           </div>
         </div>
 
@@ -578,7 +582,8 @@ export default function CreatePage() {
             </ol>
             <p className="text-xs text-gray-500">
               Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · pipeline nền
-              thường 3–5 phút (ảnh stock/Pollinations + render). Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
+              thường 3–5 phút (visualize + Pollinations/SVG + render). Đã chờ {elapsedSec}s — nếu treo,
+              mở /jobs.
             </p>
           </div>
         )}

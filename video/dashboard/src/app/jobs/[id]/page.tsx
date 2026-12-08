@@ -159,7 +159,7 @@ export default function JobDetailPage() {
               <span className="text-xs text-gray-400">stage: {job.production.currentStage}</span>
             )}
             {isJobInFlight(job.status) && (
-              <span className="text-xs text-amber-200/90">Auto-refresh 2.5s · FreeLLM nền</span>
+              <span className="text-xs text-amber-200/90">Auto-refresh 2.5s · visualize/render nền</span>
             )}
           </div>
 
@@ -266,7 +266,7 @@ export default function JobDetailPage() {
             <section>
               <h2 className="text-lg font-semibold mb-2">12-Agent Intelligence</h2>
               <p className="text-xs text-gray-500 mb-3">
-                FreeLLM / template / live pipeline · $0 ·{" "}
+                Cinematic free pipeline · $0 ·{" "}
                 {agents.filter((a) => a.status === "ran").length} ran ·{" "}
                 {agents.filter((a) => a.status === "skipped").length} skipped
               </p>

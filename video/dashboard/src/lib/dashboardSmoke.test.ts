@@ -158,14 +158,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("analysis/page.tsx"), /parseFetchJson/);
   });
 
-  it("Home is Algorithm Reels → TikTok (learning hubs not primary)", () => {
+  it("Home is MathBits visualize → TikTok (learning hubs not primary)", () => {
     const home = read("page.tsx");
-    assert.match(home, /Tạo video thuật toán|Algorithm short-form|TikTok/i);
+    assert.match(home, /Visualize thuật toán|MathBits|TikTok/i);
+    assert.match(home, /array-bar|visualize|Cinematic/i);
     assert.match(home, /\/api\/stats/);
     assert.match(home, /Total Videos/);
     assert.match(home, /ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
     assert.doesNotMatch(home, /\/api\/knowledge\/taxonomy/);
-    assert.match(read("create/page.tsx"), /ALGORITHM_TOPIC_SUGGESTIONS|video thuật toán/);
+    assert.match(read("create/page.tsx"), /ALGORITHM_TOPIC_SUGGESTIONS|MathBits visualize|Cinematic/i);
+    assert.match(read("../components/AppNav.tsx"), /MathBits/);
     assert.match(read("explore/ExplorePageInner.tsx"), /\/api\/knowledge\/objects/);
     assert.match(read("knowledge/[id]/page.tsx"), /\/api\/knowledge\/objects\//);
   });

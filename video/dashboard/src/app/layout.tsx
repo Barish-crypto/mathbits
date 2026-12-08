@@ -23,8 +23,9 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Algorithm Reels",
-  description: "Tạo video thuật toán, edit/render, đăng TikTok",
+  title: "MathBits — Algorithm Reels",
+  description:
+    "MathBits: cinematic short về thuật toán — visualize array bars, render, đăng TikTok",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

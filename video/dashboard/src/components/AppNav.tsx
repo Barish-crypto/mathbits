@@ -46,10 +46,10 @@ export function AppNav() {
       <div className="ku-container flex items-center justify-between gap-3 py-3">
         <a href="/" className="shrink-0 group">
           <div className="ku-display text-lg sm:text-xl text-ku-text group-hover:text-ku-accentText transition">
-            Algorithm Reels
+            MathBits
           </div>
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
-            Tạo video · Edit · Đăng TikTok
+            Algorithm Reels · Visualize · TikTok
           </div>
         </a>
 

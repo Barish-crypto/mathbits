@@ -134,11 +134,12 @@ export default function Home() {
     <div className="text-ku-text space-y-8 ku-fade-in">
       <section className="space-y-4">
         <p className="text-[11px] uppercase tracking-[0.22em] text-ku-accentText">
-          Algorithm short-form · TikTok
+          MathBits · Cinematic algorithm shorts · TikTok
         </p>
-        <h1 className="ku-display text-3xl sm:text-4xl">Tạo video thuật toán → đăng TikTok</h1>
+        <h1 className="ku-display text-3xl sm:text-4xl">Visualize thuật toán → đăng TikTok</h1>
         <p className="text-ku-muted max-w-2xl">
-          Không phải app học tập. Pipeline đơn giản: chọn chủ đề thuật toán, render, QA, publish.
+          Không phải app học tập. Mỗi clip xoay quanh thuật toán: cinematic mode, array-bar
+          visualize (Bubble Sort từ execution engine), render 15s, rồi publish.
         </p>
         <div className="flex flex-wrap gap-3">
           <a href="/create">
@@ -158,9 +159,21 @@ export default function Home() {
       </section>
 
       <Panel className="space-y-3">
+        <h2 className="font-medium">Pipeline MathBits</h2>
+        <ol className="text-sm text-ku-muted space-y-1 list-decimal list-inside">
+          <li>Chủ đề thuật toán (Bubble Sort, Binary Search, Big O…)</li>
+          <li>Mode cinematic + visualize thanh array / diagram</li>
+          <li>Render + QA → Jobs → Publish TikTok</li>
+        </ol>
+        <p className="text-xs text-ku-faint">
+          Ảnh: Pixabay/Pexels → Pollinations → SVG. FreeLLM image không bắt buộc.
+        </p>
+      </Panel>
+
+      <Panel className="space-y-3">
         <h2 className="font-medium">Gợi ý tiêu đề / chủ đề thuật toán</h2>
         <p className="text-sm text-ku-muted">
-          Bấm để mở Create với topic sẵn — chỉ là nội dung video, không mở bài học.
+          Bấm để mở Create với topic sẵn — nội dung video có visualize, không mở bài học.
         </p>
         <div className="flex flex-wrap gap-2">
           {ALGORITHM_TOPIC_SUGGESTIONS.map((topic) => (

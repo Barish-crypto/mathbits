@@ -261,7 +261,7 @@ export default function Home() {
           </table>
         </div>
         <p className="text-xs text-gray-500 mt-4">
-          free_only: không dùng paid. Khi FreeLLM image gần hết quota hoặc 429 → ưu tiên Pollinations, rồi FFmpeg
+          free_only: không dùng paid. Ảnh mặc định: stock → Pollinations → SVG (FreeLLM image opt-in)
           still. Chi tiết key setup tại{" "}
           <a href="/settings" className="text-blue-400 hover:underline">
             Settings → Free Providers

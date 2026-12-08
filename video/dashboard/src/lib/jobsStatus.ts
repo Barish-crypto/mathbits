@@ -67,7 +67,7 @@ export function jobStatusBadgeClass(status: string): string {
 
 export function inFlightBannerText(count: number): string {
   if (count <= 0) return "";
-  return `${count} job${count === 1 ? "" : "s"} đang chạy nền (async FreeLLM) — auto-refresh nhanh hơn.`;
+  return `${count} job${count === 1 ? "" : "s"} đang chạy nền (async visualize/render) — auto-refresh nhanh hơn.`;
 }
 
 export type ProduceBannerTone = "pending" | "inflight" | "success" | "failed";
