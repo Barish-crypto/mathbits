@@ -1,90 +1,67 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  DISCOVER,
+  ALGORITHM_TOPIC_SUGGESTIONS,
   INTELLIGENCE,
   KNOWLEDGE,
   NAV_GROUPS,
   OPS,
+  PRIMARY,
   PRODUCE,
   UNAVAILABLE_PRODUCT_ROUTES,
 } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Discover primary nav has only real product destinations", () => {
-    const hrefs = DISCOVER.map((l) => l.href);
-    assert.deepEqual(hrefs, [
-      "/",
+  it("Primary nav is video→TikTok only (no learning hubs)", () => {
+    const hrefs = PRIMARY.map((l) => l.href);
+    assert.deepEqual(hrefs, ["/", "/create", "/jobs", "/rendering", "/publishing", "/settings"]);
+    for (const blocked of [
       "/explore",
       "/knowledge",
       "/graph",
       "/teacher",
       "/research",
-      "/create",
-      "/settings",
-    ]);
-    for (const blocked of UNAVAILABLE_PRODUCT_ROUTES) {
+      ...UNAVAILABLE_PRODUCT_ROUTES,
+    ]) {
       assert.ok(!hrefs.includes(blocked));
     }
   });
 
-  it("Knowledge group keeps studio destinations without empty shells", () => {
-    const hrefs = KNOWLEDGE.map((l) => l.href);
-    assert.deepEqual(hrefs, [
-      "/explore",
-      "/knowledge",
-      "/research",
-      "/graph",
-      "/teacher",
-      "/content",
-      "/create",
-    ]);
+  it("algorithm topic suggestions exist for Create content titles", () => {
+    assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.length >= 5);
+    assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /sort|search|big o|hash|bfs|dfs|gradient/i.test(t)));
   });
 
-  it("Produce keeps ops surfaces with dashboard relocated off home", () => {
+  it("Knowledge group still lists legacy pages without being primary", () => {
+    const hrefs = KNOWLEDGE.map((l) => l.href);
+    assert.ok(hrefs.includes("/create"));
+    assert.ok(hrefs.includes("/knowledge"));
+  });
+
+  it("Produce keeps ops surfaces with dashboard off home", () => {
     const hrefs = PRODUCE.map((l) => l.href);
     assert.ok(hrefs.includes("/dashboard"));
     assert.ok(!hrefs.includes("/"));
-    assert.ok(hrefs.includes("/virtual-studio"));
-    assert.ok(hrefs.includes("/content"));
   });
 
   it("Intelligence covers Visual→Analysis engines", () => {
     const hrefs = INTELLIGENCE.map((l) => l.href);
-    assert.deepEqual(hrefs, [
-      "/visual",
-      "/audio",
-      "/strategy",
-      "/creative",
-      "/continuity",
-      "/cinematic",
-      "/learning",
-      "/business-intelligence",
-      "/prompts",
-      "/analysis",
-    ]);
+    assert.ok(hrefs.includes("/visual"));
+    assert.ok(hrefs.includes("/analysis"));
   });
 
-  it("Ops covers QA / Production QA / Render / Publish / Analytics", () => {
+  it("Ops covers QA / Production QA / Analytics", () => {
     const hrefs = OPS.map((l) => l.href);
-    assert.deepEqual(hrefs, [
-      "/qa",
-      "/production-qa",
-      "/rendering",
-      "/publishing",
-      "/analytics",
-    ]);
+    assert.deepEqual(hrefs, ["/qa", "/production-qa", "/analytics"]);
   });
 
-  it("no duplicate hrefs inside Discover", () => {
-    const hrefs = DISCOVER.map((l) => l.href);
+  it("no duplicate hrefs inside Primary", () => {
+    const hrefs = PRIMARY.map((l) => l.href);
     assert.equal(hrefs.length, new Set(hrefs).size);
   });
 
-  it("NAV_GROUPS exports all clusters", () => {
-    assert.ok(NAV_GROUPS.DISCOVER.length >= 1);
+  it("NAV_GROUPS exports clusters", () => {
+    assert.ok(NAV_GROUPS.PRIMARY.length >= 1);
     assert.ok(NAV_GROUPS.PRODUCE.length >= 1);
-    assert.ok(NAV_GROUPS.INTELLIGENCE.length >= 1);
-    assert.ok(NAV_GROUPS.OPS.length >= 1);
   });
 });

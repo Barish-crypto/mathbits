@@ -3,9 +3,9 @@
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
 **Product:** AI Reel Factory → **AI Knowledge Universe**  
-**Session:** M30.4.5 Website Experience & Design System Overhaul  
+**Session:** Product refocus — Algorithm Reels → TikTok  
 **Tip:** local `main` — do not push  
-**Verdict:** M30.4.5 redesigns product IA and design system (Discover nav, Knowledge Universe home, Explore, knowledge detail), keeps Studio Ops secondary, preserves video workflows. No empty fake hubs. **M30.5 not started.**
+**Verdict:** Primary UX is create algorithm-themed short video → jobs/render → TikTok publish. Knowledge learning surfaces (Teacher/Graph/Explore) demoted from primary nav; code kept but not the product goal. **M30.5 not started.**
 
 Prior reel work: Milestone commits M16–M30 plus short-reel quality commits remain on this branch. Prior cinematic direction under `server/src/direction/` is retained as the educational video export engine (historical label “M30.1 cinematic” in older notes).
 

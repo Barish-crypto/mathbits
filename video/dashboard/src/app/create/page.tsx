@@ -20,6 +20,7 @@ import {
   isProduceNetworkFailure,
   parseDurationTargetInput,
 } from "@/lib/createProduceUx";
+import { ALGORITHM_TOPIC_SUGGESTIONS } from "@/lib/navGroups";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type CreateForm = {
@@ -67,6 +68,15 @@ export default function CreatePage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [scriptPreview, setScriptPreview] = useState<ScriptPreview | null>(null);
   const [previewError, setPreviewError] = useState("");
+
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("topic");
+      if (q?.trim()) setFormData((f) => ({ ...f, topic: q.trim() }));
+    } catch {
+      /* ignore */
+    }
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -263,13 +273,31 @@ export default function CreatePage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-2">Create New Video</h1>
+      <h1 className="text-3xl font-bold mb-2">Create — video thuật toán</h1>
       <p className="text-sm text-gray-400 mb-2">
-        Chọn niche, xem lời sẽ đọc, rồi Produce. Video 15 giây. Chủ đề đã có video sẽ bị đổi.
+        Tiêu đề/chủ đề nên liên quan thuật toán. Pipeline: script → render → QA → TikTok. Không phải app học tập.
       </p>
       <p className="text-xs text-gray-500 mb-6">
         <code>POST /api/pipeline/free-produce</code> kèm <code>brandId</code> · mặc định lấy từ Settings → Brand
       </p>
+
+      <div className="max-w-2xl mb-6">
+        <p className="text-sm font-medium mb-2">Gợi ý chủ đề thuật toán</p>
+        <ul className="flex flex-wrap gap-2">
+          {ALGORITHM_TOPIC_SUGGESTIONS.map((t) => (
+            <li key={t}>
+              <button
+                type="button"
+                onClick={() => applySampleTopic(t)}
+                disabled={loading}
+                className="text-left text-xs bg-gray-900 border border-teal-800/60 hover:border-teal-500 rounded-lg px-3 py-2 text-teal-100/90"
+              >
+                {t}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-4">

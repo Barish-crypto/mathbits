@@ -23,8 +23,8 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "AI Knowledge Universe",
-  description: "Universal science, algorithms & interactive learning",
+  title: "Algorithm Reels",
+  description: "Tạo video thuật toán, edit/render, đăng TikTok",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

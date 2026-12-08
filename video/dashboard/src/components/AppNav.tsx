@@ -2,9 +2,9 @@
 
 import { useEffect, useId, useState } from "react";
 import {
-  DISCOVER,
   INTELLIGENCE,
   OPS,
+  PRIMARY,
   PRODUCE,
   type NavLink,
 } from "@/lib/navGroups";
@@ -27,9 +27,9 @@ function LinkRow({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => v
 }
 
 export function AppNav() {
-  const [opsOpen, setOpsOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const opsId = useId();
+  const moreId = useId();
   const mobileId = useId();
 
   useEffect(() => {
@@ -46,15 +46,15 @@ export function AppNav() {
       <div className="ku-container flex items-center justify-between gap-3 py-3">
         <a href="/" className="shrink-0 group">
           <div className="ku-display text-lg sm:text-xl text-ku-text group-hover:text-ku-accentText transition">
-            AI Knowledge Universe
+            Algorithm Reels
           </div>
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
-            Science · Algorithms · Interactive Learning
+            Tạo video · Edit · Đăng TikTok
           </div>
         </a>
 
-        <nav className="hidden xl:flex items-center gap-1 min-w-0" aria-label="Primary">
-          {DISCOVER.map((l) => (
+        <nav className="hidden lg:flex items-center gap-1 min-w-0" aria-label="Primary">
+          {PRIMARY.map((l) => (
             <a
               key={l.href}
               href={l.href}
@@ -66,31 +66,31 @@ export function AppNav() {
           <div className="relative ml-1">
             <button
               type="button"
-              aria-expanded={opsOpen}
-              aria-controls={opsId}
-              onClick={() => setOpsOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              aria-controls={moreId}
+              onClick={() => setMoreOpen((v) => !v)}
               className="rounded-lg px-2.5 py-2 text-sm text-ku-faint hover:text-ku-text hover:bg-ku-surface2"
             >
-              Studio Ops
+              More
             </button>
-            {opsOpen ? (
+            {moreOpen ? (
               <div
-                id={opsId}
-                className="absolute right-0 mt-2 w-[min(92vw,36rem)] rounded-xl border border-ku-border bg-ku-elevated shadow-ku p-4 space-y-3"
+                id={moreId}
+                className="absolute right-0 mt-2 w-[min(92vw,36rem)] rounded-xl border border-ku-border bg-ku-elevated shadow-ku p-4 space-y-3 z-50"
               >
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">Produce</div>
-                  <LinkRow links={PRODUCE} onNavigate={() => setOpsOpen(false)} />
+                  <LinkRow links={PRODUCE} onNavigate={() => setMoreOpen(false)} />
+                </div>
+                <div>
+                  <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">Ops</div>
+                  <LinkRow links={OPS} onNavigate={() => setMoreOpen(false)} />
                 </div>
                 <div>
                   <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">
                     Intelligence
                   </div>
-                  <LinkRow links={INTELLIGENCE} onNavigate={() => setOpsOpen(false)} />
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">Ops</div>
-                  <LinkRow links={OPS} onNavigate={() => setOpsOpen(false)} />
+                  <LinkRow links={INTELLIGENCE} onNavigate={() => setMoreOpen(false)} />
                 </div>
               </div>
             ) : null}
@@ -99,14 +99,14 @@ export function AppNav() {
 
         <div className="flex items-center gap-2">
           <a
-            href="/explore"
-            className="hidden sm:inline-flex rounded-lg border border-ku-border px-3 py-2 text-sm text-ku-muted hover:text-ku-accentText hover:border-ku-accent/40"
+            href="/create"
+            className="hidden sm:inline-flex rounded-lg bg-ku-accent text-ku-bg px-3 py-2 text-sm font-semibold hover:brightness-110 min-h-[40px] items-center"
           >
-            Search
+            Tạo video
           </a>
           <button
             type="button"
-            className="xl:hidden rounded-lg border border-ku-border px-3 py-2 text-sm text-ku-text min-h-[44px]"
+            className="lg:hidden rounded-lg border border-ku-border px-3 py-2 text-sm text-ku-text min-h-[44px]"
             aria-expanded={mobileOpen}
             aria-controls={mobileId}
             onClick={() => setMobileOpen((v) => !v)}
@@ -119,15 +119,15 @@ export function AppNav() {
       {mobileOpen ? (
         <div
           id={mobileId}
-          className="xl:hidden border-t border-ku-border bg-ku-elevated px-4 py-4 space-y-4"
+          className="lg:hidden border-t border-ku-border bg-ku-elevated px-4 py-4 space-y-4"
         >
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Discover</div>
-            <LinkRow links={DISCOVER} onNavigate={() => setMobileOpen(false)} />
+            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Chính</div>
+            <LinkRow links={PRIMARY} onNavigate={() => setMobileOpen(false)} />
           </div>
           <div>
-            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Studio Ops</div>
-            <LinkRow links={[...PRODUCE, ...OPS.slice(0, 4)]} onNavigate={() => setMobileOpen(false)} />
+            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Thêm</div>
+            <LinkRow links={[...PRODUCE, ...OPS]} onNavigate={() => setMobileOpen(false)} />
           </div>
         </div>
       ) : null}

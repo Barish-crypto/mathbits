@@ -2,6 +2,12 @@
 
 Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
+## Product focus (post M30.4.5 refocus)
+
+- Primary product is **Algorithm Reels → TikTok** (Create / Jobs / Render / Publish).
+- Knowledge learning pages (Teacher, Graph, Explore, Research) remain in the repo but are **not** in primary nav.
+- Algorithm topic chips are content-title helpers for video scripts — not a tutoring product.
+
 ## M30.4.5 Website Experience
 
 - Primary Discover nav only lists real backends; Simulations / Learning Paths / Experiments / My Learning hubs are **not** shipped as empty pages.
