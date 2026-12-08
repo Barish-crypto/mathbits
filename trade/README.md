@@ -115,6 +115,26 @@ Mỗi cửa sổ là một tháng (08, 09, 10, 11/2026) để một bộ lọc c
 
 Nếu MT5 đang có bản cập nhật chờ, nó sẽ tự khởi động lại giữa lượt chạy và làm mất tham số `/config`. Hãy để terminal cập nhật xong trước khi chạy `run_all.bat`.
 
+## A/B SAFE vs FAST trên vốn 100 USD
+
+Hai config đã có sẵn `Deposit=100`, `Leverage=1:500`, cùng khoảng `2026.08.01–12.01`, news guard tắt ở cả hai để đối chiếu công bằng. Chỉ khác chuỗi xác nhận và `InpATRMultiplier` (1,5 → 0,6); mọi guard tiền giữ nguyên.
+
+```powershell
+$exe = "C:\Program Files\MetaTrader 5\terminal64.exe"
+$proj = "C:\Project\trade"
+$term = "$env:APPDATA\MetaQuotes\Terminal\D0E8209F77C8CF37AD8BF550E51FF075"
+Rename-Item "$proj\startup.ini" startup.ini.off
+& $exe "/config:$proj\backtests\GOLD_SCALPER_V2.XAUUSD.M1.safe.ini"
+& $exe "/config:$proj\backtests\GOLD_SCALPER_V2.XAUUSD.M1.fast.ini"
+Rename-Item "$proj\startup.ini.off" startup.ini
+Copy-Item "$term\GSV2_safe.htm","$term\GSV2_fast.htm" "$proj\backtests\reports\"
+python build\report_audit.py --print
+```
+
+So sánh: số lệnh, net, PF, DD equity, lỗ lớn nhất/chuỗi lỗ, PnL theo giờ và theo tháng. Tiêu chí chấp nhận FAST không phải "net cao hơn" mà là: daily loss 9 USD không bị vượt, DD không tệ hơn SAFE, và có đủ lệnh ngoài mẫu để tin. FAST vẫn là demo-only cho đến khi có báo cáo này.
+
+Cảnh báo y hệt mục walk-forward: `.ini` phải UTF-16LE (nếu không, terminal nạp `startup.ini` và gắn EA lên chart demo thật); MT5 đang có bản cập nhật chờ sẽ tự restart làm mất `/config`. Tính đến 08/12/2026 **chưa ai được ủy quyền chạy đoạn lệnh trên**.
+
 ## Audit báo cáo backtest
 
 ```bash
