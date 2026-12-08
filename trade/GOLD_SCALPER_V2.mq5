@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.29"
-#property description "V6.29: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; all hard gates local and audited."
+#property version   "6.30"
+#property description "V6.30: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; WAIT and entry decisions audited."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -2736,6 +2736,19 @@ void LogEntryAudit(bool want_buy, const string mode)
       (want_buy ? "BUY" : "SELL"), mode, aligned, opposed, neutral));
 }
 
+// Master Brain audit rule: a rejected signal is still a decision and must be
+// recorded with its reason. Keep the original SKIP line for human readers and
+// add a structured WAIT line for the audit trail. Same arity as CTradeLogger.Log
+// so every existing call site can be switched without changing its arguments.
+void LogDecision(const string level, const string reason)
+{
+   g_logger.Log(level, reason);
+   if(level != "SKIP") return;
+   g_logger.Log("AUDIT", StringFormat(
+      "decision=WAIT mode=%s reason=%s external_approvals=none evidence=EA-local-only",
+      (InpBasketEnabled ? "BASKET" : "SAFE"), reason));
+}
+
 bool TimeFilterOK(string &reason)
 {
    MqlDateTime t;
@@ -3147,7 +3160,7 @@ bool TryOpenMarket(bool want_buy, string tag)
    double atr_m1 = g_trend.ATR_M1();
    if(atr_m1 <= 0.0)
    {
-      g_logger.Log("SKIP", "M1 ATR is not ready");
+      LogDecision("SKIP", "M1 ATR is not ready");
       return false;
    }
    double atr_dist = InpATRMultiplier * atr_m1;
@@ -3167,7 +3180,7 @@ bool TryOpenMarket(bool want_buy, string tag)
    if(!PlanHonestStop(atr_dist, min_dist, entry, InpMaxStopPercent,
                       loss_per_unit, cap_usd, sl_dist, reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return false;
    }
 
@@ -3175,7 +3188,7 @@ bool TryOpenMarket(bool want_buy, string tag)
    double spread_price = (double)SymbolInfoInteger(_Symbol, SYMBOL_SPREAD) * g_broker.Point();
    if(spread_price > 0.0 && sl_dist <= spread_price)
    {
-      g_logger.Log("SKIP", "SL distance does not exceed current spread");
+      LogDecision("SKIP", "SL distance does not exceed current spread");
       return false;
    }
    double reward_r = (InpFlexibleTP ? InpRunnerR : InpMinRR);
@@ -3183,19 +3196,19 @@ bool TryOpenMarket(bool want_buy, string tag)
                                             : entry - sl_dist * reward_r);
    if(!g_broker.ValidateStops(entry, sl, tp, want_buy, reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return false;
    }
 
    double volume = 0.0, loss = 0.0;
    if(!g_broker.CalculateVolume(type, entry, sl, cap_usd, volume, loss, reason))
    {
-      g_logger.Log("SKIP", StringFormat("RiskEngine rejected order: %s", reason));
+      LogDecision("SKIP", StringFormat("RiskEngine rejected order: %s", reason));
       return false;
    }
    if(loss > cap_usd + 0.000001)
    {
-      g_logger.Log("SKIP", StringFormat(
+      LogDecision("SKIP", StringFormat(
          "Calculated loss %.4f exceeds risk budget %.4f - NO TRADE", loss, cap_usd));
       return false;
    }
@@ -3216,7 +3229,7 @@ bool TryOpenMarket(bool want_buy, string tag)
    features[9] = loss;
    if(!SetupScoreAllows(features))
    {
-      g_logger.Log("SKIP", "Setup score is too weak");
+      LogDecision("SKIP", "Setup score is too weak");
       return false;
    }
 
@@ -3362,7 +3375,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.29 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.30 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
@@ -3766,17 +3779,17 @@ void RunBasket()
    string reason;
    if(!ExecutionReady(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!PortfolioReady(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!g_risk.CanTrade(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(InpDailyMoneyHalt && g_risk.DailyPnL() >= AccountMoney(InpDailyProfitTargetUSD))
@@ -3793,34 +3806,34 @@ void RunBasket()
    g_profit_pause_logged = false;
    if(!g_spread.IsSpreadOK(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!g_spread.IsLiquidityOK(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    double atr_pts = (g_broker.Point() > 0.0 ? g_trend.ATR_M1() / g_broker.Point() : 0.0);
    if(atr_pts <= 0.0 || atr_pts < InpMinATRPoints || atr_pts > InpMaxATRPoints)
    {
-      g_logger.Log("SKIP", StringFormat(
+      LogDecision("SKIP", StringFormat(
          "M1 ATR %.1f points outside [%.0f, %.0f]", atr_pts, InpMinATRPoints, InpMaxATRPoints));
       return;
    }
    if(!TimeFilterOK(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!g_news.CanTrade(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!g_monitor.DataFresh(reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    if(!g_monitor.BeforeTrade()) return;
@@ -3829,14 +3842,14 @@ void RunBasket()
    double m1_close = iClose(_Symbol, PERIOD_M1, 1);
    if(m1_open <= 0.0 || m1_close <= 0.0 || m1_close == m1_open)
    {
-      g_logger.Log("SKIP", "Basket waits: the last M1 candle has no direction");
+      LogDecision("SKIP", "Basket waits: the last M1 candle has no direction");
       return;
    }
    bool candle_up = (m1_close > m1_open);
    ENUM_TREND average = g_trend.TrendM1();
    if(average == TREND_NEUTRAL || (average == TREND_UP) != candle_up)
    {
-      g_logger.Log("SKIP", "Basket waits: the M1 candle does not agree with EMA 50/200");
+      LogDecision("SKIP", "Basket waits: the M1 candle does not agree with EMA 50/200");
       return;
    }
    bool want_buy = candle_up;
@@ -3850,13 +3863,13 @@ void RunBasket()
    if(!BasketDistances(AccountInfoDouble(ACCOUNT_BALANCE), one, spread_px,
                       sl_dist, tp_dist, loss_money, target_money, reason))
    {
-      g_logger.Log("SKIP", reason);
+      LogDecision("SKIP", reason);
       return;
    }
    double min_dist = (double)g_broker.StopsLevel() * g_broker.Point();
    if(min_dist > 0.0 && (sl_dist < min_dist || tp_dist < min_dist))
    {
-      g_logger.Log("SKIP", "Basket stop or target is inside the broker stop level");
+      LogDecision("SKIP", "Basket stop or target is inside the broker stop level");
       return;
    }
 
@@ -3865,7 +3878,7 @@ void RunBasket()
    if(!OrderCalcMargin(margin_type, _Symbol, InpBasketLot, entry, margin) ||
       margin * InpBasketOrders > AccountInfoDouble(ACCOUNT_MARGIN_FREE))
    {
-      g_logger.Log("SKIP", StringFormat(
+      LogDecision("SKIP", StringFormat(
          "Basket margin %.2f x %d does not fit free margin %.2f",
          margin, InpBasketOrders, AccountInfoDouble(ACCOUNT_MARGIN_FREE)));
       return;
@@ -3972,21 +3985,21 @@ void OnTick()
 
    string reason;
 
-   if(!ExecutionReady(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!PortfolioReady(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!g_risk.CanTrade(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!g_spread.IsSpreadOK(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!g_spread.IsLiquidityOK(reason)) { g_logger.Log("SKIP", reason); return; }
+   if(!ExecutionReady(reason)) { LogDecision("SKIP", reason); return; }
+   if(!PortfolioReady(reason)) { LogDecision("SKIP", reason); return; }
+   if(!g_risk.CanTrade(reason)) { LogDecision("SKIP", reason); return; }
+   if(!g_spread.IsSpreadOK(reason)) { LogDecision("SKIP", reason); return; }
+   if(!g_spread.IsLiquidityOK(reason)) { LogDecision("SKIP", reason); return; }
    double atr_pts = (g_broker.Point() > 0.0 ? g_trend.ATR_M1() / g_broker.Point() : 0.0);
    if(atr_pts <= 0.0 || atr_pts < InpMinATRPoints || atr_pts > InpMaxATRPoints)
    {
-      g_logger.Log("SKIP", StringFormat(
+      LogDecision("SKIP", StringFormat(
          "M1 ATR %.1f points outside [%.0f, %.0f]", atr_pts, InpMinATRPoints, InpMaxATRPoints));
       return;
    }
-   if(!TimeFilterOK(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!g_news.CanTrade(reason)) { g_logger.Log("SKIP", reason); return; }
-   if(!g_monitor.DataFresh(reason)) { g_logger.Log("SKIP", reason); return; }
+   if(!TimeFilterOK(reason)) { LogDecision("SKIP", reason); return; }
+   if(!g_news.CanTrade(reason)) { LogDecision("SKIP", reason); return; }
+   if(!g_monitor.DataFresh(reason)) { LogDecision("SKIP", reason); return; }
 
    g_logger.Log("INFO", StringFormat(
       "Higher frames: D1=%s H1=%s M45=%s M30=%s M5=%s",
@@ -4005,7 +4018,7 @@ void OnTick()
    if(!ChooseEntry(want_buy, scalp, side_why))
    {
       if(g_entry.Active()) g_entry.Reset();
-      g_logger.Log("SKIP", side_why);
+      LogDecision("SKIP", side_why);
       return;
    }
    g_logger.Log("INFO", side_why);
@@ -4056,14 +4069,14 @@ void OnTick()
    if(g_entry.Expired(bar_time))
    {
       g_entry.Reset();
-      g_logger.Log("SKIP", "Setup expired before M1 confirmation");
+      LogDecision("SKIP", "Setup expired before M1 confirmation");
       return;
    }
    bool stage_ready = false;
    g_entry.Advance(bar_time, stage_ready);
    if(!g_entry.Active())
    {
-      g_logger.Log("SKIP", InpSweepRequired
+      LogDecision("SKIP", InpSweepRequired
          ? "Waiting for an M5 liquidity sweep"
          : "Waiting for a usable M5 setup level");
       return;
@@ -4071,12 +4084,12 @@ void OnTick()
    if(g_entry.IsBuy() != want_buy)
    {
       g_entry.Reset();
-      g_logger.Log("SKIP", "Sweep direction conflicts with aligned higher timeframes");
+      LogDecision("SKIP", "Sweep direction conflicts with aligned higher timeframes");
       return;
    }
    if(!stage_ready)
    {
-      g_logger.Log("SKIP", g_entry.WaitingFor());
+      LogDecision("SKIP", g_entry.WaitingFor());
       return;
    }
    g_logger.Log("INFO", "M1 setup confirmed: BOS, retest and confirmation complete");
@@ -4085,13 +4098,13 @@ void OnTick()
                                  : SymbolInfoDouble(_Symbol, SYMBOL_ASK);
    if(g_exec.SameSideIsChasing(want_buy, chase_price))
    {
-      g_logger.Log("SKIP", "Price has not pulled back after the last exit");
+      LogDecision("SKIP", "Price has not pulled back after the last exit");
       return;
    }
    double stop_dist = EntryStopDistance(want_buy);
    if(stop_dist <= 0.0)
    {
-      g_logger.Log("SKIP", (g_last_stop_reason == ""
+      LogDecision("SKIP", (g_last_stop_reason == ""
          ? "M1 ATR or stop distance is not ready"
          : g_last_stop_reason));
       return;
@@ -4099,17 +4112,17 @@ void OnTick()
    int pullback = (InpFastEntry ? 3 : MeasuredPullback(want_buy, stop_dist));
    if(pullback == 0)
    {
-      g_logger.Log("SKIP", "Waiting for a one-minute pullback");
+      LogDecision("SKIP", "Waiting for a one-minute pullback");
       return;
    }
    if(pullback == 1)
    {
-      g_logger.Log("SKIP", "Pullback is too shallow");
+      LogDecision("SKIP", "Pullback is too shallow");
       return;
    }
    if(pullback == 2)
    {
-      g_logger.Log("SKIP", "Pullback is deeper than the stop");
+      LogDecision("SKIP", "Pullback is deeper than the stop");
       return;
    }
    g_exec.UseComment(scalp ? (InpComment + "S") : InpComment);

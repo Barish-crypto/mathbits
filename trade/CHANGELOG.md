@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.30 — 2026-12-08
+
+- **Audit trail giờ ghi cả quyết định bị từ chối.** Trước bản này chỉ có dòng `SKIP` dễ đọc và dòng `AUDIT` khi đã gửi lệnh; Master Brain yêu cầu WAIT cũng là một quyết định phải được lưu kèm lý do. Thêm `LogDecision()` giữ nguyên dòng `SKIP` và phát thêm `AUDIT decision=WAIT mode=... reason=... external_approvals=none evidence=EA-local-only`.
+- Tất cả **35+ call site** `SKIP` trong entry/basket/execution dùng chung helper này; không gate hay nhánh nào bị bỏ sót helper, nhưng **hành vi giao dịch không đổi** (chỉ thêm log).
+- **Không đổi tiền/chiến lược:** vốn 100 USD, cap hiệu dụng 3 USD, stop ATR, daily 9 / weekly 18 / DD 15% / profit pause 30, basket stop 15% và target 20% giữ nguyên.
+- Cập nhật phiên bản EA 6.29 → **6.30**, tái sinh `GOLD.bat` và `.ex5`. Verify: **86 unittest pass** (85 cũ + 1 guard mới); MetaEditor **0 errors, 0 warnings**. Không chạy tester, không lệnh thật, không push.
+
 ## v6.29 — 2026-12-08
 
 - **Lấp hai hard gate còn lệch giữa SAFE và BASKET.** Trước bản này, `OnTick()` kiểm tra algo/symbol mode còn `RunBasket()` thì không; giờ cả hai gọi chung `ExecutionReady()`. Thêm `PortfolioReady()` chặn plan mới khi đã có vị thế cùng magic/symbol hoặc equity không có sẵn.

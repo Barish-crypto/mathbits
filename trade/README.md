@@ -1,6 +1,6 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.29.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.30.
 
 ## Hồ sơ rủi ro
 
@@ -56,7 +56,7 @@ spread=0.15000 ... 0.23000
 
 Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (phiên 07–15, skip 11/12/14); riêng cap 3 USD của bản cũ bằng đúng ngân sách hiệu dụng hiện tại trên vốn 100 USD, nên số liệu đó vẫn dùng được cho khía cạnh tiền. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
 
-## Hard gates theo Gold Master Brain (v6.29)
+## Hard gates theo Gold Master Brain (v6.30)
 
 EA không gọi 17 skill bên ngoài được, nên không tự nhận "đã có Risk Manager/Portfolio Manager phê duyệt" hay confidence từ dữ liệu không có. Những gì MT5 quan sát được thì biến thành gate cứng, dùng chung cho SAFE và BASKET:
 
@@ -64,7 +64,7 @@ EA không gọi 17 skill bên ngoài được, nên không tự nhận "đã có
 - **Execution readiness**: terminal cho phép algo, symbol ở chế độ FULL. Trước v6.29 gate này chỉ có ở nhánh SAFE; BASKET đã được bổ sung.
 - **Portfolio**: không mở plan mới khi đã có vị thế cùng magic/symbol; equity phải có sẵn. Đây là gate cục bộ, **không phải** Portfolio Manager approval bên ngoài.
 - **Monitor / spread**: safe mode và spread vẫn là gate chặn entry ở cả hai nhánh.
-- **Audit trail**: mỗi lệnh ghi `AUDIT decision=... gates=risk:local_ok,portfolio:local_ok,news:local_ok,data:local_ok,execution:local_ok,monitor:local_ok,spread:local_ok external_approvals=none alignment=N/6 ... evidence=EA-local-only`. `alignment` chỉ là số khung D1/H1/M45/M30/M5/M1 cùng hướng, không phải confidence của 17 skill.
+- **Audit trail**: mỗi lệnh ghi `AUDIT decision=BUY|SELL ... external_approvals=none evidence=EA-local-only`; mỗi lần từ chối cũng ghi `AUDIT decision=WAIT mode=SAFE|BASKET reason=... external_approvals=none evidence=EA-local-only`. Dòng entry có đủ 6 hard gate dưới nhãn `local_ok` và `alignment=N/6`; `alignment` chỉ là số khung D1/H1/M45/M30/M5/M1 cùng hướng, không phải confidence của 17 skill.
 
 Các thay đổi này **không đổi** vốn, cap 3 USD hiệu dụng, stop ATR, daily/weekly halt, drawdown, profit pause, basket stop/target hay bộ lọc tín hiệu. Rủi ro còn lại: basket stop 15% số dư vẫn lớn hơn daily loss 9 USD; đây là quyết định cấu trúc đã có từ trước, không tự sửa trong bản này.
 

@@ -27,10 +27,10 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_29(self):
-        self.assertIn('#property version   "6.29"', self.src)
+    def test_version_is_6_30(self):
+        self.assertIn('#property version   "6.30"', self.src)
+        self.assertNotIn('#property version   "6.29"', self.src)
         self.assertNotIn('#property version   "6.28"', self.src)
-        self.assertNotIn('#property version   "6.24"', self.src)
 
     def test_startup_log_reports_atr_ceiling_for_small_account(self):
         # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
@@ -123,16 +123,16 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_description_matches_the_shipped_behaviour(self):
         line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
-        self.assertIn("V6.29", line)
+        self.assertIn("V6.30", line)
         self.assertIn("whole broker day", line)
         self.assertIn("0.05R trail", line)
         self.assertIn("7-bar M1 BOS", line)
-        self.assertIn("all hard gates local and audited", line)
+        self.assertIn("WAIT and entry decisions audited", line)
         self.assertNotIn("0.25R trail", line)
 
     def test_startup_log_does_not_advertise_an_old_version(self):
-        self.assertIn('"V6.29 preservation rules', self.src)
-        self.assertNotIn('"V6.28 preservation rules', self.src)
+        self.assertIn('"V6.30 preservation rules', self.src)
+        self.assertNotIn('"V6.29 preservation rules', self.src)
 
     def test_market_data_freshness_is_a_hard_gate(self):
         # Master Brain hard gate: stale data forces WAIT. A warning is not a gate.
@@ -159,6 +159,14 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn('LogEntryAudit(want_buy, "BASKET")', self.body)
         on_tick = self.src[self.src.index("void OnTick()"):]
         self.assertIn('LogEntryAudit(want_buy, scalp ? "SCALP" : "PLAN")', on_tick)
+
+    def test_every_skip_writes_a_structured_wait_audit(self):
+        # Master Brain audit: WAIT is a decision, not an invisible side effect.
+        self.assertIn("void LogDecision(const string level, const string reason)", self.src)
+        self.assertIn('if(level != "SKIP") return;', self.src)
+        self.assertIn("decision=WAIT mode=%s reason=%s", self.src)
+        self.assertNotIn('g_logger.Log("SKIP",', self.src)
+        self.assertGreater(self.src.count('LogDecision("SKIP",'), 30)
 
     def test_execution_and_portfolio_gates_are_shared_by_both_paths(self):
         # BASKET previously lacked the terminal/algo/symbol readiness check.
