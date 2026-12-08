@@ -81,15 +81,15 @@ COMMON = [
 
 SAFE_HEADER = [
     "; GOLD_SCALPER_V2 v6.24 - 100 USD account - SAFE profile",
-    "; Single order. 3 USD cap. DCA and fallback off.",
-    "; Daily profit number is a pause ceiling, not an order to trade.",
-    "; News file has no live events. Entries stay blocked until a real calendar is loaded.",
+    "; Single order. 5 USD nominal cap; the effective budget is 3% of equity (3.00 USD at 100 USD).",
+    "; DCA and fallback off. Daily profit is a pause ceiling, not an order to trade.",
+    "; News calendar has known events only. Top it up before live trading.",
 ]
 
 BASKET_HEADER = [
     "; GOLD_SCALPER_V2 v6.24 - 100 USD account - BASKET profile",
     "; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.",
-    "; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.",
+    "; This is NOT the 3% equity single-order budget. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
@@ -104,10 +104,11 @@ SMOKE_HEADER = [
 # measured on SAFE. Treat the numbers as unknown, not as good.
 #
 # The ATR multiplier is the only one that changes whether a trade can exist at
-# all. The stop is InpATRMultiplier x ATR and the effective budget is locked at
-# 4.82 USD (3% of equity, and InpRiskPercent cannot exceed 3 in OnInit), so at
-# 1.5 the EA needs ATR <= 321 points. Gold M1 has been running 377-786 points.
-# At 0.6 the same budget covers ATR up to 803 points.
+# all. The stop is InpATRMultiplier x ATR and the effective budget is 3% of
+# equity, capped at 5 USD; OnInit forbids InpRiskPercent above 3. On the stated
+# 100 USD account that budget is 3.00 USD, so at 1.5 the EA needs ATR <= 200
+# points. Gold M1 has been running 377-786 points. At 0.6 the same account
+# covers ATR up to 500 points - still below the top of the observed range.
 FAST_OVERRIDES = {
     "InpATRMultiplier": "0.6",
     "InpBOSLookback": "3",
@@ -204,11 +205,12 @@ A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
 A("")
 A("echo ============================================================")
 A("echo   GOLD SCALPER   single-click launcher")
-A("echo   Default: GSV2_100.set - single order, 3 USD cap")
+A("echo   Capital: 100 USD; effective budget 3% equity = 3.00 USD")
+A("echo   Default: GSV2_100.set - single order, 5 USD nominal cap")
 A("echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set")
 A("echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF")
 A("echo   Fast:    GOLD_FAST.bat  - demo only, UNVALIDATED high-frequency")
-A("echo   News file has no live events. Entries stay blocked until fixed.")
+A("echo   News calendar has known events only. Top it up before live trading.")
 A("echo ============================================================")
 A("echo.")
 A("")
@@ -252,7 +254,7 @@ A("echo [3/5] installing expert and news file...")
 A("copy /y \"%EXPERT%.ex5\" \"%TERM%\\MQL5\\Experts\\%EXPERT%.ex5\" >nul")
 A("if exist \"news_blackout.csv\" copy /y \"news_blackout.csv\" \"%TERM%\\MQL5\\Files\\news_blackout.csv\" >nul")
 A("echo   ok")
-A("echo   News file has no live events. Entries stay blocked until a real calendar is loaded.")
+A("echo   News calendar has known events only. Top it up before live trading.")
 A("")
 A("echo [4/5] writing presets...")
 emit_preset(A, PRESET_SAFE, SAFE_PRESET)

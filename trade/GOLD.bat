@@ -14,11 +14,12 @@ if not "%~1"=="" set "PRESET=%~1"
 
 echo ============================================================
 echo   GOLD SCALPER   single-click launcher
-echo   Default: GSV2_100.set - single order, 3 USD cap
+echo   Capital: 100 USD; effective budget 3% equity = 3.00 USD
+echo   Default: GSV2_100.set - single order, 5 USD nominal cap
 echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set
 echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF
 echo   Fast:    GOLD_FAST.bat  - demo only, UNVALIDATED high-frequency
-echo   News file has no live events. Entries stay blocked until fixed.
+echo   News calendar has known events only. Top it up before live trading.
 echo ============================================================
 echo.
 
@@ -62,13 +63,13 @@ echo [3/5] installing expert and news file...
 copy /y "%EXPERT%.ex5" "%TERM%\MQL5\Experts\%EXPERT%.ex5" >nul
 if exist "news_blackout.csv" copy /y "news_blackout.csv" "%TERM%\MQL5\Files\news_blackout.csv" >nul
 echo   ok
-echo   News file has no live events. Entries stay blocked until a real calendar is loaded.
+echo   News calendar has known events only. Top it up before live trading.
 
 echo [4/5] writing presets...
 > "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.24 - 100 USD account - SAFE profile
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 3 USD cap. DCA and fallback off.
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Daily profit number is a pause ceiling, not an order to trade.
->> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News file has no live events. Entries stay blocked until a real calendar is loaded.
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 5 USD nominal cap; the effective budget is 3%% of equity (3.00 USD at 100 USD).
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; DCA and fallback off. Daily profit is a pause ceiling, not an order to trade.
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News calendar has known events only. Top it up before live trading.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRiskPercent=3.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpDailyMoneyHalt=true
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpContinuousDemo=false
@@ -140,7 +141,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.20
 > "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.24 - 100 USD account - BASKET profile
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.
->> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3 USD single-order cap. Use only if that loss is acceptable.
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3%% equity single-order budget. Use only if that loss is acceptable.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; Fully guarded: risk halt, spread, ATR, session hours and news.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRiskPercent=3.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpDailyMoneyHalt=true

@@ -1,4 +1,4 @@
-"""GOLD.bat is the single launcher and it keeps the 3 USD risk cap."""
+"""GOLD.bat is the single launcher and it keeps the 5 USD nominal cap."""
 import os
 import unittest
 

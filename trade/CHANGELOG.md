@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v6.26 — 2026-12-08
+
+**EA không đổi** (vẫn v6.24, cùng `.ex5`). Người dùng xác nhận vốn tài khoản là **100 USD**, nên chỉnh lại các nhận định sai trong generator/launcher cho khớp con số đó:
+
+- `build/make_gold_bat.py`: ngân sách hiệu dụng là **3% equity = 3,00 USD ở vốn 100 USD** (cap 5 USD chỉ là trần danh nghĩa), không phải 4,82 USD — con số 4,82 đo ở equity 160,68 USD. Ở `InpATRMultiplier=1,5` EA cần ATR ≤ **200 points**; preset FAST ở `0,6` phủ tới **500 points**, vẫn thấp hơn đỉnh 786 points đã quan sát. Sửa luôn thông điệp "news file has no live events" thành "known events only" vì `news_blackout.csv` hiện có 6 mốc FOMC/CPI 09–10/12.
+- Tái sinh `GOLD.bat` từ generator; bốn shortcut giữ nguyên nội dung. Sửa docstring lỗi thời trong `tests/test_gold_bat.py`.
+- Verify: 78 unittest pass. Không đổi guard, không đổi preset, không chạy tester, không lệnh thật.
+
 ## v6.25 — 2026-12-07
 
 **EA không đổi một dòng nào** (vẫn 6.24, cùng `.ex5`). Bản này thêm công cụ chẩn đoán và một preset đo lường, sau khi log live cho thấy EA **không thể** vào lệnh vì lý do số học chứ không phải vì chiến lược.
