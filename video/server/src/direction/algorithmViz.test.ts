@@ -14,6 +14,7 @@ import { executeBubbleSort } from "../knowledge/algorithms/bubbleSort.js";
 
 describe("algorithmViz", () => {
   it("detects bubble sort and samples real execution states", () => {
+    assert.equal(detectAlgorithmVizKind("Merge Sort vs Bubble Sort", "sorting"), "sorting");
     assert.equal(detectAlgorithmVizKind("Bubble Sort hoạt động thế nào", "sorting"), "bubble_sort");
     const frames = sampleBubbleSortFrames(5, [4, 2, 3]);
     assert.equal(frames.length, 5);

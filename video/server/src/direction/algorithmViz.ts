@@ -38,6 +38,8 @@ const DEMO_ARRAY = [5, 2, 8, 1, 4] as const;
 export function detectAlgorithmVizKind(topic: string, nicheId?: string): AlgorithmVizKind {
   const t = foldVietnamese(topic || "");
   const n = String(nicheId || "").toLowerCase();
+  // Comparisons (Merge vs Bubble) are conceptual sorting — not a single bubble-sort trace.
+  if (/merge\s*sort/.test(t) && /bubble\s*sort/.test(t)) return "sorting";
   if (/bubble\s*sort|sap xep noi bot/.test(t)) return "bubble_sort";
   if (/binary\s*search|tim kiem nhi phan/.test(t)) return "binary_search";
   if (/linear\s*search|tim kiem tuyen tinh/.test(t)) return "linear_search";

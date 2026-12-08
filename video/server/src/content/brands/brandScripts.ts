@@ -22,6 +22,13 @@ function spokenCta(topic: string): string {
   if (/mua|sắm|chi tiêu|\bví\b/i.test(topic)) return "Save lại trước khi bấm mua.";
   if (/ngủ|thức khuya/i.test(topic)) return "Save lại trước khi thức khuya hôm nay.";
   if (/họp|inbox|zoom/i.test(topic)) return "Save lại trước cuộc họp sau.";
+  if (
+    /sort|search|big\s*o|hash|stack|queue|bfs|dfs|recursion|thuật toán|sắp xếp|độ phức tạp|algorithm/i.test(
+      topic
+    )
+  ) {
+    return "Follow MathBits để lấy clip thuật toán ngắn tiếp.";
+  }
   return "Follow để nghe tip ngắn lần sau.";
 }
 
@@ -96,7 +103,7 @@ export function buildBrandAwareScripts(opts: {
   const tipA =
     (rankedClaims[0] && onTopic(rankedClaims[0]) ? rankedClaims[0] : "") ||
     bank[0] ||
-    `${label}: thử một bước nhỏ trong 2 phút.`;
+    `${label}: nhớ 1 ý — độ phức tạp hoặc một bước chạy trên mảng nhỏ.`;
   const tipB =
     rankedClaims.find((c) => c !== tipA && onTopic(c)) ||
     bank.find((f) => f !== tipA && onTopic(f)) ||

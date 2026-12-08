@@ -12,6 +12,13 @@ import {
 import { splitSpokenSentences } from "../pipeline/subtitleTiming.js";
 import { midSentenceTopic } from "./researchSanitize.js";
 
+const ALGO_TOPIC_RE =
+  /bubble\s*sort|quick\s*sort|merge\s*sort|binary\s*search|linear\s*search|big\s*o|hash\s*map|linked\s*list|stack|queue|bfs|dfs|recursion|thuật toán|thuat toan|sắp xếp|sap xep|độ phức tạp|algorithm|sorting|o\(n/i;
+
+function isAlgorithmTopic(topic: string): boolean {
+  return ALGO_TOPIC_RE.test(topic || "");
+}
+
 export function buildStoryBeats(opts: {
   hook: string;
   script: ScriptVariant;
@@ -20,6 +27,7 @@ export function buildStoryBeats(opts: {
   durationTargetSec?: number;
 }): StoryBeat[] {
   const vi = opts.language.toLowerCase().startsWith("vi");
+  const algo = isAlgorithmTopic(opts.topic);
   const dur = normalizeRequestedDurationSec(
     opts.durationTargetSec ?? 22,
     22
@@ -31,19 +39,31 @@ export function buildStoryBeats(opts: {
   const main = sentences[0] || body.slice(0, 120);
   const example =
     sentences[1] ||
-    (vi
-      ? `Ví dụ: áp dụng 1 bước nhỏ liên quan đến ${topicInSentence} ngay hôm nay.`
-      : `Example: apply one small ${opts.topic} step today.`);
+    (algo
+      ? vi
+        ? `Ví dụ nhỏ: chạy ${topicInSentence} trên mảng vài phần tử và nhìn từng bước.`
+        : `Tiny example: run ${opts.topic} on a few-element array and watch each step.`
+      : vi
+        ? `Ví dụ: áp dụng 1 bước nhỏ liên quan đến ${topicInSentence} ngay hôm nay.`
+        : `Example: apply one small ${opts.topic} step today.`);
   const insight =
     sentences[2] ||
-    (vi
-      ? `Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc.`
-      : `Insight: progress comes from short loops, not doing everything at once.`);
+    (algo
+      ? vi
+        ? `Điểm nhớ: Big O và cách chạy từng bước quan trọng hơn mẹ tip chung chung.`
+        : `Remember: Big O and the step trace matter more than generic tips.`
+      : vi
+        ? `Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc.`
+        : `Insight: progress comes from short loops, not doing everything at once.`);
   const extra =
     sentences.slice(3).join(" ") ||
-    (vi
-      ? `Thêm một nhịp: ghi lại kết quả sau khi thử ${opts.topic}, rồi chỉnh nhẹ ngày hôm sau.`
-      : `One more beat: note the result after trying ${opts.topic}, then tweak tomorrow.`);
+    (algo
+      ? vi
+        ? `Thêm một nhịp: so sánh độ phức tạp hoặc một bước swap/compare trên ví dụ nhỏ.`
+        : `One more beat: compare complexity or one swap/compare on a tiny example.`
+      : vi
+        ? `Thêm một nhịp: ghi lại kết quả sau khi thử ${opts.topic}, rồi chỉnh nhẹ ngày hôm sau.`
+        : `One more beat: note the result after trying ${opts.topic}, then tweak tomorrow.`);
 
   const weights =
     dur <= 18
@@ -62,23 +82,28 @@ export function buildStoryBeats(opts: {
     {
       role: "context",
       text: expandBeatText(
-        vi
-          ? `Ngữ cảnh nhanh: vì sao ${opts.topic} đang quan trọng với bạn.`
-          : `Quick context: why ${opts.topic} matters for you right now.`,
+        algo
+          ? vi
+            ? `Ngữ cảnh nhanh: ${opts.topic} hay ra phỏng vấn và clip ngắn cần một hình dung rõ.`
+            : `Quick context: ${opts.topic} shows up in interviews — shorts need one clear picture.`
+          : vi
+            ? `Ngữ cảnh nhanh: vì sao ${opts.topic} đang quan trọng với bạn.`
+            : `Quick context: why ${opts.topic} matters for you right now.`,
         (weights.context / sum) * dur,
         vi,
-        opts.topic
+        opts.topic,
+        algo
       ),
       targetSec: (weights.context / sum) * dur,
     },
     {
       role: "main",
-      text: expandBeatText(main, (weights.main / sum) * dur, vi, opts.topic),
+      text: expandBeatText(main, (weights.main / sum) * dur, vi, opts.topic, algo),
       targetSec: (weights.main / sum) * dur,
     },
     {
       role: "example",
-      text: expandBeatText(example, (weights.example / sum) * dur, vi, opts.topic),
+      text: expandBeatText(example, (weights.example / sum) * dur, vi, opts.topic, algo),
       targetSec: (weights.example / sum) * dur,
     },
     {
@@ -87,19 +112,25 @@ export function buildStoryBeats(opts: {
         dur >= 45 ? `${insight} ${extra}` : insight,
         (weights.insight / sum) * dur,
         vi,
-        opts.topic
+        opts.topic,
+        algo
       ),
       targetSec: (weights.insight / sum) * dur,
     },
     {
       role: "conclusion",
       text: expandBeatText(
-        vi
-          ? `Tóm lại: giữ 1 hành động rõ, đo kết quả, rồi mới mở rộng.`
-          : `Bottom line: keep one clear action, measure, then expand.`,
+        algo
+          ? vi
+            ? `Tóm lại: nhớ 1 ý thuật toán — độ phức tạp hoặc một bước chạy — rồi follow series.`
+            : `Bottom line: keep one algorithm idea — complexity or one trace step — then follow the series.`
+          : vi
+            ? `Tóm lại: giữ 1 hành động rõ, đo kết quả, rồi mới mở rộng.`
+            : `Bottom line: keep one clear action, measure, then expand.`,
         (weights.conclusion / sum) * dur,
         vi,
-        opts.topic
+        opts.topic,
+        algo
       ),
       targetSec: (weights.conclusion / sum) * dur,
     },
@@ -117,24 +148,44 @@ export function buildStoryBeats(opts: {
 }
 
 /** Expand a beat with speakable detail so TTS can approach targetSec (no blank filler). */
-function expandBeatText(base: string, targetSec: number, vi: boolean, topic: string): string {
+function expandBeatText(
+  base: string,
+  targetSec: number,
+  vi: boolean,
+  topic: string,
+  algo = false
+): string {
   const sec = Number.isFinite(targetSec) && targetSec > 0 ? targetSec : FREE_DURATION_MIN_SEC;
   const needWords = Math.max(8, Math.round(sec * 2.4));
   let text = (base || "").replace(/\s+/g, " ").trim();
   const count = () => text.split(/\s+/).filter(Boolean).length;
-  const fillers = vi
-    ? [
-        `Làm chậm lại một nhịp và chú ý cảm giác khi áp dụng ${topic}.`,
-        `Nếu bị lệch, rút gọn bước đó thay vì bỏ cuộc.`,
-        `Giữ kỷ luật nhẹ: cùng một khung giờ, cùng một thước đo đơn giản.`,
-        `Sau mỗi lần thử, hỏi bản thân điều gì dễ hơn hôm qua.`,
-      ]
-    : [
-        `Slow down one beat and notice how ${topic} feels in practice.`,
-        `If it drifts, shorten the step instead of quitting.`,
-        `Keep a light discipline: same window, same simple measure.`,
-        `After each try, ask what felt easier than yesterday.`,
-      ];
+  const fillers = algo
+    ? vi
+      ? [
+          `Nhìn từng bước compare hoặc swap trên ví dụ nhỏ của ${topic}.`,
+          `Nhớ Big O: tốc độ tăng thế nào khi n lớn hơn.`,
+          `Một hình dung rõ còn hơn nhồi năm mẹo chung.`,
+          `Giữ đúng tên thuật toán trong câu — đừng lệch sang tip đời sống.`,
+        ]
+      : [
+          `Watch each compare or swap on a tiny ${topic} example.`,
+          `Remember Big O: how cost grows as n grows.`,
+          `One clear mental model beats five generic tips.`,
+          `Keep the algorithm name in the line — no lifestyle drift.`,
+        ]
+    : vi
+      ? [
+          `Làm chậm lại một nhịp và chú ý cảm giác khi áp dụng ${topic}.`,
+          `Nếu bị lệch, rút gọn bước đó thay vì bỏ cuộc.`,
+          `Giữ kỷ luật nhẹ: cùng một khung giờ, cùng một thước đo đơn giản.`,
+          `Sau mỗi lần thử, hỏi bản thân điều gì dễ hơn hôm qua.`,
+        ]
+      : [
+          `Slow down one beat and notice how ${topic} feels in practice.`,
+          `If it drifts, shorten the step instead of quitting.`,
+          `Keep a light discipline: same window, same simple measure.`,
+          `After each try, ask what felt easier than yesterday.`,
+        ];
   let i = 0;
   while (count() < needWords && i < fillers.length * 3) {
     text = `${text} ${fillers[i % fillers.length]}`.replace(/\s+/g, " ").trim();

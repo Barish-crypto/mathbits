@@ -84,6 +84,30 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
     );
   }
 
+  if (
+    /bubble\s*sort|quick\s*sort|merge\s*sort|binary\s*search|linear\s*search|big\s*o|hash\s*map|linked\s*list|stack|queue|bfs|dfs|recursion|thuật toán|thuat toan|sắp xếp|sap xep|độ phức tạp|do phuc tap|algorithm|sorting|searching/.test(
+      blob
+    )
+  ) {
+    return finish(
+      vi
+        ? [
+            "Merge Sort trung bình và tệ nhất khoảng O(n log n); Bubble Sort thường O(n²) nên chậm hơn rõ khi n lớn.",
+            "Binary Search cần mảng đã sort; mỗi bước bỏ một nửa khoảng tìm.",
+            "Bubble Sort so sánh hai phần tử kề nhau và đổi chỗ nếu sai thứ tự, lặp đến khi hết hoán đổi.",
+            "Big O nói tốc độ tăng theo n — O(1) gần như không đổi, O(n²) tăng nhanh khi dữ liệu dài.",
+            "Stack là LIFO (vào sau ra trước); Queue là FIFO (vào trước ra trước).",
+          ]
+        : [
+            "Merge Sort is typically O(n log n) average/worst; Bubble Sort is usually O(n²) and slows hard as n grows.",
+            "Binary Search needs a sorted array; each step discards half the search range.",
+            "Bubble Sort compares adjacent pairs and swaps when out of order until a clean pass.",
+            "Big O describes growth with n — O(1) stays flat; O(n²) blows up on long inputs.",
+            "Stack is LIFO; Queue is FIFO.",
+          ]
+    );
+  }
+
   if (/mua|ví|tiền|chi tiêu|cafe|cần gấp|24 giờ|shopping|spend|budget/.test(blob)) {
     return finish(vi
       ? [

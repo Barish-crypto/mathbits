@@ -119,6 +119,29 @@ describe("multiScript + hooks + story", () => {
     const spoken = storyToSpokenScript(story);
     assert.ok(spoken.length > 30);
   });
+
+  it("keeps algorithm topics off lifestyle self-help filler", () => {
+    const script = {
+      style: "educational" as const,
+      hook: "Merge Sort vs Bubble Sort trong 15 giây.",
+      body: "Merge Sort khoảng O(n log n); Bubble Sort thường O(n²).",
+      cta: "Follow MathBits để lấy clip thuật toán ngắn tiếp.",
+      fullText: "",
+      wordCount: 20,
+      estimatedDurationSec: 15,
+    };
+    script.fullText = `${script.hook} ${script.body} ${script.cta}`;
+    const story = buildStoryBeats({
+      hook: script.hook,
+      script,
+      topic: "Merge Sort vs Bubble Sort",
+      language: "vi",
+      durationTargetSec: 15,
+    });
+    const spoken = storyToSpokenScript(story, 15);
+    assert.doesNotMatch(spoken, /nhịp lặp ngắn|tiến bộ đến từ|cảm giác khi áp dụng/i);
+    assert.match(spoken, /O\(n|Merge|Bubble|thuật toán|phức tạp|swap|compare|mảng/i);
+  });
 });
 
 describe("retention + factCheck + score", () => {
