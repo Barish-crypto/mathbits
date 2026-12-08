@@ -1,5 +1,5 @@
 /**
- * Module J — Map Virtual Studio onto the existing 12 agents (NO 13th agent).
+ * Module J — Map Virtual Studio onto the pipeline agent catalog (NO 13th agent).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 import type { VideoClip } from "../agents/types.js";
@@ -12,7 +12,7 @@ export const VIRTUAL_PRODUCTION_AGENT_MAP = {
   composeMp4: "VideoGeneratorAgent",
   qa: "QAInspectorAgent",
   orchestrate: "ManagerAgent",
-  voice: "VoiceEditorAgent",
+  voice: "VideoGeneratorAgent",
 } as const;
 
 /**
@@ -38,10 +38,6 @@ export const CREATIVE_VP_AGENT_MAP = {
 } as const;
 
 export function assertNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (AGENT_CATALOG.some((a) => /virtual|studio|camera_plan/i.test(a.className))) {
     throw new Error("Virtual Studio must not register a 13th BaseAgent");
   }

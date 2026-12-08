@@ -30,8 +30,8 @@
               "id": "cs-searching-basic",
               "title": "Basic search",
               "conceptIds": ["concept-linear-search"],
-              "knowledgeObjectIds": [],
-              "simulationCapable": false
+              "knowledgeObjectIds": ["algo-binary-search"],
+              "simulationCapable": true
             }
           ]
         },

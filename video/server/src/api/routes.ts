@@ -1393,7 +1393,7 @@ export class ApiRouter {
             scriptTemplateId: scriptTemplateId || null,
             styleHint,
             auto: true,
-            note: "Free 12-agent pipeline (executePipeline freeOnlyLive); no TikTok publish",
+            note: "Free 9-agent pipeline (executePipeline freeOnlyLive); no TikTok publish",
           });
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
@@ -1416,7 +1416,7 @@ export class ApiRouter {
           res.status(result.produced.length ? 201 : 409).json({
             ...result,
             auto: true,
-            note: "Scheduler auto-picked topics → FreeProduction → 12-agent freeOnlyLive",
+            note: "Scheduler auto-picked topics → FreeProduction → 9-agent freeOnlyLive",
           });
         } catch (e) {
           const msg = e instanceof Error ? e.message : String(e);
@@ -2842,7 +2842,7 @@ export class ApiRouter {
             "VirtualAnimationEngine",
           ],
           agentMap: VIRTUAL_PRODUCTION_AGENT_MAP,
-          agentCount: 12,
+          agentCount: (await import("../agents/agentRegistry.js")).expectedAgentCount(),
           outputs: listVirtualStudioOutputs().slice(0, 20),
           scenes: listScenes().slice(0, 20),
           hardware,

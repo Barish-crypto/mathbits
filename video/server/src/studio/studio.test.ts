@@ -23,13 +23,13 @@ describe("M26 Autonomous Studio", () => {
     fs.mkdirSync(STUDIO_DATA_ROOT, { recursive: true });
   });
 
-  it("maps onto exactly 12 agents and rejects a 13th studio BaseAgent", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents and rejects a 10th studio BaseAgent", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertStudioNoThirteenthAgent();
     assert.equal(STUDIO_AGENT_MAP.orchestrate, "ManagerAgent");
     assert.equal(GROUP_OWNER_AGENT.research, "ResearchAgent");
     assert.equal(GROUP_OWNER_AGENT.qa_recovery, "QAInspectorAgent");
-    assert.equal(new StudioAgentRegistry().count(), 12);
+    assert.equal(new StudioAgentRegistry().count(), expectedAgentCount());
   });
 
   it("RequestUnderstanding parses brief without inventing engagement", () => {

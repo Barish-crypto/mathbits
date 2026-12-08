@@ -32,8 +32,8 @@ import {
 } from "../productionQa/types.js";
 
 describe("M21 creative agent mapping", () => {
-  it("keeps exactly 12 agents and valid map", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("keeps exactly 9 agents and valid map", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertCreativeNoThirteenthAgent();
     assert.equal(CREATIVE_DIRECTOR_AGENT_MAP.orchestrate, "ManagerAgent");
     assert.equal(CREATIVE_DIRECTOR_AGENT_MAP.creativeFeedback, "QAInspectorAgent");

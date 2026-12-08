@@ -1,5 +1,5 @@
 /**
- * Light orchestration helpers for the free 12-agent path.
+ * Light orchestration helpers for the free-produce agent path.
  */
 import {
   createCollaborationContext,

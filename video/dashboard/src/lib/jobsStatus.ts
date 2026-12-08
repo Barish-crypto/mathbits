@@ -100,7 +100,7 @@ export function produceBannerCopy(tone: ProduceBannerTone, status?: string | nul
     }
     return `Produce kết thúc với status: ${status || "failed"} — xem log / video (nếu có) bên dưới.`;
   }
-  return "Free 12-agent produce xong — xem video / agent log bên dưới.";
+  return "Free 9-agent produce xong — xem video / agent log bên dưới.";
 }
 
 export function produceBannerClass(tone: ProduceBannerTone): string {

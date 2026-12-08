@@ -1,5 +1,5 @@
 /**
- * M22 — Map content/trend strategy concerns onto the existing 12 agents (NO 13th).
+ * M22 — Map content/trend strategy concerns onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -16,21 +16,17 @@ export const CONTENT_STRATEGY_AGENT_MAP = {
   memory: "ManagerAgent",
   feedback: "QAInspectorAgent",
   growthMetadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   creativeBriefHandoff: "TrendHunterAgent",
   researchDepth: "ResearchAgent",
   visualIntent: "StoryboardAgent",
-  brandTone: "CharacterDesignerAgent",
+  brandTone: "StoryboardAgent",
   executeVisual: "VisualGeneratorAgent",
   executeCompose: "VideoGeneratorAgent",
-  voice: "VoiceEditorAgent",
+  voice: "VideoGeneratorAgent",
 } as const;
 
 export function assertStrategyNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /content.?intelligence.?core|trend.?strateg|strategy.?director/i.test(a.className)

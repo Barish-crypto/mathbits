@@ -7,11 +7,12 @@ import { WorkflowEngine } from "./engine.js";
 import {
   isGenericSeedTopic,
   pickAngledTopic,
-  shouldSkipCharacterDesign,
+  isFacelessFreeProduceMode,
   shouldSkipPublish,
-  TWELVE_AGENTS,
+  PIPELINE_AGENTS,
 } from "./freePipelinePolicy.js";
 import { splitScriptToScenes } from "./freeLivePipeline.js";
+import { expectedAgentCount } from "../agents/agentRegistry.js";
 
 const TEST_DB = path.resolve("C:/Project/video/server/data/free_pipeline_wire_test.db");
 
@@ -26,13 +27,11 @@ describe("splitScriptToScenes", () => {
 });
 
 describe("freePipelinePolicy", () => {
-  it("skips CharacterDesignerAgent for faceless and cinematic modes", () => {
-    assert.equal(shouldSkipCharacterDesign("faceless").skip, true);
-    assert.ok(shouldSkipCharacterDesign("faceless").reason?.includes("không áp dụng"));
-    assert.equal(shouldSkipCharacterDesign("faceless_free").skip, true);
-    assert.equal(shouldSkipCharacterDesign("cinematic").skip, true);
-    assert.ok(shouldSkipCharacterDesign("cinematic").reason?.includes("cinematic"));
-    assert.equal(shouldSkipCharacterDesign("avatar").skip, false);
+  it("treats faceless and cinematic as faceless free-produce modes", () => {
+    assert.equal(isFacelessFreeProduceMode("faceless"), true);
+    assert.equal(isFacelessFreeProduceMode("faceless_free"), true);
+    assert.equal(isFacelessFreeProduceMode("cinematic"), true);
+    assert.equal(isFacelessFreeProduceMode("avatar"), false);
   });
 
   it("always skips publish on freeOnlyLive", () => {
@@ -45,10 +44,11 @@ describe("freePipelinePolicy", () => {
     assert.ok(r.reason?.includes("TikTok") || r.reason?.includes("free_only"));
   });
 
-  it("lists all 12 agents", () => {
-    assert.equal(TWELVE_AGENTS.length, 12);
-    assert.ok(TWELVE_AGENTS.includes("PublisherAgent"));
-    assert.ok(TWELVE_AGENTS.includes("CharacterDesignerAgent"));
+  it("lists pipeline catalog agents", () => {
+    assert.equal(PIPELINE_AGENTS.length, expectedAgentCount());
+    assert.ok(PIPELINE_AGENTS.includes("GrowthOptimizerAgent"));
+    assert.ok(!PIPELINE_AGENTS.includes("PublisherAgent"));
+    assert.ok(!PIPELINE_AGENTS.includes("CharacterDesignerAgent"));
   });
 
   it("keeps specific seeds; only angles generic topics with overlap", () => {
@@ -120,7 +120,7 @@ describe("executePipeline freeOnlyLive wiring (mock path still returns agent log
     if (fs.existsSync(TEST_DB)) fs.unlinkSync(TEST_DB);
   });
 
-  it("mock executePipeline returns agent log with publish skipped", async () => {
+  it("mock executePipeline returns agent log without publish stage", async () => {
     const id = await engine.createWorkflow(
       "job-free-wire",
       "u-free",
@@ -131,17 +131,14 @@ describe("executePipeline freeOnlyLive wiring (mock path still returns agent log
     const result = await engine.executePipeline(id, "u-free", { skipPublish: true });
     assert.ok(result);
     assert.ok(Array.isArray(result!.agents));
-    assert.ok(result!.agents.length >= 12);
-    const pub = result!.agents.find((a) => a.agent === "PublisherAgent");
-    assert.ok(pub);
-    assert.equal(pub!.status, "skipped");
+    assert.ok(result!.agents.length >= expectedAgentCount());
+    assert.ok(!result!.agents.some((a) => a.agent === "PublisherAgent"));
     const state = await engine.getWorkflow(id);
     assert.equal(state!.currentStage, "analytics");
-    assert.ok(state!.completedStages.includes("publishing"));
+    assert.ok(!state!.completedStages.includes("publishing"));
   });
 
   it("FreeProduceInput path creates workflow before live (dry structure)", async () => {
-    // Ensures FreeProductionPipeline module exports + WorkflowEngine freeOnlyLive option type
     const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
     const p = new FreeProductionPipeline(TEST_DB);
     assert.ok(typeof p.produce === "function");

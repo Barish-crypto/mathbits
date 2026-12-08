@@ -1,5 +1,5 @@
 /**
- * M26 — Map Autonomous Studio responsibility groups onto the existing 12 agents (NO 13th).
+ * M26 — Map Autonomous Studio responsibility groups onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 import type { ResponsibilityGroup } from "./types.js";
@@ -21,15 +21,15 @@ export const STUDIO_AGENT_MAP = {
   researchTrends: "TrendHunterAgent",
   creativeScript: "ScriptwriterAgent",
   creativeStoryboard: "StoryboardAgent",
-  continuity: "CharacterDesignerAgent",
+  continuity: "StoryboardAgent",
   renderingVisual: "VisualGeneratorAgent",
   renderingVideo: "VideoGeneratorAgent",
-  renderingVoice: "VoiceEditorAgent",
+  renderingVoice: "VideoGeneratorAgent",
   learning: "ManagerAgent",
   qa: "QAInspectorAgent",
   recovery: "QAInspectorAgent",
   metadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
 } as const;
 
 /** Responsibility group → primary owning agent. */
@@ -37,19 +37,15 @@ export const GROUP_OWNER_AGENT: Record<ResponsibilityGroup, string> = {
   orchestrate: "ManagerAgent",
   research: "ResearchAgent",
   creative: "ScriptwriterAgent",
-  continuity: "CharacterDesignerAgent",
+  continuity: "StoryboardAgent",
   rendering: "VideoGeneratorAgent",
   learning: "ManagerAgent",
   qa_recovery: "QAInspectorAgent",
   metadata: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
 };
 
 export function assertStudioNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /autonomous.?studio|master.?orchestrator|studio.?orchestrator/i.test(a.className)

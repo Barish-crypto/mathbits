@@ -7,7 +7,13 @@ import { promisify } from "node:util";
 import fs from "node:fs";
 import path from "node:path";
 import { getFFmpegCommand } from "../utils/platform.js";
-import type { AudioAttribution, ContentAudioMood, MusicRenderResult, SfxPlan } from "./types.js";
+import type {
+  AudioAttribution,
+  ContentAudioMood,
+  FreeAudioMode,
+  MusicRenderResult,
+  SfxPlan,
+} from "./types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -46,6 +52,17 @@ function bedFilter(mood: ContentAudioMood, durationSec: number): string {
   const d = Math.max(2, clampMusicDurationSec(durationSec));
   const fadeOutSt = Math.max(0.5, d - 1.5);
   switch (mood) {
+    case "epic_trend":
+      // Primary music-only bed: pulsing bass + mid pad + bright shimmer + soft noise drive.
+      return [
+        `sine=frequency=55:sample_rate=44100:duration=${d},tremolo=f=2:d=0.85,volume=0.55[bass]`,
+        `sine=frequency=110:sample_rate=44100:duration=${d},tremolo=f=2:d=0.55,volume=0.28[sub]`,
+        `sine=frequency=220:sample_rate=44100:duration=${d},tremolo=f=1:d=0.35,volume=0.16[pad]`,
+        `sine=frequency=440:sample_rate=44100:duration=${d},tremolo=f=4:d=0.25,volume=0.08[hi]`,
+        `anoisesrc=color=pink:sample_rate=44100:duration=${d},highpass=f=200,lowpass=f=2500,volume=0.045[drive]`,
+        `[bass][sub][pad][hi][drive]amix=inputs=5:duration=longest:normalize=0,`,
+        `highpass=f=40,lowpass=f=6000,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=1.2,volume=1.15[aout]`,
+      ].join("");
     case "tech_focus":
       return `sine=frequency=110:sample_rate=44100:duration=${d},volume=0.05[a0];sine=frequency=165:sample_rate=44100:duration=${d},volume=0.035[a1];sine=frequency=220:sample_rate=44100:duration=${d},volume=0.02[a2];[a0][a1][a2]amix=inputs=3:duration=longest,lowpass=f=1200,volume=0.7[aout]`;
     case "product_bright":
@@ -57,6 +74,100 @@ function bedFilter(mood: ContentAudioMood, durationSec: number): string {
     default:
       return `sine=frequency=130.8:sample_rate=44100:duration=${d},volume=0.04[a0];sine=frequency=164.8:sample_rate=44100:duration=${d},volume=0.03[a1];sine=frequency=196:sample_rate=44100:duration=${d},volume=0.02[a2];[a0][a1][a2]amix=inputs=3:duration=longest,lowpass=f=900,afade=t=in:st=0:d=1.2,afade=t=out:st=${fadeOutSt}:d=1.4,volume=0.6[aout]`;
   }
+}
+
+/** Local royalty-free drops: put .mp3/.wav in data/music (prefer names with epic/trend/cinematic). */
+export function resolveLocalMusicDir(): string {
+  const fromEnv = String(process.env.FREE_MUSIC_DIR || "").trim();
+  if (fromEnv) return path.resolve(fromEnv);
+  return path.resolve(process.cwd(), "data", "music");
+}
+
+export function listLocalMusicFiles(dir = resolveLocalMusicDir()): string[] {
+  try {
+    if (!fs.existsSync(dir)) return [];
+    return fs
+      .readdirSync(dir)
+      .filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f))
+      .map((f) => path.join(dir, f));
+  } catch {
+    return [];
+  }
+}
+
+function scoreLocalMusic(filePath: string): number {
+  const n = path.basename(filePath).toLowerCase();
+  let s = 0;
+  if (/epic|cinematic|trailer|hero|powerful|hung|trend|viral|phonk|drift|bass/.test(n)) s += 5;
+  if (/algo|tech|focus|calm|soft|lofi|ambient/.test(n)) s -= 1;
+  return s;
+}
+
+/** Prefer "epic/trend" filenames; fall back to any local track. */
+export function pickLocalTrendMusic(dir = resolveLocalMusicDir()): string | null {
+  const files = listLocalMusicFiles(dir);
+  if (!files.length) return null;
+  return files.slice().sort((a, b) => scoreLocalMusic(b) - scoreLocalMusic(a) || a.localeCompare(b))[0] || null;
+}
+
+export async function copyOrLoopMusicToDuration(
+  srcPath: string,
+  outPath: string,
+  durationSec: number
+): Promise<MusicRenderResult> {
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  const ffmpeg = getFFmpegCommand();
+  const d = Math.max(2, clampMusicDurationSec(durationSec));
+  const fadeOutSt = Math.max(0.5, d - 1.2);
+  await execFileAsync(ffmpeg, [
+    "-y",
+    "-stream_loop",
+    "-1",
+    "-i",
+    srcPath,
+    "-t",
+    String(d),
+    "-af",
+    `afade=t=in:st=0:d=0.25,afade=t=out:st=${fadeOutSt}:d=1.1,loudnorm=I=-14:TP=-1.5:LRA=11`,
+    "-c:a",
+    "libmp3lame",
+    "-q:a",
+    "4",
+    outPath,
+  ]);
+  if (!fs.existsSync(outPath) || fs.statSync(outPath).size < 500) {
+    throw new Error("local music render failed");
+  }
+  return {
+    localPath: outPath,
+    provider: "local_music",
+    durationSec: d,
+    mood: "epic_trend",
+    attribution: {
+      provider: "local_music",
+      title: path.basename(srcPath),
+      author: "project data/music",
+      license: "User-supplied local track — ensure license before publish",
+      commercialUse: false,
+      fetchedAt: new Date().toISOString(),
+    },
+  };
+}
+
+/** Primary music for music-only reels: local epic track if present, else generated epic_trend bed. */
+export async function resolveTrendEpicMusic(
+  outPath: string,
+  durationSec: number
+): Promise<MusicRenderResult> {
+  const local = pickLocalTrendMusic();
+  if (local) {
+    try {
+      return await copyOrLoopMusicToDuration(local, outPath, durationSec);
+    } catch {
+      /* fall through to generated bed */
+    }
+  }
+  return renderMoodMusic(outPath, "epic_trend", durationSec);
 }
 
 export async function renderMoodMusic(
@@ -136,8 +247,10 @@ export async function renderSfx(
 }
 
 export function bedVolumeForMood(mood: ContentAudioMood): number {
-  // VP-42: lower beds — sidechain ducking carries presence; voice stays first
+  // Voice-first mixes keep beds quiet; music_only uses musicLeadVolume().
   switch (mood) {
+    case "epic_trend":
+      return 0.12;
     case "energetic_hook":
       return 0.09;
     case "tech_focus":
@@ -147,4 +260,23 @@ export function bedVolumeForMood(mood: ContentAudioMood): number {
     default:
       return 0.065;
   }
+}
+
+/** Loudness when music is the only audio (no voice). */
+export function musicLeadVolume(mood: ContentAudioMood = "epic_trend"): number {
+  switch (mood) {
+    case "epic_trend":
+    case "energetic_hook":
+      return 0.92;
+    default:
+      return 0.85;
+  }
+}
+
+/** Default free-produce audio mode — music-only unless FREE_AUDIO_MODE=voice. */
+export function resolveFreeAudioMode(raw?: string | null): FreeAudioMode {
+  const v = String(raw ?? process.env.FREE_AUDIO_MODE ?? "music_only")
+    .trim()
+    .toLowerCase();
+  return v === "voice" || v === "tts" || v === "voiceover" ? "voice" : "music_only";
 }

@@ -173,7 +173,7 @@ export default function CreativeWorkspacePage() {
         <h1 className="text-3xl font-semibold text-white">Creative Director</h1>
         <p className="max-w-3xl text-sm text-slate-300">
           Intelligent creative briefs, narrative/cinematography plans, adaptive 2D/VP method selection,
-          and M20 QA feedback — mapped onto the existing 12 agents. No fake engagement metrics.
+          and M20 QA feedback — mapped onto the existing 9 pipeline agents. No fake engagement metrics.
         </p>
       </header>
 

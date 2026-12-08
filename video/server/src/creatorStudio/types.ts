@@ -133,7 +133,7 @@ export interface CreativeDashboard {
   spendCents: 0;
   fabricatedMetrics: false;
   tikTokAutoPublish: false;
-  agentCount: 12;
+  agentCount: number;
   recentProjects: Array<{ id: string; title: string; kind: ProjectKind; status: ProjectStatus; updatedAt: string }>;
 }
 

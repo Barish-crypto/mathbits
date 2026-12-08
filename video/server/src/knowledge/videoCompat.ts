@@ -24,12 +24,14 @@ export function buildVideoCompat(knowledgeTitle: string, knowledgeId: string): V
       "Interactive learning and video export must consume the same AlgorithmExecutionResult / SimulationSpec; LLM must not invent states for either path.",
     notes: [
       `Knowledge object ${knowledgeId} can seed the free-produce topic string today`,
-      "Narration/TTS/FFmpeg remain on the existing audio + rendering stack",
-      "Do not fork a second bubble-sort implementation for video frames",
+      "Bubble Sort + Binary Search share AlgorithmExecutionResult across learn + export",
+      "Audio default is music_only; FFmpeg lavfi boards package f(t) samples for TikTok",
+      "Do not fork a second implementation of an algorithm for video frames",
     ],
     notYetWired: [
       "Subtitle sync from algorithm step timestamps",
-      "Non-bubble-sort topics still use conceptual bars (engines land per algorithm)",
+      "Three.js/WebGL interactive board on the website (CPU lavfi export works today)",
+      "Remaining CS topics still use conceptual frames until engines land",
     ],
   };
 }

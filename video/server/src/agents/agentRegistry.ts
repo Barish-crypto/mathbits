@@ -1,6 +1,7 @@
 /**
- * Canonical catalog of the 12 pipeline agents (discovered from code — not assumed).
- * Used by orchestration, docs, dashboard, and tests.
+ * Canonical catalog of free-produce pipeline agents (discovered from code — not assumed).
+ * CharacterDesigner, VoiceEditor, and Publisher are legacy modules outside this spine;
+ * audio is owned by AudioIntelligenceEngine; publish via /api/publish + publishing/.
  */
 export type AgentRole =
   | "orchestrate"
@@ -8,13 +9,10 @@ export type AgentRole =
   | "research"
   | "write"
   | "plan_visual"
-  | "character"
   | "visual"
   | "compose"
-  | "voice"
   | "qa"
-  | "growth"
-  | "publish";
+  | "growth";
 
 export type ModelRouteKind = "none" | "freellm_json" | "freellm_optional" | "pipeline_live";
 
@@ -28,13 +26,9 @@ export interface AgentCatalogEntry {
   modelRoute: ModelRouteKind;
   dependsOn: string[];
   produces: string[];
-  /** Faceless free path may skip this agent with an explicit reason. */
-  skippableOnFaceless?: boolean;
-  /** Free path never auto-publishes. */
-  skippableOnFreePath?: boolean;
 }
 
-/** Exactly the 12 BaseAgent subclasses under server/src/agents/. */
+/** BaseAgent subclasses on the default free-produce / freeOnlyLive spine. */
 export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
   {
     id: "manager",
@@ -87,24 +81,13 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     produces: ["storyboard", "scenes"],
   },
   {
-    id: "character_designer",
-    className: "CharacterDesignerAgent",
-    stage: "character_design",
-    role: "character",
-    file: "characterDesigner.ts",
-    modelRoute: "freellm_optional",
-    dependsOn: ["storyboard"],
-    produces: ["characters"],
-    skippableOnFaceless: true,
-  },
-  {
     id: "visual_generator",
     className: "VisualGeneratorAgent",
     stage: "visual_generation",
     role: "visual",
     file: "visualGenerator.ts",
     modelRoute: "pipeline_live",
-    dependsOn: ["storyboard", "character_designer"],
+    dependsOn: ["storyboard"],
     produces: ["assets"],
   },
   {
@@ -114,18 +97,8 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     role: "compose",
     file: "videoGenerator.ts",
     modelRoute: "pipeline_live",
-    dependsOn: ["visual_generator", "voice_editor"],
-    produces: ["clips"],
-  },
-  {
-    id: "voice_editor",
-    className: "VoiceEditorAgent",
-    stage: "voice_generation",
-    role: "voice",
-    file: "voiceEditor.ts",
-    modelRoute: "pipeline_live",
-    dependsOn: ["scriptwriter"],
-    produces: ["voice", "subtitles"],
+    dependsOn: ["visual_generator"],
+    produces: ["clips", "voice", "subtitles"],
   },
   {
     id: "qa_inspector",
@@ -134,7 +107,7 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     role: "qa",
     file: "qaInspector.ts",
     modelRoute: "none",
-    dependsOn: ["video_generator", "voice_editor", "visual_generator"],
+    dependsOn: ["video_generator", "visual_generator"],
     produces: ["qaResults", "passed"],
   },
   {
@@ -146,17 +119,6 @@ export const AGENT_CATALOG: readonly AgentCatalogEntry[] = [
     modelRoute: "freellm_json",
     dependsOn: ["scriptwriter", "qa_inspector"],
     produces: ["metadata"],
-  },
-  {
-    id: "publisher",
-    className: "PublisherAgent",
-    stage: "publishing",
-    role: "publish",
-    file: "publisher.ts",
-    modelRoute: "none",
-    dependsOn: ["growth_optimizer", "qa_inspector"],
-    produces: ["publishResult"],
-    skippableOnFreePath: true,
   },
 ] as const;
 

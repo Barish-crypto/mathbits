@@ -119,6 +119,7 @@ export const bubbleSortEngine: AlgorithmExecutionEngine = {
   execute: executeBubbleSort,
 };
 
+/** @deprecated Prefer knowledge/algorithms/registry.getAlgorithmEngine */
 export function getAlgorithmEngine(algorithmId: string): AlgorithmExecutionEngine | null {
   if (algorithmId === BUBBLE_SORT_ALGORITHM_ID) return bubbleSortEngine;
   return null;

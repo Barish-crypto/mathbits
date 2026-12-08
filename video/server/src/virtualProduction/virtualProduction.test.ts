@@ -249,7 +249,7 @@ describe("M15.6V world + renderers (A/E/F/G)", () => {
 
 describe("M15.6V agent mapping (J) — no 13th agent", () => {
   it("catalog stays at 12 and mapping resolves", () => {
-    assert.equal(expectedAgentCount(), 12);
+    assert.equal(expectedAgentCount(), 9);
     assertNoThirteenthAgent();
     assert.equal(VIRTUAL_PRODUCTION_AGENT_MAP.composeMp4, "VideoGeneratorAgent");
   });

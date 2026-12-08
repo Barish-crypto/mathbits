@@ -12,15 +12,19 @@ import {
 } from "./navGroups.js";
 
 describe("AppNav IA groups", () => {
-  it("Primary nav is video→TikTok only (no learning hubs)", () => {
+  it("Primary nav is MathBits-only (Create/Jobs/Knowledge)", () => {
     const hrefs = PRIMARY.map((l) => l.href);
-    assert.deepEqual(hrefs, ["/", "/create", "/jobs", "/rendering", "/publishing", "/settings"]);
+    assert.deepEqual(hrefs, ["/", "/create", "/jobs", "/knowledge", "/settings"]);
     for (const blocked of [
+      "/rendering",
+      "/publishing",
+      "/dashboard",
       "/explore",
-      "/knowledge",
       "/graph",
       "/teacher",
       "/research",
+      "/creator-studio",
+      "/autopilot",
       ...UNAVAILABLE_PRODUCT_ROUTES,
     ]) {
       assert.ok(!hrefs.includes(blocked));
@@ -29,30 +33,30 @@ describe("AppNav IA groups", () => {
 
   it("algorithm topic suggestions exist for Create content titles", () => {
     assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.length >= 5);
-    assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /sort|search|big o|hash|bfs|dfs|gradient/i.test(t)));
+    assert.ok(
+      ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /sort|search|big o|hash|bfs|dfs|gradient/i.test(t))
+    );
   });
 
-  it("Knowledge group still lists legacy pages without being primary", () => {
+  it("Knowledge group lists studio without stuffing primary", () => {
     const hrefs = KNOWLEDGE.map((l) => l.href);
-    assert.ok(hrefs.includes("/create"));
     assert.ok(hrefs.includes("/knowledge"));
+    assert.ok(!PRIMARY.some((l) => l.href === "/explore"));
   });
 
-  it("Produce keeps ops surfaces with dashboard off home", () => {
+  it("Produce labs stay off home primary", () => {
     const hrefs = PRODUCE.map((l) => l.href);
     assert.ok(hrefs.includes("/dashboard"));
+    assert.ok(hrefs.includes("/rendering"));
     assert.ok(!hrefs.includes("/"));
   });
 
-  it("Intelligence covers Visual→Analysis engines", () => {
-    const hrefs = INTELLIGENCE.map((l) => l.href);
-    assert.ok(hrefs.includes("/visual"));
-    assert.ok(hrefs.includes("/analysis"));
-  });
-
-  it("Ops covers QA / Production QA / Analytics", () => {
-    const hrefs = OPS.map((l) => l.href);
-    assert.deepEqual(hrefs, ["/qa", "/production-qa", "/analytics"]);
+  it("Intelligence / Ops clusters still exported for deep links", () => {
+    assert.ok(INTELLIGENCE.some((l) => l.href === "/analysis"));
+    assert.deepEqual(
+      OPS.map((l) => l.href),
+      ["/qa", "/production-qa", "/analytics"]
+    );
   });
 
   it("no duplicate hrefs inside Primary", () => {

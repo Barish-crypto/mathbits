@@ -114,7 +114,7 @@ export class IntelligentCreativeDirector {
     const feedback = this.feedbackEngine.fromProductionQa(qaReport);
 
     const limitations: string[] = [
-      "Creative engines are libraries mapped onto the existing 12 agents — not a 13th agent",
+      "Creative engines are libraries mapped onto the existing 9 pipeline agents — not a 10th agent",
       "Unsupported camera moves are documented fallbacks — not claimed as filmed",
       "engagementMetrics always null",
       "Offline GPU VP render unimplemented — true3d is CPU software when selected",

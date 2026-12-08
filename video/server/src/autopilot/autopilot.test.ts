@@ -1,5 +1,5 @@
 /**
- * M30 Creative Autopilot — honesty + 12-agent + ASSISTED E2E.
+ * M30 Creative Autopilot — honesty + 9-agent + ASSISTED E2E.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -18,11 +18,11 @@ import {
 } from "./index.js";
 
 describe("M30 agents invariant", () => {
-  it("maps onto exactly 12 agents and rejects a 13th Autopilot BaseAgent", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents and rejects a 10th Autopilot BaseAgent", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertAutopilotNoThirteenthAgent();
     assert.equal(AUTOPILOT_AGENT_MAP.creativeDirector, "ScriptwriterAgent");
-    assert.equal(AUTOPILOT_AGENT_MAP.m28DistributionGovernance, "PublisherAgent");
+    assert.equal(AUTOPILOT_AGENT_MAP.m28DistributionGovernance, "GrowthOptimizerAgent");
     assert.equal(Object.keys(AUTOPILOT_AGENT_MAP).length, 12);
   });
 
@@ -42,7 +42,7 @@ describe("M30 permission policy", () => {
     assert.equal(policy.financialOpsDisabled, true);
     assert.equal(policy.spendCents, 0);
     assert.equal(policy.dailyTargetIsClaim, false);
-    assert.equal(policy.agentCount, 12);
+    assert.equal(policy.agentCount, expectedAgentCount());
     assert.match(policy.dailyTargetHonesty, /not a sustained/i);
   });
 
@@ -84,7 +84,7 @@ describe("M30 core status / workspace", () => {
   it("status exposes features and hard safety flags", () => {
     const st = autopilotCore.status();
     assert.equal(st.milestone, "M30");
-    assert.equal(st.agentCount, 12);
+    assert.equal(st.agentCount, expectedAgentCount());
     assert.equal(st.publishingDisabled, true);
     assert.equal(st.financialOpsDisabled, true);
     assert.equal(st.spendCents, 0);

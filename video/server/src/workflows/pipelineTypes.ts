@@ -20,11 +20,16 @@ export interface PipelineExecuteOptions {
    * Publishing stays skipped unless explicitly overridden (TikTok disabled by default).
    */
   freeOnlyLive?: boolean;
-  /** Force-skip PublisherAgent (default true for freeOnlyLive; also honors PIPELINE_AUTO_PUBLISH). */
+  /** Legacy flag — publish is outside the 9-agent spine; kept for API compatibility. */
   skipPublish?: boolean;
   styleHint?: string;
   sceneCount?: number;
   durationTargetSec?: number;
+  /**
+   * music_only (default): trending/epic bed, no TTS.
+   * voice: legacy voiceover + quiet bed. Override with FREE_AUDIO_MODE=voice.
+   */
+  audioMode?: "music_only" | "voice";
   preferPollinations?: boolean;
   /** Absolute work directory for assets/final.mp4. Created if missing. */
   workDir?: string;

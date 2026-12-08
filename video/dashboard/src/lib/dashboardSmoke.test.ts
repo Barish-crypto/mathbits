@@ -33,6 +33,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("Settings Brand tab + VS honesty wiring present in pages", () => {
     const settings = read("settings/page.tsx");
     assert.match(settings, /Brand mặc định|fetchBrandPreference|activeTab === "brand"/);
+    assert.match(settings, /brand \+ niche|không hook/i);
+    assert.doesNotMatch(settings, /settings-hook|Hook style|Script template/);
     assert.match(settings, /ttsCircuit/);
     const vs = read("virtual-studio/page.tsx");
     assert.match(vs, /parseProduceHonesty/);
@@ -57,8 +59,9 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
     assert.match(create, /FREE_PRODUCE_ACCEPT_TIMEOUT_MS|freeProduceProgressHint|async: true/);
-    assert.match(create, /parseDurationTargetInput/);
+    assert.match(create, /ALGO_DURATIONS|durationTarget: 22/);
     assert.doesNotMatch(create, /Thường 30–90 giây/);
+    assert.doesNotMatch(create, /hookStyle|Hook style/);
   });
 
   it("Publisher dry-run Settings button + /api/publish proxy", () => {
@@ -160,16 +163,42 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
 
   it("Home is MathBits visualize → TikTok (learning hubs not primary)", () => {
     const home = read("page.tsx");
-    assert.match(home, /Visualize thuật toán|MathBits|TikTok/i);
-    assert.match(home, /array-bar|visualize|Cinematic/i);
+    assert.match(home, /Algorithm Engine|MathBits|TikTok|xuất reel/i);
+    assert.match(home, /Simulation|music_only|Algorithm Engine|f\(t\)/i);
+    assert.match(home, /1 board|single-board|một board/i);
+    assert.match(home, /20–25s|20-25s|không hook/i);
     assert.match(home, /\/api\/stats/);
-    assert.match(home, /Total Videos/);
     assert.match(home, /ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
+    assert.doesNotMatch(home, /Free Providers|Provider board/i);
     assert.doesNotMatch(home, /\/api\/knowledge\/taxonomy/);
-    assert.match(read("create/page.tsx"), /ALGORITHM_TOPIC_SUGGESTIONS|MathBits visualize|Cinematic/i);
-    assert.match(read("../components/AppNav.tsx"), /MathBits/);
+    assert.doesNotMatch(home, /12.agent|12-agent/i);
+    const create = read("create/page.tsx");
+    assert.match(
+      create,
+      /ALGORITHM_TOPIC_SUGGESTIONS|music_only|1 board|single-board|free-produce/i
+    );
+    assert.match(create, /20|22|25/);
+    assert.match(create, /không cần hook|Không hook/i);
+    assert.doesNotMatch(create, /hookStyle|Hook style|Script template|hook → giải thích/i);
+    assert.doesNotMatch(create, /CharacterDesigner|VoiceEditorAgent|PublisherAgent/i);
+    const nav = read("../components/AppNav.tsx");
+    assert.match(nav, /MathBits/);
+    assert.doesNotMatch(nav, /\bMore\b/);
+    assert.doesNotMatch(nav, /PRODUCE|INTELLIGENCE/);
+    assert.match(read("../lib/navGroups.ts"), /\/knowledge/);
     assert.match(read("explore/ExplorePageInner.tsx"), /\/api\/knowledge\/objects/);
     assert.match(read("knowledge/[id]/page.tsx"), /\/api\/knowledge\/objects\//);
+    const knowledge = read("knowledge/page.tsx");
+    assert.match(knowledge, /algo-binary-search|Binary Search/i);
+    assert.match(knowledge, /domainCount|9-agent|freeOnlyLive/i);
+    assert.doesNotMatch(knowledge, /12 knowledge domains/);
+  });
+
+  it("Ops dashboard product home is MathBits not legacy Knowledge primary", () => {
+    const dash = read("dashboard/page.tsx");
+    assert.match(dash, /MathBits/);
+    assert.match(dash, /music_only|20–25s|không hook/i);
+    assert.doesNotMatch(dash, /Product home is[\s\S]*Knowledge Universe/);
   });
 
   it("Virtual Studio + Analytics use parseFetchJson", () => {
@@ -324,23 +353,22 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(vs, /Number\.isFinite\(plan\.fps\)/);
   });
 
-  it("Home/Settings lastSuccessAt Date.parse finite", () => {
-    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
+  it("Settings lastSuccessAt Date.parse finite (home dropped provider table)", () => {
+    assert.doesNotMatch(read("page.tsx"), /lastSuccessAt/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
   });
 
-  it("Home/Settings cooldownUntil Date.parse finite", () => {
-    assert.match(read("page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
+  it("Settings cooldownUntil Date.parse finite (home dropped provider table)", () => {
+    assert.doesNotMatch(read("page.tsx"), /cooldownUntil/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
   });
 
-  it("Home spending uses finite spentCents guard", () => {
+  it("Home no longer mounts free-provider spend board", () => {
     const home = read("page.tsx");
-    assert.match(home, /spentCents/);
-    assert.match(home, /Number\.isFinite\(board\.daily\.spentCents\)/);
-    assert.match(home, /Number\.isFinite\(board\.daily\.produced\)/);
-    assert.match(home, /Number\.isFinite\(board\.daily\.target\)/);
-    assert.match(home, /finiteStat|Number\.isFinite\(n\)/);
+    assert.doesNotMatch(home, /spentCents|Free Providers|preferPollinations/);
+    assert.match(home, /\/api\/stats/);
+    const settings = read("settings/page.tsx");
+    assert.match(settings, /Number\.isFinite\(board\.daily\.spentCents\)/);
   });
 
   it("Settings/QA/Render guard NaN spend score progress", () => {

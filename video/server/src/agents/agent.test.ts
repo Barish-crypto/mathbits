@@ -14,7 +14,7 @@ import { QAInspectorAgent } from "./qaInspector.js";
 import { GrowthOptimizerAgent } from "./growthOptimizer.js";
 import { PublisherAgent } from "./publisher.js";
 
-describe("All 12 Agents", () => {
+describe("Pipeline + legacy agent classes", () => {
   before(() => {
     // Deterministic unit tests — no live FreeLLM calls
     process.env.AGENT_LLM = "off";
@@ -184,16 +184,14 @@ describe("All 12 Agents", () => {
         mode: "faceless",
         language: "en",
         durationTargetSec: 60,
-        skipCharacter: true,
-        skipPublish: true,
       },
       ctx
     );
     assert.equal(result.success, true);
     assert.equal(result.data?.durationTargetSec, 60);
-    assert.ok(result.data?.skipStages?.includes("character_design"));
-    assert.ok(result.data?.skipStages?.includes("publishing"));
     assert.ok(!result.data?.plan.includes("character_design"));
+    assert.ok(!result.data?.plan.includes("publishing"));
+    assert.equal(result.data?.plan.length, 9);
   });
 
   it("VideoGeneratorAgent prefers liveClips", async () => {

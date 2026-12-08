@@ -11,6 +11,11 @@ import type {
   VisualizationSpec,
 } from "../types.js";
 import { BUBBLE_SORT_ALGORITHM_ID } from "../algorithms/bubbleSort.js";
+import {
+  BINARY_SEARCH_ALGORITHM_ID,
+  BINARY_SEARCH_DEMO_ARRAY,
+  BINARY_SEARCH_DEMO_TARGET,
+} from "../algorithms/binarySearch.js";
 
 export const GRADIENT_DESCENT_MODEL_ID = "model-gradient-descent";
 
@@ -263,6 +268,160 @@ export const bubbleSortAssessment: AssessmentPlan = {
   ],
 };
 
+export const binarySearchKnowledge: AlgorithmKnowledge = {
+  id: BINARY_SEARCH_ALGORITHM_ID,
+  title: "Binary Search",
+  domainId: "cs-algorithms",
+  subdomainId: "cs-searching",
+  kind: "algorithm",
+  definition:
+    "A search algorithm that finds a target in a sorted array by repeatedly comparing the middle element and discarding half of the remaining search range.",
+  explanation:
+    "Maintain indices lo and hi over a sorted array. While lo ≤ hi, compute mid = ⌊(lo+hi)/2⌋. If A[mid] equals the target, return mid; if A[mid] is less than the target, search the right half (lo = mid+1); otherwise search the left half (hi = mid−1). Each comparison halves the search window, giving O(log n) comparisons on a sorted array of length n.",
+  prerequisites: [],
+  learningObjectives: [
+    {
+      id: "lo-bs-1",
+      text: "Trace lo, mid, hi on a small sorted array until the target is found",
+      bloomLevel: "apply",
+    },
+    {
+      id: "lo-bs-2",
+      text: "State why the array must be sorted and the O(log n) bound",
+      bloomLevel: "understand",
+    },
+  ],
+  assumptions: [
+    "Array is sorted in non-decreasing order",
+    "Elements are totally ordered and comparable to the target",
+  ],
+  constraints: [
+    "Educational demo engine accepts at most 64 finite numbers",
+    "Input array must already be sorted",
+  ],
+  scientificLimitations: [
+    "Does not apply to unsorted collections without a preprocessing sort",
+    "Integer mid overflow is avoided in languages with bigints; teaching form uses (lo+hi)//2",
+  ],
+  evidence: [
+    {
+      id: "src-clrs-binary",
+      title: "Introduction to Algorithms (CLRS)",
+      authorsOrOrg: "Cormen, Leiserson, Rivest, Stein",
+      publicationDate: "2009",
+      urlOrIdentifier: "ISBN:978-0-262-03384-8",
+      retrievedAt: NOW,
+      claimSupported: "Binary search on sorted arrays / divide-and-conquer search",
+      verificationStatus: "established_textbook",
+      confidence: "high",
+      limitations: "Textbook reference; page-level passage not ingested here",
+      isAiGenerated: false,
+    },
+  ],
+  relations: [{ targetId: BUBBLE_SORT_ALGORITHM_ID, relation: "related" }],
+  visualizationSpecId: "viz-binary-search-cells",
+  simulationSpecId: "sim-binary-search",
+  teachingPlanId: "teach-binary-search",
+  assessmentPlanId: "assess-binary-search",
+  version: "1.0.0",
+  verificationStatus: "established_textbook",
+  tags: ["searching", "o-log-n", "divide-and-conquer", "teaching"],
+  createdAt: NOW,
+  updatedAt: NOW,
+  pseudocode: [
+    "procedure binarySearch(A[0..n-1], target):",
+    "  lo ← 0; hi ← n-1",
+    "  while lo ≤ hi:",
+    "    mid ← ⌊(lo+hi)/2⌋",
+    "    if A[mid] = target: return mid",
+    "    if A[mid] < target: lo ← mid+1",
+    "    else: hi ← mid-1",
+    "  return not found",
+  ].join("\n"),
+  inputSchema: [
+    { name: "array", type: "array", description: "Sorted numbers", required: true },
+    { name: "target", type: "number", description: "Value to find", required: true },
+  ],
+  outputSchema: [
+    { name: "index", type: "number", description: "Index of target, or null if absent" },
+  ],
+  preconditions: ["array is sorted ascending", "every element is a finite number"],
+  postconditions: [
+    "If target is present, output.index is a valid index with A[index]=target",
+    "If target is absent, output.index is null",
+  ],
+  invariants: ["Search window [lo, hi] always contains the target if it exists in A"],
+  complexity: {
+    time: "Θ(log n) comparisons on a sorted array of length n",
+    space: "Θ(1) auxiliary for the iterative form",
+    notes: "Requires sorted input; sorting first is a separate cost",
+  },
+  testFixtures: [
+    {
+      id: "fix-demo-24",
+      input: { array: [...BINARY_SEARCH_DEMO_ARRAY], target: BINARY_SEARCH_DEMO_TARGET },
+      expectedOutput: { index: 2 },
+    },
+    {
+      id: "fix-first",
+      input: { array: [1, 2, 3, 4], target: 1 },
+      expectedOutput: { index: 0 },
+    },
+    {
+      id: "fix-missing",
+      input: { array: [1, 2, 3, 4], target: 5 },
+      expectedOutput: { index: null },
+    },
+  ],
+};
+
+export const binarySearchSimulationSpec: SimulationSpec = {
+  id: "sim-binary-search",
+  knowledgeObjectId: BINARY_SEARCH_ALGORITHM_ID,
+  systemClass: ["deterministic", "discrete"],
+  variables: [
+    { name: "array", meaning: "Sorted values (unchanged)", unit: "dimensionless" },
+    { name: "lo", meaning: "Left bound of search window", domain: "integer ≥ 0" },
+    { name: "hi", meaning: "Right bound of search window", domain: "integer ≥ -1" },
+    { name: "mid", meaning: "Probe index", domain: "integer or null" },
+    { name: "target", meaning: "Value being sought" },
+  ],
+  parameters: [],
+  equations: [],
+  initialConditions: { array: "user-provided sorted", target: "user-provided" },
+  validityDomain: "Finite sorted arrays; demo engine: ≤64 finite numbers",
+  limitations: ["Not a physical simulation", "Requires sorted input"],
+  scientificallyValidated: false,
+};
+
+export const binarySearchVisualizationSpec: VisualizationSpec = {
+  id: "viz-binary-search-cells",
+  knowledgeObjectId: BINARY_SEARCH_ALGORITHM_ID,
+  kind: "state_diagram",
+  bindsToStateKeys: ["array", "lo", "mid", "hi", "target"],
+  rendererHint: "equal_cells_lo_mid_hi_code_panel",
+  decorativeOnly: false,
+};
+
+export const binarySearchAssessment: AssessmentPlan = {
+  id: "assess-binary-search",
+  knowledgeObjectId: BINARY_SEARCH_ALGORITHM_ID,
+  items: [
+    {
+      id: "q1",
+      prompt: "Trace binary search for target 24 in [11,18,24,37,45,58,63,79]. List lo, mid, hi each step.",
+      kind: "trace_algorithm",
+      expectedNotes: "Ends with found at index 2",
+    },
+    {
+      id: "q2",
+      prompt: "Why must the array be sorted before binary search?",
+      kind: "explain",
+      expectedNotes: "Discarding a half is only safe when order guarantees the target cannot lie in the discarded side",
+    },
+  ],
+};
+
 export const gradientDescentModel: MathematicalModelKnowledge = {
   id: GRADIENT_DESCENT_MODEL_ID,
   title: "Gradient Descent",
@@ -333,6 +492,7 @@ const CATALOG = [
   conceptComparisonSort,
   conceptInPlace,
   bubbleSortKnowledge,
+  binarySearchKnowledge,
   gradientDescentModel,
 ] as const;
 
@@ -352,6 +512,8 @@ export function searchKnowledgeObjects(query: string) {
     return (
       hay.includes(q) ||
       (q.includes("bubble") && o.id === BUBBLE_SORT_ALGORITHM_ID) ||
+      ((q.includes("binary") || q.includes("nhị phân") || q.includes("nhi phan")) &&
+        o.id === BINARY_SEARCH_ALGORITHM_ID) ||
       (q.includes("gradient") && o.id === GRADIENT_DESCENT_MODEL_ID)
     );
   });
@@ -359,15 +521,18 @@ export function searchKnowledgeObjects(query: string) {
 
 export function getSimulationSpec(id: string): SimulationSpec | null {
   if (id === bubbleSortSimulationSpec.id) return bubbleSortSimulationSpec;
+  if (id === binarySearchSimulationSpec.id) return binarySearchSimulationSpec;
   return null;
 }
 
 export function getVisualizationSpec(id: string): VisualizationSpec | null {
   if (id === bubbleSortVisualizationSpec.id) return bubbleSortVisualizationSpec;
+  if (id === binarySearchVisualizationSpec.id) return binarySearchVisualizationSpec;
   return null;
 }
 
 export function getAssessmentPlan(id: string): AssessmentPlan | null {
   if (id === bubbleSortAssessment.id) return bubbleSortAssessment;
+  if (id === binarySearchAssessment.id) return binarySearchAssessment;
   return null;
 }

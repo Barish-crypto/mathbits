@@ -177,7 +177,7 @@ export default function ContinuityWorkspacePage() {
         <h1 className="text-3xl font-semibold text-white">Character & World Continuity</h1>
         <p className="max-w-3xl text-sm text-slate-300">
           Stable character/world bibles, location/prop IDs, relationship graphs, and validation —
-          mapped onto the existing 12 agents. Vision similarity is honestly UNAVAILABLE; 2D refs are
+          mapped onto the existing 9 pipeline agents. Vision similarity is honestly UNAVAILABLE; 2D refs are
           not 3D proofs.
         </p>
       </header>

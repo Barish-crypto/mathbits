@@ -1,6 +1,6 @@
 /**
  * M30 AI Creative Autopilot — shared types.
- * Default ASSISTED. Publishing DISABLED. Financial ops DISABLED. $0. Exactly 12 agents.
+ * Default ASSISTED. Publishing DISABLED. Financial ops DISABLED. $0. Exactly 9 pipeline agents.
  * dailyTarget is a configurable quota hint — never a sustained capacity claim.
  */
 
@@ -39,7 +39,7 @@ export interface AutonomyPolicySnapshot {
   publishingDisabled: true;
   financialOpsDisabled: true;
   spendCents: 0;
-  agentCount: 12;
+  agentCount: number;
   dailyTarget: number;
   dailyTargetIsClaim: false;
   dailyTargetHonesty: string;
@@ -171,7 +171,7 @@ export interface AutopilotWorkspaceSnapshot {
   reuses: string[];
   freeProduceEntry: "/create";
   doesNotCompeteWithFreeProduce: true;
-  agentCount: 12;
+  agentCount: number;
   fabricatedMetrics: false;
   spendCents: 0;
   publishingDisabled: true;

@@ -1,6 +1,6 @@
 /**
  * M28 Multi-Platform Distribution & Content Adaptation — shared types.
- * Publishing DISABLED by default. No fabricated analytics. $0. Exactly 12 agents.
+ * Publishing DISABLED by default. No fabricated analytics. $0. Exactly 9 pipeline agents.
  */
 
 export const DISTRIBUTION_ENGINE_VERSION = "distribution-1.0.0";

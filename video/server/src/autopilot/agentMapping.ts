@@ -1,5 +1,5 @@
 /**
- * M30 — Creative Autopilot maps onto existing 12 agents (NO 13th).
+ * M30 — Creative Autopilot maps onto pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -12,17 +12,13 @@ export const AUTOPILOT_AGENT_MAP = {
   diversityGovernor: "TrendHunterAgent",
   promptIntelligence: "ScriptwriterAgent",
   m18Recovery: "QAInspectorAgent",
-  m28DistributionGovernance: "PublisherAgent",
+  m28DistributionGovernance: "GrowthOptimizerAgent",
   m29Feedback: "GrowthOptimizerAgent",
   learningBridge: "ManagerAgent",
   studioReuse: "ManagerAgent",
 } as const;
 
 export function assertAutopilotNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /autopilot|creative.?factory|self.?improving.?factory|autonomous.?creative.?director.?agent/i.test(

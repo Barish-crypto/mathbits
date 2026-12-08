@@ -49,7 +49,7 @@ export function getActiveRubric(): ProductionRubric {
   return PRODUCTION_RUBRIC_V1;
 }
 
-/** Functional ownership onto the existing 12 agents — never a 13th BaseAgent. */
+/** Functional ownership onto the existing 9 pipeline agents — never a 10th BaseAgent. */
 export const PRODUCTION_QA_AGENT_MAP: Record<InspectorId | "scoring" | "correction" | "core", string> = {
   video_technical: "QAInspectorAgent",
   visual_quality: "QAInspectorAgent",
@@ -66,7 +66,7 @@ export const PRODUCTION_QA_AGENT_MAP: Record<InspectorId | "scoring" | "correcti
 export const PRODUCTION_QA_SUPPORT_AGENTS = {
   composeEvidence: "VideoGeneratorAgent",
   visualEvidence: "VisualGeneratorAgent",
-  voiceEvidence: "VoiceEditorAgent",
+  voiceEvidence: "VideoGeneratorAgent",
   scriptEvidence: "ScriptwriterAgent",
   storyboardEvidence: "StoryboardAgent",
   researchEvidence: "ResearchAgent",

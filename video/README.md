@@ -1,14 +1,14 @@
-# AI Knowledge Universe
+# MathBits (AI Knowledge Universe)
 
-> Evolved from **AI Reel Factory**. M30.1 foundation: knowledge taxonomy, contracts, Bubble Sort deterministic engine, `/knowledge` workflow. Educational video export remains via Create / free-produce.
+> Product: **1 board algorithm simulation → TikTok** (`music_only`, ~20–25s, no hook / TTS / caption).
+> Stack: Algorithm Engine + Simulation f(t) + free-produce (`freeOnlyLive`). Create UI: brand + niche + topic.
 
-# AI Reel Factory (legacy name)
+Legacy name: AI Reel Factory. Learning UI at `/knowledge`; export at `/create`.
 
-Personal AI Video Studio for short-form vertical videos (TikTok / Instagram Reels / YouTube Shorts).
+Pipeline (free path):
 
-Pipeline concept:
-
-`INPUT → RESEARCH → SCRIPT → STORYBOARD → CHARACTER → VISUAL → VIDEO → VOICE → EDIT → RENDER → QA → REPAIR → APPROVAL → PUBLISH → ANALYTICS`
+`TOPIC → Algorithm Engine → Simulation f(t) → 1 board render → epic bed → QA`  
+(Hook / TTS / character / publish are outside the default MathBits spine.)
 
 ## Stack
 
@@ -16,7 +16,7 @@ Pipeline concept:
 |-------|------|
 | Backend | Node.js 22+ / TypeScript (`tsx`), native `node:http` + `node:sqlite` |
 | DB | SQLite (dev) — 32 tables in `server/src/db/schema.sql` |
-| Workflow | Durable-ish engine (pause / resume / cancel) + 12 agents |
+| Workflow | Durable-ish engine (pause / resume / cancel) + 9 pipeline agents |
 | Rendering | FFmpeg / FFprobe (9:16, 1080×1920, 30fps, H.264) |
 | AI | Pluggable LLM gateway (FreeLLMAPI / OpenAI / Gemini) + image/voice/video/storage adapters |
 | Frontend | **dashboard/** Next.js 14 + Tailwind (only UI) |

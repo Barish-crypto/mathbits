@@ -1,11 +1,13 @@
 @echo off
 setlocal EnableExtensions
-title AI Reel Factory - MO Dashboard
+title MathBits - MO Dashboard
 REM One double-click all-in-one starter (API + dashboard). No split helpers.
+REM MathBits stack: Algorithm Engine → Simulation f(t) → Render → Camera → Export TikTok
 REM   API  HOST=0.0.0.0 PORT=3000 (tsx). Health via LAN -- NOT 127.0.0.1:3000
 REM        when Cursor owns loopback :3000/:3001.
 REM   FE   http://127.0.0.1:3002/ with BACKEND_URL=http://LAN_IP:3000
 REM LAN IP is detected (192.168.*) -- not hardcoded.
+REM Audio default: music_only (no TTS / no burn-in captions).
 
 set "PATH=C:\Program Files\nodejs;%PATH%"
 set "ROOT=C:\Project\video"
@@ -29,6 +31,8 @@ set "FORCE_FE_RESTART=0"
 set "COST_MODE=free_only"
 set "AUTO_SEED_DEMO=false"
 set "AUTH_REQUIRED=true"
+set "TEACHER_LIVE=0"
+set "FREE_AUDIO_MODE=music_only"
 set "CORS_ORIGIN=http://127.0.0.1:3002"
 set "JWT_SECRET=local-nightly-jwt-secret-ai-reel-2026"
 set "ENCRYPTION_KEY=cdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcdcd"
@@ -46,9 +50,10 @@ if defined LAN_IP (
 
 echo.
 echo ========================================
-echo  AI Reel Factory - all-in-one
+echo  MathBits - Algorithm Engine → TikTok
 echo  FE: %FE_URL%
 echo  BE bind: 0.0.0.0:%BE_PORT%
+echo  Audio: %FREE_AUDIO_MODE% (no voice / no burn-in loi)
 echo  BE loopback probe: %BE_LOCAL%/health  (Cursor may own :%BE_PORT%/:3001)
 if defined BE_LAN (
   echo  BE LAN probe: %BE_LAN%/health
@@ -129,8 +134,11 @@ if not errorlevel 1 (
 )
 
 :START_BE
-echo [..] Starting backend on 0.0.0.0:%BE_PORT% ...
-start "AI-Reel-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+echo [..] Freeing stale listeners on BE port %BE_PORT% (if any)
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %BE_PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+call :sleep2
+echo [..] Starting MathBits backend on 0.0.0.0:%BE_PORT% ...
+start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE
@@ -149,7 +157,7 @@ call :health_ok "%BE_LOCAL%"
 if not errorlevel 1 goto BE_READY
 set /a N+=1
 if %N% LSS 45 goto WAIT_BE
-echo [ERROR] Backend /health not ready. See window AI-Reel-BE.
+echo [ERROR] Backend /health not ready. See window MathBits-BE.
 pause
 exit /b 1
 
@@ -178,9 +186,14 @@ if "%FORCE_FE_RESTART%"=="1" (
   echo [..] Freeing FE port %FE_PORT% before restart with BACKEND_URL=%BACKEND_URL%
   powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %FE_PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>nul
   call :sleep2
+) else (
+  echo [..] Freeing FE port %FE_PORT% before start
+  powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %FE_PORT% -State Listen -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id $_.OwningProcess -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+  call :sleep2
 )
-echo [..] Starting dashboard %FE_URL% BACKEND_URL=%BACKEND_URL%
-start "AI-Reel-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& set BACKEND_LAN_URL=%BACKEND_LAN_URL%&& set LAN_IP=%LAN_IP%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
+echo [..] Starting MathBits dashboard %FE_URL% BACKEND_URL=%BACKEND_URL%
+REM next dev keeps site fresh (Algorithm/Simulation copy) without requiring next build.
+start "MathBits-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& set BACKEND_LAN_URL=%BACKEND_LAN_URL%&& set LAN_IP=%LAN_IP%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
 
 set /a N=0
 :WAIT_FE
@@ -188,15 +201,17 @@ call :sleep2
 call :fe_ok
 if not errorlevel 1 goto FE_READY
 set /a N+=1
-if %N% LSS 45 goto WAIT_FE
-echo [ERROR] Dashboard not ready. See window AI-Reel-FE.
+if %N% LSS 60 goto WAIT_FE
+echo [ERROR] Dashboard not ready. See window MathBits-FE.
 pause
 exit /b 1
 
 :FE_READY
 echo [OK] Opening %FE_URL%
+echo      Create:    %FE_URL%/create
+echo      Knowledge: %FE_URL%/knowledge
+echo      Jobs:      %FE_URL%/jobs
 start "" "%FE_URL%"
-echo Jobs: %FE_URL%/jobs
 call :sleep2
 exit /b 0
 

@@ -177,7 +177,7 @@ export default function AutopilotPage() {
 
       <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Metric label="Mode" value={String(status?.policy?.mode || status?.defaultMode || "ASSISTED")} />
-        <Metric label="Agents" value={String(status?.agentCount ?? 12)} />
+        <Metric label="Agents" value={String(status?.agentCount ?? 9)} />
         <Metric label="Publish" value={status?.publishingDisabled === false ? "ENABLED" : "DISABLED"} />
         <Metric label="Finance" value={status?.financialOpsDisabled === false ? "ENABLED" : "DISABLED"} />
         <Metric label="Spend" value={`$${status?.spendCents ?? 0}`} />

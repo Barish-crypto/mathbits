@@ -40,8 +40,16 @@ export function shortTopicLabel(topic: string, maxWords = 8): string {
   if (words.length === 0) return "chủ đề này";
   if (words.length <= cap) return words.join(" ");
 
-  // Prefer leading brand/tool tokens when present (Cursor, ChatGPT, WASM…)
-  const leadProper = words.filter((w) => /^[A-Z0-9]/.test(w) || /^(ai|wasm|js|ts)$/i.test(w));
+  // Prefer leading brand/tool tokens when present (Cursor, ChatGPT, WASM…).
+  // Skip regex/punctuation fragments (O(n, n)) and Vietnamese sentence starters
+  // that only match /^[A-Z]/ because of capitalization.
+  const leadProper = words.filter(
+    (w) =>
+      !/[()[\]{}.*+?^$|\\]/.test(w) &&
+      (/^[A-Z]{2,}[A-Za-z0-9_-]*$/.test(w) ||
+        /^[A-Z][a-z]+[A-Z]/.test(w) ||
+        /^(ai|wasm|js|ts)$/i.test(w))
+  );
   if (leadProper.length >= 2) return leadProper.slice(0, Math.min(cap, 5)).join(" ");
 
   let cut = words.slice(0, cap);

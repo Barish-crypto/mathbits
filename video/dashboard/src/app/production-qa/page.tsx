@@ -152,7 +152,7 @@ export default function ProductionQaPage() {
             </div>
             <div className="border border-gray-800 rounded-lg p-4 bg-gray-900">
               <div className="text-xs uppercase text-gray-500 mb-1">Agents</div>
-              <div className="font-mono text-sm">{status?.agentCount ?? "—"} / 12</div>
+              <div className="font-mono text-sm">{status?.agentCount ?? "—"} / 9</div>
               <div className="text-xs text-gray-500 mt-2">
                 OCR/ASR: {String(status?.features?.ocrAsr || "NOT_CONNECTED")}
               </div>

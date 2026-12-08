@@ -12,8 +12,16 @@ import {
   tokenizeWords,
 } from "./wordTimestamps.js";
 import { buildAdvancedVoiceMusicMix, burnInSubtitleStyleAudioSafe } from "./audioMixEngine.js";
-import { clampMusicDurationSec, clampSfxDurationSec, renderMoodMusic } from "./musicLibrary.js";
-import { subtitleSyncDriftSec, AUDIO_SCORE_PASS } from "./audioScore.js";
+import {
+  clampMusicDurationSec,
+  clampSfxDurationSec,
+  musicLeadVolume,
+  renderMoodMusic,
+  resolveFreeAudioMode,
+  resolveTrendEpicMusic,
+} from "./musicLibrary.js";
+import { subtitleSyncDriftSec, AUDIO_SCORE_PASS, runAudioGates } from "./audioScore.js";
+import { AudioIntelligenceEngine } from "./audioEngine.js";
 import {
   formatEdgeRate,
   splitTextForEdgeTts,
@@ -349,6 +357,62 @@ describe("musicLibrary", () => {
     assert.ok(fs.statSync(r.localPath).size > 200);
     assert.equal(r.attribution.commercialUse, true);
     assert.match(r.attribution.license, /project-owned/i);
+  });
+
+  it("defaults free audio mode to music_only", () => {
+    assert.equal(resolveFreeAudioMode(undefined), "music_only");
+    assert.equal(resolveFreeAudioMode("voice"), "voice");
+    assert.equal(resolveFreeAudioMode("tts"), "voice");
+    assert.equal(musicLeadVolume("epic_trend"), 0.92);
+  });
+
+  it("renders epic_trend bed loud enough for music-only lead", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-epic-"));
+    const out = path.join(tmp, "epic.mp3");
+    const r = await resolveTrendEpicMusic(out, 5);
+    assert.ok(fs.existsSync(r.localPath));
+    assert.ok(fs.statSync(r.localPath).size > 800);
+    assert.equal(r.mood, "epic_trend");
+  });
+});
+
+describe("music_only audio engine", () => {
+  it("resolveAll music_only skips voice and passes music gates", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-mo-"));
+    const engine = new AudioIntelligenceEngine({ dbPath: path.join(tmp, "q.db") });
+    const report = await engine.resolveAll({
+      jobId: "job-music-only",
+      topic: "Binary Search",
+      script: "Binary Search chia doi mang da sort.",
+      language: "vi",
+      workDir: tmp,
+      videoDurationSec: 8,
+      audioMode: "music_only",
+    });
+    assert.equal(report.voice, undefined);
+    assert.ok(report.music?.localPath);
+    assert.ok(fs.existsSync(report.music!.localPath));
+    assert.equal(report.music!.mood, "epic_trend");
+    assert.ok(report.audioPassed, report.failReasons.join(","));
+    const mix = AudioIntelligenceEngine.mixFilterFor(report);
+    assert.equal(mix.duckUnderVoice, false);
+    assert.ok(mix.musicVolume >= 0.8);
+  });
+
+  it("runAudioGates musicOnly does not require voice", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-gate-"));
+    const bed = path.join(tmp, "bed.mp3");
+    await renderMoodMusic(bed, "epic_trend", 4);
+    const r = await runAudioGates({
+      musicPath: bed,
+      mixedPath: bed,
+      musicDurationSec: 4,
+      videoDurationSec: 4,
+      musicOnly: true,
+    });
+    assert.ok(r.gates.some((g) => g.checkId === "music_present" && g.passed));
+    assert.ok(!r.failReasons.includes("missing_voice"));
+    assert.ok(r.audioPassed);
   });
 });
 

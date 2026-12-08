@@ -148,9 +148,9 @@ const operationsResult = await operationsAgent.produce({
 |-------|--------|----------|
 | **ProducerAgent** | ✅ Implemented | `src/index.ts` orchestrates workflow start |
 | **CreativeAgent** | ✅ Implemented | 5 agents trigger sequentially |
-| **OperationsAgent** | ✅ Implemented | Rendering + QA + Publishing |
-| **All 12 Original Agents** | ✅ Preserved | Inside `src/agents/` for backward compatibility |
-| **Tests** | ✅ 803/803 pass | `npm test` in `server/` (98 `*.test.ts` files) on 2026-12-07 |
+| **OperationsAgent** | ✅ Implemented | Video compose + QA + metadata (publish via `/api/publish`) |
+| **9 pipeline agents** | ✅ Catalog | `AGENT_CATALOG` / `expectedAgentCount() === 9` |
+| **Tests** | ✅ See `npm test` | Server + dashboard suites |
 
 ## 📋 COMMUNICATION PATTERN
 
@@ -172,4 +172,4 @@ const operationsResult = await operationsAgent.produce({
 | Server | ✅ Runs successfully |
 | Agent docs | ✅ `AGENT.md` created |
 
-The 12 agents are preserved inside `src/agents/` for backward compatibility, while the logical architecture defines 3 Chief Agents (Producer, Creative, Operations) that compose these capabilities. The `AGENT.md` defines the logical contract, while the actual code implements it through the 12 specialized agents.
+The free-produce spine uses **9 pipeline agents** in `src/agents/` (`AGENT_CATALOG`). Legacy CharacterDesigner / VoiceEditor / Publisher modules remain as files for OAuth dry-run and unit tests but are **outside** the catalog. Logical architecture still describes 3 Chief Agents (Producer, Creative, Operations) that compose these capabilities.

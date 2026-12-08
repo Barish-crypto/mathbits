@@ -1,5 +1,5 @@
 /**
- * M29 — Business Intelligence maps onto existing 12 agents (NO 13th).
+ * M29 — Business Intelligence maps onto pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -15,14 +15,10 @@ export const BI_AGENT_MAP = {
   advisor: "ManagerAgent",
   m25Feedback: "GrowthOptimizerAgent",
   studioWorkspace: "ManagerAgent",
-  distributionReuse: "PublisherAgent",
+  distributionReuse: "GrowthOptimizerAgent",
 } as const;
 
 export function assertBiNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /business.?intelligence|revenue.?optim|bi.?advisor|monetization.?agent/i.test(a.className)

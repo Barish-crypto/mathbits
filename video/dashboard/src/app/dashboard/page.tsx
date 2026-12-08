@@ -133,11 +133,11 @@ export default function Home() {
     <div className="text-white">
       <h1 className="text-3xl font-bold mb-2">Ops Dashboard</h1>
       <p className="text-gray-400 mb-8">
-        Free production board — status, quota, daily remaining. Product home is{" "}
+        Free production board — status, quota, daily remaining. Product home:{" "}
         <a href="/" className="text-teal-300 hover:underline">
-          Knowledge Universe
-        </a>
-        .
+          MathBits
+        </a>{" "}
+        (1 board · 20–25s · <code className="text-gray-500">music_only</code> · không hook).
       </p>
 
       {error ? <p className="text-red-400 mb-4 text-sm">Stats unavailable: {error}</p> : null}

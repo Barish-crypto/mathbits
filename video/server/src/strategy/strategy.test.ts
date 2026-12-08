@@ -57,8 +57,8 @@ function assertHonestPackage(pkg: StrategyPackage): void {
 }
 
 describe("M22 strategy agent mapping", () => {
-  it("keeps exactly 12 agents and valid map", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("keeps exactly 9 agents and valid map", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertStrategyNoThirteenthAgent();
     assert.equal(CONTENT_STRATEGY_AGENT_MAP.orchestrate, "ManagerAgent");
     assert.equal(CONTENT_STRATEGY_AGENT_MAP.trendDiscovery, "TrendHunterAgent");

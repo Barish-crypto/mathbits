@@ -16,11 +16,11 @@ export interface InventoryItem {
 
 export const LEGACY_INVENTORY: readonly InventoryItem[] = [
   {
-    id: "agents-12",
-    name: "12 pipeline agents + registry",
+    id: "agents-9",
+    name: "9 pipeline agents + registry",
     status: "A",
     paths: ["server/src/agents/", "server/src/agents/agentRegistry.ts"],
-    note: "Production-usable sequential agents on free-produce / full pipeline.",
+    note: "Free-produce spine (9 agents). Legacy CharacterDesigner/VoiceEditor/Publisher modules live outside catalog.",
     reusableForKnowledgeUniverse: true,
   },
   {
@@ -188,11 +188,22 @@ export const LEGACY_INVENTORY: readonly InventoryItem[] = [
     reusableForKnowledgeUniverse: false,
   },
   {
+    id: "computational-simulation-engine",
+    name: "Computational simulation engine",
+    status: "A",
+    paths: [
+      "server/src/layers/simulationEngine/",
+      "server/src/layers/simulationEngine/sims.ts",
+    ],
+    note: "Discrete deterministic sims for all viz kinds (hash_map put/get/collision, selection sort, BFS, …) driving boards via vizFrameAt(t).",
+    reusableForKnowledgeUniverse: true,
+  },
+  {
     id: "scientific-simulation-kernel",
     name: "Scientific simulation kernel",
     status: "E",
     paths: [],
-    note: "Not implemented — contracts only in M30.1.",
+    note: "Physics/continuous scientific kernels still missing — contracts only. Computational sims are A above.",
     reusableForKnowledgeUniverse: false,
   },
   {

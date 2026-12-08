@@ -2,6 +2,7 @@
  * AutonomyPermissionGovernor — single source of truth for M30 permissions.
  * Default ASSISTED. Publishing DISABLED. Financial ops DISABLED. $0.
  */
+import { expectedAgentCount } from "../agents/agentRegistry.js";
 import { assertAutopilotNoThirteenthAgent } from "./agentMapping.js";
 import { loadPolicy, savePolicy } from "./store.js";
 import {
@@ -24,7 +25,7 @@ export class AutonomyPermissionGovernor {
       publishingDisabled: true,
       financialOpsDisabled: true,
       spendCents: 0,
-      agentCount: 12,
+      agentCount: expectedAgentCount(),
       dailyTarget: p.dailyTarget || DEFAULT_DAILY_TARGET,
       dailyTargetIsClaim: false,
       dailyTargetHonesty: DAILY_TARGET_HONESTY,

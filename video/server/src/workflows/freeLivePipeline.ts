@@ -1,5 +1,5 @@
 /**
- * Free-only live path through the 12-agent pipeline.
+ * Free-only live path through the 9-agent pipeline spine.
  * Uses ProviderManager (COST_MODE=free_only) + FFmpeg compose.
  * Non-applicable agents are skipped with explicit logs (no silent no-ops).
  */
@@ -47,11 +47,7 @@ import type {
   PipelineExecuteOptions,
   PipelineExecuteResult,
 } from "./pipelineTypes.js";
-import {
-  pickAngledTopic,
-  shouldSkipCharacterDesign,
-  shouldSkipPublish,
-} from "./freePipelinePolicy.js";
+import { pickAngledTopic, isFacelessFreeProduceMode } from "./freePipelinePolicy.js";
 import type { WorkflowEngine, WorkflowState } from "./engine.js";
 
 /** Split voiceover into N scenes — Infinity/≤0 count must not Array.from({length:Infinity}). */
@@ -150,10 +146,17 @@ export async function executeFreeLivePipeline(
     });
   }
 
-  const requestedDurationSecEarly = normalizeRequestedDurationSec(
+  let requestedDurationSecEarly = normalizeRequestedDurationSec(
     options.durationTargetSec ?? 30,
     30
   );
+  {
+    const { isAlgorithmVisualBrief } = await import("../direction/visualConcepts.js");
+    const { preferredAlgorithmDurationSec } = await import("../direction/algorithmViz.js");
+    if (isAlgorithmVisualBrief({ topic })) {
+      requestedDurationSecEarly = preferredAlgorithmDurationSec(12, requestedDurationSecEarly);
+    }
+  }
   const rawScenes =
     typeof options.sceneCount === "number" &&
     Number.isFinite(options.sceneCount) &&
@@ -183,7 +186,6 @@ export async function executeFreeLivePipeline(
   const { StoryboardAgent } = await import("../agents/storyboard.js");
   const { VisualGeneratorAgent } = await import("../agents/visualGenerator.js");
   const { VideoGeneratorAgent } = await import("../agents/videoGenerator.js");
-  const { VoiceEditorAgent } = await import("../agents/voiceEditor.js");
   const { QAInspectorAgent } = await import("../agents/qaInspector.js");
   const { GrowthOptimizerAgent } = await import("../agents/growthOptimizer.js");
   const { beginOrchestration, markStageReady, applySelfImproveFromQa } = await import(
@@ -547,47 +549,9 @@ export async function executeFreeLivePipeline(
     promptSourceUsed,
   });
 
-  // ── 6. CharacterDesign — skip for faceless free path ──
-  await ensureActive();
-  const charPolicy = shouldSkipCharacterDesign(mode);
-  if (charPolicy.skip) {
-    await engine.updateStage(workflowId, "character_design", {
-      characters: {
-        skipped: true,
-        reason: charPolicy.reason,
-      },
-    });
-    markStageReady(orch.collab, {
-      fromAgent: "CharacterDesignerAgent",
-      toAgent: "VisualGeneratorAgent",
-      key: "characters",
-      skipped: true,
-      note: charPolicy.reason,
-    });
-    logAgent(agents, ctx, {
-      stage: "character_design",
-      agent: "CharacterDesignerAgent",
-      status: "skipped",
-      reason: charPolicy.reason,
-    });
-  } else {
-    const { CharacterDesignerAgent } = await import("../agents/characterDesigner.js");
-    const characterOut = assertSuccess(
-      "character_design",
-      await new CharacterDesignerAgent().execute(
-        { userId, mode, topic, language, facelessBrandKit: false },
-        ctx
-      )
-    );
-    await engine.updateStage(workflowId, "character_design", { characters: characterOut });
-    logAgent(agents, ctx, {
-      stage: "character_design",
-      agent: "CharacterDesignerAgent",
-      status: "ran",
-    });
-  }
+  const facelessProduce = isFacelessFreeProduceMode(mode);
 
-  // ── Optional M23 Continuity (ContinuityCore) — after character_design ──
+  // ── Optional M23 Continuity (ContinuityCore) — after storyboard ──
   // Outside PIPELINE_STAGES resume list (same pattern as prompt_intelligence / content_strategy).
   let continuityPackageId: string | undefined = options.continuityPackageId
     ? String(options.continuityPackageId)
@@ -609,7 +573,7 @@ export async function executeFreeLivePipeline(
         topic: angledTopic,
         language,
         mode: continuityMode,
-        faceless: charPolicy.skip,
+        faceless: facelessProduce,
         sceneCount: options.sceneCount,
         brandHints: options.styleHint ? [String(options.styleHint)] : undefined,
         usePromptIntelligence: true,
@@ -746,7 +710,7 @@ export async function executeFreeLivePipeline(
         tikTokAutoPublish: false,
         fabricatedStatus: false,
         evidenceNote:
-          "M26 autonomous studio stage — maps onto 12 agents; no fabricated status; no TikTok auto-publish",
+          "M26 autonomous studio stage — maps onto 9 pipeline agents; no fabricated status; no TikTok auto-publish",
       });
       logAgent(agents, ctx, {
         stage: "autonomous_studio",
@@ -818,17 +782,21 @@ export async function executeFreeLivePipeline(
     state.jobId
   );
 
-  // Prefer cleaned spoken lines for TTS + captions (drop LLM labels/markdown)
+  // Prefer cleaned spoken lines for captions (and TTS only when audioMode=voice)
   const { sanitizeSpokenScript, formatBurnInCaption } = await import("../pipeline/subtitleTiming.js");
   let spokenText = sanitizeSpokenScript(scriptText) || scriptText;
   const fullSpokenSource = spokenText;
-  // M15.4: expand speakable copy to requested duration BEFORE TTS (no blank filler)
-  spokenText = ensureSpokenWordBudget(spokenText, requestedDurationSec, {
-    language,
-    topic: angledTopic,
-  });
+  const { resolveFreeAudioMode } = await import("../audio/musicLibrary.js");
+  const audioMode = resolveFreeAudioMode(options.audioMode);
+  // M15.4: expand speakable copy for TTS; music_only = epic bed only (no voice, no burn-in lời).
+  if (audioMode === "voice") {
+    spokenText = ensureSpokenWordBudget(spokenText, requestedDurationSec, {
+      language,
+      topic: angledTopic,
+    });
+  }
 
-  // ── Audio Intelligence (voice plan → free TTS → mood BGM → timestamps) ──
+  // ── Audio Intelligence (default: music_only epic bed; optional voice TTS) ──
   const { AudioIntelligenceEngine } = await import("../audio/audioEngine.js");
   const audioEngine = new AudioIntelligenceEngine({ dbPath });
   const audioStyleHint = [options.styleHint, promptHints.audioHint]
@@ -843,22 +811,34 @@ export async function executeFreeLivePipeline(
     styleHint: audioStyleHint || options.styleHint,
     workDir,
     dbPath,
+    videoDurationSec: requestedDurationSec,
+    audioMode,
   });
-  if (!audioReport.voice?.localPath || !fs.existsSync(audioReport.voice.localPath)) {
-    throw new Error("AudioIntelligenceEngine failed to produce voice");
-  }
   let voice = {
-    localPath: audioReport.voice.localPath,
-    provider: audioReport.voice.provider,
+    localPath: audioReport.voice?.localPath || "",
+    provider: audioReport.voice?.provider || "none",
   };
-  providersUsed.tts = voice.provider;
-  providersUsed.tts_voice = audioReport.voice.voiceId;
+  if (audioMode === "voice") {
+    if (!audioReport.voice?.localPath || !fs.existsSync(audioReport.voice.localPath)) {
+      throw new Error("AudioIntelligenceEngine failed to produce voice");
+    }
+    providersUsed.tts = voice.provider;
+    providersUsed.tts_voice = audioReport.voice.voiceId;
+  } else {
+    providersUsed.tts = "skipped_music_only";
+    if (!audioReport.music?.localPath || !fs.existsSync(audioReport.music.localPath)) {
+      throw new Error("AudioIntelligenceEngine failed to produce music");
+    }
+  }
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
   const pickVoiceDur = (reported: unknown, mediaPath: string): number => {
     if (typeof reported === "number" && Number.isFinite(reported) && reported > 0) return reported;
-    return probeAudioDurationSec(mediaPath);
+    return mediaPath && fs.existsSync(mediaPath) ? probeAudioDurationSec(mediaPath) : 0;
   };
-  let voiceDurationSec = pickVoiceDur(audioReport.voice.durationSec, voice.localPath);
+  let voiceDurationSec =
+    audioMode === "music_only"
+      ? requestedDurationSec
+      : pickVoiceDur(audioReport.voice?.durationSec, voice.localPath);
 
   // Prefer slight TTS overshoot over undershoot:
   // render is capped at requested (±1s gate) and burn-in cues are clipped.
@@ -878,7 +858,7 @@ export async function executeFreeLivePipeline(
     label: string;
   };
   const voiceCandidates: VoiceCandidate[] = [];
-  if (Number.isFinite(voiceDurationSec) && voiceDurationSec > 0) {
+  if (audioMode === "voice" && Number.isFinite(voiceDurationSec) && voiceDurationSec > 0) {
     voiceCandidates.push({
       audioReport,
       voice,
@@ -888,7 +868,7 @@ export async function executeFreeLivePipeline(
     });
   }
   let lastRetryOvershot = false;
-  for (let attempt = 0; attempt < 3; attempt++) {
+  for (let attempt = 0; audioMode === "voice" && attempt < 3; attempt++) {
     if (!(Number.isFinite(voiceDurationSec) && voiceDurationSec > 0)) break;
     const gap = classifyVoiceDurationGap(voiceDurationSec, requestedDurationSec);
     if (gap === "ok") break;
@@ -981,31 +961,34 @@ export async function executeFreeLivePipeline(
   }
 
   // Final selection: closest to target across all attempts (tie → slightly longer).
-  const bestVoice = pickBestVoiceCandidate(voiceCandidates, requestedDurationSec);
-  if (bestVoice) {
-    if (bestVoice.audioReport !== audioReport) {
-      logger.info("Voice best-of-attempts selection", {
-        jobId: state.jobId,
-        picked: bestVoice.label,
-        pickedDurationSec: bestVoice.durationSec,
-        keptDurationSec: voiceDurationSec,
-        requestedDurationSec,
-      });
+  if (audioMode === "voice") {
+    const bestVoice = pickBestVoiceCandidate(voiceCandidates, requestedDurationSec);
+    if (bestVoice) {
+      if (bestVoice.audioReport !== audioReport) {
+        logger.info("Voice best-of-attempts selection", {
+          jobId: state.jobId,
+          picked: bestVoice.label,
+          pickedDurationSec: bestVoice.durationSec,
+          keptDurationSec: voiceDurationSec,
+          requestedDurationSec,
+        });
+      }
+      audioReport = bestVoice.audioReport;
+      voice = bestVoice.voice;
+      voiceDurationSec = bestVoice.durationSec;
+      spokenText = bestVoice.spokenText;
     }
-    audioReport = bestVoice.audioReport;
-    voice = bestVoice.voice;
-    voiceDurationSec = bestVoice.durationSec;
-    spokenText = bestVoice.spokenText;
+    providersUsed.tts = voice.provider;
+    if (audioReport.voice?.voiceId) providersUsed.tts_voice = audioReport.voice.voiceId;
   }
-  providersUsed.tts = voice.provider;
-  if (audioReport.voice?.voiceId) providersUsed.tts_voice = audioReport.voice.voiceId;
   if (audioReport.music?.localPath) providersUsed.music = audioReport.music.provider;
 
   // A voice past the render cap lost its last words (16.92s voice in a 15.8s reel):
   // speed it up ≤12% and rescale the timestamps so captions and cuts stay in sync.
   const renderCapSec = requestedDurationSec + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC;
   const { voiceTempoForFit, applyVoiceTempo, scaleVoiceTimings } = await import("../audio/voiceFit.js");
-  const tempo = voiceTempoForFit(voiceDurationSec, renderCapSec - 0.05);
+  const tempo =
+    audioMode === "voice" ? voiceTempoForFit(voiceDurationSec, renderCapSec - 0.05) : null;
   if (tempo && audioReport.voice) {
     const fittedPath = path.join(workDir, "voice_fit.mp3");
     try {
@@ -1033,16 +1016,18 @@ export async function executeFreeLivePipeline(
   }
 
   durationTrace.voiceDurationSec = voiceDurationSec;
-  // Follow measured voice; cap at requested + small allowance (never clip real speech
-  // that still fits the ±1s gate) — never legacy hard 30
-  const targetDur = resolveRenderDurationSec({
-    voiceDurationSec:
-      Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
-        ? voiceDurationSec
-        : requestedDurationSec,
-    requestedDurationSec,
-    maxSec: requestedDurationSec + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
-  });
+  // music_only: timeline = requested duration. voice mode: follow measured voice (±allowance).
+  const targetDur =
+    audioMode === "music_only"
+      ? requestedDurationSec
+      : resolveRenderDurationSec({
+          voiceDurationSec:
+            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+              ? voiceDurationSec
+              : requestedDurationSec,
+          requestedDurationSec,
+          maxSec: requestedDurationSec + VOICE_OVERSHOOT_RENDER_ALLOWANCE_SEC,
+        });
   durationTrace.sceneAllocDurationSec = targetDur;
   const minPerScene = targetDur <= 20 ? 3.5 : targetDur <= 40 ? 3 : 2.8;
   const sceneDurations = allocateSceneDurations(sceneTexts, targetDur, minPerScene);
@@ -1213,12 +1198,14 @@ export async function executeFreeLivePipeline(
   }, 0);
   let musicPath = audioReport.music?.localPath || path.join(workDir, "bed.mp3");
   if (!musicPath || !fs.existsSync(musicPath)) {
-    const music = await managers.generateBackgroundAudio(
+    const { resolveTrendEpicMusic } = await import("../audio/musicLibrary.js");
+    const music = await resolveTrendEpicMusic(
       path.join(workDir, "bed.mp3"),
       Math.max(totalDur, targetDur)
     );
     musicPath = music.localPath;
     providersUsed.music = music.provider;
+    audioReport = { ...audioReport, music };
   }
 
   // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in.
@@ -1258,7 +1245,7 @@ export async function executeFreeLivePipeline(
         );
   // Clamp first, then re-merge so a media-cap'd stub cue (<min dwell) is not left flashing;
   // last, re-wrap to the burn-in line width (≤2 lines per cue).
-  const voiceSyncedSubs = limitCueLines(
+  const voiceSyncedSubsBuilt = limitCueLines(
     enforceMinCueDwell(
       clampSubtitleCuesToMediaCap(voiceSyncedSubsRaw, mediaCapSec),
       SUBTITLE_DEFAULT_MIN_CUE_SEC,
@@ -1267,6 +1254,8 @@ export async function executeFreeLivePipeline(
     SUBTITLE_BURN_IN_LINE_CHARS,
     SUBTITLE_DEFAULT_MIN_CUE_SEC
   );
+  // music_only: no narration burn-in — algorithm motion + epic bed carry the reel.
+  const voiceSyncedSubs = audioMode === "music_only" ? [] : voiceSyncedSubsBuilt;
   const srtPath = path.join(workDir, "subs.srt");
   {
     const lines: string[] = [];
@@ -1334,7 +1323,7 @@ export async function executeFreeLivePipeline(
     await muxAudioOntoVideo({
       videoPath: vp.result.outputPath,
       outputPath,
-      voicePath: voice.localPath,
+      voicePath: audioMode === "voice" && voice.localPath ? voice.localPath : undefined,
       musicPath,
       musicVolume: mixHints.musicVolume,
     });
@@ -1377,13 +1366,16 @@ export async function executeFreeLivePipeline(
       fps: 30,
       scenes,
       audio: {
-        voiceoverPath: voice.localPath,
+        voiceoverPath:
+          audioMode === "voice" && voice.localPath && fs.existsSync(voice.localPath)
+            ? voice.localPath
+            : undefined,
         musicPath,
         musicVolume: mixHints.musicVolume,
-        duckUnderVoice: mixHints.duckUnderVoice,
-        voiceDurationSec,
+        duckUnderVoice: audioMode === "voice" ? mixHints.duckUnderVoice : false,
+        voiceDurationSec: audioMode === "voice" ? voiceDurationSec : undefined,
         timelineSec: targetDur,
-        advancedMix: true,
+        advancedMix: audioMode === "voice",
       },
       subtitles: voiceSyncedSubs,
       outputPath,
@@ -1427,13 +1419,16 @@ export async function executeFreeLivePipeline(
         generateImage: generateShotImage,
         render: {
           audio: {
-            voiceoverPath: voice.localPath,
+            voiceoverPath:
+              audioMode === "voice" && voice.localPath && fs.existsSync(voice.localPath)
+                ? voice.localPath
+                : undefined,
             musicPath,
             musicVolume: mixHints.musicVolume,
-            duckUnderVoice: mixHints.duckUnderVoice,
-            voiceDurationSec,
+            duckUnderVoice: audioMode === "voice" ? mixHints.duckUnderVoice : false,
+            voiceDurationSec: audioMode === "voice" ? voiceDurationSec : undefined,
             timelineSec: targetDur,
-            advancedMix: true,
+            advancedMix: audioMode === "voice",
           },
           subtitles: voiceSyncedSubs,
           width: 1080,
@@ -1479,12 +1474,41 @@ export async function executeFreeLivePipeline(
     key: "clips",
     payload: videoOut.clips,
   });
+  const leadAudioPath =
+    audioMode === "music_only"
+      ? musicPath
+      : voice.localPath && fs.existsSync(voice.localPath)
+        ? voice.localPath
+        : musicPath;
+  const leadDurationSec =
+    audioMode === "music_only"
+      ? targetDur
+      : Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
+        ? voiceDurationSec
+        : targetDur;
   await engine.updateStage(workflowId, "video_generation", {
     clips: {
       clips: videoOut.clips,
     },
     renderJobId,
     outputPath,
+    voice: {
+      voice: {
+        audioUrl: `file://${leadAudioPath}`,
+        subtitleUrl: `file://${srtPath}`,
+        durationSec: leadDurationSec,
+        voiceId: audioMode === "music_only" ? "music_only_epic_trend" : audioReport.voice?.voiceId,
+      },
+    },
+    audioMode,
+    audioReport: {
+      audioScore: audioReport.audioScore,
+      audioPassed: audioReport.audioPassed,
+      mix: audioReport.mix,
+      attributions: audioReport.attributions,
+    },
+    voiceProvider: audioMode === "music_only" ? providersUsed.music || "ffmpeg_local" : voice.provider,
+    audioEngine: "AudioIntelligenceEngine",
   });
   logAgent(agents, ctx, {
     stage: "video_generation",
@@ -1493,73 +1517,31 @@ export async function executeFreeLivePipeline(
     providerHints: [
       videoComposeProvider,
       providersUsed.virtualStudio || providersUsed.music || "ffmpeg_local",
+      audioMode === "music_only" ? "music_only" : voice.provider,
     ],
   });
 
-  // ── 9. Voice (already generated via Audio Intelligence — record stage) ──
-  await ensureActive();
-  const voiceAgentOut = assertSuccess(
-    "voice_generation",
-    await new VoiceEditorAgent().execute(
-      {
-        script: spokenText,
-        language,
-        durationTargetSec: requestedDurationSec,
-        workDir,
-        liveVoice: {
-          audioUrl: `file://${voice.localPath}`,
-          subtitleUrl: `file://${srtPath}`,
-          durationSec:
-            Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
-              ? voiceDurationSec
-              : targetDur,
-          provider: voice.provider,
-          voiceId: audioReport.voice?.voiceId,
-        },
-      },
-      ctx
-    )
-  );
-  await engine.updateStage(workflowId, "voice_generation", {
-    voice: {
-      voice: {
-        audioUrl: `file://${voice.localPath}`,
-        subtitleUrl: `file://${srtPath}`,
-        durationSec:
-          Number.isFinite(voiceDurationSec) && voiceDurationSec > 0
-            ? voiceDurationSec
-            : targetDur,
-        voiceId: audioReport.voice?.voiceId,
-      },
-    },
-    audioReport: {
-      audioScore: audioReport.audioScore,
-      audioPassed: audioReport.audioPassed,
-      mix: audioReport.mix,
-      attributions: audioReport.attributions,
-    },
-    agentVoice: voiceAgentOut,
-    voiceProvider: voice.provider,
-  });
-  logAgent(agents, ctx, {
-    stage: "voice_generation",
-    agent: "VoiceEditorAgent",
-    status: "ran",
-    providerHints: [voice.provider, audioReport.voice?.voiceId || "voice"],
-    promptSourceUsed,
-  });
-
-  // ── 10. QA (technical + visual + audio + content gates — fail ≠ success) ──
+  // ── 8. QA (technical + visual + audio + content gates — fail ≠ success) ──
   await ensureActive();
   // Re-score audio against final MP4 duration
   const { runAudioGates } = await import("../audio/audioScore.js");
-  const finalAudioGates = await runAudioGates({
-    voicePath: voice.localPath,
-    mixedPath: outputPath,
-    voiceDurationSec,
-    videoDurationSec: probeAudioDurationSec(outputPath) || undefined,
-    phrases: audioReport.voice?.phrases,
-  });
+  const finalAudioGates = await runAudioGates(
+    audioMode === "music_only"
+      ? {
+          musicPath,
+          mixedPath: outputPath,
+          musicDurationSec: probeAudioDurationSec(musicPath) || targetDur,
+          videoDurationSec: probeAudioDurationSec(outputPath) || undefined,
+          musicOnly: true,
+        }
+      : {
+          voicePath: voice.localPath,
+          mixedPath: outputPath,
+          voiceDurationSec,
+          videoDurationSec: probeAudioDurationSec(outputPath) || undefined,
+          phrases: audioReport.voice?.phrases,
+        }
+  );
   audioReport.gates = finalAudioGates.gates;
   audioReport.audioScore = finalAudioGates.audioScore;
   audioReport.audioPassed = finalAudioGates.audioPassed;
@@ -1744,7 +1726,7 @@ export async function executeFreeLivePipeline(
     providerHints: ["ffmpeg_ffprobe", "visual_score", "audio_score", "content_score"],
   });
 
-  // ── 11. Metadata / Growth ──
+  // ── 9. Metadata / Growth ──
   await ensureActive();
   const metaOut = assertSuccess(
     "metadata",
@@ -1753,6 +1735,12 @@ export async function executeFreeLivePipeline(
       ctx
     )
   );
+  markStageReady(orch.collab, {
+    fromAgent: "GrowthOptimizerAgent",
+    toAgent: "AnalyticsMarker",
+    key: "metadata",
+    payload: metaOut,
+  });
   await engine.updateStage(workflowId, "metadata", { metadata: metaOut });
   logAgent(agents, ctx, {
     stage: "metadata",
@@ -1762,51 +1750,7 @@ export async function executeFreeLivePipeline(
     promptSourceUsed,
   });
 
-  // ── 12. Publishing — always skip / dry-run on free path (no TikTok) ──
-  const pubPolicy = shouldSkipPublish({
-    freeOnlyLive: true,
-    skipPublish: options.skipPublish,
-    autoPublishEnv: process.env.PIPELINE_AUTO_PUBLISH,
-  });
-  const { PublisherAgent } = await import("../agents/publisher.js");
-  const pubOut = assertSuccess(
-    "publishing",
-    await new PublisherAgent().execute(
-      {
-        videoJobId: state.jobId,
-        platform: "tiktok",
-        metadata: metaOut.metadata,
-        videoUrl: `file://${outputPath}`,
-        skip: true,
-        skipReason: pubPolicy.reason || "free_only live path — no TikTok/social publish",
-        dryRun: true,
-      },
-      ctx
-    )
-  );
-  markStageReady(orch.collab, {
-    fromAgent: "PublisherAgent",
-    toAgent: "AnalyticsMarker",
-    key: "publish",
-    payload: pubOut,
-    skipped: true,
-    note: pubPolicy.reason,
-  });
-  await engine.updateStage(workflowId, "publishing", {
-    publish: {
-      skipped: true,
-      reason: pubPolicy.reason || "free_only live path — no TikTok/social publish",
-      agent: pubOut,
-    },
-  });
-  logAgent(agents, ctx, {
-    stage: "publishing",
-    agent: "PublisherAgent",
-    status: "skipped",
-    reason: pubPolicy.reason,
-  });
-
-  // ── Analytics marker ──
+  // ── Analytics marker (social publish is /api/publish + publishing/, not pipeline agents) ──
   await engine.updateStage(workflowId, "analytics", {
     analytics: { queued: true, note: "Growth capture deferred to analytics service" },
     agentLog: agents,
@@ -1883,7 +1827,7 @@ export async function executeFreeLivePipeline(
     "utf8"
   );
 
-  logger.info("Free live 12-agent pipeline finished", {
+  logger.info("Free live pipeline finished", {
     workflowId,
     jobId: state.jobId,
     outputPath,

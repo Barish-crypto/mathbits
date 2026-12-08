@@ -37,11 +37,11 @@ describe("CINEMATIC_RESPONSIBILITIES", () => {
     assert.equal(owner("storyboard"), "StoryboardAgent");
     assert.equal(owner("shot_planning"), "StoryboardAgent");
     assert.equal(owner("visual_asset"), "VisualGeneratorAgent");
-    assert.equal(owner("continuity"), "CharacterDesignerAgent");
+    assert.equal(owner("continuity"), "VideoGeneratorAgent");
     assert.equal(owner("virtual_production"), "VideoGeneratorAgent");
     assert.equal(owner("camera"), "VideoGeneratorAgent");
     assert.equal(owner("rendering"), "VideoGeneratorAgent");
-    assert.equal(owner("audio_editing"), "VoiceEditorAgent");
+    assert.equal(owner("audio_editing"), "VideoGeneratorAgent");
     assert.equal(owner("cinematic_qa"), "QAInspectorAgent");
   });
 
@@ -72,7 +72,7 @@ describe("agentLogEntriesFor", () => {
 
   it("plan phase credits the director, script, storyboard, camera and editing owners", () => {
     const agents = agentLogEntriesFor(seq, "plan").map((e) => e.agent).sort();
-    assert.deepEqual(agents, ["ManagerAgent", "ScriptwriterAgent", "StoryboardAgent", "VideoGeneratorAgent", "VoiceEditorAgent"].sort());
+    assert.deepEqual(agents, ["ManagerAgent", "ScriptwriterAgent", "StoryboardAgent", "VideoGeneratorAgent"].sort());
     const storyboard = agentLogEntriesFor(seq, "plan").find((e) => e.agent === "StoryboardAgent")!;
     assert.match(storyboard.reason!, new RegExp(`${seq.shots.length} shots`));
   });

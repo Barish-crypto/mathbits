@@ -1,5 +1,5 @@
 /**
- * M24 — Map cinematic concerns onto the existing 12 agents (NO 13th).
+ * M24 — Map cinematic concerns onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -17,20 +17,16 @@ export const CINEMATIC_AGENT_MAP = {
   quality: "QAInspectorAgent",
   plates: "VisualGeneratorAgent",
   encode: "VideoGeneratorAgent",
-  voiceMux: "VoiceEditorAgent",
-  characterSeed: "CharacterDesignerAgent",
+  voiceMux: "VideoGeneratorAgent",
+  characterSeed: "StoryboardAgent",
   growthMetadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   researchUpstream: "ResearchAgent",
   trendUpstream: "TrendHunterAgent",
   scriptBeats: "ScriptwriterAgent",
 } as const;
 
 export function assertCinematicNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /cinematic.?render|cinematic.?director|render.?core.?agent/i.test(a.className)

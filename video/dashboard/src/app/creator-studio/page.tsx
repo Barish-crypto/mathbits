@@ -474,7 +474,7 @@ export default function CreatorStudioPage() {
               <Link className="text-cyan-300 underline" href="/create">
                 Create
               </Link>
-              . Jobs remains monitor · Virtual Studio stays separate · 12 agents · $0 · no fabricated
+              . Jobs remains monitor · Virtual Studio stays separate · 9 pipeline agents · $0 · no fabricated
               metrics · no TikTok auto-publish.
             </p>
           </div>
@@ -754,7 +754,7 @@ export default function CreatorStudioPage() {
             <h2 className="text-zinc-100 font-medium">Virtual Studio integration</h2>
             <p className="text-zinc-400">
               M19 stays on its own route. Creator Studio deep-links and surfaces honest capability status —
-              never assumes dual GPU / 120GB.
+              never assumes dual GPU / 90GB.
             </p>
             <pre className="overflow-auto rounded bg-black/40 p-3 text-xs text-zinc-300 max-h-80">
               {JSON.stringify(control?.virtualStudio || dashboard?.virtualStudio || {}, null, 2)}

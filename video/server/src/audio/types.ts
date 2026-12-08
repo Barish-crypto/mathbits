@@ -6,7 +6,11 @@ export type ContentAudioMood =
   | "curious_learn"
   | "product_bright"
   | "calm_facts"
-  | "energetic_hook";
+  | "energetic_hook"
+  | "epic_trend";
+
+/** Free-produce audio: music-only (no TTS) is the default product direction. */
+export type FreeAudioMode = "music_only" | "voice";
 
 export type AudioAssetKind = "voice" | "music" | "sfx";
 

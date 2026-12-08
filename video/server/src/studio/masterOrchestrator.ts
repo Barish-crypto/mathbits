@@ -266,7 +266,7 @@ export class MasterOrchestrator {
       groupPackages: {},
       approved: false,
       limitations: [
-        "Maps onto existing 12 agents — no 13th BaseAgent",
+        "Maps onto existing 9 pipeline agents — no 10th BaseAgent",
         "Publisher never auto-publishes to TikTok",
         "Rendering group uses cinematic plan-only unless free-produce encodes",
         "QA without videoPath is mocked=true — not production media truth",

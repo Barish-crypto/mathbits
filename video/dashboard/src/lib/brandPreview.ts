@@ -35,13 +35,11 @@ function countOrLen(
 export function brandPreview(b: BrandPreviewInput | null | undefined): BrandPreviewView | null {
   if (!b?.id) return null;
   const niches = countOrLen(b.nicheCount, b.niches);
-  const hooks = countOrLen(b.hookCount, b.hooks);
-  const templates = countOrLen(b.scriptTemplateCount, b.scriptTemplates);
   return {
     title: b.displayName || b.id,
     tagline: (b.tagline || "").trim() || "—",
     visual: (b.visualStyleHint || "").trim() || "—",
     language: (b.language || "—").trim(),
-    counts: `${niches} niches · ${hooks} hooks · ${templates} templates`,
+    counts: `${niches} niches · music_only · no hook`,
   };
 }

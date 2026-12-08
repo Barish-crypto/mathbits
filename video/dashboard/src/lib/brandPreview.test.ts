@@ -8,7 +8,7 @@ describe("brandPreview", () => {
     assert.equal(brandPreview({ id: "", displayName: "x" }), null);
   });
 
-  it("summarizes Xàm-like pack without inventing fields", () => {
+  it("summarizes MathBits pack without inventing fields", () => {
     const v = brandPreview({
       id: "xam-nhung-co-tam",
       displayName: "MathBits",
@@ -22,6 +22,7 @@ describe("brandPreview", () => {
     assert.ok(v);
     assert.equal(v!.title, "MathBits");
     assert.match(v!.counts, /2 niches/);
+    assert.match(v!.counts, /music_only|no hook/i);
     assert.equal(v!.visual, "neon desk");
   });
 
@@ -34,6 +35,7 @@ describe("brandPreview", () => {
       hooks: [{}, {}],
     });
     assert.ok(v);
-    assert.match(v!.counts, /0 niches · 2 hooks · 0 templates/);
+    assert.match(v!.counts, /0 niches/);
+    assert.match(v!.counts, /no hook/i);
   });
 });

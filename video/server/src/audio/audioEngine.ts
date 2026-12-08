@@ -5,7 +5,14 @@ import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { planVoice } from "./voicePlanner.js";
-import { renderMoodMusic, bedVolumeForMood } from "./musicLibrary.js";
+import {
+  renderMoodMusic,
+  bedVolumeForMood,
+  musicLeadVolume,
+  resolveTrendEpicMusic,
+  resolveFreeAudioMode,
+} from "./musicLibrary.js";
+import type { FreeAudioMode } from "./types.js";
 import {
   buildSyncedSubtitleCues,
   phrasesFromWords,
@@ -52,6 +59,8 @@ export interface ResolveAudioInput {
   workDir: string;
   dbPath?: string;
   videoDurationSec?: number;
+  /** Default music_only — no TTS; trending epic bed is the lead audio. */
+  audioMode?: FreeAudioMode;
 }
 
 export class AudioIntelligenceEngine {
@@ -257,7 +266,72 @@ export class AudioIntelligenceEngine {
     }
   }
 
+  async resolveMusicOnly(input: ResolveAudioInput): Promise<AudioJobReport> {
+    fs.mkdirSync(input.workDir, { recursive: true });
+    const musicPath = path.join(input.workDir, "bed.mp3");
+    const targetDur =
+      typeof input.videoDurationSec === "number" &&
+      Number.isFinite(input.videoDurationSec) &&
+      input.videoDurationSec > 2
+        ? input.videoDurationSec
+        : 16;
+
+    logger.info("audio plan music_only", {
+      jobId: input.jobId,
+      mood: "epic_trend",
+      durationSec: targetDur,
+    });
+
+    const music = await resolveTrendEpicMusic(musicPath, targetDur + 0.4);
+    const leadVol = musicLeadVolume(music.mood);
+    const scored = await runAudioGates({
+      musicPath: music.localPath,
+      mixedPath: music.localPath,
+      musicDurationSec: music.durationSec,
+      videoDurationSec: targetDur,
+      musicOnly: true,
+    });
+
+    const report: AudioJobReport = {
+      jobId: input.jobId,
+      music,
+      mix: {
+        ducked: false,
+        loudnormApplied: true,
+        limiterApplied: true,
+        fadeInSec: 0.25,
+        fadeOutSec: 1.0,
+        targetLufs: -14,
+      },
+      gates: scored.gates,
+      audioScore: scored.audioScore,
+      audioPassed: scored.audioPassed,
+      failReasons: scored.failReasons,
+      attributions: [music.attribution],
+    };
+
+    fs.writeFileSync(path.join(input.workDir, "audio_report.json"), JSON.stringify(report, null, 2), "utf8");
+    fs.writeFileSync(
+      path.join(input.workDir, "audio_plan.json"),
+      JSON.stringify(
+        {
+          audioMode: "music_only",
+          mood: music.mood,
+          musicVolume: leadVol,
+          mix: report.mix,
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+    return report;
+  }
+
   async resolveAll(input: ResolveAudioInput): Promise<AudioJobReport> {
+    const mode = resolveFreeAudioMode(input.audioMode);
+    if (mode === "music_only") return this.resolveMusicOnly(input);
+
     const plan = this.plan(input);
     fs.mkdirSync(input.workDir, { recursive: true });
     const voicePath = path.join(input.workDir, "voice.mp3");
@@ -328,13 +402,20 @@ export class AudioIntelligenceEngine {
     return report;
   }
 
-  /** Expose mix filter string for renderer (voice-first + loudnorm). */
+  /** Expose mix filter string for renderer (voice-first + loudnorm, or music lead). */
   static mixFilterFor(report: AudioJobReport): {
     filterComplex: string;
     musicVolume: number;
     duckUnderVoice: boolean;
   } {
     const mood = report.music?.mood || "calm_facts";
+    if (!report.voice) {
+      return {
+        filterComplex: "",
+        musicVolume: musicLeadVolume(mood),
+        duckUnderVoice: false,
+      };
+    }
     const built = buildAdvancedVoiceMusicMix({
       musicVolume: bedVolumeForMood(mood),
       duckUnderVoice: true,

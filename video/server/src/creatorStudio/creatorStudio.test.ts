@@ -63,14 +63,14 @@ before(() => {
 });
 
 describe("M27 Creator Studio invariants", () => {
-  it("maps onto exactly 12 agents and rejects a 13th Creator Studio BaseAgent", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents and rejects a 10th Creator Studio BaseAgent", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertCreatorStudioNoThirteenthAgent();
     assert.equal(CREATOR_STUDIO_AGENT_MAP.dashboard, "ManagerAgent");
     assert.equal(CREATOR_STUDIO_AGENT_MAP.storyboard, "StoryboardAgent");
-    assert.equal(CREATOR_STUDIO_AGENT_MAP.characterWorldLibrary, "CharacterDesignerAgent");
+    assert.equal(CREATOR_STUDIO_AGENT_MAP.characterWorldLibrary, "StoryboardAgent");
     assert.equal(CREATOR_STUDIO_AGENT_MAP.videoReview, "QAInspectorAgent");
-    assert.equal(CREATOR_STUDIO_AGENT_MAP.publish, "PublisherAgent");
+    assert.equal(CREATOR_STUDIO_AGENT_MAP.publish, "GrowthOptimizerAgent");
   });
 
   it("does not extend PIPELINE_STAGES / CHECKPOINT_STAGES", () => {
@@ -83,7 +83,7 @@ describe("M27 Creator Studio invariants", () => {
     const st = core.status();
     assert.equal(st.milestone, "M27");
     assert.equal(st.engineVersion, CREATOR_STUDIO_ENGINE_VERSION);
-    assert.equal(st.agentCount, 12);
+    assert.equal(st.agentCount, expectedAgentCount());
     assert.equal(st.spendCents, 0);
     assert.equal(st.tikTokAutoPublish, false);
     assert.equal(st.fabricatedMetrics, false);

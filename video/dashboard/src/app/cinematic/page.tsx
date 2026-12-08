@@ -164,7 +164,7 @@ export default function CinematicWorkspacePage() {
         <h1 className="text-3xl font-semibold text-white">Cinematic Rendering</h1>
         <p className="max-w-3xl text-sm text-slate-300">
           Presets PREVIEW→MAXIMUM, virtual camera into CPU software raster, hybrid compositing, and
-          M20 QA — mapped onto the existing 12 agents. Offline GPU raster is unimplemented; encode
+          M20 QA — mapped onto the existing 9 pipeline agents. Offline GPU raster is unimplemented; encode
           defaults to libx264.
         </p>
       </header>

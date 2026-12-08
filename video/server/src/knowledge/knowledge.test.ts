@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { executeBubbleSort, getAlgorithmEngine } from "./algorithms/bubbleSort.js";
+import { executeBubbleSort } from "./algorithms/bubbleSort.js";
+import { executeBinarySearch } from "./algorithms/binarySearch.js";
+import { getAlgorithmEngine, listAlgorithmEngines } from "./algorithms/registry.js";
 import { inventorySummary } from "./inventory.js";
 import { surveyPromptsChatCapabilities } from "./mcpCapabilities.js";
 import {
@@ -84,6 +86,26 @@ describe("M30.1 bubble sort engine", () => {
   });
 });
 
+describe("M30.1 binary search engine", () => {
+  it("emits lo/mid/hi steps and finds the target", () => {
+    const r = executeBinarySearch({
+      array: [11, 18, 24, 37, 45, 58, 63, 79],
+      target: 24,
+    });
+    assert.equal(r.deterministic, true);
+    assert.equal(r.fixturePass, true);
+    assert.deepEqual(r.output, { index: 2 });
+    assert.ok(r.steps.some((s) => s.label === "setup"));
+    assert.ok(r.steps.some((s) => s.label === "mid"));
+    assert.ok(r.steps.some((s) => s.label === "found"));
+    assert.ok(listAlgorithmEngines().some((e) => e.algorithmId === "algo-binary-search"));
+  });
+
+  it("rejects unsorted arrays", () => {
+    assert.throws(() => executeBinarySearch({ array: [3, 1, 2], target: 1 }));
+  });
+});
+
 describe("M30.1 teacher", () => {
   it("states known/assumed/simplified/uncertain/out-of-scope", () => {
     const ko = getKnowledgeObject("algo-bubble-sort")!;
@@ -101,7 +123,7 @@ describe("M30.1 inventory honesty", () => {
     const { items, counts } = inventorySummary();
     assert.ok(counts.E >= 1);
     assert.ok(items.some((i) => i.id === "scientific-simulation-kernel" && i.status === "E"));
-    assert.ok(items.some((i) => i.id === "agents-12" && i.status === "A"));
+    assert.ok(items.some((i) => i.id === "agents-9" && i.status === "A"));
   });
 });
 

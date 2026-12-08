@@ -154,7 +154,7 @@ export default function BusinessIntelligencePage() {
       <section className="space-y-3 border-t border-zinc-800 pt-6">
         <h2 className="text-xl font-medium">Safety</h2>
         <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2">
-          <li>Agents: {status?.agentCount ?? workspace?.agentCount ?? "—"} (must stay 12)</li>
+          <li>Agents: {status?.agentCount ?? workspace?.agentCount ?? "—"} (must match catalog)</li>
           <li>Fabricated metrics: {String(status?.fabricatedMetrics ?? workspace?.fabricatedMetrics ?? false)}</li>
           <li>Spend: {status?.spendCents ?? workspace?.spendCents ?? 0}¢</li>
           <li>Auto ads: {String(status?.autoAds ?? workspace?.autoAds ?? false)}</li>

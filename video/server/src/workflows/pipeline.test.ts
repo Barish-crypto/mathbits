@@ -40,13 +40,10 @@ describe("Full multi-agent pipeline", () => {
       "research",
       "script",
       "storyboard",
-      "character_design",
       "visual_generation",
       "video_generation",
-      "voice_generation",
       "qa",
       "metadata",
-      "publishing",
       "analytics",
     ]) {
       assert.ok(state!.completedStages.includes(stage), `missing stage ${stage}`);

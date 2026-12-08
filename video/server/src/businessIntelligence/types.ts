@@ -1,6 +1,6 @@
 /**
  * M29 AI Video Business Intelligence & Revenue Optimization — shared types.
- * No fabricated metrics/revenue/demographics. Missing ≠ zero. $0. Exactly 12 agents.
+ * No fabricated metrics/revenue/demographics. Missing ≠ zero. $0. Exactly 9 pipeline agents.
  */
 
 export const BI_ENGINE_VERSION = "business-intelligence-1.0.0";
@@ -164,7 +164,7 @@ export interface BiWorkspaceSnapshot {
   advisor: BusinessAdvisorReport;
   freeProduceEntry: "/create";
   doesNotCompeteWithFreeProduce: true;
-  agentCount: 12;
+  agentCount: number;
   fabricatedMetrics: false;
   spendCents: 0;
   autoAds: false;

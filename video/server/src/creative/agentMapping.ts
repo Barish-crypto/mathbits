@@ -1,5 +1,5 @@
 /**
- * M21 — Map creative director concerns onto the existing 12 agents (NO 13th).
+ * M21 — Map creative director concerns onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -12,23 +12,19 @@ export const CREATIVE_DIRECTOR_AGENT_MAP = {
   narrative: "ScriptwriterAgent",
   emotionalPacing: "ScriptwriterAgent",
   visualStory: "StoryboardAgent",
-  styleBible: "CharacterDesignerAgent",
+  styleBible: "StoryboardAgent",
   cinematography: "StoryboardAgent",
-  audioDirection: "VoiceEditorAgent",
+  audioDirection: "VideoGeneratorAgent",
   executeVisual: "VisualGeneratorAgent",
   executeCompose: "VideoGeneratorAgent",
   creativeFeedback: "QAInspectorAgent",
   reviewApprove: "ManagerAgent",
   metadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   adaptivePlan: "ManagerAgent",
 } as const;
 
 export function assertCreativeNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (AGENT_CATALOG.some((a) => /creative.?director|cinematography_director/i.test(a.className))) {
     throw new Error("Creative Director must not register a 13th BaseAgent");
   }

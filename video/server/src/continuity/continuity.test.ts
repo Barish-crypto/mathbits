@@ -45,12 +45,12 @@ function assertHonestPackage(pkg: ContinuityPackage): void {
   }
 }
 
-describe("continuity.twelve-agent-map-no-thirteenth", () => {
-  it("keeps exactly 12 agents and valid map", () => {
-    assert.equal(expectedAgentCount(), 12);
+describe("continuity.nine-agent-map-no-tenth", () => {
+  it("keeps exactly 9 agents and valid map", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertContinuityNoThirteenthAgent();
     assert.equal(CONTINUITY_AGENT_MAP.orchestrate, "ManagerAgent");
-    assert.equal(CONTINUITY_AGENT_MAP.characterIdentity, "CharacterDesignerAgent");
+    assert.equal(CONTINUITY_AGENT_MAP.characterIdentity, "StoryboardAgent");
     assert.equal(CONTINUITY_AGENT_MAP.validation, "QAInspectorAgent");
     assert.equal(CONTINUITY_AGENT_MAP.vpSceneBind, "VideoGeneratorAgent");
   });

@@ -12,7 +12,25 @@ export {
   getVisualizationSpec,
   getAssessmentPlan,
 } from "./seed/catalog.js";
-export { executeBubbleSort, getAlgorithmEngine, bubbleSortEngine } from "./algorithms/bubbleSort.js";
+export {
+  executeBubbleSort,
+  bubbleSortEngine,
+  BUBBLE_SORT_ALGORITHM_ID,
+  BUBBLE_SORT_ENGINE_ID,
+} from "./algorithms/bubbleSort.js";
+export {
+  executeBinarySearch,
+  binarySearchEngine,
+  BINARY_SEARCH_ALGORITHM_ID,
+  BINARY_SEARCH_ENGINE_ID,
+  BINARY_SEARCH_DEMO_ARRAY,
+  BINARY_SEARCH_DEMO_TARGET,
+} from "./algorithms/binarySearch.js";
+export {
+  getAlgorithmEngine,
+  listAlgorithmEngines,
+  resolveAlgorithmIdFromTopic,
+} from "./algorithms/registry.js";
 export { buildTeachingPlan, buildLessonContract } from "./teacher.js";
 export { surveyPromptsChatCapabilities, DESIGNED_MCP_CAPABILITIES } from "./mcpCapabilities.js";
 export { runEducationalKnowledgeWorkflow } from "./workflow.js";

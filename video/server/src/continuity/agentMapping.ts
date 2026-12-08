@@ -1,14 +1,14 @@
 /**
- * M23 — Map continuity concerns onto the existing 12 agents (NO 13th).
+ * M23 — Map continuity concerns onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
 /** Stable mapping: continuity concerns → existing agent class names. */
 export const CONTINUITY_AGENT_MAP = {
   orchestrate: "ManagerAgent",
-  characterIdentity: "CharacterDesignerAgent",
-  characterAppearance: "CharacterDesignerAgent",
-  characterBible: "CharacterDesignerAgent",
+  characterIdentity: "StoryboardAgent",
+  characterAppearance: "StoryboardAgent",
+  characterBible: "StoryboardAgent",
   worldIdentity: "StoryboardAgent",
   locationContinuity: "StoryboardAgent",
   propAndAsset: "VisualGeneratorAgent",
@@ -18,18 +18,14 @@ export const CONTINUITY_AGENT_MAP = {
   validation: "QAInspectorAgent",
   correction: "QAInspectorAgent",
   vpSceneBind: "VideoGeneratorAgent",
-  voiceLock: "VoiceEditorAgent",
+  voiceLock: "VideoGeneratorAgent",
   growthMetadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   researchUpstream: "ResearchAgent",
   trendUpstream: "TrendHunterAgent",
 } as const;
 
 export function assertContinuityNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /continuity.?core|continuity.?director|character.?bible.?agent/i.test(a.className)

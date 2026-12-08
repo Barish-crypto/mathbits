@@ -106,7 +106,7 @@ export interface FreeProduceAccepted {
 
 /**
  * Free production entry — creates a video job + workflow, then runs the full
- * 12-agent chain via WorkflowEngine.executePipeline({ freeOnlyLive: true }).
+ * 9-agent spine via WorkflowEngine.executePipeline({ freeOnlyLive: true }).
  * Batch / quality-loop / scheduler / API all flow through this path.
  */
 export class FreeProductionPipeline {
@@ -242,10 +242,16 @@ export class FreeProductionPipeline {
       "owner"
     );
     const { normalizeRequestedDurationSec } = await import("./durationIntegrity.js");
+    const { preferredAlgorithmDurationSec } = await import("../direction/algorithmViz.js");
+    const { isAlgorithmVisualBrief } = await import("../direction/visualConcepts.js");
     // Always persist normalized target (default 30) so jobs UI / integrity match pipeline.
-    const durationTargetSec = normalizeRequestedDurationSec(
+    let durationTargetSec = normalizeRequestedDurationSec(
       input.durationTargetSec != null ? input.durationTargetSec : 30
     );
+    // Algorithm boards: ~20–25s readable pace (compare/swap must linger).
+    if (isAlgorithmVisualBrief({ topic: input.topic })) {
+      durationTargetSec = preferredAlgorithmDurationSec(12, durationTargetSec);
+    }
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target) VALUES (?, ?, ?, ?, ?, ?, ?)`
     ).run(jobId, userId, input.topic, "scripting", mode, language, durationTargetSec);
@@ -352,6 +358,8 @@ export class FreeProductionPipeline {
         enableAutonomousStudio: started.enableAutonomousStudio,
         studioMode: started.studioMode,
         studioProductionId: started.studioProductionId,
+        // Default music_only (FREE_AUDIO_MODE); no TTS unless explicitly voice.
+        audioMode: "music_only",
       }
     )) as PipelineExecuteResult;
 
@@ -365,7 +373,7 @@ export class FreeProductionPipeline {
     const ran = agents.filter((a) => a.status === "ran").map((a) => a.agent);
     const skipped = agents.filter((a) => a.status === "skipped").map((a) => `${a.agent} (${a.reason})`);
 
-    logger.info("Free production complete via 12-agent pipeline", {
+    logger.info("Free production complete via pipeline", {
       jobId: started.jobId,
       workflowId: started.workflowId,
       outputPath: pipelineResult.outputPath,

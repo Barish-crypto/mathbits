@@ -1,5 +1,5 @@
 /**
- * ReferencePipeline — wire CharacterDesigner / Visual / M19 scene object binds.
+ * ReferencePipeline — wire VisualGenerator / M19 scene object binds (character design outside spine).
  * Metadata + prompt fragments only; no fabricated vision scores.
  */
 import type {

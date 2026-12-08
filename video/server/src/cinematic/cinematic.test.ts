@@ -43,8 +43,8 @@ import { VirtualWorldEngine } from "../virtualProduction/engines/worldEngine.js"
 import { VirtualCameraEngine } from "../virtualProduction/engines/cameraEngine.js";
 
 describe("M24 agents invariant", () => {
-  it("maps onto exactly 12 agents — no 13th", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents — no 10th", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertCinematicNoThirteenthAgent();
     const map = cinematicAgentMappingRecord();
     assert.equal(map.encode, "VideoGeneratorAgent");

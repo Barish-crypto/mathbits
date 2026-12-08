@@ -50,7 +50,7 @@ describe("jobCheckpoints", () => {
   it("aligns CHECKPOINT_STAGES with WorkflowEngine PIPELINE_STAGES", () => {
     assert.deepEqual([...CHECKPOINT_STAGES], [...PIPELINE_STAGES]);
     assert.ok(CHECKPOINT_STAGES.includes("research"));
-    assert.ok(CHECKPOINT_STAGES.includes("publishing"));
+    assert.ok(CHECKPOINT_STAGES.includes("metadata"));
   });
 
   it("ensureTables is idempotent and registers schema_migrations", () => {

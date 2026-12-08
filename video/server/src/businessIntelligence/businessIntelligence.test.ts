@@ -1,5 +1,5 @@
 /**
- * M29 Business Intelligence — honesty + 12-agent + labeled fixtures E2E.
+ * M29 Business Intelligence — honesty + 9-agent + labeled fixtures E2E.
  */
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
@@ -22,8 +22,8 @@ import {
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 describe("M29 agents invariant", () => {
-  it("maps onto exactly 12 agents and rejects a 13th BI BaseAgent", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents and rejects a 10th BI BaseAgent", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertBiNoThirteenthAgent();
     assert.equal(BI_AGENT_MAP.videoPerformance, "GrowthOptimizerAgent");
     assert.equal(BI_AGENT_MAP.revenue, "GrowthOptimizerAgent");
@@ -96,7 +96,7 @@ describe("M29 core workspace", () => {
   it("status exposes features and provenance labels", () => {
     const st = businessIntelligenceCore.status();
     assert.equal(st.milestone, "M29");
-    assert.equal(st.agentCount, 12);
+    assert.equal(st.agentCount, expectedAgentCount());
     assert.equal(st.autoAds, false);
     assert.equal(st.autoPublish, false);
     assert.equal(st.revenueMessage, REVENUE_NOT_CONNECTED_MESSAGE);

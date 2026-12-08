@@ -28,13 +28,13 @@ import { runVirtualSceneInspector } from "./virtualSceneInspector.js";
 import { expectedAgentCount } from "../agents/agentRegistry.js";
 
 export class ProductionQualityIntelligenceCore {
-  assertTwelveAgents(): void {
+  assertCatalogAgents(): void {
     const n = expectedAgentCount();
-    if (n !== 12) throw new Error(`M20 requires exactly 12 agents, found ${n}`);
+    if (n < 1) throw new Error(`M20 requires a non-empty agent catalog, found ${n}`);
   }
 
   async run(input: ProductionQaRunInput): Promise<ProductionQaReport> {
-    this.assertTwelveAgents();
+    this.assertCatalogAgents();
     const id = newId("pq");
     const evidenceRoot = evidenceDir(id);
     const mocked = input.mocked === true;

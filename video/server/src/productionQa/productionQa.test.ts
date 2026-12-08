@@ -1,5 +1,5 @@
 /**
- * M20 Production QA — real media fixtures + correction + 12-agent assert.
+ * M20 Production QA — real media fixtures + correction + 9-agent assert.
  */
 import { describe, it, before } from "node:test";
 import assert from "node:assert/strict";
@@ -192,8 +192,8 @@ before(() => {
 });
 
 describe("M20 Production QA", () => {
-  it("preserves exactly 12 agents (no 13th)", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("preserves exactly 9 agents (no 10th)", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertNoThirteenthAgent();
   });
 

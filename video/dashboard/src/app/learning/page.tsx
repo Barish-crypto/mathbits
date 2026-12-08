@@ -176,7 +176,7 @@ export default function LearningWorkspacePage() {
       {status && (
         <section style={{ marginBottom: "1.5rem" }}>
           <p>
-            Engine <code>{status.engineVersion}</code> · agents {status.agentCount} · memory{" "}
+            Engine <code>{status.engineVersion}</code> · agents {status.agentCount ?? "—"} / 9 · memory{" "}
             {status.memoryCount ?? 0} · experiments {status.experimentCount ?? 0}
           </p>
           <p>

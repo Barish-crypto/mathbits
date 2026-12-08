@@ -3,7 +3,7 @@
  * Knowledge resolve → teach → optional deterministic execute → package.
  */
 import { randomUUID } from "node:crypto";
-import { getAlgorithmEngine } from "./algorithms/bubbleSort.js";
+import { getAlgorithmEngine } from "./algorithms/registry.js";
 import { inventorySummary } from "./inventory.js";
 import { surveyPromptsChatCapabilities } from "./mcpCapabilities.js";
 import {

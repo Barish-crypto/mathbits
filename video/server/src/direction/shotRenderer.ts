@@ -19,6 +19,11 @@ import { cameraPathForShot, compileCameraFor2D, compileCameraWithStrategy, evalu
 import { gradeFilter, shotGradeIntensity } from "./styleProfiles.js";
 import { DEFAULT_RENDER_SCALE, buildConceptScene, cameraForMovement, parsePalette, worldAt } from "./proceduralShot.js";
 import { renderTrue3dFrame } from "../virtualProduction/renderTrue3d.js";
+import {
+  ALGO_MOTION_FPS,
+  renderAlgorithmTimelineMp4,
+  timelinePathForPoster,
+} from "./algorithmViz.js";
 import type { TimelineFrame } from "../virtualProduction/types.js";
 import type { CameraPath, MotionClass, ProductionMode, ShotAssetRef, ShotSpec, StyleProfile } from "./types.js";
 
@@ -512,6 +517,45 @@ function colorPlanePlan(c: Ctx): Plan {
   return p;
 }
 
+function resolveAlgorithmTimelinePath(asset: ShotAssetRef): string | null {
+  const fromAttr = asset.attribution?.algorithmTimeline;
+  if (typeof fromAttr === "string" && fromAttr.trim() && fs.existsSync(fromAttr)) return fromAttr;
+  if (asset.localPath) {
+    const sibling = timelinePathForPoster(asset.localPath);
+    if (fs.existsSync(sibling)) return sibling;
+  }
+  return null;
+}
+
+/**
+ * Realtime algorithm boards: timeline JSON is the scene; frames are sampled via vizFrameAt(t)
+ * at prepare() for this shot's exact duration (Manim-style f(t), not a prebaked filmstrip).
+ */
+function algorithmRealtimePlan(c: Ctx, asset: ShotAssetRef): Plan | null {
+  const timeline = resolveAlgorithmTimelinePath(asset);
+  if (!timeline) return null;
+  const platePath = path.join(c.clipDir, `${safeId(c.shot.shotId)}_algo_live.mp4`);
+  const vf =
+    `scale=${c.outW}:${c.outH}:force_original_aspect_ratio=decrease,` +
+    `pad=${c.outW}:${c.outH}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,` +
+    `fps=${c.fps},trim=duration=${c.dur.toFixed(6)},setpts=PTS-STARTPTS,format=yuv420p`;
+  const plan = simplePlan(c, "algorithm_viz_realtime", videoInput(platePath, c.dur), vf, "stock_composite");
+  plan.motionClass = "2d_transform";
+  plan.asset = platePath;
+  plan.cacheKey = { algoRealtime: true, timeline, dur: c.dur, fps: c.fps, motionFps: ALGO_MOTION_FPS };
+  plan.prepare = async () => {
+    if (fs.existsSync(platePath) && fs.statSync(platePath).size > 8_000) return;
+    await renderAlgorithmTimelineMp4(platePath, timeline, {
+      durationSec: c.dur,
+      outFps: c.fps,
+      motionFps: ALGO_MOTION_FPS,
+      width: c.outW,
+      height: c.outH,
+    });
+  };
+  return plan;
+}
+
 /** Ordered fallback ladder: planned mode → simpler 2D camera → static scale/pad → colour plane. */
 function buildPlans(c: Ctx): Plan[] {
   const shot = c.shot;
@@ -527,6 +571,22 @@ function buildPlans(c: Ctx): Plan[] {
       plans.push(stillComposition(c, asset.localPath, "2d_composition"));
       plans.push(staticStillPlan(c, asset.localPath, false));
     }
+  } else if (asset?.provider === "algorithm_viz") {
+    const realtime = algorithmRealtimePlan(c, asset);
+    if (realtime) plans.push(realtime);
+    if (asset.kind === "video") {
+      const vf =
+        `scale=${c.outW}:${c.outH}:force_original_aspect_ratio=decrease,` +
+        `pad=${c.outW}:${c.outH}:(ow-iw)/2:(oh-ih)/2:color=black,setsar=1,` +
+        `fps=${c.fps},trim=duration=${c.dur.toFixed(6)},setpts=PTS-STARTPTS,format=yuv420p`;
+      plans.push({
+        ...simplePlan(c, "algorithm_viz_motion", videoInput(asset.localPath, c.dur), vf, "stock_composite"),
+        motionClass: "2d_transform",
+        asset: asset.localPath,
+      });
+    }
+    // Never ken-burns / push_in a teaching board — static pad only as last resort.
+    plans.push(staticStillPlan(c, asset.localPath, asset.kind === "video"));
   } else if (asset?.kind === "video") {
     const g = buildCompositionGraph({
       mode: "stock_composite",
@@ -735,18 +795,20 @@ export async function renderShotClip(shot: ShotSpec, style: StyleProfile, opts: 
   const tmpPath = path.join(clipDir, `${safeId(shot.shotId)}_${filterHash}.tmp.mp4`);
   const attempts: string[] = [];
   for (const plan of plans) {
+    // prepare first — algorithm realtime plates are created here; checking decode before
+    // prepare falsely skips with "asset missing" and falls back to zoomed stills.
+    try {
+      await plan.prepare?.();
+    } catch (e) {
+      attempts.push(`${plan.label}: prepare failed (${shortErr(e)})`);
+      continue;
+    }
     if (plan.asset) {
       const bad = await assetDecodeError(plan.asset);
       if (bad) {
         attempts.push(`${plan.label}: skipped (asset not decodable: ${bad})`);
         continue;
       }
-    }
-    try {
-      await plan.prepare?.();
-    } catch (e) {
-      attempts.push(`${plan.label}: prepare failed (${shortErr(e)})`);
-      continue;
     }
     const variants = plan.argsNoText ? [plan.args, plan.argsNoText] : [plan.args];
     for (let vi = 0; vi < variants.length; vi++) {

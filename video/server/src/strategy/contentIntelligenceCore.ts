@@ -175,7 +175,7 @@ export class ContentIntelligenceCore {
     };
 
     const limitations: string[] = [
-      "Strategy engines are libraries mapped onto the existing 12 agents — not a 13th agent",
+      "Strategy engines are libraries mapped onto the existing 9 pipeline agents — not a 10th agent",
       "No live trend/competitor scrape — signals are HYPOTHESIS/ESTIMATED/INSUFFICIENT_EVIDENCE unless measured",
       "predictedViews and engagementMetrics always null",
       "Distinct from M15 ContentIntelligenceEngine (script-stage)",

@@ -12,9 +12,6 @@ export interface ManagerInput {
   language: string;
   /** Target duration — informs plan notes / scene budget. */
   durationTargetSec?: number;
-  /** Soft skip hints from free-path policy. */
-  skipCharacter?: boolean;
-  skipPublish?: boolean;
 }
 
 export interface ManagerOutput {
@@ -22,7 +19,6 @@ export interface ManagerOutput {
   plan: string[];
   rationale?: string;
   durationTargetSec?: number;
-  skipStages?: string[];
 }
 
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
@@ -37,14 +33,8 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
         ? input.durationTargetSec
         : 30
     );
-    const basePlan = AGENT_CATALOG.map((a) => a.stage);
-    const skipStages: string[] = [];
-    const faceless = (input.mode || "").toLowerCase().includes("faceless") || input.skipCharacter === true;
-    if (faceless) skipStages.push("character_design");
-    if (input.skipPublish !== false) skipStages.push("publishing");
-
-    const plan = basePlan.filter((s) => !skipStages.includes(s));
-    let rationale = `Free $0 plan for ${durationTargetSec}s · mode=${input.mode} · skips=${skipStages.join(",") || "none"}`;
+    const plan = AGENT_CATALOG.map((a) => a.stage);
+    let rationale = `Free $0 plan for ${durationTargetSec}s · mode=${input.mode}`;
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const prompt = vi
@@ -69,7 +59,6 @@ Keep the given stages; rationale may note duration/skips.`;
       plan,
       rationale,
       durationTargetSec,
-      skipStages,
     };
   }
 }

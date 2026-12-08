@@ -197,7 +197,7 @@ export default function StrategyWorkspacePage() {
         <h1 className="text-3xl font-semibold text-white">Content & Trend Strategy</h1>
         <p className="max-w-3xl text-sm text-slate-300">
           Editorial trend discovery, audience/competitor hypotheses, opportunity scoring, and ideas that
-          feed M21 creative briefs — mapped onto the existing 12 agents. No fabricated views or
+          feed M21 creative briefs — mapped onto the existing 9 pipeline agents. No fabricated views or
           engagement.
         </p>
       </header>

@@ -180,7 +180,7 @@ export class CreatorStudioCore {
       spendCents: 0,
       fabricatedMetrics: false,
       tikTokAutoPublish: false,
-      agentCount: 12 as const,
+      agentCount: expectedAgentCount(),
       recentProjects: listProjects(12),
     };
   }

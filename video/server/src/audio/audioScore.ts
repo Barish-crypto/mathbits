@@ -108,13 +108,97 @@ export function subtitleSyncDriftSec(
 
 export async function runAudioGates(opts: {
   voicePath?: string;
+  musicPath?: string;
   mixedPath?: string;
   voiceDurationSec?: number;
+  musicDurationSec?: number;
   videoDurationSec?: number;
   phrases?: PhraseTimestamp[];
+  /** When true, require music instead of voice. */
+  musicOnly?: boolean;
 }): Promise<{ gates: AudioQualityGate[]; audioScore: number; audioPassed: boolean; failReasons: string[] }> {
   const gates: AudioQualityGate[] = [];
   const failReasons: string[] = [];
+
+  if (opts.musicOnly) {
+    const musicExists = !!(opts.musicPath && fs.existsSync(opts.musicPath));
+    gates.push({
+      checkId: "music_present",
+      passed: musicExists,
+      severity: musicExists ? "info" : "failure",
+      details: musicExists ? `music at ${opts.musicPath}` : "missing music file",
+    });
+    if (!musicExists) failReasons.push("missing_music");
+
+    const musicDurRaw =
+      typeof opts.musicDurationSec === "number" &&
+      Number.isFinite(opts.musicDurationSec) &&
+      opts.musicDurationSec > 0
+        ? opts.musicDurationSec
+        : musicExists
+          ? await probeDurationSec(opts.musicPath!)
+          : 0;
+    const musicDur = Number.isFinite(musicDurRaw) && musicDurRaw > 0 ? musicDurRaw : 0;
+    gates.push({
+      checkId: "music_duration",
+      passed: musicDur >= 3,
+      severity: musicDur >= 3 ? "info" : "failure",
+      details: `musicDuration=${musicDur.toFixed(2)}s`,
+      value: musicDur,
+    });
+    if (musicDur < 3) failReasons.push("music_too_short");
+
+    if (musicExists) {
+      const clip = await detectClipping(
+        opts.mixedPath && fs.existsSync(opts.mixedPath) ? opts.mixedPath : opts.musicPath!
+      );
+      gates.push({
+        checkId: "clipping",
+        passed: !clip.clipped,
+        severity: clip.clipped ? "failure" : "info",
+        details: `max_volume=${
+          typeof clip.peak === "number" && Number.isFinite(clip.peak) ? clip.peak : "n/a"
+        } dB`,
+        value: typeof clip.peak === "number" && Number.isFinite(clip.peak) ? clip.peak : undefined,
+      });
+      if (clip.clipped) failReasons.push("clipping_detected");
+    }
+
+    const videoDur =
+      typeof opts.videoDurationSec === "number" &&
+      Number.isFinite(opts.videoDurationSec) &&
+      opts.videoDurationSec > 0
+        ? opts.videoDurationSec
+        : 0;
+    if (videoDur > 0 && musicDur > 0) {
+      const drift = Math.abs(videoDur - musicDur);
+      const ok = drift <= 6;
+      gates.push({
+        checkId: "duration_mismatch",
+        passed: ok,
+        severity: ok ? "info" : "warning",
+        details: `video=${videoDur.toFixed(2)}s music=${musicDur.toFixed(2)}s drift=${drift.toFixed(2)}s`,
+        value: drift,
+      });
+    }
+
+    gates.push({
+      checkId: "subtitle_sync",
+      passed: true,
+      severity: "info",
+      details: "music_only — no burn-in captions (epic bed only)",
+      value: 0,
+    });
+
+    let score = 100;
+    for (const g of gates) {
+      if (!g.passed && g.severity === "failure") score -= 35;
+      else if (!g.passed && g.severity === "warning") score -= 10;
+    }
+    score = Math.max(0, Math.min(100, score));
+    const audioPassed = score >= AUDIO_SCORE_PASS && !failReasons.includes("missing_music");
+    return { gates, audioScore: score, audioPassed, failReasons };
+  }
 
   const voiceExists = !!(opts.voicePath && fs.existsSync(opts.voicePath));
   gates.push({

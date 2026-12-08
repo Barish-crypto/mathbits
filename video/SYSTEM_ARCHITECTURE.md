@@ -19,7 +19,7 @@ See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, k
 - Default CORS origin `http://127.0.0.1:3002` when `CORS_ORIGIN` unset
 - SQLite (dev) / PostgreSQL (prod)
 - Workflow engine with pause/resume/retry/cancel
-- 12 specialized agents
+- 9 pipeline agents (`AGENT_CATALOG`; CharacterDesigner / VoiceEditor / Publisher outside spine)
 
 ### 3. Rendering Engine
 - FFmpeg for video composition
@@ -46,9 +46,9 @@ See `docs/M30.1_KNOWLEDGE_ARCHITECTURE.md` for the M30.1 foundation (taxonomy, k
 ## Data Flow
 
 ```
-INPUT → RESEARCH → SCRIPT → STORYBOARD → CHARACTER DESIGN →
-VISUAL GENERATION → VIDEO GENERATION → VOICE → EDITING →
-RENDER → QA → REPAIR → APPROVAL → PUBLISH → ANALYTICS
+INPUT → RESEARCH → SCRIPT → STORYBOARD →
+VISUAL GENERATION → VIDEO GENERATION → QA → METADATA → ANALYTICS
+(Publish / TTS / character design: outside default free-produce spine)
 ```
 
 ## Database Schema

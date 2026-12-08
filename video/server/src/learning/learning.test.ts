@@ -30,13 +30,13 @@ import { LEARNING_ENGINE_VERSION, type LearningPackage } from "./types.js";
 const tmpRoot = path.join(os.tmpdir(), `m25-learning-${process.pid}`);
 
 describe("M25 agents invariant", () => {
-  it("maps onto exactly 12 agents — no 13th", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents — no 10th", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertLearningNoThirteenthAgent();
     const map = learningAgentMappingRecord();
     assert.equal(map.orchestrate, "ManagerAgent");
     assert.equal(map.feedbackInterpretation, "QAInspectorAgent");
-    assert.equal(map.publish, "PublisherAgent");
+    assert.equal(map.publish, "GrowthOptimizerAgent");
     assert.ok(Object.keys(LEARNING_AGENT_MAP).length >= 12);
   });
 });
@@ -227,7 +227,7 @@ describe("M25 E2E learning cycle", () => {
     // store roundtrip shape
     const round: LearningPackage = loadPackage(recommend.id)!;
     assert.equal(round.agentMapping.orchestrate, "ManagerAgent");
-    assert.equal(expectedAgentCount(), 12);
+    assert.equal(expectedAgentCount(), 9);
   });
 });
 

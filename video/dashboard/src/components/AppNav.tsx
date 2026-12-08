@@ -1,13 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import {
-  INTELLIGENCE,
-  OPS,
-  PRIMARY,
-  PRODUCE,
-  type NavLink,
-} from "@/lib/navGroups";
+import { PRIMARY, type NavLink } from "@/lib/navGroups";
 
 function LinkRow({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => void }) {
   return (
@@ -27,9 +21,7 @@ function LinkRow({ links, onNavigate }: { links: NavLink[]; onNavigate?: () => v
 }
 
 export function AppNav() {
-  const [moreOpen, setMoreOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const moreId = useId();
   const mobileId = useId();
 
   useEffect(() => {
@@ -49,7 +41,7 @@ export function AppNav() {
             MathBits
           </div>
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
-            Algorithm Reels · Visualize · TikTok
+            1 board · 20–25s · TikTok
           </div>
         </a>
 
@@ -63,38 +55,6 @@ export function AppNav() {
               {l.label}
             </a>
           ))}
-          <div className="relative ml-1">
-            <button
-              type="button"
-              aria-expanded={moreOpen}
-              aria-controls={moreId}
-              onClick={() => setMoreOpen((v) => !v)}
-              className="rounded-lg px-2.5 py-2 text-sm text-ku-faint hover:text-ku-text hover:bg-ku-surface2"
-            >
-              More
-            </button>
-            {moreOpen ? (
-              <div
-                id={moreId}
-                className="absolute right-0 mt-2 w-[min(92vw,36rem)] rounded-xl border border-ku-border bg-ku-elevated shadow-ku p-4 space-y-3 z-50"
-              >
-                <div>
-                  <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">Produce</div>
-                  <LinkRow links={PRODUCE} onNavigate={() => setMoreOpen(false)} />
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">Ops</div>
-                  <LinkRow links={OPS} onNavigate={() => setMoreOpen(false)} />
-                </div>
-                <div>
-                  <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-1">
-                    Intelligence
-                  </div>
-                  <LinkRow links={INTELLIGENCE} onNavigate={() => setMoreOpen(false)} />
-                </div>
-              </div>
-            ) : null}
-          </div>
         </nav>
 
         <div className="flex items-center gap-2">
@@ -121,14 +81,7 @@ export function AppNav() {
           id={mobileId}
           className="lg:hidden border-t border-ku-border bg-ku-elevated px-4 py-4 space-y-4"
         >
-          <div>
-            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Chính</div>
-            <LinkRow links={PRIMARY} onNavigate={() => setMobileOpen(false)} />
-          </div>
-          <div>
-            <div className="text-[10px] uppercase tracking-widest text-ku-faint mb-2">Thêm</div>
-            <LinkRow links={[...PRODUCE, ...OPS]} onNavigate={() => setMobileOpen(false)} />
-          </div>
+          <LinkRow links={PRIMARY} onNavigate={() => setMobileOpen(false)} />
         </div>
       ) : null}
     </header>

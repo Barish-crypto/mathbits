@@ -172,7 +172,7 @@ export default function AutonomousStudioPage() {
         <p className="text-sm uppercase tracking-wide text-teal-400/80">Produce · Control center</p>
         <h1 className="text-3xl font-semibold text-white">Autonomous Studio</h1>
         <p className="text-sm text-zinc-400 max-w-2xl">
-          User brief → Master Orchestrator → responsibility groups on the existing 12 agents
+          User brief → Master Orchestrator → responsibility groups on the existing 9 pipeline agents
           (Research M22, Creative M21, Continuity M23, Rendering M24, Learning M25, QA &amp;
           Recovery M20+M18). Jobs stays monitor; Virtual Studio stays separate. $0 · no fabricated
           status · no TikTok auto-publish.
@@ -194,7 +194,9 @@ export default function AutonomousStudioPage() {
           </div>
           <div className="rounded border border-zinc-800 bg-zinc-950/60 p-3">
             <div className="text-zinc-500">Agents</div>
-            <div className="text-zinc-100">{status.agentCount} (no 13th)</div>
+            <div className="text-zinc-100">
+              {status.agentCount ?? "—"} / 9 <span className="text-zinc-500 text-xs">catalog</span>
+            </div>
           </div>
           <div className="rounded border border-zinc-800 bg-zinc-950/60 p-3">
             <div className="text-zinc-500">Completed / failed / partial</div>

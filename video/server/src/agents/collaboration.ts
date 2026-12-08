@@ -1,5 +1,5 @@
 /**
- * Agent collaboration protocol — typed handoffs between the 12 agents.
+ * Agent collaboration protocol — typed handoffs between pipeline agents.
  * Deterministic envelope; pipeline fills fields as stages complete.
  */
 import type { CharacterProfile, ResearchClaim, SceneSpec, Script, TrendItem, VisualAsset, VoiceAsset } from "./types.js";
@@ -84,11 +84,8 @@ export const FREE_PATH_HANDOFF_KEYS = [
   "research",
   "script",
   "storyboard",
-  "characters",
   "assets",
-  "voice",
   "clips",
   "qa",
   "metadata",
-  "publish",
 ] as const;

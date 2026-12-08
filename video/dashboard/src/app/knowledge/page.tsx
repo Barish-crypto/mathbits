@@ -69,8 +69,9 @@ export default function KnowledgeUniversePage() {
   const [status, setStatus] = useState<KnowledgeStatus | null>(null);
   const [domains, setDomains] = useState<TaxonomyDomain[]>([]);
   const [objects, setObjects] = useState<ObjectSummary[]>([]);
-  const [query, setQuery] = useState("bubble sort");
-  const [arrayText, setArrayText] = useState("5, 1, 4, 2");
+  const [query, setQuery] = useState("binary search");
+  const [arrayText, setArrayText] = useState("11, 18, 24, 37, 45, 58, 63, 79");
+  const [targetText, setTargetText] = useState("24");
   const [pkg, setPkg] = useState<WorkflowPackage | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -117,13 +118,22 @@ export default function KnowledgeUniversePage() {
       if (array.some((n) => !Number.isFinite(n))) {
         throw new Error("Array must be finite numbers");
       }
+      const q = query.toLowerCase();
+      const isBinary = /binary\s*search|nhị phân|nhi phan/.test(q);
+      const target = Number(targetText);
+      const executionInput = isBinary
+        ? {
+            array: array.slice().sort((a, b) => a - b),
+            target: Number.isFinite(target) ? target : array[0],
+          }
+        : { array };
       const res = await fetch("/api/knowledge/workflow", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           query,
           level: "beginner",
-          executionInput: { array },
+          executionInput,
           mcpMock: true,
         }),
       });
@@ -144,12 +154,19 @@ export default function KnowledgeUniversePage() {
   return (
     <div className="space-y-8">
       <header className="space-y-2">
-        <p className="text-xs uppercase tracking-[0.2em] text-cyan-400/80">M30.1 Foundation</p>
+        <p className="text-xs uppercase tracking-[0.2em] text-cyan-400/80">
+          Algorithm Engine · Interactive learn
+        </p>
         <h1 className="text-3xl font-semibold text-white">Knowledge Universe</h1>
         <p className="text-gray-400 max-w-3xl">
-          Search a topic, open a verified knowledge object, run a deterministic simulation when
-          available, and generate an AI Teacher plan grounded in provenance — not LLM-invented
-          algorithm states.
+          Chạy Algorithm Engine + Simulation thật (Bubble Sort, Binary Search, Hash map, …). Export
+          TikTok: <strong className="text-gray-300 font-medium">1 board continuous</strong>{" "}
+          (f(t)), ~20–25s, <code>music_only</code> — không hook / TTS / caption. Không invent
+          lo/mid/hi hay swap. Xuất reel tại{" "}
+          <a href="/create" className="text-cyan-400 hover:underline">
+            Create
+          </a>
+          .
         </p>
       </header>
 
@@ -184,18 +201,25 @@ export default function KnowledgeUniversePage() {
 
       <section className="rounded-xl border border-gray-700 bg-gray-800/40 p-4 space-y-4">
         <h2 className="text-lg text-white">Educational workflow</h2>
-        <div className="flex flex-col md:flex-row gap-3">
+        <div className="flex flex-col md:flex-row gap-3 flex-wrap">
           <input
-            className="flex-1 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
+            className="flex-1 min-w-[12rem] rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="bubble sort"
+            placeholder="binary search / bubble sort"
           />
           <input
-            className="md:w-56 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
+            className="md:w-64 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
             value={arrayText}
             onChange={(e) => setArrayText(e.target.value)}
-            placeholder="5, 1, 4, 2"
+            placeholder="11, 18, 24, …"
+          />
+          <input
+            className="md:w-28 rounded-lg bg-gray-900 border border-gray-600 px-3 py-2 text-white"
+            value={targetText}
+            onChange={(e) => setTargetText(e.target.value)}
+            placeholder="target"
+            title="Binary Search target"
           />
           <button
             type="button"
@@ -207,9 +231,33 @@ export default function KnowledgeUniversePage() {
           </button>
         </div>
         <p className="text-xs text-gray-500">
-          Seeded object: algo-bubble-sort. Scientific simulation kernel is not implemented — only
-          this CS algorithm engine is live.
+          Engines live: <code>algo-bubble-sort</code>, <code>algo-binary-search</code>. Cùng
+          AlgorithmExecutionResult với pipeline export. Three.js preview = bước sau.
         </p>
+        <div className="flex flex-wrap gap-2 text-xs">
+          <button
+            type="button"
+            className="rounded border border-gray-600 px-2 py-1 text-gray-300 hover:border-cyan-600"
+            onClick={() => {
+              setQuery("bubble sort");
+              setArrayText("5, 1, 4, 2");
+              setTargetText("");
+            }}
+          >
+            Bubble Sort demo
+          </button>
+          <button
+            type="button"
+            className="rounded border border-gray-600 px-2 py-1 text-gray-300 hover:border-cyan-600"
+            onClick={() => {
+              setQuery("binary search");
+              setArrayText("11, 18, 24, 37, 45, 58, 63, 79");
+              setTargetText("24");
+            }}
+          >
+            Binary Search demo
+          </button>
+        </div>
       </section>
 
       {pkg && (
@@ -274,7 +322,11 @@ export default function KnowledgeUniversePage() {
       )}
 
       <section className="space-y-3">
-        <h2 className="text-lg text-white">12 knowledge domains</h2>
+        <h2 className="text-lg text-white">
+          {status?.domainCount != null
+            ? `${status.domainCount} knowledge domains`
+            : "Knowledge domains"}
+        </h2>
         <div className="grid gap-2 md:grid-cols-2 lg:grid-cols-3">
           {domains.map((d) => (
             <div key={d.id} className="rounded-lg border border-gray-700 bg-gray-900/50 p-3">

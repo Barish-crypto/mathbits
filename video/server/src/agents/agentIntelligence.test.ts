@@ -24,9 +24,9 @@ describe("M15.5 agent intelligence", () => {
     process.env.COST_MODE = "free_only";
   });
 
-  it("catalog discovers exactly 12 agents with known class names", () => {
-    assert.equal(expectedAgentCount(), 12);
-    assert.equal(AGENT_CATALOG.length, 12);
+  it("catalog discovers pipeline agents with known class names", () => {
+    assert.equal(expectedAgentCount(), 9);
+    assert.equal(AGENT_CATALOG.length, expectedAgentCount());
     const names = listAgentClassNames();
     for (const n of [
       "ManagerAgent",
@@ -34,29 +34,28 @@ describe("M15.5 agent intelligence", () => {
       "ResearchAgent",
       "ScriptwriterAgent",
       "StoryboardAgent",
-      "CharacterDesignerAgent",
       "VisualGeneratorAgent",
       "VideoGeneratorAgent",
-      "VoiceEditorAgent",
       "QAInspectorAgent",
       "GrowthOptimizerAgent",
-      "PublisherAgent",
     ]) {
       assert.ok(names.includes(n), `missing ${n}`);
       assert.ok(getAgentByClassName(n));
     }
+    assert.equal(getAgentByClassName("PublisherAgent"), undefined);
+    assert.equal(getAgentByClassName("VoiceEditorAgent"), undefined);
   });
 
   it("model routing is $0 only", () => {
     const routes = routeTableForAllAgents();
-    assert.equal(routes.length, 12);
+    assert.equal(routes.length, expectedAgentCount());
     assertZeroCostRouting(routes);
     for (const r of routes) {
       assert.equal(r.costUsd, 0);
       assert.ok(["freellmapi", "template", "pipeline_live", "none"].includes(r.provider));
     }
-    const pub = resolveModelRoute(getAgentByClassName("PublisherAgent")!);
-    assert.equal(pub.provider, "none");
+    const qa = resolveModelRoute(getAgentByClassName("QAInspectorAgent")!);
+    assert.equal(qa.provider, "none");
   });
 
   it("collaboration handoffs validate", () => {
@@ -100,7 +99,6 @@ describe("M15.5 agent intelligence", () => {
     const patches = promptPatchesFromLessons(lessons, "ScriptwriterAgent");
     assert.ok(patches.length >= 1);
     assert.match(patches[0], /\[lesson:duration\]/);
-    // Duration lessons also surface for Storyboard inject (same filter path).
     const story = promptPatchesFromLessons(lessons, "StoryboardAgent");
     assert.ok(story.length >= 1);
   });
@@ -133,9 +131,9 @@ describe("M15.5 agent intelligence", () => {
       mode: "faceless",
       durationTargetSec: 60,
     });
-    assert.equal(orch.agentCount, 12);
-    assert.equal(orch.routes.length, 12);
-    assert.equal(catalogStages().length, 12);
+    assert.equal(orch.agentCount, expectedAgentCount());
+    assert.equal(orch.routes.length, expectedAgentCount());
+    assert.equal(catalogStages().length, expectedAgentCount());
     const none = applySelfImproveFromQa({
       jobId: "j3",
       qaPassed: true,

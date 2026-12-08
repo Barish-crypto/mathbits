@@ -1,5 +1,5 @@
 /**
- * M28 — Distribution maps onto existing 12 agents (NO 13th).
+ * M28 — Distribution maps onto pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -10,7 +10,7 @@ export const DISTRIBUTION_AGENT_MAP = {
   variants: "ManagerAgent",
   calendar: "ManagerAgent",
   approval: "ManagerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   analytics: "GrowthOptimizerAgent",
   qa: "QAInspectorAgent",
   creative: "ScriptwriterAgent",
@@ -19,10 +19,6 @@ export const DISTRIBUTION_AGENT_MAP = {
 } as const;
 
 export function assertDistributionNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /distribution|multi.?platform|content.?adaptation|platform.?registry/i.test(a.className)

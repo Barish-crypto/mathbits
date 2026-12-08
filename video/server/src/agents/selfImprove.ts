@@ -58,7 +58,7 @@ export function lessonsFromQaFailures(opts: {
       fixHint = "Increase spoken word budget (~2.45 wps, durationIntegrity.SPOKEN_WORDS_PER_SEC; min 40 words) and keep durationTargetSec end-to-end";
     } else if (/subtitle|past.?media|cue/.test(details)) {
       category = "subtitle";
-      agent = "VoiceEditorAgent";
+      agent = "VideoGeneratorAgent";
       fixHint = "Rebuild voice-synced SRT; clamp cue end ≤ media duration";
     } else if (/visual|black|svg|placeholder|stock/.test(details)) {
       category = "visual";
@@ -66,7 +66,7 @@ export function lessonsFromQaFailures(opts: {
       fixHint = "Prefer liveAssets/Pixabay; enrich English stock queries";
     } else if (/audio|tts|voice|duck/.test(details)) {
       category = "audio";
-      agent = "VoiceEditorAgent";
+      agent = "VideoGeneratorAgent";
       fixHint = "Re-TTS with expanded script; verify probe duration";
     } else if (/content|hook|script|claim/.test(details)) {
       category = "content";
@@ -112,7 +112,7 @@ export function recordAndPatch(opts: {
   const patches = [
     ...promptPatchesFromLessons(merged, "ScriptwriterAgent"),
     ...promptPatchesFromLessons(merged, "StoryboardAgent"),
-    ...promptPatchesFromLessons(merged, "VoiceEditorAgent"),
+    ...promptPatchesFromLessons(merged, "VideoGeneratorAgent"),
   ];
   return {
     lessonsLoaded: existing.length,

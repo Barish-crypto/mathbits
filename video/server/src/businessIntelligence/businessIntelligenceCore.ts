@@ -110,7 +110,7 @@ export class BusinessIntelligenceCore {
       advisor,
       freeProduceEntry: "/create",
       doesNotCompeteWithFreeProduce: true,
-      agentCount: 12,
+      agentCount: expectedAgentCount(),
       fabricatedMetrics: false,
       spendCents: 0,
       autoAds: false,

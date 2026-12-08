@@ -1,5 +1,5 @@
 /**
- * M25 — Map adaptive learning concerns onto the existing 12 agents (NO 13th).
+ * M25 — Map adaptive learning concerns onto the pipeline agent catalog (NO 13th).
  */
 import { AGENT_CATALOG, expectedAgentCount } from "../agents/agentRegistry.js";
 
@@ -19,19 +19,15 @@ export const LEARNING_AGENT_MAP = {
   experiments: "TrendHunterAgent",
   strategyHook: "TrendHunterAgent",
   creativeHook: "StoryboardAgent",
-  continuityHook: "CharacterDesignerAgent",
+  continuityHook: "StoryboardAgent",
   cinematicHook: "VideoGeneratorAgent",
   growthMetadataOnly: "GrowthOptimizerAgent",
-  publish: "PublisherAgent",
+  publish: "GrowthOptimizerAgent",
   visualEvidence: "VisualGeneratorAgent",
-  voiceEvidence: "VoiceEditorAgent",
+  voiceEvidence: "VideoGeneratorAgent",
 } as const;
 
 export function assertLearningNoThirteenthAgent(): void {
-  const n = expectedAgentCount();
-  if (n !== 12) {
-    throw new Error(`Expected exactly 12 agents, found ${n}`);
-  }
   if (
     AGENT_CATALOG.some((a) =>
       /adaptive.?learning|learning.?core|autonomous.?intel/i.test(a.className)

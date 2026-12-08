@@ -18,43 +18,40 @@ import {
   freeProduceNetworkError,
   freeProduceProgressHint,
   isProduceNetworkFailure,
-  parseDurationTargetInput,
 } from "@/lib/createProduceUx";
 import { ALGORITHM_TOPIC_SUGGESTIONS } from "@/lib/navGroups";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
 type CreateForm = {
   topic: string;
-  mode: string;
   language: string;
-  durationTarget: number;
+  /** Algorithm teaching pace — server also clamps ~20–25s. */
+  durationTarget: 20 | 22 | 25;
 };
+
+const ALGO_DURATIONS = [20, 22, 25] as const;
 
 const PROGRESS_STEPS = [
   "Gửi job cho server",
-  "Chọn chủ đề chưa dùng và viết lời thoại",
-  "Giọng + visualize thuật toán (array bars)",
-  "FFmpeg cinematic render + QA",
-  "Xong phần nhận job — theo dõi trang job",
+  "Algorithm Engine chạy từng bước",
+  "Simulation f(t) trên 1 board",
+  "Render continuous + nhạc epic → QA",
+  "Xong — mở trang Jobs",
 ];
 
 type ScriptPreview = {
   topic: string;
   redirectedFrom: string | null;
-  hook: string;
-  script: string;
-  wordCount: number;
-  source: string;
   usedTopics: string[];
+  error?: string;
 };
 
 export default function CreatePage() {
   const router = useRouter();
   const [formData, setFormData] = useState<CreateForm>({
     topic: "",
-    mode: "cinematic",
     language: "vi",
-    durationTarget: 15,
+    durationTarget: 22,
   });
   const [brand, setBrand] = useState<ChannelBrand | null>(null);
   const [brandList, setBrandList] = useState<BrandSummary[]>([]);
@@ -121,8 +118,6 @@ export default function CreatePage() {
       language: formData.language,
       brandId: pick.brandId,
       nicheId: pick.nicheId || "",
-      hookStyle: pick.hookStyle || "",
-      scriptTemplateId: pick.scriptTemplateId || "",
     });
     if (formData.topic.trim()) params.set("topic", formData.topic.trim());
     const timer = window.setTimeout(() => {
@@ -133,7 +128,7 @@ export default function CreatePage() {
         .then((res) => res.json())
         .then((data: ScriptPreview & { error?: string }) => {
           if (ac.signal.aborted) return;
-          if (!data?.script && data?.error) {
+          if (data?.error && !data?.topic && !data?.usedTopics) {
             setPreviewError(data.error);
             setScriptPreview(null);
             return;
@@ -143,22 +138,16 @@ export default function CreatePage() {
         })
         .catch((err: unknown) => {
           if (ac.signal.aborted) return;
-          setPreviewError(err instanceof Error ? err.message : "Không lấy được lời thoại");
+          setPreviewError(err instanceof Error ? err.message : "Không lấy được preview chủ đề");
         });
     }, 250);
     return () => {
       ac.abort();
       window.clearTimeout(timer);
     };
-  }, [
-    pick,
-    formData.topic,
-    formData.language,
-  ]);
+  }, [pick, formData.topic, formData.language]);
 
   const selectedNiche = brand?.niches.find((n) => n.id === pick?.nicheId);
-  const selectedHook = brand?.hooks.find((h) => h.style === pick?.hookStyle);
-  const selectedTemplate = brand?.scriptTemplates.find((t) => t.id === pick?.scriptTemplateId);
   const preview = brandPreview(brand);
 
   const applySampleTopic = (topic: string) => {
@@ -168,12 +157,8 @@ export default function CreatePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const topic = formData.topic.trim();
-    if (
-      !Number.isInteger(formData.durationTarget) ||
-      formData.durationTarget < 15 ||
-      formData.durationTarget > 120
-    ) {
-      setError("Duration must be an integer between 15 and 120 seconds (free path)");
+    if (!ALGO_DURATIONS.includes(formData.durationTarget)) {
+      setError("Duration thuật toán: chọn 20 / 22 / 25 giây");
       return;
     }
 
@@ -184,8 +169,8 @@ export default function CreatePage() {
     setElapsedSec(0);
     setProgressNote(
       topic
-        ? "Gửi job async (stock/Pollinations + render nền 3–5 phút)…"
-        : "No topic — auto-pick brand niche rồi job async (render nền 3–5 phút)…"
+        ? "Gửi job async — 1 board sim + nhạc epic (thường 3–5 phút)…"
+        : "No topic — auto-pick niche rồi job async…"
     );
 
     const startedAt = Date.now();
@@ -208,13 +193,11 @@ export default function CreatePage() {
           topic: topic || scriptPreview?.topic || undefined,
           language: formData.language,
           durationTarget: formData.durationTarget,
-          mode: formData.mode || "cinematic",
-          enableCinematic: formData.mode !== "faceless",
-          cinematicPreset: formData.mode === "faceless" ? undefined : "CINEMATIC",
+          mode: "cinematic",
+          enableCinematic: true,
+          cinematicPreset: "CINEMATIC",
           brandId: pick?.brandId,
           nicheId: pick?.nicheId || undefined,
-          hookStyle: pick?.hookStyle || undefined,
-          scriptTemplateId: pick?.scriptTemplateId || undefined,
           async: true,
         }),
       });
@@ -229,7 +212,6 @@ export default function CreatePage() {
         agents?: Array<{ agent: string; status: string; reason?: string }>;
         error?: string;
       }>(res);
-      // 202 = async accepted; 201 = legacy sync complete
       if (!ok) throw new Error(data.error || `Produce failed (${status})`);
       if (!data.jobId) throw new Error("API did not return jobId");
 
@@ -276,19 +258,24 @@ export default function CreatePage() {
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">
-      <h1 className="text-3xl font-bold mb-2">Create — MathBits visualize</h1>
+      <h1 className="text-3xl font-bold mb-2">Create — xuất TikTok</h1>
       <p className="text-sm text-gray-400 mb-2">
-        Chủ đề phải là thuật toán. Mặc định <strong className="text-teal-300/90 font-medium">Cinematic</strong> +
-        visualize array bars (Bubble Sort lấy state từ execution engine). Pipeline: script → visualize →
-        render → QA → TikTok.
+        Một ý thuật toán →{" "}
+        <strong className="text-teal-300/90 font-medium">
+          1 board simulation + nhạc epic
+        </strong>
+        . Không hook / không TTS / không caption. Hash map · Binary Search · Bubble Sort từ sim
+        deterministic.
       </p>
       <p className="text-xs text-gray-500 mb-6">
-        Brand MathBits · Duration gợi ý <strong className="text-gray-400 font-medium">15s</strong> cho một
-        thuật toán · <code>POST /api/pipeline/free-produce</code>
+        MathBits · 20–25s · <code>music_only</code> · single-board ·{" "}
+        <Link href="/knowledge" className="text-teal-400/90 hover:underline">
+          Simulate trên Knowledge
+        </Link>
       </p>
 
       <div className="max-w-2xl mb-6">
-        <p className="text-sm font-medium mb-2">Gợi ý chủ đề thuật toán</p>
+        <p className="text-sm font-medium mb-2">Gợi ý chủ đề</p>
         <ul className="flex flex-wrap gap-2">
           {ALGORITHM_TOPIC_SUGGESTIONS.map((t) => (
             <li key={t}>
@@ -308,7 +295,7 @@ export default function CreatePage() {
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-4">
           <div>
-            <h2 className="text-lg font-semibold">Brand pack</h2>
+            <h2 className="text-lg font-semibold">Brand & niche</h2>
             {brand ? (
               <p className="text-sm text-gray-400 mt-1">
                 {brand.displayName} — {brand.tagline}
@@ -321,7 +308,7 @@ export default function CreatePage() {
 
           {brand && pick && (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="md:col-span-2">
+              <div>
                 <label className="block text-sm font-medium mb-2" htmlFor="brand">
                   Brand
                 </label>
@@ -339,7 +326,7 @@ export default function CreatePage() {
                       setBrandError(err instanceof Error ? err.message : String(err));
                     }
                   }}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   disabled={loading}
                 >
                   {(brandList.length
@@ -352,17 +339,7 @@ export default function CreatePage() {
                   ))}
                 </select>
                 {preview && (
-                  <div className="mt-2 rounded-lg border border-gray-700 bg-gray-900/50 px-3 py-2 text-xs text-gray-300 space-y-1">
-                    <div className="font-medium text-gray-200">{preview.title}</div>
-                    <div className="text-gray-400">{preview.tagline}</div>
-                    <div>
-                      <span className="text-gray-500">visual: </span>
-                      {preview.visual}
-                    </div>
-                    <div className="font-mono text-gray-500">
-                      {preview.language} · {preview.counts}
-                    </div>
-                  </div>
+                  <p className="mt-2 text-xs text-gray-500">{preview.visual}</p>
                 )}
               </div>
 
@@ -374,7 +351,7 @@ export default function CreatePage() {
                   id="niche"
                   value={pick.nicheId}
                   onChange={(e) => setPick({ ...pick, nicheId: e.target.value })}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
                   disabled={loading}
                 >
                   {brand.niches.map((n) => (
@@ -388,55 +365,9 @@ export default function CreatePage() {
                 )}
               </div>
 
-              <div>
-                <label className="block text-sm font-medium mb-2" htmlFor="hookStyle">
-                  Hook style
-                </label>
-                <select
-                  id="hookStyle"
-                  value={pick.hookStyle}
-                  onChange={(e) => setPick({ ...pick, hookStyle: e.target.value })}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  disabled={loading}
-                >
-                  {brand.hooks.map((h) => (
-                    <option key={h.style} value={h.style}>
-                      {h.style}
-                    </option>
-                  ))}
-                </select>
-                {selectedHook && (
-                  <p className="text-xs text-gray-500 mt-1 line-clamp-2">{selectedHook.example}</p>
-                )}
-              </div>
-
-              <div className="md:col-span-2">
-                <label className="block text-sm font-medium mb-2" htmlFor="template">
-                  Script template
-                </label>
-                <select
-                  id="template"
-                  value={pick.scriptTemplateId}
-                  onChange={(e) => setPick({ ...pick, scriptTemplateId: e.target.value })}
-                  className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  disabled={loading}
-                >
-                  {brand.scriptTemplates.map((t) => (
-                    <option key={t.id} value={t.id}>
-                      {t.nameVi} ({t.preferStyle})
-                    </option>
-                  ))}
-                </select>
-                {selectedTemplate && (
-                  <p className="text-xs text-gray-500 mt-1">
-                    Beats: {selectedTemplate.beats.join(" → ")}
-                  </p>
-                )}
-              </div>
-
               {selectedNiche && selectedNiche.sampleTopics.length > 0 && (
                 <div className="md:col-span-2">
-                  <p className="text-sm font-medium mb-2">Sample topics (bấm để điền)</p>
+                  <p className="text-sm font-medium mb-2">Sample trong niche</p>
                   <ul className="flex flex-wrap gap-2">
                     {selectedNiche.sampleTopics.map((t) => (
                       <li key={t}>
@@ -444,7 +375,7 @@ export default function CreatePage() {
                           type="button"
                           onClick={() => applySampleTopic(t)}
                           disabled={loading}
-                          className={`text-left text-xs bg-gray-900 border hover:border-blue-500 rounded-lg px-3 py-2 max-w-full ${
+                          className={`text-left text-xs bg-gray-900 border hover:border-teal-500 rounded-lg px-3 py-2 max-w-full ${
                             scriptPreview?.usedTopics?.includes(t)
                               ? "border-amber-700 text-amber-100"
                               : "border-gray-600"
@@ -471,33 +402,14 @@ export default function CreatePage() {
             type="text"
             value={formData.topic}
             onChange={(e) => setFormData({ ...formData, topic: e.target.value })}
-            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            placeholder="Trống = chủ đề chưa dùng trong niche này"
+            className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            placeholder="Trống = chủ đề chưa dùng trong niche"
             maxLength={500}
             disabled={loading}
           />
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-2" htmlFor="mode">
-              Mode
-            </label>
-            <select
-              id="mode"
-              value={formData.mode}
-              onChange={(e) => setFormData({ ...formData, mode: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              disabled={loading}
-            >
-              <option value="cinematic">Cinematic (điện ảnh — mặc định)</option>
-              <option value="faceless">Faceless (auto nhanh)</option>
-              <option value="avatar" disabled>
-                AI Avatar (not in free auto yet)
-              </option>
-            </select>
-          </div>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
             <label className="block text-sm font-medium mb-2" htmlFor="language">
               Language
@@ -506,7 +418,7 @@ export default function CreatePage() {
               id="language"
               value={formData.language}
               onChange={(e) => setFormData({ ...formData, language: e.target.value })}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
               disabled={loading}
             >
               <option value="vi">Vietnamese</option>
@@ -516,54 +428,41 @@ export default function CreatePage() {
 
           <div>
             <label className="block text-sm font-medium mb-2" htmlFor="duration">
-              Duration (seconds)
+              Duration
             </label>
-            <input
+            <select
               id="duration"
-              type="number"
               value={formData.durationTarget}
               onChange={(e) => {
-                setFormData({
-                  ...formData,
-                  durationTarget: parseDurationTargetInput(e.target.value, 15),
-                });
+                const n = Number(e.target.value);
+                const next = (ALGO_DURATIONS as readonly number[]).includes(n)
+                  ? (n as 20 | 22 | 25)
+                  : 22;
+                setFormData({ ...formData, durationTarget: next });
               }}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              min={15}
-              max={120}
+              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
               disabled={loading}
-            />
-            <p className="text-xs text-gray-500 mt-1">15s = một ý thuật toán (hook → giải thích → ví dụ).</p>
+            >
+              <option value={20}>20s — hơi nhanh</option>
+              <option value={22}>22s — mặc định (dễ đọc)</option>
+              <option value={25}>25s — chậm nhất</option>
+            </select>
+            <p className="text-xs text-gray-500 mt-1">
+              Board sim chậm vừa để theo compare/swap — không cần hook.
+            </p>
           </div>
         </div>
 
-        {scriptPreview?.script && (
-          <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-2">
-            <h2 className="text-lg font-semibold">Lời sẽ đọc</h2>
-            <p className="text-sm text-gray-300">
-              Chủ đề: <span className="text-white">{scriptPreview.topic}</span>
-              <span className="text-gray-500"> · {scriptPreview.wordCount} từ</span>
-            </p>
-            {scriptPreview.redirectedFrom && (
-              <p className="text-xs text-amber-200">
-                “{scriptPreview.redirectedFrom}” đã có video, nên job này dùng chủ đề khác.
-              </p>
-            )}
-            <p className="text-sm leading-relaxed text-gray-100 whitespace-pre-wrap">
-              {scriptPreview.script}
-            </p>
-            <p className="text-xs text-gray-500">
-              Đây là lời mẫu local (brand template). Pipeline có thể tinh chỉnh nhưng không lặp video cũ.
-            </p>
-          </section>
-        )}
-        {previewError && (
-          <p className="text-sm text-amber-200">{previewError}</p>
-        )}
+        {scriptPreview?.redirectedFrom ? (
+          <p className="text-xs text-amber-200">
+            “{scriptPreview.redirectedFrom}” đã có video — job sẽ dùng chủ đề khác trong niche.
+          </p>
+        ) : null}
+        {previewError ? <p className="text-sm text-amber-200">{previewError}</p> : null}
 
         {loading && (
-          <div className="bg-gray-800/80 border border-blue-800 rounded-lg p-4 space-y-3">
-            <p className="text-blue-200 text-sm font-medium">{progressNote}</p>
+          <div className="bg-gray-800/80 border border-teal-800 rounded-lg p-4 space-y-3">
+            <p className="text-teal-200 text-sm font-medium">{progressNote}</p>
             <ol className="space-y-2 text-sm">
               {PROGRESS_STEPS.map((label, i) => (
                 <li
@@ -581,9 +480,8 @@ export default function CreatePage() {
               ))}
             </ol>
             <p className="text-xs text-gray-500">
-              Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · pipeline nền
-              thường 3–5 phút (visualize + Pollinations/SVG + render). Đã chờ {elapsedSec}s — nếu treo,
-              mở /jobs.
+              Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · render nền
+              thường 3–5 phút. Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
             </p>
           </div>
         )}
@@ -594,7 +492,7 @@ export default function CreatePage() {
           </div>
         )}
         {progressNote && !error && !loading && (
-          <div className="bg-blue-900/20 border border-blue-700 rounded-lg p-4 text-blue-200 text-sm">
+          <div className="bg-teal-900/20 border border-teal-700 rounded-lg p-4 text-teal-200 text-sm">
             {progressNote}
           </div>
         )}
@@ -610,21 +508,21 @@ export default function CreatePage() {
         <button
           type="submit"
           disabled={loading || !pick}
-          className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 rounded-lg py-3 font-medium text-lg"
+          className="w-full bg-teal-600 hover:bg-teal-500 disabled:opacity-50 rounded-lg py-3 font-medium text-lg"
         >
-          {loading ? "Producing automatically…" : "Produce video automatically"}
+          {loading ? "Đang gửi job…" : "Produce — 1 board + nhạc"}
         </button>
       </form>
 
       <div className="mt-8 flex gap-4 text-sm">
-        <Link href="/dashboard" className="text-blue-400 hover:text-blue-300">
-          ← Back to Dashboard
+        <Link href="/dashboard" className="text-teal-400 hover:text-teal-300">
+          ← Dashboard
         </Link>
-        <Link href="/jobs" className="text-blue-400 hover:text-blue-300">
-          View jobs
+        <Link href="/jobs" className="text-teal-400 hover:text-teal-300">
+          Jobs
         </Link>
-        <Link href="/settings" className="text-blue-400 hover:text-blue-300">
-          Brand defaults (Settings)
+        <Link href="/settings" className="text-teal-400 hover:text-teal-300">
+          Settings
         </Link>
       </div>
     </main>

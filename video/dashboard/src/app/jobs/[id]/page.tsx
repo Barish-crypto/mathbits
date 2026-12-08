@@ -264,7 +264,7 @@ export default function JobDetailPage() {
 
           {agents.length > 0 && (
             <section>
-              <h2 className="text-lg font-semibold mb-2">12-Agent Intelligence</h2>
+              <h2 className="text-lg font-semibold mb-2">Pipeline agent intelligence</h2>
               <p className="text-xs text-gray-500 mb-3">
                 Cinematic free pipeline · $0 ·{" "}
                 {agents.filter((a) => a.status === "ran").length} ran ·{" "}
@@ -309,8 +309,8 @@ export default function JobDetailPage() {
           )}
 
           <p className="text-xs text-gray-500">
-            Create → <code>free-produce</code> → 12-agent <code>freeOnlyLive</code>. Soft caps:{" "}
-            <code>docs/FREE_IMAGE_SOFT_CAPS.md</code>
+            Create → <code>free-produce</code> → 9-agent <code>freeOnlyLive</code> · algorithm
+            topics = 1 board continuous sim. Soft caps: <code>docs/FREE_IMAGE_SOFT_CAPS.md</code>
           </p>
         </div>
       )}

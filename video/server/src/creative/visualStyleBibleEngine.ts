@@ -1,6 +1,6 @@
 /**
  * VisualStyleBibleEngine — palette, lighting, do/don't for consistency.
- * Owned by CharacterDesignerAgent (style consistency) + StoryboardAgent.
+ * Owned by StoryboardAgent + VisualGeneratorAgent (style consistency on the 9-agent spine).
  */
 import type { CreativeBrief, CreativeConcept, StyleBible } from "./types.js";
 

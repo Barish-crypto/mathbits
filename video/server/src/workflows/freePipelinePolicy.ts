@@ -1,21 +1,12 @@
 /**
- * Pure skip/run policy for free_only 12-agent pipeline.
+ * Pure policy helpers for free_only pipeline.
  * Kept separate so tests can assert without live providers / FFmpeg.
  */
 
-export function shouldSkipCharacterDesign(mode: string): { skip: boolean; reason?: string } {
+/** Faceless/cinematic free-produce has no avatar character-design stage (legacy avatar mode only). */
+export function isFacelessFreeProduceMode(mode: string): boolean {
   const m = (mode || "").toLowerCase();
-  // Cinematic free path is still no-avatar B-roll (directed shots), not character design.
-  if (m === "faceless" || m === "faceless_free" || m === "cinematic") {
-    return {
-      skip: true,
-      reason:
-        m === "cinematic"
-          ? "cinematic free_only — no avatar; CharacterDesignerAgent không áp dụng"
-          : "faceless free_only — CharacterDesignerAgent không áp dụng",
-    };
-  }
-  return { skip: false };
+  return m === "faceless" || m === "faceless_free" || m === "cinematic";
 }
 
 /**
@@ -43,20 +34,17 @@ export function shouldSkipPublish(opts: {
   return { skip: false };
 }
 
-/** Canonical 12 agent names (analytics is a marker, not an agent). */
-export const TWELVE_AGENTS = [
+/** Canonical pipeline agent class names (analytics is a marker, not an agent). */
+export const PIPELINE_AGENTS = [
   "ManagerAgent",
   "TrendHunterAgent",
   "ResearchAgent",
   "ScriptwriterAgent",
   "StoryboardAgent",
-  "CharacterDesignerAgent",
   "VisualGeneratorAgent",
   "VideoGeneratorAgent",
-  "VoiceEditorAgent",
   "QAInspectorAgent",
   "GrowthOptimizerAgent",
-  "PublisherAgent",
 ] as const;
 
 function normTokens(s: string): string[] {

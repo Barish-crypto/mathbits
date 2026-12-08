@@ -386,7 +386,7 @@ export default function VirtualStudioPage() {
         <p className="text-gray-400 max-w-3xl">
           Cinematic world engine: structured scene save/reopen, real camera projection viewport,
           lighting + transforms that affect offline CPU raster. GPU offline ={" "}
-          <span className="text-amber-300">UNIMPLEMENTED</span> unless proven. 12 agents · $0.
+          <span className="text-amber-300">UNIMPLEMENTED</span> unless proven. 9 pipeline agents · $0.
         </p>
       </header>
 
@@ -600,7 +600,7 @@ export default function VirtualStudioPage() {
         </div>
 
         <div className="space-y-3 rounded-xl border border-gray-700 bg-gray-800/60 p-6">
-          <h2 className="text-lg font-medium">Agent map (12 only)</h2>
+          <h2 className="text-lg font-medium">Agent map (catalog only)</h2>
           {status ? (
             <ul className="space-y-1 text-sm text-gray-300">
               {Object.entries(status.agentMap).map(([k, v]) => (
@@ -609,7 +609,9 @@ export default function VirtualStudioPage() {
                   <span className="font-mono text-teal-300">{v}</span>
                 </li>
               ))}
-              <li className="pt-2 text-gray-400">Catalog count: {status.agentCount}</li>
+              <li className="pt-2 text-gray-400">
+                Catalog: {status.agentCount} / 9 (no CharacterDesigner / VoiceEditor / Publisher)
+              </li>
               {status.engines && (
                 <li className="pt-2 text-xs text-gray-500">Engines: {status.engines.join(", ")}</li>
               )}

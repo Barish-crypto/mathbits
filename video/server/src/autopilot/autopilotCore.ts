@@ -112,7 +112,7 @@ export class AutopilotCore {
       reuses: ["M17.1", "M18", "M20", "M21", "M22", "M25", "M26", "M27", "M28", "M29"],
       freeProduceEntry: "/create",
       doesNotCompeteWithFreeProduce: true,
-      agentCount: 12,
+      agentCount: expectedAgentCount(),
       fabricatedMetrics: false,
       spendCents: 0,
       publishingDisabled: true,

@@ -1,27 +1,24 @@
-/** Grouped nav IA — Video/TikTok primary; Knowledge learning routes demoted. */
+/** Grouped nav IA — MathBits TikTok primary; legacy labs kept off primary. */
 
 export type NavLink = { href: string; label: string };
 
 /**
- * Primary product: MathBits cinematic algorithm reels (visualize) → edit/render → TikTok.
- * Knowledge learning surfaces are not primary.
+ * Primary product: MathBits — one-board algorithm sim → TikTok.
+ * Keep nav short: Home / Create / Jobs / Knowledge / Settings.
  */
 export const PRIMARY: NavLink[] = [
   { href: "/", label: "Home" },
   { href: "/create", label: "Create" },
   { href: "/jobs", label: "Jobs" },
-  { href: "/rendering", label: "Render" },
-  { href: "/publishing", label: "Publish" },
+  { href: "/knowledge", label: "Knowledge" },
   { href: "/settings", label: "Settings" },
 ];
 
 /** @deprecated alias — Discover learning IA demoted; keep name for older imports. */
 export const DISCOVER: NavLink[] = PRIMARY;
 
-/** Legacy Knowledge group — pages still exist, not in primary nav. */
+/** Legacy Knowledge group — secondary routes still exist if bookmarked. */
 export const KNOWLEDGE: NavLink[] = [
-  { href: "/create", label: "Video Studio" },
-  { href: "/content", label: "Content" },
   { href: "/knowledge", label: "Knowledge Studio" },
   { href: "/explore", label: "Explore" },
   { href: "/research", label: "Research Library" },
@@ -29,25 +26,17 @@ export const KNOWLEDGE: NavLink[] = [
   { href: "/teacher", label: "Teacher Studio" },
 ];
 
+/** Advanced / lab surfaces — not in primary nav (bookmark or Settings deep links). */
 export const PRODUCE: NavLink[] = [
   { href: "/dashboard", label: "Ops Dashboard" },
-  { href: "/creator-studio", label: "Creator Studio" },
-  { href: "/distribution", label: "Distribution" },
-  { href: "/autopilot", label: "Autopilot" },
+  { href: "/rendering", label: "Render" },
+  { href: "/publishing", label: "Publish" },
   { href: "/virtual-studio", label: "Virtual Studio" },
-  { href: "/studio", label: "Autonomous Studio" },
-  { href: "/content", label: "Content" },
 ];
 
 export const INTELLIGENCE: NavLink[] = [
   { href: "/visual", label: "Visual" },
   { href: "/audio", label: "Audio" },
-  { href: "/strategy", label: "Strategy" },
-  { href: "/creative", label: "Creative" },
-  { href: "/continuity", label: "Continuity" },
-  { href: "/cinematic", label: "Cinematic" },
-  { href: "/learning", label: "Adaptive Learning" },
-  { href: "/business-intelligence", label: "Business Intelligence" },
   { href: "/prompts", label: "Prompts" },
   { href: "/analysis", label: "Analysis" },
 ];

@@ -1,5 +1,5 @@
 /**
- * Studio AgentRegistry — coordination view over the canonical 12-agent catalog.
+ * Studio AgentRegistry — coordination view over the canonical 9-agent catalog.
  * NOT a 13th BaseAgent system.
  */
 import {

@@ -267,4 +267,41 @@ describe("renderShotClip — ffmpeg (270×480)", { skip: ffmpegOk ? false : "ffm
     assert.ok(ok.endsWith(`@${r.encoder}: ok`), ok);
     assert.equal((await probeFrames(r.clipPath)).frames, 15);
   });
+
+  it("REGRESSION: algorithm_viz_realtime prepares plate before decode (no asset-missing skip)", async () => {
+    const { attachAlgorithmVisuals } = await import("./algorithmViz.js");
+    const algoDir = path.join(dir, "algo_realtime");
+    fs.mkdirSync(algoDir, { recursive: true });
+    const attached = await attachAlgorithmVisuals(
+      [
+        makeShot({
+          shotId: "algo1",
+          durationSec: 0.6,
+          cameraMovement: "static",
+          productionMode: "stock_composite",
+        }),
+      ],
+      algoDir,
+      { topic: "Bubble Sort hoạt động thế nào", brandId: "xam-nhung-co-tam", nicheId: "sorting" }
+    );
+    assert.ok(attached);
+    const shot = attached!.shots[0]!;
+    const r = await renderShotClip(shot, style, {
+      outW: 540,
+      outH: 960,
+      fps: 24,
+      durationSec: 0.6,
+      workDir: dir,
+    });
+    assert.ok(
+      r.attempts.some((a) => a.startsWith("algorithm_viz_realtime") && a.includes(": ok")),
+      r.attempts.join("\n")
+    );
+    assert.ok(
+      !r.attempts.some((a) => /algorithm_viz_realtime: skipped \(asset not decodable: asset missing\)/.test(a)),
+      r.attempts.join("\n")
+    );
+    const frames = (await probeFrames(r.clipPath)).frames;
+    assert.ok(frames >= 12 && frames <= 16, `frames=${frames}`);
+  });
 });

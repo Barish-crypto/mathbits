@@ -4,6 +4,10 @@
 import type { HookCandidate, ScriptVariant } from "./types.js";
 import { midSentenceTopic, shortTopicLabel, upperFirst } from "./researchSanitize.js";
 
+function escapeReg(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 function misleadingRisk(text: string): number {
   const t = text.toLowerCase();
   let risk = 0;
@@ -18,7 +22,13 @@ function strength(text: string, topic: string): number {
   if (text.length >= 18 && text.length <= 85) s += 15;
   if (/\?|!|…/.test(text)) s += 10;
   if (/\d+/.test(text)) s += 8;
-  if (new RegExp(topic.split(/\s+/).slice(0, 2).join("|"), "i").test(text)) s += 12;
+  const topicTokens = topic
+    .split(/\s+/)
+    .map((w) => w.trim())
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(escapeReg);
+  if (topicTokens.length && new RegExp(topicTokens.join("|"), "i").test(text)) s += 12;
   if (/if you|stop|wait|bạn|nếu|dừng|suýt/i.test(text)) s += 10;
   s -= Math.floor(misleadingRisk(text) / 5);
   return Math.max(0, Math.min(100, s));

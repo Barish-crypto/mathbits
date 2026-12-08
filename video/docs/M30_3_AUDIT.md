@@ -12,7 +12,7 @@ Date: 2026-12-08 · Tip: `9483b5a` (pre-M30.3)
 | M30.2 `/research` UI | dashboard research page |
 | SQLite + `schema_migrations` | `server/src/db/index.ts` |
 | AuthN/AuthZ middleware | existing security stack |
-| 12 agents + free-produce | unchanged |
+| 9 pipeline agents + free-produce | catalog reduced (no CharacterDesigner / VoiceEditor / Publisher on spine) |
 
 ## Gaps for M30.3
 

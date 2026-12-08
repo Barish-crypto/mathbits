@@ -25,13 +25,10 @@ export const PIPELINE_STAGES = [
   "research",
   "script",
   "storyboard",
-  "character_design",
   "visual_generation",
   "video_generation",
-  "voice_generation",
   "qa",
   "metadata",
-  "publishing",
   "analytics",
 ] as const;
 
@@ -188,13 +185,10 @@ export class WorkflowEngine {
     const { ResearchAgent } = await import("../agents/research.js");
     const { ScriptwriterAgent } = await import("../agents/scriptwriter.js");
     const { StoryboardAgent } = await import("../agents/storyboard.js");
-    const { CharacterDesignerAgent } = await import("../agents/characterDesigner.js");
     const { VisualGeneratorAgent } = await import("../agents/visualGenerator.js");
     const { VideoGeneratorAgent } = await import("../agents/videoGenerator.js");
-    const { VoiceEditorAgent } = await import("../agents/voiceEditor.js");
     const { QAInspectorAgent } = await import("../agents/qaInspector.js");
     const { GrowthOptimizerAgent } = await import("../agents/growthOptimizer.js");
-    const { PublisherAgent } = await import("../agents/publisher.js");
 
     const ensureActive = async () => {
       state = (await this.getWorkflow(workflowId))!;
@@ -248,13 +242,6 @@ export class WorkflowEngine {
     await this.updateStage(workflowId, "storyboard", { storyboard: storyboardOut });
 
     await ensureActive();
-    const characterOut = this.assertSuccess(
-      "character_design",
-      await new CharacterDesignerAgent().execute({ userId, mode, topic }, ctx)
-    );
-    await this.updateStage(workflowId, "character_design", { characters: characterOut });
-
-    await ensureActive();
     const visualOut = this.assertSuccess(
       "visual_generation",
       await new VisualGeneratorAgent().execute(
@@ -282,13 +269,6 @@ export class WorkflowEngine {
     await this.updateStage(workflowId, "video_generation", { clips: videoOut });
 
     await ensureActive();
-    const voiceOut = this.assertSuccess(
-      "voice_generation",
-      await new VoiceEditorAgent().execute({ script: scriptText, language }, ctx)
-    );
-    await this.updateStage(workflowId, "voice_generation", { voice: voiceOut });
-
-    await ensureActive();
     const qaOut = this.assertSuccess(
       "qa",
       await new QAInspectorAgent().execute(
@@ -311,59 +291,17 @@ export class WorkflowEngine {
     );
     await this.updateStage(workflowId, "metadata", { metadata: metaOut });
 
-    // Publishing agent stays mock-aware: records intent; live social needs OAuth (H4/H5).
-    const publishEnabled =
-      options?.skipPublish !== true &&
-      (process.env.PIPELINE_AUTO_PUBLISH || "").toLowerCase() === "true";
     const mockAgents: import("./pipelineTypes.js").AgentStageLog[] = [
       { stage: "manager", agent: "ManagerAgent", status: "ran" },
       { stage: "trend_hunt", agent: "TrendHunterAgent", status: "ran" },
       { stage: "research", agent: "ResearchAgent", status: "ran" },
       { stage: "script", agent: "ScriptwriterAgent", status: "ran" },
       { stage: "storyboard", agent: "StoryboardAgent", status: "ran" },
-      { stage: "character_design", agent: "CharacterDesignerAgent", status: "ran" },
       { stage: "visual_generation", agent: "VisualGeneratorAgent", status: "ran" },
       { stage: "video_generation", agent: "VideoGeneratorAgent", status: "ran" },
-      { stage: "voice_generation", agent: "VoiceEditorAgent", status: "ran" },
       { stage: "qa", agent: "QAInspectorAgent", status: "ran" },
       { stage: "metadata", agent: "GrowthOptimizerAgent", status: "ran" },
     ];
-    if (publishEnabled) {
-      await ensureActive();
-      const publishOut = this.assertSuccess(
-        "publishing",
-        await new PublisherAgent().execute(
-          {
-            videoJobId: state.jobId,
-            platform: "tiktok",
-            metadata: {
-              title: metaOut.metadata.title,
-              description: metaOut.metadata.description,
-              hashtags: metaOut.metadata.hashtags,
-            },
-            videoUrl: videoOut.clips[0]?.clipUrl || `file://outputs/${state.jobId}/final.mp4`,
-          },
-          ctx
-        )
-      );
-      await this.updateStage(workflowId, "publishing", { publish: publishOut });
-      mockAgents.push({ stage: "publishing", agent: "PublisherAgent", status: "ran" });
-    } else {
-      await this.updateStage(workflowId, "publishing", {
-        publish: { skipped: true, reason: "PIPELINE_AUTO_PUBLISH not enabled" },
-      });
-      mockAgents.push({
-        stage: "publishing",
-        agent: "PublisherAgent",
-        status: "skipped",
-        reason: "PIPELINE_AUTO_PUBLISH not enabled",
-      });
-      logger.info("Pipeline agent skipped", {
-        stage: "publishing",
-        agent: "PublisherAgent",
-        reason: "PIPELINE_AUTO_PUBLISH not enabled",
-      });
-    }
 
     await this.updateStage(workflowId, "analytics", {
       analytics: { queued: true, note: "Growth capture deferred to analytics service" },

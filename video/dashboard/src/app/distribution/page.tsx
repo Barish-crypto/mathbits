@@ -155,7 +155,7 @@ export default function DistributionPage() {
         <ul className="grid gap-2 text-sm text-zinc-300 sm:grid-cols-2">
           <li>Publishing disabled by default: {String(status?.publishingDisabledByDefault ?? true)}</li>
           <li>Globally enabled: {String(status?.publishingGloballyEnabled ?? false)}</li>
-          <li>Agents: {status?.agentCount ?? "—"} (must stay 12)</li>
+          <li>Agents: {status?.agentCount ?? "—"} (must match catalog)</li>
           <li>Fabricated metrics: {String(status?.fabricatedMetrics ?? false)}</li>
           <li>Spend: {status?.spendCents ?? 0}¢</li>
           <li>Milestone: {status?.milestone || workspace?.milestone || "M28"}</li>

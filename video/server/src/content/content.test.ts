@@ -246,6 +246,27 @@ describe("researchSanitize", () => {
     assert.ok(!label.includes("Infinity"));
   });
 
+  it("Big-O topic does not crash hook regex and keeps readable label", () => {
+    const topic = "Tại sao O(n log n) nhanh hơn O(n²)";
+    const label = shortTopicLabel(topic, 6);
+    assert.doesNotMatch(label, /^Tại O\(n/);
+    assert.ok(!label.includes("Tại O(n O("));
+    const hooks = generateHooks({
+      topic,
+      language: "vi",
+      script: {
+        hook: "Tại sao O(n log n) nhanh hơn?",
+        body: "Vì chia để trị giảm số phép so sánh.",
+        cta: "Save để nhớ Big O.",
+        style: "curiosity",
+        language: "vi",
+        fullText: "x",
+      } as any,
+    });
+    assert.ok(hooks.length >= 1);
+    assert.ok(hooks.every((h) => Number.isFinite(h.strengthScore)));
+  });
+
   it("shortTopicLabel avoids dangling fragments like tiết", () => {
     const label = shortTopicLabel("5 công cụ AI giúp bạn tiết kiệm 10 giờ làm việc", 7);
     assert.ok(!/tiết$/i.test(label));

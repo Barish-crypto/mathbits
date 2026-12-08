@@ -1,5 +1,5 @@
 /**
- * Render ≥1 free sample through WorkflowEngine.executePipeline (12 agents, free_only).
+ * Render ≥1 free sample through WorkflowEngine.executePipeline (9 agents, free_only).
  * No TikTok publish. No git push.
  */
 import fs from "node:fs";
@@ -18,7 +18,7 @@ process.env.ENCRYPTION_KEY = process.env.ENCRYPTION_KEY || "cd".repeat(32);
 process.env.PIPELINE_AUTO_PUBLISH = "false";
 
 const outReport = path.resolve(
-  "C:/Project/video/server/outputs/free/free-12-agent-sample-report.json"
+  "C:/Project/video/server/outputs/free/free-9-agent-sample-report.json"
 );
 
 function probe(mp4: string): Record<string, unknown> {
@@ -54,7 +54,7 @@ async function main() {
 
   const pipeline = new FreeProductionPipeline(process.env.DATABASE_PATH);
   const topic =
-    process.argv[2] || "3 mẹo học tiếng Anh mỗi ngày — free 12-agent pipeline";
+    process.argv[2] || "3 mẹo học tiếng Anh mỗi ngày — free 9-agent pipeline";
 
   console.log(
     JSON.stringify({
@@ -68,7 +68,7 @@ async function main() {
   const result = await pipeline.produce({
     topic,
     language: "vi",
-    userId: "free-12-agent",
+    userId: "free-9-agent",
     styleHint: "faceless vertical bright educational",
     sceneCount: 3,
     durationTargetSec: 20,

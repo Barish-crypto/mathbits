@@ -60,10 +60,10 @@ before(() => {
 });
 
 describe("M28 Distribution invariants", () => {
-  it("maps onto exactly 12 agents and rejects a 13th Distribution BaseAgent", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("maps onto exactly 9 agents and rejects a 10th Distribution BaseAgent", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertDistributionNoThirteenthAgent();
-    assert.equal(DISTRIBUTION_AGENT_MAP.publish, "PublisherAgent");
+    assert.equal(DISTRIBUTION_AGENT_MAP.publish, "GrowthOptimizerAgent");
     assert.equal(DISTRIBUTION_AGENT_MAP.adaptation, "VideoGeneratorAgent");
     assert.equal(DISTRIBUTION_AGENT_MAP.analytics, "GrowthOptimizerAgent");
   });
@@ -83,7 +83,7 @@ describe("M28 Distribution invariants", () => {
       const st = core.status();
       assert.equal(st.milestone, "M28");
       assert.equal(st.engineVersion, DISTRIBUTION_ENGINE_VERSION);
-      assert.equal(st.agentCount, 12);
+      assert.equal(st.agentCount, expectedAgentCount());
       assert.equal(st.spendCents, 0);
       assert.equal(st.fabricatedMetrics, false);
       assert.equal(st.publishingDisabledByDefault, true);

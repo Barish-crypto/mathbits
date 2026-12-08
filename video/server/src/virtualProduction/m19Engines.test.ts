@@ -145,8 +145,8 @@ describe("M19 prompt-to-world + storyboard", () => {
 });
 
 describe("M19 agent count invariant", () => {
-  it("still exactly 12 agents", () => {
-    assert.equal(expectedAgentCount(), 12);
+  it("still exactly 9 agents", () => {
+    assert.equal(expectedAgentCount(), 9);
     assertNoThirteenthAgent();
   });
 });

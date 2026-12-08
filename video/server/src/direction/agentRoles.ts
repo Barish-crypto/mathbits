@@ -1,5 +1,5 @@
 /**
- * M30.1 cinematic responsibilities mapped onto the EXISTING 12 registry agents
+ * M30.1 cinematic responsibilities mapped onto the pipeline agent registry
  * (src/agents/agentRegistry.ts). No new agent framework: each logical role
  * names the registry agent that owns it and the direction module that does the work.
  */
@@ -110,8 +110,8 @@ export const CINEMATIC_RESPONSIBILITIES: readonly CinematicResponsibility[] = [
   {
     role: "continuity",
     label: "Continuity",
-    agent: "CharacterDesignerAgent",
-    registryStage: "character_design",
+    agent: "VideoGeneratorAgent",
+    registryStage: "video_generation",
     modules: ["direction/visualDiversity.ts", "direction/dhash.ts"],
     phases: ["assets"],
     duty: "tracks deliberate reframes vs unintended asset repeats",
@@ -119,8 +119,8 @@ export const CINEMATIC_RESPONSIBILITIES: readonly CinematicResponsibility[] = [
   {
     role: "audio_editing",
     label: "Audio / Editing",
-    agent: "VoiceEditorAgent",
-    registryStage: "voice_generation",
+    agent: "VideoGeneratorAgent",
+    registryStage: "video_generation",
     modules: ["direction/editingEngine.ts"],
     phases: ["plan", "render"],
     duty: "cut timing, word-gap snapping and transitions",

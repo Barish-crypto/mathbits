@@ -164,7 +164,7 @@ describe("chooseProductionMode — rule table", () => {
     ["3:4 photo (w/h = 0.75, not > 0.75)", "wide", [asset("photo", 750, 1000)], RES, "2d_composition"],
     ["unknown dimensions", "wide", [asset("photo")], RES, "2d_composition"],
     ["landscape OTS (not in layered set)", "over_the_shoulder", [asset("photo", 1600, 1067)], RES, "2d_composition"],
-    ["svg only + procedural", "wide", [asset("svg")], RES, "procedural_3d"],
+    ["svg only + procedural", "wide", [asset("svg")], RES, "2d_composition"],
     ["solid fallback + procedural", "medium", [asset("solid_fallback")], RES, "procedural_3d"],
     ["no assets + procedural", "medium", [], RES, "procedural_3d"],
     ["no assets, no procedural", "medium", [], NO_PROC, "2d_composition"],

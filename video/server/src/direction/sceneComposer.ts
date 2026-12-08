@@ -360,6 +360,10 @@ export interface ProductionModeRule {
 export const PRODUCTION_MODE_RULES: readonly ProductionModeRule[] = [
   { id: "video_asset", when: "primary usable asset is a video", mode: "stock_composite" },
   { id: "procedural_asset", when: "primary asset is an already-rendered procedural clip (passthrough)", mode: "procedural_3d" },
+  { id: "algorithm_viz_still", when: "algorithm viz still board (svg)", mode: "2d_composition" },
+  { id: "algorithm_viz_realtime", when: "algorithm viz realtime encode", mode: "stock_composite" },
+  { id: "algorithm_viz_motion", when: "algorithm viz pre-encoded motion clip", mode: "stock_composite" },
+  { id: "svg_still", when: "generic svg still asset", mode: "2d_composition" },
   {
     id: "no_usable_asset",
     when: "no photo/ai_image/video asset (svg / solid_fallback / none), or alignment uncertain with contradictions → procedural_3d if available, else 2d_composition",
@@ -389,8 +393,25 @@ function primaryAsset(assets: ShotAssetRef[] | undefined): ShotAssetRef | undefi
 
 export function explainProductionMode(shot: ModeShot, resources: ModeResources): { mode: ProductionMode; ruleId: string } {
   const asset = primaryAsset(shot.visualAssets);
+  if (asset?.provider === "algorithm_viz") {
+    // Timeline = state f(t) rendered at encode time (not a frozen still + fake camera).
+    if (asset.attribution?.realtime || asset.kind === "video") {
+      return {
+        mode: "stock_composite",
+        ruleId: asset.kind === "video" && !asset.attribution?.realtime ? "algorithm_viz_motion" : "algorithm_viz_realtime",
+      };
+    }
+    return { mode: "2d_composition", ruleId: "algorithm_viz_still" };
+  }
   if (asset?.kind === "video") return { mode: "stock_composite", ruleId: "video_asset" };
   if (asset?.kind === "procedural") return { mode: "procedural_3d", ruleId: "procedural_asset" };
+  // MathBits algorithm board stills must stay 2D — never replace with abstract procedural_3d.
+  if (asset?.kind === "svg" && asset.provider === "algorithm_viz") {
+    return { mode: "2d_composition", ruleId: "algorithm_viz_still" };
+  }
+  if (asset?.kind === "svg") {
+    return { mode: "2d_composition", ruleId: "svg_still" };
+  }
 
   const usable = !!asset && PHOTO_KINDS.has(asset.kind);
   const al = shot.alignment;

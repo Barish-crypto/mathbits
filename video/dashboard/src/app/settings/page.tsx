@@ -461,8 +461,8 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-xl font-bold">Brand mặc định</h2>
             <p className="text-sm text-gray-400 mt-1">
-              Create sẽ load brand / niche / hook / template này. Không render video từ tab này —
-              chỉ lưu preference.
+              Create chỉ dùng brand + niche (MathBits: 1 board · music_only · không hook). Tab này
+              chỉ lưu preference — không render video.
             </p>
           </div>
           {!brand || !brandPick ? (
@@ -539,67 +539,31 @@ export default function SettingsPage() {
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-sm mb-1" htmlFor="settings-hook">
-                    Hook style
-                  </label>
-                  <select
-                    id="settings-hook"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
-                    value={brandPick.hookStyle}
-                    onChange={(e) => setBrandPick({ ...brandPick, hookStyle: e.target.value })}
-                  >
-                    {brand.hooks.map((h) => (
-                      <option key={h.style} value={h.style}>
-                        {h.style}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm mb-1" htmlFor="settings-template">
-                    Script template
-                  </label>
-                  <select
-                    id="settings-template"
-                    className="w-full bg-gray-700 border border-gray-600 rounded-lg px-3 py-2"
-                    value={brandPick.scriptTemplateId}
-                    onChange={(e) =>
-                      setBrandPick({ ...brandPick, scriptTemplateId: e.target.value })
-                    }
-                  >
-                    {brand.scriptTemplates.map((t) => (
-                      <option key={t.id} value={t.id}>
-                        {t.nameVi}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
               <div className="text-xs text-gray-400 space-y-1">
                 <p>
-                  Hook ví dụ:{" "}
-                  {brand.hooks.find((h) => h.style === brandPick.hookStyle)?.example || "—"}
-                </p>
-                <p>
                   Tone: {brand.tone.energy} · {brand.tone.voice[0]}
+                </p>
+                <p className="text-gray-500">
+                  Reel thuật toán không dùng hook/template — chỉ brand + niche cho Create.
                 </p>
               </div>
               <button
                 type="button"
                 disabled={brandBusy}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-sm"
+                className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-sm"
                 onClick={async () => {
                   setBrandBusy(true);
                   setBrandMsg("");
                   try {
+                    // Keep pack defaults for unused hook/template fields (API still accepts them).
                     const saved = await saveBrandPreference(brandPick);
                     if (saved.brand) {
                       setBrand(saved.brand);
                       setBrandPick(defaultPickFromBrand(saved.brand, saved.preference));
                     }
                     setBrandMsg(
-                      `Đã lưu · ${saved.preference.brandId} / ${saved.preference.nicheId} / ${saved.preference.hookStyle} / ${saved.preference.scriptTemplateId}`
+                      `Đã lưu · ${saved.preference.brandId} / niche ${saved.preference.nicheId}`
                     );
                   } catch (e) {
                     setBrandMsg(e instanceof Error ? e.message : String(e));
@@ -1025,7 +989,7 @@ export default function SettingsPage() {
               className="px-4 py-2 rounded-lg bg-green-700 hover:bg-green-600 disabled:opacity-50 text-sm"
               onClick={async () => {
                 setAutoBusy(true);
-                setAutoMsg("Running 1 auto video (free 12-agent)…");
+                setAutoMsg("Running 1 auto video (free 9-agent)…");
                 try {
                   const res = await fetch("/api/scheduler/daily/run", {
                     method: "POST",

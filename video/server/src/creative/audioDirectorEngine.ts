@@ -1,6 +1,6 @@
 /**
  * AudioDirectorEngine — creative audio plan executable by M14 AudioIntelligenceEngine.
- * Owned by VoiceEditorAgent.
+ * Owned by VideoGeneratorAgent + AudioIntelligenceEngine (VoiceEditor is legacy, outside catalog).
  */
 import { planVoice } from "../audio/voicePlanner.js";
 import type { AudioDirectionPlan, CreativeBrief, NarrativePlan, EmotionalPacingPlan } from "./types.js";
