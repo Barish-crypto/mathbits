@@ -26,10 +26,12 @@ describe("splitScriptToScenes", () => {
 });
 
 describe("freePipelinePolicy", () => {
-  it("skips CharacterDesignerAgent for faceless modes", () => {
+  it("skips CharacterDesignerAgent for faceless and cinematic modes", () => {
     assert.equal(shouldSkipCharacterDesign("faceless").skip, true);
     assert.ok(shouldSkipCharacterDesign("faceless").reason?.includes("không áp dụng"));
     assert.equal(shouldSkipCharacterDesign("faceless_free").skip, true);
+    assert.equal(shouldSkipCharacterDesign("cinematic").skip, true);
+    assert.ok(shouldSkipCharacterDesign("cinematic").reason?.includes("cinematic"));
     assert.equal(shouldSkipCharacterDesign("avatar").skip, false);
   });
 

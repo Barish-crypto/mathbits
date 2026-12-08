@@ -5,10 +5,14 @@
 
 export function shouldSkipCharacterDesign(mode: string): { skip: boolean; reason?: string } {
   const m = (mode || "").toLowerCase();
-  if (m === "faceless" || m === "faceless_free") {
+  // Cinematic free path is still no-avatar B-roll (directed shots), not character design.
+  if (m === "faceless" || m === "faceless_free" || m === "cinematic") {
     return {
       skip: true,
-      reason: "faceless free_only — CharacterDesignerAgent không áp dụng",
+      reason:
+        m === "cinematic"
+          ? "cinematic free_only — no avatar; CharacterDesignerAgent không áp dụng"
+          : "faceless free_only — CharacterDesignerAgent không áp dụng",
     };
   }
   return { skip: false };

@@ -32,7 +32,7 @@ export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
     energy: "curious → clear-educational",
   },
   visualStyleHint:
-    "faceless vertical clean educational typography, teal accent diagrams, algorithm board B-roll, no faces",
+    "cinematic vertical filmic algorithm explainer, teal accent light, deliberate camera move, clean typography overlays, no faces",
   niches: [
     {
       id: "sorting",

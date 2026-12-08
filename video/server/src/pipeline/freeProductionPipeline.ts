@@ -7,10 +7,32 @@ import { logger } from "../utils/logger.js";
 import { WorkflowEngine } from "../workflows/engine.js";
 import type { AgentStageLog, PipelineExecuteResult } from "../workflows/pipelineTypes.js";
 
+/** Product default: cinematic directed free-produce (faceless B-roll, filmic shots). */
+export type FreeProduceMode = "cinematic" | "faceless";
+
+export function resolveFreeProduceMode(raw?: string | null): FreeProduceMode {
+  const m = String(raw || "cinematic").trim().toLowerCase();
+  if (m === "faceless" || m === "faceless_free") return "faceless";
+  return "cinematic";
+}
+
+const CINEMATIC_STYLE_SUFFIX =
+  "cinematic vertical filmic lighting, deliberate camera move, high contrast grade, no faces";
+
+export function withCinematicStyleHint(styleHint?: string, mode?: FreeProduceMode): string {
+  const base = String(styleHint || "").trim();
+  if ((mode || "cinematic") !== "cinematic") return base || "faceless vertical bright";
+  if (!base) return CINEMATIC_STYLE_SUFFIX;
+  if (/cinematic/i.test(base)) return base;
+  return `${base} ${CINEMATIC_STYLE_SUFFIX}`;
+}
+
 export interface FreeProduceInput {
   topic: string;
   language?: string; // vi | en
   userId?: string;
+  /** Job mode persisted on video_jobs / workflow. Default cinematic. */
+  mode?: string;
   styleHint?: string;
   sceneCount?: number;
   /** Target total length (seconds); free path clamps to 15–120 (M15.4). */
@@ -26,7 +48,7 @@ export interface FreeProduceInput {
   /** M23 optional Character & World Continuity stage. */
   enableContinuity?: boolean;
   continuityPackageId?: string;
-  /** M24 optional Cinematic Rendering stage. */
+  /** M24 optional Cinematic Rendering stage. Default on when mode=cinematic. */
   enableCinematic?: boolean;
   cinematicPreset?: "PREVIEW" | "STANDARD" | "CINEMATIC" | "MAXIMUM";
   cinematicPackageId?: string;
@@ -199,8 +221,14 @@ export class FreeProductionPipeline {
   }> {
     const language = (input.language || "vi").toLowerCase();
     const userId = input.userId || "free-pipeline";
+    const mode = resolveFreeProduceMode(input.mode);
     const sceneCount = clampFreeSceneCount(input.sceneCount);
     const preferPollinations = input.preferPollinations !== false;
+    const styleHint = withCinematicStyleHint(input.styleHint, mode);
+    const enableCinematic =
+      mode === "cinematic" ? input.enableCinematic !== false : !!input.enableCinematic;
+    const cinematicPreset =
+      input.cinematicPreset || (enableCinematic ? "CINEMATIC" : undefined);
     const jobId = `job-free-${Date.now()}`;
     const workDir = path.resolve(process.cwd(), "outputs", "free", jobId);
     fs.mkdirSync(workDir, { recursive: true });
@@ -220,14 +248,14 @@ export class FreeProductionPipeline {
     );
     db.prepare(
       `INSERT INTO video_jobs (id, user_id, topic, status, mode, language, duration_target) VALUES (?, ?, ?, ?, ?, ?, ?)`
-    ).run(jobId, userId, input.topic, "scripting", "faceless", language, durationTargetSec);
+    ).run(jobId, userId, input.topic, "scripting", mode, language, durationTargetSec);
 
     const engine = new WorkflowEngine(dbPath);
     const workflowId = await engine.createWorkflow(
       jobId,
       userId,
       input.topic,
-      "faceless",
+      mode,
       language
     );
 
@@ -235,6 +263,9 @@ export class FreeProductionPipeline {
       jobId,
       workflowId,
       topic: input.topic,
+      mode,
+      enableCinematic,
+      cinematicPreset,
       costMode: process.env.COST_MODE || "free_only",
     });
 
@@ -246,14 +277,14 @@ export class FreeProductionPipeline {
       sceneCount,
       preferPollinations,
       durationTargetSec,
-      styleHint: input.styleHint,
+      styleHint,
       virtualStudioMode: input.virtualStudioMode,
       enableContentStrategy: input.enableContentStrategy,
       strategyResearchDepth: input.strategyResearchDepth,
       enableContinuity: input.enableContinuity,
       continuityPackageId: input.continuityPackageId,
-      enableCinematic: input.enableCinematic,
-      cinematicPreset: input.cinematicPreset,
+      enableCinematic,
+      cinematicPreset,
       cinematicPackageId: input.cinematicPackageId,
       enableAdaptiveLearning: input.enableAdaptiveLearning,
       learningMode: input.learningMode,

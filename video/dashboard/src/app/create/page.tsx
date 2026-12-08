@@ -52,7 +52,7 @@ export default function CreatePage() {
   const router = useRouter();
   const [formData, setFormData] = useState<CreateForm>({
     topic: "",
-    mode: "faceless",
+    mode: "cinematic",
     language: "vi",
     durationTarget: 15,
   });
@@ -208,6 +208,9 @@ export default function CreatePage() {
           topic: topic || scriptPreview?.topic || undefined,
           language: formData.language,
           durationTarget: formData.durationTarget,
+          mode: formData.mode || "cinematic",
+          enableCinematic: formData.mode !== "faceless",
+          cinematicPreset: formData.mode === "faceless" ? undefined : "CINEMATIC",
           brandId: pick?.brandId,
           nicheId: pick?.nicheId || undefined,
           hookStyle: pick?.hookStyle || undefined,
@@ -484,12 +487,10 @@ export default function CreatePage() {
               className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500"
               disabled={loading}
             >
-              <option value="faceless">Faceless (auto)</option>
+              <option value="cinematic">Cinematic (điện ảnh — mặc định)</option>
+              <option value="faceless">Faceless (auto nhanh)</option>
               <option value="avatar" disabled>
                 AI Avatar (not in free auto yet)
-              </option>
-              <option value="cinematic" disabled>
-                Cinematic (not in free auto yet)
               </option>
             </select>
           </div>

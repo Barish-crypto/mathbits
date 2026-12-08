@@ -1239,9 +1239,14 @@ export class ApiRouter {
         const durationTargetSec = pickDurationTargetFromBody(
           (req.body || {}) as Record<string, unknown>
         );
-        const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
+        const { FreeProductionPipeline, resolveFreeProduceMode } = await import(
+          "../pipeline/freeProductionPipeline.js"
+        );
         const pipeline = new FreeProductionPipeline();
         const owner = user?.id || "free-pipeline";
+        const produceMode = resolveFreeProduceMode(
+          req.body?.mode != null ? String(req.body.mode) : "cinematic"
+        );
         // Default async — sync HTTP waits 3–5+ phút and browsers/proxies time out.
         // Pass async:false for callers that need the full result body.
         const wantAsync = req.body?.async !== false;
@@ -1251,6 +1256,7 @@ export class ApiRouter {
               topic,
               language,
               userId: owner,
+              mode: produceMode,
               styleHint,
               sceneCount: req.body?.sceneCount,
               durationTargetSec,
@@ -1267,14 +1273,19 @@ export class ApiRouter {
               continuityPackageId: req.body?.continuityPackageId
                 ? String(req.body.continuityPackageId)
                 : undefined,
-              enableCinematic: !!req.body?.enableCinematic,
+              enableCinematic:
+                produceMode === "cinematic"
+                  ? req.body?.enableCinematic !== false
+                  : !!req.body?.enableCinematic,
               cinematicPreset:
                 req.body?.cinematicPreset === "PREVIEW" ||
                 req.body?.cinematicPreset === "STANDARD" ||
                 req.body?.cinematicPreset === "CINEMATIC" ||
                 req.body?.cinematicPreset === "MAXIMUM"
                   ? req.body.cinematicPreset
-                  : undefined,
+                  : produceMode === "cinematic"
+                    ? "CINEMATIC"
+                    : undefined,
               cinematicPackageId: req.body?.cinematicPackageId
                 ? String(req.body.cinematicPackageId)
                 : undefined,
@@ -1317,6 +1328,7 @@ export class ApiRouter {
             topic,
             language,
             userId: owner,
+            mode: produceMode,
             styleHint,
             sceneCount: req.body?.sceneCount,
             durationTargetSec,
@@ -1333,14 +1345,19 @@ export class ApiRouter {
             continuityPackageId: req.body?.continuityPackageId
               ? String(req.body.continuityPackageId)
               : undefined,
-            enableCinematic: !!req.body?.enableCinematic,
+            enableCinematic:
+              produceMode === "cinematic"
+                ? req.body?.enableCinematic !== false
+                : !!req.body?.enableCinematic,
             cinematicPreset:
               req.body?.cinematicPreset === "PREVIEW" ||
               req.body?.cinematicPreset === "STANDARD" ||
               req.body?.cinematicPreset === "CINEMATIC" ||
               req.body?.cinematicPreset === "MAXIMUM"
                 ? req.body.cinematicPreset
-                : undefined,
+                : produceMode === "cinematic"
+                  ? "CINEMATIC"
+                  : undefined,
             cinematicPackageId: req.body?.cinematicPackageId
               ? String(req.body.cinematicPackageId)
               : undefined,
