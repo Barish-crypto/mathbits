@@ -72,6 +72,28 @@ class BacktestConfigTest(unittest.TestCase):
         self.assertIn("GOLD_SCALPER_V2_backtest_safe.log", safe)
         self.assertIn("GOLD_SCALPER_V2_backtest_basket.log", basket)
 
+    def test_fast_config_exists_and_matches_its_overrides(self):
+        fast = read_config("GOLD_SCALPER_V2.XAUUSD.M1.fast.ini")
+        self.assertIn("Deposit=100", fast)
+        self.assertIn("InpATRMultiplier=0.6", fast)
+        self.assertIn("InpBOSLookback=3", fast)
+        self.assertIn("InpFastEntry=true", fast)
+        self.assertIn("InpMaxTradesPerDay=20", fast)
+        self.assertIn("InpBasketEnabled=false", fast)
+        self.assertIn("InpNewsGuardEnabled=false", fast)
+        self.assertIn("GOLD_SCALPER_V2_backtest_fast.log", fast)
+
+    def test_fast_config_keeps_every_money_guard(self):
+        fast = read_config("GOLD_SCALPER_V2.XAUUSD.M1.fast.ini")
+        for line in (
+            "InpRiskPercent=3.0",
+            "InpDailyLossLimitUSD=9.0",
+            "InpWeeklyLossLimitUSD=18.0",
+            "InpMaxDrawdownPercent=15.0",
+            "InpMaxLossPerTradeUSD=5.0",
+        ):
+            self.assertIn(line, fast)
+
     def test_reports_were_saved(self):
         for name in ("GSV2_safe.htm", "GSV2_basket.htm"):
             path = os.path.join(BACKTESTS, "reports", name)

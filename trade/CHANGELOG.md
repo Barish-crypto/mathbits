@@ -6,6 +6,7 @@
 - Thêm static test cho dòng log này. Verify: **79 unittest pass**; MetaEditor **0 errors, 0 warnings**; `.ex5` và `compile_gsv2.log` được tái sinh từ source. Không chạy tester, không lệnh thật, không push.
 - `README.md` được sửa theo cùng một sự thật: cap hiệu dụng 3,00 USD ở vốn 100 (4,82 USD chỉ là số cũ tại equity 160,68), trần ATR 200/500 points, và làm rõ vì sao cap 3→5 của v6.24 vô hiệu trên tài khoản 100 USD.
 - Thêm mục A/B SAFE vs FAST trên vốn 100 vào README (lệnh chạy, cách thu báo cáo, tiêu chí chấp nhận). Sửa nhận định lỗi thời trong `make_backtest_configs.py` về lịch tin rỗng và tái sinh ba config từ `GOLD.bat`; chỉ dòng header thay đổi. **Chưa chạy tester.**
+- Bổ sung guard cho nhánh FAST trong `tests/test_backtest_configs.py` (trước đây chỉ test safe/basket): config phải có `Deposit=100`, đúng 5 override và giữ nguyên toàn bộ guard tiền. Verify: **81 unittest pass**.
 
 ## v6.26 — 2026-12-08
 
