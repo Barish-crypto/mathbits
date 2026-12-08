@@ -123,7 +123,7 @@ def build_markdown(log_path, atr_points=None, point=0.01):
         bat = handle.read()
     risk_pct = float(bat_value(bat, "InpRiskPercent") or 3.0)
     cap_usd = float(bat_value(bat, "InpMaxLossPerTradeUSD") or 5.0)
-    multiplier = float(bat_value(bat, "InpATRMultiplier") or 1.5)
+    multiplier = float(bat_value(bat, "InpATRMultiplier") or 1.0)
     max_atr_points = float(bat_value(bat, "InpMaxATRPoints") or 600)
 
     budget_seen = None
@@ -238,8 +238,8 @@ def build_markdown(log_path, atr_points=None, point=0.01):
     add("")
     add("| Cách | Tác động lên tần suất | Cái giá |")
     add("|---|---|---|")
-    add("| Hạ `InpATRMultiplier` 1,5 → 0,6 | Stop vừa trần 4,82 USD ở ATR tới ~800 points, "
-        "tức vào được ngay hôm nay | Stop nằm trong nhiễu M1; chưa có backtest |")
+    add("| Hạ `InpATRMultiplier` 1,0 → 0,6 | Stop vừa trần 4,82 USD ở ATR tới ~800 points, "
+        "tức vào được ngay hôm nay | Đã backtest nhưng VI PHẠM daily loss 9 USD và DD 15%; chỉ demo |")
     add("| Nới chuỗi xác nhận (`InpBOSLookback` 7→3, `InpRetestTolerancePts` 15→40, "
         "`InpConfirmBodyMin` 0,25→0,10) | Cắt phần lớn 88% số phút bị chặn | Nhiều tín hiệu "
         "giả; **vẫn vô dụng** khi ATR vượt trần tiền |")

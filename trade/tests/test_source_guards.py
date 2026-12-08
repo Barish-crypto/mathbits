@@ -27,10 +27,10 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_30(self):
-        self.assertIn('#property version   "6.30"', self.src)
+    def test_version_is_6_31(self):
+        self.assertIn('#property version   "6.31"', self.src)
+        self.assertNotIn('#property version   "6.30"', self.src)
         self.assertNotIn('#property version   "6.29"', self.src)
-        self.assertNotIn('#property version   "6.28"', self.src)
 
     def test_startup_log_reports_atr_ceiling_for_small_account(self):
         # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
@@ -123,16 +123,22 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_description_matches_the_shipped_behaviour(self):
         line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
-        self.assertIn("V6.30", line)
+        self.assertIn("V6.31", line)
         self.assertIn("whole broker day", line)
         self.assertIn("0.05R trail", line)
         self.assertIn("7-bar M1 BOS", line)
-        self.assertIn("WAIT and entry decisions audited", line)
+        self.assertIn("1.0xATR stop", line)
         self.assertNotIn("0.25R trail", line)
 
     def test_startup_log_does_not_advertise_an_old_version(self):
-        self.assertIn('"V6.30 preservation rules', self.src)
-        self.assertNotIn('"V6.29 preservation rules', self.src)
+        self.assertIn('"V6.31 preservation rules', self.src)
+        self.assertNotIn('"V6.30 preservation rules', self.src)
+
+    def test_atr_multiplier_default_is_the_validated_1_0(self):
+        # A/B on 100 USD: 1.0 gave 49 trades, net +13.94, DD equity 14.41%.
+        # 0.6 breached daily loss and DD; 1.5 had fewer entries.
+        self.assertIn("InpATRMultiplier      = 1.0", self.src)
+        self.assertNotIn("InpATRMultiplier      = 1.5", self.src)
 
     def test_market_data_freshness_is_a_hard_gate(self):
         # Master Brain hard gate: stale data forces WAIT. A warning is not a gate.

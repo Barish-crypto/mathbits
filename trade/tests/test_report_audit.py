@@ -31,12 +31,22 @@ class ReportAuditTest(unittest.TestCase):
         return self.mod.parse_report(path)
 
     def test_safe_v622_matches_the_changelog(self):
-        report = self.parse("GSV2_safe.htm")
+        # The historical v6.22 baseline lives in its own file now: GSV2_safe.htm
+        # was refreshed by the v6.31 A/B run (42 trades, multiplier 1.0).
+        report = self.parse("GSV2_safe_v6.22.htm")
         metrics = report["metrics"]
         self.assertEqual(metrics["trades"], 22)
         self.assertAlmostEqual(metrics["net"], 38.73, places=2)
         self.assertAlmostEqual(metrics["pf"], 4.30, places=2)
         self.assertAlmostEqual(metrics["win_rate"], 77.27, places=2)
+
+    def test_v631_ab_reports_are_reproducible(self):
+        safe = self.parse("GSV2_safe.htm")["metrics"]
+        fast = self.parse("GSV2_fast.htm")["metrics"]
+        mid = self.parse("GSV2_mid10.htm")["metrics"]
+        self.assertEqual((safe["trades"], round(safe["net"], 2)), (42, 5.55))
+        self.assertEqual((fast["trades"], round(fast["net"], 2)), (33, 41.75))
+        self.assertEqual((mid["trades"], round(mid["net"], 2)), (49, 13.94))
 
     def test_basket_profile_is_parsed_too(self):
         report = self.parse("GSV2_basket.htm")

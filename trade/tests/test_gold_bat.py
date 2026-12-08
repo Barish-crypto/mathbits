@@ -108,8 +108,9 @@ class GoldBatTest(unittest.TestCase):
 
     def test_fast_profile_leaves_the_money_guards_alone(self):
         """FAST may loosen the setup, never the budget that stops the account."""
-        self.assertEqual(self.text.count("InpATRMultiplier=1.5"), 3)
+        self.assertEqual(self.text.count("InpATRMultiplier=1.0"), 3)
         self.assertEqual(self.text.count("InpATRMultiplier=0.6"), 1)
+        self.assertEqual(self.text.count("InpATRMultiplier=1.5"), 0)
         for guard_line in (
             "InpRiskPercent=3.0",
             "InpDailyLossLimitUSD=9.0",
@@ -127,8 +128,9 @@ class GoldBatTest(unittest.TestCase):
         """0.6 x ATR must fit 4.82 USD at the ATR gold has been running.
 
         Budget is 3% of equity and InpRiskPercent cannot exceed 3 in OnInit, so
-        on a 160 USD account the ceiling is 4.82 USD. At 1.5 the EA needs
-        ATR <= 321 points; at 0.6 it covers ATR up to 803 points.
+        on a 160 USD account the ceiling is 4.82 USD. At the validated 1.0
+        default the EA needs ATR <= 482 points; at 0.6 it covers up to 803
+        points, but that variant failed the daily-loss and drawdown gates.
         """
         budget = 4.8204
         self.assertGreater(1.5 * 3.771, budget)

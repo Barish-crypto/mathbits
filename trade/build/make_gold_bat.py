@@ -36,7 +36,7 @@ COMMON = [
     "InpEMAFast=50",
     "InpEMASlow=200",
     "InpATRPeriod=14",
-    "InpATRMultiplier=1.5",
+    "InpATRMultiplier=1.0",
     "InpBOSLookback=7",
     "InpRetestLookback=6",
     "InpRetestTolerancePts=15",
@@ -80,21 +80,21 @@ COMMON = [
 ]
 
 SAFE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.30 - 100 USD account - SAFE profile",
+    "; GOLD_SCALPER_V2 v6.31 - 100 USD account - SAFE profile",
     "; Single order. 5 USD nominal cap; the effective budget is 3% of equity (3.00 USD at 100 USD).",
     "; DCA and fallback off. Daily profit is a pause ceiling, not an order to trade.",
     "; News calendar has known events only. Top it up before live trading.",
 ]
 
 BASKET_HEADER = [
-    "; GOLD_SCALPER_V2 v6.30 - 100 USD account - BASKET profile",
+    "; GOLD_SCALPER_V2 v6.31 - 100 USD account - BASKET profile",
     "; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.",
     "; This is NOT the 3% equity single-order budget. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
 SMOKE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.30 - DEMO ONLY - SMOKE profile",
+    "; GOLD_SCALPER_V2 v6.31 - DEMO ONLY - SMOKE profile",
     "; Same guards as SAFE, except news guard is OFF for a short demo check.",
     "; Do not use this preset for live trading.",
 ]
@@ -106,9 +106,10 @@ SMOKE_HEADER = [
 # The ATR multiplier is the only one that changes whether a trade can exist at
 # all. The stop is InpATRMultiplier x ATR and the effective budget is 3% of
 # equity, capped at 5 USD; OnInit forbids InpRiskPercent above 3. On the stated
-# 100 USD account that budget is 3.00 USD, so at 1.5 the EA needs ATR <= 200
-# points. Gold M1 has been running 377-786 points. At 0.6 the same account
-# covers ATR up to 500 points - still below the top of the observed range.
+# 100 USD account that budget is 3.00 USD, so at the validated 1.0 default the
+# EA needs ATR <= 300 points. FAST at 0.6 covers ATR up to 500 points, but its
+# backtest breached the 9 USD daily limit and the 15% drawdown lock, so it stays
+# demo-only and unvalidated.
 FAST_OVERRIDES = {
     "InpATRMultiplier": "0.6",
     "InpBOSLookback": "3",
@@ -123,7 +124,7 @@ FAST_OVERRIDES = {
 }
 
 FAST_HEADER = [
-    "; GOLD_SCALPER_V2 v6.30 - DEMO ONLY - FAST profile (UNVALIDATED)",
+    "; GOLD_SCALPER_V2 v6.31 - DEMO ONLY - FAST profile (UNVALIDATED)",
     "; Same money guards as SAFE. The difference is how easily a setup qualifies.",
     "; Stop 0.6xATR, BOS 3 bars, retest tolerance 40 pt, body 0.10, no pullback wait.",
     "; The 9 USD daily loss halt still ends the day after roughly two losses.",

@@ -73,7 +73,7 @@ class FunnelTest(unittest.TestCase):
         text = ef.build_markdown(self.path, point=0.01)
         self.assertIn("# Vì sao EA vào lệnh ít", text)
         self.assertIn("Không thể vào lệnh", text)
-        self.assertIn("321 points", text)
+        self.assertIn("482 points", text)
         self.assertIn("InpRiskPercent` bị chặn cứng ở 3.0", text)
         # The grouped funnel must show the chain as the largest slice.
         self.assertIn("| Chain |", text)

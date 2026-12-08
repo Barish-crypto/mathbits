@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v6.31 — 2026-12-08
+
+- **Tăng tần suất bằng bằng chứng, không bằng ép lệnh.** Chạy được A/B thật sau khi mở terminal để local tester agent authorize (các lượt trước bị `Core 01 tester agent authorization error`, báo cáo rỗng đã khôi phục). Cùng `Deposit=100`, `Leverage=1:500`, `2026.08.01–12.01`, news guard off: SAFE `1,5×ATR` **42 lệnh / +5,55 USD / PF 1,12 / DD equity 12,23% / ngày tệ −8,35**; FAST `0,6×ATR` **33 lệnh / +41,75 USD / PF 1,86 / DD equity 15,12% / ngày tệ −10,08**; MID `1,0×ATR` **49 lệnh / +13,94 USD / PF 1,22 / DD equity 14,41% / ngày tệ −5,32**.
+- **FAST bị loại:** net cao nhưng vượt daily loss 9 USD và DD 15%, lại chỉ có lệnh trong 08/2026. Giữ `GSV2_FAST.set` demo-only và ghi rõ lý do loại trong README.
+- **Đổi mặc định `InpATRMultiplier` 1,5 → 1,0** trong EA, `GOLD.bat` generator và mọi preset SAFE/BASKET/SMOKE. MID thêm 7 lệnh (+16,7%) và gấp đôi net SAFE mà vẫn nằm trong hard gate; win rate giảm 54,76% → 48,98% và DD tăng, nên không chọn 0,6.
+- **Không đổi** vốn 100 USD, cap hiệu dụng 3 USD, risk 3%, daily 9 / weekly 18 / DD 15% / profit pause 30, BOS 7, pullback, basket stop 15% và target 20%.
+- Verify: **88 unittest pass** (thêm 1 static guard cho multiplier và 1 test tái lập báo cáo A/B), MetaEditor **0 errors, 0 warnings**; config backtest được tái sinh từ preset. Không chạy lệnh thật, không push.
+
 ## v6.30 — 2026-12-08
 
 - **Audit trail giờ ghi cả quyết định bị từ chối.** Trước bản này chỉ có dòng `SKIP` dễ đọc và dòng `AUDIT` khi đã gửi lệnh; Master Brain yêu cầu WAIT cũng là một quyết định phải được lưu kèm lý do. Thêm `LogDecision()` giữ nguyên dòng `SKIP` và phát thêm `AUDIT decision=WAIT mode=... reason=... external_approvals=none evidence=EA-local-only`.

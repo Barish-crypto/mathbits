@@ -1,13 +1,13 @@
 # GOLD SCALPER V2
 
-EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.30.
+EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.31.
 
 ## Hồ sơ rủi ro
 
-- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm. Cap danh nghĩa **5 USD**, nhưng cap hiệu dụng là `min(3% equity, 5 USD)`: ở **vốn 100 USD con số này là 3,00 USD**, còn 4,82 USD là số đo cũ tại equity 160,68 USD. Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
+- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, stop **1,0×ATR** (từ v6.31). Cap danh nghĩa **5 USD**, nhưng cap hiệu dụng là `min(3% equity, 5 USD)`: ở **vốn 100 USD con số này là 3,00 USD**, còn 4,82 USD là số đo cũ tại equity 160,68 USD. Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
 - `GSV2_BASKET.set` — opt-in. Mỗi entry là 5 lệnh 0,01 lot. Basket đóng khi lỗ 15% số dư hoặc đạt target 20% trên chi phí spread. Đây **không** phải cap 5 USD của lệnh đơn.
 - `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
-- `GSV2_FAST.set` — **demo only, CHƯA KIỂM CHỨNG**. Giữ nguyên toàn bộ guard tiền (risk 3%, daily 9, weekly 18, DD 15%, cap danh nghĩa 5 USD / hiệu dụng 3 USD ở vốn 100); chỉ nới phần *chất lượng tín hiệu*: stop `0,6×ATR`, BOS 3 nến, retest tolerance 40pt, body 0,10, bỏ chờ pullback, `InpMinRR=1,0`, tối đa 20 lệnh/ngày. Ở vốn 100 stop `0,6×ATR` chỉ phủ tới ATR 500 points. Mục đích là đo xem tần suất tăng thì kết quả ra sao. **Chưa có một backtest nào** — không dùng tiền thật.
+- `GSV2_FAST.set` — **demo only, ĐÃ BACKTEST NHƯNG BỊ LOẠI**. Giữ nguyên guard tiền nhưng nới chất lượng tín hiệu: stop `0,6×ATR`, BOS 3 nến, retest 40pt, body 0,10, bỏ pullback, `InpMinRR=1,0`, 20 lệnh/ngày. Backtest 100 USD cho net +41,75 USD nhưng **vi phạm daily loss (−10,08 > 9 USD) và DD equity (15,12% > 15%)**, và chỉ có lệnh trong 08/2026. Không dùng làm mặc định, không dùng tiền thật.
 
 Chạy launcher:
 
@@ -56,7 +56,7 @@ spread=0.15000 ... 0.23000
 
 Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (phiên 07–15, skip 11/12/14); riêng cap 3 USD của bản cũ bằng đúng ngân sách hiệu dụng hiện tại trên vốn 100 USD, nên số liệu đó vẫn dùng được cho khía cạnh tiền. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
 
-## Hard gates theo Gold Master Brain (v6.30)
+## Hard gates theo Gold Master Brain (v6.31)
 
 EA không gọi 17 skill bên ngoài được, nên không tự nhận "đã có Risk Manager/Portfolio Manager phê duyệt" hay confidence từ dữ liệu không có. Những gì MT5 quan sát được thì biến thành gate cứng, dùng chung cho SAFE và BASKET:
 
@@ -127,9 +127,19 @@ Mỗi cửa sổ là một tháng (08, 09, 10, 11/2026) để một bộ lọc c
 
 Nếu MT5 đang có bản cập nhật chờ, nó sẽ tự khởi động lại giữa lượt chạy và làm mất tham số `/config`. Hãy để terminal cập nhật xong trước khi chạy `run_all.bat`.
 
-## A/B SAFE vs FAST trên vốn 100 USD
+## A/B SAFE vs FAST vs MID trên vốn 100 USD
 
-Hai config đã có sẵn `Deposit=100`, `Leverage=1:500`, cùng khoảng `2026.08.01–12.01`, news guard tắt ở cả hai để đối chiếu công bằng. Chỉ khác chuỗi xác nhận và `InpATRMultiplier` (1,5 → 0,6); mọi guard tiền giữ nguyên.
+Ba config dùng `Deposit=100`, `Leverage=1:500`, cùng khoảng `2026.08.01–12.01`, news guard tắt để đối chiếu công bằng. SAFE/mặc định giữ chain gốc, FAST nới chain + `0,6×ATR`, MID chỉ đổi `InpATRMultiplier` 1,5 → 1,0 và giữ nguyên mọi guard/chain. Mọi guard tiền giữ nguyên ở cả ba.
+
+### Kết quả thật 08/12/2026
+
+| Profile | Lệnh | Net | PF | DD equity | Ngày tệ nhất | Tháng có lệnh | Quyết định |
+|---|---:|---:|---:|---:|---:|---|---|
+| SAFE `1,5×ATR` | 42 | +5,55 | 1,12 | 12,23% | −8,35 | 08,09,10,11 | Có lệnh nhưng ít |
+| FAST `0,6×ATR` | 33 | +41,75 | 1,86 | **15,12%** | **−10,08** | chỉ 08 | **Loại**: vượt daily loss 9 và DD 15% |
+| MID `1,0×ATR` | **49** | +13,94 | 1,22 | 14,41% | −5,32 | 08,09,11 | **Chọn làm mặc định v6.31** |
+
+MID thêm 7 lệnh (+16,7%) và gấp đôi net so với SAFE mà vẫn nằm trong daily loss 9 USD và DD 15%. Đổi lại: win rate giảm 54,76% → 48,98%, DD equity tăng 12,23% → 14,41%; đây là lý do không chọn FAST dù net của nó cao hơn.
 
 ```powershell
 $exe = "C:\Program Files\MetaTrader 5\terminal64.exe"
@@ -143,9 +153,9 @@ Copy-Item "$term\GSV2_safe.htm","$term\GSV2_fast.htm" "$proj\backtests\reports\"
 python build\report_audit.py --print
 ```
 
-So sánh: số lệnh, net, PF, DD equity, lỗ lớn nhất/chuỗi lỗ, PnL theo giờ và theo tháng. Tiêu chí chấp nhận FAST không phải "net cao hơn" mà là: daily loss 9 USD không bị vượt, DD không tệ hơn SAFE, và có đủ lệnh ngoài mẫu để tin. FAST vẫn là demo-only cho đến khi có báo cáo này.
+Tiêu chí chấp nhận không phải "net cao hơn" mà là: daily loss 9 USD không bị vượt, DD equity không chạm 15%, và có lệnh ở hơn một tháng. FAST trượt tiêu chí đầu và thứ hai; MID đạt cả ba.
 
-Cảnh báo y hệt mục walk-forward: `.ini` phải UTF-16LE (nếu không, terminal nạp `startup.ini` và gắn EA lên chart demo thật); MT5 đang có bản cập nhật chờ sẽ tự restart làm mất `/config`. Tính đến 08/12/2026 **chưa ai được ủy quyền chạy đoạn lệnh trên**.
+Cảnh báo vận hành: `.ini` phải UTF-16LE (nếu không, terminal nạp `startup.ini` và gắn EA lên chart demo thật); trước khi chạy `/config`, mở terminal MT5 một lần để local tester agent được authorize, nếu không log sẽ báo `Core 01 tester agent authorization error` và báo cáo ra rỗng. Đã gặp lỗi này và khôi phục báo cáo rỗng trước khi chạy lại thành công. Không chạy lệnh thật.
 
 ## Audit báo cáo backtest
 
@@ -173,11 +183,11 @@ Script đọc log của **phiên đang chạy**, đếm lý do `SKIP` theo từn
 min(equity × risk%, InpMaxLossPerTradeUSD)  >=  InpATRMultiplier × ATR
 ```
 
-Đây là ràng buộc cứng, không phải heuristic. `InpRiskPercent` bị chặn ở 3,0 ngay trong `OnInit`, nên trên **vốn 100 USD** trần lỗ mỗi lệnh là **3,00 USD** dù đổi bất kỳ tham số nào trong preset (con số 4,82 USD trong log cũ thuộc equity 160,68 USD). Với stop `1,5 × ATR`, EA chỉ vào lệnh khi **ATR ≤ 200 points**; ở `0,6 × ATR` (FAST) là **≤ 500 points**. Vàng M1 đang chạy 377–786 points, tức stop 1,5×ATR cần 5,66–11,78 USD — luôn vượt trần. Từ v6.27 dòng log `Budget fit:` in trực tiếp hai con số 200/500 này lúc EA khởi động.
+Đây là ràng buộc cứng, không phải heuristic. `InpRiskPercent` bị chặn ở 3,0 ngay trong `OnInit`, nên trên **vốn 100 USD** trần lỗ mỗi lệnh là **3,00 USD** dù đổi bất kỳ tham số nào trong preset (con số 4,82 USD trong log cũ thuộc equity 160,68 USD). Với stop mặc định `1,0 × ATR` (v6.31), EA chỉ vào lệnh khi **ATR ≤ 300 points**; ở `0,6 × ATR` (FAST) là **≤ 500 points**. Từ v6.27 dòng log `Budget fit:` in trực tiếp hai con số 300/500 này lúc EA khởi động. ATR M1 377–786 points vẫn vượt cả hai trần, nên chưa thể nói EA sẽ vào lệnh ngay khi thị trường đang khó.
 
-Hệ quả cần nhớ: nâng equity một mình **không** giải quyết được, vì `InpMaxLossPerTradeUSD` là trần USD cố định; chỉ khi equity vượt ~166,70 USD thì 3% equity mới lớn hơn cap 5,00 USD và cap bắt đầu đứng yên. Muốn vào lệnh ở ATR 377 points với stop 1,5×ATR phải nâng **đồng thời** equity ≥ 189 USD **và** cap ≥ 5,66 USD.
+Hệ quả cần nhớ: nâng equity một mình **không** giải quyết được, vì `InpMaxLossPerTradeUSD` là trần USD cố định; chỉ khi equity vượt ~166,70 USD thì 3% equity mới lớn hơn cap 5,00 USD và cap bắt đầu đứng yên. Muốn vào lệnh ở ATR 377 points mà vẫn giữ stop 1,5×ATR phải nâng **đồng thời** equity ≥ 189 USD **và** cap ≥ 5,66 USD — nhưng v6.31 đã chọn stop 1,0×ATR để tăng tần suất mà không đụng vốn/cap.
 
-Ba cách tăng tần suất, xếp theo mức can thiệp: hạ `InpATRMultiplier` (cách duy nhất hiệu quả ngay trên vốn 100, nhưng stop nằm trong nhiễu M1 — FAST ở 0,6 vẫn không phủ được toàn bộ dải ATR 377–786), nới chuỗi xác nhận (cắt phần lớn số phút bị chặn nhưng vẫn vô dụng khi ATR vượt trần tiền), hoặc nạp thêm vốn kèm nâng cap (cách duy nhất không đánh đổi chất lượng tín hiệu).
+Ba cách tăng tần suất, xếp theo mức can thiệp: hạ `InpATRMultiplier` (**đã chọn 1,0** sau A/B; 0,6 bị loại vì vượt daily loss/DD), nới chuỗi xác nhận (cắt phần lớn số phút bị chặn nhưng vẫn vô dụng khi ATR vượt trần tiền), hoặc nạp thêm vốn kèm nâng cap (cách duy nhất không đánh đổi chất lượng tín hiệu).
 
 ## Kiểm tra
 

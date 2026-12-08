@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.30"
-#property description "V6.30: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; WAIT and entry decisions audited."
+#property version   "6.31"
+#property description "V6.31: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; decisions audited."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -77,7 +77,7 @@ input int     InpSwingLookback      = 20;       // M5 bars used to find liquidit
 input int     InpEMAFast            = 50;       // EMA fast period
 input int     InpEMASlow            = 200;      // EMA slow period
 input int     InpATRPeriod          = 14;       // ATR period
-input double  InpATRMultiplier      = 1.5;      // ATR multiplier for stop distance
+input double  InpATRMultiplier      = 1.0;      // ATR multiplier for stop distance; 1.0 validated on 100 USD A/B
 input int     InpBOSLookback        = 7;        // M1 bars for Break of Structure
 input int     InpRetestLookback     = 6;        // M1 bars for retest window
 input double  InpRetestTolerancePts = 15;       // Retest tolerance in points
@@ -3375,7 +3375,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.30 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.31 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
