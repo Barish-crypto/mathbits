@@ -17,6 +17,7 @@ import {
   cooldownMsForProviderError,
   redactSecrets,
   freeLlmImageDailyLimit,
+  freeLlmImageEnabled,
   freeLlmImageNearRemaining,
   isNearQuota,
 } from "./providerUtils.js";
@@ -208,17 +209,18 @@ export class ProviderManager {
 
   /**
    * Free image chain under free_only — never includes paid providers.
-   * Stock (Pexels/Pixabay) + AI + local SVG before solid FFmpeg still.
-   * Solid color is NOT the default full-scene visual.
+   * Stock (Pexels/Pixabay) → Pollinations → optional FreeLLM image → local SVG → FFmpeg still.
+   * FreeLLM image is opt-in (FREELLM_IMAGE=1); default chain does not need it.
    */
   resolveImageProviderOrder(): string[] {
     const stock: string[] = [];
     if (isPexelsConfigured()) stock.push("pexels");
     if (isPixabayConfigured()) stock.push("pixabay");
-    if (this.shouldPreferPollinationsForImage()) {
-      return [...stock, "pollinations", "freellmapi", "local_svg", "ffmpeg_local"];
+    const freellm = freeLlmImageEnabled() ? (["freellmapi"] as const) : [];
+    if (!freellm.length || this.shouldPreferPollinationsForImage()) {
+      return [...stock, "pollinations", ...freellm, "local_svg", "ffmpeg_local"];
     }
-    return [...stock, "freellmapi", "pollinations", "local_svg", "ffmpeg_local"];
+    return [...stock, ...freellm, "pollinations", "local_svg", "ffmpeg_local"];
   }
 
   private buildCapQuotas(entry: ProviderCatalogEntry): ProviderCapQuotaView[] {
@@ -374,9 +376,9 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
   }
 
   /**
-   * Free image chain: stock (if keyed) → FreeLLM/Pollinations → local SVG → FFmpeg still.
+   * Free image chain: stock (if keyed) → Pollinations → optional FreeLLM → local SVG → FFmpeg still.
    * Solid color is last resort only — never the default full-scene visual.
-   * Near FreeLLM quota / 429 → prefer Pollinations first. Never paid fallback.
+   * FreeLLM image requires FREELLM_IMAGE=1. Never paid fallback.
    */
   async generateSceneImage(
     prompt: string,
@@ -384,16 +386,20 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
     opts?: { preferPollinations?: boolean }
   ): Promise<{ localPath: string; provider: string }> {
     // Never include paid OpenAI ImageProvider here — free_only must stay $0.
-    this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+    if (freeLlmImageEnabled()) {
+      this.quotas.ensureLimit("freellmapi", "image", freeLlmImageDailyLimit());
+    }
     const preferPollinations =
-      opts?.preferPollinations === true || this.shouldPreferPollinationsForImage();
+      opts?.preferPollinations === true ||
+      !freeLlmImageEnabled() ||
+      this.shouldPreferPollinationsForImage();
     // When caller forces preferPollinations, still keep SVG before solid
     const order = preferPollinations
       ? ([
           ...(isPexelsConfigured() ? ["pexels"] : []),
           ...(isPixabayConfigured() ? ["pixabay"] : []),
           "pollinations",
-          "freellmapi",
+          ...(freeLlmImageEnabled() ? ["freellmapi"] : []),
           "local_svg",
           "ffmpeg_local",
         ] as string[])
@@ -401,6 +407,7 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
     logger.info("image provider order", {
       order,
       preferPollinations,
+      freellmImage: freeLlmImageEnabled(),
       free_only: this.costMode === "free_only",
     });
     let lastErr: unknown;
@@ -416,7 +423,7 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
         if (id === "ffmpeg_local" || id === "local_svg") {
           // local last-resorts — proceed even if health probe flaky
         } else if (id === "freellmapi") {
-          if (!isFreeLlmConfigured()) continue;
+          if (!freeLlmImageEnabled() || !isFreeLlmConfigured()) continue;
         } else if (id === "pexels" || id === "pixabay") {
           // Stock is resolved via VisualIntelligenceEngine; skip here to avoid double-fetch
           // when generateSceneImage is used as AI/local fallback only.
@@ -429,13 +436,11 @@ Natural spoken tone. Return only spoken lines — no titles or explanations.`;
           }
         }
 
-        if (id === "freellmapi" && isFreeLlmConfigured()) {
+        if (id === "freellmapi") {
+          if (!freeLlmImageEnabled() || !isFreeLlmConfigured()) continue;
           const r = await freeLlmImageGenerate(prompt, outPath);
           this.quotas.recordSuccess(id, "image", freeLlmImageDailyLimit());
           return { localPath: r.localPath, provider: id };
-        }
-        if (id === "freellmapi") {
-          continue;
         }
         if (id === "pollinations") {
           const r = await pollinationsGenerateImage(prompt, outPath);

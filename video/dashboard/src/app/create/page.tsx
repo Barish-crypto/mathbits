@@ -184,8 +184,8 @@ export default function CreatePage() {
     setElapsedSec(0);
     setProgressNote(
       topic
-        ? "Gửi job async (FreeLLM chạy nền 3–5 phút)…"
-        : "No topic — auto-pick brand niche rồi job async (FreeLLM 3–5 phút)…"
+        ? "Gửi job async (stock/Pollinations + render nền 3–5 phút)…"
+        : "No topic — auto-pick brand niche rồi job async (render nền 3–5 phút)…"
     );
 
     const startedAt = Date.now();
@@ -257,7 +257,7 @@ export default function CreatePage() {
       const raw =
         err instanceof Error
           ? err.name === "AbortError"
-            ? `Accept timeout (${acceptSec}s) — FreeLLM/BE chậm`
+            ? `Accept timeout (${acceptSec}s) — BE chậm`
             : err.message
           : "Unknown error";
       const msg = String(raw);
@@ -549,7 +549,7 @@ export default function CreatePage() {
               {scriptPreview.script}
             </p>
             <p className="text-xs text-gray-500">
-              Đây là lời mẫu local. Nếu FreeLLM trả lời được, câu có thể viết lại nhưng không lặp video cũ.
+              Đây là lời mẫu local (brand template). Pipeline có thể tinh chỉnh nhưng không lặp video cũ.
             </p>
           </section>
         )}
@@ -578,7 +578,7 @@ export default function CreatePage() {
             </ol>
             <p className="text-xs text-gray-500">
               Accept timeout {Math.round(FREE_PRODUCE_ACCEPT_TIMEOUT_MS / 1000)}s · pipeline nền
-              thường 3–5 phút (FreeLLM/ảnh). Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
+              thường 3–5 phút (ảnh stock/Pollinations + render). Đã chờ {elapsedSec}s — nếu treo, mở /jobs.
             </p>
           </div>
         )}

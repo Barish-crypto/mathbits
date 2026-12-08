@@ -71,6 +71,16 @@ export function isRateLimitedError(error: unknown): boolean {
 }
 
 /**
+ * FreeLLM image generation — opt-in only.
+ * Default off: directed free-produce already uses Pixabay/Pexels → Pollinations → SVG.
+ * Set FREELLM_IMAGE=1|true|on to put freellmapi back in the image chain.
+ */
+export function freeLlmImageEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  const v = String(env.FREELLM_IMAGE ?? "").trim().toLowerCase();
+  return v === "1" || v === "true" || v === "on" || v === "yes";
+}
+
+/**
  * Soft daily cap for FreeLLM image (local tracker).
  * NovAI verified-free upstream is often ~10/day — default 10 so we prefer
  * Pollinations earlier. Override via FREELLM_IMAGE_DAILY_LIMIT.

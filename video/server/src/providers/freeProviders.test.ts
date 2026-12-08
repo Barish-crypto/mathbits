@@ -233,11 +233,33 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
     if (fs.existsSync(TEST_DB_NEAR)) fs.unlinkSync(TEST_DB_NEAR);
   });
 
-  it("reorders to Pollinations first when FreeLLM image near daily limit", () => {
+  it("defaults image order without FreeLLM (stock/Pollinations/SVG cover visuals)", () => {
+    const prevCost = process.env.COST_MODE;
+    const prevImg = process.env.FREELLM_IMAGE;
+    process.env.COST_MODE = "free_only";
+    delete process.env.FREELLM_IMAGE;
+    try {
+      const pm = new ProviderManager(TEST_DB_NEAR);
+      const withoutStock = pm
+        .resolveImageProviderOrder()
+        .filter((id) => id !== "pixabay" && id !== "pexels");
+      assert.deepEqual(withoutStock, ["pollinations", "local_svg", "ffmpeg_local"]);
+      assert.equal(withoutStock.includes("freellmapi"), false);
+    } finally {
+      if (prevCost === undefined) delete process.env.COST_MODE;
+      else process.env.COST_MODE = prevCost;
+      if (prevImg === undefined) delete process.env.FREELLM_IMAGE;
+      else process.env.FREELLM_IMAGE = prevImg;
+    }
+  });
+
+  it("reorders to Pollinations first when FreeLLM image near daily limit (opt-in)", () => {
     const prevCost = process.env.COST_MODE;
     const prevLimit = process.env.FREELLM_IMAGE_DAILY_LIMIT;
     const prevNear = process.env.FREELLM_IMAGE_NEAR_REMAINING;
+    const prevImg = process.env.FREELLM_IMAGE;
     process.env.COST_MODE = "free_only";
+    process.env.FREELLM_IMAGE = "1";
     process.env.FREELLM_IMAGE_DAILY_LIMIT = "10";
     process.env.FREELLM_IMAGE_NEAR_REMAINING = "3";
     try {
@@ -266,6 +288,8 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
       else process.env.FREELLM_IMAGE_DAILY_LIMIT = prevLimit;
       if (prevNear === undefined) delete process.env.FREELLM_IMAGE_NEAR_REMAINING;
       else process.env.FREELLM_IMAGE_NEAR_REMAINING = prevNear;
+      if (prevImg === undefined) delete process.env.FREELLM_IMAGE;
+      else process.env.FREELLM_IMAGE = prevImg;
     }
   });
 
@@ -277,9 +301,11 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
     assert.equal(q.isInCooldown("freellmapi", "image"), false);
   });
 
-  it("reorders to Pollinations first after FreeLLM image 429 cooldown", () => {
+  it("reorders to Pollinations first after FreeLLM image 429 cooldown (opt-in)", () => {
     const prevCost = process.env.COST_MODE;
+    const prevImg = process.env.FREELLM_IMAGE;
     process.env.COST_MODE = "free_only";
+    process.env.FREELLM_IMAGE = "1";
     try {
       const q = new QuotaStore(TEST_DB_NEAR);
       q.recordFailure("freellmapi", "image", "images HTTP 429: NovAI daily limit", 3_600_000);
@@ -293,6 +319,8 @@ describe("prefer Pollinations when FreeLLM image near quota / 429", () => {
     } finally {
       if (prevCost === undefined) delete process.env.COST_MODE;
       else process.env.COST_MODE = prevCost;
+      if (prevImg === undefined) delete process.env.FREELLM_IMAGE;
+      else process.env.FREELLM_IMAGE = prevImg;
     }
   });
 

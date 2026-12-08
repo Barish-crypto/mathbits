@@ -8,17 +8,17 @@ import {
   parseDurationTargetInput,
 } from "./createProduceUx.js";
 
-describe("createProduceUx FreeLLM timeout copy", () => {
+describe("createProduceUx async produce timeout copy", () => {
   it("exposes accept timeout under a minute (async accept, not full render)", () => {
     assert.ok(FREE_PRODUCE_ACCEPT_TIMEOUT_MS >= 30_000);
     assert.ok(FREE_PRODUCE_ACCEPT_TIMEOUT_MS <= 60_000);
   });
 
   it("progress hints escalate without claiming 30–90s full produce", () => {
-    assert.match(freeProduceProgressHint(5), /async|FreeLLM|3–5/i);
+    assert.match(freeProduceProgressHint(5), /async|Pollinations|3–5/i);
     assert.doesNotMatch(freeProduceProgressHint(5), /30–90/);
     assert.match(freeProduceProgressHint(25), /\/jobs/);
-    assert.match(freeProduceProgressHint(50), /health|FreeLLM|Timeout/i);
+    assert.match(freeProduceProgressHint(50), /health|Timeout|render/i);
   });
 
   it("network errors point to /jobs and discourage spam", () => {
@@ -27,13 +27,13 @@ describe("createProduceUx FreeLLM timeout copy", () => {
     assert.equal(isProduceNetworkFailure("validation failed"), false);
     const msg = freeProduceNetworkError("Failed to fetch");
     assert.match(msg, /\/jobs/);
-    assert.match(msg, /FreeLLM|async/i);
+    assert.match(msg, /async|BE|proxy/i);
     assert.match(msg, /Không spam|spam/i);
   });
 
   it("progress hint clamps NaN/negative elapsed", () => {
-    assert.match(freeProduceProgressHint(Number.NaN), /async|FreeLLM/i);
-    assert.match(freeProduceProgressHint(-5), /async|FreeLLM/i);
+    assert.match(freeProduceProgressHint(Number.NaN), /async|Pollinations/i);
+    assert.match(freeProduceProgressHint(-5), /async|Pollinations/i);
   });
 
   it("parseDurationTargetInput rejects NaN (never 0)", () => {
