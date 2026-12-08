@@ -121,4 +121,4 @@ Build fixes included: `parseFetchJson` dual-shape compatibility, autopilot `.dat
 
 ## Git
 
-Local commit after this report; **no push**.
+Local commit: `52cdbe8` — **no push / deploy / publish**.
