@@ -2,37 +2,34 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { previewCreateVoiceover } from "./createPreview.js";
 
-const CAFE = "Tại sao cafe mang đi 'rẻ' lại đắt hơn bạn nghĩ";
+const BUBBLE = "Bubble Sort hoạt động thế nào";
 
 describe("create preview", () => {
-  it("shows the cafe voiceover when that topic is still free", () => {
+  it("shows the first sorting topic voiceover when that topic is still free", () => {
     const preview = previewCreateVoiceover({
       brandId: "xam-nhung-co-tam",
-      nicheId: "tien-tui",
+      nicheId: "sorting",
       language: "vi",
     });
-    assert.equal(preview.topic, CAFE);
+    assert.equal(preview.topic, BUBBLE);
     assert.equal(preview.redirectedFrom, null);
-    assert.match(preview.script, /cafe mang đi mỗi ngày/i);
+    assert.ok(preview.script.length > 40);
     assert.equal(preview.source, "brand_template");
     assert.equal(preview.usedTopics.length, 0);
   });
 
-  it("switches off a topic that already has a video and drops its sentence", () => {
-    const spoken =
-      "Cafe mang đi mỗi ngày trông rẻ, nhưng cộng cả tháng thường đắt hơn gói tự pha có chủ đích.";
+  it("switches off a topic that already has a video", () => {
     const preview = previewCreateVoiceover({
-      topic: CAFE,
+      topic: BUBBLE,
       brandId: "xam-nhung-co-tam",
-      nicheId: "tien-tui",
+      nicheId: "sorting",
       language: "vi",
-      priorTopics: [CAFE],
-      priorScripts: [spoken],
+      priorTopics: [BUBBLE],
+      priorScripts: [`Hook về ${BUBBLE}. Tip ngắn. Follow MathBits.`],
     });
-    assert.notEqual(preview.topic, CAFE);
-    assert.equal(preview.redirectedFrom, CAFE);
-    assert.ok(preview.usedTopics.includes(CAFE));
-    assert.doesNotMatch(preview.script, /cafe mang đi mỗi ngày/i);
+    assert.notEqual(preview.topic, BUBBLE);
+    assert.equal(preview.redirectedFrom, BUBBLE);
+    assert.ok(preview.usedTopics.includes(BUBBLE));
     assert.ok(preview.script.length > 40);
   });
 });

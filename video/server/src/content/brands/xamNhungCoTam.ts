@@ -1,163 +1,162 @@
 import type { ChannelBrandPack } from "./types.js";
 
 /**
- * Brand pack — TikTok “Xàm nhưng có tâm”
- * Tone: mở đầu hơi xàm / đời thường → kết bằng tip chân thành, không clickbait độc.
+ * Brand pack — TikTok “MathBits” (algorithm short explainers).
+ * Internal id kept as `xam-nhung-co-tam` for preference / style compatibility.
  */
 export const XAM_NHUNG_CO_TAM: ChannelBrandPack = {
   id: "xam-nhung-co-tam",
-  displayName: "Xàm nhưng có tâm",
+  displayName: "MathBits",
   language: "vi",
-  tagline: "Nói chuyện hơi xàm — nhưng tip thì có tâm.",
+  tagline: "Thuật toán 15 giây — rõ, nhanh, nhớ được.",
   tone: {
     voice: [
-      "Bạn thân kể chuyện: gần gũi, không diễn thuyết",
-      "Hài nhẹ / tự chế giễu bản thân — không công kích người khác",
-      "Sau punchline xàm luôn có 1 ý thật dùng được ngay",
-      "Ngắn, rõ, nói như đang nhắn tin voice",
+      "Giảng ngắn như bạn học CS kể cho bạn mình",
+      "Hook tò mò → định nghĩa đơn giản → 1 ví dụ",
+      "Tránh jargon nặng; nếu dùng thì giải thích ngay",
+      "Ngắn, rõ, nhịp TikTok",
     ],
     do: [
-      "Hook 1–2 câu hơi vô lý hoặc đời thường quá mức",
-      "Lật sang tip cụ thể trong 5–8 giây",
-      "Dùng ví dụ nhỏ (2 phút làm được)",
-      "CTA ấm: save / follow phần tiếp — không ép",
-      "Giọng VI tự nhiên, tránh jargon nặng",
+      "Hook 1–2 câu về thuật toán / độ phức tạp / cấu trúc dữ liệu",
+      "Chỉ 1 ý chính mỗi clip",
+      "Ví dụ nhỏ (mảng 4 phần tử, tìm kiếm 1 số…)",
+      "CTA nhẹ: save / follow series thuật toán",
+      "Giọng VI tự nhiên",
     ],
     dont: [
-      "Clickbait 'bác sĩ ghét' / '100% chắc chắn' / số liệu bịa",
-      "Xàm độc, miệt thị, body-shame, politics nóng",
-      "List 10 ý nhồi trong 60s — chỉ 1–2 tip sâu",
-      "Giọng mentor cao ngạo hoặc quảng cáo cứng",
-      "Promise giàu nhanh / chữa bệnh",
+      "Clickbait 'hack phỏng vấn 100%' / số liệu bịa",
+      "Nhồi 5 thuật toán trong một clip",
+      "Giọng mentor cao ngạo",
+      "Promise đậu phỏng vấn / giàu nhanh",
     ],
-    energy: "warm-chaotic → sincere-clear",
+    energy: "curious → clear-educational",
   },
   visualStyleHint:
-    "faceless vertical bright playful typography, warm contrast, silly-then-sincere B-roll, no faces",
+    "faceless vertical clean educational typography, teal accent diagrams, algorithm board B-roll, no faces",
   niches: [
     {
-      id: "doi-thuong-meo",
-      labelVi: "Đời thường & mẹo hơi xàm",
-      audience: "Gen Z / đi làm sớm — cần tip nhanh, cười được",
+      id: "sorting",
+      labelVi: "Sorting",
+      audience: "Người mới học CS / ôn phỏng vấn nhẹ",
       sampleTopics: [
-        "Tại sao bạn hay quên mang sạc — và mẹo 10 giây",
-        "Cách thoát họp zoom mà không mất mặt",
-        "Thói quen sáng 'xàm' nhưng tỉnh táo hơn",
+        "Bubble Sort hoạt động thế nào",
+        "Quick Sort chia để trị trong 15 giây",
+        "Merge Sort vs Bubble Sort",
       ],
     },
     {
-      id: "tien-tui",
-      labelVi: "Tiền túi & chi tiêu có tâm",
-      audience: "Người mới tự quản lý tiền, không thích finance nặng",
+      id: "searching",
+      labelVi: "Searching",
+      audience: "Ai cần hiểu tìm kiếm cơ bản",
       sampleTopics: [
-        "Tại sao cafe mang đi 'rẻ' lại đắt hơn bạn nghĩ",
-        "Rule 24 giờ trước khi mua đồ 'cần gấp'",
-        "Chia lương kiểu không hoàn hảo nhưng sống được",
+        "Binary Search trong 15 giây",
+        "Linear Search khi nào đủ dùng",
+        "Binary Search cần mảng đã sort",
       ],
     },
     {
-      id: "nao-va-cam-xuc",
-      labelVi: "Não bộ & cảm xúc nhẹ",
-      audience: "Ai hay overthink, cần nhắc nhở chân thành",
+      id: "complexity",
+      labelVi: "Độ phức tạp",
+      audience: "Người mới gặp Big O",
       sampleTopics: [
-        "Não bạn thích drama hơn giải pháp — đây là cách cắt",
-        "Tại sao scroll đêm làm bạn 'đói' sáng hôm sau",
-        "Một câu nói với bản thân khi sắp bỏ cuộc giữa chừng",
+        "Big O: O(n) vs O(n²)",
+        "O(1) nghĩa là gì",
+        "Tại sao O(n log n) nhanh hơn O(n²)",
       ],
     },
     {
-      id: "viec-lam-gen-z",
-      labelVi: "Việc làm Gen Z (không toxic hustle)",
-      audience: "Nhân viên văn phòng / fresher",
+      id: "data-structures",
+      labelVi: "Cấu trúc dữ liệu",
+      audience: "Fresher / tự học",
       sampleTopics: [
-        "Cách trả lời 'em làm được không?' khi chưa chắc",
-        "Inbox zero kiểu lười nhưng vẫn kịp deadline",
-        "Họp 15 phút: câu hỏi duy nhất cần hỏi",
+        "Stack vs Queue",
+        "Hash map dùng để làm gì",
+        "Linked list vs array",
       ],
     },
     {
-      id: "quan-he-nhe",
-      labelVi: "Quan hệ nhẹ — nói thật không sến",
-      audience: "Bạn bè / crush / đồng nghiệp gần",
+      id: "graphs-ml",
+      labelVi: "Graph & ML cơ bản",
+      audience: "Ai tò mò BFS/DFS / gradient",
       sampleTopics: [
-        "Cách từ chối lời mời mà người kia không giận",
-        "Tin nhắn 'oke' đang phá mối quan hệ thế nào",
-        "Khi nào im lặng là có tâm hơn giải thích dài",
+        "BFS vs DFS",
+        "Gradient Descent là gì",
+        "Recursion giải thích dễ",
       ],
     },
   ],
   hooks: [
     {
       style: "xam_mo",
-      templateVi: "Nghe xàm nha — nhưng {label} đang phá ngày bạn theo cách này.",
-      example: "Nghe xàm nha — nhưng quên mang sạc đang phá ngày bạn theo cách này.",
+      templateVi: "Nghe đơn giản nha — nhưng {label} là thứ hay ra phỏng vấn.",
+      example: "Nghe đơn giản nha — nhưng Binary Search là thứ hay ra phỏng vấn.",
     },
     {
       style: "doi_lap",
-      templateVi: "Mọi người bảo {label} phải nghiêm túc. Mình thử cách hơi ngớ — hiệu quả hơn.",
-      example: "Mọi người bảo quản lý tiền phải nghiêm túc. Mình thử cách hơi ngớ — hiệu quả hơn.",
+      templateVi: "Mọi người tưởng {label} phức tạp. Thực ra chỉ cần 1 hình dung này.",
+      example: "Mọi người tưởng Big O phức tạp. Thực ra chỉ cần 1 hình dung này.",
     },
     {
       style: "tu_thu",
-      templateVi: "Mình từng làm {label} kiểu drama. Giờ chỉ giữ 1 thói quen nhỏ.",
-      example: "Mình từng làm việc kiểu drama. Giờ chỉ giữ 1 thói quen nhỏ.",
+      templateVi: "Mình từng sợ {label}. Giờ giải thích được trong 15 giây.",
+      example: "Mình từng sợ recursion. Giờ giải thích được trong 15 giây.",
     },
     {
       style: "cau_hoi",
-      templateVi: "Bạn có hay {label} rồi hối không? Ba giây nữa có mẹo cắt vòng đó.",
-      example: "Bạn có hay mua đồ rồi hối không? Ba giây nữa có mẹo cắt vòng đó.",
+      templateVi: "Bạn phân biệt được {label} chưa? Ba giây nữa có đáp án ngắn.",
+      example: "Bạn phân biệt được Stack vs Queue chưa? Ba giây nữa có đáp án ngắn.",
     },
     {
       style: "list_nhanh",
-      templateVi: "{label}: 1 ý xàm mở đầu, 1 tip có tâm — đủ dùng hôm nay.",
-      example: "Inbox: 1 ý xàm mở đầu, 1 tip có tâm — đủ dùng hôm nay.",
+      templateVi: "{label}: 1 ý mở, 1 tip nhớ lâu — đủ dùng hôm nay.",
+      example: "Hash map: 1 ý mở, 1 tip nhớ lâu — đủ dùng hôm nay.",
     },
   ],
   scriptTemplates: [
     {
       id: "xam-lat-tip",
-      nameVi: "Xàm mở → lật tip",
+      nameVi: "Hook → giải thích thuật toán",
       beats: ["hook_xam", "doi_lap", "tip_that", "vi_du", "cta_am"],
       skeletonVi:
-        "{tipA} Nghe hơi xàm, nhưng đó là {label}. {tipB} Follow Xàm nhưng có tâm để lấy tip ngắn kiểu này.",
+        "{tipA} Đó chính là {label}. {tipB} Follow MathBits để lấy clip thuật toán ngắn kiểu này.",
       preferStyle: "curiosity",
     },
     {
       id: "tu-thu-co-tam",
-      nameVi: "Tự thú → có tâm",
+      nameVi: "Từng rối → giờ rõ",
       beats: ["hook_xam", "tip_that", "vi_du", "cta_am"],
       skeletonVi:
-        "{label}: {tipA} {tipB} Follow để nghe tiếp, không giảng.",
+        "{label}: {tipA} {tipB} Follow MathBits nếu muốn bản ngắn hơn.",
       preferStyle: "storytelling",
     },
     {
       id: "hai-y-nho",
-      nameVi: "Hai ý nhỏ đủ dùng",
+      nameVi: "Hai ý đủ nhớ",
       beats: ["hook_xam", "tip_that", "tip_that", "cta_am"],
       skeletonVi:
-        "{label}. Một: {tipA} Hai: {tipB} Follow nếu muốn bản ngắn hơn.",
+        "{label}. Một: {tipA} Hai: {tipB} Follow MathBits để series thuật toán tiếp.",
       preferStyle: "educational",
     },
   ],
   ctaBank: [
-    "Save lại — lần sau não drama thì mở clip này.",
-    "Follow Xàm nhưng có tâm: tip thật, giọng hơi xàm.",
-    "Comment 'có tâm' nếu bạn cũng từng làm sai kiểu này.",
-    "Chia cho đứa bạn đang overthink hộ cái.",
+    "Save lại — lần sau ôn thuật toán mở clip này.",
+    "Follow MathBits: thuật toán ngắn, nhớ được.",
+    "Comment thuật toán bạn muốn clip tiếp.",
+    "Chia cho bạn đang ôn CS / phỏng vấn.",
   ],
   hashtagMix: [
-    "#xamnhungcotam",
-    "#meohangngay",
-    "#genzvietnam",
-    "#doisong",
-    "#tipnhanh",
-    "#noithat",
+    "#mathbits",
+    "#thuattoan",
+    "#algorithms",
+    "#hoclaptrinh",
+    "#bigO",
+    "#codingvietnam",
   ],
 };
 
 /** Default pilot topic for ~60s free-produce matching brand. */
 export const XAM_PILOT_TOPIC =
-  "Rule 24 giờ trước khi mua đồ 'cần gấp' — nghe xàm nhưng cứu ví";
+  "Binary Search trong 15 giây — tại sao phải sort trước";
 
 export function isXamBrandHint(hint?: string): boolean {
   const h = (hint || "").toLowerCase();
@@ -165,6 +164,7 @@ export function isXamBrandHint(hint?: string): boolean {
     h.includes("xam-nhung-co-tam") ||
     h.includes("xàm nhưng có tâm") ||
     h.includes("xam nhung co tam") ||
+    h.includes("mathbits") ||
     h.includes("silly-sincere") ||
     h.includes("xam_brand")
   );

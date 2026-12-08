@@ -1,6 +1,5 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { XAM_NHUNG_CO_TAM } from "../content/brands/xamNhungCoTam.js";
 import { nicheSpokenFacts } from "../content/nicheFacts.js";
 import type { NarrationSegment } from "./types.js";
 import { segmentNarration, splitClauses } from "./narrationSegments.js";
@@ -17,7 +16,7 @@ function assertTiles(segs: NarrationSegment[], total: number): void {
   });
 }
 
-const topic = XAM_NHUNG_CO_TAM.niches.find((n) => n.id === "tien-tui")!.sampleTopics[0];
+const topic = "Tại sao cafe mang đi rẻ lại đắt hơn bạn nghĩ";
 const fact = nicheSpokenFacts(topic, "vi").find((f) => f.startsWith("Cafe mang đi"))!;
 const SCRIPT = `${topic}? ${fact} Save lại trước khi gọi ly cafe tiếp theo.`;
 

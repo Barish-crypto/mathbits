@@ -5,7 +5,7 @@ import { defaultPickFromBrand, type ChannelBrand, type BrandPreference } from ".
 function sampleBrand(): ChannelBrand {
   return {
     id: "xam-nhung-co-tam",
-    displayName: "Xàm nhưng có tâm",
+    displayName: "MathBits",
     language: "vi",
     tagline: "test",
     tone: { voice: ["casual"], do: ["clear"], dont: ["clickbait"], energy: "warm" },

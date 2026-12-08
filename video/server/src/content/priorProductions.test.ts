@@ -4,11 +4,11 @@ import { brandTopicCandidates } from "./brands/registry.js";
 import { pickFreshTopic, sentenceWasSpoken, topicTooClose } from "./priorProductions.js";
 
 describe("prior productions", () => {
-  it("picks the next niche topic when cafe was already produced", () => {
-    const used = "Tại sao cafe mang đi 'rẻ' lại đắt hơn bạn nghĩ";
+  it("picks the next niche topic when first sorting topic was already produced", () => {
+    const used = "Bubble Sort hoạt động thế nào";
     const candidates = brandTopicCandidates({
       brandId: "xam-nhung-co-tam",
-      nicheId: "tien-tui",
+      nicheId: "sorting",
     });
     assert.equal(candidates[0], used);
     const fresh = pickFreshTopic(candidates, [used]);
@@ -21,7 +21,7 @@ describe("prior productions", () => {
   it("treats a sentence inside an older voiceover as already spoken", () => {
     const line =
       "Cafe mang đi mỗi ngày trông rẻ, nhưng cộng cả tháng thường đắt hơn gói tự pha có chủ đích.";
-    const video = `Nghe xàm nha. ${line} Save lại.`;
+    const video = `Nghe đơn giản nha. ${line} Save lại.`;
     assert.equal(sentenceWasSpoken(line, [video]), true);
     assert.equal(sentenceWasSpoken("Save lại.", [video]), false);
   });

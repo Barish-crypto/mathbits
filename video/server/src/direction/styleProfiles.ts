@@ -400,13 +400,13 @@ function xamBrandDaylight(): StyleProfile {
   const base = getStyleProfile("natural_daylight");
   return {
     ...base,
-    label: "Natural daylight (warm, bright — Xàm nhưng có tâm)",
+    label: "Clean educational daylight (MathBits)",
     exposure: 0.03,
     contrast: 1.06,
     saturation: 1.1,
     colorTemperatureK: 5600,
-    palette: ["warm daylight", "sunlit whites", "playful pops of colour", "soft peach"],
-    atmosphere: "bright, playful, warm everyday light",
+    palette: ["cool daylight", "teal accents", "clean whites", "diagram contrast"],
+    atmosphere: "bright, clear, educational short-form light",
   };
 }
 

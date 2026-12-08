@@ -556,11 +556,11 @@ describe("ApiRouter", () => {
     assert.ok(Array.isArray(budgets.payload));
   });
 
-  it("GET /api/brands lists Xàm nhưng có tâm pack", async () => {
+  it("GET /api/brands lists MathBits pack", async () => {
     const out = await call(router, { method: "GET", path: "/api/brands" });
     assert.equal(out.statusCode, 200);
     const body = out.payload as { brands: Array<{ id: string; displayName: string }> };
-    assert.ok(body.brands.some((b) => b.id === "xam-nhung-co-tam"));
+    assert.ok(body.brands.some((b) => b.id === "xam-nhung-co-tam" && b.displayName === "MathBits"));
   });
 
   it("GET /api/brands/:id returns niches hooks templates", async () => {
@@ -575,12 +575,14 @@ describe("ApiRouter", () => {
         hooks: unknown[];
         scriptTemplates: unknown[];
         tagline: string;
+        displayName: string;
       };
     };
     assert.ok(body.brand.niches.length >= 4);
     assert.ok(body.brand.hooks.length >= 4);
     assert.ok(body.brand.scriptTemplates.length >= 3);
-    assert.match(body.brand.tagline, /xàm|tâm/i);
+    assert.equal(body.brand.displayName, "MathBits");
+    assert.match(body.brand.tagline, /thuật toán|15 giây/i);
   });
 
   it("PUT /api/settings/brand persists preference", async () => {
@@ -589,7 +591,7 @@ describe("ApiRouter", () => {
       path: "/api/settings/brand",
       body: {
         brandId: "xam-nhung-co-tam",
-        nicheId: "tien-tui",
+        nicheId: "sorting",
         hookStyle: "doi_lap",
         scriptTemplateId: "xam-lat-tip",
       },
@@ -598,7 +600,7 @@ describe("ApiRouter", () => {
     const saved = put.payload as {
       preference: { nicheId: string; hookStyle: string; scriptTemplateId: string };
     };
-    assert.equal(saved.preference.nicheId, "tien-tui");
+    assert.equal(saved.preference.nicheId, "sorting");
     assert.equal(saved.preference.hookStyle, "doi_lap");
 
     const get = await call(router, { method: "GET", path: "/api/settings/brand" });
@@ -608,7 +610,7 @@ describe("ApiRouter", () => {
       brand: { id: string } | null;
     };
     assert.equal(body.preference.brandId, "xam-nhung-co-tam");
-    assert.equal(body.preference.nicheId, "tien-tui");
+    assert.equal(body.preference.nicheId, "sorting");
     assert.equal(body.brand?.id, "xam-nhung-co-tam");
   });
 
@@ -618,7 +620,7 @@ describe("ApiRouter", () => {
       path: "/api/content/plan",
       body: {
         brandId: "xam-nhung-co-tam",
-        nicheId: "tien-tui",
+        nicheId: "sorting",
         hookStyle: "xam_mo",
         scriptTemplateId: "xam-lat-tip",
         language: "vi",

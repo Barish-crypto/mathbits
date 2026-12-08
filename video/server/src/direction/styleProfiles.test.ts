@@ -220,26 +220,26 @@ describe("pickStyleForBrief", () => {
   it("explicit profile id in styleHint wins; nicheId used when topic has no keyword", () => {
     assert.equal(pick("mất ngủ", { styleHint: "golden_hour please" }), "golden_hour");
     assert.equal(pick("mất ngủ", { styleHint: "low key" }), "low_key");
-    assert.equal(pick("Một câu nói với bản thân", { nicheId: "nao-va-cam-xuc" }), "soft_cinematic");
-    assert.equal(pick("Cách trả lời 'em làm được không?'", { nicheId: "viec-lam-gen-z" }), "studio");
-    assert.equal(pick("Khi nào im lặng là có tâm", { nicheId: "quan-he-nhe" }), "golden_hour");
-    assert.equal(pick("Rule 24 giờ", { nicheId: "tien-tui" }), "documentary");
+    assert.equal(pick("một câu nói khi overthink", { nicheId: "graphs-ml" }), "soft_cinematic");
+    assert.equal(pick("câu trả lời khi phỏng vấn fresher", { nicheId: "data-structures" }), "studio");
+    assert.equal(pick("tin nhắn với crush", { nicheId: "searching" }), "golden_hour");
+    assert.equal(pick("chia lương cuối tháng", { nicheId: "complexity" }), "documentary");
   });
 
-  it("brand xam-nhung-co-tam defaults to warm, bright natural daylight", () => {
-    const r = explainStylePick({ topic: "Thói quen sáng xàm", brandId: "xam-nhung-co-tam" });
+  it("brand MathBits (xam-nhung-co-tam) defaults to educational daylight", () => {
+    const r = explainStylePick({ topic: "topic không khớp rule", brandId: "xam-nhung-co-tam" });
     assert.equal(r.profile.id, "natural_daylight");
     assert.equal(r.source, "brand_default");
     assert.ok(r.profile.colorTemperatureK < PROFILES.natural_daylight.colorTemperatureK);
     assert.ok(r.profile.exposure > PROFILES.natural_daylight.exposure);
     const withHint = explainStylePick({
-      topic: "quên mang sạc",
+      topic: "Binary Search cơ bản",
       brandId: "xam-nhung-co-tam",
-      nicheId: "doi-thuong-meo",
-      styleHint: "faceless vertical bright playful typography, warm contrast, silly-then-sincere B-roll, no faces",
+      nicheId: "sorting",
+      styleHint: "faceless vertical clean educational typography, teal accent diagrams, algorithm board B-roll, no faces",
     });
     assert.equal(withHint.profile.id, "natural_daylight");
-    assert.ok(withHint.profile.colorTemperatureK < 6000, "warm bias applies to brand daylight picks");
+    assert.ok(withHint.profile.colorTemperatureK < 6000, "brand daylight bias still applies");
     assert.equal(pick("Chia lương", { brandId: "xam-nhung-co-tam" }), "documentary");
     assert.equal(pick("random words"), "natural_daylight");
   });

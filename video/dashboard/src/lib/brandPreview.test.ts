@@ -11,7 +11,7 @@ describe("brandPreview", () => {
   it("summarizes Xàm-like pack without inventing fields", () => {
     const v = brandPreview({
       id: "xam-nhung-co-tam",
-      displayName: "Xàm nhưng có tâm",
+      displayName: "MathBits",
       tagline: "test tag",
       visualStyleHint: "neon desk",
       language: "vi",
@@ -20,7 +20,7 @@ describe("brandPreview", () => {
       scriptTemplateCount: 1,
     });
     assert.ok(v);
-    assert.equal(v!.title, "Xàm nhưng có tâm");
+    assert.equal(v!.title, "MathBits");
     assert.match(v!.counts, /2 niches/);
     assert.equal(v!.visual, "neon desk");
   });

@@ -16,7 +16,7 @@ export interface BrandPreference {
 
 const DEFAULT_PREF: BrandPreference = {
   brandId: "xam-nhung-co-tam",
-  nicheId: "tien-tui",
+  nicheId: "sorting",
   hookStyle: "xam_mo",
   scriptTemplateId: "xam-lat-tip",
   updatedAt: new Date(0).toISOString(),
