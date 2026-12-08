@@ -148,4 +148,4 @@ Teacher coverage includes: learner persistence, self vs demonstrated, 12 strateg
 
 ## Git
 
-Local commit only after this report; **no push / deploy / publish**.
+Local commit: `60e5e65` — **no push / deploy / publish**.
