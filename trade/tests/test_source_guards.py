@@ -32,6 +32,14 @@ class SourceGuardTest(unittest.TestCase):
         self.assertNotIn('#property version   "6.23"', self.src)
         self.assertNotIn('#property version   "6.22"', self.src)
 
+    def test_startup_log_reports_atr_ceiling_for_small_account(self):
+        # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
+        # cap never binds. Startup must state the ATR that can actually trade.
+        self.assertIn(
+            "Budget fit: budget %.2f at %.2f x ATR allows M1 ATR <= %.0f points",
+            self.src)
+        self.assertIn("budget / (InpATRMultiplier * loss_per_unit)", self.src)
+
     def test_bos_lookback_is_seven(self):
         self.assertIn("InpBOSLookback        = 7", self.src)
         self.assertNotIn("InpBOSLookback        = 8", self.src)

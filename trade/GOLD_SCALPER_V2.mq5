@@ -3022,6 +3022,15 @@ void LogAccountFit()
             "NO TRADE: min volume loses %.4f account units at this stop, budget %.4f. The stop allows at most %.4f oz.",
             need, budget, max_oz));
       }
+      double atr_ceiling_px = (InpATRMultiplier > 0.0)
+                              ? budget / (InpATRMultiplier * loss_per_unit) : 0.0;
+      double atr_ceiling_pts = (point > 0.0 ? atr_ceiling_px / point : 0.0);
+      double atr_pts = (point > 0.0 ? atr / point : 0.0);
+      g_logger.Log("INFO", StringFormat(
+         "Budget fit: budget %.2f at %.2f x ATR allows M1 ATR <= %.0f points; current %.0f points. %s",
+         budget, InpATRMultiplier, atr_ceiling_pts, atr_pts,
+         (atr_ceiling_pts > 0.0 && atr_pts <= atr_ceiling_pts)
+            ? "Entry budget OK." : "Entry blocked until ATR drops or the multiplier changes."));
    }
 }
 

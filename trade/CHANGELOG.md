@@ -1,5 +1,10 @@
 # CHANGELOG
 
+## v6.27 — 2026-12-08
+
+- **Chỉ thêm log, không đổi guard hay chiến lược.** `LogAccountFit()` giờ in thêm dòng `Budget fit: budget X at Y x ATR allows M1 ATR <= Z points; current W points`, tính `Z = budget / (InpATRMultiplier × lỗ ở volume tối thiểu cho 1.0 USD giá)`. Trên tài khoản 100 USD con số đó là **200 points** ở multiplier 1,5 và **500 points** ở 0,6 — người dùng thấy ngay limits trong log EA mà không cần chạy tool ngoài.
+- Thêm static test cho dòng log này. Verify: **79 unittest pass**; MetaEditor **0 errors, 0 warnings**; `.ex5` và `compile_gsv2.log` được tái sinh từ source. Không chạy tester, không lệnh thật, không push.
+
 ## v6.26 — 2026-12-08
 
 **EA không đổi** (vẫn v6.24, cùng `.ex5`). Người dùng xác nhận vốn tài khoản là **100 USD**, nên chỉnh lại các nhận định sai trong generator/launcher cho khớp con số đó:
