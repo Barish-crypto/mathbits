@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## v6.29 — 2026-12-08
+
+- **Lấp hai hard gate còn lệch giữa SAFE và BASKET.** Trước bản này, `OnTick()` kiểm tra algo/symbol mode còn `RunBasket()` thì không; giờ cả hai gọi chung `ExecutionReady()`. Thêm `PortfolioReady()` chặn plan mới khi đã có vị thế cùng magic/symbol hoặc equity không có sẵn.
+- **Audit trail trung thực hơn:** dòng `AUDIT` giờ ghi đủ 6 hard gate dưới nhãn `local_ok`, kèm `external_approvals=none` và `evidence=EA-local-only`. Không còn nhãn `risk:ok` có thể bị hiểu nhầm là Risk Manager approval.
+- **Không đổi tiền/chiến lược:** vốn 100 USD, cap hiệu dụng 3 USD, stop ATR, daily 9 / weekly 18 / DD 15% / profit pause 30, basket stop 15% và target 20% giữ nguyên. Blocker basket stop 15% số dư > daily loss 9 USD vẫn được log và ghi README.
+- Cập nhật phiên bản EA 6.28 → **6.29**, tái sinh `GOLD.bat` từ generator và `.ex5` từ MetaEditor. Verify: **85 unittest pass** (84 cũ + 1 guard mới); MetaEditor **0 errors, 0 warnings**. Không chạy tester, không lệnh thật, không push.
+
 ## v6.28 — 2026-12-08
 
 - **Áp dụng Gold Master Brain vào EA mà không cấp quyền live.** Chạy `decision_engine.py` với dữ liệu trung thực (không có skill output, không có approval) cho kết quả `WAIT / bias neutral / confidence low`, thiếu 10 directional skill và cả 6 hard gate. Đây là bằng chứng EA chỉ có thể tự chứng minh các gate nội bộ; nó không được tự nhận Risk Manager/Portfolio Manager đã phê duyệt.

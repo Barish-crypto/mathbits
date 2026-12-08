@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.28"
-#property description "V6.28: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; hard freshness gates and local audit trail."
+#property version   "6.29"
+#property description "V6.29: whole broker day, 5 USD cap, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; all hard gates local and audited."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -2732,7 +2732,7 @@ void LogEntryAudit(bool want_buy, const string mode)
       else opposed++;
    }
    g_logger.Log("AUDIT", StringFormat(
-      "decision=%s mode=%s gates=risk:ok,news:ok,data:ok,spread:ok,monitor:ok alignment=%d/6 opposed=%d neutral=%d evidence=EA-local-only",
+      "decision=%s mode=%s gates=risk:local_ok,portfolio:local_ok,news:local_ok,data:local_ok,execution:local_ok,monitor:local_ok,spread:local_ok external_approvals=none alignment=%d/6 opposed=%d neutral=%d evidence=EA-local-only",
       (want_buy ? "BUY" : "SELL"), mode, aligned, opposed, neutral));
 }
 
@@ -2768,6 +2768,43 @@ bool TimeFilterOK(string &reason)
          reason = "Inside an excluded hour";
          return false;
       }
+   }
+   return true;
+}
+
+// Master Brain hard gate: execution readiness. SAFE had this inline; BASKET did
+// not. Both paths now use the same gate before any order request.
+bool ExecutionReady(string &reason)
+{
+   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED))
+   {
+      reason = "Automated trading disabled in terminal";
+      return false;
+   }
+   if(SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE) != SYMBOL_TRADE_MODE_FULL)
+   {
+      reason = "Symbol trading is restricted";
+      return false;
+   }
+   return true;
+}
+
+// Master Brain hard gate: portfolio state. No new plan while another plan is
+// live. The existing single-order/basket caps are not changed here.
+bool PortfolioReady(string &reason)
+{
+   int open = g_exec.CountOurs();
+   int cap = (InpBasketEnabled ? InpBasketOrders : 1);
+   if(cap < 1) cap = 1;
+   if(open > 0)
+   {
+      reason = StringFormat("Portfolio gate: %d of %d allowed positions already open", open, cap);
+      return false;
+   }
+   if(AccountInfoDouble(ACCOUNT_EQUITY) <= 0.0)
+   {
+      reason = "Portfolio gate: account equity is not available";
+      return false;
    }
    return true;
 }
@@ -3325,7 +3362,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.28 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.29 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
@@ -3727,6 +3764,16 @@ void RunBasket()
    g_broker.Refresh(false);
 
    string reason;
+   if(!ExecutionReady(reason))
+   {
+      g_logger.Log("SKIP", reason);
+      return;
+   }
+   if(!PortfolioReady(reason))
+   {
+      g_logger.Log("SKIP", reason);
+      return;
+   }
    if(!g_risk.CanTrade(reason))
    {
       g_logger.Log("SKIP", reason);
@@ -3925,16 +3972,8 @@ void OnTick()
 
    string reason;
 
-   if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) || !MQLInfoInteger(MQL_TRADE_ALLOWED))
-   {
-      g_logger.Log("SKIP", "Automated trading disabled in terminal");
-      return;
-   }
-   if(SymbolInfoInteger(_Symbol, SYMBOL_TRADE_MODE) != SYMBOL_TRADE_MODE_FULL)
-   {
-      g_logger.Log("SKIP", "Symbol trading is restricted");
-      return;
-   }
+   if(!ExecutionReady(reason)) { g_logger.Log("SKIP", reason); return; }
+   if(!PortfolioReady(reason)) { g_logger.Log("SKIP", reason); return; }
    if(!g_risk.CanTrade(reason)) { g_logger.Log("SKIP", reason); return; }
    if(!g_spread.IsSpreadOK(reason)) { g_logger.Log("SKIP", reason); return; }
    if(!g_spread.IsLiquidityOK(reason)) { g_logger.Log("SKIP", reason); return; }

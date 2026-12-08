@@ -27,10 +27,10 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_28(self):
-        self.assertIn('#property version   "6.28"', self.src)
+    def test_version_is_6_29(self):
+        self.assertIn('#property version   "6.29"', self.src)
+        self.assertNotIn('#property version   "6.28"', self.src)
         self.assertNotIn('#property version   "6.24"', self.src)
-        self.assertNotIn('#property version   "6.23"', self.src)
 
     def test_startup_log_reports_atr_ceiling_for_small_account(self):
         # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
@@ -123,16 +123,16 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_description_matches_the_shipped_behaviour(self):
         line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
-        self.assertIn("V6.28", line)
+        self.assertIn("V6.29", line)
         self.assertIn("whole broker day", line)
         self.assertIn("0.05R trail", line)
         self.assertIn("7-bar M1 BOS", line)
-        self.assertIn("hard freshness gates", line)
+        self.assertIn("all hard gates local and audited", line)
         self.assertNotIn("0.25R trail", line)
 
     def test_startup_log_does_not_advertise_an_old_version(self):
-        self.assertIn('"V6.28 preservation rules', self.src)
-        self.assertNotIn('"V6.24 preservation rules', self.src)
+        self.assertIn('"V6.29 preservation rules', self.src)
+        self.assertNotIn('"V6.28 preservation rules', self.src)
 
     def test_market_data_freshness_is_a_hard_gate(self):
         # Master Brain hard gate: stale data forces WAIT. A warning is not a gate.
@@ -153,11 +153,22 @@ class SourceGuardTest(unittest.TestCase):
     def test_entry_audit_trail_is_local_only(self):
         # Never claim a 17-skill approval that MT5 cannot observe.
         self.assertIn("void LogEntryAudit(bool want_buy, const string mode)", self.src)
-        self.assertIn("gates=risk:ok,news:ok,data:ok,spread:ok,monitor:ok", self.src)
+        self.assertIn("gates=risk:local_ok,portfolio:local_ok,news:local_ok,data:local_ok,execution:local_ok,monitor:local_ok,spread:local_ok", self.src)
+        self.assertIn("external_approvals=none", self.src)
         self.assertIn("evidence=EA-local-only", self.src)
         self.assertIn('LogEntryAudit(want_buy, "BASKET")', self.body)
         on_tick = self.src[self.src.index("void OnTick()"):]
         self.assertIn('LogEntryAudit(want_buy, scalp ? "SCALP" : "PLAN")', on_tick)
+
+    def test_execution_and_portfolio_gates_are_shared_by_both_paths(self):
+        # BASKET previously lacked the terminal/algo/symbol readiness check.
+        self.assertIn("bool ExecutionReady(string &reason)", self.src)
+        self.assertIn("bool PortfolioReady(string &reason)", self.src)
+        on_tick = self.src[self.src.index("void OnTick()"):]
+        for body in (self.body, on_tick):
+            self.assertIn("if(!ExecutionReady(reason))", body)
+            self.assertIn("if(!PortfolioReady(reason))", body)
+        self.assertNotIn("if(!TerminalInfoInteger(TERMINAL_TRADE_ALLOWED)", on_tick)
 
     def test_startup_logs_the_server_clock_offset(self):
         # The news calendar is written in broker time, so the offset has to be
