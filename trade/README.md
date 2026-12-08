@@ -4,10 +4,10 @@ EA MetaTrader 5 cho XAUUSD khung M1, phiên bản 6.24.
 
 ## Hồ sơ rủi ro
 
-- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm, tối đa **5 USD** mỗi lệnh (cap hiệu dụng = `min(3% equity, 5 USD)`, thực tế ~4,8 USD ở equity 160). Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
+- `GSV2_100.set` — mặc định. Một lệnh tại một thời điểm. Cap danh nghĩa **5 USD**, nhưng cap hiệu dụng là `min(3% equity, 5 USD)`: ở **vốn 100 USD con số này là 3,00 USD**, còn 4,82 USD là số đo cũ tại equity 160,68 USD. Risk 3%/equity, daily loss 9 USD, weekly loss 18 USD, max DD 15%, profit pause 30 USD. Không DCA, không fallback.
 - `GSV2_BASKET.set` — opt-in. Mỗi entry là 5 lệnh 0,01 lot. Basket đóng khi lỗ 15% số dư hoặc đạt target 20% trên chi phí spread. Đây **không** phải cap 5 USD của lệnh đơn.
 - `GSV2_SMOKE.set` — **demo only**. Giống `GSV2_100.set` nhưng tắt news guard để kiểm tra luồng chạy trong thời gian ngắn. Không dùng cho live.
-- `GSV2_FAST.set` — **demo only, CHƯA KIỂM CHỨNG**. Giữ nguyên toàn bộ guard tiền (risk 3%, daily 9, weekly 18, DD 15%, cap 5 USD); chỉ nới phần *chất lượng tín hiệu*: stop `0,6×ATR`, BOS 3 nến, retest tolerance 40pt, body 0,10, bỏ chờ pullback, `InpMinRR=1,0`, tối đa 20 lệnh/ngày. Mục đích là đo xem tần suất tăng thì kết quả ra sao. **Chưa có một backtest nào** — không dùng tiền thật.
+- `GSV2_FAST.set` — **demo only, CHƯA KIỂM CHỨNG**. Giữ nguyên toàn bộ guard tiền (risk 3%, daily 9, weekly 18, DD 15%, cap danh nghĩa 5 USD / hiệu dụng 3 USD ở vốn 100); chỉ nới phần *chất lượng tín hiệu*: stop `0,6×ATR`, BOS 3 nến, retest tolerance 40pt, body 0,10, bỏ chờ pullback, `InpMinRR=1,0`, tối đa 20 lệnh/ngày. Ở vốn 100 stop `0,6×ATR` chỉ phủ tới ATR 500 points. Mục đích là đo xem tần suất tăng thì kết quả ra sao. **Chưa có một backtest nào** — không dùng tiền thật.
 
 Chạy launcher:
 
@@ -50,11 +50,11 @@ currency=USD scale=1 size=100.00 minVol=0.0100 step=0.0100 lossPer1.0atMin=1.000
 spread=0.15000 ... 0.23000
 ```
 
-Đây là XAUUSD chuẩn 100 oz: ở volume tối thiểu 0,01, mỗi 1.0 USD biến động giá tương đương 1 USD lỗ. Với stop ATR thường gặp, lỗ tối thiểu là **1,4–4,5 USD**. Cap cũ 0,25 USD khiến EA liên tục ghi `NO TRADE`; sau khi user xác nhận nâng cap lên **3 USD**, đa số tín hiệu đã vào được, nhưng những bar ATR rộng hơn 3 USD vẫn bị từ chối đúng guard.
+Đây là XAUUSD chuẩn 100 oz: ở volume tối thiểu 0,01, mỗi 1.0 USD biến động giá tương đương 1 USD lỗ. Với stop ATR thường gặp, lỗ tối thiểu là **1,4–4,5 USD**. Cap cũ 0,25 USD khiến EA liên tục ghi `NO TRADE`; sau khi user xác nhận nâng cap lên **3 USD**, đa số tín hiệu đã vào được. Cap danh nghĩa hiện là 5 USD, nhưng ở vốn 100 USD ngân sách 3% vẫn là **3,00 USD**, nên mọi stop trên 3,00 USD bị từ chối đúng guard.
 
 ## Guard được áp dụng
 
-Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (cap 3 USD, phiên 07–15, skip 11/12/14). Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
+Cả hai chế độ đều đi qua: daily/weekly loss, drawdown, max trades/ngày, consecutive losses, daily profit pause, spread, tick volume, M1 ATR, khung giờ, news và self-monitor/safe mode. Từ v6.24 phiên mở **toàn bộ ngày broker** (`InpStartHour=0`, `InpEndHour=24`, `InpSkipHours` rỗng) theo yêu cầu người dùng; cơ chế lọc giờ vẫn còn trong code, chỉ cần điền lại `InpSkipHours` là bật lại. Cấu hình này **chưa có backtest** — mọi số ở mục Backtest bên dưới đều đo trên profile cũ (phiên 07–15, skip 11/12/14); riêng cap 3 USD của bản cũ bằng đúng ngân sách hiệu dụng hiện tại trên vốn 100 USD, nên số liệu đó vẫn dùng được cho khía cạnh tiền. Mặc định `InpFastEntry=false`: sau BOS/retest/xác nhận, entry chỉ được gửi khi có pullback M1 sâu tối thiểu 0,5R nhưng không vượt quá stop; không còn vào ngay trên nến BOS. Mặc định `InpAllowCounterTrend=false`: M5 sweep không được phép đi ngược khung D1/H1 đã xác nhận; `InpTrailStepR=0.05` siết bước trail sau khi có lãi, nhưng stop ATR ban đầu không đổi. Với basket, self-monitor soát rủi ro theo ngân sách mỗi lệnh của basket (`InpBasketLossPercent / InpBasketOrders`), không dùng cap 5 USD của lệnh đơn.
 
 ## Backtest
 
@@ -141,11 +141,11 @@ Script đọc log của **phiên đang chạy**, đếm lý do `SKIP` theo từn
 min(equity × risk%, InpMaxLossPerTradeUSD)  >=  InpATRMultiplier × ATR
 ```
 
-Đây là ràng buộc cứng, không phải heuristic. `InpRiskPercent` bị chặn ở 3,0 ngay trong `OnInit`, nên trên tài khoản 160 USD trần lỗ mỗi lệnh **không thể vượt 4,82 USD** dù đổi bất kỳ tham số nào trong preset. Stop là `1,5 × ATR`, vì vậy EA chỉ vào lệnh được khi **ATR ≤ 321 points**. Vàng M1 đang chạy 377–786 points, tức stop cần 5,66–11,78 USD — luôn vượt trần.
+Đây là ràng buộc cứng, không phải heuristic. `InpRiskPercent` bị chặn ở 3,0 ngay trong `OnInit`, nên trên **vốn 100 USD** trần lỗ mỗi lệnh là **3,00 USD** dù đổi bất kỳ tham số nào trong preset (con số 4,82 USD trong log cũ thuộc equity 160,68 USD). Với stop `1,5 × ATR`, EA chỉ vào lệnh khi **ATR ≤ 200 points**; ở `0,6 × ATR` (FAST) là **≤ 500 points**. Vàng M1 đang chạy 377–786 points, tức stop 1,5×ATR cần 5,66–11,78 USD — luôn vượt trần. Từ v6.27 dòng log `Budget fit:` in trực tiếp hai con số 200/500 này lúc EA khởi động.
 
-Hệ quả cần nhớ: nâng equity một mình **không** giải quyết được, vì `InpMaxLossPerTradeUSD` là trần USD cố định; equity vượt ~167 USD là trần đứng lại ở 5,00 USD. Muốn vào lệnh ở ATR 377 points phải nâng **đồng thời** equity ≥ 189 USD **và** cap ≥ 5,66 USD.
+Hệ quả cần nhớ: nâng equity một mình **không** giải quyết được, vì `InpMaxLossPerTradeUSD` là trần USD cố định; chỉ khi equity vượt ~166,70 USD thì 3% equity mới lớn hơn cap 5,00 USD và cap bắt đầu đứng yên. Muốn vào lệnh ở ATR 377 points với stop 1,5×ATR phải nâng **đồng thời** equity ≥ 189 USD **và** cap ≥ 5,66 USD.
 
-Ba cách tăng tần suất, xếp theo mức can thiệp: hạ `InpATRMultiplier` (cách duy nhất hiệu quả ngay trên tài khoản nhỏ, nhưng stop nằm trong nhiễu M1), nới chuỗi xác nhận (cắt phần lớn số phút bị chặn nhưng vẫn vô dụng khi ATR vượt trần tiền), hoặc nạp thêm vốn kèm nâng cap (cách duy nhất không đánh đổi chất lượng tín hiệu).
+Ba cách tăng tần suất, xếp theo mức can thiệp: hạ `InpATRMultiplier` (cách duy nhất hiệu quả ngay trên vốn 100, nhưng stop nằm trong nhiễu M1 — FAST ở 0,6 vẫn không phủ được toàn bộ dải ATR 377–786), nới chuỗi xác nhận (cắt phần lớn số phút bị chặn nhưng vẫn vô dụng khi ATR vượt trần tiền), hoặc nạp thêm vốn kèm nâng cap (cách duy nhất không đánh đổi chất lượng tín hiệu).
 
 ## Kiểm tra
 
