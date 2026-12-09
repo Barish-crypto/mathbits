@@ -187,6 +187,78 @@ interface UnifiedCreateJob {
     recovery_recommendation: string;
   } | null;
   warnings: string[];
+  observability?: {
+    job_id: string;
+    trace_id: string | null;
+    correlation_id: string | null;
+    queue_wait_ms: number;
+    execution_duration_ms: number;
+    retry_attempts: number;
+    recovery_status: "NONE" | "RECOVERING" | "VERIFIED_RECOVERED" | "RECOVERY_FAILED" | "RECOVERY_REFUSED";
+    worker_state: {
+      worker_id: string;
+      worker_type: string;
+      pid: number;
+      status: string;
+      last_heartbeat_at: string;
+    } | null;
+    resource_pressure: {
+      level: string;
+      admit_new_jobs: boolean;
+      effective_max_concurrent_renders: number;
+      use_cpu_fallback: boolean;
+      reasons: string[];
+    } | null;
+    active_incidents: Array<{
+      incident_id: string;
+      severity: string;
+      status: string;
+      category: string;
+      title: string;
+      occurrence_count: number;
+      suspected_cause: string;
+      confirmed_cause: string | null;
+      resolution_evidence: string | null;
+    }>;
+    diagnoses: Array<{
+      diagnosis_id: string;
+      category: string;
+      status: string;
+      suspected_cause: string;
+      confidence: number;
+      recommended_action: string;
+    }>;
+    recovery_history: Array<{
+      recovery_id: string;
+      action_type: string;
+      attempt: number;
+      max_attempts: number;
+      backoff_ms: number;
+      status: string;
+      preserved_checkpoints: string[];
+      regenerated_stages: string[];
+      verification_detail: string;
+      reason: string;
+      started_at: string;
+      completed_at: string | null;
+    }>;
+    trace_summary: {
+      trace_id: string;
+      correlation_id: string;
+      total_queue_wait_ms: number;
+      total_execution_ms: number;
+      spans: Array<{
+        span_id: string;
+        stage_name: string;
+        component: string;
+        attempt: number;
+        queue_wait_ms: number;
+        execution_duration_ms: number;
+        status: string;
+        error_message: string | null;
+      }>;
+    } | null;
+  } | null;
   audit_events: Array<{
     timestamp: string;
     action: string;
@@ -318,7 +390,7 @@ export function CreateUnifiedStudio({
   const [jobsHistory, setJobsHistory] = useState<UnifiedCreateJob[]>([]);
   const [activeJob, setActiveJob] = useState<UnifiedCreateJob | null>(null);
   const [resultTab, setResultTab] = useState<
-    "overview" | "workflow" | "script" | "artifacts" | "traceability" | "logs"
+    "overview" | "workflow" | "script" | "artifacts" | "traceability" | "logs" | "observability"
   >("overview");
 
   // Sync external catalog click into unified topic input
@@ -1131,6 +1203,58 @@ export function CreateUnifiedStudio({
             </div>
           )}
 
+          {/* M6.8 Real-Time Observability, Resource Pressure & Recovery Telemetry Bar */}
+          {activeJob.observability && (
+            <div className="rounded-lg border border-cyan-900/70 bg-slate-950/90 p-3 text-[11px] space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center gap-2 font-mono">
+                  <span className="text-cyan-300 font-semibold">M6.8 Telemetry</span>
+                  <span className="text-slate-400">
+                    queueWait={activeJob.observability.queue_wait_ms}ms · exec={activeJob.observability.execution_duration_ms}ms
+                  </span>
+                  <span className="text-slate-400">retries={activeJob.observability.retry_attempts}</span>
+                  {activeJob.observability.worker_state && (
+                    <span className="text-slate-400">
+                      worker={activeJob.observability.worker_state.worker_id} ({activeJob.observability.worker_state.status})
+                    </span>
+                  )}
+                  {activeJob.observability.resource_pressure && (
+                    <span className="text-slate-300">
+                      pressure={activeJob.observability.resource_pressure.level}
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-center gap-2 font-mono">
+                  <span
+                    className={`rounded border px-1.5 py-0.5 text-[10px] ${
+                      activeJob.observability.recovery_status === "VERIFIED_RECOVERED"
+                        ? "border-emerald-700 bg-emerald-950/60 text-emerald-300"
+                        : activeJob.observability.recovery_status === "RECOVERY_REFUSED" ||
+                            activeJob.observability.recovery_status === "RECOVERY_FAILED"
+                          ? "border-rose-700 bg-rose-950/60 text-rose-300"
+                          : activeJob.observability.recovery_status === "RECOVERING"
+                            ? "border-amber-700 bg-amber-950/60 text-amber-300"
+                            : "border-slate-700 bg-slate-900 text-slate-300"
+                    }`}
+                  >
+                    RECOVERY: {activeJob.observability.recovery_status}
+                  </span>
+                  <Link href="/m6#m68-observability" className="text-cyan-300 hover:underline font-sans">
+                    Ops Console ↗
+                  </Link>
+                </div>
+              </div>
+              {activeJob.observability.active_incidents.length > 0 && (
+                <div className="rounded border border-amber-800/70 bg-amber-950/30 px-2.5 py-1.5 text-amber-200">
+                  <strong>Incidents ({activeJob.observability.active_incidents.length}):</strong>{" "}
+                  {activeJob.observability.active_incidents
+                    .map((i) => `[${i.severity}/${i.status}] ${i.title}`)
+                    .join(" · ")}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Result & Inspector Tabs */}
           <div className="flex flex-wrap gap-2 border-b border-gray-800 pb-3 text-xs">
             {(
@@ -1141,6 +1265,10 @@ export function CreateUnifiedStudio({
                 ["artifacts", `4. M6.4 Artifacts (${activeJob.artifacts.length})`],
                 ["traceability", "5. M6.5 Traceability & Sources"],
                 ["logs", `6. Logs & Audit (${activeJob.logs.length})`],
+                [
+                  "observability",
+                  `7. M6.8 Trace & Recovery (${activeJob.observability?.recovery_history.length ?? 0})`,
+                ],
               ] as const
             ).map(([tabId, label]) => (
               <button
@@ -1409,6 +1537,96 @@ export function CreateUnifiedStudio({
                   </div>
                 ))}
               </div>
+            </div>
+          )}
+
+          {/* TAB 7: M6.8 Distributed Trace, Incidents, RCA & Recovery History */}
+          {resultTab === "observability" && (
+            <div className="space-y-4 text-xs">
+              {activeJob.observability ? (
+                <>
+                  <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 font-mono text-[11px] flex flex-wrap justify-between gap-2">
+                    <span>trace_id={activeJob.observability.trace_id ?? "—"}</span>
+                    <span>correlation_id={activeJob.observability.correlation_id ?? "—"}</span>
+                    <span>queue_wait={activeJob.observability.queue_wait_ms}ms · exec={activeJob.observability.execution_duration_ms}ms</span>
+                  </div>
+
+                  {activeJob.observability.trace_summary && (
+                    <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-1.5">
+                      <h5 className="font-semibold text-cyan-200">
+                        Distributed Trace Spans ({activeJob.observability.trace_summary.spans.length})
+                      </h5>
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1.5 font-mono text-[10px]">
+                        {activeJob.observability.trace_summary.spans.map((sp) => (
+                          <div key={sp.span_id} className="rounded border border-gray-800 bg-gray-900/70 p-2">
+                            <div className="flex justify-between">
+                              <strong className="text-white">{sp.stage_name}</strong>
+                              <span className={sp.status === "FAILED" ? "text-rose-400" : "text-emerald-400"}>
+                                {sp.status}
+                              </span>
+                            </div>
+                            <div className="text-gray-400">
+                              wait={sp.queue_wait_ms}ms · exec={sp.execution_duration_ms}ms · att={sp.attempt}
+                            </div>
+                            {sp.error_message && <div className="text-rose-300 truncate">{sp.error_message}</div>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-2">
+                      <h5 className="font-semibold text-cyan-200">
+                        Recovery History ({activeJob.observability.recovery_history.length})
+                      </h5>
+                      {activeJob.observability.recovery_history.length === 0 ? (
+                        <div className="text-gray-500">No recovery actions were required for this job.</div>
+                      ) : (
+                        activeJob.observability.recovery_history.map((rec) => (
+                          <div key={rec.recovery_id} className="rounded border border-gray-800 bg-gray-900/60 p-2 space-y-1">
+                            <div className="flex justify-between font-mono text-[11px]">
+                              <strong className="text-white">{rec.action_type} (att {rec.attempt}/{rec.max_attempts})</strong>
+                              <span className={rec.status === "VERIFIED_RECOVERED" ? "text-emerald-300" : "text-rose-300"}>
+                                {rec.status}
+                              </span>
+                            </div>
+                            <div className="text-gray-300">{rec.reason}</div>
+                            <div className="text-cyan-300 text-[11px]">Verification: {rec.verification_detail}</div>
+                            <div className="text-[10px] font-mono text-gray-400">
+                              preserved=[{rec.preserved_checkpoints.join(", ") || "none"}] · regenerated=[{rec.regenerated_stages.join(", ") || "none"}]
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+
+                    <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-2">
+                      <h5 className="font-semibold text-cyan-200">
+                        Incidents & RCA ({activeJob.observability.active_incidents.length})
+                      </h5>
+                      {activeJob.observability.active_incidents.length === 0 ? (
+                        <div className="text-gray-500">No incidents recorded for this job.</div>
+                      ) : (
+                        activeJob.observability.active_incidents.map((inc) => (
+                          <div key={inc.incident_id} className="rounded border border-gray-800 bg-gray-900/60 p-2 space-y-1">
+                            <div className="flex justify-between font-mono text-[11px]">
+                              <strong className="text-amber-200">[{inc.severity}] {inc.title}</strong>
+                              <span className="text-gray-400">{inc.status}</span>
+                            </div>
+                            <div className="text-gray-300">Cause: {inc.confirmed_cause ?? inc.suspected_cause}</div>
+                            {inc.resolution_evidence && (
+                              <div className="text-emerald-300 text-[11px]">Resolution: {inc.resolution_evidence}</div>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="text-gray-500">M6.8 telemetry is loading from the backend…</div>
+              )}
             </div>
           )}
         </section>

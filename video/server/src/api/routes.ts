@@ -2798,6 +2798,165 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.8 Universal Observability & Autonomous Recovery API ─────────────
+      if (path === "/api/m6/observability/overview" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        const forceRefresh = q.refresh === "1" || q.refresh === "true";
+        res.json(m68.getOperationsOverview({ forceHealthRefresh: forceRefresh }));
+        return;
+      }
+
+      if (path === "/api/m6/observability/health" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        const forceRefresh = q.refresh === "1" || q.refresh === "true";
+        res.json(m68.health.checkAll({ forceRefresh }));
+        return;
+      }
+
+      if (path === "/api/m6/observability/metrics" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        const { resources, pressure } = m68.evaluatePressureNow();
+        res.json({
+          resources,
+          pressure,
+          historical: m68.metrics.queryMetrics({
+            category: q.category ? (String(q.category) as any) : undefined,
+            job_id: q.jobId ? String(q.jobId) : undefined,
+            since: q.since ? String(q.since) : undefined,
+            limit: q.limit ? Number(q.limit) : 100,
+          }),
+          m4_production: m68.metrics.listRecentM4ProductionMetrics(30),
+        });
+        return;
+      }
+
+      if (path === "/api/m6/observability/traces" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        if (q.traceId) {
+          const trace = m68.telemetry.getTrace(String(q.traceId));
+          if (!trace) {
+            res.status(404).json({ error: "Trace not found" });
+            return;
+          }
+          res.json({ trace });
+          return;
+        }
+        if (q.jobId) {
+          const trace = m68.telemetry.getTraceForJob(String(q.jobId));
+          res.json({ trace });
+          return;
+        }
+        res.json({ traces: m68.telemetry.listRecentTraces(Number(q.limit || 25)) });
+        return;
+      }
+
+      if (path === "/api/m6/observability/logs" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        const logs = m68.telemetry.searchLogs({
+          level: q.level ? (String(q.level) as any) : undefined,
+          job_id: q.jobId ? String(q.jobId) : undefined,
+          workflow_id: q.workflowId ? String(q.workflowId) : undefined,
+          node_id: q.nodeId ? String(q.nodeId) : undefined,
+          worker_id: q.workerId ? String(q.workerId) : undefined,
+          artifact_id: q.artifactId ? String(q.artifactId) : undefined,
+          trace_id: q.traceId ? String(q.traceId) : undefined,
+          component: q.component ? String(q.component) : undefined,
+          error_category: q.errorCategory ? String(q.errorCategory) : undefined,
+          since: q.since ? String(q.since) : undefined,
+          until: q.until ? String(q.until) : undefined,
+          query: q.q ? String(q.q) : undefined,
+          limit: q.limit ? Number(q.limit) : 100,
+        });
+        res.json({ logs });
+        return;
+      }
+
+      if (path === "/api/m6/observability/incidents" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        res.json({
+          incidents: m68.incidentRca.listIncidents({
+            severity: q.severity ? (String(q.severity) as any) : undefined,
+            status: q.status ? (String(q.status) as any) : undefined,
+            category: q.category ? (String(q.category) as any) : undefined,
+            job_id: q.jobId ? String(q.jobId) : undefined,
+            limit: q.limit ? Number(q.limit) : 50,
+          }),
+          diagnoses: m68.incidentRca.listDiagnoses(50),
+        });
+        return;
+      }
+
+      const incTransMatch = path.match(/^\/api\/m6\/observability\/incidents\/([^/]+)\/transition$/);
+      if (incTransMatch && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot transition incidents" });
+          return;
+        }
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const incId = decodeURIComponent(incTransMatch[1]!);
+        const body = (req.body || {}) as Record<string, unknown>;
+        try {
+          const updated = m68.incidentRca.transitionIncident(
+            incId,
+            String(body.status ?? "TRIAGED") as any,
+            {
+              confirmed_cause: typeof body.confirmed_cause === "string" ? body.confirmed_cause : undefined,
+              mitigation: typeof body.mitigation === "string" ? body.mitigation : undefined,
+              recovery_action: typeof body.recovery_action === "string" ? body.recovery_action : undefined,
+              resolution_evidence: typeof body.resolution_evidence === "string" ? body.resolution_evidence : undefined,
+              evidence_note: typeof body.evidence_note === "string" ? body.evidence_note : undefined,
+            }
+          );
+          res.json({ incident: updated });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/m6/observability/recovery" && method === "GET") {
+        const { getSharedM68Service } = await import("../m68/index.js");
+        const m68 = getSharedM68Service();
+        const q = req.query ?? {};
+        res.json({
+          recovery_history: m68.recovery.listRecoveryRuns({
+            job_id: q.jobId ? String(q.jobId) : undefined,
+            limit: q.limit ? Number(q.limit) : 50,
+          }),
+          policy: m68.recovery.policy,
+        });
+        return;
+      }
+
+      const obsJobMatch = path.match(/^\/api\/m6\/observability\/jobs\/([^/]+)$/);
+      if (obsJobMatch && method === "GET") {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        const jobId = decodeURIComponent(obsJobMatch[1]!);
+        const found = svc.getJobAuthorized(jobId, user);
+        if (!found.ok) {
+          res.status(found.status).json({ error: found.error });
+          return;
+        }
+        res.json({
+          observability: svc.observability.getJobObservability(found.job.create_job_id, found.job.m6_job_id),
+        });
+        return;
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

@@ -295,6 +295,8 @@ export interface M671TraceabilityView {
   }>;
 }
 
+import type { M68JobObservabilityView } from "../m68/types.js";
+
 export interface M671LogEntry {
   timestamp: string;
   level: "info" | "warn" | "error";
@@ -381,6 +383,7 @@ export interface M671CreateJobRecord {
   logs: M671LogEntry[];
   error: M671ErrorDetail | null;
   warnings: string[];
+  observability?: M68JobObservabilityView | null;
   audit_events: Array<{
     timestamp: string;
     action: string;

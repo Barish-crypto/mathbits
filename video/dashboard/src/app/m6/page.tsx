@@ -6,6 +6,7 @@ import M64ArtifactRegistryPanel from "../../components/M64ArtifactRegistryPanel"
 import M65KnowledgeTraceabilityPanel from "../../components/M65KnowledgeTraceabilityPanel";
 import M66MultiJobPanel from "../../components/M66MultiJobPanel";
 import M67TemplateIntelligencePanel from "../../components/M67TemplateIntelligencePanel";
+import M68ObservabilityPanel from "../../components/M68ObservabilityPanel";
 import { parseFetchJson } from "../../lib/parseFetchJson";
 
 type M6Job = {
@@ -341,6 +342,7 @@ export default function M6OperatingSystemPage() {
       <M65KnowledgeTraceabilityPanel />
       <M66MultiJobPanel />
       <M67TemplateIntelligencePanel />
+      <M68ObservabilityPanel />
     </main>
   );
 }

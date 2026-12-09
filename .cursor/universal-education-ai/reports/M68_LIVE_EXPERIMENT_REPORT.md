@@ -1,0 +1,18 @@
+# M6.8 Live Failure & Recovery Experiments Report (Phase O)
+
+**Execution Script:** `C:\Project\video\server\scripts\m68-live-experiments.mts`  
+**Machine-Readable Evidence:** `C:\Project\video\server\data\m68_live_experiments_evidence.json`  
+**Run Window:** `2026-12-09T21:25:24.801Z` → `2026-12-09T21:25:59.006Z`  
+**Overall Verdict:** **7/7 PASSED (`all_passed: true`)** — Zero reused old MP4 files; zero production data damaged.
+
+## Summary Matrix
+
+| Exp | Scenario | Verdict | Key Real Evidence & Identifiers |
+|---|---|---|---|
+| **A** | Worker Crash | **PASS** | Child PID `36100` crashed exit `42` → stale heartbeat detected (`worker-expA-1796851525156`) → Incident `inc-1796851525386-f5a8dcde` (`RESOLVED`) → RCA `diag-1796851525384-0cbcd15d` (`WORKER_CRASH`, `CONFIRMED`) → Recovery `rec-1796851525407-9d490a20` (`RESTART_ISOLATED_WORKER`, `VERIFIED_RECOVERED`) → Replacement PID `16520` verified live. |
+| **B** | Transient Render Failure | **PASS** | Attempt 1 real FFmpeg non-zero exit (`3015096584`) → M6.3 render leases released (`0`) → Incident `inc-1796851525965-80762863` → `FFMPEG_FAILURE` (`CONFIRMED`) → Recovery `rec-1796851525983-9778e11a` (`VERIFIED_RECOVERED`) → Fresh 3.0s MP4 `C:\Project\video\server\outputs\m68_experiments\exp_b\exp_b_recovered_1796851525906.mp4` (`sha256: 60221cb2c3e3aa5ce9a7aca73925f5eb23df9d7fa2c7daf13a6369358f31cefe`, 1 artifact, 0 duplicates). |
+| **C** | Checkpoint Resume | **PASS** | Verified visualization artifact `uart-1796851526878-4ebf7b3b` (`sha256: 689398b0457d6e682c060d4bdf0271f7bce339b6d2751a8cb8449dc7a4f98774`) preserved (`upstream_regenerated: false`) across `["RESEARCH","SCIENTIFIC_VALIDATION","SCRIPT","STORYBOARD","VISUALIZATION"]`; resumed only `["AUDIO","TIMELINE","RENDER","QUALITY_CONTROL"]` (`rec-1796851526901-e364c019`, `VERIFIED_RECOVERED`). |
+| **D** | Resource Pressure | **PASS** | Bounded synthetic pressure (`CPU 96%`, `RAM 95%`) triggered `CRITICAL`, `admit_new_jobs: false`, `effective_max_concurrent_renders: 1`, `pause_low_priority_jobs: true`; hysteresis held during cooldown (`cooldown_held: true`), then recovered cleanly to `NORMAL` (`admit_new_jobs: true`). |
+| **E** | Artifact Corruption | **PASS** | Corrupted isolated blob `uart-1796851527799-39c12b3c` → SHA256 mismatch (`b90e20f0...` vs `ee76402b...`) → P1 Incident `inc-1796851527818-39c6e8d2` (`ARTIFACT_CORRUPTION`, `CONFIRMED`) → stale downstream detected (`["uart-1796851527802-10218335"]`) → safe immutable v2 regenerated (`uart-1796851527928-2dbecedc`, `VERIFIED_RECOVERED`) while `historical_v1_preserved: true`. |
+| **F** | Scientific Blocker | **PASS** | Contradicted claim `clm-1796851528278-b8e87e` → Incident `inc-1796851528283-e16358c6` (`DETECTED`) → RCA `SCIENTIFIC_CONTRADICTION` (`CONFIRMED`, `auto_recovery_eligible: false`) → Recovery strictly `REFUSED` (`executor_called: false`), `checkpoint_knowledge_fresh_ok: false`, job remained `BLOCKED`. |
+| **G** | Create End-to-End Recovery | **PASS** | Live Create job `create-1796851528416-d94f0a` (M6 `m6-1796851528411-86b5c4`, WF `wfexec-1796851542636-502d8c`, trace `tr-1796851528443-881e65e2c78f`) failed at `RENDER` on attempt 1 → Incident `inc-1796851542515-80bc8298` (`RESOLVED`) → Recovery `rec-1796851542546-b21aee96` (`RESUME_FROM_CHECKPOINT`, `VERIFIED_RECOVERED`) preserved 16 upstream checkpoints → Fresh 1920×1080 20s MP4 `C:\Project\video\server\outputs\m43\m43-1796851542824-3aad01\final.mp4` (`762,053 B`, **5-way bit-exact SHA256** `a06391a849c90f84c48bd3bf08bf30818d80290443ce90f5177fe1b9fd341c36`), `scientific_qc_status: SCIENTIFICALLY_VERIFIED`, `ops_overview_health: HEALTHY` (`7 M6 / 11 M4 / 9 Infra`). |

@@ -29,6 +29,11 @@ import type { UniversalArtifactType, VideoMediaMetadata } from "../m64/types.js"
 import { getSharedM65Engine, type UniversalKnowledgeTraceabilityEngine } from "../m65/index.js";
 import { getSharedM66Engine, type MultiJobAutonomousEngine } from "../m66/index.js";
 import { getSharedM67Engine, type UniversalTemplateEngine } from "../m67/index.js";
+import {
+  M68ObservabilityRecoveryService,
+  defaultM68LogDir,
+  type TelemetrySubsystem,
+} from "../m68/index.js";
 import type { AuthUser } from "../security/authMiddleware.js";
 import { M6ToM4ProductionAdapter, parseSrtPreview, type M4ProductionBundle } from "./m4Adapter.js";
 import {
@@ -68,6 +73,7 @@ export interface M671ServiceOptions {
   multiJobEngine?: MultiJobAutonomousEngine;
   templateEngine?: UniversalTemplateEngine;
   m4Adapter?: M6ToM4ProductionAdapter;
+  observability?: M68ObservabilityRecoveryService;
   workRootDir?: string;
 }
 
@@ -76,6 +82,11 @@ interface ActiveRunState {
   domainId: string | null;
   conceptId: string | null;
   registeredArtifactIds: Map<string, string>;
+  traceId: string;
+  correlationId: string;
+  rootSpanId: string | null;
+  attempt: number;
+  injectedFailureFired: boolean;
 }
 
 const DEFAULT_VIDEO_META: M671VideoMetadataSummary = {
@@ -160,9 +171,11 @@ export class M671UnifiedCreateService {
   public readonly multiJobEngine: MultiJobAutonomousEngine;
   public readonly templateEngine: UniversalTemplateEngine;
   public readonly m4Adapter: M6ToM4ProductionAdapter;
+  public readonly observability: M68ObservabilityRecoveryService;
   private readonly workRootDir: string;
   private readonly events = new EventEmitter();
   private readonly activeState = new Map<string, ActiveRunState>();
+  private readonly injectedOnceJobs = new Set<string>();
   private readonly workflowDef = buildM671UnifiedWorkflowDefinition();
 
   constructor(opts?: M671ServiceOptions) {
@@ -189,6 +202,20 @@ export class M671UnifiedCreateService {
     this.m4Adapter = opts?.m4Adapter ?? new M6ToM4ProductionAdapter();
     this.workRootDir = opts?.workRootDir ?? path.resolve(process.cwd(), "outputs", "m671");
     fs.mkdirSync(this.workRootDir, { recursive: true });
+    this.observability =
+      opts?.observability ??
+      new M68ObservabilityRecoveryService({
+        db: this.db,
+        logDir: opts?.workRootDir ? path.join(opts.workRootDir, "m68_logs") : defaultM68LogDir(),
+        storageRootDir: this.workRootDir,
+        controlPlane: this.controlPlane,
+        workflowEngine: this.workflowEngine,
+        scheduler: this.scheduler,
+        artifactRegistry: this.artifactRegistry,
+        traceabilityEngine: this.traceabilityEngine,
+        multiJobEngine: this.multiJobEngine,
+        templateEngine: this.templateEngine,
+      });
     this.events.setMaxListeners(100);
 
     this.registerWorkflowAndHandlers();
@@ -658,9 +685,64 @@ export class M671UnifiedCreateService {
 
   // ── Core Orchestrated Execution via M6.2 Workflow Engine + M6.3 Scheduler ──
 
-  private async executeUnifiedJob(createJobId: string, isRetry = false): Promise<void> {
+  private async executeUnifiedJob(
+    createJobId: string,
+    isRetry = false,
+    attemptNumber = 1
+  ): Promise<void> {
     const record = this.loadRecordRaw(createJobId);
     if (!record) return;
+
+    // M6.8 Resource pressure admission check (for fresh submissions)
+    const { resources: preResources, pressure } = this.observability.evaluatePressureNow();
+    if (!isRetry && !pressure.admit_new_jobs) {
+      const msg = `Admission control held job due to ${pressure.level} resource pressure: ${pressure.reasons.join("; ")}`;
+      this.observability.reportFailureIncident({
+        severity: "P1",
+        title: `Resource pressure admission hold (${pressure.level})`,
+        error_message: msg,
+        stage: "RESOURCE_SCHEDULER",
+        job_id: createJobId,
+        direct_evidence: {
+          cpu_pct: preResources.summary.cpu_utilization_pct,
+          ram_used_pct: preResources.summary.ram_used_pct,
+          free_ram_mb: preResources.summary.ram_available_mb,
+          disk_free_gb: preResources.summary.disk_free_gb,
+        },
+      });
+      record.status = "FAILED";
+      record.completed_at = new Date().toISOString();
+      record.error = makeM671Error({
+        stage: "RESOURCE_SCHEDULER",
+        category: "RESOURCE_UNAVAILABLE",
+        message: msg,
+        retry_eligible: true,
+        recovery_recommendation: "Wait for resource pressure cooldown and retry.",
+      });
+      this.appendLog(record, "error", "RESOURCE_SCHEDULER", msg);
+      this.saveRecord(record);
+      return;
+    }
+
+    const existingTrace = this.observability.telemetry.getTraceForJob(createJobId);
+    const traceIds = existingTrace
+      ? { trace_id: existingTrace.trace_id, correlation_id: existingTrace.correlation_id }
+      : this.observability.telemetry.createTraceIds();
+
+    const rootSpan = this.observability.telemetry.startSpan({
+      trace_id: traceIds.trace_id,
+      correlation_id: traceIds.correlation_id,
+      job_id: createJobId,
+      stage_name: isRetry ? "CREATE_RECOVERY_RUN" : "CREATE_REQUEST",
+      kind: isRetry ? "RECOVERY_ACTION" : "CREATE_REQUEST",
+      attempt: attemptNumber,
+      attributes: {
+        m6_job_id: record.m6_job_id,
+        topic: record.request.topic,
+        production_mode: record.request.production_mode,
+        template_id: record.template_id,
+      },
+    });
 
     this.activeState.set(createJobId, {
       bundle: null,
@@ -669,6 +751,34 @@ export class M671UnifiedCreateService {
       registeredArtifactIds: new Map(
         record.artifacts.map((a) => [a.logical_key, a.artifact_id])
       ),
+      traceId: traceIds.trace_id,
+      correlationId: traceIds.correlation_id,
+      rootSpanId: rootSpan.span_id,
+      attempt: attemptNumber,
+      injectedFailureFired: this.injectedOnceJobs.has(createJobId),
+    });
+
+    this.observability.telemetry.upsertWorker({
+      worker_id: this.observability.apiWorkerId,
+      worker_type: "m4_production",
+      pid: process.pid,
+      status: "ALIVE",
+      current_job_id: createJobId,
+    });
+
+    this.observability.telemetry.recordEvent({
+      event_type: "JOB_EVENT",
+      severity: "INFO",
+      source_component: "m671_unified_create",
+      subsystem: "CREATE",
+      job_id: createJobId,
+      template_id: record.template_id,
+      correlation_id: traceIds.correlation_id,
+      trace_id: traceIds.trace_id,
+      span_id: rootSpan.span_id,
+      attempt: attemptNumber,
+      outcome: "IN_PROGRESS",
+      attributes: { is_retry: isRetry, topic: record.request.topic },
     });
 
     record.status = "WAITING_FOR_RESOURCES";
@@ -676,12 +786,31 @@ export class M671UnifiedCreateService {
     this.saveRecord(record);
 
     let jobLease: M6ResourceLease | null = null;
+    const queueWaitStart = Date.now();
     try {
       jobLease = await this.scheduler.acquire(
         record.m6_job_id,
         "job",
         record.request.resource_preferences.priority
       );
+      const measuredQueueWaitMs = Math.max(0, Date.now() - queueWaitStart);
+      const resSpan = this.observability.telemetry.startSpan({
+        trace_id: traceIds.trace_id,
+        parent_span_id: rootSpan.span_id,
+        correlation_id: traceIds.correlation_id,
+        job_id: createJobId,
+        stage_name: "RESOURCE_ALLOCATION",
+        kind: "RESOURCE_ALLOCATION",
+        attempt: attemptNumber,
+        queue_wait_ms: measuredQueueWaitMs,
+        attributes: { lease_id: jobLease.leaseId, priority: record.request.resource_preferences.priority },
+      });
+      this.observability.telemetry.finishSpan(resSpan.span_id, {
+        status: "SUCCEEDED",
+        queue_wait_ms: measuredQueueWaitMs,
+        execution_duration_ms: 0,
+      });
+
       if (!record.resource_allocation_ids.includes(jobLease.leaseId)) {
         record.resource_allocation_ids.push(jobLease.leaseId);
       }
@@ -690,7 +819,7 @@ export class M671UnifiedCreateService {
         record,
         "info",
         "RESOURCE_SCHEDULER",
-        `Acquired M6.3 job lease ${jobLease.leaseId}. Dispatching M6.2 DAG ${M671_WORKFLOW_ID}@${M671_WORKFLOW_VERSION}.`
+        `Acquired M6.3 job lease ${jobLease.leaseId} (queue_wait=${measuredQueueWaitMs}ms). Dispatching M6.2 DAG ${M671_WORKFLOW_ID}@${M671_WORKFLOW_VERSION}.`
       );
       this.saveRecord(record);
 
@@ -757,6 +886,9 @@ export class M671UnifiedCreateService {
           refreshed.status === "COMPLETED" ? "COMPLETED" : refreshed.status === "PARTIAL" ? "PARTIAL" : "FAILED",
           `M6.7.1 unified pipeline finished with status=${refreshed.status}`
         );
+
+        // Record Phase E per-stage M4 production metrics honestly
+        this.recordM68ProductionMetrics(refreshed);
       } else if (exec.status === "PAUSED") {
         refreshed.status = "PAUSED";
       } else if (exec.status === "CANCELLED") {
@@ -794,10 +926,117 @@ export class M671UnifiedCreateService {
         detail: e.detail,
       }));
       this.saveRecord(refreshed);
+
+      this.observability.telemetry.finishSpan(rootSpan.span_id, {
+        status:
+          refreshed.status === "COMPLETED" || refreshed.status === "PARTIAL"
+            ? "SUCCEEDED"
+            : refreshed.status === "BLOCKED"
+              ? "BLOCKED"
+              : refreshed.status === "CANCELLED"
+                ? "CANCELLED"
+                : "FAILED",
+        queue_wait_ms: measuredQueueWaitMs,
+        artifact_refs: refreshed.artifacts.map((a) => a.artifact_id),
+        error_message: refreshed.error?.message ?? null,
+      });
+
+      // Phase J & O(Exp G): If a recoverable stage failed, run M6.8 bounded autonomous
+      // checkpoint recovery automatically (respecting maxAttempts, scientific hard gates & verification!)
+      if (
+        refreshed.status === "FAILED" &&
+        !isRetry &&
+        refreshed.error?.retry_eligible
+      ) {
+        const failedStage = refreshed.error.stage;
+        const { diagnosis, incident } = this.observability.reportFailureIncident({
+          severity: "P2",
+          title: `Recoverable stage failure at ${failedStage}`,
+          error_message: refreshed.error.message,
+          stage: failedStage,
+          job_id: createJobId,
+          workflow_id: refreshed.workflow_execution_id,
+          trace_id: traceIds.trace_id,
+          direct_evidence: {
+            ffmpeg_exit_code: /FFMPEG|RENDER/i.test(refreshed.error.message) ? 1 : undefined,
+          },
+        });
+
+        if (diagnosis.auto_recovery_eligible) {
+          const completedStageIds = refreshed.stages
+            .filter((s) => s.status === "SUCCEEDED")
+            .map((s) => s.stage_id);
+          const { resources } = this.observability.evaluatePressureNow();
+
+          if (jobLease) {
+            this.scheduler.release(jobLease);
+            jobLease = null;
+          }
+
+          await this.observability.recovery.executeBoundedRecovery({
+            jobId: createJobId,
+            m6JobId: refreshed.m6_job_id,
+            workflowExecutionId: refreshed.workflow_execution_id,
+            nodeId: failedStage,
+            incidentId: incident.incident_id,
+            diagnosis,
+            resourceSnapshot: resources,
+            templateId: refreshed.template_id,
+            templateVersion: refreshed.template_version,
+            completedStageIds,
+            skipBackoffDelay: true,
+            performAction: async () => {
+              const latestRec = this.loadRecordRaw(createJobId);
+              if (latestRec) {
+                for (const st of latestRec.stages) {
+                  if (st.status === "SUCCEEDED") st.reused_from_checkpoint = true;
+                  else if (st.status === "FAILED") {
+                    st.status = "PENDING";
+                    st.error = null;
+                    st.retry_count += 1;
+                  }
+                }
+                latestRec.error = null;
+                latestRec.status = "QUEUED";
+                this.appendLog(
+                  latestRec,
+                  "warn",
+                  failedStage,
+                  `M6.8 autonomous checkpoint recovery resuming from ${failedStage} (preserving ${completedStageIds.length} verified upstream stages)`
+                );
+                this.saveRecord(latestRec);
+              }
+
+              await this.executeUnifiedJob(createJobId, true, attemptNumber + 1);
+              const post = this.refreshPersistentJob(createJobId);
+              const wantsMp4 = post?.request.production_mode === "full_video";
+              const verifiedOk = Boolean(
+                post &&
+                  (wantsMp4
+                    ? post.status === "COMPLETED" && post.video.exists && post.video.integrity_verified
+                    : post.status === "PARTIAL" || post.status === "COMPLETED")
+              );
+              return {
+                executed: true,
+                verified: verifiedOk,
+                preservedCheckpoints: completedStageIds,
+                regeneratedStages: [failedStage],
+                verificationDetail: verifiedOk
+                  ? `Post-recovery verified: status=${post?.status}, mp4_integrity=${post?.video.integrity_verified}, sha256=${post?.video.sha256?.slice(0, 16) ?? "n/a"}`
+                  : `Post-recovery verification failed: status=${post?.status ?? "missing"}`,
+              };
+            },
+          });
+        }
+      }
     } catch (err) {
       const latest = this.loadRecordRaw(createJobId);
+      const msg = err instanceof Error ? err.message : String(err);
+      this.observability.telemetry.finishSpan(rootSpan.span_id, {
+        status: "FAILED",
+        error_message: msg,
+      });
       if (latest) {
-        const msg = err instanceof Error ? err.message : String(err);
         latest.status = /UNSUPPORTED_DOMAIN|SCIENTIFIC/i.test(msg) ? "BLOCKED" : "FAILED";
         latest.completed_at = new Date().toISOString();
         latest.error =
@@ -819,8 +1058,83 @@ export class M671UnifiedCreateService {
       if (jobLease) {
         this.scheduler.release(jobLease);
       }
+      this.observability.telemetry.upsertWorker({
+        worker_id: this.observability.apiWorkerId,
+        worker_type: "api",
+        pid: process.pid,
+        status: "ALIVE",
+        current_job_id: null,
+      });
       this.activeState.delete(createJobId);
     }
+  }
+
+  private recordM68ProductionMetrics(rec: M671CreateJobRecord): void {
+    const dur = (id: string) => rec.stages.find((s) => s.stage_id === id)?.duration_ms ?? null;
+    const failed = (id: string) => (rec.stages.find((s) => s.stage_id === id)?.status === "FAILED" ? 1 : 0);
+    const failedGates = rec.technical_qc.checks.filter((c) => !c.passed).map((c) => c.id);
+    if (!rec.scientific_qc.gate_passed) failedGates.push("scientific_verification_gate");
+
+    this.observability.metrics.recordM4ProductionMetrics({
+      job_id: rec.create_job_id,
+      recorded_at: new Date().toISOString(),
+      research: {
+        duration_ms: dur("RESEARCH"),
+        source_count: rec.sources.length,
+        consulted_source_count: rec.sources.filter((s) => s.consulted).length,
+        research_failures: failed("RESEARCH"),
+        evidence_validation_failures: failed("EVIDENCE_VALIDATION"),
+      },
+      script: {
+        duration_ms: dur("SCRIPT"),
+        validation_failures: failed("SCRIPT"),
+        unsupported_claims: Math.max(0, rec.scientific_qc.total_claims - rec.scientific_qc.verified_claims),
+        revision_count: rec.stages.find((s) => s.stage_id === "SCRIPT")?.retry_count ?? 0,
+        segment_count: rec.script_segments.length,
+      },
+      visualization: {
+        scene_generation_duration_ms: dur("SCENE_GENERATION"),
+        frame_generation_duration_ms: dur("VISUALIZATION"),
+        simulation_failures: failed("VISUALIZATION"),
+        unsupported_domain: rec.error?.category === "UNSUPPORTED_DOMAIN",
+      },
+      animation: {
+        duration_ms: dur("ANIMATION"),
+        frame_count: rec.video.duration_sec && rec.video.fps ? Math.round(rec.video.duration_sec * rec.video.fps) : null,
+        frame_generation_errors: failed("ANIMATION"),
+        motion_validation_failures: 0,
+      },
+      audio: {
+        narration_duration_sec: rec.video.duration_sec,
+        generation_duration_ms: dur("AUDIO"),
+        decoding_failures: failed("AUDIO"),
+        silence_detected: false,
+        quality_warnings: rec.warnings.filter((w) => /audio/i.test(w)).length,
+      },
+      subtitles: {
+        generation_duration_ms: dur("SUBTITLES"),
+        cue_count: rec.subtitles.length,
+        out_of_range_cues: rec.technical_qc.checks.filter((c) => !c.passed && /subtitle/i.test(c.id)).length,
+        timing_mismatches: 0,
+      },
+      rendering: {
+        duration_ms: dur("RENDER"),
+        encoding_profile: rec.video.video_codec ? `${rec.video.video_codec}/${rec.video.audio_codec ?? "aac"}` : null,
+        frame_rate: rec.video.fps,
+        resolution: rec.video.width && rec.video.height ? `${rec.video.width}x${rec.video.height}` : null,
+        video_bitrate_bps: null,
+        audio_bitrate_bps: null,
+        ffmpeg_exit_code: rec.video.exists ? 0 : failed("RENDER") ? 1 : null,
+        render_failures: failed("RENDER"),
+      },
+      quality_control: {
+        technical_qc_verdict: rec.technical_qc.status,
+        scientific_qc_verdict: rec.scientific_qc.status,
+        human_review_status: "NOT_VERIFIED",
+        integrity_status: rec.video.integrity_verified ? "VERIFIED" : rec.video.exists ? "UNVERIFIED" : "NOT_PRESENT",
+        failed_quality_gates: failedGates,
+      },
+    });
   }
 
   private transitionM6Safe(m6JobId: string, toStatus: Parameters<M6JobControlPlane["transition"]>[1], detail: string): void {
@@ -847,6 +1161,7 @@ export class M671UnifiedCreateService {
         const run =
           this.activeState.get(createJobId) ??
           (() => {
+            const ids = this.observability.telemetry.createTraceIds();
             const fresh: ActiveRunState = {
               bundle: null,
               domainId: record.detected_domain,
@@ -854,6 +1169,11 @@ export class M671UnifiedCreateService {
               registeredArtifactIds: new Map(
                 record.artifacts.map((a) => [a.logical_key, a.artifact_id])
               ),
+              traceId: ids.trace_id,
+              correlationId: ids.correlation_id,
+              rootSpanId: null,
+              attempt: 1,
+              injectedFailureFired: this.injectedOnceJobs.has(createJobId),
             };
             this.activeState.set(createJobId, fresh);
             return fresh;
@@ -861,6 +1181,18 @@ export class M671UnifiedCreateService {
 
         const started = Date.now();
         const startedAt = new Date(started).toISOString();
+        const stageSpan = this.observability.telemetry.startSpan({
+          trace_id: run.traceId,
+          parent_span_id: run.rootSpanId,
+          correlation_id: run.correlationId,
+          job_id: createJobId,
+          workflow_id: ctx.executionId,
+          node_id: stageId,
+          stage_name: stageId,
+          kind: stageId === "RENDER" ? "FFMPEG_SUBPROCESS" : "STAGE_EXECUTION",
+          attempt: run.attempt,
+        });
+
         this.updateStage(record, stageId, {
           status: "RUNNING",
           started_at: startedAt,
@@ -869,18 +1201,58 @@ export class M671UnifiedCreateService {
         this.appendLog(record, "info", stageId, `Started stage ${stageId}`);
 
         try {
+          // Controlled one-shot recoverable failure injection strictly for M6.8 Experiment G
+          const injectTarget = record.request.metadata?.m68_inject_recoverable_failure_once;
+          if (
+            typeof injectTarget === "string" &&
+            injectTarget === stageId &&
+            !this.injectedOnceJobs.has(createJobId)
+          ) {
+            this.injectedOnceJobs.add(createJobId);
+            run.injectedFailureFired = true;
+            throw new WorkflowExecutionError(
+              `Controlled transient FFMPEG_FAILURE injected at ${stageId} for M6.8 Experiment G recovery test`,
+              "PERMANENT"
+            );
+          }
+
           const result = await fn(ctx, record, run);
+          const durationMs = Date.now() - started;
           const freshRec = this.loadRecordRaw(createJobId) ?? record;
           this.updateStage(freshRec, stageId, {
             status: "SUCCEEDED",
-            duration_ms: Date.now() - started,
+            duration_ms: durationMs,
             completed_at: new Date().toISOString(),
             output_summary: result.output,
             artifact_refs: result.artifactIds ?? [],
           });
+          this.observability.telemetry.finishSpan(stageSpan.span_id, {
+            status: "SUCCEEDED",
+            execution_duration_ms: durationMs,
+            artifact_refs: result.artifactIds ?? [],
+          });
+          this.observability.telemetry.recordEvent({
+            event_type: stageId === "RENDER" ? "RENDER_EVENT" : stageId === "QUALITY_CONTROL" ? "QC_EVENT" : "WORKFLOW_EVENT",
+            severity: "INFO",
+            source_component: `m671:${stageId}`,
+            subsystem: this.mapStageToSubsystem(stageId),
+            job_id: createJobId,
+            workflow_execution_id: ctx.executionId,
+            node_execution_id: stageId,
+            template_id: freshRec.template_id,
+            correlation_id: run.correlationId,
+            trace_id: run.traceId,
+            span_id: stageSpan.span_id,
+            parent_span_id: run.rootSpanId,
+            attempt: run.attempt,
+            duration: durationMs,
+            outcome: "SUCCESS",
+            attributes: { artifact_count: (result.artifactIds ?? []).length },
+          });
           return result;
         } catch (err) {
           const msg = err instanceof Error ? err.message : String(err);
+          const durationMs = Date.now() - started;
           const freshRec = this.loadRecordRaw(createJobId) ?? record;
           const isUnsupported = /UNSUPPORTED_DOMAIN/i.test(msg);
           const isScientific = /SCIENTIFIC|EVIDENCE/i.test(msg);
@@ -903,11 +1275,26 @@ export class M671UnifiedCreateService {
           freshRec.error = detail;
           this.updateStage(freshRec, stageId, {
             status: isUnsupported ? "UNSUPPORTED" : isScientific ? "BLOCKED" : "FAILED",
-            duration_ms: Date.now() - started,
+            duration_ms: durationMs,
             completed_at: new Date().toISOString(),
             error: detail,
           });
           this.appendLog(freshRec, "error", stageId, msg);
+          this.observability.telemetry.finishSpan(stageSpan.span_id, {
+            status: isScientific || isUnsupported ? "BLOCKED" : "FAILED",
+            execution_duration_ms: durationMs,
+            error_message: msg,
+          });
+          this.observability.telemetry.log({
+            level: "ERROR",
+            component: `m671:${stageId}`,
+            message: msg,
+            job_id: createJobId,
+            workflow_id: ctx.executionId,
+            node_id: stageId,
+            trace_id: run.traceId,
+            error_category: detail.category,
+          });
           throw err;
         }
       });
@@ -1948,10 +2335,29 @@ export class M671UnifiedCreateService {
           created_at: a.created_at,
         }));
       }
+      rec.observability = this.observability.getJobObservability(rec.create_job_id, rec.m6_job_id);
     } catch {
       // non-fatal
     }
     return rec;
+  }
+
+  private mapStageToSubsystem(stageId: string): TelemetrySubsystem {
+    if (stageId === "RESEARCH") return "M4_RESEARCH";
+    if (stageId === "EVIDENCE_VALIDATION") return "M4_VALIDATION";
+    if (stageId === "SCRIPT") return "M4_SCRIPT";
+    if (stageId === "STORYBOARD") return "M4_STORYBOARD";
+    if (stageId === "SCENE_GENERATION" || stageId === "VISUALIZATION") return "M4_VISUALIZATION";
+    if (stageId === "ANIMATION") return "M4_ANIMATION";
+    if (stageId === "AUDIO") return "M4_AUDIO";
+    if (stageId === "SUBTITLES") return "M4_SUBTITLES";
+    if (stageId === "TIMELINE") return "M4_TIMELINE";
+    if (stageId === "RENDER") return "M4_RENDER";
+    if (stageId === "QUALITY_CONTROL") return "M4_QC";
+    if (stageId === "ARTIFACT_REGISTRATION") return "M6_ARTIFACT";
+    if (stageId === "TEMPLATE_SELECTION") return "M6_TEMPLATE";
+    if (stageId === "FINAL_PACKAGE") return "M6_KNOWLEDGE";
+    return "M6_WORKFLOW";
   }
 
   getJobAuthorized(

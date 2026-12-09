@@ -618,4 +618,29 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(studio, /M6\.5 Traceability/);
     assert.match(studio, /Download Verified MP4/);
   });
+
+  it("M6.8 Observability & Autonomous Recovery proxies, Ops Console, and Create integration are wired", () => {
+    assert.match(read("api/m6/observability/overview/route.ts"), /\/api\/m6\/observability\/overview/);
+    assert.match(read("api/m6/observability/health/route.ts"), /\/api\/m6\/observability\/health/);
+    assert.match(read("api/m6/observability/metrics/route.ts"), /\/api\/m6\/observability\/metrics/);
+    assert.match(read("api/m6/observability/traces/route.ts"), /\/api\/m6\/observability\/traces/);
+    assert.match(read("api/m6/observability/logs/route.ts"), /\/api\/m6\/observability\/logs/);
+    assert.match(read("api/m6/observability/incidents/route.ts"), /\/api\/m6\/observability\/incidents/);
+    assert.match(read("api/m6/observability/incidents/[id]/transition/route.ts"), /\/transition/);
+    assert.match(read("api/m6/observability/recovery/route.ts"), /\/api\/m6\/observability\/recovery/);
+    assert.match(read("api/m6/observability/jobs/[id]/route.ts"), /\/api\/m6\/observability\/jobs\//);
+    const m6Page = read("m6/page.tsx");
+    assert.match(m6Page, /M68ObservabilityPanel/);
+    const panel = read("../components/M68ObservabilityPanel.tsx");
+    assert.match(panel, /1\. System Overview/);
+    assert.match(panel, /12\. Incident Center/);
+    assert.match(panel, /13\. Root Cause Diagnostics/);
+    assert.match(panel, /14\. Recovery History/);
+    assert.match(panel, /15\. Historical Metrics/);
+    assert.match(panel, /NOT_AVAILABLE/);
+    const studio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(studio, /M6\.8 Telemetry/);
+    assert.match(studio, /VERIFIED_RECOVERED/);
+    assert.match(studio, /\/m6#m68-observability/);
+  });
 });
