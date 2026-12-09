@@ -1,0 +1,1571 @@
+{
+  "milestone": "M7.2",
+  "executed_at": "2026-12-09T23:06:29.705Z",
+  "backend_url": "http://127.0.0.1:3000",
+  "providers_catalog_count": 7,
+  "experiments_total": 6,
+  "experiments_succeeded": 6,
+  "experiments": [
+    {
+      "code": "A",
+      "label": "Mathematics",
+      "topic": "Fourier Series and Signal Reconstruction",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 6626,
+      "research_run_id": "m72run-1796857561461-31bf48",
+      "research_plan_id": "rplan-1796857555007-9f051d",
+      "topic_id": "topic-1796857554984-27245d",
+      "primary_domain": "mathematics",
+      "secondary_domains": [
+        "engineering",
+        "physics"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857555007-9f051d",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Fourier Series and Signal Reconstruction"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Fourier Series and Signal Reconstruction equation derivation convergence",
+            "Fourier Series and Signal Reconstruction"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Fourier Series and Signal Reconstruction comparison relationship",
+            "Fourier Series and Signal Reconstruction"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Fourier Series and Signal Reconstruction limitations assumptions approximation",
+            "Fourier Series and Signal Reconstruction"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 13,
+      "independent_source_count": 13,
+      "retrieval_statuses": {
+        "PARTIALLY_RETRIEVED": 11,
+        "DISCOVERED": 2
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W4312447581",
+          "title": "Discrete Time Sequence Reconstruction of a Signal Based on Local Approximation Using a Fourier Series by an Orthogonal System of Trigonometric Functions",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.15622/ia.21.5.7",
+          "url": "https://doi.org/10.15622/ia.21.5.7",
+          "publication_date": "2022",
+          "access_date": "2026-12-09T23:05:56.325Z"
+        },
+        {
+          "source_id": "openalex-W4403442239",
+          "title": "基于傅里叶级数的光栅波长信号重构及振动位移精准测量",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.3788/gzxb20245308.0806002",
+          "url": "https://doi.org/10.3788/gzxb20245308.0806002",
+          "publication_date": "2024",
+          "access_date": "2026-12-09T23:05:56.325Z"
+        },
+        {
+          "source_id": "crossref-10.1016/j.ymssp.2007.11.002",
+          "title": "Tomographic reconstruction using a generalized regressive discrete Fourier series",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1016/j.ymssp.2007.11.002",
+          "url": "https://doi.org/10.1016/j.ymssp.2007.11.002",
+          "publication_date": "2007-11-20",
+          "access_date": "2026-12-09T23:05:57.282Z"
+        },
+        {
+          "source_id": "crossref-10.1016/b978-012560990-6/50015-4",
+          "title": "Fourier Series and Fourier Integrals",
+          "provider": "crossref",
+          "category": "SECONDARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1016/b978-012560990-6/50015-4",
+          "url": "https://doi.org/10.1016/b978-012560990-6/50015-4",
+          "publication_date": "2007-8-9",
+          "access_date": "2026-12-09T23:05:57.282Z"
+        },
+        {
+          "source_id": "openalex-W1979771852",
+          "title": "On the convergence rate of a modified Fourier series",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1090/s0025-5718-09-02204-2",
+          "url": "https://doi.org/10.1090/s0025-5718-09-02204-2",
+          "publication_date": "2009",
+          "access_date": "2026-12-09T23:05:56.944Z"
+        },
+        {
+          "source_id": "openalex-W1869612583",
+          "title": "Reconstruction in Fourier space",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1093/mnras/stv1581",
+          "url": "https://doi.org/10.1093/mnras/stv1581",
+          "publication_date": "2015",
+          "access_date": "2026-12-09T23:05:56.944Z"
+        }
+      ],
+      "evidence_count": 22,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-eface6d70025",
+          "source_id": "openalex-W4312447581",
+          "type": "DERIVATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W4312447581#abstract&sentence=9",
+          "quote": "The peculiarity of the mathematical equations obtained in this paper for signal reconstruction is that they do not require the preliminary calculation of the Fourier series coeffic"
+        },
+        {
+          "evidence_id": "ev-7692d4024f69",
+          "source_id": "openalex-W4312447581",
+          "type": "DERIVATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W4312447581#abstract&sentence=5",
+          "quote": "The approximating model is a Fourier series on an orthogonal system of trigonometric functions."
+        },
+        {
+          "evidence_id": "ev-f06b782674ba",
+          "source_id": "openalex-W4403442239",
+          "type": "DERIVATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W4403442239#abstract&sentence=22",
+          "quote": "The results of complex vibration experiments show that when there are multiple vibrations of different frequencies in the environment, the grating wavelength conversion method base"
+        }
+      ],
+      "claim_count": 22,
+      "claim_statuses": {
+        "VERIFIED": 6,
+        "PARTIALLY_VERIFIED": 16
+      },
+      "contradiction_count": 0,
+      "contradictions": [],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "PARTIAL",
+      "questions_answered": 4,
+      "questions_partially_answered": 0,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 37,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857561459-45db8b",
+      "executive_summary": "Research run for \"Fourier Series and Signal Reconstruction\" (mathematics) discovered 13 source record(s) (13 independent non-duplicate), extracted 22 provenance-linked evidence span(s), linked 22 claim(s), detected 0 contradiction/divergence record(s), and achieved completeness status PARTIAL.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857561566-7efb3f37",
+        "m64_content_hash": "709e2b1bbcb8bbef3c4d248d583fb185e8e5e627d9af5f227e5491d7ea126534",
+        "m65_source_ids": [
+          "src-1796857561461-9a3f3b",
+          "src-1796857561463-95c68a",
+          "src-1796857561464-204fd1",
+          "src-1796857561466-6fb46a",
+          "src-1796857561467-4e8e00",
+          "src-1796857561469-2ce520",
+          "src-1796857561470-ae73ee",
+          "src-1796857561472-3170b9",
+          "src-1796857561473-ea7371",
+          "src-1796857561475-19c965",
+          "src-1796857561476-7484c7",
+          "src-1796857561477-029311",
+          "src-1796857561479-c76cf6"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857561481-37a253",
+          "ev-1796857561483-ffed62",
+          "ev-1796857561485-93c40b",
+          "ev-1796857561487-bad7c4",
+          "ev-1796857561488-e55be3",
+          "ev-1796857561490-8f515a",
+          "ev-1796857561492-1365e2",
+          "ev-1796857561494-d20deb",
+          "ev-1796857561495-2187bc",
+          "ev-1796857561497-aadd84",
+          "ev-1796857561499-8101bc",
+          "ev-1796857561500-639b58",
+          "ev-1796857561502-348098",
+          "ev-1796857561504-b3fefa",
+          "ev-1796857561506-16d857",
+          "ev-1796857561508-54e5b2",
+          "ev-1796857561509-da7bb4",
+          "ev-1796857561511-55df78",
+          "ev-1796857561513-9d8b6b",
+          "ev-1796857561514-5d2761",
+          "ev-1796857561516-48a314",
+          "ev-1796857561518-11452e"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857561523-d444ae",
+          "clm-1796857561526-d8b273",
+          "clm-1796857561528-54d384",
+          "clm-1796857561531-3ba558",
+          "clm-1796857561533-2425a4",
+          "clm-1796857561535-b36fcb",
+          "clm-1796857561538-b7525d",
+          "clm-1796857561541-7ddede",
+          "clm-1796857561543-2244a3",
+          "clm-1796857561545-39d44d",
+          "clm-1796857561548-e6d7ba",
+          "clm-1796857561550-a24ddb",
+          "clm-1796857561552-f0f181",
+          "clm-1796857561555-1f040b"
+        ],
+        "m68_trace_id": "tr-m72-1796857554967-bcd8d9"
+      },
+      "sub_endpoint_checks": {
+        "plan": 200,
+        "sources": 200,
+        "evidence": 200,
+        "claims": 200,
+        "contradictions": 200,
+        "compare": 200,
+        "gaps": 200,
+        "synthesis": 200,
+        "annotate": 200
+      }
+    },
+    {
+      "code": "B",
+      "label": "Physics",
+      "topic": "Spacetime Curvature and General Relativity",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 6313,
+      "research_run_id": "m72run-1796857567999-0eb67c",
+      "research_plan_id": "rplan-1796857561825-baeda3",
+      "topic_id": "topic-1796857561809-6c056b",
+      "primary_domain": "physics",
+      "secondary_domains": [
+        "mathematics",
+        "astronomy"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857561825-baeda3",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Spacetime Curvature and General Relativity"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Spacetime Curvature and General Relativity equation derivation convergence",
+            "Spacetime Curvature and General Relativity"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Spacetime Curvature and General Relativity comparison relationship",
+            "Spacetime Curvature and General Relativity"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Spacetime Curvature and General Relativity limitations assumptions approximation",
+            "Spacetime Curvature and General Relativity"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 11,
+      "independent_source_count": 11,
+      "retrieval_statuses": {
+        "PARTIALLY_RETRIEVED": 9,
+        "DISCOVERED": 2
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W1992474441",
+          "title": "An integral equation for spacetime curvature in general relativity",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.4310/sdg.2005.v10.n1.a5",
+          "url": "https://doi.org/10.4310/sdg.2005.v10.n1.a5",
+          "publication_date": "2005",
+          "access_date": "2026-12-09T23:06:02.697Z"
+        },
+        {
+          "source_id": "openalex-W3023143683",
+          "title": "Some Effects of Spacetime Curvature in General Relativity",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": null,
+          "url": "https://ui.adsabs.harvard.edu/abs/1997PhDT.........8M/abstract",
+          "publication_date": "1997",
+          "access_date": "2026-12-09T23:06:02.697Z"
+        },
+        {
+          "source_id": "crossref-10.1017/9781108770385.004",
+          "title": "Curvature",
+          "provider": "crossref",
+          "category": "SECONDARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1017/9781108770385.004",
+          "url": "https://doi.org/10.1017/9781108770385.004",
+          "publication_date": "2019-7-31",
+          "access_date": "2026-12-09T23:06:03.669Z"
+        },
+        {
+          "source_id": "crossref-10.22541/essoar.176208350.00601717/v1",
+          "title": "Geometric Quantization of Spacetime Curvature: A Mathematical Framework for Quantum Corrections to General Relativity",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.22541/essoar.176208350.00601717/v1",
+          "url": "https://doi.org/10.22541/essoar.176208350.00601717/v1",
+          "publication_date": "2025-11-2",
+          "access_date": "2026-12-09T23:06:03.669Z"
+        },
+        {
+          "source_id": "openalex-W7131235299",
+          "title": "Fundamental Relativity: Inertia and Spacetime Curvature",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.5281/zenodo.18353994",
+          "url": "https://doi.org/10.5281/zenodo.18353994",
+          "publication_date": "2026",
+          "access_date": "2026-12-09T23:06:02.942Z"
+        },
+        {
+          "source_id": "openalex-W7130822854",
+          "title": "Neural General Relativity: Re-deriving the Einstein-Hilbert Action from Geometric Invariants",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.5281/zenodo.18640755",
+          "url": "https://doi.org/10.5281/zenodo.18640755",
+          "publication_date": "2026",
+          "access_date": "2026-12-09T23:06:02.942Z"
+        }
+      ],
+      "evidence_count": 18,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-e164b045acd5",
+          "source_id": "openalex-W1992474441",
+          "type": "MATHEMATICAL_PROOF",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W1992474441#abstract&sentence=1",
+          "quote": "A key step in the proof of global existence for Yang-Mills fields, propagating in curved, 4-dimensional, globally hyperbolic, background spacetimes, was the derivation and reductio"
+        },
+        {
+          "evidence_id": "ev-18f08b0dbc82",
+          "source_id": "openalex-W1992474441",
+          "type": "DERIVATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W1992474441#abstract&sentence=2",
+          "quote": "This article presents the corresponding derivation of an integral equation satisfied by the curvature of a vacuum solution to the Einstein field equations of general relativity."
+        },
+        {
+          "evidence_id": "ev-547ef9f39aa5",
+          "source_id": "crossref-10.22541/essoar.176208350.00601717/v1",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "crossref:crossref-10.22541/essoar.176208350.00601717/v1#abstract&sentence=1",
+          "quote": "We develop a rigorous mathematical framework for incorporating quantum corrections into Einstein's General Relativity through the geometric quantization of spacetime curvature."
+        }
+      ],
+      "claim_count": 18,
+      "claim_statuses": {
+        "PARTIALLY_VERIFIED": 15,
+        "VERIFIED": 3
+      },
+      "contradiction_count": 0,
+      "contradictions": [],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "PARTIAL",
+      "questions_answered": 3,
+      "questions_partially_answered": 1,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 28,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857567998-8b148c",
+      "executive_summary": "Research run for \"Spacetime Curvature and General Relativity\" (physics) discovered 11 source record(s) (11 independent non-duplicate), extracted 18 provenance-linked evidence span(s), linked 18 claim(s), detected 0 contradiction/divergence record(s), and achieved completeness status PARTIAL.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857568096-15700b6e",
+        "m64_content_hash": "6ea7a0289f82e5d0dd15f27f001d100bc318c42b0034e8e6c959f881f1075f4c",
+        "m65_source_ids": [
+          "src-1796857567999-0b9a58",
+          "src-1796857568002-0cc42a",
+          "src-1796857568003-302475",
+          "src-1796857568004-b75677",
+          "src-1796857568005-e5ba81",
+          "src-1796857568007-8f40d4",
+          "src-1796857568008-5f93ff",
+          "src-1796857568010-060ed5",
+          "src-1796857568011-9fac85",
+          "src-1796857568012-024ddf",
+          "src-1796857568013-ed7bb1"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857568015-f8a035",
+          "ev-1796857568017-279ec3",
+          "ev-1796857568018-b2b788",
+          "ev-1796857568020-8e787a",
+          "ev-1796857568030-763354",
+          "ev-1796857568032-0fd2f4",
+          "ev-1796857568033-c1f3ab",
+          "ev-1796857568035-b35549",
+          "ev-1796857568036-f2e542",
+          "ev-1796857568038-87fcd2",
+          "ev-1796857568040-95cd98",
+          "ev-1796857568041-c66e13",
+          "ev-1796857568042-af4784",
+          "ev-1796857568044-dbd400",
+          "ev-1796857568046-f7db27",
+          "ev-1796857568047-4f8459",
+          "ev-1796857568049-af46d7",
+          "ev-1796857568050-75550c"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857568053-38eb25",
+          "clm-1796857568056-0e6f50",
+          "clm-1796857568059-71e663",
+          "clm-1796857568061-2dff8c",
+          "clm-1796857568063-2a633a",
+          "clm-1796857568066-a1c8af",
+          "clm-1796857568068-78dbc6",
+          "clm-1796857568070-87992a",
+          "clm-1796857568072-e4493d",
+          "clm-1796857568075-173bd3",
+          "clm-1796857568077-e3a24a",
+          "clm-1796857568079-900e00",
+          "clm-1796857568082-392280",
+          "clm-1796857568085-456665",
+          "clm-1796857568088-6e3c06"
+        ],
+        "m68_trace_id": "tr-m72-1796857561798-150174"
+      },
+      "sub_endpoint_checks": {}
+    },
+    {
+      "code": "C",
+      "label": "Biology",
+      "topic": "Photosynthesis and Cellular Energy Conversion",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 4999,
+      "research_run_id": "m72run-1796857573007-e8d961",
+      "research_plan_id": "rplan-1796857568129-3106e5",
+      "topic_id": "topic-1796857568114-1f071a",
+      "primary_domain": "biology",
+      "secondary_domains": [
+        "chemistry",
+        "physics"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857568129-3106e5",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Photosynthesis and Cellular Energy Conversion"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Photosynthesis and Cellular Energy Conversion mechanism process",
+            "Photosynthesis and Cellular Energy Conversion"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Photosynthesis and Cellular Energy Conversion comparison relationship",
+            "Photosynthesis and Cellular Energy Conversion"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Photosynthesis and Cellular Energy Conversion limitations assumptions approximation",
+            "Photosynthesis and Cellular Energy Conversion"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 12,
+      "independent_source_count": 11,
+      "retrieval_statuses": {
+        "PARTIALLY_RETRIEVED": 7,
+        "DISCOVERED": 5
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W2180128803",
+          "title": "Enzymology of Energy Conversion in Photosynthesis",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1146/annurev.pp.16.060165.001103",
+          "url": "https://doi.org/10.1146/annurev.pp.16.060165.001103",
+          "publication_date": "1965",
+          "access_date": "2026-12-09T23:06:08.763Z"
+        },
+        {
+          "source_id": "openalex-W2297406723",
+          "title": "THE ENERGY CONVERSION APPARATUS IN PHOTOSYNTHESIS",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.2172/4724095",
+          "url": "https://doi.org/10.2172/4724095",
+          "publication_date": "1962",
+          "access_date": "2026-12-09T23:06:08.763Z"
+        },
+        {
+          "source_id": "crossref-10.1016/0013-7480(73)90074-0",
+          "title": "Efficiency of photosynthesis as a solar energy converter",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1016/0013-7480(73)90074-0",
+          "url": "https://doi.org/10.1016/0013-7480(73)90074-0",
+          "publication_date": "2003-11-1",
+          "access_date": "2026-12-09T23:06:09.576Z"
+        },
+        {
+          "source_id": "crossref-10.1016/0013-7480(73)90071-5",
+          "title": "Efficiency of photosynthesis as a solar energy converter",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1016/0013-7480(73)90071-5",
+          "url": "https://doi.org/10.1016/0013-7480(73)90071-5",
+          "publication_date": "2003-11-1",
+          "access_date": "2026-12-09T23:06:09.576Z"
+        },
+        {
+          "source_id": "openalex-W4225106338",
+          "title": "Alternative photosynthesis pathways drive the algal CO2-concentrating mechanism",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1038/s41586-022-04662-9",
+          "url": "https://doi.org/10.1038/s41586-022-04662-9",
+          "publication_date": "2022",
+          "access_date": "2026-12-09T23:06:09.195Z"
+        },
+        {
+          "source_id": "pubmed-42821656",
+          "title": "Extracellular Electron Transfer from Photosynthetic Microalgae Modulates the Response of Electrolyte-Gated Organic Transistors.",
+          "provider": "pubmed",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1021/acsami.6c15751",
+          "url": "https://pubmed.ncbi.nlm.nih.gov/42821656/",
+          "publication_date": "2026",
+          "access_date": "2026-12-09T23:06:10.364Z"
+        }
+      ],
+      "evidence_count": 14,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-8bb02d0183b0",
+          "source_id": "openalex-W2180128803",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2180128803#abstract&sentence=2",
+          "quote": "This review provides an overview of cellular and physiological mechanisms in plant responses to salt."
+        },
+        {
+          "evidence_id": "ev-b26acecb5aca",
+          "source_id": "openalex-W2180128803",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2180128803#abstract&sentence=3",
+          "quote": "We place cellular responses in a time- and tissue-dependent context ...Read More"
+        },
+        {
+          "evidence_id": "ev-a25610b82b8a",
+          "source_id": "openalex-W2297406723",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2297406723#abstract&sentence=5",
+          "quote": "The nature of this unit--its size, composition, arrangement and orientation of components, internal electrical and polarizability properties, and assembly and aggregation in the ch"
+        }
+      ],
+      "claim_count": 14,
+      "claim_statuses": {
+        "PARTIALLY_VERIFIED": 12,
+        "VERIFIED": 2
+      },
+      "contradiction_count": 1,
+      "contradictions": [
+        {
+          "contradiction_id": "contra-d99954dde0",
+          "category": "TIME_DEPENDENT_DIFFERENCE",
+          "claim_a_id": "claim-0f80a94fc170",
+          "claim_a_text": "An analysis of outstanding problems still presenting difficulty with respect to understanding the quantumconversion process in photosynthesis is presented.",
+          "claim_b_id": "claim-0516576f27c5",
+          "claim_b_text": "This analysis addresses solar capture and conversion efficiencies and introduces a unique systems approach, enabled by advances in strain engineering, photobioreactor design, and a process that contradicts prejudicial opinions about the viability of industrial photosynthesis.",
+          "source_ids": [
+            "openalex-W2297406723",
+            "openalex-W2105168442"
+          ],
+          "evidence_spans": [
+            {
+              "evidence_id": "ev-110b5842b072",
+              "source_id": "openalex-W2297406723",
+              "span": "An analysis of outstanding problems still presenting difficulty with respect to understanding the quantumconversion process in photosynthesis is presented."
+            },
+            {
+              "evidence_id": "ev-4aab84dba1ba",
+              "source_id": "openalex-W2105168442",
+              "span": "This analysis addresses solar capture and conversion efficiencies and introduces a unique systems approach, enabled by advances in strain engineering, photobioreactor design, and a process that contradicts prejudicial opinions about the viability of industrial"
+            }
+          ],
+          "difference_description": "Older and newer sources reflect evolving scientific findings over time.",
+          "possible_explanation": "Updated experimental precision or theoretical refinement across publication eras.",
+          "required_followup": "Inspect full-text methodology, boundary conditions, and primary experimental data; do NOT resolve via majority vote.",
+          "resolution_status": "UNRESOLVED"
+        }
+      ],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "CONTRADICTORY",
+      "questions_answered": 1,
+      "questions_partially_answered": 3,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 23,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857573006-a0d928",
+      "executive_summary": "Research run for \"Photosynthesis and Cellular Energy Conversion\" (biology) discovered 12 source record(s) (11 independent non-duplicate), extracted 14 provenance-linked evidence span(s), linked 14 claim(s), detected 1 contradiction/divergence record(s), and achieved completeness status CONTRADICTORY.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857573096-c26fc352",
+        "m64_content_hash": "2b25d02e51b1c08e9c8ed113c445f0ffcf1124f91245df61b5399e41183764f0",
+        "m65_source_ids": [
+          "src-1796857573007-8edae0",
+          "src-1796857573009-0f1168",
+          "src-1796857573010-0bdc0f",
+          "src-1796857573011-df3e4b",
+          "src-1796857573013-56bf3e",
+          "src-1796857573014-22606d",
+          "src-1796857573015-d68b39",
+          "src-1796857573016-7dd520",
+          "src-1796857573018-bf87c7",
+          "src-1796857573030-55ff96",
+          "src-1796857573032-602be7",
+          "src-1796857573034-c78c7c"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857573035-4f7f20",
+          "ev-1796857573037-031336",
+          "ev-1796857573038-3a266a",
+          "ev-1796857573040-b2fa64",
+          "ev-1796857573041-3c1050",
+          "ev-1796857573043-753c02",
+          "ev-1796857573044-48be16",
+          "ev-1796857573046-735836",
+          "ev-1796857573047-892638",
+          "ev-1796857573049-755b89",
+          "ev-1796857573050-6b070b",
+          "ev-1796857573052-308d8d",
+          "ev-1796857573053-b94e51",
+          "ev-1796857573055-e6c8f3"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857573057-f46b20",
+          "clm-1796857573060-80411f",
+          "clm-1796857573062-e78d9e",
+          "clm-1796857573064-6927f2",
+          "clm-1796857573067-57028b",
+          "clm-1796857573070-3e81e5",
+          "clm-1796857573072-2f490f",
+          "clm-1796857573075-726332",
+          "clm-1796857573077-ca6a22",
+          "clm-1796857573079-7158ff",
+          "clm-1796857573082-ad387f",
+          "clm-1796857573084-7db065",
+          "clm-1796857573086-f94b17",
+          "clm-1796857573089-f0be25"
+        ],
+        "m68_trace_id": "tr-m72-1796857568111-cdcb7b"
+      },
+      "sub_endpoint_checks": {}
+    },
+    {
+      "code": "D",
+      "label": "Chemistry",
+      "topic": "Molecular Orbitals and Chemical Bonding",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 4216,
+      "research_run_id": "m72run-1796857577232-a00e11",
+      "research_plan_id": "rplan-1796857573139-f1e813",
+      "topic_id": "topic-1796857573120-658cfa",
+      "primary_domain": "chemistry",
+      "secondary_domains": [
+        "physics"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857573139-f1e813",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Molecular Orbitals and Chemical Bonding"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Molecular Orbitals and Chemical Bonding equation derivation convergence",
+            "Molecular Orbitals and Chemical Bonding"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Molecular Orbitals and Chemical Bonding experimental evidence",
+            "Molecular Orbitals and Chemical Bonding"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Molecular Orbitals and Chemical Bonding limitations assumptions approximation",
+            "Molecular Orbitals and Chemical Bonding"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 11,
+      "independent_source_count": 11,
+      "retrieval_statuses": {
+        "DISCOVERED": 3,
+        "PARTIALLY_RETRIEVED": 8
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W2005188773",
+          "title": "Spectroscopy, Molecular Orbitals, and Chemical Bonding",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1126/science.157.3784.13",
+          "url": "https://doi.org/10.1126/science.157.3784.13",
+          "publication_date": "1967",
+          "access_date": "2026-12-09T23:06:14.050Z"
+        },
+        {
+          "source_id": "openalex-W1590283272",
+          "title": "Molecular Orbital Theory, Chemical Bonding, and Photoelectron Spectroscopy for Transition Metal Complexes",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1002/9780470166222.ch8",
+          "url": "https://doi.org/10.1002/9780470166222.ch8",
+          "publication_date": "1976",
+          "access_date": "2026-12-09T23:06:14.050Z"
+        },
+        {
+          "source_id": "crossref-10.1016/b978-0-08-009627-8.50008-0",
+          "title": "MOLECULAR ORBITALS AND MICROSYMMETRY",
+          "provider": "crossref",
+          "category": "SECONDARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1016/b978-0-08-009627-8.50008-0",
+          "url": "https://doi.org/10.1016/b978-0-08-009627-8.50008-0",
+          "publication_date": "2013-11-19",
+          "access_date": "2026-12-09T23:06:14.402Z"
+        },
+        {
+          "source_id": "crossref-10.7598/cst2019.1575",
+          "title": "Quantum Chemical Investigations on the Structure, Bonding Orbitals, Frontier Molecular Orbitals and Reactivity Properties of Diphenylguanidine ? Vulcanizing Accelerator",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.7598/cst2019.1575",
+          "url": "https://doi.org/10.7598/cst2019.1575",
+          "publication_date": "2019-8-10",
+          "access_date": "2026-12-09T23:06:14.402Z"
+        },
+        {
+          "source_id": "openalex-W2152846815",
+          "title": "Orbital Entanglement in Bond-Formation Processes",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1021/ct400247p",
+          "url": "https://doi.org/10.1021/ct400247p",
+          "publication_date": "2013",
+          "access_date": "2026-12-09T23:06:14.257Z"
+        },
+        {
+          "source_id": "openalex-W2911059676",
+          "title": "Correlations between Density-Based Bond Orders and Orbital-Based Bond Energies for Chemical Bonding Analysis",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1021/acs.jpcc.8b08934",
+          "url": "https://doi.org/10.1021/acs.jpcc.8b08934",
+          "publication_date": "2019",
+          "access_date": "2026-12-09T23:06:14.257Z"
+        }
+      ],
+      "evidence_count": 15,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-085213bf4547",
+          "source_id": "openalex-W1590283272",
+          "type": "MATHEMATICAL_PROOF",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W1590283272#abstract&sentence=1",
+          "quote": "This chapter contains sections titled: Introduction Developments in Photoelectron Spectroscopy Molecular Orbital Theory—Preliminary Considerations Koopmans' Theorem and Photoelectr"
+        },
+        {
+          "evidence_id": "ev-f34d50b2f19e",
+          "source_id": "openalex-W2152846815",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2152846815#abstract&sentence=4",
+          "quote": "Lett.2012, 3, 3129] that one- and two-orbital-based entanglement measures provide quantitative means for the assessment and classification of electron correlation effects among mol"
+        },
+        {
+          "evidence_id": "ev-79fd67d83b03",
+          "source_id": "openalex-W2152846815",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2152846815#abstract&sentence=5",
+          "quote": "The dissociation behavior of some prototypical diatomic molecules features all types of correlation effects relevant for chemical bonding."
+        }
+      ],
+      "claim_count": 15,
+      "claim_statuses": {
+        "PARTIALLY_VERIFIED": 15
+      },
+      "contradiction_count": 0,
+      "contradictions": [],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "PARTIAL",
+      "questions_answered": 2,
+      "questions_partially_answered": 2,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 19,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857577231-0a90c4",
+      "executive_summary": "Research run for \"Molecular Orbitals and Chemical Bonding\" (chemistry) discovered 11 source record(s) (11 independent non-duplicate), extracted 15 provenance-linked evidence span(s), linked 15 claim(s), detected 0 contradiction/divergence record(s), and achieved completeness status PARTIAL.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857577312-968d060d",
+        "m64_content_hash": "da14bc1d6ea6780f938977636525803e67f9dd76961175a7034ed5dc4c874c5b",
+        "m65_source_ids": [
+          "src-1796857577232-5d0232",
+          "src-1796857577233-a3674a",
+          "src-1796857577234-8d2667",
+          "src-1796857577236-631317",
+          "src-1796857577237-66655d",
+          "src-1796857577238-09b680",
+          "src-1796857577240-6cdad3",
+          "src-1796857577241-ab8873",
+          "src-1796857577242-e5d2fa",
+          "src-1796857577244-c2bd83",
+          "src-1796857577245-d19f94"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857577247-5d4310",
+          "ev-1796857577248-d62a13",
+          "ev-1796857577250-c9bc3d",
+          "ev-1796857577251-bc5185",
+          "ev-1796857577253-e5fe08",
+          "ev-1796857577254-f9ec1e",
+          "ev-1796857577256-bfa204",
+          "ev-1796857577257-2db78d",
+          "ev-1796857577259-4369ea",
+          "ev-1796857577261-551a2b",
+          "ev-1796857577262-ae7ddf",
+          "ev-1796857577263-d2434b",
+          "ev-1796857577265-c61828",
+          "ev-1796857577266-4489a4",
+          "ev-1796857577268-251016"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857577270-5bc54c",
+          "clm-1796857577273-685ee4",
+          "clm-1796857577275-476a8d",
+          "clm-1796857577278-35b52c",
+          "clm-1796857577282-1956c3",
+          "clm-1796857577284-a60f6c",
+          "clm-1796857577286-563b93",
+          "clm-1796857577289-46d971",
+          "clm-1796857577291-bb0c76",
+          "clm-1796857577294-70e216",
+          "clm-1796857577296-32d039",
+          "clm-1796857577298-abfc4c",
+          "clm-1796857577301-230ae8",
+          "clm-1796857577303-2e8bbf",
+          "clm-1796857577305-eb0e81"
+        ],
+        "m68_trace_id": "tr-m72-1796857573110-d7ecd3"
+      },
+      "sub_endpoint_checks": {}
+    },
+    {
+      "code": "E",
+      "label": "Computer Science",
+      "topic": "Neural Network Backpropagation",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 4920,
+      "research_run_id": "m72run-1796857582115-32fcce",
+      "research_plan_id": "rplan-1796857577352-52a38d",
+      "topic_id": "topic-1796857577335-165b0e",
+      "primary_domain": "computer_science",
+      "secondary_domains": [
+        "artificial_intelligence",
+        "mathematics",
+        "neuroscience"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857577352-52a38d",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Neural Network Backpropagation"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Neural Network Backpropagation equation derivation convergence",
+            "Neural Network Backpropagation"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Neural Network Backpropagation comparison relationship",
+            "Neural Network Backpropagation"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Neural Network Backpropagation limitations assumptions approximation",
+            "Neural Network Backpropagation"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 13,
+      "independent_source_count": 13,
+      "retrieval_statuses": {
+        "PARTIALLY_RETRIEVED": 10,
+        "DISCOVERED": 3
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W1935515061",
+          "title": "Training neural networks: backpropagation vs. genetic algorithms",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1109/ijcnn.2001.938792",
+          "url": "https://doi.org/10.1109/ijcnn.2001.938792",
+          "publication_date": "2002",
+          "access_date": "2026-12-09T23:06:18.380Z"
+        },
+        {
+          "source_id": "openalex-W2771419870",
+          "title": "Analysis Resilient Algorithm on Artificial Neural Network Backpropagation",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1088/1742-6596/930/1/012035",
+          "url": "https://doi.org/10.1088/1742-6596/930/1/012035",
+          "publication_date": "2017",
+          "access_date": "2026-12-09T23:06:18.380Z"
+        },
+        {
+          "source_id": "crossref-10.5194/gi-2018-13",
+          "title": "Backpropagation Neural Network as Earthquake Early Warning\nTool using a new Elementary Modified Levenberg–Marquardt\nAlgorithm to minimise Backpropagation Errors",
+          "provider": "crossref",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.5194/gi-2018-13",
+          "url": "https://doi.org/10.5194/gi-2018-13",
+          "publication_date": "2018-5-9",
+          "access_date": "2026-12-09T23:06:18.724Z"
+        },
+        {
+          "source_id": "crossref-10.7551/mitpress/4931.003.0015",
+          "title": "Backpropagation",
+          "provider": "crossref",
+          "category": "SECONDARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.7551/mitpress/4931.003.0015",
+          "url": "https://doi.org/10.7551/mitpress/4931.003.0015",
+          "publication_date": "2018-12-13",
+          "access_date": "2026-12-09T23:06:18.724Z"
+        },
+        {
+          "source_id": "openalex-W1525827038",
+          "title": "What Size Neural Network Gives Optimal Generalization? Convergence Properties of Backpropagation",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": null,
+          "url": "http://hdl.handle.net/1903/809",
+          "publication_date": "1998",
+          "access_date": "2026-12-09T23:06:18.436Z"
+        },
+        {
+          "source_id": "openalex-W4392385407",
+          "title": "Numerical Analysis for Convergence of a Sample-Wise Backpropagation Method for Training Stochastic Neural Networks",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1137/22m1523765",
+          "url": "https://doi.org/10.1137/22m1523765",
+          "publication_date": "2024",
+          "access_date": "2026-12-09T23:06:18.436Z"
+        }
+      ],
+      "evidence_count": 20,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-604755897abb",
+          "source_id": "openalex-W1935515061",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W1935515061#abstract&sentence=1",
+          "quote": "There are a number of problems associated with training neural networks with backpropagation algorithm."
+        },
+        {
+          "evidence_id": "ev-815313ed706b",
+          "source_id": "openalex-W1935515061",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W1935515061#abstract&sentence=5",
+          "quote": "In this paper a genetic algorithm is proposed for training feedforward neural networks and its performances is investigated."
+        },
+        {
+          "evidence_id": "ev-f48f0c3c1746",
+          "source_id": "openalex-W2771419870",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W2771419870#abstract&sentence=2",
+          "quote": "Artificial Neural Network (ANN) Backpropagation is one of method."
+        }
+      ],
+      "claim_count": 20,
+      "claim_statuses": {
+        "PARTIALLY_VERIFIED": 15,
+        "VERIFIED": 5
+      },
+      "contradiction_count": 0,
+      "contradictions": [],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "PARTIAL",
+      "questions_answered": 3,
+      "questions_partially_answered": 1,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 62,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857582114-797b26",
+      "executive_summary": "Research run for \"Neural Network Backpropagation\" (computer_science) discovered 13 source record(s) (13 independent non-duplicate), extracted 20 provenance-linked evidence span(s), linked 20 claim(s), detected 0 contradiction/divergence record(s), and achieved completeness status PARTIAL.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857582220-4c172787",
+        "m64_content_hash": "8b80eae5a99a25e19ae78825fda1b840210b88044fd2cda86b901235ff8a24c4",
+        "m65_source_ids": [
+          "src-1796857582115-4c6648",
+          "src-1796857582116-cfbff3",
+          "src-1796857582118-bedc3c",
+          "src-1796857582119-70b713",
+          "src-1796857582121-dc53cc",
+          "src-1796857582122-ba07a5",
+          "src-1796857582123-f63276",
+          "src-1796857582125-f6c374",
+          "src-1796857582126-091984",
+          "src-1796857582127-d3471d",
+          "src-1796857582129-c40ec8",
+          "src-1796857582130-dfc1d0",
+          "src-1796857582132-2e8282"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857582133-da2c14",
+          "ev-1796857582135-ef31c7",
+          "ev-1796857582136-9dfb53",
+          "ev-1796857582138-48c301",
+          "ev-1796857582140-a328c7",
+          "ev-1796857582141-731926",
+          "ev-1796857582143-7579c0",
+          "ev-1796857582144-d0321d",
+          "ev-1796857582146-aec093",
+          "ev-1796857582148-6c765c",
+          "ev-1796857582149-dea8d3",
+          "ev-1796857582151-6d5e7c",
+          "ev-1796857582152-1c0078",
+          "ev-1796857582154-d38d00",
+          "ev-1796857582156-f33d9a",
+          "ev-1796857582158-27c080",
+          "ev-1796857582159-2a7da9",
+          "ev-1796857582161-cfc107",
+          "ev-1796857582162-152d77",
+          "ev-1796857582164-df1d2a"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857582167-916c90",
+          "clm-1796857582170-1e5aa1",
+          "clm-1796857582172-670ae1",
+          "clm-1796857582176-dc7bb7",
+          "clm-1796857582179-10262c",
+          "clm-1796857582182-a59ec2",
+          "clm-1796857582185-0a3253",
+          "clm-1796857582189-58504a",
+          "clm-1796857582192-7f9f71",
+          "clm-1796857582194-ee8d18",
+          "clm-1796857582200-47cb0d",
+          "clm-1796857582202-50a39d",
+          "clm-1796857582205-5815d2",
+          "clm-1796857582208-f384cd",
+          "clm-1796857582211-dce37a"
+        ],
+        "m68_trace_id": "tr-m72-1796857577326-b7a88f"
+      },
+      "sub_endpoint_checks": {}
+    },
+    {
+      "code": "F",
+      "label": "Interdisciplinary",
+      "topic": "Information Theory, Entropy and Biological Systems",
+      "ok": true,
+      "http_status": 201,
+      "elapsed_ms": 7462,
+      "research_run_id": "m72run-1796857589590-20e2b5",
+      "research_plan_id": "rplan-1796857582265-a2165e",
+      "topic_id": "topic-1796857582250-e296da",
+      "primary_domain": "computer_science",
+      "secondary_domains": [
+        "mathematics",
+        "interdisciplinary",
+        "physics",
+        "biology"
+      ],
+      "m62_dag_valid": true,
+      "m62_workflow_id": "wf-m72-rplan-1796857582265-a2165e",
+      "research_question_count": 4,
+      "task_ids": [
+        "rtask-1-rq-1",
+        "rtask-2-rq-2",
+        "rtask-3-rq-3",
+        "rtask-4-rq-4"
+      ],
+      "task_statuses": [
+        {
+          "task_id": "rtask-1-rq-1",
+          "status": "COMPLETED",
+          "queries": [
+            "Information Theory, Entropy and Biological Systems"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-2-rq-2",
+          "status": "COMPLETED",
+          "queries": [
+            "Information Theory, Entropy and Biological Systems equation derivation convergence",
+            "Information Theory, Entropy and Biological Systems"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-3-rq-3",
+          "status": "COMPLETED",
+          "queries": [
+            "Information Theory, Entropy and Biological Systems comparison relationship",
+            "Information Theory, Entropy and Biological Systems"
+          ],
+          "discovered": 4
+        },
+        {
+          "task_id": "rtask-4-rq-4",
+          "status": "COMPLETED",
+          "queries": [
+            "Information Theory, Entropy and Biological Systems limitations assumptions approximation",
+            "Information Theory, Entropy and Biological Systems"
+          ],
+          "discovered": 4
+        }
+      ],
+      "source_count": 11,
+      "independent_source_count": 11,
+      "retrieval_statuses": {
+        "PARTIALLY_RETRIEVED": 10,
+        "DISCOVERED": 1
+      },
+      "sample_sources": [
+        {
+          "source_id": "openalex-W7203668748",
+          "title": "Information, order, complexity, and entropy in materials including biological systems: a thermodynamic theory based on state variables",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.48550/arxiv.2608.15462",
+          "url": "https://arxiv.org/abs/2608.15462",
+          "publication_date": "2026",
+          "access_date": "2026-12-09T23:06:23.381Z"
+        },
+        {
+          "source_id": "openalex-W1983348594",
+          "title": "Entropy and information in evolving biological systems",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "DISCOVERED",
+          "inspected_scope": "METADATA_ONLY",
+          "doi": "10.1007/bf00162588",
+          "url": "https://doi.org/10.1007/bf00162588",
+          "publication_date": "1989",
+          "access_date": "2026-12-09T23:06:23.381Z"
+        },
+        {
+          "source_id": "wikipedia-9891",
+          "title": "Entropy — Wikipedia",
+          "provider": "wikipedia",
+          "category": "TERTIARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "PUBLIC_EXCERPT",
+          "doi": null,
+          "url": "https://en.wikipedia.org/wiki/Entropy",
+          "publication_date": "2026-12-06",
+          "access_date": "2026-12-09T23:06:24.083Z"
+        },
+        {
+          "source_id": "wikipedia-7815174",
+          "title": "Entropy and life — Wikipedia",
+          "provider": "wikipedia",
+          "category": "TERTIARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "PUBLIC_EXCERPT",
+          "doi": null,
+          "url": "https://en.wikipedia.org/wiki/Entropy_and_life",
+          "publication_date": "2026-11-27",
+          "access_date": "2026-12-09T23:06:24.083Z"
+        },
+        {
+          "source_id": "openalex-W2190001876",
+          "title": "Relative Entropy in Biological Systems",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.3390/e18020046",
+          "url": "https://doi.org/10.3390/e18020046",
+          "publication_date": "2016",
+          "access_date": "2026-12-09T23:06:23.377Z"
+        },
+        {
+          "source_id": "openalex-W2134287462",
+          "title": "Shannon entropy: a rigorous notion at the crossroads between probability, information theory, dynamical systems and statistical physics",
+          "provider": "openalex",
+          "category": "PRIMARY_SOURCE",
+          "retrieval_status": "PARTIALLY_RETRIEVED",
+          "inspected_scope": "ABSTRACT_ONLY",
+          "doi": "10.1017/s0960129512000783",
+          "url": "https://doi.org/10.1017/s0960129512000783",
+          "publication_date": "2014",
+          "access_date": "2026-12-09T23:06:23.377Z"
+        }
+      ],
+      "evidence_count": 19,
+      "sample_evidence": [
+        {
+          "evidence_id": "ev-a1eaac30581b",
+          "source_id": "openalex-W7203668748",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W7203668748#abstract&sentence=1",
+          "quote": "Entropy plays a central role in thermodynamics, statistical mechanics, information theory, and biology."
+        },
+        {
+          "evidence_id": "ev-c7284e7afba4",
+          "source_id": "openalex-W7203668748",
+          "type": "EXPERT_INTERPRETATION",
+          "scope": "ABSTRACT_ONLY",
+          "location": "openalex:openalex-W7203668748#abstract&sentence=12",
+          "quote": "This framework provides a unified thermodynamic basis of entropy, information, order, complexity, hysteresis, and residual entropy while preserving the third law."
+        },
+        {
+          "evidence_id": "ev-e64de7ee1915",
+          "source_id": "wikipedia-9891",
+          "type": "REVIEW_SYNTHESIS",
+          "scope": "PUBLIC_EXCERPT",
+          "location": "wikipedia:wikipedia-9891#lead_summary&sentence=3",
+          "quote": "It has far-ranging applications in chemistry and physics, in biological systems and their relation to life, in cosmology, economics, actuarial science, and information systems incl"
+        }
+      ],
+      "claim_count": 19,
+      "claim_statuses": {
+        "PARTIALLY_VERIFIED": 15,
+        "VERIFIED": 4
+      },
+      "contradiction_count": 0,
+      "contradictions": [],
+      "knowledge_gaps": [
+        {
+          "gap_id": "rgap-1",
+          "severity": "MEDIUM",
+          "description": "All retrieved scholarly records are abstracts or public summaries; full-text methods and derivations were not inspected.",
+          "recommended_action": "Ingest open-access PDFs or textbooks locally where licensing permits for full-text verification."
+        }
+      ],
+      "completeness_status": "PARTIAL",
+      "questions_answered": 3,
+      "questions_partially_answered": 1,
+      "questions_unanswered": 0,
+      "citation_validation": {
+        "valid": true,
+        "total_citations": 32,
+        "fabricated_or_dangling_citations": [],
+        "invalid_dois": [],
+        "unretrieved_source_citations": []
+      },
+      "document_id": "rdoc-1796857589590-995393",
+      "executive_summary": "Research run for \"Information Theory, Entropy and Biological Systems\" (computer_science) discovered 11 source record(s) (11 independent non-duplicate), extracted 19 provenance-linked evidence span(s), linked 19 claim(s), detected 0 contradiction/divergence record(s), and achieved completeness status PARTIAL.",
+      "persistence": {
+        "m64_artifact_id": "uart-1796857589695-84eea507",
+        "m64_content_hash": "746c3bef0c85af6c87e2563a9402a439923816a3162516cba18232e78832760e",
+        "m65_source_ids": [
+          "src-1796857589590-111f83",
+          "src-1796857589592-101ae1",
+          "src-1796857589594-a81a97",
+          "src-1796857589596-0e1f0c",
+          "src-1796857589597-33bfd4",
+          "src-1796857589600-543644",
+          "src-1796857589602-7cb9f7",
+          "src-1796857589603-6adf67",
+          "src-1796857589604-6c53f2",
+          "src-1796857589606-080b94",
+          "src-1796857589607-efe58f"
+        ],
+        "m65_evidence_ids": [
+          "ev-1796857589609-15d266",
+          "ev-1796857589611-fe93b6",
+          "ev-1796857589612-d62424",
+          "ev-1796857589614-5fe4c4",
+          "ev-1796857589615-6a51e7",
+          "ev-1796857589617-594488",
+          "ev-1796857589618-cd014c",
+          "ev-1796857589620-a0266a",
+          "ev-1796857589621-87ee40",
+          "ev-1796857589623-22c211",
+          "ev-1796857589625-e9e98a",
+          "ev-1796857589626-911e37",
+          "ev-1796857589628-6b6503",
+          "ev-1796857589629-365066",
+          "ev-1796857589631-635955",
+          "ev-1796857589633-e98720",
+          "ev-1796857589635-f41ff3",
+          "ev-1796857589636-c15344",
+          "ev-1796857589638-01a504"
+        ],
+        "m65_claim_ids": [
+          "clm-1796857589641-245e51",
+          "clm-1796857589643-ac463b",
+          "clm-1796857589646-288c9b",
+          "clm-1796857589654-4474c6",
+          "clm-1796857589657-46f59a",
+          "clm-1796857589660-8bb9c2",
+          "clm-1796857589662-383d85",
+          "clm-1796857589665-bf21d7",
+          "clm-1796857589668-59da8f",
+          "clm-1796857589670-19937f",
+          "clm-1796857589673-99afc6",
+          "clm-1796857589677-af57b4",
+          "clm-1796857589680-f424a8",
+          "clm-1796857589682-a84c26",
+          "clm-1796857589687-b0278a"
+        ],
+        "m68_trace_id": "tr-m72-1796857582247-f2634c"
+      },
+      "sub_endpoint_checks": {}
+    }
+  ]
+}

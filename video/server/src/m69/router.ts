@@ -698,6 +698,190 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── 3c. M7.2 Deep Research Intelligence Engine API (/api/v1/research/*) ─
+    if (path === "/api/v1/research/providers" && method === "GET") {
+      const { listBuiltinResearchProviders } = await import("../m72/index.js");
+      sendOk({ providers: listBuiltinResearchProviders() });
+      return true;
+    }
+
+    if (path === "/api/v1/research/plan" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const [{ getSharedM71Engine }, { buildResearchPlanFromUnderstanding, decomposeResearchTasks, buildAndValidateM62ResearchDag }] =
+        await Promise.all([import("../m71/index.js"), import("../m72/index.js")]);
+      const m71 = getSharedM71Engine({ db });
+      const understanding = await m71.generateUnderstandingPlan({
+        topic: body.topic,
+        language: typeof body.language === "string" ? body.language : undefined,
+        owner_id: user.id,
+        persist: false,
+      });
+      const plan = buildResearchPlanFromUnderstanding(understanding, {
+        depth: typeof body.research_depth === "string" ? (body.research_depth as any) : undefined,
+        maxSourcesPerTask: typeof body.max_sources_per_task === "number" ? body.max_sources_per_task : undefined,
+        maxConcurrency: typeof body.max_concurrency === "number" ? body.max_concurrency : undefined,
+        language: typeof body.language === "string" ? body.language : undefined,
+      });
+      const tasks = decomposeResearchTasks(plan, {
+        providers: Array.isArray(body.providers) ? (body.providers as string[]) : undefined,
+      });
+      const { summary: task_dag } = buildAndValidateM62ResearchDag(plan, tasks);
+      sendOk({ topic_understanding: understanding, plan, tasks, task_dag });
+      return true;
+    }
+
+    if (path === "/api/v1/research/search" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const qStr = typeof body.query === "string" ? body.query.trim() : "";
+      if (!qStr) {
+        sendErr("VALIDATION_ERROR", "query string is required");
+        return true;
+      }
+      const { queryResearchProvider } = await import("../m72/index.js");
+      const providers =
+        Array.isArray(body.providers) && body.providers.length
+          ? (body.providers as string[])
+          : ["openalex", "crossref", "arxiv", "wikipedia"];
+      const maxResults = Math.max(1, Math.min(Number(body.max_results ?? 3), 10));
+      const offline = body.offline === true;
+      const results = await Promise.all(
+        providers.slice(0, 6).map((pid) => queryResearchProvider(pid, qStr, { maxResults, offline }))
+      );
+      sendOk({
+        query: qStr,
+        providers: results.map((r) => r.provider),
+        sources: results.flatMap((r) => r.sources),
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/research/retrieve" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const { retrievePublicHtmlUrl, ingestLocalDocument } = await import("../m72/index.js");
+      if (typeof body.url === "string" && body.url.trim()) {
+        const source = await retrievePublicHtmlUrl(body.url.trim(), { offline: body.offline === true });
+        sendOk({ source });
+        return true;
+      }
+      if (typeof body.local_path === "string" && body.local_path.trim()) {
+        if (!requireMutatorRole(user, "ingest_local_document", sendErr)) return true;
+        const source = ingestLocalDocument(body.local_path.trim(), process.cwd());
+        sendOk({ source });
+        return true;
+      }
+      sendErr("VALIDATION_ERROR", "Either url or local_path is required");
+      return true;
+    }
+
+    if (path === "/api/v1/research/runs" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const wantsPersist = body.persist !== false;
+      if (wantsPersist && !requireMutatorRole(user, "create_research_run", sendErr)) return true;
+      if (typeof body.topic !== "string" && !body.topic_understanding_plan) {
+        sendErr("VALIDATION_ERROR", "topic string or topic_understanding_plan is required");
+        return true;
+      }
+      const idempKey =
+        extractHeader(req.headers, "idempotency-key") ||
+        (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined);
+      const { getSharedM72Engine } = await import("../m72/index.js");
+      const m72 = getSharedM72Engine({ db });
+      try {
+        const run = await m72.executeResearchRun({
+          topic: typeof body.topic === "string" ? body.topic : undefined,
+          topic_understanding_plan: body.topic_understanding_plan as any,
+          language: typeof body.language === "string" ? body.language : undefined,
+          research_depth: typeof body.research_depth === "string" ? (body.research_depth as any) : undefined,
+          providers: Array.isArray(body.providers) ? (body.providers as string[]) : undefined,
+          max_sources_per_task: typeof body.max_sources_per_task === "number" ? body.max_sources_per_task : undefined,
+          max_concurrency: typeof body.max_concurrency === "number" ? body.max_concurrency : undefined,
+          offline: body.offline === true,
+          persist: wantsPersist,
+          owner_id: user.id,
+          job_id: typeof body.job_id === "string" ? body.job_id : undefined,
+          idempotency_key: idempKey,
+          local_document_paths: Array.isArray(body.local_document_paths)
+            ? (body.local_document_paths as string[])
+            : undefined,
+        });
+        sendOk({ run }, { status: wantsPersist ? 201 : 200 });
+      } catch (e: any) {
+        sendErr(e?.code || "VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/research/runs" && method === "GET") {
+      const { getSharedM72Engine } = await import("../m72/index.js");
+      const m72 = getSharedM72Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m72.listResearchRuns(user, 100);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ runs: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1ResearchAnnotate = path.match(/^\/api\/v1\/research\/runs\/([^/]+)\/sources\/([^/]+)\/annotate$/);
+    if (v1ResearchAnnotate && method === "POST") {
+      if (!requireMutatorRole(user, "annotate_research_source", sendErr)) return true;
+      const runId = decodeURIComponent(v1ResearchAnnotate[1]!);
+      const sourceId = decodeURIComponent(v1ResearchAnnotate[2]!);
+      const body = (req.body || {}) as Record<string, unknown>;
+      const { getSharedM72Engine } = await import("../m72/index.js");
+      const m72 = getSharedM72Engine({ db });
+      const res = m72.annotateSourceMetadata({
+        runId,
+        sourceId,
+        note: typeof body.note === "string" ? body.note : "",
+        user,
+      });
+      if (!res.ok) {
+        sendErr(mapHttpStatusToErrorCode(res.status, res.error), res.error || "Annotation failed", {}, res.status);
+        return true;
+      }
+      sendOk({ run: res.run });
+      return true;
+    }
+
+    const v1ResearchRunMatch = path.match(
+      /^\/api\/v1\/research\/runs\/([^/]+)(?:\/(plan|sources|evidence|claims|contradictions|compare|gaps|synthesis))?$/
+    );
+    if (v1ResearchRunMatch && method === "GET") {
+      const runId = decodeURIComponent(v1ResearchRunMatch[1]!);
+      const sub = v1ResearchRunMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(runId)) {
+        sendErr("VALIDATION_ERROR", "Invalid research run ID");
+        return true;
+      }
+      const { getSharedM72Engine } = await import("../m72/index.js");
+      const m72 = getSharedM72Engine({ db });
+      const lookup = m72.getResearchRunById(runId, user);
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Research run not found: ${runId}`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.run) {
+        sendErr("PERMISSION_DENIED", `Access denied to research run: ${runId}`);
+        return true;
+      }
+      const r = lookup.run;
+      if (!sub) sendOk({ run: r });
+      else if (sub === "plan") sendOk({ plan: r.plan, tasks: r.tasks, task_dag: r.task_dag });
+      else if (sub === "sources") sendOk({ sources: r.sources, source_quality: r.source_quality });
+      else if (sub === "evidence") sendOk({ evidence: r.evidence });
+      else if (sub === "claims") sendOk({ claims: r.claims });
+      else if (sub === "contradictions") sendOk({ contradictions: r.contradictions });
+      else if (sub === "compare") sendOk({ syntheses: r.syntheses });
+      else if (sub === "gaps") sendOk({ completeness: r.completeness });
+      else if (sub === "synthesis") sendOk({ document: r.document });
+      return true;
+    }
+
     // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
     if (path === "/api/v1/jobs" && method === "POST") {
       if (!requireMutatorRole(user, "create_job", sendErr)) return true;

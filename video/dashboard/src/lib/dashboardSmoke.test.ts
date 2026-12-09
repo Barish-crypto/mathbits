@@ -698,4 +698,19 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Recommended Visuals/);
     assert.match(createStudio, /Apply to Topic/);
   });
+
+  it("M7.2 Deep Research Intelligence Dashboard integrated cleanly into /research", () => {
+    const researchPage = read("research/page.tsx");
+    assert.match(researchPage, /m72-research-dashboard/);
+    assert.match(researchPage, /\/api\/v1\/research\/providers/);
+    assert.match(researchPage, /\/api\/v1\/research\/runs/);
+    assert.match(researchPage, /\/annotate/);
+    assert.match(researchPage, /M6\.2 Research Task DAG/);
+    assert.match(researchPage, /Source Register/);
+    assert.match(researchPage, /Evidence Explorer/);
+    assert.match(researchPage, /Claim Explorer/);
+    assert.match(researchPage, /Contradiction/);
+    assert.match(researchPage, /17-Section Research Synthesis Document/);
+    assert.match(researchPage, /Immutable source evidence cannot be rewritten/);
+  });
 });

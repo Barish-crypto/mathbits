@@ -87,6 +87,24 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   // Real-time Events (Phase H)
   { method: "GET", path: "/api/v1/events", tag: "Realtime", summary: "Authenticated polling fallback for real-time platform events (supports ?after= & ?jobId=)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/events/stream", tag: "Realtime", summary: "Authenticated Server-Sent Events (text/event-stream) subscription with Last-Event-ID replay & heartbeats", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+
+  // M7.2 Deep Research Intelligence Engine (Phase N)
+  { method: "GET", path: "/api/v1/research/providers", tag: "Research", summary: "List research providers, capabilities, access limits, and live availability", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/research/plan", tag: "Research", summary: "Generate M7.2 ResearchPlan, research questions, decomposed tasks, and validated M6.2 Task DAG", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/research/search", tag: "Research", summary: "Discover sources across configured free/public scholarly providers", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/research/retrieve", tag: "Research", summary: "Retrieve public HTML URL (SSRF-guarded) or ingest local document/PDF with honest retrieval status", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/research/runs", tag: "Research", summary: "Execute full M7.2 Deep Research Intelligence pipeline persisted to M6.4 & M6.5 (idempotent)", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/research/runs", tag: "Research", summary: "List owner-scoped persisted M7.2 research runs", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/research/runs/{id}", tag: "Research", summary: "Inspect full M7.2 research run including plan, tasks, sources, evidence, claims, contradictions, completeness, and 17-section synthesis", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/plan", tag: "Research", summary: "Inspect ResearchPlan, decomposed tasks, and M6.2 task DAG", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/sources", tag: "Research", summary: "Inspect source register and 12-dimension quality evaluations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/evidence", tag: "Research", summary: "Inspect provenance-linked extracted evidence items", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/claims", tag: "Research", summary: "Inspect extracted claims and evidence links", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/contradictions", tag: "Research", summary: "Inspect detected cross-source contradictions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/compare", tag: "Research", summary: "Inspect cross-source comparison syntheses per research question", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/gaps", tag: "Research", summary: "Inspect knowledge gaps, citation validation, and research completeness", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/research/runs/{id}/synthesis", tag: "Research", summary: "Inspect 17-section structured Research Synthesis Document", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/research/runs/{id}/sources/{sourceId}/annotate", tag: "Research", summary: "Append non-destructive metadata annotation to a source (never mutates immutable retrieved evidence)", auth: "jwt_required", roles: ["admin", "owner"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
