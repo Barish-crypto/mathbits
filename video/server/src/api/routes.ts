@@ -1158,6 +1158,140 @@ export class ApiRouter {
         return;
       }
 
+      // ── M4.3 Universal Topic-to-Video Orchestrator API ──
+      if (path === "/api/m43/domains" && method === "GET") {
+        const { listM43DomainCapabilities } = await import("../m43/domainAdapter.js");
+        res.json({ domains: listM43DomainCapabilities() });
+        return;
+      }
+
+      if (path === "/api/m43/jobs" && method === "GET") {
+        const { m43Orchestrator } = await import("../m43/orchestrator.js");
+        const limit = finiteOr(req.query?.limit, 30);
+        res.json({ items: m43Orchestrator.listJobs(limit) });
+        return;
+      }
+
+      if (path === "/api/m43/jobs" && method === "POST") {
+        try {
+          const { m43Orchestrator } = await import("../m43/orchestrator.js");
+          const topic = String(req.body?.topic || "").trim();
+          if (!topic) {
+            res.status(400).json({ error: "topic is required" });
+            return;
+          }
+          const job = m43Orchestrator.createJob({
+            topic,
+            language: req.body?.language ? String(req.body.language) : "vi",
+            targetAudience: req.body?.targetAudience ? String(req.body.targetAudience) : undefined,
+            orientation:
+              req.body?.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+            targetDurationSec:
+              req.body?.targetDurationSec != null ? Number(req.body.targetDurationSec) : 55,
+            config: {
+              executionMode:
+                req.body?.executionMode === "sequential" ? "sequential" : "parallel_safe",
+              audioMode:
+                req.body?.audioMode === "music_only" ? "music_only" : "voice_and_music",
+              runMediaRender: req.body?.runMediaRender !== false,
+            },
+          });
+          if (req.body?.startImmediately === true) {
+            void m43Orchestrator.runJob(job.jobId).catch(() => {});
+          }
+          res.status(201).json(job);
+        } catch (e) {
+          res.status(400).json({ error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
+      const m43JobMatch = /^\/api\/m43\/jobs\/([^/]+)(?:\/(start|cancel|resume|artifacts|reports|video))?$/.exec(path);
+      if (m43JobMatch) {
+        const jobId = decodeURIComponent(m43JobMatch[1]!);
+        const sub = m43JobMatch[2] || "";
+        const { m43Orchestrator } = await import("../m43/orchestrator.js");
+        const { verifyArtifactIntegrity } = await import("../m43/jobStore.js");
+        const job = m43Orchestrator.getJob(jobId);
+        if (!job) {
+          res.status(404).json({ error: `M4.3 job not found: ${jobId}` });
+          return;
+        }
+
+        if (!sub && method === "GET") {
+          res.json(job);
+          return;
+        }
+        if (sub === "start" && method === "POST") {
+          if (req.body?.awaitCompletion === true) {
+            const done = await m43Orchestrator.runJob(jobId);
+            res.json(done);
+          } else {
+            void m43Orchestrator.runJob(jobId).catch(() => {});
+            res.status(202).json({ accepted: true, jobId, status: "RUNNING" });
+          }
+          return;
+        }
+        if (sub === "resume" && method === "POST") {
+          if (job.cancelRequested) {
+            m43Orchestrator.store.updateJob(jobId, { cancelRequested: false });
+          }
+          if (req.body?.awaitCompletion === true) {
+            const done = await m43Orchestrator.runJob(jobId);
+            res.json(done);
+          } else {
+            void m43Orchestrator.runJob(jobId).catch(() => {});
+            res.status(202).json({ accepted: true, resumed: true, jobId, status: "RUNNING" });
+          }
+          return;
+        }
+        if (sub === "cancel" && method === "POST") {
+          const updated = m43Orchestrator.cancelJob(jobId);
+          res.json(updated);
+          return;
+        }
+        if (sub === "artifacts" && method === "GET") {
+          const artifacts = m43Orchestrator.store.listArtifacts(jobId).map((a) => ({
+            ...a,
+            integrity: verifyArtifactIntegrity(a),
+          }));
+          res.json({ jobId, artifacts });
+          return;
+        }
+        if (sub === "reports" && method === "GET") {
+          const readLatestJson = (artId: string) => {
+            const a = m43Orchestrator.store.getLatestArtifact(jobId, artId);
+            if (!a || !fs.existsSync(a.filePath)) return null;
+            try {
+              return JSON.parse(fs.readFileSync(a.filePath, "utf-8"));
+            } catch {
+              return null;
+            }
+          };
+          res.json({
+            jobId,
+            qcReport: readLatestJson("qc_report"),
+            traceability: readLatestJson("traceability_manifest"),
+            scientificClaims: readLatestJson("scientific_claims"),
+            timeline: readLatestJson("timeline"),
+          });
+          return;
+        }
+        if (sub === "video" && method === "GET") {
+          const mp4Path = job.finalVideo?.mp4Path || m43Orchestrator.store.getLatestArtifact(jobId, "final_mp4")?.filePath;
+          if (!mp4Path || !fs.existsSync(mp4Path)) {
+            res.status(404).json({ error: "Final MP4 not available yet" });
+            return;
+          }
+          if (typeof res.sendFile === "function") {
+            res.sendFile(mp4Path, "video/mp4");
+          } else {
+            res.json({ mp4Path, note: "sendFile not wired — open path locally" });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

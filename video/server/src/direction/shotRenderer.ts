@@ -168,6 +168,21 @@ export const DEFAULT_BRAND_WATERMARK = "@xnct.official";
  * so it stays balanced and never overlaps algorithm/domain boards.
  * Set BRAND_WATERMARK_HANDLE=off (or empty) to disable.
  */
+function resolveWatermarkFontFile(): string | null {
+  const candidates = [
+    process.env.FFMPEG_DRAWTEXT_FONT,
+    "C:/Windows/Fonts/arial.ttf",
+    "C:/Windows/Fonts/segoeui.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+  ].filter((p): p is string => Boolean(p));
+  for (const c of candidates) {
+    if (fs.existsSync(c)) {
+      return c.replace(/\\/g, "/").replace(/:/g, "\\:").replace(/'/g, "\\'");
+    }
+  }
+  return null;
+}
+
 export function brandWatermarkFilter(
   h: number,
   handleRaw = process.env.BRAND_WATERMARK_HANDLE ?? DEFAULT_BRAND_WATERMARK
@@ -178,7 +193,9 @@ export function brandWatermarkFilter(
   if (!text) return null;
   const size = Math.max(14, Math.round((30 * h) / 1920));
   const y = Math.max(0, h - Math.round(h * 0.055));
-  return `drawtext=text='${text}':fontcolor=white@0.85:fontsize=${size}:borderw=2:bordercolor=black@0.65:shadowcolor=black@0.45:shadowx=0:shadowy=2:x=(w-text_w)/2:y=${y}`;
+  const font = resolveWatermarkFontFile();
+  const fontPart = font ? `fontfile='${font}':` : "";
+  return `drawtext=${fontPart}text='${text}':fontcolor=white@0.85:fontsize=${size}:borderw=2:bordercolor=black@0.65:shadowcolor=black@0.45:shadowx=0:shadowy=2:x=(w-text_w)/2:y=${y}`;
 }
 
 function drawTextFilter(opts: ShotRenderOptions, h: number): string | null {

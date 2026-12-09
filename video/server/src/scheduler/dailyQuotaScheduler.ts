@@ -272,15 +272,17 @@ export class DailyQuotaScheduler {
   }
 
   pickTopic(index?: number): string {
-    try {
-      const db = getDb(this.dbPath);
-      const priors = loadPriorProductions(db, { limit: 40 }).map((r) => r.topic);
-      if (priors.length > 0) {
-        const fresh = pickFreshTopic(DEFAULT_TOPICS_VI, priors);
-        if (fresh) return fresh;
+    if (index === undefined) {
+      try {
+        const db = getDb(this.dbPath);
+        const priors = loadPriorProductions(db, { limit: 40 }).map((r) => r.topic);
+        if (priors.length > 0) {
+          const fresh = pickFreshTopic(DEFAULT_TOPICS_VI, priors);
+          if (fresh) return fresh;
+        }
+      } catch {
+        // fallback to deterministic rotation below
       }
-    } catch {
-      // fallback to deterministic rotation below
     }
     const produced = this.quotas.getDailyOutput().produced;
     const iRaw = index ?? produced;
