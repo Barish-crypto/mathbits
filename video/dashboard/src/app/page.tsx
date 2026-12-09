@@ -137,9 +137,39 @@ export default function Home() {
         <h2 className="font-medium">{uiCopy.home(lang, "domainsTitle")}</h2>
         <p className="text-sm text-ku-muted max-w-2xl">{uiCopy.home(lang, "domainsBlurb")}</p>
         <p className="text-xs text-ku-faint">{uiCopy.home(lang, "domainsUnsupported")}</p>
-        <a href="/knowledge" className="inline-block text-sm text-ku-accentText hover:underline">
-          {uiCopy.home(lang, "ctaSim")} →
-        </a>
+        <div className="flex flex-wrap items-center gap-4 pt-1">
+          <a href="/knowledge" className="inline-block text-sm text-ku-accentText hover:underline">
+            {uiCopy.home(lang, "ctaSim")} →
+          </a>
+          <a href="/m6" className="inline-block text-sm text-cyan-300 hover:underline font-medium">
+            {lang === "en"
+              ? "Open M6 Universal Video OS (Workflow · Registry · Traceability · Multi-Job · 68 Templates) →"
+              : "Mở M6 Universal Video OS (Workflow · Registry · Truy xuất · Đa Job · 68 Mẫu) →"}
+          </a>
+        </div>
+      </Panel>
+
+      <Panel className="space-y-3 border-cyan-500/30">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="text-[11px] uppercase tracking-[0.2em] text-cyan-300">M6.1 – M6.7</p>
+            <h2 className="font-medium">
+              {lang === "en"
+                ? "Universal Knowledge-to-Video OS & 68-Template Intelligence"
+                : "Hệ điều hành Video Giáo dục M6 & Kho 68 Mẫu Sản xuất"}
+            </h2>
+          </div>
+          <a href="/m6">
+            <Button type="button" variant="secondary">
+              {lang === "en" ? "Open /m6 Console" : "Mở trang /m6"}
+            </Button>
+          </a>
+        </div>
+        <p className="text-xs text-ku-muted max-w-3xl">
+          {lang === "en"
+            ? "Includes M6.2 DAG Workflow Engine, M6.4 Content-Addressed Artifact Registry, M6.5 10-Link Knowledge Traceability, M6.6 Multi-Job Autonomous Execution, and M6.7 Domain-Aware Template Library (9 disciplines with honest IMPLEMENTED / PARTIAL / EXPERIMENTAL / UNSUPPORTED status)."
+            : "Tích hợp M6.2 Workflow DAG, M6.4 Kho Artifact mã băm SHA-256, M6.5 Truy xuất nguồn khoa học 10 tầng, M6.6 Điều phối đa Job song song và M6.7 Thư viện 68 mẫu sản xuất theo 9 lĩnh vực (hiển thị trung thực trạng thái IMPLEMENTED / PARTIAL / EXPERIMENTAL / UNSUPPORTED)."}
+        </p>
       </Panel>
     </div>
   );

@@ -576,5 +576,6 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /EXPERIMENTAL/);
     assert.match(panel, /UNSUPPORTED/);
     assert.match(panel, /Adaptive Production Plan Preview/);
+    assert.match(read("page.tsx"), /href="\/m6"/);
   });
 });
