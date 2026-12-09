@@ -2038,6 +2038,205 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.4: Universal Artifact Registry (/api/m6/registry/*) ────────────
+      if (path === "/api/m6/registry/artifacts" && method === "GET") {
+        const { getSharedM64Registry, UNIVERSAL_ARTIFACT_TYPES } = await import("../m64/index.js");
+        const reg = getSharedM64Registry({ db: this.db });
+        const q = (req.query || {}) as Record<string, unknown>;
+        const limit = Number.isFinite(Number(q.limit)) ? Number(q.limit) : 50;
+        const offset = Number.isFinite(Number(q.offset)) ? Number(q.offset) : 0;
+        const typeParam = typeof q.type === "string" && UNIVERSAL_ARTIFACT_TYPES.includes(q.type as any)
+          ? (q.type as any)
+          : undefined;
+        const result = reg.listArtifacts({
+          job_id: typeof q.job_id === "string" && q.job_id ? q.job_id : undefined,
+          type: typeParam,
+          lifecycle_status: typeof q.lifecycle_status === "string" && q.lifecycle_status ? (q.lifecycle_status as any) : undefined,
+          integrity_status: typeof q.integrity_status === "string" && q.integrity_status ? (q.integrity_status as any) : undefined,
+          search: typeof q.search === "string" && q.search ? q.search : undefined,
+          limit,
+          offset,
+        });
+        const visible = result.artifacts
+          .filter((a) => reg.authorizeAccess(user, a).allowed)
+          .map((a) => reg.sanitizeArtifactForApi(a));
+        res.json({
+          artifacts: visible,
+          total: visible.length,
+          limit: result.limit,
+          offset: result.offset,
+          artifactTypes: UNIVERSAL_ARTIFACT_TYPES,
+          storageUsage: reg.getStorageUsage(user && user.role !== "owner" && user.role !== "admin" ? user.id : undefined),
+          cacheStats: reg.getCacheStats(),
+        });
+        return;
+      }
+
+      if (path === "/api/m6/registry/artifacts" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot register artifacts" });
+          return;
+        }
+        const { getSharedM64Registry } = await import("../m64/index.js");
+        const reg = getSharedM64Registry({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        try {
+          const registered = reg.registerArtifact({
+            type: String(body.type ?? "OTHER") as any,
+            name: String(body.name ?? "artifact"),
+            description: typeof body.description === "string" ? body.description : "",
+            logical_key: typeof body.logical_key === "string" ? body.logical_key : undefined,
+            job_id: String(body.job_id ?? ""),
+            owner_id: user?.id ?? "local-system",
+            tenant_id: typeof body.tenant_id === "string" ? body.tenant_id : "default",
+            workflow_execution_id: typeof body.workflow_execution_id === "string" ? body.workflow_execution_id : null,
+            workflow_node_id: typeof body.workflow_node_id === "string" ? body.workflow_node_id : null,
+            producer: String(body.producer ?? "api_client"),
+            producer_version: typeof body.producer_version === "string" ? body.producer_version : "1.0.0",
+            parent_artifact_ids: Array.isArray(body.parent_artifact_ids) ? body.parent_artifact_ids.map(String) : [],
+            dependency_artifact_ids: Array.isArray(body.dependency_artifact_ids) ? body.dependency_artifact_ids.map(String) : [],
+            storage_class: typeof body.storage_class === "string" ? (body.storage_class as any) : undefined,
+            content: body.content as any,
+            metadata: (body.metadata as any) ?? undefined,
+            actor: user?.id ?? "local-system",
+          });
+          res.status(201).json({ artifact: reg.sanitizeArtifactForApi(registered) });
+        } catch (err) {
+          const status = (err as Error & { statusCode?: number }).statusCode ?? 400;
+          res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      const m64ArtMatch = path.match(/^\/api\/m6\/registry\/artifacts\/([^/]+)(?:\/(versions|verify|dependencies|download|action))?$/);
+      if (m64ArtMatch) {
+        const artId = decodeURIComponent(m64ArtMatch[1]!);
+        const sub = m64ArtMatch[2];
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(artId)) {
+          res.status(400).json({ error: "Invalid artifact ID format" });
+          return;
+        }
+        const { getSharedM64Registry } = await import("../m64/index.js");
+        const reg = getSharedM64Registry({ db: this.db });
+        const art = reg.getArtifact(artId);
+        if (!art) {
+          res.status(404).json({ error: `Artifact not found: ${artId}` });
+          return;
+        }
+        const auth = reg.authorizeAccess(user, art);
+        if (!auth.allowed) {
+          res.status(403).json({ error: auth.reason });
+          return;
+        }
+
+        if (!sub && method === "GET") {
+          const deps = reg.getArtifactDependencies(artId);
+          const dependents = reg.getArtifactDependents(artId);
+          res.json({
+            artifact: reg.sanitizeArtifactForApi(art),
+            versions: reg.getArtifactVersions({ artifactId: artId }),
+            dependencies: deps.direct.map((d) => reg.sanitizeArtifactForApi(d)),
+            dependents: dependents.map((d) => reg.sanitizeArtifactForApi(d)),
+            staleImpact: reg.analyzeStaleDownstream(artId),
+            auditEvents: reg.getAuditEvents(artId, 40),
+          });
+          return;
+        }
+
+        if (sub === "versions" && method === "GET") {
+          res.json({ versions: reg.getArtifactVersions({ artifactId: artId }) });
+          return;
+        }
+
+        if (sub === "verify" && method === "POST") {
+          const report = reg.verifyArtifact(artId, user?.id ?? "operator");
+          const updated = reg.getArtifact(artId)!;
+          res.json({ report, artifact: reg.sanitizeArtifactForApi(updated) });
+          return;
+        }
+
+        if (sub === "dependencies" && method === "GET") {
+          const deps = reg.getArtifactDependencies(artId);
+          const dependents = reg.getArtifactDependents(artId);
+          res.json({
+            dependencies: deps.direct.map((d) => reg.sanitizeArtifactForApi(d)),
+            edges: deps.edges,
+            dependents: dependents.map((d) => reg.sanitizeArtifactForApi(d)),
+            staleImpact: reg.analyzeStaleDownstream(artId),
+            graphValidation: reg.validateDependencyGraph(art.job_id),
+          });
+          return;
+        }
+
+        if (sub === "download" && method === "GET") {
+          const dl = reg.getAuthorizedDownloadInfo(artId, user);
+          if (!dl.allowed || !dl.filePath) {
+            res.status(dl.statusCode).json({ error: dl.reason });
+            return;
+          }
+          if (typeof res.sendFile === "function") {
+            res.sendFile(dl.filePath, dl.mimeType || "application/octet-stream");
+          } else {
+            res.json({ ok: true, filename: dl.filename, mimeType: dl.mimeType, sizeBytes: art.size_bytes });
+          }
+          return;
+        }
+
+        if (sub === "action" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot mutate artifact lifecycle" });
+            return;
+          }
+          const body = (req.body || {}) as Record<string, unknown>;
+          const action = String(body.action ?? "");
+          const actor = user?.id ?? "operator";
+          try {
+            if (action === "archive") {
+              const updated = reg.archiveArtifact(artId, actor, typeof body.reason === "string" ? body.reason : undefined);
+              res.json({ artifact: reg.sanitizeArtifactForApi(updated) });
+              return;
+            }
+            if (action === "mark_invalid") {
+              const updated = reg.markArtifactInvalid(artId, String(body.reason ?? "Marked invalid via API"), actor);
+              res.json({ artifact: reg.sanitizeArtifactForApi(updated) });
+              return;
+            }
+            if (action === "set_validation") {
+              const status = String(body.validation_status ?? "");
+              const updated = reg.setSemanticValidation(artId, status as any, actor, typeof body.note === "string" ? body.note : undefined);
+              res.json({ artifact: reg.sanitizeArtifactForApi(updated) });
+              return;
+            }
+            if (action === "set_approval") {
+              const status = String(body.approval_status ?? "");
+              const updated = reg.setApprovalStatus(artId, status as any, actor, typeof body.note === "string" ? body.note : undefined);
+              res.json({ artifact: reg.sanitizeArtifactForApi(updated) });
+              return;
+            }
+            if (action === "rollback") {
+              const targetVersion = Number(body.target_version);
+              const created = reg.rollbackArtifactVersion(art.job_id, art.logical_key, targetVersion, actor);
+              res.status(201).json({ artifact: reg.sanitizeArtifactForApi(created) });
+              return;
+            }
+            if (action === "delete") {
+              const outcome = reg.deleteArtifactSafely(artId, actor, {
+                allowReferenced: Boolean(body.allowReferenced),
+                reason: typeof body.reason === "string" ? body.reason : undefined,
+              });
+              res.json(outcome);
+              return;
+            }
+            res.status(400).json({ error: "action must be archive, mark_invalid, set_validation, set_approval, rollback, or delete" });
+          } catch (err) {
+            const status = (err as Error & { statusCode?: number }).statusCode ?? 422;
+            res.status(status).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

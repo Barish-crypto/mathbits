@@ -518,4 +518,20 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /Start Workflow/);
     assert.match(panel, /Retry Eligible Node/);
   });
+
+  it("M6.4 Universal Artifact Registry proxies + panel separate multi-axis states honestly", () => {
+    assert.match(read("api/m6/registry/artifacts/route.ts"), /\/api\/m6\/registry\/artifacts/);
+    assert.match(read("api/m6/registry/artifacts/[id]/route.ts"), /\/api\/m6\/registry\/artifacts\//);
+    assert.match(read("api/m6/registry/artifacts/[id]/verify/route.ts"), /\/verify/);
+    assert.match(read("api/m6/registry/artifacts/[id]/action/route.ts"), /\/action/);
+    assert.match(read("api/m6/registry/artifacts/[id]/download/route.ts"), /\/download/);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /M64ArtifactRegistryPanel/);
+    const panel = read("../components/M64ArtifactRegistryPanel.tsx");
+    assert.match(panel, /M6\.4 Universal Artifact Registry/);
+    assert.match(panel, /REGISTERED/);
+    assert.match(panel, /INTEGRITY VERIFIED/);
+    assert.match(panel, /SCIENTIFICALLY VALIDATED/);
+    assert.match(panel, /HUMAN APPROVED/);
+  });
 });

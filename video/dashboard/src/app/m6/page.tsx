@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import M62WorkflowPanel from "../../components/M62WorkflowPanel";
+import M64ArtifactRegistryPanel from "../../components/M64ArtifactRegistryPanel";
 import { parseFetchJson } from "../../lib/parseFetchJson";
 
 type M6Job = {
@@ -333,6 +334,7 @@ export default function M6OperatingSystemPage() {
       </div>
 
       <M62WorkflowPanel />
+      <M64ArtifactRegistryPanel />
     </main>
   );
 }
