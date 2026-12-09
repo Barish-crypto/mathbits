@@ -1,0 +1,12 @@
+# M6.10 — Security & Reliability Gap Analysis (Phase A)
+
+| Gap ID | Severity | Area | Finding Before M6.10 Hardening | M6.10 Remediation Plan |
+|---|---|---|---|---|
+| **SEC-001** | **HIGH** | Authorization / IDOR | `/api/v1/observability/(overview\|logs\|traces\|incidents\|recovery)` and `/api/v1/overview` did not scope job-bound records to non-admin owner | Enforce `buildUserOwnedJobIds()` filtering across all observability & overview endpoints; return `403 PERMISSION_DENIED` when requesting another owner's `?jobId=` |
+| **SEC-002** | **HIGH** | Authentication / Session | `verifyJwt()` accepted tokens lacking `exp`; no token revocation/logout endpoint existed | Require finite numeric `exp` in `verifyJwt()`; add in-memory JWT revocation set + `POST /api/v1/auth/logout` & `GET /api/v1/auth/me` |
+| **SEC-003** | **MEDIUM** | File / Symlink Safety | `sendFile()` & artifact downloads verified lexical containment without `fs.realpathSync()` symlink verification | Add `assertContainedRealpath()` verifying realpath stays within allowed storage roots before streaming |
+| **SEC-004** | **MEDIUM** | Subprocess Env Exposure | Child processes inherited full `process.env` including `JWT_SECRET` & `ENCRYPTION_KEY` | Add `buildSanitizedSubprocessEnv()` & `validateSubprocessBinary()` allowlist helper |
+| **SEC-005** | **MEDIUM** | AI Research / Prompt Injection | No centralized untrusted-research prompt-injection sanitizer, SSRF URL validator, or privileged model-action blocker | Implement `server/src/m610/aiSecurity.ts` separating system policy from untrusted research content & blocking SSRF/fabricated citations/privileged directives |
+| **SEC-006** | **MEDIUM** | Abuse / Input Hygiene | Workflow/resource abuse caps & header/log CR/LF injection stripping & strict JSON content-type checks needed centralized enforcement | Implement `server/src/m610/abuseLimits.ts` + log/header sanitizer + Content-Type guard on `/api/v1/*` POSTs |
+| **GAP-007** | **LOW** | Multi-Tenancy Scope | System implements per-user (`owner_id`) isolation + `admin`/`owner`/`viewer` RBAC, NOT enterprise multi-org SSO/RLS | Document honestly (never claim enterprise multi-tenant SSO); verify full per-user (`User A` vs `User B`) isolation |
+| **GAP-008** | **LOW** | Backup / DR | `autonomousOperationsCore.verifyBackup()` verifies local DB readability/copy; no off-host cloud DR exists (local-first) | Verify isolated SQLite backup-copy & restart recovery in Phase I/N and disclose off-host DR gap honestly |

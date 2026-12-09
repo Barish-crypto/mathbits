@@ -19,6 +19,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { getDb } from "../db/index.js";
 import type { M6ResourceScheduler } from "../m6/resourceScheduler.js";
 import { assertSafeId, authorizeM6JobAccess } from "../m6/securityGuard.js";
+import { assertSafeContainedRealpath } from "../m610/securityGuards.js";
 import type { AuthUser } from "../security/authMiddleware.js";
 import { ensureM64Schema, runInTransaction } from "./dbAdapter.js";
 import {
@@ -1294,11 +1295,18 @@ export class UniversalArtifactRegistry {
     if (!fs.existsSync(safePath)) {
       return { allowed: false, statusCode: 404, reason: "Physical artifact file missing on disk" };
     }
+    const realCheck = assertSafeContainedRealpath(safePath, [
+      this.localStorage.rootDir,
+      this.projectStorage.rootDir,
+    ]);
+    if (!realCheck.safe) {
+      return { allowed: false, statusCode: 403, reason: realCheck.reason };
+    }
     return {
       allowed: true,
       statusCode: 200,
       reason: "Authorized",
-      filePath: safePath,
+      filePath: realCheck.resolvedRealpath ?? safePath,
       mimeType: art.detected_mime_type || art.mime_type,
       filename: sanitizeArtifactFilename(art.name),
     };

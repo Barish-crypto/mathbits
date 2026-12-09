@@ -1,4 +1,5 @@
 import { isUsableJwtSecret, resolveJwtSecret, verifyJwt } from "./jwt.js";
+import { isJwtTokenRevoked } from "../m610/securityGuards.js";
 
 export interface AuthUser {
   id: string;
@@ -53,6 +54,10 @@ export function requireAuth(req: AuthRequest, res: AuthResponse, next: NextFunct
   }
 
   try {
+    if (isJwtTokenRevoked(token)) {
+      res.status(401).json({ error: "Unauthorized: Token has been revoked" });
+      return;
+    }
     const payload = verifyJwt(token, secret);
     const role = (payload.role as AuthUser["role"]) || "owner";
     req.user = {

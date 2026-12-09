@@ -4,6 +4,8 @@ import { logger } from "./utils/logger.js";
 import { apiRouter } from "./api/routes.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import fs from "node:fs";
+import path from "node:path";
+import { assertSafeContainedRealpath } from "./m610/securityGuards.js";
 import { requireAuth, type AuthRequest, type AuthUser } from "./security/authMiddleware.js";
 import { apiLimiter } from "./security/rateLimiter.js";
 import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "./security/jwt.js";
@@ -173,8 +175,18 @@ async function main() {
     };
     const sendFile = (filePath: string, contentType = "application/octet-stream") => {
       if (headersSent || res.headersSent) return;
+      const allowedRoots = [
+        path.resolve(process.cwd(), "outputs"),
+        path.resolve(process.cwd(), "data"),
+      ];
+      const realCheck = assertSafeContainedRealpath(filePath, allowedRoots);
+      if (!realCheck.safe || !realCheck.resolvedRealpath) {
+        sendJson(403, { error: "Forbidden: file path escapes allowed storage roots" });
+        return;
+      }
+      const safeFilePath = realCheck.resolvedRealpath;
       headersSent = true;
-      const st = fs.statSync(filePath);
+      const st = fs.statSync(safeFilePath);
       const rangeHeader = req.headers.range;
       if (typeof rangeHeader === "string" && rangeHeader.startsWith("bytes=")) {
         const parts = rangeHeader.replace(/bytes=/, "").split("-");
@@ -194,7 +206,7 @@ async function main() {
           "Cache-Control": "private, max-age=60",
           ...extraHeaders,
         });
-        fs.createReadStream(filePath, { start, end }).pipe(res);
+        fs.createReadStream(safeFilePath, { start, end }).pipe(res);
         return;
       }
       res.writeHead(200, {
@@ -204,7 +216,7 @@ async function main() {
         "Cache-Control": "private, max-age=60",
         ...extraHeaders,
       });
-      fs.createReadStream(filePath).pipe(res);
+      fs.createReadStream(safeFilePath).pipe(res);
     };
 
     try {
@@ -233,6 +245,27 @@ async function main() {
       const method = req.method || "GET";
 
       const isV1 = pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+
+      // M6.10 Phase D: Enforce application/json Content-Type on non-empty v1 mutations
+      if (
+        isV1 &&
+        (method === "POST" || method === "PUT" || method === "PATCH") &&
+        bodyRaw.trim().length > 0
+      ) {
+        const ct = String(req.headers["content-type"] || "").toLowerCase();
+        if (ct && !ct.includes("application/json")) {
+          sendJson(415, {
+            ok: false,
+            api_version: "v1",
+            schema_version: "m6.9.v1",
+            error: {
+              code: "VALIDATION_ERROR",
+              message: "Unsupported Content-Type: expected application/json",
+            },
+          });
+          return;
+        }
+      }
       const sendV1MiddlewareError = (
         status: number,
         code: "RATE_LIMITED" | "AUTHENTICATION_REQUIRED",

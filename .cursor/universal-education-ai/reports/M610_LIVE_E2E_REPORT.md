@@ -1,0 +1,19 @@
+# M6.10 — Final 5-Domain Live End-to-End Validation Report (Phase M)
+
+**Execution Window:** `2026-12-09T22:13:03Z` – `2026-12-09T22:15:11Z`  
+**Path Tested:** Live Dashboard (`http://127.0.0.1:3002/api/v1/jobs`) → Live Hardened Backend (`http://127.0.0.1:3000/api/v1/jobs`) → Full M6.7.1 × M4 Production Engine → Local FFmpeg/FFprobe + M6.4 CAS Registry + M6.8 Observability.  
+**Evidence JSON:** `C:/Project/video/server/data/m610_live_e2e_evidence.json`  
+**Zero Reused MP4s:** All 5 videos were freshly generated during this M6.10 live run.
+
+## 1. Complete 5-Domain Results Table
+| # | Domain & Topic | Request ID / Job ID | Workflow ID / Template ID | Final MP4 Path | 3-Way SHA256 (Registered = Disk = HTTP Download) | FFprobe & Decode | Cross-User 403 |
+|---|---|---|---|---|---|---|---|
+| **A** | **Mathematics**: Fourier Series and Signal Reconstruction | `m610-e2e-mathematics-mxgopg54` / `create-1796854384192-3696e5` | `wfexec-1796854384253-3605a0` / `tpl-math-fourier-signal` | `C:\Project\video\server\outputs\m43\m43-1796854384485-7ecee3\final.mp4` | `56a4941f110a4f368f9054733fcdbab49d3538b806dedfbb131f4550ca9b47f9` (**MATCH**) | `1080×1920`, 30fps, 52s, h264/aac, 1,908,417 B, decode=**OK** | Job/Logs/Trace/Video: **ALL 403** |
+| **B** | **Physics**: Electromagnetic Induction | `m610-e2e-physics-mxgopg54` / `create-1796854409150-4c9d38` | `wfexec-1796854409202-cc23d1` / `tpl-phys-electromagnetism` | `C:\Project\video\server\outputs\m43\m43-1796854409399-33f829\final.mp4` | `74e75fd859af9965b7c159a9e092dc2d2d97aaed928d206932b03549b92a60e0` (**MATCH**) | `1080×1920`, 30fps, 52s, h264/aac, 2,117,347 B, decode=**OK** | Job/Logs/Trace/Video: **ALL 403** |
+| **C** | **Biology**: Photosynthesis and Energy Conversion | `m610-e2e-biology-mxgopg54` / `create-1796854434438-92b08f` | `wfexec-1796854434493-777591` / `tpl-bio-photosynthesis` | `C:\Project\video\server\outputs\m43\m43-1796854434699-e69156\final.mp4` | `6a3427ada5242beff9cb62925ccb27ae03c89ebaf1554195f0123aa517638717` (**MATCH**) | `1080×1920`, 30fps, 52s, h264/aac, 1,976,618 B, decode=**OK** | Job/Logs/Trace/Video: **ALL 403** |
+| **D** | **Chemistry**: Molecular Structure and Chemical Bonding | `m610-e2e-chemistry-mxgopg54` / `create-1796854459046-cb9cf9` | `wfexec-1796854459099-36945b` / `tpl-chem-chemical-bonding` | `C:\Project\video\server\outputs\m43\m43-1796854459284-d329f9\final.mp4` | `e5771ff6cf22c0f80e027c820e2c63b8e0c0b4415f088b65b9e61b0421ffe667` (**MATCH**) | `1080×1920`, 30fps, 52s, h264/aac, 1,711,655 B, decode=**OK** | Job/Logs/Trace/Video: **ALL 403** |
+| **E** | **Computer Science**: How Neural Networks Learn Through Backpropagation | `m610-e2e-computer_science-mxgopg54` / `create-1796854484632-3f9bdd` | `wfexec-1796854484685-b05fad` / `tpl-cs-neural-networks` | `C:\Project\video\server\outputs\m43\m43-1796854484892-0536e0\final.mp4` | `358447c97be76b18f7724b253b5cfd1365eec9781d22f6374766f01d0dbb924f` (**MATCH**) | `1080×1920`, 30fps, 52s, h264/aac, 1,827,200 B, decode=**OK** | Job/Logs/Trace/Video: **ALL 403** |
+
+## 2. 21-Point Per-Job Verification Summary
+- All 5/5 requests accepted (`201 Created`), persisted in SQLite, matched domain-specific templates, executed workflow DAGs, generated 13 artifacts each (`KNOWLEDGE_GRAPH`, `RESEARCH_DOCUMENT`, `EXPLANATION_PLAN`, `SCRIPT`, `AUDIO`, `STORYBOARD`, `SUBTITLE`, `VIDEO_CLIP`, `SCENE_GRAPH`, `QC_REPORT`, `FINAL_VIDEO`, `EXPERIMENT_REPORT`), verified 3-way SHA256, passed FFprobe + decode integrity, served `/jobs/<id>` with HTTP `200`, omitted private disk paths from public JSON responses, and blocked cross-user `m610-live-user-b` with `403` across job, video, logs, and traces.
+- **Known Limitations Disclosed**: Human review remains `NOT_REVIEWED`; rendered duration aligned to template 52s target; `trace_id` on direct create completion is linked via `m68` logs/spans rather than top-level `create_job.trace_id` field (minor observability convenience gap).

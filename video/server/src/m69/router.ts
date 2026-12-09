@@ -34,6 +34,18 @@ import {
   getSharedM69RealtimeBus,
   type M69RealtimeEventType,
 } from "./realtimeBus.js";
+import {
+  authorizeObservabilityJobFilter,
+  buildJobOwnershipScope,
+  filterRecordsForUserScope,
+  getM610AbuseLimits,
+  revokeJwtToken,
+  sanitizeHeaderValue,
+  sanitizeUntrustedResearchContent,
+  validateBatchAbuseLimits,
+  validateCreateRequestAbuseLimits,
+  type JobOwnershipScope,
+} from "../m610/securityGuards.js";
 
 export interface M69ApiRequest {
   method: string;
@@ -175,9 +187,9 @@ export async function handleM69V1Request(
   ensureM69SqliteIndexes(db);
 
   const requestId =
-    extractHeader(req.headers, "x-request-id") ||
+    sanitizeHeaderValue(extractHeader(req.headers, "x-request-id")) ||
     `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-  const correlationId = extractHeader(req.headers, "x-correlation-id") || requestId;
+  const correlationId = sanitizeHeaderValue(extractHeader(req.headers, "x-correlation-id")) || requestId;
 
   res.setHeader?.("X-API-Version", M69_API_VERSION);
   res.setHeader?.("X-Schema-Version", M69_SCHEMA_VERSION);
@@ -219,6 +231,59 @@ export async function handleM69V1Request(
 
     const bus = getSharedM69RealtimeBus();
     const query = req.query ?? {};
+
+    // Helper: Build cross-user ownership scope for non-admin telemetry/overview endpoints (M6.10 SEC-001)
+    const loadOwnershipScope = async (): Promise<JobOwnershipScope> => {
+      if (user.role === "admin") {
+        return { isAdmin: true, userId: user.id, ownedJobIds: new Set(), foreignJobIds: new Set() };
+      }
+      const [{ getSharedM671Service }, { getSharedM66Engine }] = await Promise.all([
+        import("../m671/index.js"),
+        import("../m66/index.js"),
+      ]);
+      const m671Svc = getSharedM671Service({ db });
+      const m66Eng = getSharedM66Engine({ db });
+      const adminView: AuthUser = { id: "__scope_audit__", email: "scope@local", role: "admin" };
+      const allCreateJobs = m671Svc.listJobsAuthorized(adminView, 1000).map((j) => ({
+        job_id: j.create_job_id,
+        owner_id: j.owner_id,
+      }));
+      const allM66Jobs = m66Eng.listJobContexts().map((j) => ({
+        job_id: j.job_id,
+        owner_id: j.owner_id,
+      }));
+      return buildJobOwnershipScope(user, [...allCreateJobs, ...allM66Jobs]);
+    };
+
+    // ── 0. Auth Session & Security Limits (M6.10 Phase C & H) ────────────
+    if (path === "/api/v1/auth/me" && method === "GET") {
+      sendOk({
+        user: { id: user.id, email: user.email, role: user.role },
+        authenticated: true,
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/auth/logout" && method === "POST") {
+      const authHeader = extractHeader(req.headers, "authorization") || "";
+      const rawToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+      if (!rawToken) {
+        sendErr("AUTHENTICATION_REQUIRED", "Bearer token required to revoke session");
+        return true;
+      }
+      const revoked = revokeJwtToken(rawToken, Math.floor(Date.now() / 1000) + 86_400, "user_logout");
+      sendOk({
+        loggedOut: true,
+        revokedAt: revoked.revokedAt,
+        tokenDigestPrefix: revoked.digestPrefix,
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/security/limits" && method === "GET") {
+      sendOk({ limits: getM610AbuseLimits() });
+      return true;
+    }
 
     // ── 1. Platform Meta & OpenAPI Documentation ─────────────────────────
     if (path === "/api/v1" && method === "GET") {
@@ -315,12 +380,26 @@ export async function handleM69V1Request(
       const obsOverview = m68.getOperationsOverview({
         forceHealthRefresh: query.refresh === "1" || query.refresh === "true",
       });
-      const openIncidents = obsOverview.incidents.filter(
+      const scope = await loadOwnershipScope();
+      const scopedIncidents = filterRecordsForUserScope(
+        obsOverview.incidents,
+        scope,
+        (inc) => inc.affected_jobs ?? []
+      );
+      const scopedRecovery = filterRecordsForUserScope(
+        obsOverview.recovery_history,
+        scope,
+        (run) => [run.job_id]
+      );
+      const openIncidents = scopedIncidents.filter(
         (inc) => inc.status !== "RESOLVED" && inc.status !== "CLOSED"
       );
       const ownerFilter = user.role === "admin" ? undefined : user.id;
       const batches = m66.listBatches(ownerFilter);
-      const executions = m62.engine.store.listExecutions();
+      const { authorizeM6JobAccess } = await import("../m6/index.js");
+      const executions = m62.engine.store
+        .listExecutions()
+        .filter((ex) => authorizeM6JobAccess(user, ex.owner_id).allowed);
       const artifacts = m64
         .listArtifacts({ limit: 100, offset: 0 })
         .artifacts.filter((a) => m64.authorizeAccess(user, a).allowed);
@@ -344,13 +423,13 @@ export async function handleM69V1Request(
           claims: claims.length,
           templates: tplOverview.templates.length,
           openIncidents: openIncidents.length,
-          recoveryRuns: obsOverview.recovery_history.length,
+          recoveryRuns: scopedRecovery.length,
           activeWorkers: obsOverview.workers.filter((w) => w.status === "ALIVE").length,
         },
         realtime: bus.getStats(),
         recentJobs: jobs.slice(0, 10),
         activeIncidents: openIncidents.slice(0, 10),
-        recentRecovery: obsOverview.recovery_history.slice(0, 10),
+        recentRecovery: scopedRecovery.slice(0, 10),
       });
       return true;
     }
@@ -386,6 +465,35 @@ export async function handleM69V1Request(
       const idempHeader = extractHeader(req.headers, "idempotency-key");
       if (idempHeader && !rawBody.request_id) {
         rawBody.request_id = idempHeader;
+      }
+
+      // M6.10 Phase H: Enforce resource/abuse limits on Create submissions
+      const existingJobs = svc.listJobsAuthorized(user, 500);
+      const activeCount = existingJobs.filter((j) =>
+        ["RUNNING", "RESEARCHING", "SCRIPTING", "VISUALIZING", "RENDERING", "VERIFYING"].includes(
+          String(j.status).toUpperCase()
+        )
+      ).length;
+      const queuedCount = existingJobs.filter((j) =>
+        ["QUEUED", "PENDING", "CREATED"].includes(String(j.status).toUpperCase())
+      ).length;
+      const abuseCheck = validateCreateRequestAbuseLimits(rawBody, activeCount, queuedCount);
+      if (!abuseCheck.allowed) {
+        sendErr(abuseCheck.code ?? "VALIDATION_ERROR", abuseCheck.reason ?? "Request exceeds M6.10 limits");
+        return true;
+      }
+
+      // M6.10 Phase G: Neutralize prompt-injection directives in untrusted topic/reference fields
+      if (typeof rawBody.topic === "string") {
+        const sanitizedTopic = sanitizeUntrustedResearchContent(rawBody.topic);
+        if (sanitizedTopic.injectionDetected) {
+          sendErr(
+            "VALIDATION_ERROR",
+            "Rejected input containing prompt-injection or privileged override directives",
+            { matchedRuleIds: sanitizedTopic.matchedRuleIds }
+          );
+          return true;
+        }
       }
 
       const out = await svc.submitCreateJob({
@@ -877,8 +985,9 @@ export async function handleM69V1Request(
         sendErr("VALIDATION_ERROR", "jobs array with at least one job item is required");
         return true;
       }
-      if (body.jobs.length > 50) {
-        sendErr("VALIDATION_ERROR", "Maximum 50 jobs per batch request");
+      const batchAbuse = validateBatchAbuseLimits(body.jobs);
+      if (!batchAbuse.allowed) {
+        sendErr(batchAbuse.code ?? "VALIDATION_ERROR", batchAbuse.reason ?? "Batch exceeds limits");
         return true;
       }
       try {
@@ -1420,12 +1529,24 @@ export async function handleM69V1Request(
       return true;
     }
 
-    // ── 10. Observability API (Phase G / M6.8) ───────────────────────────
+    // ── 10. Observability API (Phase G / M6.8 + M6.10 Cross-User Isolation) ──
     if (path === "/api/v1/observability/overview" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
       const forceHealthRefresh = query.refresh === "1" || query.refresh === "true";
-      sendOk(m68.getOperationsOverview({ forceHealthRefresh }));
+      const raw = m68.getOperationsOverview({ forceHealthRefresh });
+      const scope = await loadOwnershipScope();
+      if (scope.isAdmin) {
+        sendOk(raw);
+      } else {
+        sendOk({
+          ...raw,
+          recent_traces: filterRecordsForUserScope(raw.recent_traces, scope, (t) => [t.job_id]),
+          recent_logs: filterRecordsForUserScope(raw.recent_logs, scope, (l) => [l.job_id]),
+          incidents: filterRecordsForUserScope(raw.incidents, scope, (inc) => inc.affected_jobs ?? []),
+          recovery_history: filterRecordsForUserScope(raw.recovery_history, scope, (r) => [r.job_id]),
+        });
+      }
       return true;
     }
 
@@ -1440,21 +1561,37 @@ export async function handleM69V1Request(
     if (path === "/api/v1/observability/metrics" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
+      const scope = await loadOwnershipScope();
+      const requestedJobId = query.jobId ? String(query.jobId) : undefined;
+      const authFilter = authorizeObservabilityJobFilter(scope, requestedJobId);
+      if (!authFilter.allowed) {
+        sendErr("PERMISSION_DENIED", authFilter.reason);
+        return true;
+      }
       const { limit, offset } = parseBoundedPagination(query, { limit: 50, maxLimit: 100 });
       const { resources, pressure } = m68.evaluatePressureNow();
-      const allHistorical = m68.metrics.queryMetrics({
-        category: query.category ? (String(query.category) as any) : undefined,
-        job_id: query.jobId ? String(query.jobId) : undefined,
-        since: query.since ? String(query.since) : undefined,
-        limit: 250,
-      });
+      const allHistorical = filterRecordsForUserScope(
+        m68.metrics.queryMetrics({
+          category: query.category ? (String(query.category) as any) : undefined,
+          job_id: requestedJobId,
+          since: query.since ? String(query.since) : undefined,
+          limit: 250,
+        }),
+        scope,
+        (m) => [m.job_id]
+      );
       const paged = paginateSlice(allHistorical, limit, offset);
+      const m4Scoped = filterRecordsForUserScope(
+        m68.metrics.listRecentM4ProductionMetrics(30),
+        scope,
+        (m) => [m.job_id]
+      );
       sendOk(
         {
           resources,
           pressure,
           historical: paged.items,
-          m4_production: m68.metrics.listRecentM4ProductionMetrics(30),
+          m4_production: m4Scoped,
         },
         { pagination: paged.pagination }
       );
@@ -1464,22 +1601,42 @@ export async function handleM69V1Request(
     if (path === "/api/v1/observability/traces" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
+      const scope = await loadOwnershipScope();
       if (query.traceId) {
         const trace = m68.telemetry.getTrace(String(query.traceId));
         if (!trace) {
           sendErr("RESOURCE_NOT_FOUND", `Trace not found: ${query.traceId}`);
           return true;
         }
+        const authTrace = authorizeObservabilityJobFilter(scope, trace.job_id ?? undefined);
+        if (!authTrace.allowed || (!scope.isAdmin && trace.job_id && !scope.ownedJobIds.has(trace.job_id))) {
+          sendErr("PERMISSION_DENIED", "Access denied to trace owned by another user");
+          return true;
+        }
         sendOk({ trace });
         return true;
       }
       if (query.jobId) {
-        const trace = m68.telemetry.getTraceForJob(String(query.jobId));
+        const requestedJobId = String(query.jobId);
+        const authFilter = authorizeObservabilityJobFilter(scope, requestedJobId);
+        if (!authFilter.allowed) {
+          sendErr("PERMISSION_DENIED", authFilter.reason);
+          return true;
+        }
+        const trace = m68.telemetry.getTraceForJob(requestedJobId);
+        if (trace && !scope.isAdmin && trace.job_id && !scope.ownedJobIds.has(trace.job_id)) {
+          sendErr("PERMISSION_DENIED", "Access denied to trace owned by another user");
+          return true;
+        }
         sendOk({ trace });
         return true;
       }
       const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
-      const all = m68.telemetry.listRecentTraces(200);
+      const all = filterRecordsForUserScope(
+        m68.telemetry.listRecentTraces(200),
+        scope,
+        (t) => [t.job_id]
+      );
       const paged = paginateSlice(all, limit, offset);
       sendOk({ traces: paged.items }, { pagination: paged.pagination });
       return true;
@@ -1488,10 +1645,17 @@ export async function handleM69V1Request(
     if (path === "/api/v1/observability/logs" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
+      const scope = await loadOwnershipScope();
+      const requestedJobId = query.jobId ? String(query.jobId) : undefined;
+      const authFilter = authorizeObservabilityJobFilter(scope, requestedJobId);
+      if (!authFilter.allowed) {
+        sendErr("PERMISSION_DENIED", authFilter.reason);
+        return true;
+      }
       const { limit, offset } = parseBoundedPagination(query, { limit: 50, maxLimit: 100 });
-      const all = m68.telemetry.searchLogs({
+      const rawLogs = m68.telemetry.searchLogs({
         level: query.level ? (String(query.level) as any) : undefined,
-        job_id: query.jobId ? String(query.jobId) : undefined,
+        job_id: requestedJobId,
         workflow_id: query.workflowId ? String(query.workflowId) : undefined,
         node_id: query.nodeId ? String(query.nodeId) : undefined,
         worker_id: query.workerId ? String(query.workerId) : undefined,
@@ -1504,6 +1668,7 @@ export async function handleM69V1Request(
         query: query.q ? String(query.q) : undefined,
         limit: 300,
       });
+      const all = filterRecordsForUserScope(rawLogs, scope, (l) => [l.job_id]);
       const paged = paginateSlice(all, limit, offset);
       sendOk({ logs: paged.items }, { pagination: paged.pagination });
       return true;
@@ -1516,12 +1681,18 @@ export async function handleM69V1Request(
       ]);
       const m68 = getSharedM68Service();
       const m66 = getSharedM66Engine({ db });
+      const scope = await loadOwnershipScope();
       const healthSnap = m68.health.checkAll();
       const allHealth = [...healthSnap.m6, ...healthSnap.m4, ...healthSnap.infrastructure];
+      const scopedAllocs = filterRecordsForUserScope(
+        m66.listAllocations(),
+        scope,
+        (a) => [a.job_id]
+      );
       sendOk({
         workers: m68.telemetry.listWorkers(),
         workerHealthComponents: allHealth.filter((c) => c.component_id.includes("worker")),
-        activeAllocations: m66.listAllocations(),
+        activeAllocations: scopedAllocs,
         queueMetrics: m66.getObservabilitySnapshot(),
         measuredAt: healthSnap.checked_at,
       });
@@ -1531,19 +1702,34 @@ export async function handleM69V1Request(
     if (path === "/api/v1/observability/incidents" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
+      const scope = await loadOwnershipScope();
+      const requestedJobId = query.jobId ? String(query.jobId) : undefined;
+      const authFilter = authorizeObservabilityJobFilter(scope, requestedJobId);
+      if (!authFilter.allowed) {
+        sendErr("PERMISSION_DENIED", authFilter.reason);
+        return true;
+      }
       const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
-      const all = m68.incidentRca.listIncidents({
-        severity: query.severity ? (String(query.severity) as any) : undefined,
-        status: query.status ? (String(query.status) as any) : undefined,
-        category: query.category ? (String(query.category) as any) : undefined,
-        job_id: query.jobId ? String(query.jobId) : undefined,
-        limit: 200,
-      });
+      const all = filterRecordsForUserScope(
+        m68.incidentRca.listIncidents({
+          severity: query.severity ? (String(query.severity) as any) : undefined,
+          status: query.status ? (String(query.status) as any) : undefined,
+          category: query.category ? (String(query.category) as any) : undefined,
+          job_id: requestedJobId,
+          limit: 200,
+        }),
+        scope,
+        (inc) => inc.affected_jobs ?? []
+      );
       const paged = paginateSlice(all, limit, offset);
       sendOk(
         {
           incidents: paged.items,
-          diagnoses: m68.incidentRca.listDiagnoses(50),
+          diagnoses: filterRecordsForUserScope(
+            m68.incidentRca.listDiagnoses(50),
+            scope,
+            (d) => d.affected_jobs ?? []
+          ),
         },
         { pagination: paged.pagination }
       );
@@ -1552,7 +1738,13 @@ export async function handleM69V1Request(
 
     const v1IncTransMatch = path.match(/^\/api\/v1\/observability\/incidents\/([^/]+)\/transition$/);
     if (v1IncTransMatch && method === "POST") {
-      if (!requireMutatorRole(user, "transition_incident", sendErr)) return true;
+      if (user.role !== "admin") {
+        sendErr("PERMISSION_DENIED", "Admin role required to transition system incidents", {
+          role: user.role,
+          action: "transition_incident",
+        });
+        return true;
+      }
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
       const incId = decodeURIComponent(v1IncTransMatch[1]!);
@@ -1590,11 +1782,22 @@ export async function handleM69V1Request(
     if (path === "/api/v1/observability/recovery" && method === "GET") {
       const { getSharedM68Service } = await import("../m68/index.js");
       const m68 = getSharedM68Service();
+      const scope = await loadOwnershipScope();
+      const requestedJobId = query.jobId ? String(query.jobId) : undefined;
+      const authFilter = authorizeObservabilityJobFilter(scope, requestedJobId);
+      if (!authFilter.allowed) {
+        sendErr("PERMISSION_DENIED", authFilter.reason);
+        return true;
+      }
       const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
-      const all = m68.recovery.listRecoveryRuns({
-        job_id: query.jobId ? String(query.jobId) : undefined,
-        limit: 200,
-      });
+      const all = filterRecordsForUserScope(
+        m68.recovery.listRecoveryRuns({
+          job_id: requestedJobId,
+          limit: 200,
+        }),
+        scope,
+        (r) => [r.job_id]
+      );
       const paged = paginateSlice(all, limit, offset);
       sendOk(
         {
