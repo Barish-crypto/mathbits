@@ -295,6 +295,110 @@ export const physicsPlugin: DomainPlugin = {
     return states;
   },
   buildVisualization(model: DomainModel, states: DomainState[]): DomainSceneFrame[] {
+    if (model.conceptId === "electromagnetic_induction") {
+      const phiMax = Math.max(0.05, Number(model.parameters.phiMax ?? 0.5));
+      const emfMax = Math.max(0.1, Number(model.parameters.emfMax ?? 15.7));
+      const turnsN = Number(model.parameters.turnsN ?? 10);
+      const fluxCurve = states.map((st, idx) => {
+        const u = idx / Math.max(1, states.length - 1);
+        const phiVal = Number(st.data.phi);
+        return {
+          x: Math.round(140 + u * 800),
+          y: Math.round(760 - (phiVal / phiMax) * 140),
+        };
+      });
+      const emfCurve = states.map((st, idx) => {
+        const u = idx / Math.max(1, states.length - 1);
+        const emfVal = Number(st.data.emf);
+        return {
+          x: Math.round(140 + u * 800),
+          y: Math.round(1180 - (emfVal / emfMax) * 140),
+        };
+      });
+      return states.map((s, index) => {
+        const t = Number(s.data.t);
+        const phi = Number(s.data.phi);
+        const dPhiDt = Number(s.data.dPhiDt);
+        const emf = Number(s.data.emf);
+        const u = index / Math.max(1, states.length - 1);
+        const curX = Math.round(140 + u * 800);
+        const fluxY = Math.round(760 - (phi / phiMax) * 140);
+        const emfY = Math.round(1180 - (emf / emfMax) * 140);
+        const lenzDir = emf >= 0 ? "CCW (opposes decreasing flux)" : "CW (opposes increasing flux)";
+        const arrowDx = Math.max(-180, Math.min(180, Math.round((emf / emfMax) * 160)));
+        return {
+          index,
+          stateId: s.id,
+          title: "Electromagnetic Induction — Faraday & Lenz Law",
+          caption: `t=${t.toFixed(2)}s · Φ_B=${phi.toFixed(3)} Wb · dΦ/dt=${dPhiDt.toFixed(2)} Wb/s · ε=${emf.toFixed(2)} V`,
+          status: `N=${turnsN} · Lenz: ${lenzDir}`,
+          simplificationNote:
+            "Idealized coil model: neglects self-inductance, internal resistance, and spatial field fringe effects; schematic proportions.",
+          primitives: [
+            { id: "coil", kind: "panel" as const, x: 340, y: 300, w: 400, h: 170, text: `Coil N=${turnsN} turns` },
+            {
+              id: "flux_wave",
+              kind: "curve" as const,
+              x: 140,
+              y: 760,
+              points: fluxCurve,
+              text: "Φ_B(t)",
+              a11y: "Magnetic flux curve",
+            },
+            {
+              id: "flux_dot",
+              kind: "particle" as const,
+              x: curX,
+              y: fluxY,
+              style: { r: 10 },
+              text: "Φ",
+            },
+            {
+              id: "emf_wave",
+              kind: "curve" as const,
+              x: 140,
+              y: 1180,
+              points: emfCurve,
+              text: "ε(t)",
+              a11y: "Induced EMF curve",
+            },
+            {
+              id: "emf_dot",
+              kind: "particle" as const,
+              x: curX,
+              y: emfY,
+              style: { r: 10 },
+              text: "ε",
+            },
+            {
+              id: "lenz_vec",
+              kind: "vector" as const,
+              x: 540,
+              y: 490,
+              points: [
+                { x: 540, y: 490 },
+                { x: 540 + arrowDx, y: 490 },
+              ],
+              text: `I_ind (${emf >= 0 ? "+" : "-"})`,
+              a11y: "Lenz induced current direction",
+            },
+            {
+              id: "legend",
+              kind: "legend" as const,
+              x: 64,
+              y: 110,
+              text: `Faraday: ε = -N·dΦ_B/dt · Φ_max=${phiMax} Wb`,
+            },
+          ],
+          equationLines: [
+            "Φ_B(t) = Φ_max · cos(ωt)",
+            "ε(t) = -N · dΦ_B / dt = N·Φ_max·ω·sin(ωt)",
+            `Lenz sign: ${lenzDir}`,
+          ],
+          highlightEquationLine: Math.abs(emf) > emfMax * 0.5 ? 2 : 1,
+        };
+      });
+    }
     if (model.conceptId === "spacetime_curvature") {
       return states.map((s, index) => {
         const massFactor = Number(s.data.massFactor);
@@ -545,13 +649,19 @@ export const physicsPlugin: DomainPlugin = {
   buildTimeline(model, frames, durationSec): DomainTimeline {
     const states = this.generateStates(model, { stepCount: frames.length });
     const dur = Math.max(8, durationSec);
-    const T = Number(model.parameters.flightTime) || 1;
+    const maxRawT =
+      model.conceptId === "electromagnetic_induction"
+        ? 2.0
+        : Number(model.parameters.flightTime) || Math.max(1, states.length - 1);
     return {
       durationSec: dur,
-      states: states.map((s) => ({
-        ...s,
-        tSec: (Number(s.data.t) / T) * dur,
-      })),
+      states: states.map((s, idx) => {
+        const rawT = Number.isFinite(Number(s.data.t)) ? Number(s.data.t) : idx;
+        return {
+          ...s,
+          tSec: (rawT / maxRawT) * dur,
+        };
+      }),
       frames,
     };
   },

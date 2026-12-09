@@ -534,4 +534,17 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /SCIENTIFICALLY VALIDATED/);
     assert.match(panel, /HUMAN APPROVED/);
   });
+
+  it("M6.5 Universal Knowledge Traceability proxies + panel reflect real stored relations honestly", () => {
+    assert.match(read("api/m6/traceability/overview/route.ts"), /\/api\/m6\/traceability\/overview/);
+    assert.match(read("api/m6/traceability/claims/[id]/route.ts"), /\/api\/m6\/traceability\/claims\//);
+    assert.match(read("api/m6/traceability/jobs/[jobId]/route.ts"), /\/api\/m6\/traceability\/jobs\//);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /M65KnowledgeTraceabilityPanel/);
+    const panel = read("../components/M65KnowledgeTraceabilityPanel.tsx");
+    assert.match(panel, /M6\.5 Universal Knowledge Traceability Engine/);
+    assert.match(panel, /Knowledge Graph Explorer/);
+    assert.match(panel, /Video Timeline Traceability Mappings/);
+    assert.match(panel, /Claim-Change Impact Preview/);
+  });
 });

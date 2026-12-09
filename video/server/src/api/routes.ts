@@ -2237,6 +2237,136 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.5: Universal Knowledge Traceability (/api/m6/traceability/*) ───
+      if (path === "/api/m6/traceability/overview" && method === "GET") {
+        const { getSharedM65Engine, detectKnowledgeContradictions, M65_ENTITY_TYPES, M65_RELATION_TYPES } = await import("../m65/index.js");
+        const engine = getSharedM65Engine({ db: this.db });
+        const q = String((req.query as Record<string, unknown>)?.q ?? "").trim();
+        const domain = String((req.query as Record<string, unknown>)?.domain ?? "").trim();
+        const entities = engine.listEntities({ domain: domain || undefined, search: q || undefined });
+        const relations = engine.listRelations();
+        const sources = engine.listSources();
+        const evidence = engine.listEvidence();
+        const claims = engine.listClaims({ domain: domain || undefined, search: q || undefined });
+        const mappings = q ? engine.searchTraceability(q).mappings : engine.listTraceMappings().slice(0, 200);
+        const contradictions = detectKnowledgeContradictions({ entities, relations, claims, evidence });
+        res.json({
+          entityTypes: M65_ENTITY_TYPES,
+          relationTypes: M65_RELATION_TYPES,
+          entities,
+          relations,
+          sources,
+          evidence,
+          claims,
+          mappings,
+          contradictions,
+        });
+        return;
+      }
+
+      if (path === "/api/m6/traceability/claims" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot register scientific claims" });
+          return;
+        }
+        const { getSharedM65Engine } = await import("../m65/index.js");
+        const engine = getSharedM65Engine({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        try {
+          const claim = engine.registerClaim({
+            claim_text: String(body.claim_text ?? ""),
+            canonical_concept: String(body.canonical_concept ?? ""),
+            claim_type: String(body.claim_type ?? "fact") as any,
+            domain: String(body.domain ?? "general"),
+            critical: body.critical !== false,
+            source_references: Array.isArray(body.source_references) ? body.source_references.map(String) : [],
+            evidence_references: Array.isArray(body.evidence_references) ? body.evidence_references.map(String) : [],
+            verification_status: typeof body.verification_status === "string" ? (body.verification_status as any) : "UNVERIFIED",
+            limitations: Array.isArray(body.limitations) ? body.limitations.map(String) : [],
+            actor: user?.id ?? "operator",
+          });
+          res.status(201).json({ claim });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      const m65ClaimMatch = path.match(/^\/api\/m6\/traceability\/claims\/([^/]+)(?:\/(version))?$/);
+      if (m65ClaimMatch) {
+        const claimId = decodeURIComponent(m65ClaimMatch[1]!);
+        const sub = m65ClaimMatch[2];
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(claimId)) {
+          res.status(400).json({ error: "Invalid claim ID format" });
+          return;
+        }
+        const { getSharedM65Engine } = await import("../m65/index.js");
+        const engine = getSharedM65Engine({ db: this.db });
+        const claim = engine.getClaim(claimId);
+        if (!claim) {
+          res.status(404).json({ error: `Claim not found: ${claimId}` });
+          return;
+        }
+        if (!sub && method === "GET") {
+          res.json({
+            claim,
+            sources: claim.source_references.map((sid) => engine.getSource(sid)).filter(Boolean),
+            evidence: engine.listEvidence().filter((e) => claim.evidence_references.includes(e.id)),
+            mappings: engine.listTraceMappings({ source_entity_id: claimId }),
+            versions: engine.getVersionHistory("CLAIM", claimId),
+            impactPreview: engine.analyzeClaimChangeImpact(claimId, claim.version, claim.version + 1),
+          });
+          return;
+        }
+        if (sub === "version" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot create claim revisions" });
+            return;
+          }
+          const body = (req.body || {}) as Record<string, unknown>;
+          try {
+            const out = engine.updateClaimVersion(
+              claimId,
+              {
+                claim_text: typeof body.claim_text === "string" ? body.claim_text : undefined,
+                verification_status: typeof body.verification_status === "string" ? (body.verification_status as any) : undefined,
+                limitations: Array.isArray(body.limitations) ? body.limitations.map(String) : undefined,
+              },
+              {
+                reason: String(body.reason ?? "API claim revision"),
+                actor: user?.id ?? "operator",
+              }
+            );
+            res.json(out);
+          } catch (err) {
+            res.status(422).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+      }
+
+      const m65JobMatch = path.match(/^\/api\/m6\/traceability\/jobs\/([^/]+)$/);
+      if (m65JobMatch && method === "GET") {
+        const jobId = decodeURIComponent(m65JobMatch[1]!);
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(jobId)) {
+          res.status(400).json({ error: "Invalid job ID format" });
+          return;
+        }
+        const { getSharedM65Engine } = await import("../m65/index.js");
+        const engine = getSharedM65Engine({ db: this.db });
+        const auth = engine.authorizeJobRead(user, jobId);
+        if (!auth.allowed) {
+          res.status(403).json({ error: auth.reason });
+          return;
+        }
+        const report = engine.evaluateJobTraceability(jobId);
+        const snapshot = engine.reconstructVideoKnowledgeState(jobId);
+        res.json({ report, snapshot });
+        return;
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");
