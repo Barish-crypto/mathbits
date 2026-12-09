@@ -105,6 +105,17 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/research/runs/{id}/gaps", tag: "Research", summary: "Inspect knowledge gaps, citation validation, and research completeness", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/research/runs/{id}/synthesis", tag: "Research", summary: "Inspect 17-section structured Research Synthesis Document", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/research/runs/{id}/sources/{sourceId}/annotate", tag: "Research", summary: "Append non-destructive metadata annotation to a source (never mutates immutable retrieved evidence)", auth: "jwt_required", roles: ["admin", "owner"] },
+  // M7.3 Universal Scientific Reasoning Engine
+  { method: "POST", path: "/api/v1/reasoning/validate", tag: "Reasoning", summary: "Validate a scientific or mathematical claim via domain-routed deterministic reasoning engines and persist verdict to M6.4/M6.5", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "POST", path: "/api/v1/reasoning/equation", tag: "Reasoning", summary: "Validate mathematical equations, derivatives, derivations, Fourier series, series convergence, or matrix operations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/reasoning/units", tag: "Reasoning", summary: "Check SI dimensional consistency between LHS and RHS unit expressions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/reasoning/model", tag: "Reasoning", summary: "Validate an M4.2/M4.4 simulation model state, bounds, stability, and analytical consistency", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/reasoning/assumptions", tag: "Reasoning", summary: "Extract structured assumptions and detect missing assumptions that would make an educational explanation misleading", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/reasoning/counterexamples", tag: "Reasoning", summary: "Run bounded reproducible counterexample search and adversarial falsification", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/reasoning/compare", tag: "Reasoning", summary: "Compare independent deterministic validation methods with honest independence classification", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/reasoning/cases", tag: "Reasoning", summary: "List owner-scoped scientific reasoning validation history", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/reasoning/cases/{id}", tag: "Reasoning", summary: "Inspect a persisted ScientificReasoningCase with full formal steps, assumptions, counterexamples, and M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/reasoning/cases/{id}/verdict", tag: "Reasoning", summary: "Inspect concise scientific verdict, uncertainty, and graduated M4 downstream video production impact", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

@@ -882,6 +882,217 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── 3d. M7.3 Universal Scientific Reasoning Engine API (/api/v1/reasoning/*) ─
+    if (path === "/api/v1/reasoning/validate" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const persist = body.persist !== false;
+      if (persist && !requireMutatorRole(user, "persist_reasoning_case", sendErr)) return true;
+      const claimText = typeof body.claim === "string" ? body.claim.trim() : "";
+      if (!claimText) {
+        sendErr("VALIDATION_ERROR", "claim (non-empty string) is required");
+        return true;
+      }
+      const san = sanitizeUntrustedResearchContent(claimText);
+      if (san.injectionDetected) {
+        sendErr("VALIDATION_ERROR", "Rejected claim containing prompt-injection directives", {
+          matchedRuleIds: san.matchedRuleIds,
+        });
+        return true;
+      }
+      const idempHeader = extractHeader(req.headers, "idempotency-key");
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      try {
+        const reasoningCase = m73.validateClaim({
+          ...(body as any),
+          claim: claimText,
+          owner_id: user.id,
+          persist,
+          idempotency_key: idempHeader ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
+        });
+        sendOk({ reasoning_case: reasoningCase }, { status: persist ? 201 : 200 });
+      } catch (e) {
+        sendErr("VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/reasoning/equation" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const persist = body.persist === true;
+      if (persist && !requireMutatorRole(user, "persist_reasoning_case", sendErr)) return true;
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const mode = typeof body.math_mode === "string" ? body.math_mode : body.derivation_steps ? "DERIVATION" : "EQUIVALENCE";
+      const claim =
+        typeof body.claim === "string" && body.claim.trim()
+          ? body.claim.trim()
+          : `${mode}: ${String(body.expression ?? "")} => ${String(body.expected_expression ?? "")}`;
+      const reasoningCase = m73.validateClaim({
+        claim,
+        domain: "mathematics",
+        claim_type: "MATHEMATICAL",
+        assumptions: Array.isArray(body.assumptions) ? (body.assumptions as string[]) : [],
+        structured_input: {
+          math_mode: mode as any,
+          expression: typeof body.expression === "string" ? body.expression : undefined,
+          expected_expression: typeof body.expected_expression === "string" ? body.expected_expression : undefined,
+          variable: typeof body.variable === "string" ? body.variable : "x",
+          derivation_steps: Array.isArray(body.derivation_steps) ? (body.derivation_steps as any) : undefined,
+          fourier_signal: typeof body.fourier_signal === "string" ? (body.fourier_signal as any) : undefined,
+          fourier_harmonics: typeof body.fourier_harmonics === "number" ? body.fourier_harmonics : undefined,
+          series_type: typeof body.series_type === "string" ? (body.series_type as any) : undefined,
+          series_param: typeof body.series_param === "number" ? body.series_param : undefined,
+          claimed_converges: typeof body.claimed_converges === "boolean" ? body.claimed_converges : undefined,
+          matrix_a: Array.isArray(body.matrix_a) ? (body.matrix_a as any) : undefined,
+          matrix_b: Array.isArray(body.matrix_b) ? (body.matrix_b as any) : undefined,
+          claimed_matrix: Array.isArray(body.claimed_matrix) ? (body.claimed_matrix as any) : undefined,
+        },
+        owner_id: user.id,
+        persist,
+      });
+      sendOk({ reasoning_case: reasoningCase });
+      return true;
+    }
+
+    if (path === "/api/v1/reasoning/units" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const lhs = typeof body.lhs_unit === "string" ? body.lhs_unit.trim() : "";
+      const rhs = typeof body.rhs_unit === "string" ? body.rhs_unit.trim() : "";
+      if (!lhs || !rhs) {
+        sendErr("VALIDATION_ERROR", "lhs_unit and rhs_unit are required");
+        return true;
+      }
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const reasoningCase = m73.validateClaim({
+        claim: typeof body.claim === "string" ? body.claim : `Dimensional check: [${lhs}] == [${rhs}]`,
+        domain: "physics",
+        claim_type: "PHYSICAL",
+        structured_input: { physics_mode: "DIMENSIONAL", lhs_unit: lhs, rhs_unit: rhs },
+        owner_id: user.id,
+        persist: false,
+      });
+      sendOk({ reasoning_case: reasoningCase });
+      return true;
+    }
+
+    if (path === "/api/v1/reasoning/model" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const domain = typeof body.domain === "string" ? body.domain.trim() : "";
+      const concept = typeof body.concept === "string" ? body.concept.trim() : "";
+      if (!domain || !concept) {
+        sendErr("VALIDATION_ERROR", "domain and concept are required for simulation model validation");
+        return true;
+      }
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const reasoningCase = m73.validateClaim({
+        claim: typeof body.claim === "string" ? body.claim : `Validate simulation model ${domain}/${concept}`,
+        domain,
+        claim_type: "MODEL_BASED",
+        structured_input: {
+          simulation_domain: domain,
+          simulation_concept: concept,
+          simulation_params: typeof body.params === "object" && body.params ? (body.params as Record<string, unknown>) : {},
+        },
+        owner_id: user.id,
+        persist: false,
+      });
+      sendOk({ reasoning_case: reasoningCase, simulation_validation: reasoningCase.simulation_validation });
+      return true;
+    }
+
+    if ((path === "/api/v1/reasoning/assumptions" || path === "/api/v1/reasoning/counterexamples" || path === "/api/v1/reasoning/compare") && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const claimText = typeof body.claim === "string" ? body.claim.trim() : "";
+      if (!claimText) {
+        sendErr("VALIDATION_ERROR", "claim (non-empty string) is required");
+        return true;
+      }
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const rc = m73.validateClaim({ ...(body as any), claim: claimText, owner_id: user.id, persist: false });
+      if (path.endsWith("/assumptions")) {
+        sendOk({
+          reasoning_case_id: rc.reasoning_case_id,
+          assumptions: rc.assumptions,
+          missing_assumptions: rc.missing_assumptions,
+          limitations: rc.limitations,
+          downstream_impact: rc.downstream_impact,
+        });
+      } else if (path.endsWith("/counterexamples")) {
+        sendOk({
+          reasoning_case_id: rc.reasoning_case_id,
+          verdict: rc.verdict,
+          counterexamples: rc.counterexamples,
+          recommended_correction: rc.recommended_correction,
+        });
+      } else {
+        sendOk({
+          reasoning_case_id: rc.reasoning_case_id,
+          verdict: rc.verdict,
+          independent_validation: rc.independent_validation,
+          validation_methods: rc.validation_methods,
+        });
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/reasoning/cases" && method === "GET") {
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m73.listReasoningCases(user, 200);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ cases: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1ReasoningCaseMatch = path.match(/^\/api\/v1\/reasoning\/cases\/([^/]+)(?:\/(verdict))?$/);
+    if (v1ReasoningCaseMatch && method === "GET") {
+      const caseId = decodeURIComponent(v1ReasoningCaseMatch[1]!);
+      const sub = v1ReasoningCaseMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(caseId)) {
+        sendErr("VALIDATION_ERROR", "Invalid reasoning case ID");
+        return true;
+      }
+      const { getSharedM73Engine } = await import("../m73/index.js");
+      const m73 = getSharedM73Engine({ db });
+      const lookup = m73.getReasoningCaseById(caseId, user);
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Reasoning case not found: ${caseId}`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.reasoningCase) {
+        sendErr("PERMISSION_DENIED", `Access denied to reasoning case: ${caseId}`);
+        return true;
+      }
+      const rc = lookup.reasoningCase;
+      if (sub === "verdict") {
+        sendOk({
+          reasoning_case_id: rc.reasoning_case_id,
+          claim: rc.original_claim,
+          domain: rc.domain,
+          claim_type: rc.claim_type,
+          verdict: rc.verdict,
+          verdict_rationale: rc.verdict_rationale,
+          uncertainty: rc.uncertainty,
+          missing_assumptions: rc.missing_assumptions,
+          counterexamples: rc.counterexamples,
+          independent_validation: rc.independent_validation,
+          limitations: rc.limitations,
+          recommended_correction: rc.recommended_correction,
+          downstream_impact: rc.downstream_impact,
+          evidence_references: rc.evidence_references,
+        });
+      } else {
+        sendOk({ reasoning_case: rc });
+      }
+      return true;
+    }
+
     // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
     if (path === "/api/v1/jobs" && method === "POST") {
       if (!requireMutatorRole(user, "create_job", sendErr)) return true;

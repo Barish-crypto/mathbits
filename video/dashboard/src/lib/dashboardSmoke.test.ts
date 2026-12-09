@@ -713,4 +713,17 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(researchPage, /17-Section Research Synthesis Document/);
     assert.match(researchPage, /Immutable source evidence cannot be rewritten/);
   });
+
+  it("M7.3 Universal Scientific Reasoning Dashboard integrated cleanly into /reasoning", () => {
+    const reasoningPage = read("reasoning/page.tsx");
+    assert.match(reasoningPage, /m73-reasoning-dashboard/);
+    assert.match(reasoningPage, /\/api\/v1\/reasoning\/validate/);
+    assert.match(reasoningPage, /\/api\/v1\/reasoning\/cases/);
+    assert.match(reasoningPage, /Auditable Formal Reasoning Steps/);
+    assert.match(reasoningPage, /Assumptions &amp; Missing Assumptions/);
+    assert.match(reasoningPage, /Counterexamples &amp; Limitations/);
+    assert.match(reasoningPage, /Independent Validation Methods/);
+    assert.match(reasoningPage, /Downstream M4 Video Impact/);
+    assert.match(reasoningPage, /never raw internal chain-of-thought/);
+  });
 });

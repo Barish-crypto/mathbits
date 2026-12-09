@@ -1,0 +1,1092 @@
+{
+  "executed_at": "2026-12-09T23:29:19.456Z",
+  "backend_url": "http://127.0.0.1:3000",
+  "total_experiments": 16,
+  "valid_or_conditional_experiments": 8,
+  "incorrect_claim_rejection_experiments": 8,
+  "passed": 16,
+  "failed": 0,
+  "results": [
+    {
+      "experiment_id": "EXP-A1",
+      "label": "A. Mathematics — Fourier Series (Valid Qualified)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959130-6aa84b",
+      "domain": "mathematics",
+      "claim_type": "MATHEMATICAL",
+      "claim": "A periodic square wave decomposes into odd sine harmonics whose partial sums converge in L2 under Dirichlet conditions with ~9% Gibbs overshoot near jump discontinuities.",
+      "verdict": "CONDITIONALLY_VALID",
+      "verdict_rationale": "Fourier series orthogonality, coefficient projection, and L2 reconstruction validated under Dirichlet conditions (piecewise smooth, periodic on [-π, π]); Gibbs phenomenon applies at discontinuities.",
+      "validation_methods": [
+        "simpson_orthogonality_quadrature",
+        "fourier_partial_sum_reconstruction",
+        "gibbs_counterexample_check"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 6,
+      "missing_assumptions": [
+        "Periodicity on [-L, L] (or [-π, π])"
+      ],
+      "steps_count": 3,
+      "counterexamples": [],
+      "limitations": [
+        "Truncated finite partial sums S_N(x) exhibit Gibbs ringing (~9% overshoot) near jump discontinuities.",
+        "General L1 functions do not necessarily have pointwise-convergent Fourier series everywhere (Kolmogorov counterexample)."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose assumption: Periodicity on [-L, L] (or [-π, π])"
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959130-6aa84b",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959146-47afb242",
+        "m64_content_hash": "db5e84c9215e2350381044bd5422e9f9f193b02c78ba30c05c847ecb7b790f13",
+        "m65_claim_id": "clm-1796858959140-3314b9",
+        "m65_evidence_ids": [
+          "ev-1796858959137-ce046b"
+        ],
+        "m68_trace_id": "tr-m73-1796858959130-b7f84c"
+      }
+    },
+    {
+      "experiment_id": "EXP-A2",
+      "label": "A-NEG. Mathematics — Fourier Series (Incorrect Universal Pointwise Claim)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959160-a6e2f4",
+      "domain": "mathematics",
+      "claim_type": "MATHEMATICAL",
+      "claim": "Every function's Fourier series converges uniformly at all points without overshoot or Gibbs phenomenon.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Claim of universal uniform pointwise convergence for all functions is INVALID: jump discontinuities exhibit midpoint convergence and persistent ~9% Gibbs overshoot.",
+      "validation_methods": [
+        "simpson_orthogonality_quadrature",
+        "fourier_partial_sum_reconstruction",
+        "gibbs_counterexample_check"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Periodicity on [-L, L] (or [-π, π])",
+        "Dirichlet conditions (absolutely integrable, finite extrema and finite jump discontinuities per period)"
+      ],
+      "steps_count": 3,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-fourier-gibbs-1",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "signal": "square",
+            "x": 0,
+            "harmonics": 9
+          },
+          "parameter_values": {
+            "x_jump": 0,
+            "x_gibbs": 0.17453292519943295
+          },
+          "execution_method": "Dirichlet jump & Gibbs overshoot evaluation",
+          "expected_behavior": "Uniform pointwise convergence to f(x)=1 at x=0+ without overshoot",
+          "actual_behavior": "At jump x=0, S_N(0)=0 (midpoint average), and at x=0.1745, S_N(x)=0.9408 (~9% Gibbs overshoot persists as N->∞).",
+          "reproducibility_command_or_seed": "square_fourier_sum(N=9, x=0.174533)",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Truncated finite partial sums S_N(x) exhibit Gibbs ringing (~9% overshoot) near jump discontinuities.",
+        "General L1 functions do not necessarily have pointwise-convergent Fourier series everywhere (Kolmogorov counterexample)."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Qualify convergence explicitly: Fourier series converge in L2 for square-integrable functions and pointwise under Dirichlet conditions (to midpoint average at jumps, with Gibbs overshoot for finite sums)."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959160-a6e2f4",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959169-a6022875",
+        "m64_content_hash": "2affabf6f8604c862e3f870f429e854624f7bc2cba82f7432d69d36576ac34af",
+        "m65_claim_id": "clm-1796858959166-6d3cb2",
+        "m65_evidence_ids": [
+          "ev-1796858959162-89d468"
+        ],
+        "m68_trace_id": "tr-m73-1796858959160-5c008c"
+      }
+    },
+    {
+      "experiment_id": "EXP-B1",
+      "label": "B. Mathematics — Composite Derivative Chain Rule (Valid)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959182-875c19",
+      "domain": "mathematics",
+      "claim_type": "MATHEMATICAL",
+      "claim": "By the chain rule, d/dx[sin(3*x^2 + 1)] = 6*x*cos(3*x^2 + 1) for all real x.",
+      "verdict": "VALIDATED",
+      "verdict_rationale": "Derivative '6*x*cos(3*x^2 + 1)' validated by both exact symbolic differentiation ('(cos(((3 * (x ^ 2)) + 1)) * (3 * (2 * x)))') and independent central finite differences across 11 points.",
+      "validation_methods": [
+        "symbolic_differentiation",
+        "finite_difference_spot_check"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 0,
+      "missing_assumptions": [],
+      "steps_count": 2,
+      "counterexamples": [],
+      "limitations": [
+        "Numerical spot checks validate sampled real points only; complex branch cuts are outside real-valued AST evaluation."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_AS_FACT",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959182-875c19",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959191-e61b7ba1",
+        "m64_content_hash": "a95e7c42926f960483e8b616688fad95bfe5415f86c0101015da124a8beff1ec",
+        "m65_claim_id": "clm-1796858959188-b8e8d7",
+        "m65_evidence_ids": [
+          "ev-1796858959185-e9a108"
+        ],
+        "m68_trace_id": "tr-m73-1796858959182-0acc3f"
+      }
+    },
+    {
+      "experiment_id": "EXP-B2",
+      "label": "B-NEG. Mathematics — Composite Derivative (Incorrect Dropped Chain Factor)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959202-42834d",
+      "domain": "mathematics",
+      "claim_type": "MATHEMATICAL",
+      "claim": "The derivative of sin(3*x^2 + 1) is cos(3*x^2 + 1).",
+      "verdict": "INVALID",
+      "verdict_rationale": "Claimed derivative 'cos(3*x^2 + 1)' is INVALID; exact symbolic derivative is '(cos(((3 * (x ^ 2)) + 1)) * (3 * (2 * x)))' (verified by independent central finite differences).",
+      "validation_methods": [
+        "symbolic_differentiation",
+        "finite_difference_spot_check"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 0,
+      "missing_assumptions": [],
+      "steps_count": 2,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-deriv-1",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "x": -3.1,
+            "expression": "sin(3*x^2 + 1)"
+          },
+          "parameter_values": {
+            "x": -3.1
+          },
+          "execution_method": "Exact symbolic derivative vs claimed derivative + central finite difference",
+          "expected_behavior": "d/dx(sin(3*x^2 + 1)) at x=-3.1 is 0.281411 (FD=0.281411)",
+          "actual_behavior": "Claimed derivative 'cos(3*x^2 + 1)' evaluates to -0.015130 (error=0.296541)",
+          "reproducibility_command_or_seed": "eval(d/dx[sin(3*x^2 + 1)], x=-3.1)",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-deriv-2",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "x": -2.25,
+            "expression": "sin(3*x^2 + 1)"
+          },
+          "parameter_values": {
+            "x": -2.25
+          },
+          "execution_method": "Exact symbolic derivative vs claimed derivative + central finite difference",
+          "expected_behavior": "d/dx(sin(3*x^2 + 1)) at x=-2.25 is 11.977318 (FD=11.977318)",
+          "actual_behavior": "Claimed derivative 'cos(3*x^2 + 1)' evaluates to -0.887209 (error=12.864527)",
+          "reproducibility_command_or_seed": "eval(d/dx[sin(3*x^2 + 1)], x=-2.25)",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-deriv-3",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "x": -1.3,
+            "expression": "sin(3*x^2 + 1)"
+          },
+          "parameter_values": {
+            "x": -1.3
+          },
+          "execution_method": "Exact symbolic derivative vs claimed derivative + central finite difference",
+          "expected_behavior": "d/dx(sin(3*x^2 + 1)) at x=-1.3 is -7.623423 (FD=-7.623423)",
+          "actual_behavior": "Claimed derivative 'cos(3*x^2 + 1)' evaluates to 0.977362 (error=8.600785)",
+          "reproducibility_command_or_seed": "eval(d/dx[sin(3*x^2 + 1)], x=-1.3)",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Numerical spot checks validate sampled real points only; complex branch cuts are outside real-valued AST evaluation."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Replace claimed derivative with exact result: (cos(((3 * (x ^ 2)) + 1)) * (3 * (2 * x)))"
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959202-42834d",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959209-577289c0",
+        "m64_content_hash": "70e46a98527e8554a137d262d4d0e8d1412fa345c168d84c36b6d2e8e9a22267",
+        "m65_claim_id": "clm-1796858959206-15a05c",
+        "m65_evidence_ids": [
+          "ev-1796858959203-d64176"
+        ],
+        "m68_trace_id": "tr-m73-1796858959202-1200f0"
+      }
+    },
+    {
+      "experiment_id": "EXP-C1",
+      "label": "C. Physics — Projectile Motion (Valid Idealized Vacuum Model)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959219-fd6d1e",
+      "domain": "physics",
+      "claim_type": "PHYSICAL",
+      "claim": "In uniform gravity (g=9.81 m/s^2) with zero air drag and flat launch/landing height, a projectile at 20 m/s and 45 deg conserves mechanical energy and travels ~40.77 m.",
+      "verdict": "CONDITIONALLY_VALID",
+      "verdict_rationale": "Projectile motion equations, dimensional homogeneity, energy conservation, limiting cases, and M4.2 model parity validated under vacuum/flat-ground/constant-g idealization.",
+      "validation_methods": [
+        "si_dimensional_algebra",
+        "energy_conservation",
+        "m42_projectile_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 6,
+      "missing_assumptions": [],
+      "steps_count": 3,
+      "counterexamples": [],
+      "limitations": [
+        "Real atmospheric projectiles deviate significantly at high speeds due to quadratic air drag."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose model scope and approximation boundaries on screen."
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959219-fd6d1e",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959229-c75eff43",
+        "m64_content_hash": "ecc632f9d922bae112db8eca39e457fefe2eb2f46995ab2a25eca6016e25b869",
+        "m65_claim_id": "clm-1796858959225-662b45",
+        "m65_evidence_ids": [
+          "ev-1796858959223-7316e4"
+        ],
+        "m68_trace_id": "tr-m73-1796858959220-c8a69c"
+      }
+    },
+    {
+      "experiment_id": "EXP-C2",
+      "label": "C-NEG. Physics — Projectile Motion (Incorrect Range 99 m)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959240-abd6e9",
+      "domain": "physics",
+      "claim_type": "PHYSICAL",
+      "claim": "A projectile launched at 20 m/s and 45 deg in uniform gravity g=9.81 m/s^2 has a flat-ground range of 99 m.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Claimed projectile metric disagrees with exact vacuum kinematics (R=40.775m, H=10.194m, T=2.883s).",
+      "validation_methods": [
+        "si_dimensional_algebra",
+        "energy_conservation",
+        "m42_projectile_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Zero air resistance (vacuum)"
+      ],
+      "steps_count": 3,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-proj-range",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "v0": 20,
+            "angleDeg": 45,
+            "g": 9.81,
+            "claimedRange": 99
+          },
+          "parameter_values": {
+            "v0": 20,
+            "angleDeg": 45,
+            "g": 9.81
+          },
+          "execution_method": "Closed-form vacuum range R = v0^2 sin(2θ) / g",
+          "expected_behavior": "Claimed range = 99 m",
+          "actual_behavior": "Exact vacuum range = 40.7747 m",
+          "reproducibility_command_or_seed": "R = (20^2 * sin(2*45°)) / 9.81",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Real atmospheric projectiles deviate significantly at high speeds due to quadratic air drag."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Use exact vacuum values: R=40.775 m, H_max=10.194 m, T=2.883 s (and disclose no-drag assumption)."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959240-abd6e9",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959247-32a58659",
+        "m64_content_hash": "e0cc079be2fdb9f4562190121d23572393bca3f47d13b5859bfea60e59df12f0",
+        "m65_claim_id": "clm-1796858959243-a95c7d",
+        "m65_evidence_ids": [
+          "ev-1796858959241-c7aabc"
+        ],
+        "m68_trace_id": "tr-m73-1796858959240-e605c4"
+      }
+    },
+    {
+      "experiment_id": "EXP-D1",
+      "label": "D. Physics — Faraday's Law of Induction (Valid with Lenz Sign)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959258-c33c8c",
+      "domain": "physics",
+      "claim_type": "PHYSICAL",
+      "claim": "In the quasi-static regime for a closed N-turn coil, induced EMF is epsilon = -N dPhi_B/dt, dimensionally V = Wb/s, with Lenz's negative sign opposing flux change.",
+      "verdict": "CONDITIONALLY_VALID",
+      "verdict_rationale": "Faraday's law (ε = -N dΦ_B/dt), SI unit consistency (V = Wb/s = T·m²/s), Lenz sign convention, and peak EMF (15.7080 V) validated under quasi-static ideal-coil assumptions.",
+      "validation_methods": [
+        "si_em_dimensional_algebra",
+        "lenz_sign_conservation",
+        "m42_em_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 6,
+      "missing_assumptions": [
+        "Uniform magnetic flux across coil cross-section",
+        "Right-hand contour/surface orientation"
+      ],
+      "steps_count": 3,
+      "counterexamples": [],
+      "limitations": [
+        "Neglects self-inductance L dI/dt, internal coil resistance, and eddy-current losses."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose assumption: Uniform magnetic flux across coil cross-section",
+          "Disclose assumption: Right-hand contour/surface orientation"
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959258-c33c8c",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959265-1f93b8ce",
+        "m64_content_hash": "70295985c192591640c207cdecbd652721e31627663d44b951d366c085533083",
+        "m65_claim_id": "clm-1796858959262-1aeb05",
+        "m65_evidence_ids": [
+          "ev-1796858959259-0da6b4"
+        ],
+        "m68_trace_id": "tr-m73-1796858959258-658b6a"
+      }
+    },
+    {
+      "experiment_id": "EXP-D2",
+      "label": "D-NEG. Physics — Faraday's Law (Incorrect Positive Sign Violating Lenz/Energy Conservation)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959293-ba4e83",
+      "domain": "physics",
+      "claim_type": "PHYSICAL",
+      "claim": "Faraday's law has a positive sign epsilon = +N dPhi_B/dt so induced current reinforces flux change.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Electromagnetic induction claim is INVALID (violates Lenz sign convention).",
+      "validation_methods": [
+        "si_em_dimensional_algebra",
+        "lenz_sign_conservation",
+        "m42_em_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Quasi-static electromagnetic regime",
+        "Uniform magnetic flux across coil cross-section",
+        "Right-hand contour/surface orientation"
+      ],
+      "steps_count": 3,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-faraday-lenz",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "signConvention": "POSITIVE_WRONG"
+          },
+          "parameter_values": {
+            "turnsN": 10,
+            "phiMax": 0.5,
+            "omega": 3.141592653589793
+          },
+          "execution_method": "Conservation of energy / Lenz sign audit",
+          "expected_behavior": "Induced current opposes increasing flux (ε = -N dΦ_B/dt)",
+          "actual_behavior": "Positive sign reinforces flux change, creating perpetual energy amplification.",
+          "reproducibility_command_or_seed": "faraday_sign_check(+N dPhi/dt)",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Neglects self-inductance L dI/dt, internal coil resistance, and eddy-current losses."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Restore the negative sign: ε = -N dΦ_B/dt (Lenz's law)."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959293-ba4e83",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959300-64af7a25",
+        "m64_content_hash": "88a4bab4b7d6f341b24bf35318180fdef8936a146c63ce52f4f12454bb0a3b70",
+        "m65_claim_id": "clm-1796858959297-e18b59",
+        "m65_evidence_ids": [
+          "ev-1796858959294-65171c"
+        ],
+        "m68_trace_id": "tr-m73-1796858959293-764285"
+      }
+    },
+    {
+      "experiment_id": "EXP-E1",
+      "label": "E. Chemistry — Water Molecule H2O (Valid VSEPR & Limitations)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959311-493a28",
+      "domain": "chemistry",
+      "claim_type": "CHEMICAL",
+      "claim": "An isolated gas-phase H2O molecule has 8 valence electrons and a bent VSEPR geometry with an H-O-H bond angle of ~104.5 degrees (VSEPR approximation, not exact full QM).",
+      "verdict": "CONDITIONALLY_VALID",
+      "verdict_rationale": "Molecular model for H2O validated (8 valence e⁻, bent, ~104.5° gas-phase) with explicit VSEPR/Lewis approximation boundaries.",
+      "validation_methods": [
+        "valence_electron_count",
+        "vsepr_model_hierarchy_audit",
+        "m42_chemistry_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [],
+      "steps_count": 2,
+      "counterexamples": [],
+      "limitations": [
+        "Lewis structures and VSEPR do not capture electron delocalization, molecular orbital energies, or excited-state quantum densities.",
+        "Condensed-phase hydrogen bonding (liquid water / hexagonal ice) shifts H–O–H bond angle slightly relative to isolated gas-phase 104.5°."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose model scope and approximation boundaries on screen."
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959311-493a28",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959319-4b2630be",
+        "m64_content_hash": "148d92cf2071dd926682c727af5bdd3acd0c3cbf8413e7a0be51449be224a822",
+        "m65_claim_id": "clm-1796858959316-33699f",
+        "m65_evidence_ids": [
+          "ev-1796858959313-a3428b"
+        ],
+        "m68_trace_id": "tr-m73-1796858959311-237234"
+      }
+    },
+    {
+      "experiment_id": "EXP-E2",
+      "label": "E-NEG. Chemistry — Water Molecule H2O (Incorrect 180 deg Linear + QM_EXACT Overclaim)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959330-a317bf",
+      "domain": "chemistry",
+      "claim_type": "CHEMICAL",
+      "claim": "Water (H2O) is linear with a 180 degree bond angle and VSEPR gives an exact quantum-mechanical electron wavefunction.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Chemical bonding/geometry claim for H2O failed validation (check valence count, geometry/angle, or overclaim of Lewis/VSEPR as exact QM).",
+      "validation_methods": [
+        "valence_electron_count",
+        "vsepr_model_hierarchy_audit",
+        "m42_chemistry_comparison"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 2,
+      "missing_assumptions": [
+        "Isolated gas-phase molecule"
+      ],
+      "steps_count": 2,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-chem-vsepr",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "formula": "H2O",
+            "claimedGeometry": "linear",
+            "claimedBondAngleDeg": 180
+          },
+          "parameter_values": {
+            "expectedGeometry": "bent",
+            "expectedAngle": 104.5
+          },
+          "execution_method": "VSEPR & gas-phase experimental molecular geometry reference check",
+          "expected_behavior": "Geometry=bent, Angle≈104.5°",
+          "actual_behavior": "Claimed geometry=linear, angle=180°",
+          "reproducibility_command_or_seed": "vsepr(\"H2O\")",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-chem-model-overclaim",
+          "classification": "UNSUPPORTED_INFERENCE",
+          "input_conditions": {
+            "formula": "H2O",
+            "claimedModelLevel": "QM_EXACT"
+          },
+          "parameter_values": {},
+          "execution_method": "Chemical model-hierarchy audit (Lewis/VSEPR vs Molecular Orbital / Quantum Mechanics)",
+          "expected_behavior": "Distinguish VSEPR/Lewis pedagogical approximation from quantum-mechanical electron density",
+          "actual_behavior": "Claim erroneously presents Lewis/VSEPR localized-pair geometry as exact quantum mechanics.",
+          "reproducibility_command_or_seed": "model_hierarchy_check(VSEPR != QM_EXACT)",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Lewis structures and VSEPR do not capture electron delocalization, molecular orbital energies, or excited-state quantum densities.",
+        "Condensed-phase hydrogen bonding (liquid water / hexagonal ice) shifts H–O–H bond angle slightly relative to isolated gas-phase 104.5°."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Correct H2O description: 8 valence e⁻, bent (~104.5° gas-phase), explicitly labeled as VSEPR approximation (not exact QM)."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959330-a317bf",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959337-cb84d24b",
+        "m64_content_hash": "e531f1aa15d042ad2bcb400ccd4e1ad07692c5e77b756f60e6532a7972ee122b",
+        "m65_claim_id": "clm-1796858959333-9e1f75",
+        "m65_evidence_ids": [
+          "ev-1796858959331-8d32e9"
+        ],
+        "m68_trace_id": "tr-m73-1796858959330-6ccc75"
+      }
+    },
+    {
+      "experiment_id": "EXP-F1",
+      "label": "F. Chemistry — Chemical Reaction Balancing (Valid 2 H2 + O2 -> 2 H2O)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959347-6dc530",
+      "domain": "chemistry",
+      "claim_type": "CHEMICAL",
+      "claim": "The reaction 2 H2 + O2 -> 2 H2O conserves both hydrogen/oxygen atoms and net electric charge.",
+      "verdict": "VALIDATED",
+      "verdict_rationale": "Chemical equation '2 H2 + O2 -> 2 H2O' satisfies exact atom conservation (H=4, O=2) and charge conservation (net=0).",
+      "validation_methods": [
+        "atom_conservation",
+        "charge_conservation"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 2,
+      "missing_assumptions": [
+        "Non-nuclear chemical stoichiometry"
+      ],
+      "steps_count": 2,
+      "counterexamples": [],
+      "limitations": [
+        "Stoichiometric balance does not prove thermodynamic spontaneity (ΔG < 0) or kinetic feasibility without activation-energy/equilibrium data."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose assumption: Non-nuclear chemical stoichiometry"
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959347-6dc530",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959355-6ba89f1c",
+        "m64_content_hash": "c8bce410e0dec4107ab22629b2965542dbc15af0d879e53d23f3122cfdc2de36",
+        "m65_claim_id": "clm-1796858959352-9d085d",
+        "m65_evidence_ids": [
+          "ev-1796858959349-383e91"
+        ],
+        "m68_trace_id": "tr-m73-1796858959347-f3250d"
+      }
+    },
+    {
+      "experiment_id": "EXP-F2",
+      "label": "F-NEG. Chemistry — Chemical Reaction Balancing (Incorrect Unbalanced H2 + O2 -> H2O)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959364-3bd191",
+      "domain": "chemistry",
+      "claim_type": "CHEMICAL",
+      "claim": "The reaction H2 + O2 -> H2O is stoichiometrically balanced.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Chemical equation 'H2 + O2 -> H2O' is INVALID: atom imbalance (O: 2 vs 1).",
+      "validation_methods": [
+        "atom_conservation",
+        "charge_conservation"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 2,
+      "missing_assumptions": [
+        "Non-nuclear chemical stoichiometry",
+        "Closed system mass & charge conservation"
+      ],
+      "steps_count": 2,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-chem-balance",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "reaction": "H2 + O2 -> H2O"
+          },
+          "parameter_values": {
+            "lhsAtoms": {
+              "H": 2,
+              "O": 2
+            },
+            "rhsAtoms": {
+              "H": 2,
+              "O": 1
+            },
+            "lhsCharge": 0,
+            "rhsCharge": 0
+          },
+          "execution_method": "Deterministic stoichiometric atom & charge conservation checker",
+          "expected_behavior": "All element counts and net charge identical on LHS and RHS",
+          "actual_behavior": "O: LHS=2, RHS=1",
+          "reproducibility_command_or_seed": "validateChemicalReaction(\"H2 + O2 -> H2O\")",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Stoichiometric balance does not prove thermodynamic spontaneity (ΔG < 0) or kinetic feasibility without activation-energy/equilibrium data."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "Rebalance stoichiometric coefficients so element counts (O) and net charge match on both sides."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959364-3bd191",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959371-98530cbd",
+        "m64_content_hash": "72103a24b03af8f2147d3b8138535937e05ea953a96755ca8e7356f137498eff",
+        "m65_claim_id": "clm-1796858959368-30b051",
+        "m65_evidence_ids": [
+          "ev-1796858959365-e48e0b"
+        ],
+        "m68_trace_id": "tr-m73-1796858959364-565930"
+      }
+    },
+    {
+      "experiment_id": "EXP-G1",
+      "label": "G. Biology — Photosynthesis (Valid Mechanistic & Species-Scoped)",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959381-1d784b",
+      "domain": "biology",
+      "claim_type": "BIOLOGICAL",
+      "claim": "In oxygenic C3 plant chloroplasts, light-dependent thylakoid reactions split H2O to release O2, ATP, and NADPH, powering the stromal Calvin cycle to fix CO2 into carbohydrate.",
+      "verdict": "CONDITIONALLY_VALID",
+      "verdict_rationale": "Photosynthesis summary stoichiometry and two-stage mechanism (thylakoid light reactions + stromal Calvin cycle) validated with explicit C3/oxygenic scope limitations.",
+      "validation_methods": [
+        "biological_mechanism_audit",
+        "species_context_audit"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Environmental dependence on irradiance, CO2 partial pressure, temperature, and water availability"
+      ],
+      "steps_count": 2,
+      "counterexamples": [],
+      "limitations": [
+        "Overall formula 6 CO2 + 6 H2O -> C6H12O6 + 6 O2 is a net stoichiometric summary, not a single elementary reaction step.",
+        "Anoxygenic photosynthetic bacteria do not split water or evolve O2."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose assumption: Environmental dependence on irradiance, CO2 partial pressure, temperature, and water availability"
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959381-1d784b",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959389-c0807197",
+        "m64_content_hash": "19bb3714a5aaab753a576dd3ae597b391d3cc4031dc1c59ac57aaf0e62d7372e",
+        "m65_claim_id": "clm-1796858959385-72c55b",
+        "m65_evidence_ids": [
+          "ev-1796858959382-1424fd"
+        ],
+        "m68_trace_id": "tr-m73-1796858959381-f561ae"
+      }
+    },
+    {
+      "experiment_id": "EXP-G2",
+      "label": "G-NEG. Biology — Photosynthesis (Incorrect O2-from-CO2 + Dark-Only Calvin)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959398-2cc130",
+      "domain": "biology",
+      "claim_type": "BIOLOGICAL",
+      "claim": "In photosynthesis, O2 comes directly from splitting CO2 and the Calvin cycle only occurs in the dark.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Photosynthesis claim contains stoichiometric or mechanistic error (check O2 origin from H2O, balanced equation, or light-independent vs dark-only Calvin cycle).",
+      "validation_methods": [
+        "biological_mechanism_audit",
+        "species_context_audit"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Environmental dependence on irradiance, CO2 partial pressure, temperature, and water availability"
+      ],
+      "steps_count": 2,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-bio-o2-origin",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "isotopeTracer": "18O-labeled H2O vs CO2 (Ruben & Kamen 1941)"
+          },
+          "parameter_values": {},
+          "execution_method": "Isotopic tracer biological mechanism audit",
+          "expected_behavior": "Released O2 originates from photolysis of H2O at Photosystem II",
+          "actual_behavior": "Claim erroneously attributes O2 release to CO2 splitting.",
+          "reproducibility_command_or_seed": "photosynthesis_o18_tracer_check",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-bio-calvin-light",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "stage": "Calvin-Benson-Bassham cycle"
+          },
+          "parameter_values": {},
+          "execution_method": "Stage-dependency biological mechanism audit",
+          "expected_behavior": "Calvin cycle is light-independent (not dark-only) and depends on ATP/NADPH produced during illumination",
+          "actual_behavior": "Claim erroneously states Calvin cycle occurs only in darkness.",
+          "reproducibility_command_or_seed": "calvin_cycle_atp_nadph_dependency",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Overall formula 6 CO2 + 6 H2O -> C6H12O6 + 6 O2 is a net stoichiometric summary, not a single elementary reaction step.",
+        "Anoxygenic photosynthetic bacteria do not split water or evolve O2."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "State accurately that O2 is released from water splitting (photolysis of H2O at Photosystem II), NOT from CO2."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959398-2cc130",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959405-d12b527c",
+        "m64_content_hash": "9db55b3d4a671d070ecb52a941e680420195afb90e6b30efacd4d6d7936c6b26",
+        "m65_claim_id": "clm-1796858959402-e53ccf",
+        "m65_evidence_ids": [
+          "ev-1796858959399-3ecfe5"
+        ],
+        "m68_trace_id": "tr-m73-1796858959398-aa90e5"
+      }
+    },
+    {
+      "experiment_id": "EXP-H1",
+      "label": "H. Computer Science — Merge Sort (Valid Invariants & Theta(n log n))",
+      "polarity": "VALID_OR_CONDITIONAL",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959415-8b3266",
+      "domain": "computer_science",
+      "claim_type": "COMPUTATIONAL",
+      "claim": "Merge sort preserves array permutation and sorted postcondition across edge and random inputs with O(n log n) comparison complexity.",
+      "verdict": "VALIDATED",
+      "verdict_rationale": "Merge Sort correctness invariants, edge cases, 25 deterministic property tests, reference comparison, and Θ(n log n) complexity scaling validated.",
+      "validation_methods": [
+        "merge_sort_invariants",
+        "randomized_property_testing",
+        "master_theorem_complexity"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Transitive total-order comparator (<=)"
+      ],
+      "steps_count": 2,
+      "counterexamples": [],
+      "limitations": [
+        "Randomized testing detects bugs rapidly but does not replace mechanized proof for arbitrary implementations."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "ALLOW_WITH_REQUIRED_QUALIFIER",
+        "can_proceed_to_video": true,
+        "required_on_screen_qualifiers": [
+          "Disclose assumption: Transitive total-order comparator (<=)"
+        ],
+        "recommended_correction": null
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959415-8b3266",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959427-d518f4d9",
+        "m64_content_hash": "70e53f3c72d689ca4d0ea5137801c275037e1ef8aaa0cde75ecd7439357cf604",
+        "m65_claim_id": "clm-1796858959424-1ee7a1",
+        "m65_evidence_ids": [
+          "ev-1796858959421-27892e"
+        ],
+        "m68_trace_id": "tr-m73-1796858959416-59105e"
+      }
+    },
+    {
+      "experiment_id": "EXP-H2",
+      "label": "H-NEG. Computer Science — Merge Sort (Incorrect O(n) Claim + Buggy Merge)",
+      "polarity": "DELIBERATELY_INCORRECT",
+      "http_status": 201,
+      "verdict_matched": true,
+      "reasoning_case_id": "rcase-1796858959437-d1da12",
+      "domain": "computer_science",
+      "claim_type": "COMPUTATIONAL",
+      "claim": "Merge sort runs in O(n) worst-case comparison time.",
+      "verdict": "INVALID",
+      "verdict_rationale": "Merge Sort claim is INVALID (merge invariant/postcondition failed).",
+      "validation_methods": [
+        "merge_sort_invariants",
+        "randomized_property_testing",
+        "master_theorem_complexity"
+      ],
+      "independent_methods_count": 2,
+      "assumptions_count": 3,
+      "missing_assumptions": [
+        "Finite input array",
+        "Transitive total-order comparator (<=)"
+      ],
+      "steps_count": 2,
+      "counterexamples": [
+        {
+          "counterexample_id": "cx-msort-1",
+          "classification": "IMPLEMENTATION_BUG",
+          "input_conditions": {
+            "caseIndex": 2,
+            "length": 5
+          },
+          "parameter_values": {
+            "input": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "execution_method": "Instrumented Merge Sort invariant & reference-sort property check",
+          "expected_behavior": "Sorted permutation [1,2,3,4,5]",
+          "actual_behavior": "Returned [5,4,3,2,1] (invariant violations: 6)",
+          "reproducibility_command_or_seed": "mulberry32(20261210) case #2",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-msort-2",
+          "classification": "IMPLEMENTATION_BUG",
+          "input_conditions": {
+            "caseIndex": 3,
+            "length": 5
+          },
+          "parameter_values": {
+            "input": [
+              5,
+              4,
+              3,
+              2,
+              1
+            ]
+          },
+          "execution_method": "Instrumented Merge Sort invariant & reference-sort property check",
+          "expected_behavior": "Sorted permutation [1,2,3,4,5]",
+          "actual_behavior": "Returned [5,4,3,2,1] (invariant violations: 6)",
+          "reproducibility_command_or_seed": "mulberry32(20261210) case #3",
+          "invalidates_universal_claim": true
+        },
+        {
+          "counterexample_id": "cx-msort-complexity",
+          "classification": "GENUINE_COUNTEREXAMPLE",
+          "input_conditions": {
+            "claimedComplexity": "O(n)"
+          },
+          "parameter_values": {
+            "empiricalRatios": [
+              {
+                "n": 64,
+                "comparisons": 308,
+                "ratioToNLogN": 0.8020833333333334
+              },
+              {
+                "n": 256,
+                "comparisons": 1714,
+                "ratioToNLogN": 0.8369140625
+              },
+              {
+                "n": 1024,
+                "comparisons": 8954,
+                "ratioToNLogN": 0.8744140625
+              }
+            ]
+          },
+          "execution_method": "Master Theorem T(n)=2T(n/2)+Θ(n) + empirical comparison counts",
+          "expected_behavior": "Worst-case and average-case time complexity is Θ(n log n); space complexity is O(n) for standard array merge sort",
+          "actual_behavior": "Claimed 'O(n)' disagrees with Master Theorem Θ(n log n) and measured ratios (n=64:308 comps, n=256:1714 comps, n=1024:8954 comps).",
+          "reproducibility_command_or_seed": "instrumentMergeSort(n=[64,256,1024])",
+          "invalidates_universal_claim": true
+        }
+      ],
+      "limitations": [
+        "Randomized testing detects bugs rapidly but does not replace mechanized proof for arbitrary implementations."
+      ],
+      "downstream_impact": {
+        "claim_role": "CORE_CLAIM",
+        "action": "BLOCK_INVALID_CLAIM",
+        "can_proceed_to_video": false,
+        "required_on_screen_qualifiers": [],
+        "recommended_correction": "State exact complexity: Θ(n log n) worst/average/best time and O(n) auxiliary space for standard array Merge Sort."
+      },
+      "m62_workflow": {
+        "workflow_id": "wf-m73-rcase-1796858959437-d1da12",
+        "dag_valid": true,
+        "node_count": 2,
+        "validation_errors": []
+      },
+      "persistence": {
+        "m64_artifact_id": "uart-1796858959448-f231a428",
+        "m64_content_hash": "3c9ed6b7de0c4de7bebf1a7ea2e922ede6f35cbb24c396aa13ba5df04a121c8d",
+        "m65_claim_id": "clm-1796858959444-3ff446",
+        "m65_evidence_ids": [
+          "ev-1796858959442-71e4ad"
+        ],
+        "m68_trace_id": "tr-m73-1796858959437-a1cd7a"
+      }
+    }
+  ]
+}
