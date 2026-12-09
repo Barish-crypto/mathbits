@@ -70,7 +70,10 @@ export const physicsPlugin: DomainPlugin = {
     if (/projectile|nem xien|ném xiên|dan dao|đạn đạo|chuyen dong nem/i.test(t)) {
       return "projectile_motion";
     }
-    if (/energy|bao toan|bảo toàn|co nang|cơ năng|co hoc nang|cơ học năng/i.test(t)) {
+    if (
+      !/photosynthesis|chloroplast|calvin|thylakoid|quang hợp|quang hop|chemical energy|hóa năng/i.test(t) &&
+      /energy|bao toan|bảo toàn|co nang|cơ năng|co hoc nang|cơ học năng/i.test(t)
+    ) {
       return "energy_conservation";
     }
     if (/newton|dinh luat newton|định luật newton|luc va gia toc|lực và gia tốc/i.test(t)) {

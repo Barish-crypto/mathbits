@@ -35,17 +35,21 @@ const CODON_TABLE: Array<{ dna: string; mrna: string; aa: string }> = [
 export const biologyPlugin: DomainPlugin = {
   domainId: "biology",
   domainName: "Biology",
-  supportedConcepts: ["dna_replication", "protein_synthesis", "cell_structure", "evolution", "ecosystem"],
+  supportedConcepts: ["dna_replication", "protein_synthesis", "photosynthesis", "cell_structure", "evolution", "ecosystem"],
   capability: "PARTIAL",
   conceptStatus: {
     dna_replication: "IMPLEMENTED",
     protein_synthesis: "PARTIAL",
+    photosynthesis: "PARTIAL",
     cell_structure: "PARTIAL",
     evolution: "UNSUPPORTED",
     ecosystem: "UNSUPPORTED",
   },
   detectConcept(topic: string): string | null {
     const t = topic.toLowerCase();
+    if (/photosynthesis|chloroplast|calvin|thylakoid|quang hợp|quang hop|lục lạp|luc lap|diếp lục|diệp lục|light-dependent|convert light energy/i.test(t)) {
+      return "photosynthesis";
+    }
     if (/protein|transcription|translation|ribosome|mrna|tổng hợp protein|tong hop protein|phiên mã|phien ma|dịch mã|dich ma|produces proteins/i.test(t)) {
       return "protein_synthesis";
     }
@@ -58,6 +62,21 @@ export const biologyPlugin: DomainPlugin = {
   },
   buildModel(input: Record<string, unknown> = {}): DomainModel {
     const conceptId = this.detectConcept(String(input.topic || "")) || "dna_replication";
+    if (conceptId === "photosynthesis") {
+      return {
+        domainId: "biology",
+        conceptId: "photosynthesis",
+        title: "Quang hợp: Biến đổi quang năng thành hóa năng trong lục lạp",
+        assumptions: [
+          "Phương trình tổng quát cân bằng: 6 CO₂ + 6 H₂O + năng lượng ánh sáng → C₆H₁₂O₆ + 6 O₂",
+          "Pha sáng diễn ra tại màng thylakoid (tách nước giải phóng O₂, tạo ATP và NADPH)",
+          "Chu trình Calvin (pha tối) diễn ra tại chất nền stroma (cố định CO₂ nhờ ATP + NADPH tạo đường G3P/glucose)",
+          "Sơ đồ giảng dạy giản lược — không mô phỏng đầy đủ quang hô hấp C3/C4/CAM hay động học enzyme RuBisCO",
+        ],
+        units: { co2: "mol", h2o: "mol", o2: "mol", glucose: "mol" },
+        parameters: { co2In: 6, h2oIn: 6, o2Out: 6, glucoseOut: 1, stageCount: 4 },
+      };
+    }
     if (conceptId === "protein_synthesis") {
       return {
         domainId: "biology",
@@ -100,6 +119,20 @@ export const biologyPlugin: DomainPlugin = {
     };
   },
   generateStates(model, opts?: { stepCount?: number }): DomainState[] {
+    if (model.conceptId === "photosynthesis") {
+      const stages = ["light_absorption", "thylakoid_photolysis", "calvin_cycle", "glucose_output"] as const;
+      const n = Math.max(stages.length, opts?.stepCount ?? 12);
+      return Array.from({ length: n }, (_, i) => {
+        const u = i / Math.max(1, n - 1);
+        const si = Math.min(stages.length - 1, Math.floor(u * stages.length));
+        return {
+          id: `bio-photo-${i}`,
+          tSec: i,
+          label: stages[si]!,
+          data: { stageIndex: si, co2In: 6, h2oIn: 6, o2Out: 6, glucoseOut: 1, u },
+        };
+      });
+    }
     if (model.conceptId === "protein_synthesis") {
       const n = Math.max(PROTEIN_STAGES.length, opts?.stepCount ?? 15);
       return Array.from({ length: n }, (_, i) => {
@@ -142,6 +175,32 @@ export const biologyPlugin: DomainPlugin = {
     });
   },
   buildVisualization(model, states): DomainSceneFrame[] {
+    if (model.conceptId === "photosynthesis") {
+      const captions = [
+        "1. Diệp lục tại màng Thylakoid hấp thụ photon ánh sáng",
+        "2. Pha sáng: Tách H₂O giải phóng O₂, tổng hợp ATP & NADPH",
+        "3. Chu trình Calvin (Stroma): Cố định 6 CO₂ nhờ ATP & NADPH",
+        "4. Sản phẩm: C₆H₁₂O₆ (Glucose) + 6 O₂ — bảo toàn nguyên tử C, H, O",
+      ];
+      return states.map((s, idx) => {
+        const si = Number(s.data.stageIndex) || 0;
+        return {
+          index: idx,
+          stateId: s.id,
+          title: model.title,
+          caption: captions[si] ?? captions[0]!,
+          status: `stage=${s.label}`,
+          simplificationNote: "Sơ đồ giản lược lục lạp (Thylakoid + Stroma) — chưa mô phỏng C4/CAM.",
+          primitives: [
+            { id: "chloroplast", kind: "panel", x: 100, y: 380, w: 880, h: 620, style: { stroke: "#10b981", fill: "#042016" }, a11y: "Chloroplast boundary" },
+            { id: "thylakoid", kind: "panel", x: 140, y: 460, w: 340, h: 420, style: { stroke: "#34d399", fill: "#064e3b" }, a11y: "Thylakoid light reactions" },
+            { id: "calvin", kind: "panel", x: 560, y: 460, w: 380, h: 420, style: { stroke: "#a78bfa", fill: "#1e1b4b" }, a11y: "Stroma Calvin cycle" },
+          ],
+          equationLines: ["6 CO₂ + 6 H₂O + Ánh sáng → C₆H₁₂O₆ + 6 O₂", "Pha sáng (Thylakoid): ATP + NADPH + O₂", "Chu trình Calvin (Stroma): CO₂ → G3P/Glucose"],
+          highlightEquationLine: Math.min(3, si + 1),
+        };
+      });
+    }
     if (model.conceptId === "protein_synthesis") {
       return states.map((s, index) => {
         const si = Number(s.data.stageIndex);
@@ -308,6 +367,28 @@ export const biologyPlugin: DomainPlugin = {
     };
   },
   validateScientificConsistency(model, states): DomainValidationResult {
+    if (model.conceptId === "photosynthesis") {
+      const issues = [];
+      const co2 = Number(model.parameters.co2In);
+      const h2o = Number(model.parameters.h2oIn);
+      const o2 = Number(model.parameters.o2Out);
+      const glu = Number(model.parameters.glucoseOut);
+      // Stoichiometric conservation of C, H, O atoms: 6 CO2 + 6 H2O -> C6H12O6 + 6 O2
+      if (co2 !== glu * 6 || h2o * 2 !== glu * 12 || co2 * 2 + h2o !== glu * 6 + o2 * 2) {
+        issues.push({
+          severity: "error" as const,
+          code: "BIO_PHOTO_STOICH",
+          message: `Photosynthesis stoichiometry unbalanced: ${co2} CO2 + ${h2o} H2O -> ${glu} C6H12O6 + ${o2} O2`,
+        });
+      }
+      for (const s of states) {
+        const si = Number(s.data.stageIndex);
+        if (!(si >= 0 && si <= 3)) {
+          issues.push({ severity: "error" as const, code: "BIO_PHOTO_STAGE", message: `Invalid stageIndex ${si}`, stateId: s.id });
+        }
+      }
+      return { ok: issues.length === 0, issues };
+    }
     if (model.conceptId === "protein_synthesis") {
       const issues = [];
       const transcribe = (dna: string) =>

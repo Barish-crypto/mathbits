@@ -1425,6 +1425,169 @@ export class ApiRouter {
         }
       }
 
+      // ── M5: Autonomous Educational Video Intelligence System ─────────────
+      if (path === "/api/m5/status" && method === "GET") {
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          const allStrategies = [
+            ...sys.strategyRegistry.listProductionHistory(),
+            ...sys.strategyRegistry.listExperimentalStrategies(),
+          ];
+          res.json({
+            version: "m5.0",
+            profile: "FREE_LOCAL_FIRST",
+            paidApisAllowed: false,
+            intelligence: sys.getProductionIntelligence(),
+            strategies: allStrategies,
+            activeProductionStrategy: sys.strategyRegistry.getActiveProductionStrategy(),
+            experiments: sys.strategyRegistry.listExperiments(),
+            memoryCount: sys.memory.listAll().length,
+            knownFailurePatterns: sys.memory.getKnownFailurePatterns(),
+            auditIntegrity: sys.auditLog.verifyHashChain(),
+          });
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m5/intelligence" && method === "GET") {
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          res.json(sys.getProductionIntelligence());
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m5/memory" && method === "GET") {
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          const topicContains = req.query?.q ? String(req.query.q) : undefined;
+          res.json({
+            records: topicContains ? sys.memory.search({ topicContains }) : sys.memory.listAll(),
+            knownFailurePatterns: sys.memory.getKnownFailurePatterns(),
+          });
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m5/strategies" && method === "GET") {
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          res.json({
+            activeProduction: sys.strategyRegistry.getActiveProductionStrategy(),
+            strategies: [
+              ...sys.strategyRegistry.listProductionHistory(),
+              ...sys.strategyRegistry.listExperimentalStrategies(),
+            ],
+            experiments: sys.strategyRegistry.listExperiments(),
+          });
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m5/jobs" && method === "GET") {
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          res.json({ jobs: sys.listRuns() });
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m5/jobs" && method === "POST") {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const topic = String(body.topic ?? "").trim();
+        if (topic.length < 3 || topic.length > 240) {
+          res.status(400).json({ error: "topic is required (3–240 characters)" });
+          return;
+        }
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          const allowedVariants = new Set(["scientific", "cinematic", "conceptual", "technical", "documentary"]);
+          const variantTypes = Array.isArray(body.variantTypes)
+            ? (body.variantTypes.map(String).filter((v) => allowedVariants.has(v)) as ("scientific" | "cinematic" | "conceptual" | "technical" | "documentary")[])
+            : undefined;
+          const run = await sys.runAutonomousWorkflow({
+            topic,
+            language: body.language ? String(body.language) : "vi",
+            orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+            targetDurationSec: Number.isFinite(Number(body.targetDurationSec)) ? Math.max(45, Math.min(60, Number(body.targetDurationSec))) : 52,
+            variantTypes,
+            runMediaRender: body.runMediaRender !== false,
+            enableRefinement: body.enableRefinement !== false,
+          });
+          res.status(run.status === "BLOCKED" ? 422 : 201).json(run);
+        } finally {
+          sys.close();
+        }
+        return;
+      }
+
+      const m5JobMatch = path.match(/^\/api\/m5\/jobs\/([^/]+)(?:\/(action|video))?$/);
+      if (m5JobMatch) {
+        const m5JobId = decodeURIComponent(m5JobMatch[1]!);
+        const sub = m5JobMatch[2];
+        const { M5AutonomousIntelligenceSystem } = await import("../m5/index.js");
+        const sys = new M5AutonomousIntelligenceSystem();
+        try {
+          const run = sys.getRun(m5JobId);
+          if (!run) {
+            res.status(404).json({ error: `M5 job not found: ${m5JobId}` });
+            return;
+          }
+          if (!sub && method === "GET") {
+            res.json(run);
+            return;
+          }
+          if (sub === "action" && method === "POST") {
+            const action = String((req.body as Record<string, unknown>)?.action ?? "");
+            if (action === "cancel") {
+              res.json(sys.requestCancel(m5JobId));
+              return;
+            }
+            if (action === "resume" || action === "retry") {
+              const resumed = await sys.runAutonomousWorkflow(
+                { topic: run.topic, runMediaRender: Boolean(run.finalVideo) },
+                m5JobId
+              );
+              res.json(resumed);
+              return;
+            }
+            res.status(400).json({ error: "action must be cancel, resume, or retry" });
+            return;
+          }
+          if (sub === "video" && method === "GET") {
+            const mp4Path = run.finalVideo?.mp4Path;
+            if (!mp4Path || !fs.existsSync(mp4Path)) {
+              res.status(404).json({ error: "Rendered MP4 not available for this M5 job" });
+              return;
+            }
+            if (typeof res.sendFile === "function") {
+              res.sendFile(mp4Path, "video/mp4");
+            } else {
+              res.json({ mp4Path });
+            }
+            return;
+          }
+        } finally {
+          sys.close();
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

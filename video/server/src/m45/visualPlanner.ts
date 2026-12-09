@@ -146,25 +146,34 @@ export function planVisualStrategy(opts: {
         ? "Dynamic 3D orbital dolly revealing well depth and deflected trajectory"
         : "High-angle 3D perspective overview prioritizing unambiguous grid curvature";
     requiredAssets = ["m44_scene_graph", "m44_scene_3d_grid", "svg_keyframes", "truetype_hud"];
-  } else if (domainId === "physics" && conceptId === "projectile_motion") {
+  } else if (domainId === "physics" && (conceptId === "projectile_motion" || conceptId === "energy_conservation")) {
     visualMethod = "3d_spatial_simulation";
     uses3D = true;
     simplicityJustification =
-      "3D perspective spatial arena separates projectile arc, ground-projected shadow, and velocity vectors (v, vx, vy, g) clearly.";
-    animationMethod = "M4.4 3D Z-buffer projectile + planar ground shadow + 3D velocity vector arrows";
-    cameraStrategy = "3D side-perspective orbit tracking projectile arc";
-    requiredAssets = ["m44_scene_graph", "m44_scene_3d_projectile", "svg_keyframes", "truetype_hud"];
-  } else if (domainId === "biology" && (conceptId === "protein_synthesis" || conceptId === "dna_replication")) {
+      conceptId === "energy_conservation"
+        ? "3D parabolic track with synchronized background U, K, and invariant E pillars visually proves U + K = E without occluding the moving mass."
+        : "3D perspective spatial arena separates projectile arc, ground-projected shadow, and velocity vectors (v, vx, vy, g) clearly.";
+    animationMethod =
+      conceptId === "energy_conservation"
+        ? "M4.4 3D Z-buffer frictionless curved track + rolling sphere + velocity tangent vector + live U/K/E energy bars"
+        : "M4.4 3D Z-buffer projectile + planar ground shadow + 3D velocity vector arrows";
+    cameraStrategy = "3D side-perspective orbit tracking mechanical energy exchange";
+    requiredAssets = ["m44_scene_graph", "m44_scene_3d_physics", "svg_keyframes", "truetype_hud"];
+  } else if (domainId === "biology" && (conceptId === "protein_synthesis" || conceptId === "dna_replication" || conceptId === "photosynthesis")) {
     visualMethod = "3d_molecular_process";
     uses3D = true;
     simplicityJustification =
-      conceptId === "protein_synthesis"
-        ? "3D spatial separation cleanly links nuclear DNA template, mRNA transcription ribbon, bi-lobed Ribosome, and emerging polypeptide beads."
-        : "Helical twist and semi-conservative strand unzipping are inherently 3D molecular geometry.";
+      conceptId === "photosynthesis"
+        ? "3D chloroplast cutaway cleanly separates Thylakoid grana stacks (light reactions) from the Stroma Calvin cycle with animated ATP/NADPH carriers."
+        : conceptId === "protein_synthesis"
+          ? "3D spatial separation cleanly links nuclear DNA template, mRNA transcription ribbon, bi-lobed Ribosome, and emerging polypeptide beads."
+          : "Helical twist and semi-conservative strand unzipping are inherently 3D molecular geometry.";
     animationMethod =
-      conceptId === "protein_synthesis"
-        ? "M4.4 3D multi-stage Central Dogma animation (DNA → RNA Polymerase → mRNA → Ribosome → Polypeptide)"
-        : "M4.4 3D rotating double helix + Helicase unzipping fork + complementary strand synthesis";
+      conceptId === "photosynthesis"
+        ? "M4.4 3D chloroplast grana stacks + incoming photons + H2O->O2 photolysis + ATP/NADPH shuttle + rotating Calvin cycle ring"
+        : conceptId === "protein_synthesis"
+          ? "M4.4 3D multi-stage Central Dogma animation (DNA → RNA Polymerase → mRNA → Ribosome → Polypeptide)"
+          : "M4.4 3D rotating double helix + Helicase unzipping fork + complementary strand synthesis";
     cameraStrategy = "Front-angled 3D perspective with gentle sway to expose depth without disorienting labels";
     requiredAssets = ["m44_scene_graph", "m44_scene_3d_molecular", "svg_keyframes", "truetype_hud"];
   }

@@ -46,6 +46,10 @@ import {
   buildSpacetimeCurvature3DScene,
   type M44DirectorOverrides,
 } from "./scientificMotionExtra.js";
+import {
+  buildEnergyConservationScene,
+  buildPhotosynthesisScene,
+} from "./scientificMotionM5.js";
 
 export type { M44DirectorOverrides };
 
@@ -1578,8 +1582,14 @@ export function buildScientificMotionScene(opts: BuildScientificSceneOptions): M
   if (opts.model.domainId === "physics" && opts.model.conceptId === "spacetime_curvature") {
     return buildSpacetimeCurvature3DScene(opts);
   }
+  if (opts.model.domainId === "physics" && opts.model.conceptId === "energy_conservation") {
+    return buildEnergyConservationScene(opts);
+  }
   if (opts.model.domainId === "physics" && opts.model.conceptId === "projectile_motion") {
     return buildProjectile3DScene(opts);
+  }
+  if (opts.model.domainId === "biology" && opts.model.conceptId === "photosynthesis") {
+    return buildPhotosynthesisScene(opts);
   }
   if (opts.model.domainId === "biology" && opts.model.conceptId === "protein_synthesis") {
     return buildProteinSynthesisScene(opts);
@@ -1629,6 +1639,18 @@ export function verifyScientificMotionSync(
       const expZ = -(depthK * mf) / Math.sqrt(r * r + rs * rs);
       if (!Number.isFinite(z) || Math.abs(z - expZ) > 2e-2 || (mf > 0 && z >= 0)) {
         errors.push(`t=${ev.tSec.toFixed(2)}s: spacetime embedding z=${z} != ${expZ.toFixed(3)}`);
+      }
+    } else if (model.domainId === "physics" && model.conceptId === "energy_conservation") {
+      const U = Number(vals.U);
+      const K = Number(vals.K);
+      const E = Number(vals.E);
+      const totalE = Number(vals.totalE ?? model.parameters.E ?? 49.05);
+      if (!Number.isFinite(U) || !Number.isFinite(K) || U < -1e-2 || K < -1e-2 || Math.abs(U + K - totalE) > 0.15 || Math.abs(E - totalE) > 0.15) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: energy conservation violated U+K=${(U + K).toFixed(2)} != E=${totalE.toFixed(2)}`);
+      }
+    } else if (model.domainId === "biology" && model.conceptId === "photosynthesis") {
+      if (Number(vals.co2In) !== 6 || Number(vals.h2oIn) !== 6 || Number(vals.o2Out) !== 6 || Number(vals.glucoseOut) !== 1) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: photosynthesis stoichiometry mismatch`);
       }
     } else if (model.domainId === "biology" && model.conceptId === "protein_synthesis") {
       const aa = Number(vals.translatedAa);

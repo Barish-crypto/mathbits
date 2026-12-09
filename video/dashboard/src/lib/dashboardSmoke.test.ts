@@ -462,4 +462,25 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(m45, /NOT_VERIFIED/);
     assert.match(m45, /<video/);
   });
+
+  it("M5 Autonomous Intelligence proxies + honest UI sections wired", () => {
+    assert.match(read("api/m5/status/route.ts"), /\/api\/m5\/status/);
+    assert.match(read("api/m5/jobs/route.ts"), /\/api\/m5\/jobs/);
+    assert.match(read("api/m5/jobs/[id]/route.ts"), /\/api\/m5\/jobs\//);
+    assert.match(read("api/m5/jobs/[id]/action/route.ts"), /\/action/);
+    assert.match(read("api/m5/jobs/[id]/video/route.ts"), /\/video/);
+    assert.match(read("api/m5/memory/route.ts"), /\/api\/m5\/memory/);
+    assert.match(read("api/m5/intelligence/route.ts"), /\/api\/m5\/intelligence/);
+    assert.match(read("api/m5/strategies/route.ts"), /\/api\/m5\/strategies/);
+    const m5 = read("m5/page.tsx");
+    assert.match(m5, /Autonomous Research/);
+    assert.match(m5, /Knowledge Gap Report/);
+    assert.match(m5, /Explanation Plan/);
+    assert.match(m5, /Production Plan/);
+    assert.match(m5, /Agent Execution Status/);
+    assert.match(m5, /Independent QA/);
+    assert.match(m5, /Experiment Memory/);
+    assert.match(m5, /NOT_VERIFIED/);
+    assert.match(m5, /<video/);
+  });
 });
