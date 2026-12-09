@@ -146,17 +146,37 @@ export function planVisualStrategy(opts: {
         ? "Dynamic 3D orbital dolly revealing well depth and deflected trajectory"
         : "High-angle 3D perspective overview prioritizing unambiguous grid curvature";
     requiredAssets = ["m44_scene_graph", "m44_scene_3d_grid", "svg_keyframes", "truetype_hud"];
-  } else if (domainId === "physics" && (conceptId === "projectile_motion" || conceptId === "energy_conservation")) {
+  } else if (domainId === "mathematics" && conceptId === "fourier_series") {
     visualMethod = "3d_spatial_simulation";
     uses3D = true;
     simplicityJustification =
-      conceptId === "energy_conservation"
-        ? "3D parabolic track with synchronized background U, K, and invariant E pillars visually proves U + K = E without occluding the moving mass."
-        : "3D perspective spatial arena separates projectile arc, ground-projected shadow, and velocity vectors (v, vx, vy, g) clearly.";
+      "Separating individual harmonic waves (k=1, 3) along the depth Z-axis behind the foreground epicycle sum clarifies frequency decomposition.";
+    animationMethod = "M4.4 CPU 3D Z-buffer rotating epicycles + synthesized square-wave partial sum + Z-layered harmonics";
+    cameraStrategy = "High-angle 3D perspective revealing both epicycle circle sum and Z-separated harmonic layers";
+    requiredAssets = ["m44_scene_graph", "m44_scene_3d_fourier", "svg_keyframes", "truetype_hud"];
+  } else if (domainId === "physics" && (conceptId === "projectile_motion" || conceptId === "energy_conservation" || conceptId === "electromagnetic_induction")) {
+    visualMethod = "3d_spatial_simulation";
+    uses3D = true;
+    simplicityJustification =
+      conceptId === "electromagnetic_induction"
+        ? "3D coaxial bar magnet translating through a multi-turn copper solenoid visually separates magnetic flux Φ(t) and Faraday EMF ε(t)."
+        : conceptId === "energy_conservation"
+          ? "3D parabolic track with synchronized background U, K, and invariant E pillars visually proves U + K = E without occluding the moving mass."
+          : "3D perspective spatial arena separates projectile arc, ground-projected shadow, and velocity vectors (v, vx, vy, g) clearly.";
     animationMethod =
-      conceptId === "energy_conservation"
-        ? "M4.4 3D Z-buffer frictionless curved track + rolling sphere + velocity tangent vector + live U/K/E energy bars"
-        : "M4.4 3D Z-buffer projectile + planar ground shadow + 3D velocity vector arrows";
+      conceptId === "electromagnetic_induction"
+        ? "M4.4 CPU 3D Z-buffer solenoid coil + oscillating magnet + charge drift + live Φ/ε columns"
+        : conceptId === "energy_conservation"
+          ? "M4.4 3D Z-buffer frictionless curved track + rolling sphere + velocity tangent vector + live U/K/E energy bars"
+          : "M4.4 3D Z-buffer projectile + planar ground shadow + 3D velocity vector arrows";
+  } else if (domainId === "computer_science" && conceptId === "neural_learning") {
+    visualMethod = "3d_spatial_simulation";
+    uses3D = true;
+    simplicityJustification =
+      "3D layered network distinguishes forward activations, reverse backpropagation gradients, weight growth, and live MSE loss decay.";
+    animationMethod = "M4.4 CPU 3D Z-buffer Input→Hidden→Output network + forward/backprop pulses + descending MSE bar";
+    cameraStrategy = "Gentle 3D perspective orbit showcasing forward/backward gradient signal flow";
+    requiredAssets = ["m44_scene_graph", "m44_scene_3d_nn", "svg_keyframes", "truetype_hud"];
     cameraStrategy = "3D side-perspective orbit tracking mechanical energy exchange";
     requiredAssets = ["m44_scene_graph", "m44_scene_3d_physics", "svg_keyframes", "truetype_hud"];
   } else if (domainId === "biology" && (conceptId === "protein_synthesis" || conceptId === "dna_replication" || conceptId === "photosynthesis")) {

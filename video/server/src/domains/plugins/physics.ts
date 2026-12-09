@@ -48,6 +48,7 @@ export const physicsPlugin: DomainPlugin = {
     "newtons_laws",
     "uniform_acceleration",
     "energy_conservation",
+    "electromagnetic_induction",
     "spacetime_curvature",
     "wave_propagation",
     "electric_circuits",
@@ -58,12 +59,16 @@ export const physicsPlugin: DomainPlugin = {
     newtons_laws: "PARTIAL",
     uniform_acceleration: "PARTIAL",
     energy_conservation: "PARTIAL",
+    electromagnetic_induction: "IMPLEMENTED",
     spacetime_curvature: "PARTIAL",
     wave_propagation: "UNSUPPORTED",
     electric_circuits: "UNSUPPORTED",
   },
   detectConcept(topic: string): string | null {
     const t = topic.toLowerCase();
+    if (/electromagnetic induction|faraday|lenz|cảm ứng điện từ|cam ung dien tu|suất điện động cảm ứng|từ thông|tu thong/i.test(t)) {
+      return "electromagnetic_induction";
+    }
     if (/spacetime|space-time|không-thời gian|khong-thoi gian|einstein|curvature|độ cong|do cong|general relativity|tương đối rộng/i.test(t)) {
       return "spacetime_curvature";
     }
@@ -87,7 +92,7 @@ export const physicsPlugin: DomainPlugin = {
   },
   validateInput(input: Record<string, unknown>): DomainValidationResult {
     const concept = this.detectConcept(String(input.topic || "")) || "projectile_motion";
-    if (concept === "newtons_laws" || concept === "energy_conservation" || concept === "spacetime_curvature") {
+    if (concept === "newtons_laws" || concept === "energy_conservation" || concept === "spacetime_curvature" || concept === "electromagnetic_induction") {
       return { ok: true, issues: [] };
     }
     const v0 = Number(input.v0 ?? DEFAULT_PROJECTILE.v0);
@@ -99,6 +104,23 @@ export const physicsPlugin: DomainPlugin = {
   },
   buildModel(input: Record<string, unknown>): DomainModel {
     const conceptId = this.detectConcept(String(input.topic || "")) || "projectile_motion";
+    if (conceptId === "electromagnetic_induction") {
+      const turnsN = Number(input.turnsN ?? 10);
+      const phiMax = Number(input.phiMax ?? 0.5);
+      const omega = Number(input.omega ?? Math.PI);
+      return {
+        domainId: "physics",
+        conceptId: "electromagnetic_induction",
+        title: "Cảm ứng điện từ — Định luật Faraday & Lenz",
+        assumptions: [
+          "Định luật Faraday: ε = -N · dΦ_B / dt với từ thông biến thiên điều hòa Φ_B(t) = Φ_max · cos(ωt)",
+          "Bỏ qua điện cảm tự cảm và điện trở nội của cuộn dây trong mô hình cơ bản",
+          "Dấu trừ thể hiện Định luật Lenz: dòng điện cảm ứng chống lại nguyên nhân sinh ra nó",
+        ],
+        units: { Phi: "Wb", emf: "V", N: "turns", omega: "rad/s" },
+        parameters: { turnsN, phiMax, omega, emfMax: turnsN * phiMax * omega },
+      };
+    }
     if (conceptId === "spacetime_curvature") {
       const massScale = Number(input.massScale ?? 1.0);
       const rs = Number(input.rs ?? 1.2);
@@ -169,6 +191,24 @@ export const physicsPlugin: DomainPlugin = {
     };
   },
   generateStates(model: DomainModel, opts?: { stepCount?: number }): DomainState[] {
+    if (model.conceptId === "electromagnetic_induction") {
+      const turnsN = Number(model.parameters.turnsN ?? 10);
+      const phiMax = Number(model.parameters.phiMax ?? 0.5);
+      const omega = Number(model.parameters.omega ?? Math.PI);
+      const n = Math.max(10, opts?.stepCount ?? 12);
+      return Array.from({ length: n }, (_, i) => {
+        const t = (i / Math.max(1, n - 1)) * 2.0;
+        const phi = phiMax * Math.cos(omega * t);
+        const dPhiDt = -phiMax * omega * Math.sin(omega * t);
+        const emf = -turnsN * dPhiDt;
+        return {
+          id: `phys-em-${i}`,
+          tSec: t,
+          label: `t=${t.toFixed(2)}s`,
+          data: { t, phi, dPhiDt, emf, turnsN },
+        };
+      });
+    }
     if (model.conceptId === "spacetime_curvature") {
       const rs = Number(model.parameters.rs ?? 1.2);
       const depthK = Number(model.parameters.depthK ?? 4.2);
@@ -541,6 +581,22 @@ export const physicsPlugin: DomainPlugin = {
       const issues = [];
       if (Math.abs(accel - force / mass) > 1e-9) {
         issues.push({ severity: "error" as const, code: "PHYS_NEWTON", message: "a ≠ F/m" });
+      }
+      return { ok: issues.length === 0, issues };
+    }
+    if (model.conceptId === "electromagnetic_induction") {
+      const issues = [];
+      const N = Number(model.parameters.turnsN ?? 10);
+      for (const s of states) {
+        const expected = -N * Number(s.data.dPhiDt);
+        if (Math.abs(Number(s.data.emf) - expected) > 1e-4) {
+          issues.push({
+            severity: "error" as const,
+            code: "PHYS_FARADAY",
+            message: `Faraday EMF mismatch emf=${s.data.emf} != -N*dPhi/dt=${expected}`,
+            stateId: s.id,
+          });
+        }
       }
       return { ok: issues.length === 0, issues };
     }

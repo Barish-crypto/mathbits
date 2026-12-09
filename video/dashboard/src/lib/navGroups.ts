@@ -28,6 +28,7 @@ export const KNOWLEDGE: NavLink[] = [
 
 /** Advanced / lab surfaces — not in primary nav (bookmark or Settings deep links). */
 export const PRODUCE: NavLink[] = [
+  { href: "/m6", label: "M6 Video OS" },
   { href: "/m5", label: "M5 Autonomous Intelligence" },
   { href: "/m45", label: "M4.5 AI Director" },
   { href: "/m43", label: "M4.3 Orchestrator" },

@@ -36,11 +36,100 @@ export function forwardPass(input: [number, number]): {
   return { z1, a1, z2, a2 };
 }
 
+/** Teaching latency order (relative, not absolute ns) — closer = faster. */
+const MEMORY_TIERS = [
+  { id: "regs", label: "Registers", latency: 1, sizeHint: "rất nhỏ" },
+  { id: "l1", label: "L1 cache", latency: 4, sizeHint: "nhỏ" },
+  { id: "l2", label: "L2 cache", latency: 12, sizeHint: "vừa" },
+  { id: "l3", label: "L3 cache", latency: 40, sizeHint: "lớn hơn" },
+  { id: "ram", label: "RAM", latency: 100, sizeHint: "GB" },
+  { id: "disk", label: "Disk/SSD", latency: 10000, sizeHint: "chậm nhất" },
+] as const;
+
+function detectCsConcept(topic: string): string | null {
+  const t = topic.toLowerCase();
+  if (/neural network learn|how a neural network learns|backprop|lan truyền ngược|học của mạng nơ-?ron|gradient descent.*neural/i.test(t)) {
+    return "neural_learning";
+  }
+  if (/neural|mang noron|mạng nơ-?ron|forward pass|deep learning/i.test(t)) {
+    return "neural_forward";
+  }
+  if (/memory hierarchy|cache|ram|bo nho|bộ nhớ/i.test(t)) return "memory_hierarchy";
+  if (/bfs|dfs|sort|algorithm|thuat toan|thuật toán/i.test(t)) return "algorithms_delegate";
+  return null;
+}
+
+function buildMemoryFrames(states: DomainState[]): DomainSceneFrame[] {
+  const cx = 540;
+  const topY = 280;
+  const gap = 160;
+  return states.map((s, index) => {
+    const active = Math.min(MEMORY_TIERS.length - 1, Number(s.data.tierIndex) || 0);
+    const tier = MEMORY_TIERS[active]!;
+    const primitives = [
+      ...MEMORY_TIERS.map((t, i) => {
+        const w = 200 + i * 90;
+        const y = topY + i * gap;
+        return {
+          id: t.id,
+          kind: "panel" as const,
+          x: cx - w / 2,
+          y,
+          w,
+          h: 100,
+          text: t.label,
+          style: { active: i === active, r: i === active ? 1 : 0 },
+          a11y: `${t.label} latency~${t.latency}`,
+        };
+      }),
+      {
+        id: "legend",
+        kind: "legend" as const,
+        x: 48,
+        y: 100,
+        text: `${tier.label} · chậm hơn ↓ · lớn hơn ↓`,
+      },
+      {
+        id: "lat",
+        kind: "label" as const,
+        x: 48,
+        y: 160,
+        text: `latency tương đối ×${tier.latency}`,
+      },
+    ];
+    return {
+      index,
+      stateId: s.id,
+      title: "Bộ nhớ: cache và RAM",
+      caption:
+        active <= 1
+          ? "Gần CPU: registers / L1 — nhanh, rất nhỏ"
+          : active <= 3
+            ? "Cache L2/L3 giữ bản sao nóng từ RAM"
+            : active === 4
+              ? "RAM = bộ nhớ chính (mất khi tắt máy)"
+              : "Disk/SSD: bền nhưng chậm hơn nhiều bậc",
+      status: tier.label,
+      simplificationNote:
+        "Thứ tự latency giáo khoa (tương đối); số × không phải nanosecond máy thật.",
+      primitives,
+      equationLines: [
+        "CPU → L1 → L2 → L3 → RAM → Disk",
+        "Gần CPU: nhanh hơn, nhỏ hơn",
+        `${tier.label}: ×${tier.latency} (tương đối)`,
+        "Cache miss → xuống tầng chậm hơn",
+      ],
+      highlightEquationLine: Math.min(3, Math.floor(active / 2)),
+    };
+  });
+}
+
 export const computerSciencePlugin: DomainPlugin = {
   domainId: "computer_science",
   domainName: "Computer Science",
   supportedConcepts: [
     "neural_forward",
+    "neural_learning",
     "memory_hierarchy",
     "network_routing",
     "cpu_pipeline",
@@ -49,21 +138,18 @@ export const computerSciencePlugin: DomainPlugin = {
   capability: "PARTIAL",
   conceptStatus: {
     neural_forward: "IMPLEMENTED",
+    neural_learning: "IMPLEMENTED",
     algorithms_delegate: "IMPLEMENTED",
-    memory_hierarchy: "EXPERIMENTAL",
+    memory_hierarchy: "PARTIAL",
     network_routing: "UNSUPPORTED",
     cpu_pipeline: "UNSUPPORTED",
   },
   detectConcept(topic: string): string | null {
-    const t = topic.toLowerCase();
-    if (/neural|mang noron|mạng nơ-?ron|forward pass|deep learning/i.test(t)) {
-      return "neural_forward";
-    }
-    if (/memory hierarchy|cache|ram|bo nho/i.test(t)) return "memory_hierarchy";
-    if (/bfs|dfs|sort|algorithm|thuat toan|thuật toán/i.test(t)) return "algorithms_delegate";
-    return null;
+    return detectCsConcept(topic);
   },
   validateInput(input: Record<string, unknown>): DomainValidationResult {
+    const concept = detectCsConcept(String(input.topic || "")) || "neural_forward";
+    if (concept === "memory_hierarchy") return { ok: true, issues: [] };
     const x0 = Number(input.x0 ?? 1);
     const x1 = Number(input.x1 ?? 0.5);
     const issues = [];
@@ -73,6 +159,43 @@ export const computerSciencePlugin: DomainPlugin = {
     return { ok: issues.length === 0, issues };
   },
   buildModel(input: Record<string, unknown>): DomainModel {
+    const conceptId = detectCsConcept(String(input.topic || "")) || "neural_forward";
+    if (conceptId === "memory_hierarchy") {
+      return {
+        domainId: "computer_science",
+        conceptId: "memory_hierarchy",
+        title: "Bộ nhớ máy tính: cache và RAM",
+        assumptions: [
+          "Thứ tự tìm: registers → L1 → L2 → L3 → RAM → disk",
+          "Latency tương đối mang tính giáo khoa — không gắn ns CPU cụ thể",
+          "Không mô hình hóa multi-core / NUMA / virtual memory đầy đủ",
+        ],
+        units: { latency: "relative" },
+        parameters: {
+          tierCount: MEMORY_TIERS.length,
+          ramLatency: MEMORY_TIERS[4]!.latency,
+          l1Latency: MEMORY_TIERS[1]!.latency,
+        },
+      };
+    }
+    if (conceptId === "neural_learning") {
+      const lr = Number(input.learningRate ?? 0.35);
+      const targetY = Number(input.targetY ?? 0.9);
+      const initW = Number(input.initWeight ?? 0.15);
+      const x = Number(input.x ?? 1.0);
+      return {
+        domainId: "computer_science",
+        conceptId: "neural_learning",
+        title: "Mạng nơ-ron học bằng Lan truyền ngược & Gradient Descent",
+        assumptions: [
+          "Mô hình giáo khoa: lan truyền xuôi → hàm mất mát MSE L = ½(ŷ - y)² → đạo hàm ngược ∂L/∂w → cập nhật w ← w - η·∂L/∂w",
+          "Ví dụ đơn giản hóa với tốc độ học cố định η = 0.35 và dữ liệu mẫu xác định",
+          "Không mô phỏng tối ưu hóa Adam / batch normalization / mini-batch GPU quy mô lớn",
+        ],
+        units: { loss: "MSE", lr: "1" },
+        parameters: { x, targetY, initW, lr, epochs: 12 },
+      };
+    }
     const x0 = Number(input.x0 ?? 1);
     const x1 = Number(input.x1 ?? 0.5);
     const out = forwardPass([x0, x1]);
@@ -95,6 +218,45 @@ export const computerSciencePlugin: DomainPlugin = {
     };
   },
   generateStates(model: DomainModel, opts?: { stepCount?: number }): DomainState[] {
+    if (model.conceptId === "memory_hierarchy") {
+      const n = Math.max(MEMORY_TIERS.length, opts?.stepCount ?? MEMORY_TIERS.length);
+      return Array.from({ length: n }, (_, i) => {
+        const tierIndex = Math.min(MEMORY_TIERS.length - 1, Math.floor((i / Math.max(1, n - 1)) * (MEMORY_TIERS.length - 1)));
+        const tier = MEMORY_TIERS[tierIndex]!;
+        return {
+          id: `cs-mem-${tier.id}-${i}`,
+          tSec: i,
+          label: tier.id,
+          data: {
+            tierIndex,
+            latency: tier.latency,
+            ramLatency: MEMORY_TIERS[4]!.latency,
+            l1Latency: MEMORY_TIERS[1]!.latency,
+          },
+        };
+      });
+    }
+    if (model.conceptId === "neural_learning") {
+      const x = Number(model.parameters.x ?? 1.0);
+      const targetY = Number(model.parameters.targetY ?? 0.9);
+      const lr = Number(model.parameters.lr ?? 0.35);
+      const n = Math.max(8, opts?.stepCount ?? 12);
+      let w = Number(model.parameters.initW ?? 0.15);
+      return Array.from({ length: n }, (_, epoch) => {
+        const yHat = 1 / (1 + Math.exp(-(w * x)));
+        const err = yHat - targetY;
+        const loss = 0.5 * err * err;
+        const grad = err * yHat * (1 - yHat) * x;
+        const state: DomainState = {
+          id: `cs-learn-e${epoch}`,
+          tSec: epoch,
+          label: `epoch=${epoch}`,
+          data: { epoch, w, yHat, targetY, loss, grad, lr },
+        };
+        w = w - lr * grad;
+        return state;
+      });
+    }
     const x0 = Number(model.parameters.x0);
     const x1 = Number(model.parameters.x1);
     const out = forwardPass([x0, x1]);
@@ -120,7 +282,9 @@ export const computerSciencePlugin: DomainPlugin = {
       };
     });
   },
-  buildVisualization(_model, states): DomainSceneFrame[] {
+  buildVisualization(model, states): DomainSceneFrame[] {
+    if (model.conceptId === "memory_hierarchy") return buildMemoryFrames(states);
+
     const nodes = [
       { id: "in0", x: 200, y: 560 },
       { id: "in1", x: 200, y: 760 },
@@ -217,6 +381,46 @@ export const computerSciencePlugin: DomainPlugin = {
     };
   },
   validateScientificConsistency(model, states): DomainValidationResult {
+    if (model.conceptId === "memory_hierarchy") {
+      const issues = [];
+      for (let i = 1; i < MEMORY_TIERS.length; i++) {
+        if (!(MEMORY_TIERS[i]!.latency > MEMORY_TIERS[i - 1]!.latency)) {
+          issues.push({
+            severity: "error" as const,
+            code: "CS_MEM_ORDER",
+            message: `tier ${MEMORY_TIERS[i]!.id} must be slower than ${MEMORY_TIERS[i - 1]!.id}`,
+          });
+        }
+      }
+      for (const s of states) {
+        const idx = Number(s.data.tierIndex);
+        if (!Number.isFinite(idx) || idx < 0 || idx >= MEMORY_TIERS.length) {
+          issues.push({
+            severity: "error" as const,
+            code: "CS_MEM_TIER",
+            message: `bad tierIndex ${idx}`,
+            stateId: s.id,
+          });
+        }
+      }
+      return { ok: issues.length === 0, issues };
+    }
+    if (model.conceptId === "neural_learning") {
+      const issues = [];
+      for (let i = 1; i < states.length; i++) {
+        const prevLoss = Number(states[i - 1]!.data.loss);
+        const curLoss = Number(states[i]!.data.loss);
+        if (!Number.isFinite(curLoss) || curLoss > prevLoss + 1e-6) {
+          issues.push({
+            severity: "error" as const,
+            code: "CS_LOSS_MONO",
+            message: `Loss failed to decrease at epoch ${i}: ${curLoss} > ${prevLoss}`,
+            stateId: states[i]!.id,
+          });
+        }
+      }
+      return { ok: issues.length === 0, issues };
+    }
     const out = forwardPass([Number(model.parameters.x0), Number(model.parameters.x1)]);
     const issues = [];
     const last = states[states.length - 1]!;

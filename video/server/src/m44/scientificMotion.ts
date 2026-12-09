@@ -50,6 +50,11 @@ import {
   buildEnergyConservationScene,
   buildPhotosynthesisScene,
 } from "./scientificMotionM5.js";
+import {
+  buildElectromagneticInductionScene,
+  buildFourierSeriesScene,
+  buildNeuralLearningScene,
+} from "./scientificMotionM6.js";
 
 export type { M44DirectorOverrides };
 
@@ -1573,11 +1578,17 @@ function buildGenericDomainScene(opts: BuildScientificSceneOptions): M44DynamicS
  * Primary factory: build an M4.4 Dynamic Scene driven authoritatively by an M4.2 DomainModel + DomainState[].
  */
 export function buildScientificMotionScene(opts: BuildScientificSceneOptions): M44DynamicSceneSpec {
+  if (opts.model.domainId === "mathematics" && opts.model.conceptId === "fourier_series") {
+    return buildFourierSeriesScene(opts);
+  }
   if (opts.model.domainId === "mathematics" && opts.model.conceptId === "derivative_tangent") {
     return buildDerivativeTangentScene(opts);
   }
   if (opts.model.domainId === "mathematics" && opts.model.conceptId === "quadratic_function") {
     return buildQuadraticScene(opts);
+  }
+  if (opts.model.domainId === "physics" && opts.model.conceptId === "electromagnetic_induction") {
+    return buildElectromagneticInductionScene(opts);
   }
   if (opts.model.domainId === "physics" && opts.model.conceptId === "spacetime_curvature") {
     return buildSpacetimeCurvature3DScene(opts);
@@ -1596,6 +1607,9 @@ export function buildScientificMotionScene(opts: BuildScientificSceneOptions): M
   }
   if (opts.model.domainId === "biology" && opts.model.conceptId === "dna_replication") {
     return buildDnaReplication3DScene(opts);
+  }
+  if (opts.model.domainId === "computer_science" && opts.model.conceptId === "neural_learning") {
+    return buildNeuralLearningScene(opts);
   }
   return buildGenericDomainScene(opts);
 }
@@ -1651,6 +1665,23 @@ export function verifyScientificMotionSync(
     } else if (model.domainId === "biology" && model.conceptId === "photosynthesis") {
       if (Number(vals.co2In) !== 6 || Number(vals.h2oIn) !== 6 || Number(vals.o2Out) !== 6 || Number(vals.glucoseOut) !== 1) {
         errors.push(`t=${ev.tSec.toFixed(2)}s: photosynthesis stoichiometry mismatch`);
+      }
+    } else if (model.domainId === "physics" && model.conceptId === "electromagnetic_induction") {
+      const N = Number(vals.turnsN ?? model.parameters.turnsN ?? 10);
+      const dPhiDt = Number(vals.dPhiDt);
+      const emf = Number(vals.emf);
+      if (!Number.isFinite(emf) || Math.abs(emf + N * dPhiDt) > 2e-2) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: Faraday law mismatch emf=${emf} != -N*dPhi/dt (${(-N * dPhiDt).toFixed(3)})`);
+      }
+    } else if (model.domainId === "mathematics" && model.conceptId === "fourier_series") {
+      const nHarm = Number(vals.harmonicCount);
+      if (!(nHarm >= 1 && nHarm <= 6) || !Number.isFinite(Number(vals.partialSum))) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: invalid Fourier state harmonicCount=${nHarm}`);
+      }
+    } else if (model.domainId === "computer_science" && model.conceptId === "neural_learning") {
+      const loss = Number(vals.loss);
+      if (!Number.isFinite(loss) || loss < 0) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: invalid neural MSE loss=${loss}`);
       }
     } else if (model.domainId === "biology" && model.conceptId === "protein_synthesis") {
       const aa = Number(vals.translatedAa);

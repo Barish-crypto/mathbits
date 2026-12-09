@@ -1588,6 +1588,160 @@ export class ApiRouter {
         }
       }
 
+      // ── M6: Universal Knowledge-to-Video Operating System ────────────────
+      if (path === "/api/m6/status" && method === "GET") {
+        const { M6KnowledgeToVideoOS, M6_DEFAULT_WORKFLOW_DEFINITION } = await import("../m6/index.js");
+        const osInst = new M6KnowledgeToVideoOS();
+        res.json({
+          diagnostics: osInst.getDiagnostics(),
+          workflow: M6_DEFAULT_WORKFLOW_DEFINITION,
+          templates: osInst.listTemplates(),
+          recoveryEvents: osInst.recovery.listEvents().slice(-25),
+        });
+        return;
+      }
+
+      if (path === "/api/m6/templates" && method === "GET") {
+        const { listProductionTemplates } = await import("../m6/index.js");
+        res.json({ templates: listProductionTemplates() });
+        return;
+      }
+
+      if (path === "/api/m6/recovery/sweep" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot trigger recovery sweeps" });
+          return;
+        }
+        const { M6KnowledgeToVideoOS } = await import("../m6/index.js");
+        const osInst = new M6KnowledgeToVideoOS();
+        const result = osInst.recovery.runRecoverySweep();
+        res.json({ ok: true, ...result, recentEvents: osInst.recovery.listEvents().slice(-20) });
+        return;
+      }
+
+      if (path === "/api/m6/artifacts" && method === "GET") {
+        const { M6KnowledgeToVideoOS, authorizeM6JobAccess } = await import("../m6/index.js");
+        const osInst = new M6KnowledgeToVideoOS();
+        const visible = osInst.artifacts.listAll().filter((a) => authorizeM6JobAccess(user, a.ownerId).allowed);
+        res.json({ artifacts: visible });
+        return;
+      }
+
+      if (path === "/api/m6/jobs" && method === "GET") {
+        const { M6KnowledgeToVideoOS, authorizeM6JobAccess } = await import("../m6/index.js");
+        const osInst = new M6KnowledgeToVideoOS();
+        const jobs = osInst.controlPlane.listJobs().filter((j) => authorizeM6JobAccess(user, j.ownerId).allowed);
+        res.json({ jobs, scheduler: osInst.scheduler.getSnapshot() });
+        return;
+      }
+
+      if (path === "/api/m6/jobs" && method === "POST") {
+        const { M6KnowledgeToVideoOS, validateTopicInput } = await import("../m6/index.js");
+        const body = (req.body || {}) as Record<string, unknown>;
+        const valid = validateTopicInput(body.topic);
+        if (!valid.ok || !valid.topic) {
+          res.status(400).json({ error: valid.error ?? "Invalid topic" });
+          return;
+        }
+        const osInst = new M6KnowledgeToVideoOS();
+        const priority =
+          body.priority === "low" || body.priority === "high" || body.priority === "urgent"
+            ? body.priority
+            : "normal";
+        const outcome = await osInst.submitAndRunJob({
+          topic: valid.topic,
+          ownerId: user?.id ?? "local-system",
+          idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
+          language: body.language ? String(body.language) : "vi",
+          orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+          targetDurationSec: Number.isFinite(Number(body.targetDurationSec))
+            ? Math.max(45, Math.min(60, Number(body.targetDurationSec)))
+            : 52,
+          priority,
+          runMediaRender: body.runMediaRender !== false,
+          enableRefinement: body.enableRefinement !== false,
+        });
+        res.status(outcome.job.status === "BLOCKED" ? 422 : 201).json(outcome);
+        return;
+      }
+
+      const m6JobMatch = path.match(/^\/api\/m6\/jobs\/([^/]+)(?:\/(action|video))?$/);
+      if (m6JobMatch) {
+        const { M6KnowledgeToVideoOS, isValidSafeId, assertPathWithinRoot, authorizeM6JobAccess } = await import("../m6/index.js");
+        let rawJobId = "";
+        try {
+          rawJobId = decodeURIComponent(m6JobMatch[1]!);
+        } catch {
+          res.status(400).json({ error: "Invalid URL-encoded jobId" });
+          return;
+        }
+        if (!isValidSafeId(rawJobId)) {
+          res.status(400).json({ error: "Invalid jobId format (path traversal or unsafe characters blocked)" });
+          return;
+        }
+        const m6JobId = rawJobId;
+        const sub = m6JobMatch[2];
+        const osInst = new M6KnowledgeToVideoOS();
+        const job = osInst.controlPlane.getJob(m6JobId);
+        if (!job) {
+          res.status(404).json({ error: `M6 job not found: ${m6JobId}` });
+          return;
+        }
+        const auth = authorizeM6JobAccess(user, job.ownerId);
+        if (!auth.allowed) {
+          res.status(403).json({ error: auth.reason });
+          return;
+        }
+        if (!sub && method === "GET") {
+          res.json({
+            job,
+            artifacts: osInst.artifacts.listByJob(m6JobId),
+            traceability: osInst.getTraceability(m6JobId),
+            auditEvents: osInst.controlPlane.listAuditEvents(m6JobId),
+          });
+          return;
+        }
+        if (sub === "action" && method === "POST") {
+          const action = String((req.body as Record<string, unknown>)?.action ?? "");
+          const actor = user?.id ?? "operator";
+          if (action === "pause") {
+            res.json(osInst.pauseJob(m6JobId, actor));
+            return;
+          }
+          if (action === "cancel") {
+            res.json(osInst.cancelJob(m6JobId, actor));
+            return;
+          }
+          if (action === "resume" || action === "retry") {
+            const outcome = await osInst.executeExistingJob(m6JobId, {
+              runMediaRender: Boolean(job.finalVideo),
+            });
+            res.json(outcome);
+            return;
+          }
+          res.status(400).json({ error: "action must be pause, resume, cancel, or retry" });
+          return;
+        }
+        if (sub === "video" && method === "GET") {
+          const mp4Path = job.finalVideo?.mp4Path;
+          if (!mp4Path) {
+            res.status(404).json({ error: "Rendered MP4 not available for this M6 job" });
+            return;
+          }
+          const safeMp4 = assertPathWithinRoot(job.workDir, mp4Path);
+          if (!fs.existsSync(safeMp4)) {
+            res.status(404).json({ error: "Rendered MP4 missing on disk" });
+            return;
+          }
+          if (typeof res.sendFile === "function") {
+            res.sendFile(safeMp4, "video/mp4");
+          } else {
+            res.json({ mp4Path: safeMp4 });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

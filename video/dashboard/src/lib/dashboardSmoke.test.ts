@@ -483,4 +483,23 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(m5, /NOT_VERIFIED/);
     assert.match(m5, /<video/);
   });
+
+  it("M6 Universal Video OS proxies + dashboard surfaces wired honestly", () => {
+    assert.match(read("api/m6/status/route.ts"), /\/api\/m6\/status/);
+    assert.match(read("api/m6/jobs/route.ts"), /\/api\/m6\/jobs/);
+    assert.match(read("api/m6/jobs/[id]/route.ts"), /\/api\/m6\/jobs\//);
+    assert.match(read("api/m6/jobs/[id]/action/route.ts"), /\/action/);
+    assert.match(read("api/m6/jobs/[id]/video/route.ts"), /\/video/);
+    assert.match(read("api/m6/artifacts/route.ts"), /\/api\/m6\/artifacts/);
+    assert.match(read("api/m6/recovery/sweep/route.ts"), /\/api\/m6\/recovery\/sweep/);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /Global Job Queue/);
+    assert.match(m6, /Knowledge Traceability View/);
+    assert.match(m6, /Artifact Browser/);
+    assert.match(m6, /Workflow DAG/);
+    assert.match(m6, /Production Templates/);
+    assert.match(m6, /Run Recovery Sweep/);
+    assert.match(m6, /NOT_VERIFIED/);
+    assert.match(m6, /<video/);
+  });
 });

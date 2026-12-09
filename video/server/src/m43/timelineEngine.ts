@@ -361,12 +361,15 @@ export function buildAuthoritativeTimeline(opts: {
     const sceneCues: M43SubtitleCue[] = [];
     if (chunks.length > 0) {
       const totalChars = chunks.reduce((a, c) => a + c.length, 0) || 1;
+      const minGap = Math.min(0.25, durationSec / Math.max(1, chunks.length));
       let cueCursor = startSec;
       for (let k = 0; k < chunks.length; k++) {
-        const cStart = Number(cueCursor.toFixed(2));
+        const remainingChunks = chunks.length - k;
+        const maxStart = Math.max(startSec, endSec - remainingChunks * minGap);
+        const cStart = Number(Math.min(cueCursor, maxStart).toFixed(2));
         const share = (chunks[k]!.length / totalChars) * durationSec;
-        const rawEnd = k === chunks.length - 1 ? endSec : Math.min(endSec - 0.04, cueCursor + share);
-        const cEnd = Number(Math.max(cStart + 0.25, Math.min(endSec, rawEnd)).toFixed(2));
+        const rawEnd = k === chunks.length - 1 ? endSec : Math.min(endSec - (remainingChunks - 1) * minGap, cStart + share);
+        const cEnd = Number(Math.min(endSec, Math.max(cStart + Math.min(minGap, endSec - cStart), rawEnd)).toFixed(2));
         cueCursor = cEnd;
         const cue: M43SubtitleCue = {
           cueId: `cue-${i + 1}-${k + 1}`,
