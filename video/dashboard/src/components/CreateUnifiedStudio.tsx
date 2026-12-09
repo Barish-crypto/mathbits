@@ -270,12 +270,87 @@ interface UnifiedCreateJob {
   updated_at: string;
 }
 
+interface M71UnderstandingPlanView {
+  plan_id: string;
+  understanding: {
+    topic_id: string;
+    original_input: string;
+    normalized_topic: string;
+    topic_summary: string;
+    primary_domain: string;
+    secondary_domains: string[];
+    topic_type: string;
+    user_intent: { primary_intent: string; description: string };
+    learning_objectives: string[];
+    target_audience: string;
+    complexity: string;
+    abstraction_level: string;
+    scope: { level: string };
+    ambiguity: {
+      is_ambiguous: boolean;
+      clarification_required: boolean;
+      clarification_questions: string[];
+      alternate_interpretations: Array<{ interpretation: string; domain_id: string }>;
+      scope_problems: string[];
+    };
+    unresolved_questions: string[];
+    understanding_status: string;
+  };
+  domain_classification: {
+    primary_domain: { domain_id: string; name: string; capability_status: CapabilityStatus };
+    supporting_domains: Array<{ domain_id: string; name: string; capability_status: CapabilityStatus }>;
+    is_interdisciplinary: boolean;
+  };
+  concept_decomposition: {
+    concepts: Array<{
+      concept_id: string;
+      canonical_name: string;
+      domain: string;
+      abstraction_level: string;
+      prerequisite_concepts: string[];
+    }>;
+  };
+  prerequisite_graph: {
+    has_cycle: boolean;
+    max_depth: number;
+    topological_order: string[];
+    missing_prerequisites: Array<{ concept_id: string; missing_prerequisite_name: string }>;
+  };
+  complexity_analysis: {
+    category: string;
+    composite_structural_score: number;
+    abstraction_level: string;
+  };
+  misconceptions: Array<{
+    misconception_id: string;
+    description: string;
+    severity: string;
+  }>;
+  knowledge_gaps: Array<{
+    gap_id: string;
+    category: string;
+    classification: string;
+    description: string;
+  }>;
+  recommended_visualizations: Array<{
+    representation_type: string;
+    educational_purpose: string;
+    support_status: CapabilityStatus;
+  }>;
+  production_constraints: {
+    m4_capability_status: CapabilityStatus;
+    m4_production_supported: boolean;
+    blocking_reasons: string[];
+  };
+}
+
 interface PlanPreviewData {
   valid: boolean;
   detected_domain: string | null;
   detected_concept: string | null;
   domain_capability_status: CapabilityStatus;
   m42_supported: boolean;
+  topic_understanding?: M71UnderstandingPlanView | null;
   template: {
     template_id: string;
     name: string;
@@ -383,6 +458,9 @@ export function CreateUnifiedStudio({
 
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
+  const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
+  const [understandingBusy, setUnderstandingBusy] = useState(false);
+  const [editedNormalizedTopic, setEditedNormalizedTopic] = useState("");
   const [submitBusy, setSubmitBusy] = useState(false);
   const [actionBusy, setActionBusy] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -537,15 +615,81 @@ export function CreateUnifiedStudio({
     return () => window.clearInterval(timer);
   }, [activeJob, fetchJobById, refreshHistory]);
 
+  const handleAnalyzeUnderstanding = async () => {
+    setErrorMsg("");
+    if (!topic.trim()) {
+      setErrorMsg(
+        uiLang === "en"
+          ? "Please enter a topic first to run M7.1 Topic Understanding."
+          : "Vui lòng nhập chủ đề trước khi phân tích M7.1."
+      );
+      return;
+    }
+    setUnderstandingBusy(true);
+    try {
+      const res = await fetch("/api/v1/understanding/interpret", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          language,
+          target_audience: audience.trim() || undefined,
+          domain_hint: domain !== "auto" ? domain : undefined,
+          persist: false,
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        success?: boolean;
+        data?: { plan?: M71UnderstandingPlanView };
+        error?: { message?: string } | string;
+      }>(res);
+      const plan = parsed.data?.data?.plan;
+      if (!plan) {
+        const errVal = parsed.data?.error;
+        const msg: string =
+          typeof errVal === "string"
+            ? errVal
+            : (errVal && typeof errVal.message === "string" ? errVal.message : "") ||
+              (typeof parsed.error === "string" ? parsed.error : "") ||
+              `M7.1 analysis failed (${parsed.status})`;
+        setErrorMsg(msg);
+        setUnderstandingPlan(null);
+      } else {
+        setUnderstandingPlan(plan);
+        setEditedNormalizedTopic(plan.understanding.normalized_topic);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setUnderstandingBusy(false);
+    }
+  };
+
   const handlePreviewPlan = async () => {
     setErrorMsg("");
     setPlanBusy(true);
     try {
-      const res = await fetch("/api/create/plan", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(buildRequestBody()),
-      });
+      const reqBody = buildRequestBody();
+      const [res, underRes] = await Promise.all([
+        fetch("/api/create/plan", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(reqBody),
+        }),
+        topic.trim()
+          ? fetch("/api/v1/understanding/interpret", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                topic: topic.trim(),
+                language,
+                target_audience: audience.trim() || undefined,
+                domain_hint: domain !== "auto" ? domain : undefined,
+                persist: false,
+              }),
+            }).catch(() => null)
+          : Promise.resolve(null),
+      ]);
       const parsed = await parseFetchJson<PlanPreviewData & { error?: string }>(res);
       if (!parsed.data) {
         setErrorMsg(parsed.error || `Plan preview failed (${parsed.status})`);
@@ -554,6 +698,14 @@ export function CreateUnifiedStudio({
         setPlanPreview(parsed.data);
         if (!parsed.data.valid && parsed.data.errors?.length) {
           setErrorMsg(parsed.data.errors.map((e) => `${e.category}: ${e.message}`).join(" | "));
+        }
+      }
+      if (underRes && underRes.ok) {
+        const uParsed = await parseFetchJson<{ data?: { plan?: M71UnderstandingPlanView } }>(underRes);
+        const uPlan = uParsed.data?.data?.plan;
+        if (uPlan) {
+          setUnderstandingPlan(uPlan);
+          setEditedNormalizedTopic(uPlan.understanding.normalized_topic);
         }
       }
     } catch (err) {
@@ -1031,8 +1183,18 @@ export function CreateUnifiedStudio({
           )}
         </div>
 
-        {/* Actions: 14. Preview Plan + 15. Submit Video Job */}
+        {/* Actions: M7.1 Understand Topic + 14. Preview Plan + 15. Submit Video Job */}
         <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => void handleAnalyzeUnderstanding()}
+            disabled={understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-indigo-500/70 bg-indigo-950/50 px-4 py-2.5 text-sm font-medium text-indigo-200 hover:bg-indigo-900/60 disabled:opacity-50"
+          >
+            {understandingBusy
+              ? uiLang === "en" ? "Understanding Topic…" : "Đang phân tích chủ đề…"
+              : uiLang === "en" ? "Understand Topic (M7.1)" : "Phân tích Chủ đề (M7.1)"}
+          </button>
           <button
             type="button"
             onClick={() => void handlePreviewPlan()}
@@ -1057,6 +1219,168 @@ export function CreateUnifiedStudio({
         {errorMsg && (
           <div className="rounded-lg border border-rose-600 bg-rose-950/40 p-3 text-xs text-rose-200" role="alert">
             {errorMsg}
+          </div>
+        )}
+
+        {/* M7.1 Universal Topic Understanding Panel (Optional Inspect & Edit Before Production) */}
+        {understandingPlan && (
+          <div
+            data-testid="m71-understanding-panel"
+            className="rounded-lg border border-indigo-700/80 bg-slate-950/90 p-4 text-xs space-y-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-900/70 pb-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <strong className="text-indigo-200">
+                  M7.1 Universal Topic Understanding
+                </strong>
+                <span className="rounded border border-indigo-600/60 bg-indigo-950/70 px-2 py-0.5 font-mono text-[10px] text-indigo-200">
+                  {understandingPlan.understanding.topic_type}
+                </span>
+                <span className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-gray-300">
+                  {understandingPlan.understanding.understanding_status}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span
+                  className={`rounded border px-2 py-0.5 font-mono text-[10px] ${statusTone(
+                    understandingPlan.domain_classification.primary_domain.capability_status
+                  )}`}
+                >
+                  Primary: {understandingPlan.domain_classification.primary_domain.name} (
+                  {understandingPlan.domain_classification.primary_domain.capability_status})
+                </span>
+                {understandingPlan.domain_classification.supporting_domains.map((sd) => (
+                  <span
+                    key={sd.domain_id}
+                    className="rounded border border-gray-700 bg-gray-900 px-2 py-0.5 font-mono text-[10px] text-gray-300"
+                  >
+                    +{sd.name} ({sd.capability_status})
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* Editable Interpreted Topic */}
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="text-gray-400 font-medium">
+                {uiLang === "en" ? "Interpreted Topic:" : "Chủ đề đã chuẩn hóa:"}
+              </label>
+              <input
+                type="text"
+                value={editedNormalizedTopic}
+                onChange={(e) => setEditedNormalizedTopic(e.target.value)}
+                className="flex-1 min-w-[200px] rounded border border-gray-700 bg-gray-900 px-2.5 py-1 text-xs text-white"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  const trimmed = editedNormalizedTopic.trim();
+                  if (trimmed) {
+                    setTopic(trimmed);
+                    onSyncTopic?.(trimmed);
+                  }
+                }}
+                className="rounded border border-indigo-500/70 bg-indigo-900/40 px-2.5 py-1 text-[11px] text-indigo-200 hover:bg-indigo-800/60"
+              >
+                {uiLang === "en" ? "Apply to Topic" : "Áp dụng vào Chủ đề"}
+              </button>
+            </div>
+
+            {/* Intent, Complexity, Scope & Prerequisites Summary */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-gray-300">
+              <div className="rounded border border-gray-800 bg-gray-900/60 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-indigo-300">Intent &amp; Scope</div>
+                <div>
+                  <strong>Intent:</strong> {understandingPlan.understanding.user_intent.primary_intent}
+                </div>
+                <div>
+                  <strong>Scope:</strong> {understandingPlan.understanding.scope.level} ·{" "}
+                  <strong>Audience:</strong> {understandingPlan.understanding.target_audience}
+                </div>
+              </div>
+              <div className="rounded border border-gray-800 bg-gray-900/60 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-indigo-300">Complexity &amp; Abstraction</div>
+                <div>
+                  <strong>Complexity:</strong> {understandingPlan.complexity_analysis.category} (
+                  {Math.round(understandingPlan.complexity_analysis.composite_structural_score * 100)}/100)
+                </div>
+                <div>
+                  <strong>Abstraction:</strong> {understandingPlan.complexity_analysis.abstraction_level}
+                </div>
+              </div>
+              <div className="rounded border border-gray-800 bg-gray-900/60 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-indigo-300">Prerequisite Graph</div>
+                <div>
+                  <strong>Max Depth:</strong> {understandingPlan.prerequisite_graph.max_depth} ·{" "}
+                  <strong>Cycle:</strong> {understandingPlan.prerequisite_graph.has_cycle ? "DETECTED" : "None (DAG)"}
+                </div>
+                <div className="truncate" title={understandingPlan.prerequisite_graph.topological_order.join(" → ")}>
+                  <strong>Order:</strong>{" "}
+                  {understandingPlan.prerequisite_graph.topological_order.slice(0, 5).join(" → ") || "—"}
+                </div>
+              </div>
+            </div>
+
+            {/* Learning Objectives + Concepts + Recommended Visualizations */}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 text-gray-300">
+              <div className="rounded border border-gray-800 bg-gray-900/50 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-cyan-300">
+                  Learning Objectives ({understandingPlan.understanding.learning_objectives.length})
+                </div>
+                <ul className="list-disc pl-4 space-y-0.5 text-[11px]">
+                  {understandingPlan.understanding.learning_objectives.slice(0, 4).map((obj, idx) => (
+                    <li key={idx}>{obj}</li>
+                  ))}
+                </ul>
+              </div>
+              <div className="rounded border border-gray-800 bg-gray-900/50 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-cyan-300">
+                  Core Concepts ({understandingPlan.concept_decomposition.concepts.length})
+                </div>
+                <div className="flex flex-wrap gap-1">
+                  {understandingPlan.concept_decomposition.concepts.slice(0, 8).map((c) => (
+                    <span
+                      key={c.concept_id}
+                      className="rounded border border-gray-700 bg-gray-950 px-1.5 py-0.5 text-[10px] text-gray-200"
+                    >
+                      {c.canonical_name}
+                    </span>
+                  ))}
+                </div>
+              </div>
+              <div className="rounded border border-gray-800 bg-gray-900/50 p-2.5 space-y-1">
+                <div className="text-[11px] font-semibold text-cyan-300">
+                  Recommended Visuals ({understandingPlan.recommended_visualizations.length})
+                </div>
+                <div className="space-y-1">
+                  {understandingPlan.recommended_visualizations.slice(0, 4).map((v, idx) => (
+                    <div key={idx} className="flex items-center justify-between gap-1 text-[10px]">
+                      <span className="text-gray-200">{v.representation_type}</span>
+                      <span className={`rounded border px-1.5 py-0.2 font-mono ${statusTone(v.support_status)}`}>
+                        {v.support_status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Unresolved Questions / Clarification / Gaps */}
+            {(understandingPlan.understanding.ambiguity.clarification_required ||
+              understandingPlan.understanding.unresolved_questions.length > 0 ||
+              understandingPlan.production_constraints.blocking_reasons.length > 0) && (
+              <div className="rounded border border-amber-700/70 bg-amber-950/30 p-2.5 text-[11px] text-amber-200 space-y-1">
+                {understandingPlan.production_constraints.blocking_reasons.map((r, i) => (
+                  <div key={`blk-${i}`}>⚠ {r}</div>
+                ))}
+                {understandingPlan.understanding.ambiguity.clarification_questions.map((q, i) => (
+                  <div key={`clr-${i}`}>? Clarification suggested: {q}</div>
+                ))}
+                {understandingPlan.understanding.unresolved_questions.slice(0, 2).map((q, i) => (
+                  <div key={`unr-${i}`}>• Open question (M7.2 research): {q}</div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 

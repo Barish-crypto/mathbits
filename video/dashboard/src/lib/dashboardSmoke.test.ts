@@ -687,4 +687,15 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(unifiedDetail, /videoResult\.available && videoResult\.streamUrl/);
     assert.match(unifiedDetail, /Verify SHA256/);
   });
+
+  it("M7.1 Universal Topic Understanding integrated cleanly into CreateUnifiedStudio (non-blocking)", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /\/api\/v1\/understanding\/interpret/);
+    assert.match(createStudio, /\/api\/create\/plan/);
+    assert.match(createStudio, /m71-understanding-panel/);
+    assert.match(createStudio, /M7\.1 Universal Topic Understanding/);
+    assert.match(createStudio, /Prerequisite Graph/);
+    assert.match(createStudio, /Recommended Visuals/);
+    assert.match(createStudio, /Apply to Topic/);
+  });
 });

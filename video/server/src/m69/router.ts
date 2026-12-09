@@ -443,7 +443,10 @@ export async function handleM69V1Request(
     }
 
     if (path === "/api/v1/create/plan" && method === "POST") {
-      const { getSharedM671Service } = await import("../m671/index.js");
+      const [{ getSharedM671Service }, { getSharedM71Engine }] = await Promise.all([
+        import("../m671/index.js"),
+        import("../m71/index.js"),
+      ]);
       const svc = getSharedM671Service({ db });
       const preview = svc.previewPlan(req.body || {});
       if (!preview.valid) {
@@ -452,7 +455,246 @@ export async function handleM69V1Request(
         });
         return true;
       }
-      sendOk(preview);
+      // Enrich plan preview with M7.1 Universal Topic Understanding (non-blocking)
+      let topic_understanding: unknown = null;
+      const bodyObj = (req.body || {}) as Record<string, unknown>;
+      if (typeof bodyObj.topic === "string" && bodyObj.topic.trim().length > 0) {
+        try {
+          const m71 = getSharedM71Engine({ db });
+          topic_understanding = await m71.generateUnderstandingPlan({
+            topic: bodyObj.topic,
+            language: typeof bodyObj.language === "string" ? bodyObj.language : undefined,
+            domain_hint: typeof bodyObj.domain === "string" && bodyObj.domain !== "auto" ? bodyObj.domain : undefined,
+            persist: false,
+            owner_id: user.id,
+          });
+        } catch {
+          topic_understanding = null;
+        }
+      }
+      sendOk({ ...preview, topic_understanding });
+      return true;
+    }
+
+    // ── 3b. M7.1 Universal Topic Understanding API (Phase L) ─────────────
+    if (path === "/api/v1/understanding/domains" && method === "GET") {
+      const { listUniversalDomains } = await import("../m71/index.js");
+      const domains = listUniversalDomains();
+      sendOk({ domains, count: domains.length });
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/normalize" && method === "POST") {
+      const { normalizeTopicInput } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const out = normalizeTopicInput(body.topic);
+      if (out.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard", { flags: out.security_flags });
+        return true;
+      }
+      sendOk(out);
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/classify-domains" && method === "POST") {
+      const { classifyUniversalDomains, normalizeTopicInput } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const result = classifyUniversalDomains(
+        norm.normalized_topic,
+        typeof body.domain_hint === "string" ? body.domain_hint : undefined
+      );
+      sendOk(result);
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/decompose-concepts" && method === "POST") {
+      const { classifyUniversalDomains, decomposeTopicConcepts, normalizeTopicInput } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const dom = classifyUniversalDomains(norm.normalized_topic, typeof body.domain_hint === "string" ? body.domain_hint : undefined);
+      const decomp = decomposeTopicConcepts(norm.normalized_topic, dom);
+      sendOk({ domains: dom, decomposition: decomp });
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/prerequisite-graph" && method === "POST") {
+      const { buildPrerequisiteGraph, classifyUniversalDomains, decomposeTopicConcepts, normalizeTopicInput } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const dom = classifyUniversalDomains(norm.normalized_topic, typeof body.domain_hint === "string" ? body.domain_hint : undefined);
+      const decomp = decomposeTopicConcepts(norm.normalized_topic, dom);
+      const graph = buildPrerequisiteGraph(decomp.concepts);
+      sendOk({ prerequisite_graph: graph });
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/complexity" && method === "POST") {
+      const {
+        analyzeTopicComplexity,
+        buildPrerequisiteGraph,
+        classifyUniversalDomains,
+        decomposeTopicConcepts,
+        normalizeTopicInput,
+      } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const dom = classifyUniversalDomains(norm.normalized_topic, typeof body.domain_hint === "string" ? body.domain_hint : undefined);
+      const decomp = decomposeTopicConcepts(norm.normalized_topic, dom);
+      const graph = buildPrerequisiteGraph(decomp.concepts);
+      const complexity = analyzeTopicComplexity({ topic: norm.normalized_topic, domains: dom, decomposition: decomp, prereqGraph: graph });
+      sendOk({ complexity });
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/misconceptions-gaps" && method === "POST") {
+      const {
+        analyzeMisconceptionsAndGaps,
+        buildPrerequisiteGraph,
+        classifyUniversalDomains,
+        decomposeTopicConcepts,
+        normalizeTopicInput,
+      } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const dom = classifyUniversalDomains(norm.normalized_topic, typeof body.domain_hint === "string" ? body.domain_hint : undefined);
+      const decomp = decomposeTopicConcepts(norm.normalized_topic, dom);
+      const graph = buildPrerequisiteGraph(decomp.concepts);
+      const out = analyzeMisconceptionsAndGaps({ topic: norm.normalized_topic, domains: dom, decomposition: decomp, prereqGraph: graph });
+      sendOk(out);
+      return true;
+    }
+
+    if (path === "/api/v1/understanding/representations" && method === "POST") {
+      const {
+        classifyUniversalDomains,
+        decomposeTopicConcepts,
+        normalizeTopicInput,
+        recommendVisualRepresentations,
+      } = await import("../m71/index.js");
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const norm = normalizeTopicInput(body.topic);
+      if (norm.security_flagged) {
+        sendErr("VALIDATION_ERROR", "Input rejected by prompt-injection guard");
+        return true;
+      }
+      const dom = classifyUniversalDomains(norm.normalized_topic, typeof body.domain_hint === "string" ? body.domain_hint : undefined);
+      const decomp = decomposeTopicConcepts(norm.normalized_topic, dom);
+      const representations = recommendVisualRepresentations({ domains: dom, decomposition: decomp });
+      sendOk({ representations });
+      return true;
+    }
+
+    if ((path === "/api/v1/understanding/interpret" || path === "/api/v1/understanding/plan") && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const wantsPersist = body.persist !== false;
+      if (wantsPersist && !requireMutatorRole(user, "persist_topic_understanding", sendErr)) return true;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "topic string is required");
+        return true;
+      }
+      const { getSharedM71Engine } = await import("../m71/index.js");
+      const m71 = getSharedM71Engine({ db });
+      try {
+        const plan = await m71.generateUnderstandingPlan({
+          topic: body.topic,
+          language: typeof body.language === "string" ? body.language : undefined,
+          target_audience: typeof body.target_audience === "string" ? body.target_audience : undefined,
+          desired_scope: typeof body.desired_scope === "string" ? (body.desired_scope as any) : undefined,
+          user_intent_hint: typeof body.user_intent_hint === "string" ? body.user_intent_hint : undefined,
+          domain_hint: typeof body.domain_hint === "string" ? body.domain_hint : undefined,
+          user_overrides: typeof body.user_overrides === "object" && body.user_overrides ? (body.user_overrides as any) : undefined,
+          use_local_model: body.use_local_model === true,
+          simulate_model_failure: body.simulate_model_failure === true,
+          persist: wantsPersist,
+          owner_id: user.id,
+          job_id: typeof body.job_id === "string" ? body.job_id : undefined,
+        });
+        sendOk({ plan }, { status: wantsPersist ? 201 : 200 });
+      } catch (e: any) {
+        sendErr(e?.code || "VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/understanding" && method === "GET") {
+      const { getSharedM71Engine } = await import("../m71/index.js");
+      const m71 = getSharedM71Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m71.listUnderstandings(user, 100);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ runs: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1UnderMatch = path.match(/^\/api\/v1\/understanding\/([^/]+)$/);
+    if (v1UnderMatch && method === "GET") {
+      const topicId = decodeURIComponent(v1UnderMatch[1]!);
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(topicId)) {
+        sendErr("VALIDATION_ERROR", "Invalid topic understanding ID");
+        return true;
+      }
+      const { getSharedM71Engine } = await import("../m71/index.js");
+      const m71 = getSharedM71Engine({ db });
+      const lookup = m71.getUnderstandingByTopicId(topicId, user);
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Topic understanding not found: ${topicId}`);
+        return true;
+      }
+      if (!lookup.allowed) {
+        sendErr("PERMISSION_DENIED", `Access denied to topic understanding: ${topicId}`);
+        return true;
+      }
+      sendOk({ plan: lookup.plan });
       return true;
     }
 
