@@ -77,6 +77,7 @@ export function defaultPipelineConfig(
     audioSampleRate: overrides?.audioSampleRate ?? 48000,
     audioMode: overrides?.audioMode ?? "voice_and_music",
     runMediaRender: overrides?.runMediaRender ?? true,
+    renderEngine: overrides?.renderEngine ?? "m42_lavfi",
     knowledgeDir: overrides?.knowledgeDir,
   };
 }

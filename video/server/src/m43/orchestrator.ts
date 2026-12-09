@@ -54,6 +54,11 @@ import {
   type M43VideoConcept,
 } from "./timelineEngine.js";
 import { probeMediaFile, runM43QualityGates } from "./qualityGates.js";
+import { M44AssetManager } from "../m44/assetManager.js";
+import { buildScientificMotionScene } from "../m44/scientificMotion.js";
+import { renderM44SceneToMp4 } from "../m44/renderer.js";
+import { runM44VisualAndScientificQc } from "../m44/qualityIntegration.js";
+import type { M44DynamicSceneSpec, M44EvaluatedScene, M44RenderMetrics, M44VisualQcReport } from "../m44/types.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -102,6 +107,10 @@ interface StageContext {
   intermediateClipPath?: string | null;
   finalMp4Path?: string | null;
   qcReport?: M43QualityReport;
+  m44Spec?: M44DynamicSceneSpec;
+  m44EvaluatedSamples?: M44EvaluatedScene[];
+  m44RenderMetrics?: M44RenderMetrics;
+  m44QcReport?: M44VisualQcReport;
 }
 
 /**
@@ -892,7 +901,61 @@ export class M43TopicToVideoOrchestrator {
       case "animation_simulation": {
         if (!ctx.frames?.length) throw new Error("Visualization frames missing");
         const clipPath = path.join(workDir, "intermediate_domain.mp4");
-        if (job.config.runMediaRender) {
+        const useM44 = job.config.renderEngine === "m44_cinematic" && Boolean(ctx.model && ctx.states);
+        const extraArtifactIds: string[] = [];
+
+        if (useM44 && ctx.model && ctx.states) {
+          const m44Spec = buildScientificMotionScene({
+            sceneId: `${jobId}-m44`,
+            model: ctx.model,
+            states: ctx.states,
+            frames: ctx.frames,
+            aspectRatio: job.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+            durationSec: job.targetDurationSec,
+            fps: job.config.fps,
+          });
+          ctx.m44Spec = m44Spec;
+          const sgArt = this.store.writeVersionedJsonArtifact({
+            jobId,
+            workDir,
+            artifactId: "m44_scene_graph",
+            type: "visualization_frames",
+            producedByStage: stageId,
+            dependencies: ["visualization_frames"],
+            payload: m44Spec.scene,
+          });
+          extraArtifactIds.push(sgArt.artifactId);
+
+          if (job.config.runMediaRender) {
+            const m44Assets = new M44AssetManager(path.join(workDir, "m44_assets"));
+            const rendered = await renderM44SceneToMp4(m44Spec, {
+              outMp4Path: clipPath,
+              workDir: path.join(workDir, "m44_render"),
+              renderScale: 0.5,
+              outFps: job.config.fps,
+              motionFps: 24,
+              assetManager: m44Assets,
+            });
+            ctx.m44EvaluatedSamples = rendered.evaluatedSamples;
+            ctx.m44RenderMetrics = rendered.metrics;
+            const metricsArt = this.store.writeVersionedJsonArtifact({
+              jobId,
+              workDir,
+              artifactId: "m44_render_metrics",
+              type: "qc_report",
+              producedByStage: stageId,
+              dependencies: [sgArt.artifactId],
+              payload: {
+                metrics: rendered.metrics,
+                svgSamplePaths: rendered.svgSamplePaths,
+                assetAudit: m44Assets.auditIntegrity(),
+              },
+            });
+            extraArtifactIds.push(metricsArt.artifactId);
+          } else {
+            fs.writeFileSync(clipPath, JSON.stringify({ mockClip: true, engine: "m44_cinematic", frames: ctx.frames.length }), "utf-8");
+          }
+        } else if (job.config.runMediaRender) {
           await renderM43DomainIntermediateClip({
             frames: ctx.frames,
             workDir,
@@ -920,12 +983,13 @@ export class M43TopicToVideoOrchestrator {
             fps: job.config.fps,
             durationSec: job.targetDurationSec,
             realRender: job.config.runMediaRender,
+            renderEngine: useM44 ? "m44_cinematic" : "m42_lavfi",
           },
         });
         return {
-          inputSummary: { frames: ctx.frames.length },
+          inputSummary: { frames: ctx.frames.length, renderEngine: useM44 ? "m44_cinematic" : "m42_lavfi" },
           outputSummary: { clipPath, sizeBytes: art.sizeBytes, realRender: job.config.runMediaRender },
-          artifactIds: [art.artifactId],
+          artifactIds: [...extraArtifactIds, art.artifactId],
         };
       }
 
@@ -1327,6 +1391,22 @@ export class M43TopicToVideoOrchestrator {
         }
 
         ctx.qcReport = qcReport;
+        if (ctx.m44Spec) {
+          const m44Qc = runM44VisualAndScientificQc({
+            spec: ctx.m44Spec,
+            evaluatedSamples: ctx.m44EvaluatedSamples,
+            renderMetrics: ctx.m44RenderMetrics,
+          });
+          ctx.m44QcReport = m44Qc;
+          qcReport.checks.push(...m44Qc.checks);
+          qcReport.warnings.push(...m44Qc.warnings);
+          qcReport.failures.push(...m44Qc.failures);
+          qcReport.notVerifiedItems.push(...m44Qc.notVerifiedItems);
+          if (m44Qc.failures.length > 0) {
+            qcReport.automatedVerdict = "FAILED";
+            qcReport.overallVerdict = "FAILED";
+          }
+        }
         const art = this.store.writeVersionedJsonArtifact({
           jobId,
           workDir,

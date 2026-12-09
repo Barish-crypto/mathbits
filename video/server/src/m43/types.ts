@@ -123,6 +123,8 @@ export interface M43PipelineConfig {
   audioMode: "voice_and_music" | "music_only";
   /** When false, runs deterministic planning/artifacts without invoking FFmpeg/TTS (unit tests). */
   runMediaRender: boolean;
+  /** Visual rendering engine: legacy M4.2 lavfi or M4.4 Universal Cinematic 2D/3D Engine. */
+  renderEngine?: "m42_lavfi" | "m44_cinematic";
   knowledgeDir?: string;
 }
 
