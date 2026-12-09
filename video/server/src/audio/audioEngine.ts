@@ -61,6 +61,8 @@ export interface ResolveAudioInput {
   videoDurationSec?: number;
   /** Default music_only — no TTS; trending epic bed is the lead audio. */
   audioMode?: FreeAudioMode;
+  /** Recently used music track basenames/titles to avoid repeating. */
+  excludeMusicTracks?: string[];
 }
 
 export class AudioIntelligenceEngine {
@@ -282,7 +284,10 @@ export class AudioIntelligenceEngine {
       durationSec: targetDur,
     });
 
-    const music = await resolveTrendEpicMusic(musicPath, targetDur + 0.4);
+    const music = await resolveTrendEpicMusic(musicPath, targetDur + 0.4, {
+      excludeTracks: input.excludeMusicTracks,
+      seed: input.jobId,
+    });
     const leadVol = musicLeadVolume(music.mood);
     const scored = await runAudioGates({
       musicPath: music.localPath,

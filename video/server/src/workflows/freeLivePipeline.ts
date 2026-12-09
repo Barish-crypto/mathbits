@@ -235,8 +235,6 @@ export async function executeFreeLivePipeline(
         mode,
         language,
         durationTargetSec: requestedDurationSecEarly,
-        skipCharacter: true,
-        skipPublish: true,
       },
       ctx
     )
@@ -266,7 +264,6 @@ export async function executeFreeLivePipeline(
   const { loadPriorProductions, pickFreshTopic, topicTooClose } = await import(
     "../content/priorProductions.js"
   );
-  const { getDb } = await import("../db/index.js");
   const { brandTopicCandidates, parseBrandHintTokens } = await import(
     "../content/brands/registry.js"
   );
@@ -826,6 +823,9 @@ export async function executeFreeLivePipeline(
     .map((s) => String(s || "").trim())
     .filter(Boolean)
     .join(" | ");
+  const priorMusicTracks = priorRows
+    .map((row) => row.musicTrack)
+    .filter((t): t is string => Boolean(t));
   let audioReport = await audioEngine.resolveAll({
     jobId: state.jobId,
     topic: angledTopic,
@@ -836,7 +836,12 @@ export async function executeFreeLivePipeline(
     dbPath,
     videoDurationSec: requestedDurationSec,
     audioMode,
+    excludeMusicTracks: priorMusicTracks,
   });
+  const chosenMusicTrack = audioReport.music?.attribution?.title || "";
+  if (chosenMusicTrack) {
+    state.data.musicTrack = chosenMusicTrack;
+  }
   let voice = {
     localPath: audioReport.voice?.localPath || "",
     provider: audioReport.voice?.provider || "none",

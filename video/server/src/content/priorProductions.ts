@@ -9,6 +9,8 @@ export type PriorProduction = {
   jobId: string;
   topic: string;
   script: string;
+  /** Basename / title of the music track used, so subsequent videos avoid repeating it. */
+  musicTrack?: string;
 };
 
 export function foldSpoken(s: string): string {
@@ -88,13 +90,32 @@ export function loadPriorProductions(
     if (exclude && row.id === exclude) continue;
     seen.add(row.id);
     let script = "";
+    let musicTrack = "";
     try {
-      const state = JSON.parse(row.state_json || "{}") as { data?: { scriptLive?: string } };
+      const state = JSON.parse(row.state_json || "{}") as {
+        data?: {
+          scriptLive?: string;
+          musicTrack?: string;
+          audioReport?: { music?: { attribution?: { title?: string; trackId?: string } } };
+        };
+      };
       script = String(state?.data?.scriptLive || "").trim();
+      musicTrack = String(
+        state?.data?.musicTrack ||
+          state?.data?.audioReport?.music?.attribution?.trackId ||
+          state?.data?.audioReport?.music?.attribution?.title ||
+          ""
+      ).trim();
     } catch {
       script = "";
+      musicTrack = "";
     }
-    out.push({ jobId: row.id, topic: String(row.topic || "").trim(), script });
+    out.push({
+      jobId: row.id,
+      topic: String(row.topic || "").trim(),
+      script,
+      ...(musicTrack ? { musicTrack } : {}),
+    });
     if (out.length >= limit) break;
   }
   return out;

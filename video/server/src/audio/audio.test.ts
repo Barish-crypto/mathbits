@@ -495,6 +495,34 @@ describe("music_only audio engine", () => {
     assert.ok(!r.failReasons.includes("missing_voice"));
     assert.ok(r.audioPassed);
   });
+  it("pickLocalTrendMusic rotates away from recently used tracks", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-rot-"));
+    const a = path.join(tmp, "pixabay_epic_alpha.mp3");
+    const b = path.join(tmp, "pixabay_epic_beta.mp3");
+    const c = path.join(tmp, "pixabay_epic_gamma.mp3");
+    fs.writeFileSync(a, "aaa");
+    fs.writeFileSync(b, "bbb");
+    fs.writeFileSync(c, "ccc");
+
+    const { pickLocalTrendMusic } = await import("./musicLibrary.js");
+    const first = pickLocalTrendMusic(tmp);
+    assert.equal(first, a);
+
+    const second = pickLocalTrendMusic(tmp, { excludeTracks: [path.basename(first!)] });
+    assert.equal(second, b);
+
+    const third = pickLocalTrendMusic(tmp, {
+      excludeTracks: [path.basename(second!), path.basename(first!)],
+    });
+    assert.equal(third, c);
+
+    // After all 3 are used, must pick least-recently-used (first = a), never repeating third (c)
+    const fourth = pickLocalTrendMusic(tmp, {
+      excludeTracks: [path.basename(third!), path.basename(second!), path.basename(first!)],
+    });
+    assert.equal(fourth, a);
+    assert.notEqual(fourth, third);
+  });
 });
 
 describe("audioScore constants", () => {

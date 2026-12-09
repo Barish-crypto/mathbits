@@ -214,28 +214,67 @@ export function scoreLocalMusic(filePath: string): number {
   return s;
 }
 
-/** Prefer Pixabay / "epic/trend" filenames; fall back to any local track. */
-export function pickLocalTrendMusic(dir = resolveLocalMusicDir()): string | null {
+export function normalizeMusicKey(filePathOrName: string): string {
+  const base = path.basename((filePathOrName || "").trim()).toLowerCase();
+  return base.replace(/^pixabay_/, "").replace(/\.(mp3|wav|m4a|ogg)$/i, "");
+}
+
+/**
+ * Prefer Pixabay / "epic/trend" filenames; rotate away from recently used tracks
+ * so consecutive videos never reuse the same music.
+ */
+export function pickLocalTrendMusic(
+  dir = resolveLocalMusicDir(),
+  opts?: { excludeTracks?: string[]; seed?: string }
+): string | null {
   const files = listLocalMusicFiles(dir);
   if (!files.length) return null;
-  return files.slice().sort((a, b) => scoreLocalMusic(b) - scoreLocalMusic(a) || a.localeCompare(b))[0] || null;
+  const sorted = files
+    .slice()
+    .sort((a, b) => scoreLocalMusic(b) - scoreLocalMusic(a) || a.localeCompare(b));
+  const excluded = (opts?.excludeTracks || []).map(normalizeMusicKey).filter(Boolean);
+  if (!excluded.length || sorted.length === 1) return sorted[0] || null;
+
+  const excludedSet = new Set(excluded);
+  const fresh = sorted.filter((f) => !excludedSet.has(normalizeMusicKey(f)));
+  if (fresh.length > 0) return fresh[0] || null;
+
+  // All local tracks were used recently: pick the least-recently-used track
+  // (highest index in newest-first `excluded`, never repeating `excluded[0]`).
+  let best = sorted[0]!;
+  let bestRecency = -1;
+  for (const f of sorted) {
+    const key = normalizeMusicKey(f);
+    const idx = excluded.indexOf(key);
+    const recency = idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+    if (recency > bestRecency) {
+      bestRecency = recency;
+      best = f;
+    }
+  }
+  return best;
 }
 
 export async function copyOrLoopMusicToDuration(
   srcPath: string,
   outPath: string,
-  durationSec: number
+  durationSec: number,
+  startOffsetSec = 0
 ): Promise<MusicRenderResult> {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   const ffmpeg = getFFmpegCommand();
   const d = Math.max(2, clampMusicDurationSec(durationSec));
   const fadeOutSt = Math.max(0.5, d - 1.2);
+  const offset =
+    typeof startOffsetSec === "number" && Number.isFinite(startOffsetSec) && startOffsetSec > 0
+      ? Math.min(45, Math.floor(startOffsetSec))
+      : 0;
+  const inputArgs = offset > 0
+    ? ["-stream_loop", "-1", "-ss", String(offset), "-i", srcPath]
+    : ["-stream_loop", "-1", "-i", srcPath];
   await execFileAsync(ffmpeg, [
     "-y",
-    "-stream_loop",
-    "-1",
-    "-i",
-    srcPath,
+    ...inputArgs,
     "-t",
     String(d),
     "-af",
@@ -266,7 +305,8 @@ export async function copyOrLoopMusicToDuration(
  */
 export async function resolveTrendEpicMusic(
   outPath: string,
-  durationSec: number
+  durationSec: number,
+  opts?: { excludeTracks?: string[]; seed?: string }
 ): Promise<MusicRenderResult> {
   const epidemicOff =
     String(process.env.EPIDEMIC_MUSIC || "1").trim().toLowerCase() === "0" ||
@@ -276,10 +316,16 @@ export async function resolveTrendEpicMusic(
     String(process.env.EPIDEMIC_MUSIC_FIRST || "").trim().toLowerCase() === "true";
 
   const tryLocal = async (): Promise<MusicRenderResult | null> => {
-    const local = pickLocalTrendMusic();
+    const local = pickLocalTrendMusic(resolveLocalMusicDir(), opts);
     if (!local) return null;
+    // Vary start offset when a track has been used before in the exclusion window
+    // so even after cycling through all local files, no two reels get the identical slice.
+    const usedCount = (opts?.excludeTracks || []).filter(
+      (t) => normalizeMusicKey(t) === normalizeMusicKey(local)
+    ).length;
+    const startOffsetSec = usedCount > 0 ? (usedCount * 11) % 33 : 0;
     try {
-      return await copyOrLoopMusicToDuration(local, outPath, durationSec);
+      return await copyOrLoopMusicToDuration(local, outPath, durationSec, startOffsetSec);
     } catch {
       return null;
     }
