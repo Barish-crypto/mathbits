@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.32"
-#property description "V6.32: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; data-fresh gate before ATR."
+#property version   "6.33"
+#property description "V6.33: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; data-fresh gate before ATR, now also on last closed M1 bar."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -2239,17 +2239,42 @@ private:
    }
 
    // Master Brain hard gate: "data fresh". A warning alone is not a gate.
+   // Two independent conditions are checked because they fail separately:
+   //   1. tick time lag  - SYMBOL_TIME drifting away from server time;
+   //   2. M1 bar freshness - the last closed bar must be recent, because a
+   //                       feed that stops closing bars leaves ATR_M1() at a
+   //                       stale or zero value while SYMBOL_TIME still advances.
    // Backtests advance simulated time faster than broker ticks, so they use
-   // the same relaxed allowance as the existing health audit.
+   // the same relaxed allowance as the existing health audit for BOTH checks.
+   // Non-tester allowance for the bar check is one bar plus the tick allowance,
+   // which never blocks a healthy broker and never loosens the tick gate.
    bool IsDataFresh(int &lag, int &allowed) const
    {
       bool tester = (MQLInfoInteger(MQL_TESTER) != 0);
       datetime symbol_time = (datetime)SymbolInfoInteger(m_symbol, SYMBOL_TIME);
       allowed = (tester ? 300 : m_max_latency_sec);
       if(symbol_time <= 0) { lag = -1; return false; }
-      lag = (int)(TimeCurrent() - symbol_time);
-      if(lag < 0) lag = 0;
-      return (lag <= allowed);
+      if(tester)
+      {
+         lag = (int)(TimeCurrent() - symbol_time);
+         if(lag < 0) lag = 0;
+         return (lag <= allowed);
+      }
+      // Newest CLOSED M1 bar. DataFresh() and the ATR gate read ATR on shift 1,
+      // so a bar that no longer refreshes is the failure that matters.
+      datetime last_bar = (datetime)iTime(m_symbol, PERIOD_M1, 1);
+      int bar_age = (last_bar > 0 ? (int)(symbol_time - last_bar) : -1);
+      int bar_allowed = 60 + allowed;
+      if(bar_age >= 0 && bar_age <= bar_allowed)
+      {
+         lag = (int)(TimeCurrent() - symbol_time);
+         if(lag < 0) lag = 0;
+         return (lag <= allowed);
+      }
+      // Report the worse of the two ages so the message stays actionable.
+      lag = (bar_age > 0 ? bar_age : -1);
+      allowed = bar_allowed;
+      return false;
    }
    string KeySafe()  const { return Prefix() + "_SAFE"; }
    string KeyCode()  const { return Prefix() + "_CODE"; }
@@ -3375,7 +3400,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.32 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.33 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else

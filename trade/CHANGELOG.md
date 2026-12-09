@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## v6.33 — 2026-12-09
+
+- **Lấp lỗ hổng còn lại của hard gate "data fresh".** v6.32 kiểm tra `SYMBOL_TIME` trước ATR, nhưng log vẫn cho thấy **154 phút** `M1 ATR 0.0 points outside [20, 600]` (và 7 phút ở `[20, 900]`) trong khi gate dữ liệu vẫn cho qua. Nguyên nhân: `SYMBOL_TIME` chỉ cần **một tick cuối** là tươi, còn **nến M1 không còn đóng**; ATR đọc trên shift 1 nên trả 0.0 từ một nến không bao giờ được cập nhật.
+- `IsDataFresh()` giờ kiểm tra **hai điều kiện độc lập** trên tài khoản thật: độ trễ tick như cũ, **cộng** độ tươi của **nến M1 đã đóng gần nhất** (`iTime(PERIOD_M1, 1)`, ngưỡng `60 + InpMaxDataLatencySec` = 90 s mặc định). Không có nến mới ⇒ WAIT với lý do `Market data stale: ... bar age ...`, đúng bản chất thay vì đổ lỗi cho volatility.
+- **Tester không đổi:** trong `MQL_TESTER`, gate vẫn chỉ kiểm tra một điều kiện với ngưỡng 300 s như cũ, để kết quả backtest A/B 08/12 và mọi report cũ vẫn tái lập được.
+- **Không đổi tiền/chiến lược:** vốn 100 USD, `1.0×ATR`, cap hiệu dụng 3 USD, daily 9 / weekly 18 / DD 15% / profit pause 30, BOS 7, pullback, basket stop 15% và target 20% giữ nguyên. Gate chỉ chặt hơn ở nhánh tài khoản thật, không bao giờ lỏng hơn.
+- Verify: **90 unittest pass** (thêm 1 guard cho nhánh bar-freshness và tách nhánh tester), MetaEditor **0 errors, 0 warnings**, `GOLD.bat` tái sinh từ generator. Không chạy tester/lệnh thật, không push.
+
 ## v6.32 — 2026-12-09
 
 - **Sửa chẩn đoán, không tăng rủi ro.** Log phiên EA 08/12 20:36–23:20 cho **143 phút liên tiếp** `M1 ATR 0.0 points outside [20,600]`, trong khi log monitor cùng lúc ghi `Symbol time lag ... 1260 s` và `Only 0 ticks in the last minute`. Đây là **feed dữ liệu trễ**, không phải ATR cao hay guard tiền quá chặt.
