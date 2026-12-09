@@ -1147,6 +1147,17 @@ export class ApiRouter {
         return;
       }
 
+      if (path === "/api/scheduler/daily/reset" && method === "POST") {
+        const { dailyQuotaScheduler } = await import("../scheduler/dailyQuotaScheduler.js");
+        const plan = await dailyQuotaScheduler.resetDay();
+        res.json({
+          reset: true,
+          canProduce: plan.canProduce,
+          plan,
+        });
+        return;
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");
@@ -1227,14 +1238,25 @@ export class ApiRouter {
             error: e instanceof Error ? e.message : String(e),
           });
         }
-        const styleHint =
-          String(req.body?.styleHint || "").trim() ||
-          buildBrandStyleHint({
-            brandId,
-            nicheId: nicheId || undefined,
-            hookStyle: hookStyle || undefined,
-            scriptTemplateId: scriptTemplateId || undefined,
-          });
+        const brandStyleHint = buildBrandStyleHint({
+          brandId,
+          nicheId: nicheId || undefined,
+          hookStyle: hookStyle || undefined,
+          scriptTemplateId: scriptTemplateId || undefined,
+        });
+        const clientStyleHint = String(req.body?.styleHint || "").trim();
+        const gradeNum = Math.round(Number(req.body?.gradeLevel));
+        const gradeLevel =
+          Number.isFinite(gradeNum) && gradeNum >= 6 && gradeNum <= 12 ? gradeNum : undefined;
+        const gradeStyleHint =
+          gradeLevel == null
+            ? ""
+            : language.startsWith("en")
+              ? `audience: Vietnamese secondary school grade ${gradeLevel}; clear educational board; age-appropriate pacing`
+              : `đối tượng: học sinh phổ thông Việt Nam lớp ${gradeLevel}; bảng giáo dục rõ; nhịp phù hợp lứa tuổi`;
+        const styleHint = [brandStyleHint, gradeStyleHint, clientStyleHint]
+          .filter((s) => s && s.trim())
+          .join("; ");
         const { pickDurationTargetFromBody } = await import("../pipeline/durationIntegrity.js");
         const durationTargetSec = pickDurationTargetFromBody(
           (req.body || {}) as Record<string, unknown>

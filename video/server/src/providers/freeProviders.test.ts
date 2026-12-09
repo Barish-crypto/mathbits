@@ -384,4 +384,24 @@ describe("image fallback free_only", () => {
       }
     }
   );
+
+  it("QuotaStore.resetDailyWindow resets produced=0, unpauses, and clears cooldowns", () => {
+    const q = new QuotaStore(TEST_DB);
+    q.incrementDailyProduced();
+    q.incrementDailyProduced();
+    q.setDailyPaused(true);
+    q.recordFailure("pollinations", "image", "HTTP 429", 3_600_000);
+
+    const before = q.getDailyOutput();
+    assert.ok(before.produced >= 2);
+    assert.equal(before.paused, true);
+
+    const after = q.resetDailyWindow();
+    assert.equal(after.produced, 0);
+    assert.equal(after.paused, false);
+    assert.ok(after.target >= 1);
+    const snap = q.getProviderQuota("pollinations", "image");
+    assert.equal(snap.cooldownUntil, null);
+    assert.equal(snap.lastError, null);
+  });
 });

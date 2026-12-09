@@ -42,7 +42,7 @@ describe("uiLocale", () => {
     assert.match(uiCopy.knowledge("vi", "eyebrow"), /Học/i);
     assert.match(uiCopy.knowledge("en", "eyebrow"), /Interactive/i);
     assert.match(uiCopy.knowledge("vi", "workflow"), /Quy trình/i);
-    assert.match(uiCopy.knowledge("vi", "objectsFoot"), /music_only|20–25s|không hook/i);
+    assert.match(uiCopy.knowledge("vi", "objectsFoot"), /music_only|15–120s|20–25s|không hook/i);
     assert.match(uiCopy.knowledge("vi", "enginesHint"), /algo-merge-sort/i);
     assert.match(uiCopy.knowledge("vi", "enginesHint"), /M4\.2|domains/i);
     assert.match(uiCopy.create("vi", "metaDomains"), /M4\.2/);
@@ -60,18 +60,24 @@ describe("uiLocale", () => {
     assert.match(uiCopy.settings("en", "epidemicFallback"), /lavfi/i);
     assert.match(uiCopy.create("vi", "title"), /Tạo video/i);
     assert.match(uiCopy.create("en", "title"), /Create/i);
-    assert.match(uiCopy.create("vi", "metaLine"), /music_only|20–25s/i);
-    assert.match(uiCopy.create("en", "metaLine"), /music_only|20–25s/i);
+    assert.match(uiCopy.create("vi", "metaLine"), /music_only|15–120s/i);
+    assert.match(uiCopy.create("en", "metaLine"), /music_only|15–120s/i);
+    assert.match(uiCopy.create("vi", "durationHelp"), /15–120|nhập tay/i);
+    assert.match(uiCopy.create("en", "durationHelp"), /15–120|Type/i);
+    assert.match(uiCopy.create("vi", "gradeLabel"), /lớp/i);
+    assert.match(uiCopy.create("en", "gradeLabel"), /grade/i);
+    assert.match(uiCopy.create("vi", "gradeHelp"), /6.*12|lớp 6/i);
     assert.match(uiCopy.create("vi", "progress2"), /Merge/i);
     assert.match(uiCopy.create("en", "progressFoot", { sec: 90, elapsed: 12 }), /90|12/);
     assert.doesNotMatch(uiCopy.create("vi", "metaLine"), /15\s*giây|15s/i);
+    assert.match(uiCopy.knowledge("vi", "blurb"), /lớp 6–12|Create lọc/i);
   });
 
   it("ops dashboard copy is MathBits framing", () => {
     assert.match(uiCopy.dashboard("vi", "title"), /Ops|Bảng/i);
     assert.match(uiCopy.dashboard("en", "title"), /Ops Dashboard/i);
-    assert.match(uiCopy.dashboard("vi", "productMeta"), /music_only|20–25s|không hook/i);
-    assert.match(uiCopy.dashboard("en", "productMeta"), /music_only|20–25s|no hook/i);
+    assert.match(uiCopy.dashboard("vi", "productMeta"), /music_only|15–120s|không hook/i);
+    assert.match(uiCopy.dashboard("en", "productMeta"), /music_only|15–120s|no hook/i);
     assert.match(uiCopy.dashboard("vi", "linkCreate"), /Tạo/i);
     assert.match(uiCopy.dashboard("en", "linkJobs"), /Jobs/i);
   });
@@ -85,5 +91,16 @@ describe("uiLocale", () => {
     assert.match(navVi[0]!.label, /Trang chủ/i);
     assert.match(navVi.find((l) => l.href === "/jobs")!.label, /Công việc/i);
     assert.match(navVi.find((l) => l.href === "/settings")!.label, /Cài đặt/i);
+  });
+
+  it("settings copy covers MathBits production profile and localized brand save", () => {
+    assert.match(uiCopy.settings("vi", "createDefaultsDuration"), /15–120s/i);
+    assert.match(uiCopy.settings("en", "createDefaultsDuration"), /15–120s/i);
+    assert.match(uiCopy.settings("vi", "createDefaultsCatalog"), /0 EXPERIMENTAL/i);
+    assert.match(uiCopy.settings("en", "createDefaultsCatalog"), /0 EXPERIMENTAL/i);
+    assert.match(uiCopy.settings("vi", "saveBrand"), /thương hiệu/i);
+    assert.match(uiCopy.settings("en", "saveBrand"), /Save default brand/i);
+    assert.match(uiCopy.settings("vi", "resetDayBtn"), /Refresh ngày mới/i);
+    assert.match(uiCopy.settings("en", "resetDayBtn"), /Reset new day/i);
   });
 });

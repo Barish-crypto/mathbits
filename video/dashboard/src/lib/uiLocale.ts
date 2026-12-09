@@ -55,11 +55,11 @@ const NAV: Dict = {
   settings: { vi: "Cài đặt", en: "Settings" },
   createCta: { vi: "Tạo video", en: "Create video" },
   menu: { vi: "Menu", en: "Menu" },
-  tagline: { vi: "1 bảng · 20–25s · TikTok", en: "1 board · 20–25s · TikTok" },
+  tagline: { vi: "1 bảng · 15–120s · TikTok", en: "1 board · 15–120s · TikTok" },
 };
 
 const HOME: Dict = {
-  eyebrow: { vi: "MathBits · 1 bảng · 20–25s · TikTok", en: "MathBits · 1 board · 20–25s · TikTok" },
+  eyebrow: { vi: "MathBits · 1 bảng · 15–120s · TikTok", en: "MathBits · 1 board · 15–120s · TikTok" },
   title: { vi: "Chạy thuật toán thật → xuất reel", en: "Run real algorithms → export a reel" },
   blurb: {
     vi: "Một bảng + mô phỏng liên tục (state = f(t)). Merge Sort / Bubble Sort / Binary Search hoặc miền M4.2 (toán/lý/sinh…) khi topic khớp. MP4 nhạc epic music_only — không hook, không TTS, không caption.",
@@ -75,15 +75,15 @@ const HOME: Dict = {
   p2: { vi: "Simulation — mô phỏng rời rạc · state = f(t)", en: "Simulation — discrete sim · state = f(t)" },
   p3: { vi: "Render — 1 bảng animate suốt clip", en: "Render — 1 board animates the whole clip" },
   p4: {
-    vi: "Export — TikTok MP4 · 20–25s · nhạc epic (music_only) · không hook",
-    en: "Export — TikTok MP4 · 20–25s · epic bed (music_only) · no hook",
+    vi: "Export — TikTok MP4 · 15–120s (mặc định ~22) · nhạc epic (music_only) · không hook",
+    en: "Export — TikTok MP4 · 15–120s (default ~22) · epic bed (music_only) · no hook",
   },
   p5: {
     vi: "QA — completed = đạt chất lượng; qa_failed = xem được MP4, chưa pass gate",
     en: "QA — completed = quality pass; qa_failed = MP4 viewable, gates not passed",
   },
-  topics: { vi: "Gợi ý chủ đề", en: "Topic ideas" },
-  domainsTitle: { vi: "M4.2 · Miền giáo dục (lab)", en: "M4.2 · Educational domains (lab)" },
+  topics: { vi: "Chủ đề theo môn (Create)", en: "Topics by subject (Create)" },
+  domainsTitle: { vi: "M4.2 · Miền giáo dục", en: "M4.2 · Educational domains" },
   domainsBlurb: {
     vi: "Create nhận topic miền IMPLEMENTED: toán (hàm bậc hai), vật lý (ném xiên), sinh (DNA), hóa (H₂O), thiên văn (quỹ đạo), CS (neural). Audit A/B/C trên disk.",
     en: "Create accepts IMPLEMENTED domain topics: math (quadratic), physics (projectile), biology (DNA), chemistry (H₂O), astronomy (orbit), CS (neural). A/B/C audit on disk.",
@@ -96,7 +96,7 @@ const HOME: Dict = {
 
 const JOBS: Dict = {
   title: { vi: "Danh sách video", en: "Video Jobs" },
-  subtitle: { vi: "MathBits · 1 bảng · music_only · 20–25s", en: "MathBits · 1 board · music_only · 20–25s" },
+  subtitle: { vi: "MathBits · 1 bảng · music_only · 15–120s", en: "MathBits · 1 board · music_only · 15–120s" },
   statusLegend: {
     vi: "completed = đạt chất lượng · qa_failed = vẫn xem được MP4 để kiểm tra, chưa tính video đạt chất lượng",
     en: "completed = quality pass · qa_failed = MP4 still viewable for inspection, not counted as quality-passed",
@@ -163,8 +163,8 @@ const KNOWLEDGE: Dict = {
   eyebrow: { vi: "Algorithm Engine · Học tương tác", en: "Algorithm Engine · Interactive learn" },
   title: { vi: "Vũ trụ kiến thức", en: "Knowledge Universe" },
   blurb: {
-    vi: "Chạy Algorithm Engine + Simulation thật (Merge Sort, Bubble Sort, Binary Search, Hash map, …). Export TikTok: 1 bảng liên tục (f(t)), ~20–25s, music_only — không hook / TTS / caption. M4.2 domain viz (toán/lý/sinh…) là lab riêng — chưa gắn Create. Xuất reel tại",
-    en: "Run the real Algorithm Engine + Simulation (Merge Sort, Bubble Sort, Binary Search, Hash map, …). TikTok export: 1 continuous board (f(t)), ~20–25s, music_only — no hook / TTS / captions. M4.2 domain viz (math/physics/bio…) is a separate lab — not wired into Create. Export reels from",
+    vi: "Chạy Algorithm Engine + Simulation thật (Merge Sort, Bubble Sort, Binary Search, Hash map, …) hoặc M4.2 domain viz (toán/lý/sinh…) khi topic khớp. Export TikTok: 1 bảng liên tục (f(t)), 15–120s (mặc định ~22), music_only — không hook / TTS / caption. Create lọc theo lớp 6–12. Xuất reel tại",
+    en: "Run the real Algorithm Engine + Simulation (Merge Sort, Bubble Sort, Binary Search, Hash map, …) or M4.2 domain viz (math/physics/bio…) when the topic matches. TikTok export: 1 continuous board (f(t)), 15–120s (default ~22), music_only — no hook / TTS / captions. Create filters by grades 6–12. Export reels from",
   },
   createLink: { vi: "Tạo video", en: "Create" },
   product: { vi: "Sản phẩm", en: "Product" },
@@ -199,8 +199,8 @@ const KNOWLEDGE: Dict = {
   domainsCount: { vi: "{n} miền kiến thức", en: "{n} knowledge domains" },
   objectsTitle: { vi: "Object kiến thức đã seed", en: "Seeded knowledge objects" },
   objectsFoot: {
-    vi: "Xuất reel TikTok tại Create (1 bảng · music_only · 20–25s · không hook). Lab Teacher/Graph + M4.2 domain producers giữ cho học — không phải product home.",
-    en: "Export TikTok reels from Create (1 board · music_only · 20–25s · no hook). Teacher/Graph labs + M4.2 domain producers stay for learning — not the product home.",
+    vi: "Xuất reel TikTok tại Create (1 bảng · music_only · 15–120s · không hook). Lab Teacher/Graph + M4.2 domain producers giữ cho học — không phải product home.",
+    en: "Export TikTok reels from Create (1 board · music_only · 15–120s · no hook). Teacher/Graph labs + M4.2 domain producers stay for learning — not the product home.",
   },
 };
 
@@ -212,8 +212,8 @@ const DASHBOARD: Dict = {
   },
   productLink: { vi: "Trang chủ Create/Jobs", en: "Home · Create · Jobs" },
   productMeta: {
-    vi: "1 bảng · 20–25s · music_only · không hook",
-    en: "1 board · 20–25s · music_only · no hook",
+    vi: "1 bảng · 15–120s · music_only · không hook",
+    en: "1 board · 15–120s · music_only · no hook",
   },
   linkCreate: { vi: "Tạo video", en: "Create" },
   linkJobs: { vi: "Công việc", en: "Jobs" },
@@ -307,21 +307,64 @@ const SETTINGS: Dict = {
   colName: { vi: "Tên", en: "Name" },
   colType: { vi: "Loại", en: "Type" },
   systemTitle: { vi: "Hệ thống / Tự động hàng ngày", en: "System / Daily auto" },
-};const CREATE: Dict = {
+  saveBrand: { vi: "Lưu thương hiệu mặc định", en: "Save default brand" },
+  createDefaultsTitle: {
+    vi: "Cấu hình sản xuất MathBits (Create + M4.2)",
+    en: "MathBits production profile (Create + M4.2)",
+  },
+  createDefaultsDuration: {
+    vi: "Thời lượng thủ công: 15–120s (mặc định 22s) · music_only · không hook / TTS / caption",
+    en: "Manual duration: 15–120s (default 22s) · music_only · no hook / TTS / captions",
+  },
+  createDefaultsCatalog: {
+    vi: "Danh mục môn lớp 6–12: 0 EXPERIMENTAL · mọi chủ đề đều có bảng mô phỏng thực (không dùng ảnh stock).",
+    en: "Grades 6–12 catalog: 0 EXPERIMENTAL · every topic renders a real visual board (no stock fallback).",
+  },
+  createDefaultsOpenCreate: { vi: "Mở trang Tạo video", en: "Open Create" },
+  createDefaultsOpenJobs: { vi: "Xem Công việc", en: "View Jobs" },
+  resetDayBtn: { vi: "Refresh ngày mới", en: "Reset new day" },
+  resetDayTitle: {
+    vi: "Đặt lại sản lượng hôm nay về 0, bỏ tạm dừng và xóa cooldown để tạo video mới",
+    en: "Reset today's produced count to 0, clear pause & cooldowns to produce new videos",
+  },
+  resetDayDone: {
+    vi: "Đã refresh ngày mới — sẵn sàng tạo video",
+    en: "New day refreshed — ready to produce videos",
+  },
+};
+
+const CREATE: Dict = {
   title: { vi: "Tạo video — xuất TikTok", en: "Create — TikTok export" },
-  blurbLead: { vi: "Một ý thuật toán →", en: "One algorithm idea →" },
+  blurbLead: { vi: "Một ý (thuật toán hoặc môn khoa học) →", en: "One idea (algorithm or science subject) →" },
   blurbStrong: { vi: "1 bảng mô phỏng + nhạc epic", en: "1 board simulation + epic music" },
   blurbTail: { vi: ". Không hook / không TTS / không caption.", en: ". No hook / TTS / captions." },
   metaLine: {
-    vi: "MathBits · 20–25s · music_only · 1 bảng ·",
-    en: "MathBits · 20–25s · music_only · 1 board ·",
+    vi: "MathBits · 15–120s · music_only · lớp 6–12 ·",
+    en: "MathBits · 15–120s · music_only · grades 6–12 ·",
   },
   metaSim: { vi: "Mô phỏng trên Kiến thức", en: "Simulate on Knowledge" },
   metaDomains: {
-    vi: "M4.2: chọn chip miền trên Create (music_only).",
-    en: "M4.2: pick a domain chip on Create (music_only).",
+    vi: "Chọn môn bên dưới (algo + M4.2).",
+    en: "Pick a subject below (algo + M4.2).",
   },
-  topics: { vi: "Gợi ý chủ đề", en: "Topic ideas" },
+  topics: { vi: "Chọn môn / chủ đề", en: "Pick subject / topic" },
+  subjects: { vi: "Môn học", en: "Subjects" },
+  subjectsHelp: {
+    vi: "Chọn lớp 6–12 trước — chỉ hiện chủ đề phù hợp. Engine thật: algorithm_viz hoặc domain_viz (kèm nhãn thử nghiệm nếu chưa đủ mature).",
+    en: "Pick grade 6–12 first — only fitting topics show. Real engines: algorithm_viz or domain_viz (experimental badge when not fully mature).",
+  },
+  subjectAll: { vi: "Tất cả", en: "All" },
+  gradeLabel: { vi: "Đối tượng — lớp", en: "Audience — grade" },
+  gradeHelp: {
+    vi: "MathBits nhắm học sinh phổ thông Việt Nam lớp 6 → 12.",
+    en: "MathBits targets Vietnamese secondary students grades 6 → 12.",
+  },
+  gradeEmpty: {
+    vi: "Không có chủ đề cho lớp này trong bộ lọc môn hiện tại.",
+    en: "No topics for this grade under the current subject filter.",
+  },
+  engineAlgo: { vi: "bảng thuật toán", en: "algorithm board" },
+  engineDomain: { vi: "bảng miền", en: "domain board" },
   brandNiche: { vi: "Thương hiệu & niche", en: "Brand & niche" },
   brandLoading: { vi: "Đang tải brand…", en: "Loading brand…" },
   brand: { vi: "Thương hiệu", en: "Brand" },
@@ -335,9 +378,11 @@ const SETTINGS: Dict = {
     en: "Board labels follow this; UI language is the VI/EN switch above.",
   },
   duration: { vi: "Thời lượng", en: "Duration" },
+  durationUnit: { vi: "giây", en: "sec" },
+  durationPresets: { vi: "Gợi ý nhanh", en: "Quick presets" },
   durationHelp: {
-    vi: "Bảng sim chậm vừa để theo compare/swap — không cần hook.",
-    en: "Board sim paced to follow compare/swap — no hook needed.",
+    vi: "Nhập tay 15–120 giây (mặc định 22). Server clamp cùng khoảng; preset chỉ là phím tắt.",
+    en: "Type 15–120 seconds (default 22). Server clamps the same range; presets are shortcuts only.",
   },
   dur20: { vi: "20s — hơi nhanh", en: "20s — a bit fast" },
   dur22: { vi: "22s — mặc định (dễ đọc)", en: "22s — default (readable)" },

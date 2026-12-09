@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useEffect } from "react";
 import {
   type BrandPick,
@@ -12,6 +13,7 @@ import {
   saveBrandPreference,
 } from "@/lib/brands";
 import { brandPreview } from "@/lib/brandPreview";
+import { CREATE_SUBJECT_GROUPS } from "@/lib/createSubjectCatalog";
 import { LangSwitch } from "@/components/LangSwitch";
 import { epidemicMusicUiFromProvider } from "@/lib/epidemicMusicUi";
 import { parseFetchJson } from "@/lib/parseFetchJson";
@@ -265,12 +267,51 @@ export default function SettingsPage() {
           <div className="bg-gray-800 rounded-lg p-6 border border-gray-700">
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
               <h2 className="text-xl font-bold">{uiCopy.settings(lang, "freeBoard")}</h2>
-              {board?.preferPollinations ? (
-                <span className="text-xs text-orange-300">
-                  {uiCopy.settings(lang, "preferPollinations")}
-                </span>
-              ) : null}
+              <div className="flex flex-wrap items-center gap-2">
+                {board?.preferPollinations ? (
+                  <span className="text-xs text-orange-300">
+                    {uiCopy.settings(lang, "preferPollinations")}
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  disabled={autoBusy}
+                  title={uiCopy.settings(lang, "resetDayTitle")}
+                  className="px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-xs font-medium text-white"
+                  onClick={async () => {
+                    setAutoBusy(true);
+                    setAutoMsg("");
+                    try {
+                      const res = await fetch("/api/scheduler/daily/reset", { method: "POST" });
+                      const { ok, status, data } = await parseFetchJson<{
+                        error?: string;
+                        reset?: boolean;
+                        plan?: typeof dailyPlan;
+                      }>(res);
+                      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+                      setDailyPlan(data.plan ?? null);
+                      const target = data.plan?.target;
+                      const rem = data.plan?.remaining;
+                      setAutoMsg(
+                        Number.isFinite(rem) && Number.isFinite(target)
+                          ? `${uiCopy.settings(lang, "resetDayDone")} (${rem}/${target})`
+                          : uiCopy.settings(lang, "resetDayDone")
+                      );
+                      await fetchData();
+                    } catch (e) {
+                      setAutoMsg(e instanceof Error ? e.message : String(e));
+                    } finally {
+                      setAutoBusy(false);
+                    }
+                  }}
+                >
+                  {uiCopy.settings(lang, "resetDayBtn")}
+                </button>
+              </div>
             </div>
+            {autoMsg && (
+              <p className="text-xs text-emerald-300 mb-3">{autoMsg}</p>
+            )}
             {board ? (
               <>
                 <p className="text-xs text-gray-500 font-mono mb-4">
@@ -322,6 +363,44 @@ export default function SettingsPage() {
             ) : (
               <p className="text-gray-400 mb-4">{uiCopy.settings(lang, "boardUnavailable")}</p>
             )}
+
+            {(() => {
+              const subjectCount = CREATE_SUBJECT_GROUPS.length;
+              const topicCount = CREATE_SUBJECT_GROUPS.reduce((sum, g) => sum + g.topics.length, 0);
+              return (
+                <div className="mb-6 rounded-lg border border-teal-800/50 bg-teal-950/25 px-4 py-3 text-sm space-y-1.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="font-semibold text-teal-200">
+                      {uiCopy.settings(lang, "createDefaultsTitle")}
+                    </span>
+                    <span className="text-xs font-mono text-teal-300/90">
+                      {subjectCount} {lang === "vi" ? "môn" : "subjects"} · {topicCount}{" "}
+                      {lang === "vi" ? "chủ đề" : "topics"}
+                    </span>
+                  </div>
+                  <p className="text-xs text-gray-300">
+                    {uiCopy.settings(lang, "createDefaultsDuration")}
+                  </p>
+                  <p className="text-xs text-gray-400">
+                    {uiCopy.settings(lang, "createDefaultsCatalog")}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-3 pt-1 text-xs">
+                    <Link
+                      href="/create"
+                      className="px-2.5 py-1 rounded bg-teal-700/80 hover:bg-teal-600 text-white font-medium"
+                    >
+                      {uiCopy.settings(lang, "createDefaultsOpenCreate")}
+                    </Link>
+                    <Link
+                      href="/jobs"
+                      className="px-2.5 py-1 rounded bg-gray-700 hover:bg-gray-600 text-gray-100"
+                    >
+                      {uiCopy.settings(lang, "createDefaultsOpenJobs")}
+                    </Link>
+                  </div>
+                </div>
+              );
+            })()}
 
             {(() => {
               const music = epidemicMusicUiFromProvider(audioStatus?.providers?.epidemic_sound);
@@ -600,7 +679,7 @@ export default function SettingsPage() {
                   }
                 }}
               >
-                Lưu brand preference
+                {uiCopy.settings(lang, "saveBrand")}
               </button>
               {brandMsg && <p className="text-sm text-blue-200">{brandMsg}</p>}
             </>
@@ -1052,6 +1131,44 @@ export default function SettingsPage() {
               }}
             >
               Extend +5 & resume
+            </button>
+            <button
+              type="button"
+              disabled={autoBusy}
+              className="px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-sm font-medium text-white"
+              title={uiCopy.settings(lang, "resetDayTitle")}
+              onClick={async () => {
+                setAutoBusy(true);
+                setAutoMsg("");
+                try {
+                  const res = await fetch("/api/scheduler/daily/reset", { method: "POST" });
+                  const { ok, status, data } = await parseFetchJson<{
+                    reset?: boolean;
+                    canProduce?: boolean;
+                    plan?: typeof dailyPlan;
+                    error?: string;
+                  }>(res);
+                  if (!ok) throw new Error(data.error || `HTTP ${status}`);
+                  setDailyPlan(data.plan || null);
+                  const rem =
+                    typeof data.plan?.remaining === "number" && Number.isFinite(data.plan.remaining)
+                      ? data.plan.remaining
+                      : "—";
+                  const tgt =
+                    typeof data.plan?.target === "number" && Number.isFinite(data.plan.target)
+                      ? data.plan.target
+                      : "—";
+                  setAutoMsg(`${uiCopy.settings(lang, "resetDayDone")} (${rem}/${tgt})`);
+                  await fetchData();
+                } catch (e) {
+                  setDailyPlan(null);
+                  setAutoMsg(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setAutoBusy(false);
+                }
+              }}
+            >
+              {uiCopy.settings(lang, "resetDayBtn")}
             </button>
           </div>
           {autoMsg && <p className="text-sm text-blue-200">{autoMsg}</p>}

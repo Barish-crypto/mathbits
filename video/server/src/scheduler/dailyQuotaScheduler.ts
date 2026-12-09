@@ -263,6 +263,12 @@ export class DailyQuotaScheduler {
     return this.plan();
   }
 
+  /** Reset today's daily video counter to 0, clear pause + provider cooldowns, and return fresh plan. */
+  async resetDay(): Promise<SchedulerPlan> {
+    this.quotas.resetDailyWindow();
+    return this.plan();
+  }
+
   pickTopic(index?: number): string {
     const produced = this.quotas.getDailyOutput().produced;
     const iRaw = index ?? produced;

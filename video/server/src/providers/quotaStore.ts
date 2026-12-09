@@ -352,6 +352,37 @@ export class QuotaStore {
       .run(paused ? 1 : 0, day);
   }
 
+  /**
+   * Reset today's daily production counter to 0, restore default target, unpause,
+   * and clear temporary provider cooldowns so new videos can be produced immediately.
+   * Never alters spent_cents accounting.
+   */
+  resetDailyWindow(day = todayLocal()): {
+    windowDay: string;
+    produced: number;
+    target: number;
+    spentCents: number;
+    paused: boolean;
+  } {
+    this.ensureDailyRow(day);
+    const target = resolveDailyVideoTarget();
+    this.db
+      .prepare(
+        `UPDATE daily_video_output
+         SET produced = 0, target = ?, paused = 0, updated_at = CURRENT_TIMESTAMP
+         WHERE window_day = ?`
+      )
+      .run(target, day);
+    this.db
+      .prepare(
+        `UPDATE provider_quota
+         SET cooldown_until = NULL, last_error = NULL
+         WHERE window_day = ?`
+      )
+      .run(day);
+    return this.getDailyOutput(day);
+  }
+
   /** Spending must remain $0 in free_only — this only records explicit cents (always 0 for free). */
   assertZeroSpend(day = todayLocal()): void {
     this.ensureDailyRow(day);
