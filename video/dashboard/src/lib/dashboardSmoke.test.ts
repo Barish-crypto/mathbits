@@ -562,4 +562,19 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /Batch Execution Submission/);
     assert.match(panel, /Global Concurrency & Worker Utilization/);
   });
+
+  it("M6.7 Universal Production Template Engine proxies + panel expose honest capability statuses", () => {
+    assert.match(read("api/m6/templates/v2/overview/route.ts"), /\/api\/m6\/templates\/v2\/overview/);
+    assert.match(read("api/m6/templates/v2/plan/route.ts"), /\/api\/m6\/templates\/v2\/plan/);
+    assert.match(read("api/m6/templates/v2/[id]/route.ts"), /\/api\/m6\/templates\/v2\//);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /M67TemplateIntelligencePanel/);
+    const panel = read("../components/M67TemplateIntelligencePanel.tsx");
+    assert.match(panel, /M6\.7 Universal Production Template & Workflow Intelligence/);
+    assert.match(panel, /IMPLEMENTED/);
+    assert.match(panel, /PARTIAL/);
+    assert.match(panel, /EXPERIMENTAL/);
+    assert.match(panel, /UNSUPPORTED/);
+    assert.match(panel, /Adaptive Production Plan Preview/);
+  });
 });

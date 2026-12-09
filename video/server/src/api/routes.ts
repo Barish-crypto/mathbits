@@ -2552,6 +2552,135 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.7: Universal Production Template & Workflow Intelligence (/api/m6/templates/v2/*) ──
+      if (path === "/api/m6/templates/v2/overview" && method === "GET") {
+        const { getSharedM67Engine } = await import("../m67/index.js");
+        const engine = getSharedM67Engine({ db: this.db });
+        const q = String((req.query as Record<string, unknown>)?.q ?? "").trim();
+        const category = String((req.query as Record<string, unknown>)?.category ?? "").trim();
+        const capability = String((req.query as Record<string, unknown>)?.capability ?? "").trim();
+        const overview = engine.getOverview();
+        const filtered =
+          q || category || capability
+            ? engine.listTemplates({
+                search: q || undefined,
+                category: (category || undefined) as any,
+                capability_status: (capability || undefined) as any,
+              })
+            : null;
+        res.json({
+          ...overview,
+          templates: filtered
+            ? filtered.map((t) => ({
+                template_id: t.template_id,
+                name: t.name,
+                version: t.version,
+                state: t.state,
+                capability_status: t.capability_status,
+                category: t.category,
+                supported_domains: t.supported_domains,
+                supported_topics: t.supported_topics,
+                component_ids: t.component_ids,
+                known_limitations: t.metadata.known_limitations,
+              }))
+            : overview.templates,
+        });
+        return;
+      }
+
+      if (path === "/api/m6/templates/v2/plan" && method === "POST") {
+        const { getSharedM67Engine } = await import("../m67/index.js");
+        const engine = getSharedM67Engine({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        const topic = String(body.topic ?? "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        try {
+          const selection = engine.selectTemplate({
+            topic,
+            complexity: typeof body.complexity === "string" ? (body.complexity as any) : "intermediate",
+            desired_duration_sec: typeof body.desired_duration_sec === "number" ? body.desired_duration_sec : 52,
+            aspect_ratio: body.aspect_ratio === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+          });
+          const plan = engine.buildAdaptiveProductionPlan({
+            topic,
+            complexity: typeof body.complexity === "string" ? (body.complexity as any) : "intermediate",
+            desired_duration_sec: typeof body.desired_duration_sec === "number" ? body.desired_duration_sec : 52,
+            aspect_ratio: body.aspect_ratio === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+          });
+          res.json({ selection, plan });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      const m67TplMatch = path.match(/^\/api\/m6\/templates\/v2\/([^/]+)(?:\/(version|recommendations))?$/);
+      if (m67TplMatch) {
+        const templateId = decodeURIComponent(m67TplMatch[1]!);
+        const sub = m67TplMatch[2];
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(templateId)) {
+          res.status(400).json({ error: "Invalid template ID format" });
+          return;
+        }
+        const { getSharedM67Engine, validateProductionTemplate } = await import("../m67/index.js");
+        const engine = getSharedM67Engine({ db: this.db });
+        const tpl = engine.getTemplate(templateId);
+        if (!tpl) {
+          res.status(404).json({ error: `Template not found: ${templateId}` });
+          return;
+        }
+        if (!sub && method === "GET") {
+          res.json({
+            template: tpl,
+            validation: validateProductionTemplate(tpl),
+            versions: engine.getVersionHistory(templateId),
+            performance: engine.getTemplatePerformance(templateId),
+            executions: engine.listTemplateExecutions({ template_id: templateId, limit: 30 }),
+            recommendations: engine.listRecommendations(templateId),
+          });
+          return;
+        }
+        if (sub === "version" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot version templates" });
+            return;
+          }
+          const body = (req.body || {}) as Record<string, unknown>;
+          try {
+            const created = engine.createNewVersion(
+              templateId,
+              String(body.new_version ?? ""),
+              {
+                description: typeof body.description === "string" ? body.description : undefined,
+                component_ids: Array.isArray(body.component_ids) ? (body.component_ids as any[]) : undefined,
+              },
+              {
+                reason: String(body.reason ?? "API template version update"),
+                actor: user?.id ?? "operator",
+                activate: body.activate !== false,
+              }
+            );
+            res.status(201).json({ template: created });
+          } catch (err) {
+            res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+        if (sub === "recommendations" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot generate recommendations" });
+            return;
+          }
+          const recommendations = engine.generateRecommendations(templateId);
+          res.status(201).json({ recommendations });
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");
