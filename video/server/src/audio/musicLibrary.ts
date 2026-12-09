@@ -85,27 +85,136 @@ export function resolveLocalMusicDir(): string {
   return path.resolve(process.cwd(), "data", "music");
 }
 
-export function listLocalMusicFiles(dir = resolveLocalMusicDir()): string[] {
-  try {
-    if (!fs.existsSync(dir)) return [];
-    return fs
-      .readdirSync(dir)
-      .filter((f) => /\.(mp3|wav|m4a|ogg)$/i.test(f))
-      .map((f) => path.join(dir, f));
-  } catch {
-    return [];
+type PixabayTrackMeta = {
+  id: string;
+  file: string;
+  rootAlias?: string;
+  title: string;
+  author: string;
+  pageUrl?: string;
+  license?: string;
+};
+
+function loadPixabayCatalog(dir = resolveLocalMusicDir()): PixabayTrackMeta[] {
+  const candidates = [
+    path.join(dir, "pixabay", "ATTRIBUTION.json"),
+    path.join(dir, "ATTRIBUTION.json"),
+  ];
+  for (const p of candidates) {
+    try {
+      if (!fs.existsSync(p)) continue;
+      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
+        license?: string;
+        tracks?: PixabayTrackMeta[];
+      };
+      const tracks = Array.isArray(raw.tracks) ? raw.tracks : [];
+      return tracks.map((t) => ({
+        ...t,
+        license: t.license || raw.license || "Pixabay Content License",
+      }));
+    } catch {
+      /* try next */
+    }
   }
+  return [];
 }
 
-function scoreLocalMusic(filePath: string): number {
+export function attributionForLocalMusic(filePath: string): AudioAttribution {
+  const base = path.basename(filePath);
+  const catalog = loadPixabayCatalog(path.dirname(filePath).endsWith("pixabay")
+    ? path.dirname(path.dirname(filePath))
+    : path.dirname(filePath));
+  // Also search default music dir catalog when FREE_MUSIC_DIR points elsewhere.
+  const tracks = catalog.length ? catalog : loadPixabayCatalog();
+  const hit = tracks.find(
+    (t) => t.file === base || t.rootAlias === base || base.includes(String(t.id || ""))
+  );
+  if (hit) {
+    return {
+      provider: "pixabay",
+      title: hit.title,
+      author: hit.author,
+      sourceUrl: hit.pageUrl,
+      license: hit.license || "Pixabay Content License",
+      licenseUrl: "https://pixabay.com/service/license-summary/",
+      commercialUse: true,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+  if (/pixabay/i.test(base) || /[\\/]pixabay[\\/]/i.test(filePath)) {
+    return {
+      provider: "pixabay",
+      title: base,
+      author: "Pixabay creator",
+      license: "Pixabay Content License",
+      licenseUrl: "https://pixabay.com/service/license-summary/",
+      commercialUse: true,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+  return {
+    provider: "local_music",
+    title: base,
+    author: "project data/music",
+    license: "User-supplied local track — ensure license before publish",
+    commercialUse: false,
+    fetchedAt: new Date().toISOString(),
+  };
+}
+
+/** Recursive scan (skips epidemic/ cache). Prefer Pixabay + epic filenames. */
+export function listLocalMusicFiles(dir = resolveLocalMusicDir()): string[] {
+  const out: string[] = [];
+  const walk = (d: string, depth: number) => {
+    if (depth > 3) return;
+    let entries: fs.Dirent[];
+    try {
+      if (!fs.existsSync(d)) return;
+      entries = fs.readdirSync(d, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      const full = path.join(d, ent.name);
+      if (ent.isDirectory()) {
+        if (/^epidemic$/i.test(ent.name) || ent.name.startsWith(".")) continue;
+        walk(full, depth + 1);
+        continue;
+      }
+      if (ent.isFile() && /\.(mp3|wav|m4a|ogg)$/i.test(ent.name)) out.push(full);
+    }
+  };
+  walk(dir, 0);
+  // De-dupe by basename size preference: keep largest copy of same stem.
+  const byKey = new Map<string, string>();
+  for (const f of out) {
+    const key = path.basename(f).toLowerCase().replace(/^pixabay_/, "");
+    const prev = byKey.get(key);
+    if (!prev) {
+      byKey.set(key, f);
+      continue;
+    }
+    try {
+      if (fs.statSync(f).size > fs.statSync(prev).size) byKey.set(key, f);
+    } catch {
+      /* keep prev */
+    }
+  }
+  return [...byKey.values()];
+}
+
+export function scoreLocalMusic(filePath: string): number {
   const n = path.basename(filePath).toLowerCase();
+  const dir = path.dirname(filePath).toLowerCase();
   let s = 0;
-  if (/epic|cinematic|trailer|hero|powerful|hung|trend|viral|phonk|drift|bass/.test(n)) s += 5;
-  if (/algo|tech|focus|calm|soft|lofi|ambient/.test(n)) s -= 1;
+  if (/pixabay/.test(n) || /[\\/]pixabay[\\/]/.test(dir)) s += 8;
+  if (/epic|cinematic|trailer|hero|powerful|hung|trend|viral|phonk|drift|bass|dramatic|adventure|distant/.test(n))
+    s += 5;
+  if (/algo|tech|focus|calm|soft|lofi|ambient|mathbits/.test(n)) s -= 1;
   return s;
 }
 
-/** Prefer "epic/trend" filenames; fall back to any local track. */
+/** Prefer Pixabay / "epic/trend" filenames; fall back to any local track. */
 export function pickLocalTrendMusic(dir = resolveLocalMusicDir()): string | null {
   const files = listLocalMusicFiles(dir);
   if (!files.length) return null;
@@ -140,25 +249,20 @@ export async function copyOrLoopMusicToDuration(
   if (!fs.existsSync(outPath) || fs.statSync(outPath).size < 500) {
     throw new Error("local music render failed");
   }
+  const attr = attributionForLocalMusic(srcPath);
   return {
     localPath: outPath,
-    provider: "local_music",
+    provider: attr.provider === "pixabay" ? "pixabay" : "local_music",
     durationSec: d,
     mood: "epic_trend",
-    attribution: {
-      provider: "local_music",
-      title: path.basename(srcPath),
-      author: "project data/music",
-      license: "User-supplied local track — ensure license before publish",
-      commercialUse: false,
-      fetchedAt: new Date().toISOString(),
-    },
+    attribution: attr,
   };
 }
 
 /**
  * Primary music for music-only reels:
- * Epidemic Sound (MCP) → local data/music → generated epic_trend bed.
+ * local Pixabay/epic beds → Epidemic Sound (MCP) → generated epic_trend bed.
+ * Set EPIDEMIC_MUSIC_FIRST=1 to restore Epidemic-before-local order.
  */
 export async function resolveTrendEpicMusic(
   outPath: string,
@@ -167,35 +271,51 @@ export async function resolveTrendEpicMusic(
   const epidemicOff =
     String(process.env.EPIDEMIC_MUSIC || "1").trim().toLowerCase() === "0" ||
     String(process.env.EPIDEMIC_MUSIC || "").trim().toLowerCase() === "false";
-  if (!epidemicOff) {
-    try {
-      const { resolveEpidemicTrackFile, epidemicAttribution, isEpidemicConfigured } =
-        await import("./epidemicMcp.js");
-      if (isEpidemicConfigured()) {
-        const got = await resolveEpidemicTrackFile();
-        if (got) {
-          const looped = await copyOrLoopMusicToDuration(got.localPath, outPath, durationSec);
-          return {
-            localPath: looped.localPath,
-            provider: "epidemic_sound",
-            durationSec: clampMusicDurationSec(durationSec),
-            mood: "epic_trend",
-            attribution: epidemicAttribution(got.recording, got.quality),
-          };
-        }
-      }
-    } catch {
-      /* fall through to local / generated bed */
-    }
-  }
+  const epidemicFirst =
+    String(process.env.EPIDEMIC_MUSIC_FIRST || "").trim().toLowerCase() === "1" ||
+    String(process.env.EPIDEMIC_MUSIC_FIRST || "").trim().toLowerCase() === "true";
 
-  const local = pickLocalTrendMusic();
-  if (local) {
+  const tryLocal = async (): Promise<MusicRenderResult | null> => {
+    const local = pickLocalTrendMusic();
+    if (!local) return null;
     try {
       return await copyOrLoopMusicToDuration(local, outPath, durationSec);
     } catch {
-      /* fall through to generated bed */
+      return null;
     }
+  };
+
+  const tryEpidemic = async (): Promise<MusicRenderResult | null> => {
+    if (epidemicOff) return null;
+    try {
+      const { resolveEpidemicTrackFile, epidemicAttribution, isEpidemicConfigured } =
+        await import("./epidemicMcp.js");
+      if (!isEpidemicConfigured()) return null;
+      const got = await resolveEpidemicTrackFile();
+      if (!got) return null;
+      const looped = await copyOrLoopMusicToDuration(got.localPath, outPath, durationSec);
+      return {
+        localPath: looped.localPath,
+        provider: "epidemic_sound",
+        durationSec: clampMusicDurationSec(durationSec),
+        mood: "epic_trend",
+        attribution: epidemicAttribution(got.recording, got.quality),
+      };
+    } catch {
+      return null;
+    }
+  };
+
+  if (!epidemicFirst) {
+    const local = await tryLocal();
+    if (local) return local;
+    const epidemic = await tryEpidemic();
+    if (epidemic) return epidemic;
+  } else {
+    const epidemic = await tryEpidemic();
+    if (epidemic) return epidemic;
+    const local = await tryLocal();
+    if (local) return local;
   }
   return renderMoodMusic(outPath, "epic_trend", durationSec);
 }

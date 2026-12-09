@@ -5,7 +5,7 @@ description: Expert in designing automated audio systems for educational videos,
 
 # Audio Narration Engineer
 
-Scope: automated narration / BGM / SFX / subtitles for `C:/Project/video` (MathBits). Never edit `trade/`. Never invent licenses — use **Epidemic Sound MCP** (attributed; HQ needs subscription), project `data/music`, or `ffmpeg_local` beds. Default free-produce audio is **`music_only`** (`FREE_AUDIO_MODE`); enable voice only when the user or `FREE_AUDIO_MODE=voice` leaves that spine. Do not clip mid-word to force duration — fix TTS plan / timeline instead.
+Scope: automated narration / BGM / SFX / subtitles for `C:/Project/video` (MathBits). Never edit `trade/`. Never invent licenses — prefer **Pixabay Content License** beds in `data/music` (+ `pixabay/ATTRIBUTION.json`; no Pixabay music API), then optional **Epidemic Sound MCP** (HQ needs subscription), else `ffmpeg_local` beds. Default free-produce audio is **`music_only`** (`FREE_AUDIO_MODE`) with motion-accent sync (`musicMotionSync`); enable voice only when the user or `FREE_AUDIO_MODE=voice` leaves that spine. Do not clip mid-word to force duration — fix TTS plan / timeline instead.
 
 Upstream: `educational-scriptwriter` (script), `storyboard-architect` (beat times).  
 Downstream: `video-rendering-engineer` (mux), `algorithm-video-creator`.  

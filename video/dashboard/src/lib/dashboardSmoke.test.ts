@@ -35,7 +35,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(settings, /Brand mặc định|fetchBrandPreference|activeTab === "brand"/);
     assert.match(settings, /brandNoHook|brandHelp|uiCopy\.settings/);
     assert.doesNotMatch(settings, /settings-hook|Hook style|Script template/);
-    assert.match(settings, /ttsCircuit/);
+    assert.doesNotMatch(settings, /ttsCircuitAlertLines|Gemini \(trial/);
+    assert.doesNotMatch(settings, /activeTab === "budgets"|activeTab === "providers"/);
+    assert.match(settings, /epidemicMusicUiFromProvider|\/api\/audio\/status/);
+    assert.match(settings, /epidemicKeyFile|epidemicDocs|epidemicRefresh/);
     const vs = read("virtual-studio/page.tsx");
     assert.match(vs, /parseProduceHonesty/);
     assert.match(vs, /failReasons/);
@@ -64,14 +67,11 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.doesNotMatch(create, /hookStyle|Hook style/);
   });
 
-  it("Publisher dry-run Settings button + /api/publish proxy", () => {
+  it("Publish proxy remains (Settings UI dropped dry-run — MathBits never posts TikTok)", () => {
     const publish = read("api/publish/route.ts");
     assert.match(publish, /\/api\/publish/);
     assert.match(publish, /POST/);
-    const settings = read("settings/page.tsx");
-    assert.match(settings, /Publisher dry-run/);
-    assert.match(settings, /Dry-run publish \(no TikTok\)/);
-    assert.match(settings, /buildPublisherDryRunBody/);
+    assert.doesNotMatch(read("settings/page.tsx"), /Publisher dry-run|buildPublisherDryRunBody/);
   });
 
   it("Settings System shows /health stamp probe", () => {
@@ -203,6 +203,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(knowledge, /demoMerge|merge sort/i);
     assert.match(knowledge, /domainCount|9-agent|freeOnlyLive/i);
     assert.doesNotMatch(knowledge, /12 knowledge domains/);
+    assert.match(home, /domainsTitle|domainsBlurb/);
+    assert.match(locale, /domainsBlurb|metaDomains|M4\.2/);
     const settings = read("settings/page.tsx");
     assert.match(settings, /LangSwitch|uiCopy\.settings/);
   });
@@ -259,7 +261,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("Settings/Content/Audio/Visual clear plan state on error", () => {
-    assert.match(read("settings/page.tsx"), /setProviders\(\[\]\)/);
+    assert.match(read("settings/page.tsx"), /setBoard\(null\)/);
+    assert.match(read("settings/page.tsx"), /setAudioStatus\(null\)/);
     assert.match(read("content/page.tsx"), /setReport\(null\)/);
     assert.match(read("audio/page.tsx"), /setPlan\(null\)/);
     assert.match(read("visual/page.tsx"), /setPlans\(null\)/);
@@ -313,12 +316,6 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(prompts, /Number\.isFinite\(h\.relevanceScore\)/);
     assert.match(prompts, /Number\.isFinite\(h\.shortFormFit\)/);
     assert.match(prompts, /Number\.isFinite\(h\.safetyScore\)/);
-  });
-
-  it("Publisher dry-run treats !view.ok as error (no silent live success)", () => {
-    const settings = read("settings/page.tsx");
-    assert.match(settings, /if \(!view\.ok\)/);
-    assert.doesNotMatch(settings, /!view\.ok && !ok/);
   });
 
   it("Create/Settings clear brand pack state on load error", () => {
@@ -408,7 +405,6 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("Settings/QA/Render guard NaN spend score progress", () => {
     const settings = read("settings/page.tsx");
     assert.match(settings, /Number\.isFinite\(board\.daily\.spentCents\)/);
-    assert.match(settings, /Number\.isFinite\(b\.limit_cents\)/);
     assert.match(settings, /Number\.isFinite\(board\.daily\.produced\)/);
     assert.match(settings, /Number\.isFinite\(board\.daily\.target\)/);
     assert.match(settings, /Number\.isFinite\(data\.remaining\)|Number\.isFinite\(data\.plan\?\.remaining\)/);

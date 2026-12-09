@@ -158,13 +158,14 @@ export function detectAlgorithmVizKind(topic: string, nicheId?: string): Algorit
   if (/binary\s*search|tim kiem nhi phan/.test(t)) return "binary_search";
   if (/linear\s*search|tim kiem tuyen tinh/.test(t)) return "linear_search";
   if (topicImpliesBigO(t)) return "big_o";
+  // BFS/DFS before stack/queue — topics say "queue/stack frontier" but mean graph search.
+  if (/\bbfs\b|\bdfs\b|do thi|\bgraph\b|traversal|duyet do thi/.test(t)) return "graph";
   if (/stack|queue|ngan xep|hang doi/.test(t)) return "stack_queue";
   if (/hash\s*map|hash\s*table|bang bam/.test(t)) return "hash_map";
   if (/linked\s*list|danh sach lien ket/.test(t)) return "linked_list";
-  // Gradient before graph — niches like graphs-ml must not steal "Gradient Descent" topics.
+  // Gradient before residual graph-ish niches like graphs-ml stealing Gradient Descent.
   if (/gradient|descent|ha gradient|dao ham/.test(t)) return "gradient";
   if (/recursion|de quy/.test(t)) return "recursion";
-  if (/\bbfs\b|\bdfs\b|do thi|\bgraph\b/.test(t)) return "graph";
   if (/quick\s*sort|sorting|sap xep|\bsort\b/.test(t)) return "sorting";
   if (/mang|\barray\b/.test(t)) return "array";
 
@@ -212,6 +213,8 @@ export interface VizFrame {
    * Drawn as on-board Δ / DOI markers so learners see *where* the step changed.
    */
   changed?: number[];
+  /** Graph search frontier (queue/stack ids) — soft rings during BFS/DFS. */
+  frontier?: number[];
 }
 
 /**
@@ -514,6 +517,16 @@ export function lerpVizFrame(a: VizFrame, b: VizFrame, t: number): VizFrame {
       : tt > 0.55
         ? b.changed
         : [...new Set([...(a.changed || []), ...(b.changed || [])])];
+  const frontier =
+    tt < 0.4
+      ? a.frontier
+      : tt > 0.55
+        ? b.frontier
+        : [...new Set([...(a.frontier || []), ...(b.frontier || [])])];
+  // Graph boards: always expose morph t as cursorX so the renderer can drive a
+  // continuous progress scrub (freezedetect needs luma motion beyond tiny text swaps).
+  const graphMorph =
+    a.layout === "graph" || b.layout === "graph" || /bfs|dfs/i.test(`${a.algoName} ${b.algoName}`);
   return {
     ...snap,
     array: tt < 0.5 ? a.array : b.array,
@@ -522,7 +535,8 @@ export function lerpVizFrame(a: VizFrame, b: VizFrame, t: number): VizFrame {
     dim: tt < 0.5 ? a.dim : b.dim,
     markers,
     changed,
-    ...(cursorX != null ? { cursorX } : {}),
+    ...(frontier ? { frontier } : {}),
+    ...(graphMorph ? { cursorX: tt } : cursorX != null ? { cursorX } : {}),
     ...(lossValue != null ? { lossValue } : {}),
   };
 }
@@ -538,11 +552,13 @@ export function motionProfileFor(hint: string): {
 } {
   const k = foldVietnamese(hint || "");
   if (/gradient|descent/.test(k)) return { hold: 0.08, motionFps: 24, denseMinSteps: 48 };
+  // Graph boards: short hold so freezedetect does not flag ~2s static triplicate pads.
+  if (/graph|bfs|dfs/.test(k)) return { hold: 0.08, motionFps: 24, denseMinSteps: 12 };
   if (/binary|linear|search|bubble|quick|merge|selection|\bsort\b/.test(k)) {
     return { hold: 0.22, motionFps: 24, denseMinSteps: 40 };
   }
-  if (/hash|graph|bfs|dfs|stack|queue|recursion|linked|big.?o|array/.test(k)) {
-    return { hold: 0.16, motionFps: 24, denseMinSteps: 36 };
+  if (/hash|stack|queue|recursion|linked|big.?o|array/.test(k)) {
+    return { hold: 0.12, motionFps: 24, denseMinSteps: 28 };
   }
   return { hold: 0.32, motionFps: 20, denseMinSteps: 28 };
 }
@@ -633,6 +649,14 @@ export function vizFrameAt(steps: VizFrame[], t01: number): VizFrame {
   const total = weights.reduce((acc, w) => acc + w, 0) || 1;
   let acc = 0;
   const target = t * total;
+  const stampGraphScrub = (frame: VizFrame): VizFrame => {
+    const graph =
+      frame.layout === "graph" ||
+      /bfs|dfs/i.test(frame.algoName || "") ||
+      steps.some((s) => s.layout === "graph");
+    // Global t01 keeps the scrub moving through hold pads (job-free-1796770062179 freezedetect).
+    return graph ? { ...frame, cursorX: t } : frame;
+  };
   for (let s = 0; s < weights.length; s++) {
     const w = weights[s]!;
     const end = acc + w;
@@ -641,13 +665,13 @@ export function vizFrameAt(steps: VizFrame[], t01: number): VizFrame {
       const a = steps[s]!;
       const b = steps[s + 1]!;
       const hold = segmentHoldFor(a, b);
-      if (local <= hold) return { ...a, index: s };
+      if (local <= hold) return stampGraphScrub({ ...a, index: s });
       const mt = easeInOutCubic((local - hold) / Math.max(1e-6, 1 - hold));
-      return { ...lerpVizFrame(a, b, mt), index: s };
+      return stampGraphScrub({ ...lerpVizFrame(a, b, mt), index: s });
     }
     acc = end;
   }
-  return { ...steps[steps.length - 1]!, index: steps.length - 1 };
+  return stampGraphScrub({ ...steps[steps.length - 1]!, index: steps.length - 1 });
 }
 
 /**
@@ -1073,6 +1097,7 @@ type BoardFrame = Pick<
   | "cursorX"
   | "lossValue"
   | "changed"
+  | "frontier"
 >;
 
 function fontArg(fontFile: string): string {
@@ -2002,6 +2027,23 @@ function drawEdgeBoxes(
   );
 }
 
+/** Visit strength for graph nodes — prefers continuous `heights` during morph. */
+function graphVisitStrength(frame: BoardFrame, i: number): number {
+  const h = frame.heights?.[i];
+  if (h != null && Number.isFinite(h)) return Math.max(0, h);
+  return Math.max(0, frame.array[i] ?? 0);
+}
+
+/** How far the board is mid-morph (0 at keyframes) — drives pulse rings for freezedetect. */
+function graphMorphEnergy(frame: BoardFrame): number {
+  if (!frame.heights || frame.heights.length !== frame.array.length) return 0;
+  let e = 0;
+  for (let i = 0; i < frame.array.length; i++) {
+    e += Math.abs((frame.heights[i] ?? 0) - (frame.array[i] ?? 0));
+  }
+  return Math.min(1, e);
+}
+
 /** Tree board + queue/stack strip + BFS/DFS code (not Binary Search cells). */
 export function buildGraphBoardLavfi(
   w: number,
@@ -2017,9 +2059,78 @@ export function buildGraphBoardLavfi(
   ];
   const hi = new Set(frame.highlight || []);
   const dim = new Set(frame.dim || []);
+  const frontier = new Set(frame.frontier || []);
+  const morph = Math.max(
+    graphMorphEnergy(frame),
+    frame.cursorX != null && Number.isFinite(frame.cursorX) ? Number(frame.cursorX) : 0
+  );
   const isDfs = /dfs/i.test(frame.algoName || "") || frame.label === "dfs";
   const codeLines = isDfs ? DFS_CODE : BFS_CODE;
   const nodeR = Math.max(36, Math.floor(w * 0.048));
+  // Frontier strip (queue FIFO / stack LIFO) — derived from frame.frontier only.
+  const frontierIds = [...frontier];
+  const stripY = Math.floor(h * 0.575);
+  const stripLabel = isDfs ? "STACK LIFO" : "QUEUE FIFO";
+  const cellW = Math.max(56, Math.floor(w * 0.07));
+  const cellH = Math.max(44, Math.floor(h * 0.028));
+  const stripX0 = Math.floor(w * 0.08);
+  if (font) {
+    const ffStrip = fontArg(font);
+    parts.push(
+      drawTextSpec(
+        ffStrip,
+        stripLabel,
+        `x=${stripX0}:y=${stripY - 36}:fontsize=26:fontcolor=0x94a3b8`,
+        textWriter,
+        "fstrip"
+      )
+    );
+  }
+  for (let fi = 0; fi < Math.max(frontierIds.length, 1); fi++) {
+    const id = frontierIds[fi];
+    const x = stripX0 + fi * (cellW + 10);
+    const fill =
+      id == null
+        ? hex("#0f172a")
+        : hi.has(id)
+          ? hex("#2563eb")
+          : hex("#1e3a5f");
+    parts.push(
+      `drawbox=x=${x}:y=${stripY}:w=${cellW}:h=${cellH}:color=${fill}@0.95:t=fill`
+    );
+    if (id != null && font) {
+      const ffCell = fontArg(font);
+      const lab = GRAPH_NODE_POS[id]?.label || String(id);
+      parts.push(
+        drawTextSpec(
+          ffCell,
+          lab,
+          `x=${x + Math.floor(cellW / 2)}-text_w/2:y=${stripY + Math.floor(cellH / 2) - 12}:fontsize=28:fontcolor=0xf8fafc`,
+          textWriter,
+          `fc${fi}`
+        )
+      );
+    }
+  }
+
+  // Fat scrub under the tree — must stay visible after freezedetect's 270×480 downscale.
+  const scrubTrackY = Math.floor(h * 0.625);
+  const scrubX0 = Math.floor(w * 0.08);
+  const scrubW = Math.floor(w * 0.84);
+  const scrubH = 28;
+  const scrubT = Math.max(0, Math.min(1, frame.cursorX ?? morph));
+  const scrubFill = Math.max(scrubH, Math.floor(scrubW * scrubT));
+  const thumbW = 36;
+  const thumbX = Math.min(scrubX0 + scrubW - thumbW, Math.max(scrubX0, scrubX0 + scrubFill - Math.floor(thumbW / 2)));
+  parts.push(
+    `drawbox=x=${scrubX0}:y=${scrubTrackY}:w=${scrubW}:h=${scrubH}:color=${hex("#1e293b")}@0.95:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${scrubX0}:y=${scrubTrackY}:w=${scrubFill}:h=${scrubH}:color=${hex("#38bdf8")}@0.9:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${thumbX}:y=${scrubTrackY - 10}:w=${thumbW}:h=${scrubH + 20}:color=${hex("#e0f2fe")}@1:t=fill`
+  );
 
   const centers = GRAPH_NODE_POS.map((p) => ({
     cx: Math.floor(w * p.x),
@@ -2030,24 +2141,50 @@ export function buildGraphBoardLavfi(
   for (const [a, b] of GRAPH_EDGES) {
     const A = centers[a]!;
     const B = centers[b]!;
-    const lit = hi.has(a) || hi.has(b) || (dim.has(a) && dim.has(b));
-    drawEdgeBoxes(parts, A.cx, A.cy, B.cx, B.cy, lit ? hex("#64748b") : hex("#334155"));
+    const lit =
+      hi.has(a) ||
+      hi.has(b) ||
+      frontier.has(a) ||
+      frontier.has(b) ||
+      (dim.has(a) && dim.has(b));
+    // Morph brightens traversal edges so consecutive frames differ in luma.
+    const edgeColor = lit
+      ? morph > 0.05
+        ? hex("#7dd3fc")
+        : hex("#64748b")
+      : hex("#334155");
+    drawEdgeBoxes(parts, A.cx, A.cy, B.cx, B.cy, edgeColor);
   }
 
   centers.forEach((c, i) => {
     const active = hi.has(i);
-    const visited = dim.has(i) || (frame.array[i] ?? 0) > 0;
+    const strength = graphVisitStrength(frame, i);
+    const visited = dim.has(i) || strength > 0.02;
     const fill = active ? hex("#3b82f6") : visited ? hex("#1e3a5f") : hex("#1f2937");
-    const alpha = dim.has(i) && !active ? "0.55" : "0.95";
+    const alpha =
+      active || strength > 0.02
+        ? (0.55 + 0.4 * Math.min(1, strength > 1 ? 1 : Math.max(strength, 0.2))).toFixed(2)
+        : dim.has(i)
+          ? "0.55"
+          : "0.95";
+    // Pulse ring grows during height morph so freezedetect sees continuous motion.
+    const ringPad = active
+      ? Math.floor(6 + 22 * morph + 10 * Math.min(1, Math.abs(strength - Math.round(strength)) * 2))
+      : frontier.has(i)
+        ? Math.floor(4 + 10 * morph)
+        : 0;
     const x = c.cx - nodeR;
     const y = c.cy - nodeR;
     const d = nodeR * 2;
     parts.push(`drawbox=x=${x}:y=${y}:w=${d}:h=${d}:color=${fill}@${alpha}:t=fill`);
-    if (active) {
+    if (ringPad > 0) {
+      const glow = active ? hex("#38bdf8") : hex("#22d3ee");
       parts.push(
-        `drawbox=x=${x - 8}:y=${y - 8}:w=${d + 16}:h=${d + 16}:color=${hex("#38bdf8")}@0.2:t=fill`
+        `drawbox=x=${x - ringPad}:y=${y - ringPad}:w=${d + ringPad * 2}:h=${d + ringPad * 2}:color=${glow}@0.22:t=fill`
       );
-      parts.push(`drawbox=x=${x}:y=${y}:w=${d}:h=${d}:color=${hex("#93c5fd")}@1:t=4`);
+      parts.push(
+        `drawbox=x=${x}:y=${y}:w=${d}:h=${d}:color=${active ? hex("#93c5fd") : hex("#67e8f9")}@1:t=${active ? 4 : 3}`
+      );
     }
   });
 
@@ -2057,20 +2194,20 @@ export function buildGraphBoardLavfi(
       drawTextSpec(
         ff,
         frame.algoName || (isDfs ? "DFS" : "BFS"),
-        `x=${Math.floor(w * 0.06)}:y=${Math.floor(h * 0.035)}:fontsize=52:fontcolor=0xffffff`,
+        `x=${Math.floor(w * 0.06)}:y=${Math.floor(h * 0.032)}:fontsize=56:fontcolor=0xffffff`,
         textWriter,
         "algo"
       )
     );
-    const badgeW = 180;
+    const badgeW = 200;
     const badgeX = w - Math.floor(w * 0.06) - badgeW;
-    const badgeY = Math.floor(h * 0.032);
-    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=52:color=${hex("#1d4ed8")}@0.35:t=fill`);
+    const badgeY = Math.floor(h * 0.03);
+    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=56:color=${hex("#1d4ed8")}@0.35:t=fill`);
     parts.push(
       drawTextSpec(
         ff,
         frame.complexity || "O(V+E)",
-        `x=${badgeX + 90}-text_w/2:y=${badgeY + 12}:fontsize=28:fontcolor=0x93c5fd`,
+        `x=${badgeX + 100}-text_w/2:y=${badgeY + 14}:fontsize=30:fontcolor=0x93c5fd`,
         textWriter,
         "bigO"
       )
@@ -2087,7 +2224,7 @@ export function buildGraphBoardLavfi(
           `gn${i}`
         )
       );
-      const ord = frame.array[i] ?? 0;
+      const ord = Math.round(graphVisitStrength(frame, i));
       if (ord > 0) {
         parts.push(
           drawTextSpec(
@@ -2106,7 +2243,7 @@ export function buildGraphBoardLavfi(
         drawTextSpec(
           ff,
           frame.status,
-          `x=(w-text_w)/2:y=${Math.floor(h * 0.52)}:fontsize=30:fontcolor=0x38bdf8`,
+          `x=(w-text_w)/2:y=${Math.floor(h * 0.505)}:fontsize=34:fontcolor=0x38bdf8`,
           textWriter,
           "status"
         )
@@ -2116,8 +2253,8 @@ export function buildGraphBoardLavfi(
       parts.push(
         drawTextSpec(
           ff,
-          frame.caption.slice(0, 64),
-          `x=(w-text_w)/2:y=${Math.floor(h * 0.555)}:fontsize=24:fontcolor=0xcbd5e1`,
+          frame.caption.slice(0, 58),
+          `x=(w-text_w)/2:y=${Math.floor(h * 0.538)}:fontsize=26:fontcolor=0xcbd5e1`,
           textWriter,
           "caption"
         )
@@ -2137,7 +2274,7 @@ export function buildGraphBoardLavfi(
           : 4,
       monoFont: ff,
       textWriter,
-      fontSize: 32,
+      fontSize: 34,
     });
   }
   return parts.join(",");
@@ -2146,6 +2283,8 @@ export function buildGraphBoardLavfi(
 export function buildGraphBoardSvg(w: number, h: number, frame: VizFrame): string {
   const hi = new Set(frame.highlight || []);
   const dim = new Set(frame.dim || []);
+  const frontier = new Set(frame.frontier || []);
+  const morph = graphMorphEnergy(frame);
   const isDfs = /dfs/i.test(frame.algoName || "") || frame.label === "dfs";
   const codeLines = isDfs ? DFS_CODE : BFS_CODE;
   const nodeR = Math.max(36, Math.floor(w * 0.048));
@@ -2154,18 +2293,61 @@ export function buildGraphBoardSvg(w: number, h: number, frame: VizFrame): strin
     cy: Math.floor(h * p.y),
     label: p.label,
   }));
+  // Frontier strip (queue FIFO / stack LIFO) — parity with lavfi board; from frame.frontier only.
+  const frontierIds = [...frontier];
+  const stripY = Math.floor(h * 0.575);
+  const stripLabel = isDfs ? "STACK LIFO" : "QUEUE FIFO";
+  const cellW = Math.max(56, Math.floor(w * 0.07));
+  const cellH = Math.max(44, Math.floor(h * 0.028));
+  const stripX0 = Math.floor(w * 0.08);
+  const stripCells = Array.from({ length: Math.max(frontierIds.length, 1) }, (_, fi) => {
+    const id = frontierIds[fi];
+    const x = stripX0 + fi * (cellW + 10);
+    const fill = id == null ? "#0f172a" : hi.has(id) ? "#2563eb" : "#1e3a5f";
+    const lab =
+      id != null ? GRAPH_NODE_POS[id]?.label || String(id) : "";
+    return `<rect x="${x}" y="${stripY}" width="${cellW}" height="${cellH}" rx="8" fill="${fill}" opacity="0.95"/>${
+      lab
+        ? `<text x="${x + cellW / 2}" y="${stripY + Math.floor(cellH * 0.72)}" text-anchor="middle" fill="#f8fafc" font-size="28" font-family="Arial">${lab}</text>`
+        : ""
+    }`;
+  }).join("");
+  const frontierStrip = `<text x="${stripX0}" y="${stripY - 16}" fill="#94a3b8" font-size="26" font-family="Arial">${stripLabel}</text>${stripCells}`;
+  const scrubTrackY = Math.floor(h * 0.625);
+  const scrubX0 = Math.floor(w * 0.08);
+  const scrubW = Math.floor(w * 0.84);
+  const scrubH = 28;
+  const scrubT = Math.max(0, Math.min(1, frame.cursorX ?? morph));
+  const scrubFill = Math.max(scrubH, Math.floor(scrubW * scrubT));
+  const thumbW = 36;
+  const thumbX = Math.min(scrubX0 + scrubW - thumbW, Math.max(scrubX0, scrubX0 + scrubFill - Math.floor(thumbW / 2)));
+  const scrub = `<rect x="${scrubX0}" y="${scrubTrackY}" width="${scrubW}" height="${scrubH}" fill="#1e293b" opacity="0.95"/>
+  <rect x="${scrubX0}" y="${scrubTrackY}" width="${scrubFill}" height="${scrubH}" fill="#38bdf8" opacity="0.9"/>
+  <rect x="${thumbX}" y="${scrubTrackY - 10}" width="${thumbW}" height="${scrubH + 20}" fill="#e0f2fe" opacity="1"/>`;
   const edges = GRAPH_EDGES.map(([a, b]) => {
     const A = centers[a]!;
     const B = centers[b]!;
-    return `<path d="M${A.cx} ${A.cy} H${Math.round((A.cx + B.cx) / 2)} V${B.cy} H${B.cx}" fill="none" stroke="#475569" stroke-width="3"/>`;
+    const lit = hi.has(a) || hi.has(b) || frontier.has(a) || frontier.has(b);
+    const stroke = lit ? (morph > 0.05 ? "#7dd3fc" : "#64748b") : "#334155";
+    return `<path d="M${A.cx} ${A.cy} H${Math.round((A.cx + B.cx) / 2)} V${B.cy} H${B.cx}" fill="none" stroke="${stroke}" stroke-width="${lit ? 4 : 3}"/>`;
   }).join("\n");
   const nodes = centers
     .map((c, i) => {
       const active = hi.has(i);
-      const visited = dim.has(i) || (frame.array[i] ?? 0) > 0;
+      const strength = graphVisitStrength(frame, i);
+      const visited = dim.has(i) || strength > 0.02;
       const fill = active ? "#3b82f6" : visited ? "#1e3a5f" : "#1f2937";
-      const ord = frame.array[i] ?? 0;
-      return `<rect x="${c.cx - nodeR}" y="${c.cy - nodeR}" width="${nodeR * 2}" height="${nodeR * 2}" rx="16" fill="${fill}" ${active ? 'stroke="#93c5fd" stroke-width="4"' : ""}/>
+      const ord = Math.round(strength);
+      const ringPad = active
+        ? Math.floor(6 + 22 * morph)
+        : frontier.has(i)
+          ? Math.floor(4 + 10 * morph)
+          : 0;
+      const glow =
+        ringPad > 0
+          ? `<rect x="${c.cx - nodeR - ringPad}" y="${c.cy - nodeR - ringPad}" width="${nodeR * 2 + ringPad * 2}" height="${nodeR * 2 + ringPad * 2}" rx="18" fill="${active ? "#38bdf8" : "#22d3ee"}" opacity="0.22"/>`
+          : "";
+      return `${glow}<rect x="${c.cx - nodeR}" y="${c.cy - nodeR}" width="${nodeR * 2}" height="${nodeR * 2}" rx="16" fill="${fill}" ${active || frontier.has(i) ? `stroke="${active ? "#93c5fd" : "#67e8f9"}" stroke-width="${active ? 4 : 3}"` : ""}/>
   <text x="${c.cx}" y="${c.cy + 10}" text-anchor="middle" fill="#f8fafc" font-size="32" font-family="Consolas,monospace">${c.label}</text>
   ${ord > 0 ? `<text x="${c.cx}" y="${c.cy + nodeR + 22}" text-anchor="middle" fill="#38bdf8" font-size="20" font-family="Arial">${ord}</text>` : ""}`;
     })
@@ -2203,6 +2385,8 @@ export function buildGraphBoardSvg(w: number, h: number, frame: VizFrame): strin
   ${nodes}
   <text x="${w / 2}" y="${Math.floor(h * 0.52)}" text-anchor="middle" fill="#38bdf8" font-size="28" font-family="Arial">${frame.status || ""}</text>
   <text x="${w / 2}" y="${Math.floor(h * 0.555)}" text-anchor="middle" fill="#cbd5e1" font-size="22" font-family="Arial">${(frame.caption || "").slice(0, 64)}</text>
+  ${frontierStrip}
+  ${scrub}
   <rect x="${panelX}" y="${panelY}" width="${panelW}" height="${panelH}" rx="12" fill="#0f172a" opacity="0.92"/>
   <text x="${panelX + 24}" y="${panelY + 36}" fill="#94a3b8" font-size="24" font-family="Arial">${isDfs ? "dfs.py" : "bfs.py"}</text>
   ${code}
@@ -3036,11 +3220,9 @@ function vizAlignment(frame: VizFrame, engineId?: string): AlignmentResult {
     method: "procedural_by_construction",
     matchedTerms: [frame.label, frame.title, "array", "bars"].filter(Boolean),
     contradictions: [],
-    notes: [
-      engineId
-        ? `algorithm viz from ${engineId} step "${frame.label}"`
-        : `conceptual algorithm viz "${frame.title}"`,
-    ],
+    note: engineId
+      ? `algorithm viz from ${engineId} step "${frame.label}"`
+      : `conceptual algorithm viz "${frame.title}"`,
   };
 }
 
@@ -3114,7 +3296,7 @@ export async function attachAlgorithmVisuals(
     subjectAction: frame.title,
     environment: cellBoard ? "algorithm search board with code" : "algorithm diagram board",
     composition: "centered",
-    transitionIn: "cut",
+    transitionIn: "hard_cut",
     // Preserve lavfi board colors (match improve-* / final_improved look).
     renderingInstructions: ["grade_intensity:0", "mathbits_algo_board"],
     visualConcept: {

@@ -84,8 +84,24 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
     );
   }
 
+  if (/\bbfs\b|\bdfs\b|đồ thị|do thi|\bgraph\b|traversal|duyệt/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "BFS dùng hàng đợi FIFO — duyệt theo lớp; DFS dùng ngăn xếp LIFO — đi sâu một nhánh trước.",
+            "Cùng độ phức tạp O(V+E); khác cấu trúc frontier: queue vs stack.",
+            "Trên cây A–E: BFS thăm A B C D E; DFS thăm A B D E C.",
+          ]
+        : [
+            "BFS uses a FIFO queue (layer order); DFS uses a LIFO stack (deep branch first).",
+            "Both are O(V+E); the frontier structure differs: queue vs stack.",
+            "On tree A–E: BFS visits A B C D E; DFS visits A B D E C.",
+          ]
+    );
+  }
+
   if (
-    /bubble\s*sort|quick\s*sort|merge\s*sort|binary\s*search|linear\s*search|big\s*o|hash\s*map|linked\s*list|stack|queue|bfs|dfs|recursion|thuật toán|thuat toan|sắp xếp|sap xep|độ phức tạp|do phuc tap|algorithm|sorting|searching/.test(
+    /bubble\s*sort|quick\s*sort|merge\s*sort|binary\s*search|linear\s*search|big\s*o|hash\s*map|linked\s*list|stack|queue|recursion|thuật toán|thuat toan|sắp xếp|sap xep|độ phức tạp|do phuc tap|algorithm|sorting|searching/.test(
       blob
     )
   ) {

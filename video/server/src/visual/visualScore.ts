@@ -12,11 +12,11 @@ import { isPexelsConfigured } from "../providers/adapters/pexelsAdapter.js";
 import { isPixabayConfigured } from "../providers/adapters/pixabayAdapter.js";
 
 function isAlgorithmVizScene(s: SceneVisualResult): boolean {
-  if (s.asset.provider === "algorithm_viz") return true;
+  if (s.asset.provider === "algorithm_viz" || s.asset.provider === "domain_viz") return true;
   const attr = s.asset.attribution as
-    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string }
+    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string; m42?: boolean }
     | undefined;
-  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline);
+  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline || attr?.m42);
 }
 
 export function computeVisualScore(scenes: SceneVisualResult[]): {

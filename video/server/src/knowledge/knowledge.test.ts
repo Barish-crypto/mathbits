@@ -119,10 +119,13 @@ describe("M30.1 teacher", () => {
 });
 
 describe("M30.1 inventory honesty", () => {
-  it("marks scientific simulation kernel as missing", () => {
+  it("marks M4.2 domain viz as partial and keeps graph DB missing", () => {
     const { items, counts } = inventorySummary();
     assert.ok(counts.E >= 1);
-    assert.ok(items.some((i) => i.id === "scientific-simulation-kernel" && i.status === "E"));
+    assert.ok(items.some((i) => i.id === "knowledge-graph-db" && i.status === "E"));
+    assert.ok(items.some((i) => i.id === "scientific-simulation-kernel" && i.status === "C"));
+    assert.ok(items.some((i) => i.id === "domain-visualization-engine" && i.status === "C"));
+    assert.ok(items.some((i) => i.id === "epic-music-library" && i.status === "B"));
     assert.ok(items.some((i) => i.id === "agents-9" && i.status === "A"));
   });
 });
@@ -142,7 +145,8 @@ describe("M30.1 educational workflow", () => {
     assert.deepEqual(pkg.execution!.output, { array: [2, 3, 4] });
     assert.equal(pkg.videoCompat.canFeedFreeProduce, true);
     assert.ok(pkg.teachingPlan.explanation);
-    assert.ok(pkg.honesty.notImplemented.includes("scientific-simulation-kernel"));
+    assert.ok(pkg.honesty.notImplemented.includes("knowledge-graph-db"));
+    assert.ok(pkg.honesty.inventoryOnlyModules.includes("domain-visualization-engine"));
   });
 
   it("resolves bubble sort from natural query", async () => {

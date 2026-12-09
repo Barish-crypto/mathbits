@@ -4,12 +4,12 @@
 
 MathBits exports **one algorithm board** to TikTok:
 
-`TOPIC (+ brand niche) → detectAlgorithmVizKind (topic wins) → Algorithm Engine or Simulation → single-board f(t) → music_only epic bed → QA → Jobs`
+`TOPIC (+ brand niche) → M4.2 domain board (if IMPLEMENTED) else Algorithm/Simulation board → music_only epic bed → QA → Jobs`
 
 Defaults:
 
 - Duration **20–25s** (typical 22)
-- Audio **`music_only`** — epic bed chain: **Epidemic Sound MCP** → `server/data/music/` (seed `epic_trend_mathbits.mp3`) → FFmpeg lavfi; no TTS / caption / Create hook UI
+- Audio **`music_only`** — visualize + animation + music (no TTS / caption / Create hook). Epic bed chain: **Pixabay local** (`server/data/music/`, `pixabay/ATTRIBUTION.json`) → optional Epidemic Sound MCP (`EPIDEMIC_MUSIC_FIRST=1`) → FFmpeg lavfi; free path aligns bed to shot motion accents (`musicMotionSync`)
 - Visual: **1 continuous board** (`algorithm_viz`, realtime encode) with compact ≤3-line code panel on Merge / Bubble / Binary / Graph / Gradient
 - `qa_failed` means gates failed; MP4 may still exist for inspection
 

@@ -15,8 +15,14 @@ import { midSentenceTopic } from "./researchSanitize.js";
 const ALGO_TOPIC_RE =
   /bubble\s*sort|quick\s*sort|merge\s*sort|binary\s*search|linear\s*search|big\s*o|hash\s*map|linked\s*list|stack|queue|bfs|dfs|recursion|thuật toán|thuat toan|sắp xếp|sap xep|độ phức tạp|algorithm|sorting|o\(n/i;
 
+const GRAPH_TOPIC_RE = /\bbfs\b|\bdfs\b|đồ thị|do thi|\bgraph\b|traversal|duyệt/i;
+
 function isAlgorithmTopic(topic: string): boolean {
   return ALGO_TOPIC_RE.test(topic || "");
+}
+
+function isGraphTopic(topic: string): boolean {
+  return GRAPH_TOPIC_RE.test(topic || "");
 }
 
 export function buildStoryBeats(opts: {
@@ -28,6 +34,7 @@ export function buildStoryBeats(opts: {
 }): StoryBeat[] {
   const vi = opts.language.toLowerCase().startsWith("vi");
   const algo = isAlgorithmTopic(opts.topic);
+  const graph = isGraphTopic(opts.topic);
   const dur = normalizeRequestedDurationSec(
     opts.durationTargetSec ?? 22,
     22
@@ -39,31 +46,43 @@ export function buildStoryBeats(opts: {
   const main = sentences[0] || body.slice(0, 120);
   const example =
     sentences[1] ||
-    (algo
+    (graph
       ? vi
-        ? `Ví dụ nhỏ: chạy ${topicInSentence} trên mảng vài phần tử và nhìn từng bước.`
-        : `Tiny example: run ${opts.topic} on a few-element array and watch each step.`
-      : vi
-        ? `Ví dụ: áp dụng 1 bước nhỏ liên quan đến ${topicInSentence} ngay hôm nay.`
-        : `Example: apply one small ${opts.topic} step today.`);
+        ? `Ví dụ nhỏ: duyệt cây A–E — BFS theo lớp bằng hàng đợi FIFO, DFS đi sâu bằng ngăn xếp LIFO.`
+        : `Tiny example: traverse tree A–E — BFS layer-by-layer with a FIFO queue, DFS deep-first with a LIFO stack.`
+      : algo
+        ? vi
+          ? `Ví dụ nhỏ: chạy ${topicInSentence} trên mảng vài phần tử và nhìn từng bước.`
+          : `Tiny example: run ${opts.topic} on a few-element array and watch each step.`
+        : vi
+          ? `Ví dụ: áp dụng 1 bước nhỏ liên quan đến ${topicInSentence} ngay hôm nay.`
+          : `Example: apply one small ${opts.topic} step today.`);
   const insight =
     sentences[2] ||
-    (algo
+    (graph
       ? vi
-        ? `Điểm nhớ: Big O và cách chạy từng bước quan trọng hơn mẹ tip chung chung.`
-        : `Remember: Big O and the step trace matter more than generic tips.`
-      : vi
-        ? `Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc.`
-        : `Insight: progress comes from short loops, not doing everything at once.`);
+        ? `Điểm nhớ: cùng O(V+E) — khác cấu trúc frontier: queue vs stack.`
+        : `Remember: both are O(V+E) — the frontier structure differs: queue vs stack.`
+      : algo
+        ? vi
+          ? `Điểm nhớ: Big O và cách chạy từng bước quan trọng hơn mẹ tip chung chung.`
+          : `Remember: Big O and the step trace matter more than generic tips.`
+        : vi
+          ? `Điểm bất ngờ: tiến bộ đến từ nhịp lặp ngắn, không phải làm hết một lúc.`
+          : `Insight: progress comes from short loops, not doing everything at once.`);
   const extra =
     sentences.slice(3).join(" ") ||
-    (algo
+    (graph
       ? vi
-        ? `Thêm một nhịp: so sánh độ phức tạp hoặc một bước swap/compare trên ví dụ nhỏ.`
-        : `One more beat: compare complexity or one swap/compare on a tiny example.`
-      : vi
-        ? `Thêm một nhịp: ghi lại kết quả sau khi thử ${opts.topic}, rồi chỉnh nhẹ ngày hôm sau.`
-        : `One more beat: note the result after trying ${opts.topic}, then tweak tomorrow.`);
+        ? `Thêm một nhịp: nhìn thứ tự thăm — BFS A B C D E, DFS A B D E C.`
+        : `One more beat: watch visit order — BFS A B C D E, DFS A B D E C.`
+      : algo
+        ? vi
+          ? `Thêm một nhịp: so sánh độ phức tạp hoặc một bước swap/compare trên ví dụ nhỏ.`
+          : `One more beat: compare complexity or one swap/compare on a tiny example.`
+        : vi
+          ? `Thêm một nhịp: ghi lại kết quả sau khi thử ${opts.topic}, rồi chỉnh nhẹ ngày hôm sau.`
+          : `One more beat: note the result after trying ${opts.topic}, then tweak tomorrow.`);
 
   const weights =
     dur <= 18

@@ -13,30 +13,10 @@ import {
 } from "@/lib/brands";
 import { brandPreview } from "@/lib/brandPreview";
 import { LangSwitch } from "@/components/LangSwitch";
+import { epidemicMusicUiFromProvider } from "@/lib/epidemicMusicUi";
 import { parseFetchJson } from "@/lib/parseFetchJson";
-import { ttsCircuitAlertLines } from "@/lib/ttsCircuitUi";
-import { uiCopy } from "@/lib/uiLocale";
+import { localeTag, uiCopy } from "@/lib/uiLocale";
 import { useUiLang } from "@/lib/useUiLang";
-
-interface ProviderRow {
-  id: string;
-  name: string;
-  type: string;
-  base_url: string;
-  is_active: number;
-  created_at: string;
-  has_api_key?: number;
-}
-
-interface BudgetPolicy {
-  id: string;
-  scope: string;
-  name: string;
-  limit_cents: number;
-  warning_threshold: number;
-  is_active: number;
-  created_at: string;
-}
 
 interface CapQuota {
   capability: string;
@@ -64,13 +44,6 @@ interface StatusProvider {
   onboarding?: string;
 }
 
-interface TtsCircuit {
-  open: boolean;
-  openUntil: string | null;
-  remainingMs: number;
-  reason: "ip_rate" | "transient_exhausted" | null;
-}
-
 interface StatusBoard {
   costMode: string;
   daily: {
@@ -82,18 +55,31 @@ interface StatusBoard {
   };
   imageOrder?: string[];
   preferPollinations?: boolean;
-  ttsCircuit?: TtsCircuit;
   providers: StatusProvider[];
+}
+
+interface AudioStatus {
+  features?: { epidemicMusic?: boolean; moodMusic?: boolean };
+  providers?: {
+    epidemic_sound?: {
+      configured?: boolean;
+      enabled?: boolean;
+      allowPreview?: boolean;
+      role?: string;
+      docs?: string;
+      keyFile?: string;
+      license?: string;
+    };
+    ffmpeg_local?: { configured?: boolean; role?: string };
+  };
 }
 
 export default function SettingsPage() {
   const [lang, setLang] = useUiLang();
-  const [providers, setProviders] = useState<ProviderRow[]>([]);
-  const [budgets, setBudgets] = useState<BudgetPolicy[]>([]);
   const [board, setBoard] = useState<StatusBoard | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [audioStatus, setAudioStatus] = useState<AudioStatus | null>(null);
   const [error, setError] = useState("");
-  const [activeTab, setActiveTab] = useState<"free" | "brand" | "providers" | "budgets" | "system">("free");
+  const [activeTab, setActiveTab] = useState<"free" | "brand" | "system">("free");
   const [keyProvider, setKeyProvider] = useState("freellmapi");
   const [keyValue, setKeyValue] = useState("");
   const [keyBaseUrl, setKeyBaseUrl] = useState("http://127.0.0.1:3040/v1");
@@ -113,9 +99,6 @@ export default function SettingsPage() {
     reason?: string;
     softCaps?: Record<string, unknown>;
   } | null>(null);
-  const [dryRunJobId, setDryRunJobId] = useState("");
-  const [dryRunBusy, setDryRunBusy] = useState(false);
-  const [dryRunMsg, setDryRunMsg] = useState("");
   const [healthStamp, setHealthStamp] = useState<{
     status?: string;
     version?: string;
@@ -185,32 +168,13 @@ export default function SettingsPage() {
   };
 
   const fetchData = async () => {
-    // Brand pack must load even when providers/budgets fail — Brand tab is independent.
+    // Brand pack must load even when free-board status fails — Brand tab is independent.
     const brandPromise = loadBrandPack();
     try {
-      const [providersRes, budgetsRes, statusRes] = await Promise.all([
-        fetch("/api/settings/providers", { cache: "no-store" }),
-        fetch("/api/settings/budgets", { cache: "no-store" }),
+      const [statusRes, audioRes] = await Promise.all([
         fetch("/api/providers/status", { cache: "no-store" }),
+        fetch("/api/audio/status", { cache: "no-store" }),
       ]);
-      const providersParsed = await parseFetchJson<ProviderRow[] | { error?: string }>(providersRes);
-      const budgetsParsed = await parseFetchJson<BudgetPolicy[] | { error?: string }>(budgetsRes);
-      if (!providersParsed.ok) {
-        throw new Error(
-          !Array.isArray(providersParsed.data) && providersParsed.data.error
-            ? providersParsed.data.error
-            : `Failed to fetch providers (${providersParsed.status})`
-        );
-      }
-      if (!budgetsParsed.ok) {
-        throw new Error(
-          !Array.isArray(budgetsParsed.data) && budgetsParsed.data.error
-            ? budgetsParsed.data.error
-            : `Failed to fetch budgets (${budgetsParsed.status})`
-        );
-      }
-      setProviders(Array.isArray(providersParsed.data) ? providersParsed.data : []);
-      setBudgets(Array.isArray(budgetsParsed.data) ? budgetsParsed.data : []);
       if (statusRes.ok) {
         const boardParsed = await parseFetchJson<StatusBoard>(statusRes);
         if (boardParsed.ok) setBoard(boardParsed.data);
@@ -218,15 +182,20 @@ export default function SettingsPage() {
       } else {
         setBoard(null);
       }
+      if (audioRes.ok) {
+        const audioParsed = await parseFetchJson<AudioStatus>(audioRes);
+        if (audioParsed.ok) setAudioStatus(audioParsed.data);
+        else setAudioStatus(null);
+      } else {
+        setAudioStatus(null);
+      }
       setError("");
     } catch (e) {
-      setProviders([]);
-      setBudgets([]);
       setBoard(null);
+      setAudioStatus(null);
       setError(e instanceof Error ? e.message : "Unknown error");
     } finally {
       await brandPromise;
-      setLoading(false);
     }
   };
 
@@ -275,8 +244,6 @@ export default function SettingsPage() {
             [
               ["free", uiCopy.settings(lang, "tabFree")],
               ["brand", uiCopy.settings(lang, "tabBrand")],
-              ["providers", uiCopy.settings(lang, "tabProviders")],
-              ["budgets", uiCopy.settings(lang, "tabBudgets")],
               ["system", uiCopy.settings(lang, "tabSystem")],
             ] as const
           ).map(([id, label]) => (
@@ -307,18 +274,9 @@ export default function SettingsPage() {
             {board ? (
               <>
                 <p className="text-xs text-gray-500 font-mono mb-4">
-                  image order: {(board.imageOrder || []).join(" → ") || "—"}
+                  {uiCopy.settings(lang, "imageOrder")}:{" "}
+                  {(board.imageOrder || []).join(" → ") || "—"}
                 </p>
-                {(() => {
-                  const ttsAlert = ttsCircuitAlertLines(board.ttsCircuit);
-                  if (!ttsAlert) return null;
-                  return (
-                    <div className="mb-4 rounded-lg border border-orange-700/70 bg-orange-950/40 px-4 py-3 text-sm text-orange-100">
-                      <div className="font-medium">{ttsAlert.title}</div>
-                      <div className="mt-1 text-xs text-orange-200/90">{ttsAlert.detail}</div>
-                    </div>
-                  );
-                })()}
                 <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6 text-sm">
                   <div className="bg-gray-700 rounded p-3">
                     <div className="text-gray-400">{uiCopy.settings(lang, "costMode")}</div>
@@ -365,6 +323,59 @@ export default function SettingsPage() {
               <p className="text-gray-400 mb-4">{uiCopy.settings(lang, "boardUnavailable")}</p>
             )}
 
+            {(() => {
+              const music = epidemicMusicUiFromProvider(audioStatus?.providers?.epidemic_sound);
+              return (
+                <div className="mb-6 rounded-lg border border-cyan-800/50 bg-cyan-950/30 px-4 py-3 text-sm space-y-2">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="font-medium text-cyan-100">
+                        {uiCopy.settings(lang, "musicChain")}
+                      </div>
+                      <div className="mt-1 text-xs text-cyan-200/90 font-mono">
+                        {uiCopy.settings(lang, "musicChainSteps")}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="text-xs px-2 py-1 rounded border border-cyan-700 text-cyan-100 hover:bg-cyan-900/50"
+                      onClick={() => void fetchData()}
+                    >
+                      {uiCopy.settings(lang, "epidemicRefresh")}
+                    </button>
+                  </div>
+                  <div
+                    className={`text-xs ${
+                      music.ready
+                        ? "text-emerald-200"
+                        : music.disabledByEnv
+                          ? "text-orange-200"
+                          : "text-amber-100"
+                    }`}
+                  >
+                    {uiCopy.settings(lang, music.statusKey)}
+                    {music.allowPreview
+                      ? ` · ${uiCopy.settings(lang, "epidemicPreview")}`
+                      : ""}
+                  </div>
+                  <div className="text-xs text-cyan-200/80 font-mono break-all">
+                    {uiCopy.settings(lang, "epidemicKeyFile")}: {music.keyFile}
+                  </div>
+                  <div className="flex flex-wrap gap-3 text-xs">
+                    <a
+                      className="text-cyan-300 underline hover:text-cyan-100"
+                      href={music.docsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      {uiCopy.settings(lang, "epidemicDocs")}
+                    </a>
+                    <span className="text-cyan-200/70">{uiCopy.settings(lang, "epidemicFallback")}</span>
+                  </div>
+                </div>
+              );
+            })()}
+
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm">
                 <thead>
@@ -407,18 +418,22 @@ export default function SettingsPage() {
                           ) : null}
                         </td>
                         <td className="py-2 font-mono text-xs">
-                          {p.keyFingerprint || (p.keyConfigured ? "n/a" : "missing")}
+                          {p.keyFingerprint ||
+                            (p.keyConfigured ? "n/a" : uiCopy.settings(lang, "keyMissing"))}
                         </td>
                         <td className="py-2 font-mono text-xs">
                           {p.remainingQuotaHint ?? "—"}
                           {imageQ?.cooldownUntil && Number.isFinite(Date.parse(imageQ.cooldownUntil)) && Date.parse(imageQ.cooldownUntil) > Date.now() ? (
                             <div className="text-orange-300 mt-1">
-                              cooldown {new Date(imageQ.cooldownUntil).toLocaleString("vi-VN")}
+                              cooldown{" "}
+                              {new Date(imageQ.cooldownUntil).toLocaleString(localeTag(lang))}
                             </div>
                           ) : null}
                         </td>
                         <td className="py-2 text-xs text-gray-400">
-                          {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt)) ? new Date(p.lastSuccessAt).toLocaleString("vi-VN") : "—"}
+                          {p.lastSuccessAt && Number.isFinite(Date.parse(p.lastSuccessAt))
+                            ? new Date(p.lastSuccessAt).toLocaleString(localeTag(lang))
+                            : "—"}
                           {p.lastError ? <div className="text-red-400">{p.lastError}</div> : null}
                         </td>
                       </tr>
@@ -441,7 +456,6 @@ export default function SettingsPage() {
                   onChange={(e) => setKeyProvider(e.target.value)}
                 >
                   <option value="freellmapi">FreeLLMAPI</option>
-                  <option value="gemini">Gemini (trial — needs COST_MODE=allow_trial)</option>
                 </select>
               </div>
               <div>
@@ -590,81 +604,6 @@ export default function SettingsPage() {
               </button>
               {brandMsg && <p className="text-sm text-blue-200">{brandMsg}</p>}
             </>
-          )}
-        </section>
-      )}
-
-      {activeTab === "providers" && (
-        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">{uiCopy.settings(lang, "providersTitle")}</h2>
-          {loading ? (
-            <div className="text-center py-8 text-gray-400">{uiCopy.settings(lang, "loading")}</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-gray-700">
-                    <th className="pb-3 font-medium">ID</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colName")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colType")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "baseUrl")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colKey")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colStatus")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {providers.map((p) => (
-                    <tr key={p.id} className="border-b border-gray-800">
-                      <td className="py-3 font-mono text-sm">{p.id}</td>
-                      <td className="py-3 font-medium">{p.name}</td>
-                      <td className="py-3 capitalize">{p.type}</td>
-                      <td className="py-3 text-sm text-gray-400">{p.base_url}</td>
-                      <td className="py-3">{p.has_api_key ? "set" : "—"}</td>
-                      <td className="py-3">
-                        <span className={`inline-block px-3 py-1 rounded-full text-xs font-medium ${p.is_active ? "bg-green-600" : "bg-gray-600"}`}>
-                          {p.is_active ? "Active" : "Inactive"}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      )}
-
-      {activeTab === "budgets" && (
-        <section className="bg-gray-800 rounded-lg p-6 border border-gray-700">
-          <h2 className="text-xl font-bold mb-4">{uiCopy.settings(lang, "budgetsTitle")}</h2>
-          <p className="text-sm text-gray-400 mb-4">{uiCopy.settings(lang, "budgetsHelp")}</p>
-          {loading ? (
-            <div className="text-center py-8 text-gray-400">{uiCopy.settings(lang, "loading")}</div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left">
-                <thead>
-                  <tr className="border-b border-gray-700">
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colName")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colLimit")}</th>
-                    <th className="pb-3 font-medium">{uiCopy.settings(lang, "colStatus")}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {budgets.map((b) => (
-                    <tr key={b.id} className="border-b border-gray-800">
-                      <td className="py-3">{b.name || "—"}</td>
-                      <td className="py-3">
-                        {Number.isFinite(b.limit_cents)
-                          ? `$${(b.limit_cents / 100).toFixed(2)}`
-                          : "—"}
-                      </td>
-                      <td className="py-3">{b.is_active ? "Active" : "Inactive"}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
           )}
         </section>
       )}
@@ -1122,57 +1061,6 @@ export default function SettingsPage() {
             </pre>
           )}
 
-          <div className="border-t border-gray-700 pt-4 space-y-3">
-            <h3 className="text-lg font-semibold">Publisher dry-run</h3>
-            <p className="text-sm text-gray-400">
-              Gọi <code className="text-gray-300">POST /api/publish</code> với{" "}
-              <code className="text-gray-300">dryRun=true</code>. Free path không bao giờ post
-              TikTok — kỳ vọng <code className="text-gray-300">success=false</code>.
-            </p>
-            <label className="block text-sm text-gray-400">
-              Video job ID
-              <input
-                className="mt-1 w-full rounded-lg border border-gray-600 bg-gray-900 px-3 py-2 font-mono text-sm text-white"
-                value={dryRunJobId}
-                onChange={(e) => setDryRunJobId(e.target.value)}
-                placeholder="job-free-…"
-              />
-            </label>
-            <button
-              type="button"
-              disabled={dryRunBusy || !dryRunJobId.trim()}
-              className="px-4 py-2 rounded-lg bg-slate-600 hover:bg-slate-500 disabled:opacity-50 text-sm"
-              onClick={async () => {
-                setDryRunBusy(true);
-                setDryRunMsg("");
-                try {
-                  const { buildPublisherDryRunBody, interpretPublisherDryRun } = await import(
-                    "@/lib/publisherDryRun"
-                  );
-                  const res = await fetch("/api/publish", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify(buildPublisherDryRunBody(dryRunJobId)),
-                  });
-                  const { ok, status, data } = await parseFetchJson<Record<string, unknown> & {
-                    error?: string;
-                  }>(res);
-                  const view = interpretPublisherDryRun(data, ok);
-                  if (!view.ok) {
-                    throw new Error(data?.error || view.summary || `HTTP ${status}`);
-                  }
-                  setDryRunMsg(view.summary + (view.reason ? ` · ${view.reason}` : ""));
-                } catch (e) {
-                  setDryRunMsg(e instanceof Error ? e.message : String(e));
-                } finally {
-                  setDryRunBusy(false);
-                }
-              }}
-            >
-              {dryRunBusy ? "Dry-running…" : "Dry-run publish (no TikTok)"}
-            </button>
-            {dryRunMsg && <p className="text-sm text-blue-200">{dryRunMsg}</p>}
-          </div>
         </section>
       )}
     </main>

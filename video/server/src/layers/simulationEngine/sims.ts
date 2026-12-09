@@ -27,6 +27,8 @@ export interface SimFrame {
   /** Fractional cursor for smooth Gradient Descent ball. */
   cursorX?: number;
   lossValue?: number;
+  /** Graph frontier (queue/stack) node ids. */
+  frontier?: number[];
 }
 
 export type SimKind =
@@ -695,6 +697,7 @@ function keyToFrame(k: GraphKey, index: number): SimFrame {
     complexity: "O(V+E)",
     status: `đã thăm ${seen}/5`,
     codeLine: k.codeLine,
+    frontier: [...k.frontier],
   };
 }
 
@@ -706,13 +709,13 @@ function simulateGraph(n: number, topic = ""): SimulationResult {
   const onlyDfs = wantsDfs && !wantsBfs && !/vs|so sánh/.test(t);
 
   const keys = onlyDfs ? dfsKeys() : compare ? [...bfsKeys(), ...dfsKeys()] : bfsKeys();
-  const frames = densify((u, i) => {
-    const idx = Math.min(keys.length - 1, Math.floor(u * (keys.length - 0.0001)));
-    return keyToFrame(keys[idx]!, i);
-  }, n);
+  // Discrete teaching keys only — never triplicate identical boards.
+  // Motion comes from vizFrameAt morph between distinct keys (job-free-1796770062179 freeze root cause).
+  void n;
+  const frames = keys.map((k, i) => keyToFrame(k, i));
 
   return {
-    simId: compare ? "sim-bfs-dfs-v2" : onlyDfs ? "sim-dfs-v2" : "sim-bfs-v2",
+    simId: compare ? "sim-bfs-dfs-v3" : onlyDfs ? "sim-dfs-v3" : "sim-bfs-v3",
     kind: "graph",
     deterministic: true,
     systemClass: "discrete",
@@ -720,10 +723,10 @@ function simulateGraph(n: number, topic = ""): SimulationResult {
     stepCount: frames.length,
     notes: [
       compare
-        ? "BFS then DFS on the same teaching tree (A→B,C; B→D,E)"
+        ? "BFS then DFS on the same teaching tree (A→B,C; B→D,E); unique keys only"
         : onlyDfs
-          ? "DFS preorder on teaching tree"
-          : "BFS layer expansion on teaching tree",
+          ? "DFS preorder on teaching tree; unique keys only"
+          : "BFS layer expansion on teaching tree; unique keys only",
       `adj=${JSON.stringify(GRAPH_ADJ)}`,
     ],
   };
@@ -922,9 +925,9 @@ export function listSimulationIds(): string[] {
     "sim-selection-sort-v2",
     "sim-linked-list-v2",
     "sim-linked-list-vs-array-v2",
-    "sim-bfs-v2",
-    "sim-dfs-v2",
-    "sim-bfs-dfs-v2",
+    "sim-bfs-v3",
+    "sim-dfs-v3",
+    "sim-bfs-dfs-v3",
     "sim-gradient-v3",
     "sim-recursion-v1",
     "sim-array-v1",

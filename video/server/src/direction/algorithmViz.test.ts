@@ -10,6 +10,7 @@ import {
   bubbleSortSteps,
   buildArrayBarsLavfi,
   buildArrayBarsSvg,
+  buildGraphBoardLavfi,
   buildSearchBoardSvg,
   clampAlgorithmDurationSec,
   annotateArrayChanges,
@@ -153,12 +154,33 @@ describe("algorithmViz", () => {
       const p = motionProfileFor(kind);
       assert.ok(p.motionFps >= 20, kind);
       assert.ok(p.hold <= 0.35, kind);
-      assert.ok(p.denseMinSteps >= 28, kind);
+      // Graph uses unique teaching keys (12) — pad-denseMinSteps caused freezedetect on job-free-1796770062179.
+      assert.ok(p.denseMinSteps >= (kind === "graph" ? 12 : 28), kind);
     }
+    assert.ok(motionProfileFor("graph").hold <= 0.1);
     assert.ok(motionProfileFor("gradient").hold < motionProfileFor("bubble_sort").hold);
     const layouts = [{ cx: 100 }, { cx: 200 }, { cx: 300 }];
     assert.equal(fractionalLayoutCx(layouts, 1.5), 250);
     assert.equal(fractionalLayoutCx(layouts, 0), 100);
+  });
+
+  it("job-free-1796770062179: graph morph lavfi moves scrub + glow between steps", () => {
+    const { frames } = framesForTopic("BFS vs DFS", 12);
+    assert.ok(frames.length >= 2);
+    const mid = lerpVizFrame(frames[0]!, frames[1]!, 0.4);
+    assert.ok(mid.cursorX != null && mid.cursorX > 0 && mid.cursorX < 1);
+    const a = buildGraphBoardLavfi(1080, 1920, { ...frames[0]!, cursorX: 0 });
+    const b = buildGraphBoardLavfi(1080, 1920, { ...mid, cursorX: mid.cursorX });
+    assert.notEqual(a, b, "morph scrub/glow must change lavfi pixels");
+    assert.match(b, /drawbox=x=\d+:y=\d+:w=\d+:h=28/);
+    // Global scrub keeps moving even across hold pads.
+    const f0 = vizFrameAt(frames, 0.2);
+    const f1 = vizFrameAt(frames, 0.21);
+    assert.ok((f0.cursorX ?? 0) < (f1.cursorX ?? 0));
+    assert.notEqual(
+      buildGraphBoardLavfi(1080, 1920, f0),
+      buildGraphBoardLavfi(1080, 1920, f1)
+    );
   });
 
   it("Binary Search markers stay fractional during morph (pointer glide)", () => {

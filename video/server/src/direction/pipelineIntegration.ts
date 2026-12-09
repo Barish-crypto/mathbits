@@ -11,6 +11,10 @@ import { scoreAssetRelevance } from "./visualAlignment.js";
 import { proceduralAvailable } from "./proceduralShot.js";
 import { attachAlgorithmVisuals } from "./algorithmViz.js";
 import { isAlgorithmVisualBrief } from "./visualConcepts.js";
+import {
+  attachDomainVisuals,
+  shouldAttachDomainVisuals,
+} from "../domains/attachDomainVisuals.js";
 import { computeImageDHash } from "./dhash.js";
 import { analyzeFinalMp4 } from "./cinematicQa.js";
 import { planTargetedRevisions } from "./revisionPlanner.js";
@@ -142,11 +146,11 @@ export function makeShotFallback(opts: {
 function isAlgorithmVizAsset(shot: ShotSpec): boolean {
   const a = shot.visualAssets?.[0];
   if (!a) return false;
-  if (a.provider === "algorithm_viz") return true;
+  if (a.provider === "algorithm_viz" || a.provider === "domain_viz") return true;
   const attr = a.attribution as
-    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string }
+    | { realtime?: boolean; singleBoard?: boolean; algorithmTimeline?: string; m42?: boolean }
     | undefined;
-  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline);
+  return !!(attr?.realtime || attr?.singleBoard || attr?.algorithmTimeline || attr?.m42);
 }
 
 function legacyMotion(shot: ShotSpec): KenBurnsMotion {
@@ -177,7 +181,7 @@ function legacyAssetScore(shot: ShotSpec): number {
   const a = shot.visualAssets[0];
   if (!a) return 0;
   // MathBits algorithm board: high alignment by construction; score above visual pass band.
-  if (a.provider === "algorithm_viz") {
+  if (a.provider === "algorithm_viz" || a.provider === "domain_viz") {
     return Math.round(70 + 25 * (shot.alignment?.score ?? 0.9));
   }
   if (a.kind === "photo" || a.kind === "video") return Math.round(40 + 45 * (shot.alignment?.score ?? 0));
@@ -254,8 +258,30 @@ export async function planCinematicProduction(input: PlanCinematicInput): Promis
   getPixabayApiKey();
   getPexelsApiKey();
   const algoBrief = isAlgorithmVisualBrief(input.brief);
+  const domainBrief = shouldAttachDomainVisuals(input.brief.topic || "");
   let workingShots = planned.shots;
-  if (algoBrief) {
+  let usedDomainViz = false;
+  // Prefer M4.2 domain board when topic matches an IMPLEMENTED concept (math/physics/…).
+  if (domainBrief) {
+    try {
+      const attached = await attachDomainVisuals(planned.shots, input.workDir, input.brief);
+      if (attached?.shots.length) {
+        workingShots = attached.shots;
+        usedDomainViz = true;
+        logger.info("domain viz attached", {
+          jobId: input.jobId,
+          domainId: attached.domainId,
+          conceptId: attached.conceptId,
+        });
+      }
+    } catch (e) {
+      logger.warn("domain viz attach failed — trying algorithm/stock", {
+        jobId: input.jobId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
+  if (!usedDomainViz && algoBrief) {
     try {
       const attached = await attachAlgorithmVisuals(planned.shots, input.workDir, input.brief);
       if (attached?.shots.length) workingShots = attached.shots;
@@ -266,9 +292,10 @@ export async function planCinematicProduction(input: PlanCinematicInput): Promis
       });
     }
   }
-  // MathBits / algorithm topics: prefer real viz stills; do not pull lifestyle stock.
+  // MathBits / algorithm / domain topics: prefer real viz; do not pull lifestyle stock.
+  const skipLifestyleStock = algoBrief || usedDomainViz || domainBrief;
   const hasStock =
-    !algoBrief && !input.skipStock && (isPixabayConfigured() || isPexelsConfigured());
+    !skipLifestyleStock && !input.skipStock && (isPixabayConfigured() || isPexelsConfigured());
   const recentIds = loadRecentStockIds();
   for (const id of input.excludeAssetIds ?? []) {
     recentIds.add(id);
@@ -281,7 +308,7 @@ export async function planCinematicProduction(input: PlanCinematicInput): Promis
     workDir: input.workDir,
     scorer: scoreAssetRelevance,
     recentIds,
-    skipStock: algoBrief || input.skipStock || !hasStock,
+    skipStock: skipLifestyleStock || input.skipStock || !hasStock,
     fallback: makeShotFallback({
       workDir: input.workDir,
       palette: planned.style.palette,

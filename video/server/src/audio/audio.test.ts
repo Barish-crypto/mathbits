@@ -390,7 +390,7 @@ describe("musicLibrary", () => {
     }
   });
 
-  it("prefers Epidemic Sound when MCP key is configured", async () => {
+  it("prefers Epidemic Sound when MCP key is configured and local library is empty", async () => {
     const { isEpidemicConfigured } = await import("./epidemicMcp.js");
     if (!isEpidemicConfigured()) return;
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-epidemic-"));
@@ -413,6 +413,38 @@ describe("musicLibrary", () => {
       else process.env.FREE_MUSIC_DIR = prevMusicDir;
       if (prevEpidemic === undefined) delete process.env.EPIDEMIC_MUSIC;
       else process.env.EPIDEMIC_MUSIC = prevEpidemic;
+    }
+  });
+
+  it("prefers local Pixabay epic beds over lavfi when present", async () => {
+    const musicRoot = path.resolve(process.cwd(), "data", "music");
+    const pixabay = fs
+      .readdirSync(musicRoot)
+      .filter((f) => /^pixabay_epic_.*\.mp3$/i.test(f));
+    if (!pixabay.length) return;
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-pixabay-"));
+    const out = path.join(tmp, "bed.mp3");
+    const prevEpidemic = process.env.EPIDEMIC_MUSIC;
+    const prevMusicDir = process.env.FREE_MUSIC_DIR;
+    process.env.EPIDEMIC_MUSIC = "0";
+    process.env.FREE_MUSIC_DIR = musicRoot;
+    try {
+      const { pickLocalTrendMusic, attributionForLocalMusic } = await import("./musicLibrary.js");
+      const picked = pickLocalTrendMusic(musicRoot);
+      assert.ok(picked);
+      assert.match(path.basename(picked!), /pixabay/i);
+      const attr = attributionForLocalMusic(picked!);
+      assert.equal(attr.provider, "pixabay");
+      assert.equal(attr.commercialUse, true);
+      const r = await resolveTrendEpicMusic(out, 6);
+      assert.equal(r.provider, "pixabay");
+      assert.ok(fs.existsSync(r.localPath));
+      assert.ok(fs.statSync(r.localPath).size > 8_000);
+    } finally {
+      if (prevEpidemic === undefined) delete process.env.EPIDEMIC_MUSIC;
+      else process.env.EPIDEMIC_MUSIC = prevEpidemic;
+      if (prevMusicDir === undefined) delete process.env.FREE_MUSIC_DIR;
+      else process.env.FREE_MUSIC_DIR = prevMusicDir;
     }
   });
 

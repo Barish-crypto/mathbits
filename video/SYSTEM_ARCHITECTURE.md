@@ -51,9 +51,11 @@ The wider Knowledge Universe labs (Teacher, Graph, Virtual Studio, …) share kn
 TOPIC (+ niche) → detectAlgorithmVizKind (topic first)
   → Algorithm Engine | Computational Simulation
   → 1 board animate f(t)
-  → music_only epic bed
+  → music_only epic bed (Pixabay local → Epidemic optional → lavfi; motion-accent sync)
   → QA → Jobs (completed | qa_failed with inspectable MP4)
 ```
+
+**M4.2 Create wire:** IMPLEMENTED domain topics → `attachDomainVisuals` → `domain_viz` board (music_only). Lab script `m42-live-experiments.mts` remains for batch experiments; inventory **C**; audit under `server/outputs/m42/independent-audit/`.
 
 Brand niches (VI): **Sắp xếp** · **Tìm kiếm** · **Độ phức tạp** · **Cấu trúc dữ liệu** · **Đồ thị & ML cơ bản**.
 

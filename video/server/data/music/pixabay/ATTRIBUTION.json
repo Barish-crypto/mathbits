@@ -1,0 +1,43 @@
+{
+  "license": "Pixabay Content License",
+  "licenseUrl": "https://pixabay.com/service/license-summary/",
+  "sourceSearch": "https://pixabay.com/vi/music/search/epic/",
+  "note": "Free for commercial use under Pixabay license. No music API — files downloaded manually from CDN download URLs on track pages. Prefer music_only (visualize + animation + music, no voice).",
+  "tracks": [
+    {
+      "id": "110409",
+      "file": "pixabay_universehero_distant_110409.mp3",
+      "rootAlias": "pixabay_epic_distant_110409.mp3",
+      "title": "Distant",
+      "author": "UNIVERSEHERO",
+      "pageUrl": "https://pixabay.com/music/cinematic-distant-110409/",
+      "cdnUrl": "https://cdn.pixabay.com/download/audio/2022/04/29/audio_202310dce8.mp3?filename=universehero-distant-110409.mp3",
+      "mood": "epic_trend",
+      "durationSecApprox": 79
+    },
+    {
+      "id": "645581",
+      "file": "pixabay_atlasaudio_dramatic_action_645581.mp3",
+      "rootAlias": "pixabay_epic_dramatic_645581.mp3",
+      "title": "Dramatic Action",
+      "author": "AtlasAudio",
+      "pageUrl": "https://pixabay.com/music/action-dramatic-action-645581/",
+      "cdnUrl": "https://cdn.pixabay.com/download/audio/2026/12/02/audio_965a282425.mp3?filename=atlasaudio-dramatic-action-645581.mp3",
+      "mood": "epic_trend",
+      "durationSecApprox": 121,
+      "contentIdRegistered": true
+    },
+    {
+      "id": "645072",
+      "file": "pixabay_atlasaudio_adventure_epic_645072.mp3",
+      "rootAlias": "pixabay_epic_adventure_645072.mp3",
+      "title": "Adventure Epic",
+      "author": "AtlasAudio",
+      "pageUrl": "https://pixabay.com/music/adventure-adventure-epic-645072/",
+      "cdnUrl": "https://cdn.pixabay.com/download/audio/2026/12/02/audio_c9c7d6fc73.mp3?filename=atlasaudio-adventure-epic-645072.mp3",
+      "mood": "epic_trend",
+      "durationSecApprox": 115,
+      "contentIdRegistered": true
+    }
+  ]
+}

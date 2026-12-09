@@ -142,6 +142,29 @@ describe("multiScript + hooks + story", () => {
     assert.doesNotMatch(spoken, /nhịp lặp ngắn|tiến bộ đến từ|cảm giác khi áp dụng/i);
     assert.match(spoken, /O\(n|Merge|Bubble|thuật toán|phức tạp|swap|compare|mảng/i);
   });
+
+  it("job-free-1796770062179: BFS vs DFS story beats talk graph/queue/stack — not array pads", () => {
+    const script = {
+      style: "educational" as const,
+      hook: "BFS vs DFS khác nhau chỗ nào?",
+      body: "BFS theo lớp; DFS đi sâu.",
+      cta: "Follow MathBits.",
+      fullText: "",
+      wordCount: 12,
+      estimatedDurationSec: 22,
+    };
+    script.fullText = `${script.hook} ${script.body} ${script.cta}`;
+    const story = buildStoryBeats({
+      hook: script.hook,
+      script,
+      topic: "BFS vs DFS khác nhau thế nào",
+      language: "vi",
+      durationTargetSec: 22,
+    });
+    const spoken = storyToSpokenScript(story, 22);
+    assert.doesNotMatch(spoken, /mảng vài phần tử/i);
+    assert.match(spoken, /hàng đợi|ngăn xếp|FIFO|LIFO|FIFO|BFS|DFS/i);
+  });
 });
 
 describe("retention + factCheck + score", () => {

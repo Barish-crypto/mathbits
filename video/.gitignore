@@ -60,6 +60,9 @@ server/data/.pexels_api_key
 server/data/.epidemic_mcp_api_key
 server/data/music/epidemic/
 server/data/_epidemic_*
+server/data/_viz_probe/
+# Junction duplicate of repo-root .cursor/skills — keep local only
+.cursor/skills/
 server/data/.prompts_chat_mcp_key
 server/data/prompts_mcp_*.json
 server/data/prompt_library.json

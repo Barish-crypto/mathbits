@@ -1230,6 +1230,51 @@ export async function executeFreeLivePipeline(
     providersUsed.music = music.provider;
     audioReport = { ...audioReport, music };
   }
+  // music_only: align BGM energy peaks to shot / motion accents (visualize + music, no voice).
+  if (audioMode === "music_only" && musicPath && fs.existsSync(musicPath)) {
+    try {
+      const { motionAccentTimes, renderMotionSyncedMusic } = await import(
+        "../audio/musicMotionSync.js"
+      );
+      const bedDur = Math.max(totalDur, targetDur);
+      const accents = motionAccentTimes(
+        sceneAssets.map((s) =>
+          typeof s.durationSec === "number" && Number.isFinite(s.durationSec) && s.durationSec > 0
+            ? s.durationSec
+            : 0
+        ),
+        bedDur
+      );
+      const syncedPath = path.join(workDir, "bed_motion_synced.mp3");
+      const synced = await renderMotionSyncedMusic(musicPath, syncedPath, bedDur, accents);
+      musicPath = synced.localPath;
+      fs.writeFileSync(
+        path.join(workDir, "music_motion_sync.json"),
+        JSON.stringify(
+          {
+            audioMode: "music_only",
+            sourceMusic: audioReport.music?.localPath || null,
+            provider: audioReport.music?.provider || providersUsed.music || null,
+            plan: synced.plan,
+          },
+          null,
+          2
+        ),
+        "utf8"
+      );
+      if (audioReport.music) {
+        audioReport = {
+          ...audioReport,
+          music: { ...audioReport.music, localPath: musicPath, durationSec: bedDur },
+        };
+      }
+    } catch (e) {
+      logger.warn("music↔motion sync skipped", {
+        jobId: state.jobId,
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  }
 
   // Captions: prefer phrase timestamps from TTS; always VN-format for burn-in.
   // Clip to render timeline so Analysis never sees cues past media when voice overshot.

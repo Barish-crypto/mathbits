@@ -61,20 +61,20 @@ export const UNAVAILABLE_PRODUCT_ROUTES = [
 ] as const;
 
 /**
- * Suggested algorithm topics for Create — aligned with brand niche sampleTopics
- * (Sắp xếp / Tìm kiếm / Độ phức tạp / Cấu trúc dữ liệu / Đồ thị & ML).
- * Real deterministic engines today: Merge Sort, Bubble Sort, Binary Search.
+ * Suggested Create topics — algorithm engines + M4.2 IMPLEMENTED domain boards.
+ * Domain chips route through `attachDomainVisuals` (music_only · 20–25s).
  */
 export const ALGORITHM_TOPIC_SUGGESTIONS = [
   "Merge Sort chia để trị",
   "Bubble Sort hoạt động thế nào",
   "Binary Search tìm kiếm nhị phân",
+  "Hàm bậc hai y = x² − 2x − 3",
+  "Chuyển động ném xiên",
+  "Nhân bản DNA",
   "Big O: O(n) vs O(n²)",
-  "Quick Sort chia để trị",
-  "Stack vs Queue",
   "Hash map dùng để làm gì",
   "BFS vs DFS",
   "Gradient Descent là gì",
-  "Recursion giải thích dễ",
-  "Linked list vs array",
+  "Phân tử nước H₂O",
+  "Quỹ đạo tròn hành tinh",
 ] as const;

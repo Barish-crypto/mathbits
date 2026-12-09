@@ -59,6 +59,12 @@ describe("computational Simulation Engine", () => {
     assert.ok(r.frames.some((f) => (f.buckets || []).some((b) => b.entries.length > 0)));
   });
 
+  it("BFS/DFS topics win over stack/queue keyword collisions", () => {
+    assert.equal(detectAlgorithmVizKind("BFS queue vs DFS stack — thứ tự thăm cây A-E"), "graph");
+    assert.equal(detectAlgorithmVizKind("So sánh BFS FIFO và DFS LIFO trên cây A-E"), "graph");
+    assert.equal(detectAlgorithmVizKind("Stack vs Queue cơ bản"), "stack_queue");
+  });
+
   it("BFS vs DFS uses graph layout with both traversals — never binary_search board", () => {
     const topic = "BFS vs DFS";
     assert.equal(detectAlgorithmVizKind(topic), "graph");
@@ -70,6 +76,26 @@ describe("computational Simulation Engine", () => {
     assert.ok(r.frames.every((f) => !/binary_search|Binary Search/i.test(`${f.algoName} ${f.title}`)));
     assert.ok(r.frames.some((f) => /đã thăm/i.test(f.status || "")));
     assert.ok(r.frames.some((f) => /hàng đợi|ngăn xếp/i.test(f.caption || "")));
+  });
+
+  it("job-free-1796770062179: BFS vs DFS keeps unique teaching keys (no densify triplicate)", () => {
+    const sim = runSimulation("graph", { shotCount: 36, topic: "BFS vs DFS khác nhau thế nào" });
+    assert.match(sim.simId, /bfs-dfs-v3/);
+    assert.equal(sim.frames.length, 12);
+    const signatures = sim.frames.map(
+      (f) => `${f.algoName}|${f.status}|${f.caption}|${(f.highlight || []).join(",")}`
+    );
+    assert.equal(new Set(signatures).size, signatures.length, "every graph key must be unique");
+    // Adjacent keys must differ visually (highlight or status) so morph is not a freeze pad.
+    for (let i = 1; i < sim.frames.length; i++) {
+      const a = sim.frames[i - 1]!;
+      const b = sim.frames[i]!;
+      const sameHighlight =
+        JSON.stringify(a.highlight || []) === JSON.stringify(b.highlight || []);
+      const sameStatus = (a.status || "") === (b.status || "");
+      const sameCaption = (a.caption || "") === (b.caption || "");
+      assert.ok(!(sameHighlight && sameStatus && sameCaption), `duplicate pad at ${i}`);
+    }
   });
 
   it("graphs-ml niche does not force Gradient/Recursion onto BFS board", () => {

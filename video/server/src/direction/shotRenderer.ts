@@ -171,10 +171,10 @@ function drawTextFilter(opts: ShotRenderOptions, h: number): string | null {
   return `drawtext=text='${text}':fontcolor=white:fontsize=${size}:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`;
 }
 
-/** MathBits algorithm board — keep lavfi colors as authored (no rim-light grade). */
+/** MathBits algorithm / M4.2 domain board — keep lavfi colors as authored (no rim-light grade). */
 export function isAlgorithmVizPrimary(shot: Pick<ShotSpec, "visualAssets">): boolean {
   const a = shot.visualAssets?.[0];
-  return !!(a && a.provider === "algorithm_viz");
+  return !!(a && (a.provider === "algorithm_viz" || a.provider === "domain_viz"));
 }
 
 /** grade_intensity:x / grade_intensity=x in renderingInstructions overrides the purpose default. */

@@ -99,15 +99,20 @@ export function buildBrandAwareScripts(opts: {
     const words = s.toLowerCase().split(/[^\p{L}\p{N}]+/u);
     return words.some((w) => w.length >= 3 && topicTokens.has(w));
   };
+  const graphTopic = /\bbfs\b|\bdfs\b|đồ thị|do thi|\bgraph\b|traversal|duyệt/i.test(opts.topic);
   // Off-topic research claims must not bury the fact that actually names the subject.
   const tipA =
     (rankedClaims[0] && onTopic(rankedClaims[0]) ? rankedClaims[0] : "") ||
     bank[0] ||
-    `${label}: nhớ 1 ý — độ phức tạp hoặc một bước chạy trên mảng nhỏ.`;
+    (graphTopic
+      ? `${label}: BFS dùng hàng đợi FIFO (theo lớp); DFS dùng ngăn xếp LIFO (đi sâu) — cùng O(V+E).`
+      : `${label}: nhớ 1 ý — độ phức tạp hoặc một bước chạy trên mảng nhỏ.`);
   const tipB =
     rankedClaims.find((c) => c !== tipA && onTopic(c)) ||
     bank.find((f) => f !== tipA && onTopic(f)) ||
-    "";
+    (graphTopic
+      ? "Cùng đồ thị A–E: BFS thăm A B C D E; DFS thăm A B D E C."
+      : "");
   const cta = spokenCta(opts.topic);
   const preferredIdx = hookStyleIndex(preferredHook);
 

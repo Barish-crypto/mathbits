@@ -109,6 +109,15 @@ export default function Home() {
           ))}
         </div>
       </Panel>
+
+      <Panel className="space-y-2">
+        <h2 className="font-medium">{uiCopy.home(lang, "domainsTitle")}</h2>
+        <p className="text-sm text-ku-muted max-w-2xl">{uiCopy.home(lang, "domainsBlurb")}</p>
+        <p className="text-xs text-ku-faint">{uiCopy.home(lang, "domainsUnsupported")}</p>
+        <a href="/knowledge" className="inline-block text-sm text-ku-accentText hover:underline">
+          {uiCopy.home(lang, "ctaSim")} →
+        </a>
+      </Panel>
     </div>
   );
 }

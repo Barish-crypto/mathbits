@@ -37,6 +37,7 @@ describe("AppNav IA groups", () => {
     assert.ok(
       ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /sort|search|big o|hash|bfs|dfs|gradient/i.test(t))
     );
+    assert.ok(ALGORITHM_TOPIC_SUGGESTIONS.some((t) => /bậc hai|ném xiên|DNA/i.test(t)));
   });
 
   it("Knowledge group lists studio without stuffing primary", () => {

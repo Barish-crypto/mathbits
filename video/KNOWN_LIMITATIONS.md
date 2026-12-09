@@ -1,6 +1,6 @@
 # AI Knowledge Universe — Known Limitations
 
-Updated: 2026-12-08 Asia/Saigon (UTC+7)
+Updated: 2026-12-09 Asia/Saigon (UTC+7)
 
 ## Product focus (post M30.4.5 refocus)
 
@@ -47,8 +47,10 @@ Updated: 2026-12-08 Asia/Saigon (UTC+7)
 
 ## M30.1 Knowledge Architecture
 
-- **Not a complete knowledge universe.** Taxonomy lists 12 domains; only Computer Science → Sorting has a seeded executable object (Bubble Sort).
-- **No scientific simulation kernel.** Physics/biology/etc. have contracts only (`SimulationSpec.scientificallyValidated` stays `false`).
+- **Not a complete knowledge universe.** Taxonomy lists 12 domains; Computer Science → Sorting seeds **Merge Sort**, Bubble Sort, and Binary Search as executable engines — other domains remain contracts/scaffolding.
+- **Scientific / multi-domain viz (M4.2):** `server/src/domains/` has deterministic producers (quadratic, projectile, DNA, H₂O, circular orbit, neural forward). Inventory status **C** (partial) — not a full multi-physics kernel; engineering/geography/economics remain UNSUPPORTED. **IMPLEMENTED concepts wire into Create** via `attachDomainVisuals` (music_only · ~20–25s); algorithm topics still use `algorithm_viz`. `SimulationSpec.scientificallyValidated` for M30.1 KO seeds stays conservative.
+- **M4.2 independent media audit (2026-12-09, read-only):** prior A/B/C finals (voice-era) showed audio~26s < video 45s and ~227–252 kbps. Lab script since updated to **music_only + apad** and domain clip `-b:v 2.5M` — re-verify by operator local run. Package: `server/outputs/m42/independent-audit/`. Human VO quality **not** auto-verified.
+- **M30.5** (Knowledge Universe execution engines wave) is **not started**.
 - **No knowledge-graph database.** Relations are fields on knowledge objects.
 - **M30.1 teacher helpers** remain offline-first KO templates; **M30.4** adds the full orchestrator/session product on top (still not a fine-tuned tutor model).
 - **Research provenance for seeds is textbook metadata**, not live PDF/page ingestion. AI text is never stored as `isAiGenerated: false` evidence.
@@ -82,7 +84,10 @@ Updated: 2026-12-08 Asia/Saigon (UTC+7)
 ## Pipeline completeness
 
 - `executePipeline` runs the **9-agent free-produce spine** through analytics. Social publish is via `/api/publish` + `publishing/` (not a pipeline agent).
-- Free Create path uses `executePipeline({ freeOnlyLive: true })` — creative agents call FreeLLM when available (template fallback). Default audio is `music_only`.
+- Free Create path uses `executePipeline({ freeOnlyLive: true })` — creative agents call FreeLLM when available (template fallback). Default audio is `music_only` (visualize + animation + music; no voice).
+- **Epic BGM chain:** local `server/data/music/` (Pixabay epic beds first) → Epidemic Sound MCP → FFmpeg lavfi. Pixabay has no music API — tracks are manual CDN downloads with `pixabay/ATTRIBUTION.json`. Set `EPIDEMIC_MUSIC_FIRST=1` to try Epidemic before local. HQ Epidemic `DownloadRecording` needs a subscription; LQ preview may mark `commercialUse=false`.
+- **Music↔motion sync** aligns RMS energy peaks to shot accents (`musicMotionSync.ts`). Not a full DJ beat-grid / onset ML model — long held algorithm frames can still feel off-beat.
+- **Algorithm boards** mark real state deltas with on-board **DOI** rings/labels (value change or new highlight) — not invented indexes.
 - **Free image soft caps:** see `docs/FREE_IMAGE_SOFT_CAPS.md` (FreeLLM image soft daily default 10; Pollinations preferred near exhaustion; 402 → 120s cooldown; ffmpeg bright stills, never black).
 - Daily scheduler pauses on quota/429/402/exhausted; resume via `POST /api/scheduler/daily/resume`. Background loop only when `DAILY_AUTO_PRODUCE=1`.
 

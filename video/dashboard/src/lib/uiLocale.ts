@@ -62,8 +62,8 @@ const HOME: Dict = {
   eyebrow: { vi: "MathBits · 1 bảng · 20–25s · TikTok", en: "MathBits · 1 board · 20–25s · TikTok" },
   title: { vi: "Chạy thuật toán thật → xuất reel", en: "Run real algorithms → export a reel" },
   blurb: {
-    vi: "Một bảng + mô phỏng liên tục (state = f(t)). Merge Sort / Bubble Sort / Binary Search từ engine deterministic; Hash map & graph từ Simulation. MP4 nhạc epic — không hook, không TTS, không caption.",
-    en: "One board + continuous simulation (state = f(t)). Merge Sort / Bubble Sort / Binary Search from deterministic engines; Hash map & graph from Simulation. Epic music MP4 — no hook, no TTS, no captions.",
+    vi: "Một bảng + mô phỏng liên tục (state = f(t)). Merge Sort / Bubble Sort / Binary Search hoặc miền M4.2 (toán/lý/sinh…) khi topic khớp. MP4 nhạc epic music_only — không hook, không TTS, không caption.",
+    en: "One board + continuous simulation (state = f(t)). Merge Sort / Bubble Sort / Binary Search or M4.2 domains (math/physics/bio…) when the topic matches. Epic music_only MP4 — no hook, no TTS, no captions.",
   },
   ctaCreate: { vi: "Tạo video mới", en: "Create new video" },
   ctaSim: { vi: "Mô phỏng trên web", en: "Simulate on the web" },
@@ -83,6 +83,15 @@ const HOME: Dict = {
     en: "QA — completed = quality pass; qa_failed = MP4 viewable, gates not passed",
   },
   topics: { vi: "Gợi ý chủ đề", en: "Topic ideas" },
+  domainsTitle: { vi: "M4.2 · Miền giáo dục (lab)", en: "M4.2 · Educational domains (lab)" },
+  domainsBlurb: {
+    vi: "Create nhận topic miền IMPLEMENTED: toán (hàm bậc hai), vật lý (ném xiên), sinh (DNA), hóa (H₂O), thiên văn (quỹ đạo), CS (neural). Audit A/B/C trên disk.",
+    en: "Create accepts IMPLEMENTED domain topics: math (quadratic), physics (projectile), biology (DNA), chemistry (H₂O), astronomy (orbit), CS (neural). A/B/C audit on disk.",
+  },
+  domainsUnsupported: {
+    vi: "Chưa hỗ trợ UI Create: engineering · geography · economics.",
+    en: "Not in Create UI yet: engineering · geography · economics.",
+  },
 };
 
 const JOBS: Dict = {
@@ -154,8 +163,8 @@ const KNOWLEDGE: Dict = {
   eyebrow: { vi: "Algorithm Engine · Học tương tác", en: "Algorithm Engine · Interactive learn" },
   title: { vi: "Vũ trụ kiến thức", en: "Knowledge Universe" },
   blurb: {
-    vi: "Chạy Algorithm Engine + Simulation thật (Merge Sort, Bubble Sort, Binary Search, Hash map, …). Export TikTok: 1 bảng liên tục (f(t)), ~20–25s, music_only — không hook / TTS / caption. Xuất reel tại",
-    en: "Run the real Algorithm Engine + Simulation (Merge Sort, Bubble Sort, Binary Search, Hash map, …). TikTok export: 1 continuous board (f(t)), ~20–25s, music_only — no hook / TTS / captions. Export reels from",
+    vi: "Chạy Algorithm Engine + Simulation thật (Merge Sort, Bubble Sort, Binary Search, Hash map, …). Export TikTok: 1 bảng liên tục (f(t)), ~20–25s, music_only — không hook / TTS / caption. M4.2 domain viz (toán/lý/sinh…) là lab riêng — chưa gắn Create. Xuất reel tại",
+    en: "Run the real Algorithm Engine + Simulation (Merge Sort, Bubble Sort, Binary Search, Hash map, …). TikTok export: 1 continuous board (f(t)), ~20–25s, music_only — no hook / TTS / captions. M4.2 domain viz (math/physics/bio…) is a separate lab — not wired into Create. Export reels from",
   },
   createLink: { vi: "Tạo video", en: "Create" },
   product: { vi: "Sản phẩm", en: "Product" },
@@ -171,8 +180,8 @@ const KNOWLEDGE: Dict = {
   runBusy: { vi: "Đang chạy…", en: "Running…" },
   runIdle: { vi: "Giải thích + mô phỏng", en: "Explain + simulate" },
   enginesHint: {
-    vi: "Engine sẵn: algo-merge-sort, algo-bubble-sort, algo-binary-search. Cùng AlgorithmExecutionResult với pipeline export. Three.js preview = bước sau.",
-    en: "Engines live: algo-merge-sort, algo-bubble-sort, algo-binary-search. Same AlgorithmExecutionResult as export pipeline. Three.js preview = next step.",
+    vi: "Engine sẵn: algo-merge-sort, algo-bubble-sort, algo-binary-search. M4.2: server/src/domains (quadratic, projectile, DNA, …) — inventory C. Three.js preview = bước sau.",
+    en: "Engines live: algo-merge-sort, algo-bubble-sort, algo-binary-search. M4.2: server/src/domains (quadratic, projectile, DNA, …) — inventory C. Three.js preview = next step.",
   },
   demoMerge: { vi: "Demo Merge Sort", en: "Merge Sort demo" },
   demoBubble: { vi: "Demo Bubble Sort", en: "Bubble Sort demo" },
@@ -190,8 +199,8 @@ const KNOWLEDGE: Dict = {
   domainsCount: { vi: "{n} miền kiến thức", en: "{n} knowledge domains" },
   objectsTitle: { vi: "Object kiến thức đã seed", en: "Seeded knowledge objects" },
   objectsFoot: {
-    vi: "Xuất reel TikTok tại Create (1 bảng · music_only · 20–25s · không hook). Lab Teacher/Graph giữ cho học — không phải product home.",
-    en: "Export TikTok reels from Create (1 board · music_only · 20–25s · no hook). Teacher/Graph labs stay for learning — not the product home.",
+    vi: "Xuất reel TikTok tại Create (1 bảng · music_only · 20–25s · không hook). Lab Teacher/Graph + M4.2 domain producers giữ cho học — không phải product home.",
+    en: "Export TikTok reels from Create (1 board · music_only · 20–25s · no hook). Teacher/Graph labs + M4.2 domain producers stay for learning — not the product home.",
   },
 };
 
@@ -223,10 +232,8 @@ const DASHBOARD: Dict = {
 
 const SETTINGS: Dict = {
   title: { vi: "Cài đặt hệ thống", en: "System Settings" },
-  tabFree: { vi: "Nhà cung cấp miễn phí", en: "Free Providers" },
+  tabFree: { vi: "Free MathBits", en: "Free MathBits" },
   tabBrand: { vi: "Thương hiệu", en: "Brand" },
-  tabProviders: { vi: "Providers (DB)", en: "DB Providers" },
-  tabBudgets: { vi: "Ngân sách", en: "Budget Policies" },
   tabSystem: { vi: "Hệ thống", en: "System" },
   langTitle: { vi: "Ngôn ngữ giao diện", en: "UI language" },
   langHelp: {
@@ -243,6 +250,32 @@ const SETTINGS: Dict = {
     en: "Algorithm reels skip hook/template — Create only uses brand + niche.",
   },
   freeBoard: { vi: "Bảng sản xuất MathBits ($0 free)", en: "MathBits $0 free board" },
+  imageOrder: { vi: "Thứ tự ảnh", en: "Image order" },
+  musicChain: { vi: "Chuỗi nhạc epic (music_only · không voice)", en: "Epic music chain (music_only · no voice)" },
+  musicChainSteps: {
+    vi: "Pixabay local → Epidemic MCP → lavfi · khớp motion",
+    en: "Pixabay local → Epidemic MCP → lavfi · motion sync",
+  },
+  epidemicReady: { vi: "Epidemic MCP sẵn sàng", en: "Epidemic MCP ready" },
+  epidemicMissing: {
+    vi: "Chưa có key Epidemic — dùng local music / lavfi",
+    en: "No Epidemic key — using local music / lavfi",
+  },
+  epidemicDisabled: {
+    vi: "Key có nhưng EPIDEMIC_MUSIC đang tắt — bỏ qua Epidemic",
+    en: "Key present but EPIDEMIC_MUSIC is off — Epidemic skipped",
+  },
+  epidemicPreview: {
+    vi: "HQ download cần subscription; đang cho phép LQ preview",
+    en: "HQ download needs subscription; LQ preview allowed",
+  },
+  epidemicKeyFile: { vi: "File key (1 dòng)", en: "Key file (one line)" },
+  epidemicDocs: { vi: "Lấy MCP API key", en: "Get MCP API key" },
+  epidemicRefresh: { vi: "Làm mới nhạc", en: "Refresh music" },
+  epidemicFallback: {
+    vi: "Ưu tiên Pixabay epic trong data/music (khớp motion); Epidemic tùy chọn; rồi lavfi.",
+    en: "Prefer Pixabay epic in data/music (motion-synced); optional Epidemic; then lavfi.",
+  },
   preferPollinations: { vi: "Ưu tiên Pollinations (chuỗi ảnh)", en: "Prefer Pollinations (image chain)" },
   costMode: { vi: "Chế độ chi phí", en: "Cost mode" },
   dailyOutput: { vi: "Sản lượng ngày", en: "Daily output" },
@@ -260,29 +293,21 @@ const SETTINGS: Dict = {
   colQuota: { vi: "Quota còn", en: "Quota left" },
   colLast: { vi: "Lần OK / lỗi", en: "Last OK / error" },
   nearLimit: { vi: "ảnh gần hết hạn mức", en: "image near limit" },
+  keyMissing: { vi: "thiếu", en: "missing" },
   keySetup: { vi: "Cài key an toàn", en: "Secure key setup" },
   keySetupHelp: {
-    vi: "Dán key một lần. Dashboard không hiện lại secret đầy đủ — chỉ fingerprint. Provider trả phí bị từ chối khi cost mode = free_only.",
-    en: "Paste a key once. Dashboard never shows the full secret again — only a fingerprint. Paid providers are rejected while cost mode is free_only.",
+    vi: "Dán key một lần. Dashboard không hiện lại secret đầy đủ — chỉ fingerprint. Provider trả phí bị từ chối khi cost mode = free_only. Epidemic MCP key nằm ở file riêng (ô nhạc epic), không qua form này.",
+    en: "Paste a key once. Dashboard never shows the full secret again — only a fingerprint. Paid providers are rejected while cost mode is free_only. Epidemic MCP key lives in its own file (epic music card), not this form.",
   },
   baseUrl: { vi: "Base URL", en: "Base URL" },
   apiKey: { vi: "API key", en: "API key" },
   keyPlaceholder: { vi: "Sẽ không hiện lại", en: "Will not be displayed again" },
   saveKey: { vi: "Lưu key đã mã hóa", en: "Save encrypted key" },
-  providersTitle: { vi: "AI Providers (dòng DB)", en: "AI Providers (DB rows)" },
-  budgetsTitle: { vi: "Chính sách ngân sách", en: "Budget Policies" },
-  budgetsHelp: {
-    vi: "Sản xuất free luôn spentCents=0 bất kể các dòng này.",
-    en: "Free production enforces spentCents=0 regardless of these rows.",
-  },
   loading: { vi: "Đang tải…", en: "Loading..." },
   colName: { vi: "Tên", en: "Name" },
   colType: { vi: "Loại", en: "Type" },
-  colLimit: { vi: "Giới hạn", en: "Limit" },
   systemTitle: { vi: "Hệ thống / Tự động hàng ngày", en: "System / Daily auto" },
-};
-
-const CREATE: Dict = {
+};const CREATE: Dict = {
   title: { vi: "Tạo video — xuất TikTok", en: "Create — TikTok export" },
   blurbLead: { vi: "Một ý thuật toán →", en: "One algorithm idea →" },
   blurbStrong: { vi: "1 bảng mô phỏng + nhạc epic", en: "1 board simulation + epic music" },
@@ -292,6 +317,10 @@ const CREATE: Dict = {
     en: "MathBits · 20–25s · music_only · 1 board ·",
   },
   metaSim: { vi: "Mô phỏng trên Kiến thức", en: "Simulate on Knowledge" },
+  metaDomains: {
+    vi: "M4.2: chọn chip miền trên Create (music_only).",
+    en: "M4.2: pick a domain chip on Create (music_only).",
+  },
   topics: { vi: "Gợi ý chủ đề", en: "Topic ideas" },
   brandNiche: { vi: "Thương hiệu & niche", en: "Brand & niche" },
   brandLoading: { vi: "Đang tải brand…", en: "Loading brand…" },

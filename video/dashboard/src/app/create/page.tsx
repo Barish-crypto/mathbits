@@ -288,6 +288,7 @@ export default function CreatePage() {
         <Link href="/knowledge" className="text-teal-400/90 hover:underline">
           {uiCopy.create(uiLang, "metaSim")}
         </Link>
+        <span className="text-gray-600"> · {uiCopy.create(uiLang, "metaDomains")}</span>
       </p>
 
       <div className="max-w-2xl mb-6">
