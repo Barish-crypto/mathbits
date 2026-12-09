@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import M62WorkflowPanel from "../../components/M62WorkflowPanel";
 import { parseFetchJson } from "../../lib/parseFetchJson";
 
 type M6Job = {
@@ -330,6 +331,8 @@ export default function M6OperatingSystemPage() {
           )}
         </section>
       </div>
+
+      <M62WorkflowPanel />
     </main>
   );
 }

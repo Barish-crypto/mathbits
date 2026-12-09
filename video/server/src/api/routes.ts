@@ -1742,6 +1742,302 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.2: Universal Workflow Engine (/api/m6/workflows/*) ─────────────
+      if (path === "/api/m6/workflows/templates" && method === "GET") {
+        const { listM62WorkflowTemplates, REUSABLE_SUBWORKFLOWS } = await import("../m62/index.js");
+        res.json({
+          templates: listM62WorkflowTemplates(),
+          subworkflows: REUSABLE_SUBWORKFLOWS.map((s) => ({
+            id: s.id,
+            name: s.name,
+            version: s.version,
+            nodeCount: s.nodes.length,
+          })),
+        });
+        return;
+      }
+
+      const m62DefMatch = path.match(/^\/api\/m6\/workflows\/definitions\/([^/]+)$/);
+      if (m62DefMatch && method === "GET") {
+        const { isValidSafeId } = await import("../m6/index.js");
+        const { getSharedM62WorkflowRuntime, getM62WorkflowTemplate } = await import("../m62/index.js");
+        let rawId = "";
+        try {
+          rawId = decodeURIComponent(m62DefMatch[1]!);
+        } catch {
+          res.status(400).json({ error: "Invalid URL-encoded workflow id" });
+          return;
+        }
+        if (!isValidSafeId(rawId)) {
+          res.status(400).json({ error: "Invalid workflow id format" });
+          return;
+        }
+        const version = String(req.query?.version || "1.0.0");
+        if (!isValidSafeId(version)) {
+          res.status(400).json({ error: "Invalid workflow version format" });
+          return;
+        }
+        const rt = getSharedM62WorkflowRuntime();
+        const def = rt.engine.getDefinition(rawId, version) ?? getM62WorkflowTemplate(rawId)?.definition;
+        if (!def) {
+          res.status(404).json({ error: `Workflow definition not found: ${rawId}@${version}` });
+          return;
+        }
+        res.json({ definition: def, validation: rt.engine.validate(def) });
+        return;
+      }
+
+      if (path === "/api/m6/workflows/validate" && method === "POST") {
+        const { getSharedM62WorkflowRuntime, getM62WorkflowTemplate } = await import("../m62/index.js");
+        const body = (req.body || {}) as Record<string, unknown>;
+        const rt = getSharedM62WorkflowRuntime();
+        const def = body.definition
+          ? (body.definition as Parameters<typeof rt.engine.validate>[0])
+          : body.templateId
+            ? getM62WorkflowTemplate(String(body.templateId))?.definition
+            : undefined;
+        if (!def) {
+          res.status(400).json({ error: "Provide a workflow definition or valid templateId" });
+          return;
+        }
+        const result = rt.engine.validate(def);
+        res.status(result.valid ? 200 : 422).json(result);
+        return;
+      }
+
+      if (path === "/api/m6/workflows/executions" && method === "GET") {
+        const { authorizeM6JobAccess } = await import("../m6/index.js");
+        const { getSharedM62WorkflowRuntime, sanitizeExecutionForApi } = await import("../m62/index.js");
+        const rt = getSharedM62WorkflowRuntime();
+        const jobIdFilter = req.query?.jobId ? String(req.query.jobId) : undefined;
+        const all = rt.engine.store.listExecutions(jobIdFilter ? { jobId: jobIdFilter } : undefined);
+        const visible = all
+          .filter((ex) => authorizeM6JobAccess(user, ex.owner_id).allowed)
+          .map((ex) => sanitizeExecutionForApi(ex));
+        res.json({ executions: visible });
+        return;
+      }
+
+      if (path === "/api/m6/workflows/executions" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot start workflow executions" });
+          return;
+        }
+        const { authorizeM6JobAccess, isValidSafeId, validateTopicInput } = await import("../m6/index.js");
+        const {
+          getSharedM62WorkflowRuntime,
+          getM62WorkflowTemplate,
+          selectM62TemplateForDomain,
+          sanitizeExecutionForApi,
+        } = await import("../m62/index.js");
+        const { runDomainPipeline } = await import("../domains/index.js");
+
+        const body = (req.body || {}) as Record<string, unknown>;
+        const rt = getSharedM62WorkflowRuntime();
+
+        let jobId = body.jobId ? String(body.jobId) : "";
+        let topic = body.topic ? String(body.topic) : "";
+        let ownerId = user?.id ?? "local-system";
+
+        if (jobId) {
+          if (!isValidSafeId(jobId)) {
+            res.status(400).json({ error: "Invalid jobId format" });
+            return;
+          }
+          const existingJob = rt.controlPlane.getJob(jobId);
+          if (!existingJob) {
+            res.status(404).json({ error: `M6.1 job not found: ${jobId}` });
+            return;
+          }
+          const auth = authorizeM6JobAccess(user, existingJob.ownerId);
+          if (!auth.allowed) {
+            res.status(403).json({ error: auth.reason });
+            return;
+          }
+          topic = topic || existingJob.topic;
+          ownerId = existingJob.ownerId;
+        } else {
+          const validTopic = validateTopicInput(body.topic);
+          if (!validTopic.ok || !validTopic.topic) {
+            res.status(400).json({ error: validTopic.error ?? "Invalid topic" });
+            return;
+          }
+          topic = validTopic.topic;
+          const created = rt.controlPlane.createJob(
+            {
+              topic,
+              ownerId,
+              idempotencyKey: body.idempotencyKey ? String(body.idempotencyKey) : undefined,
+              language: body.language ? String(body.language) : "vi",
+              orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+              targetDurationSec: Number.isFinite(Number(body.targetDurationSec))
+                ? Math.max(45, Math.min(60, Number(body.targetDurationSec)))
+                : 52,
+              priority:
+                body.priority === "low" || body.priority === "high" || body.priority === "urgent"
+                  ? body.priority
+                  : "normal",
+            },
+            "m6.2.0"
+          );
+          jobId = created.job.jobId;
+        }
+
+        const tpl = body.templateId
+          ? getM62WorkflowTemplate(String(body.templateId))
+          : selectM62TemplateForDomain(runDomainPipeline(topic).model?.domainId ?? null);
+        if (!tpl) {
+          res.status(400).json({ error: `Unknown workflow templateId: ${String(body.templateId)}` });
+          return;
+        }
+
+        try {
+          const exec = await rt.engine.startWorkflow({
+            definition: tpl.definition,
+            jobId,
+            ownerId,
+            inputs: {
+              topic,
+              language: body.language ? String(body.language) : "vi",
+              orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+              targetDurationSec: Number.isFinite(Number(body.targetDurationSec))
+                ? Math.max(45, Math.min(60, Number(body.targetDurationSec)))
+                : 52,
+              runMediaRender: body.runMediaRender !== false,
+              enableRefinement: body.enableRefinement !== false,
+            },
+          });
+          res.status(exec.status === "BLOCKED" ? 422 : 201).json({
+            execution: sanitizeExecutionForApi(exec),
+            events: rt.engine.store.listEvents(exec.execution_id),
+            checkpoints: rt.engine.store.listCheckpoints(exec.execution_id),
+          });
+        } catch (err) {
+          res.status(422).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      const m62ExecMatch = path.match(/^\/api\/m6\/workflows\/executions\/([^/]+)(?:\/(action|history|nodes\/([^/]+)))?$/);
+      if (m62ExecMatch) {
+        const { authorizeM6JobAccess, isValidSafeId } = await import("../m6/index.js");
+        const { getSharedM62WorkflowRuntime, sanitizeExecutionForApi } = await import("../m62/index.js");
+        let execId = "";
+        try {
+          execId = decodeURIComponent(m62ExecMatch[1]!);
+        } catch {
+          res.status(400).json({ error: "Invalid URL-encoded executionId" });
+          return;
+        }
+        if (!isValidSafeId(execId)) {
+          res.status(400).json({ error: "Invalid executionId format (unsafe characters blocked)" });
+          return;
+        }
+        const rt = getSharedM62WorkflowRuntime();
+        const exec = rt.engine.store.getExecution(execId);
+        if (!exec) {
+          res.status(404).json({ error: `Workflow execution not found: ${execId}` });
+          return;
+        }
+        const auth = authorizeM6JobAccess(user, exec.owner_id);
+        if (!auth.allowed) {
+          res.status(403).json({ error: auth.reason });
+          return;
+        }
+
+        const sub = m62ExecMatch[2];
+        const nodeParam = m62ExecMatch[3];
+
+        if (!sub && method === "GET") {
+          const def = rt.engine.getDefinition(exec.workflow_id, exec.workflow_version) ?? null;
+          res.json({
+            execution: sanitizeExecutionForApi(exec),
+            definition: def,
+            events: rt.engine.store.listEvents(execId),
+            checkpoints: rt.engine.store.listCheckpoints(execId),
+          });
+          return;
+        }
+
+        if (sub === "history" && method === "GET") {
+          res.json({
+            executionId: execId,
+            events: rt.engine.store.listEvents(execId),
+            checkpoints: rt.engine.store.listCheckpoints(execId),
+          });
+          return;
+        }
+
+        if (nodeParam && method === "GET") {
+          let nodeId = "";
+          try {
+            nodeId = decodeURIComponent(nodeParam);
+          } catch {
+            res.status(400).json({ error: "Invalid nodeId encoding" });
+            return;
+          }
+          if (!isValidSafeId(nodeId)) {
+            res.status(400).json({ error: "Invalid nodeId format" });
+            return;
+          }
+          const ns = exec.node_states[nodeId];
+          if (!ns) {
+            res.status(404).json({ error: `Node ${nodeId} not found in execution ${execId}` });
+            return;
+          }
+          res.json({
+            executionId: execId,
+            node: sanitizeExecutionForApi({ ...exec, node_states: { [nodeId]: ns } }).node_states[nodeId],
+            events: rt.engine.store.listEvents(execId).filter((e) => e.node_id === nodeId),
+            checkpoints: rt.engine.store.listCheckpoints(execId).filter((c) => c.node_id === nodeId),
+          });
+          return;
+        }
+
+        if (sub === "action" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot mutate workflow execution state" });
+            return;
+          }
+          const body = (req.body || {}) as Record<string, unknown>;
+          const action = String(body.action ?? "");
+          try {
+            if (action === "pause") {
+              const updated = rt.engine.pauseExecution(execId);
+              res.json({ execution: sanitizeExecutionForApi(updated) });
+              return;
+            }
+            if (action === "cancel") {
+              const updated = await rt.engine.cancelExecution(execId, String(body.reason ?? "Cancelled via API"));
+              res.json({ execution: sanitizeExecutionForApi(updated) });
+              return;
+            }
+            if (action === "resume") {
+              const updated = await rt.engine.resumeExecution({
+                executionId: execId,
+                approveWaitingNodes: Boolean(body.approveWaitingNodes),
+              });
+              res.json({ execution: sanitizeExecutionForApi(updated) });
+              return;
+            }
+            if (action === "retry_node") {
+              const nodeId = String(body.nodeId ?? "");
+              if (!isValidSafeId(nodeId)) {
+                res.status(400).json({ error: "Valid nodeId required for retry_node" });
+                return;
+              }
+              const updated = await rt.engine.retryNode({ executionId: execId, nodeId });
+              res.json({ execution: sanitizeExecutionForApi(updated) });
+              return;
+            }
+            res.status(400).json({ error: "action must be pause, resume, cancel, or retry_node" });
+          } catch (err) {
+            res.status(422).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

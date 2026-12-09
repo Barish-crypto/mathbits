@@ -502,4 +502,20 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(m6, /NOT_VERIFIED/);
     assert.match(m6, /<video/);
   });
+
+  it("M6.2 Universal Workflow Engine proxies + panel wired honestly", () => {
+    assert.match(read("api/m6/workflows/templates/route.ts"), /\/api\/m6\/workflows\/templates/);
+    assert.match(read("api/m6/workflows/validate/route.ts"), /\/api\/m6\/workflows\/validate/);
+    assert.match(read("api/m6/workflows/executions/route.ts"), /\/api\/m6\/workflows\/executions/);
+    assert.match(read("api/m6/workflows/executions/[id]/route.ts"), /\/api\/m6\/workflows\/executions\//);
+    assert.match(read("api/m6/workflows/executions/[id]/action/route.ts"), /\/action/);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /M62WorkflowPanel/);
+    const panel = read("../components/M62WorkflowPanel.tsx");
+    assert.match(panel, /M6\.2 Universal Workflow Engine/);
+    assert.match(panel, /Workflow Graph &amp; Node States/);
+    assert.match(panel, /Validate DAG/);
+    assert.match(panel, /Start Workflow/);
+    assert.match(panel, /Retry Eligible Node/);
+  });
 });
