@@ -913,6 +913,7 @@ export class M43TopicToVideoOrchestrator {
             aspectRatio: job.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
             durationSec: job.targetDurationSec,
             fps: job.config.fps,
+            directorOverrides: job.config.directorOverrides,
           });
           ctx.m44Spec = m44Spec;
           const sgArt = this.store.writeVersionedJsonArtifact({

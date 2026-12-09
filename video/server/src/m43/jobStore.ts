@@ -78,6 +78,7 @@ export function defaultPipelineConfig(
     audioMode: overrides?.audioMode ?? "voice_and_music",
     runMediaRender: overrides?.runMediaRender ?? true,
     renderEngine: overrides?.renderEngine ?? "m42_lavfi",
+    directorOverrides: overrides?.directorOverrides,
     knowledgeDir: overrides?.knowledgeDir,
   };
 }
@@ -115,6 +116,14 @@ export class M43JobStore {
       opts?.baseOutputDir || process.env.M43_OUTPUT_DIR || path.join(process.cwd(), "outputs", "m43")
     );
     this.ensureSchema();
+  }
+
+  close(): void {
+    try {
+      this.db.close();
+    } catch {
+      /* already closed */
+    }
   }
 
   private ensureSchema(): void {

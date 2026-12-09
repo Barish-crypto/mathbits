@@ -48,28 +48,45 @@ export const physicsPlugin: DomainPlugin = {
     "newtons_laws",
     "uniform_acceleration",
     "energy_conservation",
+    "spacetime_curvature",
     "wave_propagation",
     "electric_circuits",
   ],
   capability: "PARTIAL",
   conceptStatus: {
     projectile_motion: "IMPLEMENTED",
-    newtons_laws: "EXPERIMENTAL",
+    newtons_laws: "PARTIAL",
     uniform_acceleration: "PARTIAL",
-    energy_conservation: "EXPERIMENTAL",
+    energy_conservation: "PARTIAL",
+    spacetime_curvature: "PARTIAL",
     wave_propagation: "UNSUPPORTED",
     electric_circuits: "UNSUPPORTED",
   },
   detectConcept(topic: string): string | null {
     const t = topic.toLowerCase();
+    if (/spacetime|space-time|không-thời gian|khong-thoi gian|einstein|curvature|độ cong|do cong|general relativity|tương đối rộng/i.test(t)) {
+      return "spacetime_curvature";
+    }
     if (/projectile|nem xien|ném xiên|dan dao|đạn đạo|chuyen dong nem/i.test(t)) {
       return "projectile_motion";
     }
-    if (/newton|dinh luat newton/i.test(t)) return "newtons_laws";
+    if (/energy|bao toan|bảo toàn|co nang|cơ năng|co hoc nang|cơ học năng/i.test(t)) {
+      return "energy_conservation";
+    }
+    if (/newton|dinh luat newton|định luật newton|luc va gia toc|lực và gia tốc/i.test(t)) {
+      return "newtons_laws";
+    }
+    if (/uniform.?accel|gia toc deu|gia tốc đều|chuyen dong thang bien doi deu/i.test(t)) {
+      return "uniform_acceleration";
+    }
     if (/wave|song|sóng/i.test(t)) return "wave_propagation";
     return null;
   },
   validateInput(input: Record<string, unknown>): DomainValidationResult {
+    const concept = this.detectConcept(String(input.topic || "")) || "projectile_motion";
+    if (concept === "newtons_laws" || concept === "energy_conservation" || concept === "spacetime_curvature") {
+      return { ok: true, issues: [] };
+    }
     const v0 = Number(input.v0 ?? DEFAULT_PROJECTILE.v0);
     const g = Number(input.g ?? DEFAULT_PROJECTILE.g);
     const issues = [];
@@ -78,6 +95,50 @@ export const physicsPlugin: DomainPlugin = {
     return { ok: issues.length === 0, issues };
   },
   buildModel(input: Record<string, unknown>): DomainModel {
+    const conceptId = this.detectConcept(String(input.topic || "")) || "projectile_motion";
+    if (conceptId === "spacetime_curvature") {
+      const massScale = Number(input.massScale ?? 1.0);
+      const rs = Number(input.rs ?? 1.2);
+      const depthK = Number(input.depthK ?? 4.2);
+      return {
+        domainId: "physics",
+        conceptId: "spacetime_curvature",
+        title: "Độ cong không-thời gian Einstein (minh họa nhúng 2D)",
+        assumptions: [
+          "Phép tương tự nhúng lưới 2D trong 3D (dạng Flamm z(r) = -k / sqrt(r^2 + r_s^2)) chỉ minh họa trực quan độ cong không gian",
+          "KHÔNG phải nghiệm đầy đủ của phương trình trường Einstein G_μν = (8πG/c^4) T_μν trên không-thời gian 4D Lorentz",
+          "Đường đi vật thử uốn cong theo độ cong hình học thay vì lực kéo tức thời kiểu Newton",
+        ],
+        units: { r: "r_s", z: "embedding_units", deflectionDeg: "deg" },
+        parameters: { massScale, rs, depthK, maxDeflectionDeg: 28 },
+      };
+    }
+    if (conceptId === "newtons_laws") {
+      const mass = Number(input.mass ?? 2);
+      const force = Number(input.force ?? 10);
+      const accel = force / mass;
+      return {
+        domainId: "physics",
+        conceptId: "newtons_laws",
+        title: "Định luật II Newton: F = m a",
+        assumptions: ["Một lực không đổi trên khối lượng điểm", "Không ma sát", "a = F/m"],
+        units: { F: "N", m: "kg", a: "m/s^2" },
+        parameters: { mass, force, accel },
+      };
+    }
+    if (conceptId === "energy_conservation") {
+      const m = Number(input.mass ?? 1);
+      const g = Number(input.g ?? 9.81);
+      const h0 = Number(input.h0 ?? 5);
+      return {
+        domainId: "physics",
+        conceptId: "energy_conservation",
+        title: "Bảo toàn cơ năng (rơi tự do lý tưởng)",
+        assumptions: ["Không ma sát / không trở lực", "E = mgh + ½mv² không đổi", "Bề mặt phẳng tham chiếu h=0"],
+        units: { E: "J", h: "m", v: "m/s" },
+        parameters: { mass: m, g, h0, E: m * g * h0 },
+      };
+    }
     const v0 = Number(input.v0 ?? DEFAULT_PROJECTILE.v0);
     const angleDeg = Number(input.angleDeg ?? DEFAULT_PROJECTILE.angleDeg);
     const g = Number(input.g ?? DEFAULT_PROJECTILE.g);
@@ -105,6 +166,62 @@ export const physicsPlugin: DomainPlugin = {
     };
   },
   generateStates(model: DomainModel, opts?: { stepCount?: number }): DomainState[] {
+    if (model.conceptId === "spacetime_curvature") {
+      const rs = Number(model.parameters.rs ?? 1.2);
+      const depthK = Number(model.parameters.depthK ?? 4.2);
+      const n = Math.max(10, opts?.stepCount ?? 16);
+      return Array.from({ length: n }, (_, i) => {
+        const u = i / Math.max(1, n - 1);
+        const massFactor = Math.min(1, u < 0.25 ? u / 0.25 : 1);
+        const x = -6 + u * 12;
+        const b = 2.4;
+        const r = Math.hypot(x, b);
+        const z = -(depthK * massFactor) / Math.sqrt(r * r + rs * rs);
+        const deflectionRad = massFactor * (1.25 / Math.max(1.2, r)) * 0.42;
+        return {
+          id: `phys-st-${i}`,
+          tSec: i,
+          label: u < 0.25 ? "flat_space" : u < 0.6 ? "mass_warps" : "geodesic_path",
+          data: { u, massFactor, x, b, r, z, deflectionRad, rs, depthK },
+        };
+      });
+    }
+    if (model.conceptId === "newtons_laws") {
+      const mass = Number(model.parameters.mass);
+      const force = Number(model.parameters.force);
+      const accel = Number(model.parameters.accel);
+      const n = Math.max(8, opts?.stepCount ?? 12);
+      return Array.from({ length: n }, (_, i) => {
+        const t = i / Math.max(1, n - 1);
+        const v = accel * t * 2;
+        return {
+          id: `phys-n-${i}`,
+          tSec: i,
+          label: i < 3 ? "force" : i < 6 ? "mass" : "accel",
+          data: { mass, force, accel, v, phase: i < 3 ? 0 : i < 6 ? 1 : 2 },
+        };
+      });
+    }
+    if (model.conceptId === "energy_conservation") {
+      const m = Number(model.parameters.mass);
+      const g = Number(model.parameters.g);
+      const h0 = Number(model.parameters.h0);
+      const E = Number(model.parameters.E);
+      const n = Math.max(8, opts?.stepCount ?? 12);
+      return Array.from({ length: n }, (_, i) => {
+        const u = i / Math.max(1, n - 1);
+        const h = h0 * (1 - u);
+        const pe = m * g * h;
+        const ke = Math.max(0, E - pe);
+        const v = Math.sqrt((2 * ke) / m);
+        return {
+          id: `phys-e-${i}`,
+          tSec: i,
+          label: u < 0.3 ? "high" : u < 0.7 ? "fall" : "low",
+          data: { h, pe, ke, E, v, mass: m, g },
+        };
+      });
+    }
     const v0 = Number(model.parameters.v0);
     const angleDeg = Number(model.parameters.angleDeg);
     const g = Number(model.parameters.g);
@@ -135,6 +252,131 @@ export const physicsPlugin: DomainPlugin = {
     return states;
   },
   buildVisualization(model: DomainModel, states: DomainState[]): DomainSceneFrame[] {
+    if (model.conceptId === "spacetime_curvature") {
+      return states.map((s, index) => {
+        const massFactor = Number(s.data.massFactor);
+        const r = Number(s.data.r);
+        const z = Number(s.data.z);
+        return {
+          index,
+          stateId: s.id,
+          title: "Độ cong không-thời gian",
+          caption: `Khối lượng M=${(massFactor * 100).toFixed(0)}% · r=${r.toFixed(1)} · độ sâu nhúng z=${z.toFixed(2)}`,
+          status: massFactor < 0.2 ? "Không gian phẳng" : "Khối lượng làm cong lưới",
+          simplificationNote: "Lưu ý: Lưới 2D nhúng là phép tương tự hình học, không phải toàn bộ không-thời gian 4D Lorentz.",
+          primitives: [
+            { id: "mass", kind: "particle" as const, x: 540, y: 920, style: { r: 44 }, text: "M" },
+            { id: "legend", kind: "legend" as const, x: 64, y: 110, text: "Thuyết tương đối rộng (minh họa nhúng 2D)" },
+          ],
+          equationLines: [
+            "G_μν = (8πG / c⁴) T_μν",
+            "Vật chất bảo không-thời gian cách cong",
+            "Không-thời gian bảo vật chất cách đi (trắc địa)",
+          ],
+          highlightEquationLine: massFactor < 0.5 ? 1 : 2,
+        };
+      });
+    }
+    if (model.conceptId === "newtons_laws") {
+      return states.map((s, index) => {
+        const force = Number(s.data.force);
+        const mass = Number(s.data.mass);
+        const accel = Number(s.data.accel);
+        const phase = Number(s.data.phase);
+        return {
+          index,
+          stateId: s.id,
+          title: "F = m a",
+          caption:
+            phase === 0 ? `Lực F = ${force} N` : phase === 1 ? `Khối lượng m = ${mass} kg` : `Gia tốc a = F/m = ${accel.toFixed(2)} m/s²`,
+          status: `a=${accel.toFixed(2)}`,
+          simplificationNote: "Định luật II lý tưởng — một lực, không ma sát.",
+          primitives: [
+            {
+              id: "block",
+              kind: "panel" as const,
+              x: 400,
+              y: 900,
+              w: 280,
+              h: 160,
+              text: `m=${mass}`,
+            },
+            {
+              id: "force",
+              kind: "vector" as const,
+              x: 400,
+              y: 980,
+              points: [
+                { x: 400, y: 980 },
+                { x: 400 + 40 * force, y: 980 },
+              ],
+              text: "F",
+              a11y: "Force arrow",
+            },
+            {
+              id: "legend",
+              kind: "legend" as const,
+              x: 64,
+              y: 120,
+              text: `F=${force} · m=${mass} · a=${accel.toFixed(2)}`,
+            },
+          ],
+          equationLines: ["F = m a", `a = F/m = ${accel.toFixed(2)}`, "ΣF = 0 ⇒ a = 0"],
+          highlightEquationLine: phase >= 2 ? 1 : 0,
+        };
+      });
+    }
+    if (model.conceptId === "energy_conservation") {
+      return states.map((s, index) => {
+        const h = Number(s.data.h);
+        const pe = Number(s.data.pe);
+        const ke = Number(s.data.ke);
+        const E = Number(s.data.E);
+        const y = 1400 - h * 120;
+        return {
+          index,
+          stateId: s.id,
+          title: "PE + KE = E",
+          caption: `h=${h.toFixed(2)} m · PE=${pe.toFixed(1)} · KE=${ke.toFixed(1)}`,
+          status: `E=${E.toFixed(1)} J`,
+          simplificationNote: "Rơi tự do không ma sát; E không đổi.",
+          primitives: [
+            {
+              id: "ground",
+              kind: "vector" as const,
+              x: 200,
+              y: 1400,
+              points: [
+                { x: 200, y: 1400 },
+                { x: 880, y: 1400 },
+              ],
+            },
+            {
+              id: "mass",
+              kind: "particle" as const,
+              x: 540,
+              y,
+              style: { r: 28 },
+              text: "m",
+            },
+            {
+              id: "legend",
+              kind: "legend" as const,
+              x: 64,
+              y: 120,
+              text: `PE ${pe.toFixed(0)} + KE ${ke.toFixed(0)} = ${E.toFixed(0)}`,
+            },
+          ],
+          equationLines: [
+            "E = mgh + ½mv²",
+            `PE = ${pe.toFixed(1)} J`,
+            `KE = ${ke.toFixed(1)} J`,
+            `|ΔE| ≈ 0 (lý tưởng)`,
+          ],
+          highlightEquationLine: 0,
+        };
+      });
+    }
     const v0 = Number(model.parameters.v0);
     const angleDeg = Number(model.parameters.angleDeg);
     const g = Number(model.parameters.g);
@@ -271,6 +513,50 @@ export const physicsPlugin: DomainPlugin = {
     };
   },
   validateScientificConsistency(model, states): DomainValidationResult {
+    if (model.conceptId === "spacetime_curvature") {
+      const rs = Number(model.parameters.rs ?? 1.2);
+      const depthK = Number(model.parameters.depthK ?? 4.2);
+      const issues = [];
+      for (const s of states) {
+        const mf = Number(s.data.massFactor);
+        const r = Number(s.data.r);
+        const z = Number(s.data.z);
+        const expZ = -(depthK * mf) / Math.sqrt(r * r + rs * rs);
+        if (!Number.isFinite(z) || Math.abs(z - expZ) > 1e-5) {
+          issues.push({ severity: "error" as const, code: "PHYS_ST_Z", message: `embedding z mismatch at ${s.id}`, stateId: s.id });
+        }
+        if (mf > 0 && z >= 0) {
+          issues.push({ severity: "error" as const, code: "PHYS_ST_SIGN", message: `gravity well must depress z<0`, stateId: s.id });
+        }
+      }
+      return { ok: issues.length === 0, issues };
+    }
+    if (model.conceptId === "newtons_laws") {
+      const mass = Number(model.parameters.mass);
+      const force = Number(model.parameters.force);
+      const accel = Number(model.parameters.accel);
+      const issues = [];
+      if (Math.abs(accel - force / mass) > 1e-9) {
+        issues.push({ severity: "error" as const, code: "PHYS_NEWTON", message: "a ≠ F/m" });
+      }
+      return { ok: issues.length === 0, issues };
+    }
+    if (model.conceptId === "energy_conservation") {
+      const issues = [];
+      const E = Number(model.parameters.E);
+      for (const s of states) {
+        const sum = Number(s.data.pe) + Number(s.data.ke);
+        if (Math.abs(sum - E) > 1e-6) {
+          issues.push({
+            severity: "error" as const,
+            code: "PHYS_ENERGY",
+            message: `PE+KE=${sum} ≠ E=${E}`,
+            stateId: s.id,
+          });
+        }
+      }
+      return { ok: issues.length === 0, issues };
+    }
     const v0 = Number(model.parameters.v0);
     const angleDeg = Number(model.parameters.angleDeg);
     const g = Number(model.parameters.g);

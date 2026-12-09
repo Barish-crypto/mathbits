@@ -40,6 +40,15 @@ import type {
   M44Vec2,
 } from "./types.js";
 
+import {
+  buildDerivativeTangentScene,
+  buildProteinSynthesisScene,
+  buildSpacetimeCurvature3DScene,
+  type M44DirectorOverrides,
+} from "./scientificMotionExtra.js";
+
+export type { M44DirectorOverrides };
+
 export interface BuildScientificSceneOptions {
   sceneId: string;
   model: DomainModel;
@@ -49,6 +58,7 @@ export interface BuildScientificSceneOptions {
   durationSec?: number;
   fps?: number;
   seed?: number;
+  directorOverrides?: M44DirectorOverrides;
 }
 
 const DEFAULT_3D_LIGHTS: M44LightSpec[] = [
@@ -1559,11 +1569,20 @@ function buildGenericDomainScene(opts: BuildScientificSceneOptions): M44DynamicS
  * Primary factory: build an M4.4 Dynamic Scene driven authoritatively by an M4.2 DomainModel + DomainState[].
  */
 export function buildScientificMotionScene(opts: BuildScientificSceneOptions): M44DynamicSceneSpec {
+  if (opts.model.domainId === "mathematics" && opts.model.conceptId === "derivative_tangent") {
+    return buildDerivativeTangentScene(opts);
+  }
   if (opts.model.domainId === "mathematics" && opts.model.conceptId === "quadratic_function") {
     return buildQuadraticScene(opts);
   }
+  if (opts.model.domainId === "physics" && opts.model.conceptId === "spacetime_curvature") {
+    return buildSpacetimeCurvature3DScene(opts);
+  }
   if (opts.model.domainId === "physics" && opts.model.conceptId === "projectile_motion") {
     return buildProjectile3DScene(opts);
+  }
+  if (opts.model.domainId === "biology" && opts.model.conceptId === "protein_synthesis") {
+    return buildProteinSynthesisScene(opts);
   }
   if (opts.model.domainId === "biology" && opts.model.conceptId === "dna_replication") {
     return buildDnaReplication3DScene(opts);
@@ -1586,7 +1605,7 @@ export function verifyScientificMotionSync(
 
   for (const ev of evaluatedSamples) {
     const vals = ev.scientificValues;
-    if (model.domainId === "mathematics" && model.conceptId === "quadratic_function") {
+    if (model.domainId === "mathematics" && (model.conceptId === "quadratic_function" || model.conceptId === "derivative_tangent")) {
       const a = Number(model.parameters.a ?? 1);
       const b = Number(model.parameters.b ?? -2);
       const c = Number(model.parameters.c ?? -3);
@@ -1600,6 +1619,22 @@ export function verifyScientificMotionSync(
       }
       if (!Number.isFinite(slope) || Math.abs(slope - expSlope) > 1e-2) {
         errors.push(`t=${ev.tSec.toFixed(2)}s: slope=${slope} != 2ax+b (${expSlope.toFixed(3)})`);
+      }
+    } else if (model.domainId === "physics" && model.conceptId === "spacetime_curvature") {
+      const mf = Number(vals.massFactor);
+      const r = Number(vals.r);
+      const z = Number(vals.z);
+      const rs = Number(vals.rs ?? model.parameters.rs ?? 1.2);
+      const depthK = Number(vals.depthK ?? model.parameters.depthK ?? 4.2);
+      const expZ = -(depthK * mf) / Math.sqrt(r * r + rs * rs);
+      if (!Number.isFinite(z) || Math.abs(z - expZ) > 2e-2 || (mf > 0 && z >= 0)) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: spacetime embedding z=${z} != ${expZ.toFixed(3)}`);
+      }
+    } else if (model.domainId === "biology" && model.conceptId === "protein_synthesis") {
+      const aa = Number(vals.translatedAa);
+      const cod = Number(vals.transcribedCodons);
+      if (!(aa >= 0 && aa <= 4) || !(cod >= 0 && cod <= 5)) {
+        errors.push(`t=${ev.tSec.toFixed(2)}s: protein synthesis counts out of range (cod=${cod}, aa=${aa})`);
       }
     } else if (model.domainId === "physics" && model.conceptId === "projectile_motion") {
       const v0 = Number(model.parameters.v0 ?? 20);

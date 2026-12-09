@@ -443,4 +443,23 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /\/api\/m43\/jobs/);
     assert.match(create, /\/m43\?jobId=/);
   });
+
+  it("M4.5 AI Director proxies + 8 required UI sections + NOT_VERIFIED honesty wired", () => {
+    assert.match(read("api/m45/plan/route.ts"), /\/api\/m45\/plan/);
+    assert.match(read("api/m45/jobs/route.ts"), /\/api\/m45\/jobs/);
+    assert.match(read("api/m45/jobs/[id]/route.ts"), /\/api\/m45\/jobs\//);
+    assert.match(read("api/m45/jobs/[id]/refine/route.ts"), /\/refine/);
+    assert.match(read("api/m45/jobs/[id]/video/route.ts"), /\/video/);
+    const m45 = read("m45/page.tsx");
+    assert.match(m45, /1\. Director Plan/);
+    assert.match(m45, /2\. Narrative Structure/);
+    assert.match(m45, /3\. Visual Strategy/);
+    assert.match(m45, /4\. Camera/);
+    assert.match(m45, /5\. Video Variants/);
+    assert.match(m45, /6\. Evaluation Results/);
+    assert.match(m45, /7\. Refinement History/);
+    assert.match(m45, /8\. Final Video/);
+    assert.match(m45, /NOT_VERIFIED/);
+    assert.match(m45, /<video/);
+  });
 });

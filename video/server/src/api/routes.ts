@@ -1292,6 +1292,139 @@ export class ApiRouter {
         }
       }
 
+      // ── M4.5 AI Director & Adaptive Video Intelligence Engine ──
+      if (path === "/api/m45/plan" && method === "POST") {
+        const { M45AIDirector } = await import("../m45/index.js");
+        const director = new M45AIDirector();
+        try {
+          const body = (req.body || {}) as Record<string, unknown>;
+          const topic = String(body.topic || "").trim();
+          if (!topic) {
+            res.status(400).json({ error: "topic is required" });
+            return;
+          }
+          const planRes = director.createDirectorPlan({
+            topic,
+            language: body.language ? String(body.language) : "vi",
+            orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+            targetDurationSec: body.targetDurationSec ? Number(body.targetDurationSec) : 52,
+            variantTypes: Array.isArray(body.variantTypes) ? (body.variantTypes as ("scientific" | "cinematic" | "conceptual" | "technical" | "documentary")[]) : undefined,
+          });
+          if (!planRes.ok) {
+            res.status(planRes.unsupportedDomain ? 422 : 400).json(planRes);
+            return;
+          }
+          res.json(planRes);
+        } finally {
+          director.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m45/jobs" && method === "GET") {
+        const { M45AIDirector } = await import("../m45/index.js");
+        const director = new M45AIDirector();
+        try {
+          res.json({ items: director.listJobs() });
+        } finally {
+          director.close();
+        }
+        return;
+      }
+
+      if (path === "/api/m45/jobs" && method === "POST") {
+        const { M45AIDirector } = await import("../m45/index.js");
+        const body = (req.body || {}) as Record<string, unknown>;
+        const topic = String(body.topic || "").trim();
+        if (!topic) {
+          res.status(400).json({ error: "topic is required" });
+          return;
+        }
+        const director = new M45AIDirector();
+        const input = {
+          topic,
+          language: body.language ? String(body.language) : "vi",
+          orientation: (body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16") as "vertical_9x16" | "landscape_16x9",
+          targetDurationSec: body.targetDurationSec ? Number(body.targetDurationSec) : 52,
+          variantTypes: Array.isArray(body.variantTypes)
+            ? (body.variantTypes as ("scientific" | "cinematic" | "conceptual" | "technical" | "documentary")[])
+            : (["scientific", "cinematic"] as ("scientific" | "cinematic")[]),
+          enableRefinement: body.enableRefinement !== false,
+          runMediaRender: body.runMediaRender !== false,
+        };
+        const runAsync = Boolean(body.async);
+        if (runAsync) {
+          const planCheck = director.createDirectorPlan(input);
+          if (!planCheck.ok) {
+            director.close();
+            res.status(planCheck.unsupportedDomain ? 422 : 400).json(planCheck);
+            return;
+          }
+          const runPromise = director.runProduction(input).finally(() => director.close());
+          void runPromise.catch(() => {});
+          res.status(202).json({ accepted: true, topic, plannedVariants: planCheck.plan?.plannedVariants.map((v) => v.variantType) });
+          return;
+        }
+        try {
+          const job = await director.runProduction(input);
+          res.status(job.status === "UNSUPPORTED" ? 422 : 201).json(job);
+        } finally {
+          director.close();
+        }
+        return;
+      }
+
+      const m45JobMatch = path.match(/^\/api\/m45\/jobs\/([^/]+)(?:\/(refine|compare|video))?$/);
+      if (m45JobMatch) {
+        const directorJobId = decodeURIComponent(m45JobMatch[1]!);
+        const sub = m45JobMatch[2];
+        const { M45AIDirector } = await import("../m45/index.js");
+        const director = new M45AIDirector();
+        try {
+          const job = director.getJob(directorJobId);
+          if (!job) {
+            res.status(404).json({ error: `M4.5 Director job not found: ${directorJobId}` });
+            return;
+          }
+          if (!sub && method === "GET") {
+            res.json(job);
+            return;
+          }
+          if (sub === "compare" && method === "GET") {
+            res.json({ directorJobId, comparison: job.comparison, selectedVariantId: job.selectedVariantId });
+            return;
+          }
+          if (sub === "refine" && method === "POST") {
+            const body = (req.body || {}) as Record<string, unknown>;
+            const updated = await director.triggerVariantRefinement(
+              directorJobId,
+              body.variantId ? String(body.variantId) : undefined
+            );
+            res.json(updated);
+            return;
+          }
+          if (sub === "video" && method === "GET") {
+            const variantId = req.query?.variantId ? String(req.query.variantId) : null;
+            const targetVar = variantId
+              ? job.variants.find((v) => v.variantId === variantId)
+              : job.variants.find((v) => v.variantId === job.selectedVariantId) ?? job.variants[0];
+            const mp4Path = targetVar?.finalVideo?.mp4Path ?? job.finalVideo?.mp4Path;
+            if (!mp4Path || !fs.existsSync(mp4Path)) {
+              res.status(404).json({ error: "Rendered MP4 not available yet" });
+              return;
+            }
+            if (typeof res.sendFile === "function") {
+              res.sendFile(mp4Path, "video/mp4");
+            } else {
+              res.json({ mp4Path });
+            }
+            return;
+          }
+        } finally {
+          director.close();
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");

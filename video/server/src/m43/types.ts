@@ -3,6 +3,7 @@
  * Preserves M1–M4.2 without duplicating existing registries or pipelines.
  */
 import type { DomainCapabilityStatus, DomainId } from "../domains/types.js";
+import type { M44DirectorOverrides } from "../m44/scientificMotionExtra.js";
 
 export type M43StageId =
   | "topic_understanding"
@@ -125,6 +126,8 @@ export interface M43PipelineConfig {
   runMediaRender: boolean;
   /** Visual rendering engine: legacy M4.2 lavfi or M4.4 Universal Cinematic 2D/3D Engine. */
   renderEngine?: "m42_lavfi" | "m44_cinematic";
+  /** Optional M4.5 AI Director overrides for multi-variant generation & autonomous refinement. */
+  directorOverrides?: M44DirectorOverrides;
   knowledgeDir?: string;
 }
 
