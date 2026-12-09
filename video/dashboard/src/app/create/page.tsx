@@ -14,12 +14,29 @@ import {
 } from "@/lib/brands";
 import { brandPreview } from "@/lib/brandPreview";
 import {
+  CREATE_DURATION_DEFAULT_SEC,
+  CREATE_DURATION_MAX_SEC,
+  CREATE_DURATION_MIN_SEC,
   FREE_PRODUCE_ACCEPT_TIMEOUT_MS,
+  clampCreateDurationSec,
   freeProduceNetworkError,
   freeProduceProgressHint,
   isProduceNetworkFailure,
 } from "@/lib/createProduceUx";
-import { ALGORITHM_TOPIC_SUGGESTIONS } from "@/lib/navGroups";
+import {
+  GRADE_LEVELS,
+  buildGradeStyleHint,
+  findSubjectForTopic,
+  findSubjectTopic,
+  gradeLabel,
+  groupTopicsByGradeBand,
+  maturityLabel,
+  subjectBlurb,
+  subjectGroupsForGrade,
+  subjectLabel,
+  type GradeLevel,
+  type SubjectId,
+} from "@/lib/createSubjectCatalog";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 import { uiCopy } from "@/lib/uiLocale";
 import { useUiLang } from "@/lib/useUiLang";
@@ -28,11 +45,13 @@ import { LangSwitch } from "@/components/LangSwitch";
 type CreateForm = {
   topic: string;
   language: string;
-  /** Algorithm teaching pace — server also clamps ~20–25s. */
-  durationTarget: 20 | 22 | 25;
+  /** Free-produce window 15–120s (manual entry; server clamps the same). */
+  durationTarget: number;
+  /** VN secondary audience (lớp 6–12). */
+  gradeLevel: GradeLevel;
 };
 
-const ALGO_DURATIONS = [20, 22, 25] as const;
+const DURATION_PRESETS = [20, 22, 25, 30, 45, 60] as const;
 
 const PROGRESS_KEYS = [
   "progress1",
@@ -55,7 +74,8 @@ export default function CreatePage() {
   const [formData, setFormData] = useState<CreateForm>({
     topic: "",
     language: "vi",
-    durationTarget: 22,
+    durationTarget: CREATE_DURATION_DEFAULT_SEC,
+    gradeLevel: 10,
   });
   const [brand, setBrand] = useState<ChannelBrand | null>(null);
   const [brandList, setBrandList] = useState<BrandSummary[]>([]);
@@ -69,11 +89,22 @@ export default function CreatePage() {
   const [elapsedSec, setElapsedSec] = useState(0);
   const [scriptPreview, setScriptPreview] = useState<ScriptPreview | null>(null);
   const [previewError, setPreviewError] = useState("");
+  const [subjectFilter, setSubjectFilter] = useState<SubjectId | "all">("all");
+  const gradeGroups = subjectGroupsForGrade(formData.gradeLevel);
+  const visibleGroups =
+    subjectFilter === "all" ? gradeGroups : gradeGroups.filter((g) => g.id === subjectFilter);
 
   useEffect(() => {
     try {
       const q = new URLSearchParams(window.location.search).get("topic");
-      if (q?.trim()) setFormData((f) => ({ ...f, topic: q.trim() }));
+      if (!q?.trim()) return;
+      const topic = q.trim();
+      const hit = findSubjectTopic(topic);
+      setFormData((f) => ({
+        ...f,
+        topic,
+        gradeLevel: hit ? hit.gradeMin : f.gradeLevel,
+      }));
     } catch {
       /* ignore */
     }
@@ -166,9 +197,9 @@ export default function CreatePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const topic = formData.topic.trim();
-    if (!ALGO_DURATIONS.includes(formData.durationTarget)) {
-      setError("Duration thuật toán: chọn 20 / 22 / 25 giây");
-      return;
+    const durationTarget = clampCreateDurationSec(formData.durationTarget);
+    if (durationTarget !== formData.durationTarget) {
+      setFormData((f) => ({ ...f, durationTarget }));
     }
 
     setLoading(true);
@@ -201,7 +232,9 @@ export default function CreatePage() {
         body: JSON.stringify({
           topic: topic || scriptPreview?.topic || undefined,
           language: formData.language,
-          durationTarget: formData.durationTarget,
+          durationTarget,
+          gradeLevel: formData.gradeLevel,
+          styleHint: buildGradeStyleHint(formData.gradeLevel, formData.language === "en" ? "en" : "vi"),
           mode: "cinematic",
           enableCinematic: true,
           cinematicPreset: "CINEMATIC",
@@ -291,23 +324,144 @@ export default function CreatePage() {
         <span className="text-gray-600"> · {uiCopy.create(uiLang, "metaDomains")}</span>
       </p>
 
-      <div className="max-w-2xl mb-6">
-        <p className="text-sm font-medium mb-2">{uiCopy.create(uiLang, "topics")}</p>
-        <ul className="flex flex-wrap gap-2">
-          {ALGORITHM_TOPIC_SUGGESTIONS.map((t) => (
-            <li key={t}>
+      <section className="max-w-3xl mb-8 space-y-4" aria-labelledby="create-subjects-heading">
+        <div>
+          <h2 id="create-subjects-heading" className="text-sm font-medium text-gray-200">
+            {uiCopy.create(uiLang, "topics")}
+          </h2>
+          <p className="text-xs text-gray-500 mt-1">{uiCopy.create(uiLang, "subjectsHelp")}</p>
+        </div>
+        <div className="space-y-2">
+          <p className="text-xs text-gray-400">{uiCopy.create(uiLang, "gradeLabel")}</p>
+          <div
+            className="flex flex-wrap gap-2"
+            role="radiogroup"
+            aria-label={uiCopy.create(uiLang, "gradeLabel")}
+          >
+            {GRADE_LEVELS.map((g) => (
               <button
+                key={g}
                 type="button"
-                onClick={() => applySampleTopic(t)}
+                role="radio"
+                aria-checked={formData.gradeLevel === g}
                 disabled={loading}
-                className="text-left text-xs bg-gray-900 border border-teal-800/60 hover:border-teal-500 rounded-lg px-3 py-2 text-teal-100/90"
+                onClick={() => {
+                  setFormData((f) => {
+                    const hit = findSubjectTopic(f.topic.trim());
+                    const keep =
+                      hit && g >= hit.gradeMin && g <= hit.gradeMax ? f.topic : "";
+                    return { ...f, gradeLevel: g, topic: keep };
+                  });
+                  setSubjectFilter("all");
+                }}
+                className={`text-xs rounded-lg px-3 py-1.5 border ${
+                  formData.gradeLevel === g
+                    ? "border-amber-500/80 bg-amber-950/40 text-amber-100"
+                    : "border-gray-700 text-gray-400 hover:border-gray-500"
+                }`}
               >
-                {t}
+                {gradeLabel(g, uiLang)}
               </button>
-            </li>
+            ))}
+          </div>
+          <p className="text-[11px] text-gray-500">{uiCopy.create(uiLang, "gradeHelp")}</p>
+        </div>
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label={uiCopy.create(uiLang, "subjects")}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subjectFilter === "all"}
+            onClick={() => setSubjectFilter("all")}
+            disabled={loading}
+            className={`text-xs rounded-lg px-3 py-1.5 border ${
+              subjectFilter === "all"
+                ? "border-teal-500 bg-teal-950/50 text-teal-100"
+                : "border-gray-700 text-gray-400 hover:border-gray-500"
+            }`}
+          >
+            {uiCopy.create(uiLang, "subjectAll")}
+            <span className="text-gray-600 ml-1">
+              ({gradeGroups.reduce((n, g) => n + g.topics.length, 0)})
+            </span>
+          </button>
+          {gradeGroups.map((g) => (
+            <button
+              key={g.id}
+              type="button"
+              role="tab"
+              aria-selected={subjectFilter === g.id}
+              onClick={() => setSubjectFilter(g.id)}
+              disabled={loading}
+              className={`text-xs rounded-lg px-3 py-1.5 border ${
+                subjectFilter === g.id
+                  ? "border-teal-500 bg-teal-950/50 text-teal-100"
+                  : "border-gray-700 text-gray-400 hover:border-gray-500"
+              }`}
+            >
+              {subjectLabel(g, uiLang)}
+              <span className="text-gray-600 ml-1">({g.topics.length})</span>
+            </button>
           ))}
-        </ul>
-      </div>
+        </div>
+        <div className="space-y-5">
+          {visibleGroups.length === 0 ? (
+            <p className="text-xs text-gray-500">{uiCopy.create(uiLang, "gradeEmpty")}</p>
+          ) : (
+            visibleGroups.map((g) => (
+              <div key={g.id} className="rounded-lg border border-gray-800 bg-gray-950/40 p-3">
+                <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+                  <h3 className="text-sm font-semibold text-teal-200/90">{subjectLabel(g, uiLang)}</h3>
+                  <p className="text-[11px] text-gray-500">{subjectBlurb(g, uiLang)}</p>
+                </div>
+                <div className="space-y-3">
+                  {groupTopicsByGradeBand(g.topics, uiLang).map((band) => (
+                    <div key={band.key}>
+                      {g.id === "mathematics" || band.topics.length !== g.topics.length ? (
+                        <p className="text-[11px] text-amber-200/80 mb-1.5">{band.label}</p>
+                      ) : null}
+                      <ul className="flex flex-wrap gap-2">
+                        {band.topics.map((item) => {
+                          const selected = formData.topic.trim() === item.topic;
+                          return (
+                            <li key={item.topic}>
+                              <button
+                                type="button"
+                                onClick={() => applySampleTopic(item.topic)}
+                                disabled={loading}
+                                className={`text-left text-xs rounded-lg px-3 py-2 border max-w-full ${
+                                  selected
+                                    ? "border-teal-400 bg-teal-950/40 text-teal-50"
+                                    : "border-teal-900/50 bg-gray-900 text-teal-100/90 hover:border-teal-500"
+                                }`}
+                              >
+                                <span className="block">{item.topic}</span>
+                                <span className="block mt-0.5 text-[10px] text-gray-500">
+                                  {item.engine === "domain_viz"
+                                    ? uiCopy.create(uiLang, "engineDomain")
+                                    : uiCopy.create(uiLang, "engineAlgo")}
+                                  {item.maturity !== "implemented"
+                                    ? ` · ${maturityLabel(item.maturity, uiLang)}`
+                                    : ""}
+                                </span>
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+        {formData.topic.trim() && findSubjectForTopic(formData.topic) && (
+          <p className="text-xs text-gray-500">
+            {gradeLabel(formData.gradeLevel, uiLang)} ·{" "}
+            {subjectLabel(findSubjectForTopic(formData.topic)!, uiLang)} · {formData.topic}
+          </p>
+        )}
+      </section>
 
       <form onSubmit={handleSubmit} className="max-w-2xl space-y-6">
         <section className="bg-gray-800/60 border border-gray-700 rounded-lg p-4 space-y-4">
@@ -449,24 +603,55 @@ export default function CreatePage() {
             <label className="block text-sm font-medium mb-2" htmlFor="duration">
               {uiCopy.create(uiLang, "duration")}
             </label>
-            <select
-              id="duration"
-              value={formData.durationTarget}
-              onChange={(e) => {
-                const n = Number(e.target.value);
-                const next = (ALGO_DURATIONS as readonly number[]).includes(n)
-                  ? (n as 20 | 22 | 25)
-                  : 22;
-                setFormData({ ...formData, durationTarget: next });
-              }}
-              className="w-full bg-gray-800 border border-gray-700 rounded-lg px-4 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
-              disabled={loading}
-            >
-              <option value={20}>{uiCopy.create(uiLang, "dur20")}</option>
-              <option value={22}>{uiCopy.create(uiLang, "dur22")}</option>
-              <option value={25}>{uiCopy.create(uiLang, "dur25")}</option>
-            </select>
-            <p className="text-xs text-gray-500 mt-1">{uiCopy.create(uiLang, "durationHelp")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                id="duration"
+                type="number"
+                inputMode="numeric"
+                min={CREATE_DURATION_MIN_SEC}
+                max={CREATE_DURATION_MAX_SEC}
+                step={1}
+                value={formData.durationTarget}
+                onChange={(e) => {
+                  const n = Number(e.target.value);
+                  if (!Number.isFinite(n)) return;
+                  // Allow intermediate typing; clamp on blur / submit.
+                  setFormData({ ...formData, durationTarget: Math.round(n) });
+                }}
+                onBlur={() =>
+                  setFormData((f) => ({
+                    ...f,
+                    durationTarget: clampCreateDurationSec(f.durationTarget),
+                  }))
+                }
+                className="w-28 bg-gray-800 border border-gray-700 rounded-lg px-3 py-3 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                disabled={loading}
+                aria-describedby="duration-help"
+              />
+              <span className="text-sm text-gray-400">{uiCopy.create(uiLang, "durationUnit")}</span>
+              <div className="flex flex-wrap gap-1.5" role="group" aria-label={uiCopy.create(uiLang, "durationPresets")}>
+                {DURATION_PRESETS.map((sec) => (
+                  <button
+                    key={sec}
+                    type="button"
+                    disabled={loading}
+                    onClick={() =>
+                      setFormData((f) => ({ ...f, durationTarget: clampCreateDurationSec(sec) }))
+                    }
+                    className={`text-xs rounded-lg px-2.5 py-1.5 border ${
+                      formData.durationTarget === sec
+                        ? "border-teal-500 bg-teal-950/50 text-teal-100"
+                        : "border-gray-700 text-gray-400 hover:border-gray-500"
+                    }`}
+                  >
+                    {sec}s
+                  </button>
+                ))}
+              </div>
+            </div>
+            <p id="duration-help" className="text-xs text-gray-500 mt-1">
+              {uiCopy.create(uiLang, "durationHelp")}
+            </p>
           </div>
         </div>
 
@@ -538,12 +723,15 @@ export default function CreatePage() {
         </button>
       </form>
 
-      <div className="mt-8 flex gap-4 text-sm">
+      <div className="mt-8 flex flex-wrap gap-4 text-sm">
         <Link href="/dashboard" className="text-teal-400 hover:text-teal-300">
           {uiCopy.create(uiLang, "linkDash")}
         </Link>
         <Link href="/jobs" className="text-teal-400 hover:text-teal-300">
           {uiCopy.create(uiLang, "linkJobs")}
+        </Link>
+        <Link href="/m43" className="text-sky-400 hover:text-sky-300">
+          {uiCopy.create(uiLang, "linkM43")}
         </Link>
         <Link href="/settings" className="text-teal-400 hover:text-teal-300">
           {uiCopy.create(uiLang, "linkSettings")}

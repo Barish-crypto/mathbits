@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { uiCopy } from "@/lib/uiLocale";
+import { useUiLang } from "@/lib/useUiLang";
+import { Button, ErrorBanner, Panel } from "@/components/ui";
 
 interface M43Stage {
   stageId: string;
@@ -20,6 +23,15 @@ interface M43Artifact {
   sha256: string;
   sizeBytes: number;
   producedByStage: string;
+}
+
+interface M43DomainCapability {
+  domainId: string;
+  label: string;
+  capabilityStatus: string;
+  liveVideoStatus: string;
+  supportedConcepts: string[];
+  limitations: string[];
 }
 
 interface M43Job {
@@ -96,93 +108,158 @@ const STAGE_ORDER = [
   "video_rendering",
   "automated_qc",
   "final_video_package",
-];
+] as const;
+
+const PRESET_TOPICS = [
+  { label: "Toán · Hàm bậc hai y = x² - 2x - 3", topic: "Quadratic function y = x^2 - 2x - 3" },
+  { label: "Vật lý · Chuyển động ném xiên", topic: "Projectile motion" },
+  { label: "Sinh học · Nhân đôi DNA", topic: "DNA replication" },
+] as const;
 
 function badgeClass(status: string | null | undefined): string {
   const s = String(status || "").toUpperCase();
-  if (s === "COMPLETED" || s === "PASS" || s === "VERIFIED") return "bg-emerald-900/60 text-emerald-200 border-emerald-700";
-  if (s === "RUNNING" || s === "READY") return "bg-sky-900/60 text-sky-200 border-sky-700";
-  if (s === "FAILED" || s === "CONTRADICTED") return "bg-rose-900/60 text-rose-200 border-rose-700";
-  if (s === "WARNING" || s === "PARTIAL" || s === "PARTIALLY_VERIFIED") return "bg-amber-900/60 text-amber-200 border-amber-700";
-  return "bg-gray-800 text-gray-300 border-gray-600";
+  if (s === "COMPLETED" || s === "PASS" || s === "VERIFIED" || s === "IMPLEMENTED") {
+    return "bg-emerald-950/70 text-emerald-200 border-emerald-700/70";
+  }
+  if (s === "RUNNING" || s === "READY") {
+    return "bg-sky-950/70 text-sky-200 border-sky-700/70";
+  }
+  if (s === "FAILED" || s === "CONTRADICTED" || s === "UNSUPPORTED") {
+    return "bg-rose-950/70 text-rose-200 border-rose-700/70";
+  }
+  if (s === "WARNING" || s === "PARTIAL" || s === "PARTIALLY_VERIFIED") {
+    return "bg-amber-950/70 text-amber-200 border-amber-700/70";
+  }
+  return "bg-ku-surface2 text-ku-muted border-ku-border";
+}
+
+function fmtNum(v: number | null | undefined, digits = 1): string {
+  return typeof v === "number" && Number.isFinite(v) ? v.toFixed(digits) : "—";
 }
 
 export default function M43ProductionPage() {
+  const [lang] = useUiLang();
   const [jobs, setJobs] = useState<M43Job[]>([]);
+  const [domains, setDomains] = useState<M43DomainCapability[]>([]);
   const [selectedId, setSelectedId] = useState<string>("");
   const [selectedJob, setSelectedJob] = useState<M43Job | null>(null);
   const [reports, setReports] = useState<M43Reports | null>(null);
   const [topic, setTopic] = useState("Quadratic function y = x^2 - 2x - 3");
-  const [durationSec, setDurationSec] = useState(50);
+  const [durationSec, setDurationSec] = useState(52);
   const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
-  const loadJobs = async () => {
+  useEffect(() => {
+    try {
+      const q = new URLSearchParams(window.location.search).get("topic");
+      if (q?.trim()) setTopic(q.trim());
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const loadDomains = useCallback(async () => {
+    try {
+      const res = await fetch("/api/m43/domains", { cache: "no-store" });
+      const { ok, data } = await parseFetchJson<{ domains?: M43DomainCapability[] }>(res);
+      if (ok && Array.isArray(data?.domains)) setDomains(data.domains);
+    } catch {
+      /* optional metadata */
+    }
+  }, []);
+
+  const loadJobs = useCallback(async () => {
     try {
       const res = await fetch("/api/m43/jobs", { cache: "no-store" });
-      const { ok, data } = await parseFetchJson<{ items?: M43Job[]; error?: string }>(res);
+      const { ok, status, data } = await parseFetchJson<{ items?: M43Job[]; error?: string }>(res);
       if (!ok) {
-        setMsg(data?.error || "Failed to load M4.3 jobs");
+        setJobs([]);
+        setError(data?.error || `HTTP ${status}`);
         return;
       }
       const list = Array.isArray(data?.items) ? data.items : [];
       setJobs(list);
-      if (!selectedId && list.length > 0) {
-        setSelectedId(list[0]!.jobId);
-      }
+      setError(null);
+      setSelectedId((prev) => prev || list[0]?.jobId || "");
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setJobs([]);
+      setError(e instanceof Error ? e.message : String(e));
     }
-  };
+  }, []);
 
-  const loadDetail = async (id: string) => {
+  const loadDetail = useCallback(async (id: string) => {
     if (!id) return;
     try {
       const [jRes, rRes] = await Promise.all([
         fetch(`/api/m43/jobs/${encodeURIComponent(id)}`, { cache: "no-store" }),
         fetch(`/api/m43/jobs/${encodeURIComponent(id)}/reports`, { cache: "no-store" }),
       ]);
-      const jParsed = await parseFetchJson<M43Job>(jRes);
-      if (jParsed.ok) setSelectedJob(jParsed.data);
+      const jParsed = await parseFetchJson<M43Job & { error?: string }>(jRes);
+      if (jParsed.ok) {
+        setSelectedJob(jParsed.data);
+      } else {
+        setSelectedJob(null);
+        setError(jParsed.data?.error || `HTTP ${jParsed.status}`);
+      }
       const rParsed = await parseFetchJson<M43Reports>(rRes);
-      if (rParsed.ok) setReports(rParsed.data);
+      setReports(rParsed.ok ? rParsed.data : null);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setSelectedJob(null);
+      setReports(null);
+      setError(e instanceof Error ? e.message : String(e));
     }
-  };
-
-  useEffect(() => {
-    void loadJobs();
   }, []);
 
   useEffect(() => {
+    void loadJobs();
+    void loadDomains();
+  }, [loadJobs, loadDomains]);
+
+  useEffect(() => {
     if (selectedId) void loadDetail(selectedId);
-  }, [selectedId]);
+  }, [selectedId, loadDetail]);
+
+  const hasActiveJob =
+    selectedJob?.status === "RUNNING" ||
+    selectedJob?.status === "PENDING" ||
+    jobs.some((j) => j.status === "RUNNING" || j.status === "PENDING");
+
+  useEffect(() => {
+    if (!hasActiveJob) return;
+    const timer = setInterval(() => {
+      void loadJobs();
+      if (selectedId) void loadDetail(selectedId);
+    }, 2500);
+    return () => clearInterval(timer);
+  }, [hasActiveJob, selectedId, loadJobs, loadDetail]);
 
   const createAndStart = async () => {
     if (!topic.trim()) return;
     setBusy(true);
-    setMsg("");
+    setError(null);
+    setNotice(null);
     try {
+      const safeDur = Number.isFinite(durationSec) ? Math.min(120, Math.max(15, Math.round(durationSec))) : 52;
       const res = await fetch("/api/m43/jobs", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           topic: topic.trim(),
-          language: "vi",
+          language: lang === "en" ? "en" : "vi",
           orientation: "vertical_9x16",
-          targetDurationSec: durationSec,
+          targetDurationSec: safeDur,
           startImmediately: true,
         }),
       });
-      const { ok, data } = await parseFetchJson<M43Job & { error?: string }>(res);
-      if (!ok) throw new Error(data?.error || "Create failed");
+      const { ok, status, data } = await parseFetchJson<M43Job & { error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
       setSelectedId(data.jobId);
-      setMsg(`Created & started ${data.jobId}`);
+      setNotice(`Job ${data.jobId} (${data.status})`);
       await loadJobs();
       await loadDetail(data.jobId);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -191,20 +268,21 @@ export default function M43ProductionPage() {
   const runAction = async (action: "start" | "cancel" | "resume") => {
     if (!selectedId) return;
     setBusy(true);
-    setMsg("");
+    setError(null);
+    setNotice(null);
     try {
       const res = await fetch(`/api/m43/jobs/${encodeURIComponent(selectedId)}/action`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action }),
       });
-      const { ok, data } = await parseFetchJson<{ error?: string }>(res);
-      if (!ok) throw new Error(data?.error || `${action} failed`);
-      setMsg(`Action ${action} dispatched for ${selectedId}`);
+      const { ok, status, data } = await parseFetchJson<{ error?: string }>(res);
+      if (!ok) throw new Error(data?.error || `HTTP ${status}`);
+      setNotice(`Action "${action}" → ${selectedId}`);
       await loadJobs();
       await loadDetail(selectedId);
     } catch (e) {
-      setMsg(e instanceof Error ? e.message : String(e));
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
     }
@@ -215,172 +293,200 @@ export default function M43ProductionPage() {
     : 0;
 
   return (
-    <main className="max-w-7xl mx-auto p-6 space-y-6 text-gray-100">
-      <header className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold">M4.3 Universal Topic-to-Video Orchestrator</h1>
-          <p className="text-xs text-gray-400">
-            Evidence-traced educational video jobs (M3 Knowledge + M4.2 Domains + M4.1.1 QC). Real stage counts only — no fake progress %.
+    <div className="text-ku-text space-y-6 ku-fade-in">
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-1.5">
+          <p className="text-[11px] uppercase tracking-[0.22em] text-ku-accentText">
+            {uiCopy.m43(lang, "eyebrow")}
           </p>
+          <h1 className="ku-display text-2xl sm:text-3xl">{uiCopy.m43(lang, "title")}</h1>
+          <p className="text-sm text-ku-muted max-w-3xl">{uiCopy.m43(lang, "blurb")}</p>
         </div>
-        <button
+        <Button
           type="button"
-          className="px-3 py-1.5 rounded bg-gray-700 hover:bg-gray-600 text-xs"
+          variant="secondary"
           onClick={() => {
             void loadJobs();
             if (selectedId) void loadDetail(selectedId);
           }}
         >
-          Refresh
-        </button>
+          {uiCopy.m43(lang, "refresh")}
+        </Button>
       </header>
 
-      <section className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-3">
-        <h2 className="text-sm font-semibold text-teal-200">Create Production Job</h2>
+      {error ? <ErrorBanner message={error} /> : null}
+
+      <Panel className="space-y-3">
+        <h2 className="text-sm font-semibold text-ku-accentText">{uiCopy.m43(lang, "createTitle")}</h2>
         <div className="flex flex-wrap gap-2">
           <input
             type="text"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
-            placeholder="Topic (e.g. Quadratic function y = x^2 - 2x - 3, Projectile motion, DNA replication)"
-            className="flex-1 min-w-[260px] rounded bg-gray-900 border border-gray-700 px-3 py-2 text-sm"
+            placeholder={uiCopy.m43(lang, "topicPlaceholder")}
+            className="flex-1 min-w-[260px] rounded-lg bg-ku-bg border border-ku-border px-3 py-2 text-sm text-ku-text focus:outline-none focus:border-ku-accent"
           />
           <input
             type="number"
             min={15}
             max={120}
             value={durationSec}
-            onChange={(e) => setDurationSec(Number(e.target.value) || 50)}
-            className="w-24 rounded bg-gray-900 border border-gray-700 px-3 py-2 text-sm"
+            onChange={(e) => {
+              const n = Number(e.target.value);
+              setDurationSec(Number.isFinite(n) ? Math.min(120, Math.max(15, n)) : 52);
+            }}
+            className="w-24 rounded-lg bg-ku-bg border border-ku-border px-3 py-2 text-sm text-ku-text"
             title="Target duration (seconds)"
           />
-          <button
-            type="button"
-            disabled={busy}
-            onClick={createAndStart}
-            className="px-4 py-2 rounded bg-teal-600 hover:bg-teal-500 disabled:opacity-50 text-sm font-medium"
-          >
-            Create &amp; Start
-          </button>
+          <Button type="button" disabled={busy || !topic.trim()} onClick={createAndStart}>
+            {busy ? uiCopy.m43(lang, "busyBtn") : uiCopy.m43(lang, "createBtn")}
+          </Button>
         </div>
-        {msg && <p className="text-xs text-cyan-300">{msg}</p>}
-      </section>
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="text-ku-faint">{uiCopy.m43(lang, "presets")}:</span>
+          {PRESET_TOPICS.map((p) => (
+            <button
+              key={p.topic}
+              type="button"
+              onClick={() => setTopic(p.topic)}
+              className="rounded-md border border-ku-border px-2.5 py-1 text-ku-muted hover:border-ku-accent/50 hover:text-ku-accentText transition"
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+        {notice ? <p className="text-xs text-ku-accentText">{notice}</p> : null}
+      </Panel>
+
+      {domains.length > 0 ? (
+        <Panel className="space-y-2.5">
+          <h2 className="text-sm font-semibold">{uiCopy.m43(lang, "domainsTitle")}</h2>
+          <div className="flex flex-wrap gap-2">
+            {domains.map((d) => (
+              <div
+                key={d.domainId}
+                className="rounded-lg border border-ku-border bg-ku-bg/60 px-2.5 py-1.5 text-xs flex items-center gap-2"
+                title={d.limitations.join(" | ")}
+              >
+                <span className="font-medium text-ku-text">{d.label}</span>
+                <span className={`px-1.5 py-0.5 rounded border text-[10px] ${badgeClass(d.capabilityStatus)}`}>
+                  {d.capabilityStatus}
+                </span>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <aside className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-2">
-          <h2 className="text-sm font-semibold">Jobs ({jobs.length})</h2>
-          <div className="space-y-1.5 max-h-[600px] overflow-auto">
+        <Panel className="space-y-3">
+          <h2 className="text-sm font-semibold">{uiCopy.m43(lang, "jobsTitle", { n: jobs.length })}</h2>
+          <div className="space-y-1.5 max-h-[640px] overflow-auto pr-1">
             {jobs.map((j) => (
               <button
                 key={j.jobId}
                 type="button"
                 onClick={() => setSelectedId(j.jobId)}
-                className={`w-full text-left p-2.5 rounded border text-xs ${
+                className={`w-full text-left p-2.5 rounded-lg border text-xs transition ${
                   selectedId === j.jobId
-                    ? "bg-teal-950/50 border-teal-500"
-                    : "bg-gray-900/60 border-gray-700 hover:border-gray-500"
+                    ? "bg-ku-surface2 border-ku-accent/60"
+                    : "bg-ku-bg/60 border-ku-border hover:border-ku-accent/30"
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono truncate">{j.jobId}</span>
+                  <span className="font-mono truncate text-ku-muted">{j.jobId}</span>
                   <span className={`px-1.5 py-0.5 rounded border text-[10px] ${badgeClass(j.status)}`}>
                     {j.status}
                   </span>
                 </div>
-                <div className="text-gray-300 mt-1 truncate">{j.originalTopic}</div>
-                <div className="text-gray-500 mt-0.5">
-                  {j.domainId || "—"} / {j.conceptId || "—"} · {j.targetDurationSec}s
+                <div className="text-ku-text font-medium mt-1 truncate">{j.originalTopic}</div>
+                <div className="text-ku-faint mt-0.5">
+                  {j.domainId || "—"} / {j.conceptId || "—"} · {Number.isFinite(j.targetDurationSec) ? `${j.targetDurationSec}s` : "—"}
                 </div>
               </button>
             ))}
-            {jobs.length === 0 && <p className="text-xs text-gray-500">No M4.3 jobs yet.</p>}
+            {jobs.length === 0 ? <p className="text-xs text-ku-faint">{uiCopy.m43(lang, "emptyJobs")}</p> : null}
           </div>
-        </aside>
+        </Panel>
 
         <section className="lg:col-span-2 space-y-4">
           {selectedJob ? (
             <>
-              <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-3">
+              <Panel className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h2 className="font-bold text-lg">{selectedJob.originalTopic}</h2>
-                    <p className="text-xs text-gray-400 font-mono">
-                      {selectedJob.jobId} · {selectedJob.orientation} · {selectedJob.targetDurationSec}s · mode={selectedJob.executionModeLabel}
+                    <h2 className="font-semibold text-lg text-ku-text">{selectedJob.originalTopic}</h2>
+                    <p className="text-xs text-ku-faint font-mono">
+                      {selectedJob.jobId} · {selectedJob.orientation} ·{" "}
+                      {Number.isFinite(selectedJob.targetDurationSec) ? `${selectedJob.targetDurationSec}s` : "—"} ·
+                      mode={selectedJob.executionModeLabel}
                     </p>
                   </div>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => runAction("start")}
-                      className="px-3 py-1 rounded bg-sky-700 hover:bg-sky-600 text-xs"
-                    >
+                    <Button type="button" variant="secondary" disabled={busy} onClick={() => runAction("start")}>
                       Start
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => runAction("resume")}
-                      className="px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-xs"
-                    >
+                    </Button>
+                    <Button type="button" variant="secondary" disabled={busy} onClick={() => runAction("resume")}>
                       Resume
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => runAction("cancel")}
-                      className="px-3 py-1 rounded bg-rose-700 hover:bg-rose-600 text-xs"
-                    >
+                    </Button>
+                    <Button type="button" variant="ghost" disabled={busy} onClick={() => runAction("cancel")}>
                       Cancel
-                    </button>
+                    </Button>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
-                  <div className="bg-gray-900 rounded p-2.5">
-                    <div className="text-gray-400">Domain / Concept</div>
+                  <div className="bg-ku-bg/70 border border-ku-border rounded-lg p-2.5">
+                    <div className="text-ku-faint">Domain / Concept</div>
                     <div className="font-semibold mt-0.5">
                       {selectedJob.domainId || "—"} / {selectedJob.conceptId || "—"}
                     </div>
-                    <div className="text-gray-500">{selectedJob.capabilityStatus || "PENDING"}</div>
+                    <div className="text-ku-faint">{selectedJob.capabilityStatus || "PENDING"}</div>
                   </div>
-                  <div className="bg-gray-900 rounded p-2.5">
-                    <div className="text-gray-400">Render / Stage Progress</div>
+                  <div className="bg-ku-bg/70 border border-ku-border rounded-lg p-2.5">
+                    <div className="text-ku-faint">Stage Progress</div>
                     <div className="font-semibold mt-0.5">
-                      {completedStages} / {STAGE_ORDER.length} stages completed
+                      {completedStages} / {STAGE_ORDER.length}
                     </div>
-                    <div className="text-gray-500">Status: {selectedJob.status}</div>
+                    <div className="text-ku-faint">Status: {selectedJob.status}</div>
                   </div>
-                  <div className="bg-gray-900 rounded p-2.5">
-                    <div className="text-gray-400">Script / Storyboard</div>
+                  <div className="bg-ku-bg/70 border border-ku-border rounded-lg p-2.5">
+                    <div className="text-ku-faint">Script / Storyboard</div>
                     <div className="font-semibold mt-0.5">
                       {selectedJob.stages.educational_script?.status || "PENDING"} /{" "}
                       {selectedJob.stages.storyboard?.status || "PENDING"}
                     </div>
-                    <div className="text-gray-500">Timeline: {selectedJob.stages.timeline_synchronization?.status || "PENDING"}</div>
+                    <div className="text-ku-faint">
+                      Timeline: {selectedJob.stages.timeline_synchronization?.status || "PENDING"}
+                    </div>
                   </div>
-                  <div className="bg-gray-900 rounded p-2.5">
-                    <div className="text-gray-400">QC Status</div>
+                  <div className="bg-ku-bg/70 border border-ku-border rounded-lg p-2.5">
+                    <div className="text-ku-faint">QC Status</div>
                     <div className="font-semibold mt-0.5">
                       Auto: {selectedJob.validationSummary.automatedQcVerdict || "PENDING"}
                     </div>
-                    <div className="text-gray-500">
+                    <div className="text-ku-faint">
                       Overall: {selectedJob.validationSummary.overallQcVerdict || "NOT_VERIFIED"}
                     </div>
                   </div>
                 </div>
-              </div>
+              </Panel>
 
-              <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-2">
-                <h3 className="text-sm font-semibold">Pipeline Stages ({STAGE_ORDER.length})</h3>
+              <Panel className="space-y-2.5">
+                <h3 className="text-sm font-semibold">{uiCopy.m43(lang, "stagesTitle")}</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-xs">
                   {STAGE_ORDER.map((id) => {
                     const st = selectedJob.stages[id];
                     return (
-                      <div key={id} className="flex items-center justify-between bg-gray-900/70 rounded px-2.5 py-1.5 border border-gray-700/70">
-                        <span className="font-mono">{id}</span>
+                      <div
+                        key={id}
+                        className="flex items-center justify-between bg-ku-bg/70 rounded-lg px-2.5 py-1.5 border border-ku-border"
+                      >
+                        <span className="font-mono text-ku-text">{id}</span>
                         <div className="flex items-center gap-2">
-                          {st?.durationMs != null && <span className="text-gray-500">{st.durationMs}ms</span>}
+                          {typeof st?.durationMs === "number" && Number.isFinite(st.durationMs) ? (
+                            <span className="text-ku-faint">{st.durationMs}ms</span>
+                          ) : null}
                           <span className={`px-1.5 py-0.5 rounded border text-[10px] ${badgeClass(st?.status)}`}>
                             {st?.status || "PENDING"}
                           </span>
@@ -389,69 +495,104 @@ export default function M43ProductionPage() {
                     );
                   })}
                 </div>
-              </div>
+              </Panel>
 
-              {reports?.traceability && (
-                <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-2 text-xs">
-                  <h3 className="text-sm font-semibold">Research &amp; Evidence Traceability</h3>
-                  <p className="text-gray-400">
-                    Sources: {reports.traceability.sources?.length ?? 0} · Claims: {reports.traceability.claims?.length ?? 0} · Traced links: {reports.traceability.links?.length ?? 0}
+              {reports?.traceability ? (
+                <Panel className="space-y-2 text-xs">
+                  <h3 className="text-sm font-semibold">{uiCopy.m43(lang, "traceTitle")}</h3>
+                  <p className="text-ku-faint">
+                    Sources: {reports.traceability.sources?.length ?? 0} · Claims:{" "}
+                    {reports.traceability.claims?.length ?? 0} · Traced links:{" "}
+                    {reports.traceability.links?.length ?? 0}
                   </p>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     {(reports.traceability.claims || []).map((c) => (
-                      <div key={c.claimId} className="bg-gray-900/70 p-2 rounded border border-gray-700">
-                        <span className={`inline-block px-1.5 py-0.5 mr-2 rounded border text-[10px] ${badgeClass(c.verificationStatus)}`}>
+                      <div key={c.claimId} className="bg-ku-bg/70 p-2 rounded-lg border border-ku-border">
+                        <span
+                          className={`inline-block px-1.5 py-0.5 mr-2 rounded border text-[10px] ${badgeClass(c.verificationStatus)}`}
+                        >
                           {c.verificationStatus}
                         </span>
-                        <span>{c.claimText}</span>
+                        <span className="text-ku-text">{c.claimText}</span>
                       </div>
                     ))}
                   </div>
-                </div>
-              )}
+                </Panel>
+              ) : null}
 
-              {selectedJob.finalVideo && (
-                <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-3 text-xs">
-                  <h3 className="text-sm font-semibold">Final Video Artifact</h3>
+              {selectedJob.finalVideo ? (
+                <Panel className="space-y-3 text-xs">
+                  <h3 className="text-sm font-semibold">{uiCopy.m43(lang, "videoTitle")}</h3>
                   <video
                     controls
-                    className="max-h-[420px] rounded border border-gray-700 bg-black"
+                    className="max-h-[460px] rounded-lg border border-ku-border bg-black"
                     src={`/api/m43/jobs/${encodeURIComponent(selectedJob.jobId)}/video`}
                   />
-                  <div className="font-mono text-gray-400 space-y-0.5 break-all">
+                  <div className="font-mono text-ku-faint space-y-0.5 break-all">
                     <div>Path: {selectedJob.finalVideo.mp4Path}</div>
                     <div>SHA256: {selectedJob.finalVideo.sha256}</div>
                     <div>
-                      {selectedJob.finalVideo.width}x{selectedJob.finalVideo.height} · {selectedJob.finalVideo.fps}fps ·{" "}
-                      {selectedJob.finalVideo.durationSec.toFixed(2)}s · {selectedJob.finalVideo.videoCodec}/
-                      {selectedJob.finalVideo.audioCodec || "none"} · {selectedJob.finalVideo.bitrateKbps ?? "—"} kbps ·{" "}
-                      {(selectedJob.finalVideo.sizeBytes / 1024).toFixed(1)} KB
+                      {selectedJob.finalVideo.width}×{selectedJob.finalVideo.height} · {selectedJob.finalVideo.fps}fps ·{" "}
+                      {fmtNum(selectedJob.finalVideo.durationSec, 2)}s · {selectedJob.finalVideo.videoCodec}/
+                      {selectedJob.finalVideo.audioCodec || "none"} ·{" "}
+                      {typeof selectedJob.finalVideo.bitrateKbps === "number" &&
+                      Number.isFinite(selectedJob.finalVideo.bitrateKbps)
+                        ? `${selectedJob.finalVideo.bitrateKbps} kbps`
+                        : "—"}{" "}
+                      · {fmtNum(selectedJob.finalVideo.sizeBytes / 1024, 1)} KB
                     </div>
                   </div>
-                </div>
-              )}
+                </Panel>
+              ) : null}
 
-              <div className="bg-gray-800 border border-gray-700 rounded-lg p-4 space-y-2 text-xs">
-                <h3 className="text-sm font-semibold">Warnings, NOT_VERIFIED &amp; Limitations</h3>
-                {selectedJob.error && <p className="text-rose-300">Error: {selectedJob.error}</p>}
+              {selectedJob.artifacts?.length > 0 ? (
+                <Panel className="space-y-2 text-xs">
+                  <h3 className="text-sm font-semibold">
+                    {uiCopy.m43(lang, "artifactsTitle", { n: selectedJob.artifacts.length })}
+                  </h3>
+                  <div className="max-h-56 overflow-auto space-y-1 font-mono text-[11px]">
+                    {selectedJob.artifacts.map((a) => (
+                      <div
+                        key={a.artifactId}
+                        className="flex flex-wrap items-center justify-between gap-2 bg-ku-bg/60 px-2.5 py-1.5 rounded border border-ku-border"
+                      >
+                        <span className="text-ku-text">
+                          {a.type} <span className="text-ku-faint">v{a.version}</span>
+                        </span>
+                        <span className="text-ku-faint">
+                          sha256:{a.sha256.slice(0, 12)}… · {fmtNum(a.sizeBytes / 1024, 1)} KB
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+              ) : null}
+
+              <Panel className="space-y-1.5 text-xs">
+                <h3 className="text-sm font-semibold">{uiCopy.m43(lang, "warningsTitle")}</h3>
+                {selectedJob.error ? <p className="text-rose-300">ERROR: {selectedJob.error}</p> : null}
                 {(selectedJob.validationSummary.warnings || []).map((w, i) => (
-                  <p key={`w-${i}`} className="text-amber-300">WARN: {w}</p>
+                  <p key={`w-${i}`} className="text-amber-300">
+                    WARN: {w}
+                  </p>
                 ))}
                 {(reports?.qcReport?.notVerifiedItems || []).map((n, i) => (
-                  <p key={`nv-${i}`} className="text-gray-400">NOT_VERIFIED: {n}</p>
+                  <p key={`nv-${i}`} className="text-ku-faint">
+                    NOT_VERIFIED: {n}
+                  </p>
                 ))}
                 {(selectedJob.validationSummary.limitations || []).map((l, i) => (
-                  <p key={`lim-${i}`} className="text-gray-400">LIMITATION: {l}</p>
+                  <p key={`lim-${i}`} className="text-ku-faint">
+                    LIMITATION: {l}
+                  </p>
                 ))}
-              </div>
+              </Panel>
             </>
           ) : (
-            <div className="bg-gray-800 border border-gray-700 rounded-lg p-6 text-sm text-gray-400">
-              Select a job on the left or create a new M4.3 job above.
-            </div>
+            <Panel className="text-sm text-ku-muted">{uiCopy.m43(lang, "selectPrompt")}</Panel>
           )}
         </section>
       </div>
-    </main>
+    </div>
   );
 }

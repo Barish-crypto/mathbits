@@ -62,7 +62,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
     assert.match(create, /FREE_PRODUCE_ACCEPT_TIMEOUT_MS|freeProduceProgressHint|async: true/);
-    assert.match(create, /ALGO_DURATIONS|durationTarget: 22/);
+    assert.match(create, /clampCreateDurationSec|CREATE_DURATION_|durationTarget:/);
+    assert.match(create, /type=\"number\"|type='number'/);
     assert.doesNotMatch(create, /Thường 30–90 giây/);
     assert.doesNotMatch(create, /hookStyle|Hook style/);
   });
@@ -169,7 +170,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const home = read("page.tsx");
     assert.match(home, /useUiLang|uiCopy\.home/);
     assert.match(home, /\/api\/stats/);
-    assert.match(home, /ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
+    assert.match(home, /CREATE_SUBJECT_GROUPS|ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
     assert.doesNotMatch(home, /Free Providers|Provider board/i);
     assert.doesNotMatch(home, /\/api\/knowledge\/taxonomy/);
     assert.doesNotMatch(home, /12.agent|12-agent/i);
@@ -177,12 +178,12 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(locale, /Algorithm Engine|MathBits|TikTok|xuất reel/i);
     assert.match(locale, /Simulation|music_only|Algorithm Engine|f\(t\)/i);
     assert.match(locale, /1 board|single-board|một board/i);
-    assert.match(locale, /20–25s|20-25s|không hook/i);
+    assert.match(locale, /15–120s|20–25s|20-25s|không hook/i);
     assert.match(locale, /UI_LANG_STORAGE_KEY|primaryNav/);
     const create = read("create/page.tsx");
     assert.match(
       create,
-      /ALGORITHM_TOPIC_SUGGESTIONS|music_only|1 board|single-board|free-produce/i
+      /CREATE_SUBJECT_GROUPS|ALGORITHM_TOPIC_SUGGESTIONS|music_only|1 board|single-board|free-produce/i
     );
     assert.match(create, /20|22|25/);
     assert.match(create, /LangSwitch|useUiLang|uiCopy\.create/);
@@ -213,7 +214,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const dash = read("dashboard/page.tsx");
     assert.match(dash, /MathBits/);
     assert.match(dash, /LangSwitch|useUiLang|uiCopy\.dashboard/);
-    assert.match(dash, /music_only|20–25s|không hook|productMeta/i);
+    assert.match(dash, /music_only|15–120s|20–25s|không hook|productMeta/i);
     assert.match(dash, /href=\"\/create\"|linkCreate/);
     assert.match(dash, /href=\"\/jobs\"|linkJobs/);
     assert.doesNotMatch(dash, /Free production board/);
@@ -225,15 +226,21 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(create, /uiCopy\.create.*metaLine|metaLine/);
     assert.doesNotMatch(create, /15\s*giây|15s\b/);
     const navGroups = read("../lib/navGroups.ts");
-    assert.match(navGroups, /ALGORITHM_TOPIC_SUGGESTIONS/);
+    assert.match(navGroups, /CREATE_SUBJECT_GROUPS|ALGORITHM_TOPIC_SUGGESTIONS/);
     assert.doesNotMatch(navGroups, /15\s*giây|15s\b/);
-    assert.match(navGroups, /Merge Sort chia để trị/);
-    assert.match(navGroups, /Bubble Sort hoạt động thế nào/);
-    assert.match(navGroups, /BFS vs DFS/);
+    const catalog = read("../lib/createSubjectCatalog.ts");
+    assert.match(catalog, /Merge Sort chia để trị/);
+    assert.match(catalog, /Bubble Sort hoạt động thế nào/);
+    assert.match(catalog, /BFS vs DFS/);
+    assert.match(catalog, /id: \"mathematics\"/);
+    assert.match(catalog, /gradeMin|GRADE_LEVELS|subjectGroupsForGrade/);
+    assert.match(catalog, /Cấu trúc tế bào|hệ Mặt Trời|Đạo hàm/i);
+    assert.match(create, /subjectFilter|gradeLevel|GRADE_LEVELS|buildGradeStyleHint/);
     const locale = read("../lib/uiLocale.ts");
     assert.match(locale, /metaLine/);
     assert.match(locale, /dashboard:/);
     assert.match(locale, /algo-merge-sort|Merge Sort/i);
+    assert.match(locale, /gradeLabel|lớp 6|grades 6/i);
     assert.match(create, /PROGRESS_KEYS|progress1|progressFoot/);
   });
 
@@ -416,5 +423,21 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     const audio = read("audio/page.tsx");
     assert.match(audio, /Number\.isFinite\(status\.audioScorePass\)/);
     assert.match(audio, /Number\.isFinite\(plan\.ratePercent\)/);
+  });
+
+  it("M4.3 Orchestrator proxies + ku-* bilingual page + Home/Create links wired", () => {
+    assert.match(read("api/m43/jobs/route.ts"), /\/api\/m43\/jobs/);
+    assert.match(read("api/m43/domains/route.ts"), /\/api\/m43\/domains/);
+    assert.match(read("api/m43/jobs/[id]/route.ts"), /\/api\/m43\/jobs\//);
+    assert.match(read("api/m43/jobs/[id]/action/route.ts"), /\/api\/m43\/jobs\//);
+    assert.match(read("api/m43/jobs/[id]/reports/route.ts"), /\/reports/);
+    assert.match(read("api/m43/jobs/[id]/video/route.ts"), /\/video/);
+    const m43 = read("m43/page.tsx");
+    assert.match(m43, /parseFetchJson/);
+    assert.match(m43, /useUiLang|uiCopy\.m43/);
+    assert.match(m43, /\/api\/m43\/domains/);
+    assert.match(m43, /Number\.isFinite/);
+    assert.match(read("page.tsx"), /href="\/m43"|m43Title/);
+    assert.match(read("create/page.tsx"), /href="\/m43"|linkM43/);
   });
 });

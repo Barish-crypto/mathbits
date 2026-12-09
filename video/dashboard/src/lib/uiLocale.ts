@@ -66,8 +66,22 @@ const HOME: Dict = {
     en: "One board + continuous simulation (state = f(t)). Merge Sort / Bubble Sort / Binary Search or M4.2 domains (math/physics/bio…) when the topic matches. Epic music_only MP4 — no hook, no TTS, no captions.",
   },
   ctaCreate: { vi: "Tạo video mới", en: "Create new video" },
+  ctaM43: { vi: "M4.3 Orchestrator", en: "M4.3 Orchestrator" },
   ctaSim: { vi: "Mô phỏng trên web", en: "Simulate on the web" },
   ctaJobs: { vi: "Công việc", en: "Jobs" },
+  hudBadge: {
+    vi: "Mới · Cyber-Lab Speed-Duel HUD: Binary Search O(log n) đấu trực tiếp O(n) trên 1M phần tử, tiếng Việt có dấu & chuyển động liên tục f(t).",
+    en: "New · Cyber-Lab Speed-Duel HUD: live Binary Search O(log n) vs O(n) race on 1M items, full Vietnamese diacritics & continuous f(t) motion.",
+  },
+  m43Title: {
+    vi: "M4.3 · Universal Topic-to-Video Orchestrator",
+    en: "M4.3 · Universal Topic-to-Video Orchestrator",
+  },
+  m43Blurb: {
+    vi: "Pipeline 16 giai đoạn khép kín: M3 Knowledge traceability (Nguồn → Luận điểm → Kịch bản → Timeline) + M4.2 Domain Plugins + giọng đọc/phụ đề đồng bộ + cổng kiểm duyệt M4.1.1 & SHA256.",
+    en: "End-to-end 16-stage pipeline: M3 Knowledge traceability (Source → Claim → Script → Timeline) + M4.2 Domain Plugins + synchronized narration/subtitles + M4.1.1 QC gates & SHA256.",
+  },
+  m43Cta: { vi: "Mở bảng điều phối M4.3", en: "Open M4.3 Console" },
   stats: { vi: "Công việc: {done} xong · {run} đang chạy · {fail} lỗi", en: "Jobs: {done} done · {run} running · {fail} failed" },
   statsErr: { vi: "Không lấy được thống kê: {err}", en: "Stats unavailable: {err}" },
   pipeline: { vi: "Quy trình", en: "Pipeline" },
@@ -427,6 +441,46 @@ const CREATE: Dict = {
     vi: "Đã nhận job — đang chạy nền ({status}). Theo dõi trang job.",
     en: "Job accepted — running in background ({status}). Follow on the job page.",
   },
+  linkM43: { vi: "M4.3 Orchestrator (16 bước · có TTS/phụ đề)", en: "M4.3 Orchestrator (16 stages · TTS/subs)" },
+};
+
+const M43: Dict = {
+  eyebrow: {
+    vi: "M4.3 · Topic-to-Video Orchestrator (16 giai đoạn)",
+    en: "M4.3 · Topic-to-Video Orchestrator (16 stages)",
+  },
+  title: {
+    vi: "Điều phối sản xuất video giáo dục theo bằng chứng",
+    en: "Evidence-traced Educational Video Orchestrator",
+  },
+  blurb: {
+    vi: "Kết nối thật M3 KnowledgeService + M4.2 Domain Plugins + giọng đọc/phụ đề đồng bộ + M4.1.1 QC & SHA256. Chỉ hiển thị số bước thật — không thanh % giả.",
+    en: "Connects real M3 KnowledgeService + M4.2 Domain Plugins + synchronized audio/subtitles + M4.1.1 QC & SHA256. Real stage counts only — no fake progress %.",
+  },
+  refresh: { vi: "Làm mới", en: "Refresh" },
+  createTitle: { vi: "Tạo job sản xuất mới", en: "Create Production Job" },
+  topicPlaceholder: {
+    vi: "Nhập chủ đề (VD: Hàm bậc hai y = x² - 2x - 3, Chuyển động ném xiên, Nhân đôi DNA)",
+    en: "Topic (e.g. Quadratic function y = x² - 2x - 3, Projectile motion, DNA replication)",
+  },
+  createBtn: { vi: "Tạo & Chạy", en: "Create & Start" },
+  busyBtn: { vi: "Đang xử lý…", en: "Working…" },
+  presets: { vi: "Gợi ý thực nghiệm", en: "Experiment presets" },
+  domainsTitle: { vi: "Năng lực miền (trung thực từ M4.2)", en: "Domain Capabilities (honest M4.2 status)" },
+  jobsTitle: { vi: "Danh sách job ({n})", en: "Jobs ({n})" },
+  emptyJobs: { vi: "Chưa có job M4.3 nào.", en: "No M4.3 jobs yet." },
+  selectPrompt: {
+    vi: "Chọn một job bên trái hoặc tạo job M4.3 mới ở trên.",
+    en: "Select a job on the left or create a new M4.3 job above.",
+  },
+  stagesTitle: { vi: "16 giai đoạn pipeline", en: "Pipeline Stages (16)" },
+  traceTitle: { vi: "Truy vết nguồn & bằng chứng (M3 Knowledge)", en: "Research & Evidence Traceability (M3)" },
+  artifactsTitle: { vi: "Danh mục Artifact & SHA256 ({n})", en: "Artifact Manifest & SHA256 ({n})" },
+  videoTitle: { vi: "Video MP4 đầu ra", en: "Final Video Artifact" },
+  warningsTitle: {
+    vi: "Cảnh báo, hạng mục NOT_VERIFIED & Giới hạn",
+    en: "Warnings, NOT_VERIFIED & Limitations",
+  },
 };
 
 export const uiCopy = {
@@ -442,6 +496,8 @@ export const uiCopy = {
     fill(t(CREATE, key, lang), vars),
   dashboard: (lang: UiLang, key: keyof typeof DASHBOARD, vars?: Record<string, string | number>) =>
     fill(t(DASHBOARD, key, lang), vars),
+  m43: (lang: UiLang, key: keyof typeof M43, vars?: Record<string, string | number>) =>
+    fill(t(M43, key, lang), vars),
 };
 
 function fill(template: string, vars?: Record<string, string | number>): string {

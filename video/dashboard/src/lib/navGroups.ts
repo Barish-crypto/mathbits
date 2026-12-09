@@ -28,6 +28,7 @@ export const KNOWLEDGE: NavLink[] = [
 
 /** Advanced / lab surfaces — not in primary nav (bookmark or Settings deep links). */
 export const PRODUCE: NavLink[] = [
+  { href: "/m43", label: "M4.3 Orchestrator" },
   { href: "/dashboard", label: "Ops Dashboard" },
   { href: "/rendering", label: "Render" },
   { href: "/publishing", label: "Publish" },
@@ -60,21 +61,14 @@ export const UNAVAILABLE_PRODUCT_ROUTES = [
   "/mathematics",
 ] as const;
 
-/**
- * Suggested Create topics — algorithm engines + M4.2 IMPLEMENTED domain boards.
- * Domain chips route through `attachDomainVisuals` (music_only · 20–25s).
- */
-export const ALGORITHM_TOPIC_SUGGESTIONS = [
-  "Merge Sort chia để trị",
-  "Bubble Sort hoạt động thế nào",
-  "Binary Search tìm kiếm nhị phân",
-  "Hàm bậc hai y = x² − 2x − 3",
-  "Chuyển động ném xiên",
-  "Nhân bản DNA",
-  "Big O: O(n) vs O(n²)",
-  "Hash map dùng để làm gì",
-  "BFS vs DFS",
-  "Gradient Descent là gì",
-  "Phân tử nước H₂O",
-  "Quỹ đạo tròn hành tinh",
-] as const;
+/** @deprecated Prefer `CREATE_SUBJECT_GROUPS` — flat list kept for Home/legacy. */
+export {
+  ALGORITHM_TOPIC_SUGGESTIONS,
+  CREATE_SUBJECT_GROUPS,
+  findSubjectForTopic,
+  subjectBlurb,
+  subjectGroupById,
+  subjectLabel,
+  type SubjectGroup,
+  type SubjectId,
+} from "./createSubjectCatalog";
