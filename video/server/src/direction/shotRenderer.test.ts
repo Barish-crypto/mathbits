@@ -8,6 +8,8 @@ import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import {
   backgroundCameraPath,
+  brandWatermarkFilter,
+  DEFAULT_BRAND_WATERMARK,
   exposureGammaFor,
   frameCountFor,
   gradeIntensityFor,
@@ -85,10 +87,21 @@ describe("shotRenderer — pure helpers", () => {
   });
 
   it("gradeIntensityFor honours grade_intensity in renderingInstructions", () => {
-    assert.equal(gradeIntensityFor({ narrativePurpose: "hook" }), 1);
-    assert.equal(gradeIntensityFor({ narrativePurpose: "context" }), 0.85);
-    assert.equal(gradeIntensityFor({ narrativePurpose: "hook", renderingInstructions: ["grade_intensity:0.4"] }), 0.4);
-    assert.equal(gradeIntensityFor({ narrativePurpose: "hook", renderingInstructions: ["grade_intensity=3"] }), 1);
+    assert.equal(gradeIntensityFor({ narrativePurpose: "hook", visualAssets: [] }), 1);
+    assert.equal(gradeIntensityFor({ narrativePurpose: "context", visualAssets: [] }), 0.85);
+    assert.equal(gradeIntensityFor({ narrativePurpose: "hook", visualAssets: [], renderingInstructions: ["grade_intensity:0.4"] }), 0.4);
+    assert.equal(gradeIntensityFor({ narrativePurpose: "hook", visualAssets: [], renderingInstructions: ["grade_intensity=3"] }), 1);
+  });
+
+  it("brandWatermarkFilter centers @xnct.official in the bottom margin and respects off", () => {
+    assert.equal(DEFAULT_BRAND_WATERMARK, "@xnct.official");
+    const f = brandWatermarkFilter(1920);
+    assert.ok(f);
+    assert.match(f!, /text='@xnct\.official'/);
+    assert.match(f!, /fontsize=30/);
+    assert.match(f!, /x=\(w-text_w\)\/2/);
+    assert.match(f!, /y=1814/);
+    assert.equal(brandWatermarkFilter(1920, "off"), null);
   });
 
   it("algorithm_viz primary forces grade intensity 0 (preserve final_improved look)", () => {

@@ -160,15 +160,42 @@ export function safeZoneBoxes(w: number, h: number, safe: ShotSafeZone): string[
   ];
 }
 
-function drawTextFilter(opts: ShotRenderOptions, h: number): string | null {
-  const ov = opts.overlay;
-  if (!ov || !ov.style || ov.style === "none" || !ov.text) return null;
-  const text = escapeDrawText(ov.text);
+export const DEFAULT_BRAND_WATERMARK = "@xnct.official";
+
+/**
+ * Centered bottom brand watermark (`@xnct.official`) scaled proportionally for 9:16 video.
+ * Placed cleanly in the bottom margin (y ≈ 94.5% of height, 30px at 1080×1920)
+ * so it stays balanced and never overlaps algorithm/domain boards.
+ * Set BRAND_WATERMARK_HANDLE=off (or empty) to disable.
+ */
+export function brandWatermarkFilter(
+  h: number,
+  handleRaw = process.env.BRAND_WATERMARK_HANDLE ?? DEFAULT_BRAND_WATERMARK
+): string | null {
+  const raw = String(handleRaw ?? "").trim();
+  if (!raw || /^(off|none|false|0)$/i.test(raw)) return null;
+  const text = escapeDrawText(raw);
   if (!text) return null;
-  const safe = opts.safeZone ?? { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 };
-  const y = ov.style === "title" ? Math.floor(h * (safe.topPct + 0.08)) : Math.floor(h * (1 - safe.bottomPct - 0.12));
-  const size = Math.max(12, Math.round((48 * h) / 1920));
-  return `drawtext=text='${text}':fontcolor=white:fontsize=${size}:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`;
+  const size = Math.max(14, Math.round((30 * h) / 1920));
+  const y = Math.max(0, h - Math.round(h * 0.055));
+  return `drawtext=text='${text}':fontcolor=white@0.85:fontsize=${size}:borderw=2:bordercolor=black@0.65:shadowcolor=black@0.45:shadowx=0:shadowy=2:x=(w-text_w)/2:y=${y}`;
+}
+
+function drawTextFilter(opts: ShotRenderOptions, h: number): string | null {
+  const parts: string[] = [];
+  const ov = opts.overlay;
+  if (ov && ov.style && ov.style !== "none" && ov.text) {
+    const text = escapeDrawText(ov.text);
+    if (text) {
+      const safe = opts.safeZone ?? { topPct: 0.12, bottomPct: 0.22, sidePct: 0.06 };
+      const y = ov.style === "title" ? Math.floor(h * (safe.topPct + 0.08)) : Math.floor(h * (1 - safe.bottomPct - 0.12));
+      const size = Math.max(12, Math.round((48 * h) / 1920));
+      parts.push(`drawtext=text='${text}':fontcolor=white:fontsize=${size}:borderw=3:bordercolor=black@0.55:x=(w-text_w)/2:y=${y}`);
+    }
+  }
+  const wm = brandWatermarkFilter(h);
+  if (wm) parts.push(wm);
+  return parts.length ? parts.join(",") : null;
 }
 
 /** MathBits algorithm / M4.2 domain board — keep lavfi colors as authored (no rim-light grade). */
