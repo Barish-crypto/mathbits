@@ -59,6 +59,7 @@ import {
   type M4M6ExecutionResult,
   type M4M6OptionsState,
 } from "@/components/CreateM4M6Panel";
+import { CreateUnifiedStudio } from "@/components/CreateUnifiedStudio";
 
 type CreateForm = {
   topic: string;
@@ -705,6 +706,17 @@ export default function CreatePage() {
         <span className="text-gray-600"> · {uiCopy.create(uiLang, "metaDomains")}</span>
       </p>
 
+      {/* Primary Unified M6.7.1 Create Experience (Single M4 × M6 Pipeline) */}
+      <div className="max-w-6xl mb-8">
+        <CreateUnifiedStudio
+          uiLang={uiLang}
+          externalTopic={formData.topic}
+          externalLanguage={formData.language}
+          externalAudience={gradeLabel(formData.gradeLevel, uiLang)}
+          onSyncTopic={(nextTopic) => setFormData((f) => ({ ...f, topic: nextTopic }))}
+        />
+      </div>
+
       <section className="max-w-4xl mb-8 space-y-4" aria-labelledby="create-subjects-heading">
         <div>
           <h2 id="create-subjects-heading" className="text-sm font-medium text-gray-200">
@@ -844,7 +856,13 @@ export default function CreatePage() {
         )}
       </section>
 
-      <form onSubmit={handleSubmit} className="max-w-4xl space-y-6">
+      <details className="max-w-4xl rounded-xl border border-gray-800 bg-gray-900/60 p-4">
+        <summary className="cursor-pointer text-sm font-medium text-gray-300">
+          {uiLang === "en"
+            ? "Optional: Legacy Fast-Reel (Cyber-Lab HUD) & Direct Subsystem Access"
+            : "Tùy chọn: Fast-Reel nhanh (Cyber-Lab HUD) & Truy cập trực tiếp từng phân hệ cũ"}
+        </summary>
+        <form onSubmit={handleSubmit} className="mt-4 max-w-4xl space-y-6">
         <CreateM4M6Panel
           uiLang={uiLang}
           engine={engine}
@@ -1126,7 +1144,8 @@ export default function CreatePage() {
               ? uiCopy.create(uiLang, "submitIdle")
               : `${uiLang === "en" ? "Produce" : "Sản xuất"} — ${engineLabel(activeSpec, uiLang)} (${activeSpec.badge})`}
         </button>
-      </form>
+        </form>
+      </details>
 
       <div className="mt-8 flex flex-wrap gap-4 text-sm">
         <Link href="/dashboard" className="text-teal-400 hover:text-teal-300">

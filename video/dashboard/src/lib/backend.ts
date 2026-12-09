@@ -248,5 +248,82 @@ export async function proxyToBackend(
   }
 }
 
+/** Stream binary media/files from backend without UTF-8 text corruption. */
+export async function proxyBinaryToBackend(
+  apiPath: string,
+  init?: RequestInit,
+  overrideHeaders?: Record<string, string>
+): Promise<Response> {
+  const base = await resolveBackendUrl();
+  const token = await ensureBackendToken(base);
+  const url = `${base}${apiPath}`;
+
+  const doFetch = async (authToken: string | undefined): Promise<Response> => {
+    const headers = new Headers(init?.headers);
+    if (!headers.has("Authorization") && authToken) {
+      headers.set("Authorization", `Bearer ${authToken}`);
+    }
+    return fetch(url, { ...init, headers, cache: "no-store" });
+  };
+
+  try {
+    let res = await doFetch(token);
+    if (res.status === 401) {
+      const errText = await res.text();
+      if (authFailureNeedsRemint(res.status, errText)) {
+        clearStaleBackendTokenEnv();
+        const fresh = await remintBackendToken(base);
+        if (fresh && fresh !== token) {
+          res = await doFetch(fresh);
+        }
+      } else {
+        return new Response(errText, {
+          status: res.status,
+          headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
+        });
+      }
+    }
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return new Response(errText || JSON.stringify({ error: "Binary asset unavailable" }), {
+        status: res.status,
+        headers: { "Content-Type": res.headers.get("Content-Type") || "application/json" },
+      });
+    }
+
+    const outHeaders = new Headers();
+    for (const h of [
+      "content-type",
+      "content-length",
+      "content-range",
+      "accept-ranges",
+      "content-disposition",
+      "cache-control",
+    ]) {
+      const v = res.headers.get(h);
+      if (v) outHeaders.set(h, v);
+    }
+    if (!outHeaders.has("content-type")) {
+      outHeaders.set("content-type", "application/octet-stream");
+    }
+    if (overrideHeaders) {
+      for (const [k, v] of Object.entries(overrideHeaders)) {
+        outHeaders.set(k, v);
+      }
+    }
+
+    return new Response(res.body, {
+      status: res.status,
+      headers: outHeaders,
+    });
+  } catch (e) {
+    return Response.json(
+      { error: `Backend binary stream unreachable at ${base}: ${e instanceof Error ? e.message : String(e)}` },
+      { status: 502 }
+    );
+  }
+}
+
 /** Sync export for callers that only need the configured string (e.g. video stream). */
 export const BACKEND_URL = resolveConfiguredBackendUrl();

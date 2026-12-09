@@ -1,0 +1,1460 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { parseFetchJson } from "@/lib/parseFetchJson";
+import type { UiLang } from "@/lib/uiLocale";
+
+type CapabilityStatus = "IMPLEMENTED" | "PARTIAL" | "EXPERIMENTAL" | "UNSUPPORTED";
+
+interface DomainCap {
+  id: string;
+  label_vi: string;
+  label_en: string;
+  capability_status: CapabilityStatus;
+  m42_plugin_supported: boolean;
+  m44_dynamic_motion: boolean;
+  example_topics: string[];
+  note: string;
+}
+
+interface CreateCapabilities {
+  version: string;
+  workflow_id: string;
+  workflow_version: string;
+  domains: DomainCap[];
+  templates: {
+    total: number;
+    items: Array<{
+      template_id: string;
+      name: string;
+      version: string;
+      category: string;
+      capability_status: CapabilityStatus;
+    }>;
+  };
+  host: {
+    cpu_cores: number;
+    total_ram_mb: number;
+    free_ram_mb: number;
+    gpu_available: boolean;
+    gpu_note: string;
+  };
+  scheduler: {
+    max_concurrent_jobs: number;
+    max_concurrent_renders: number;
+    active_jobs: number;
+    active_renders: number;
+    queued_jobs: number;
+  };
+  artifact_registry: { total_artifacts: number; unique_blobs: number };
+  multi_job: { active_jobs: number; queued_jobs: number; batches: number };
+}
+
+interface StageContract {
+  stage_id: string;
+  stage_name: string;
+  service_owner: "M6" | "M4";
+  status: string;
+  duration_ms: number;
+  retry_eligible: boolean;
+  retry_count: number;
+  reused_from_checkpoint?: boolean;
+  output_summary: Record<string, unknown>;
+  error: { category: string; message: string; recovery_recommendation: string } | null;
+}
+
+interface UnifiedCreateJob {
+  create_job_id: string;
+  request_id: string;
+  m6_job_id: string;
+  workflow_execution_id: string | null;
+  workflow_id: string;
+  workflow_version: string;
+  m66_job_id: string | null;
+  m43_job_id: string | null;
+  template_id: string | null;
+  template_version: string | null;
+  template_name: string | null;
+  detected_domain: string | null;
+  detected_concept: string | null;
+  domain_capability_status: CapabilityStatus;
+  resource_allocation_ids: string[];
+  status: string;
+  current_stage: string | null;
+  progress_pct: number;
+  completed_stage_count: number;
+  total_stage_count: number;
+  request: {
+    topic: string;
+    description?: string;
+    domain: string;
+    language: string;
+    duration: number;
+    aspect_ratio: string;
+    resolution: string;
+    visual_style: string;
+    production_mode: string;
+  };
+  stages: StageContract[];
+  video: {
+    exists: boolean;
+    integrity_verified: boolean;
+    sha256: string | null;
+    size_bytes: number | null;
+    duration_sec: number | null;
+    width: number | null;
+    height: number | null;
+    fps: number | null;
+    video_codec: string | null;
+    audio_codec: string | null;
+    preview_url: string | null;
+    download_url: string | null;
+  };
+  script_segments: Array<{
+    segment_id: string;
+    text: string;
+    start_sec: number;
+    end_sec: number;
+    claim_ids: string[];
+  }>;
+  full_script_text: string | null;
+  storyboard_scenes: Array<{
+    scene_id: string;
+    title: string;
+    visual_goal: string;
+    duration_sec: number;
+    camera_note?: string;
+  }>;
+  subtitles: Array<{ index: number; start: string; end: string; text: string }>;
+  scientific_qc: {
+    status: string;
+    verified_claims: number;
+    total_claims: number;
+    disputed_claims: number;
+    sources_count: number;
+    consulted_sources_count: number;
+    gate_passed: boolean;
+    warnings: string[];
+  };
+  technical_qc: {
+    status: string;
+    overall_score: number | null;
+    checks: Array<{ id: string; label: string; passed: boolean; detail: string }>;
+    warnings: string[];
+  };
+  sources: Array<{
+    source_id: string;
+    title: string;
+    kind: string;
+    consulted: boolean;
+    url?: string | null;
+  }>;
+  artifacts: Array<{
+    artifact_id: string;
+    logical_key: string;
+    type: string;
+    name: string;
+    version: number;
+    producer: string;
+    content_hash: string;
+    size_bytes: number;
+    physical_presence: string;
+    integrity_status: string;
+    validation_status: string;
+  }>;
+  traceability: {
+    chain_stages: string[];
+    all_scenes_grounded: boolean;
+    flagged_scene_count: number;
+    scientific_status: string;
+    claims: Array<{ claim_id: string; text: string; verification_status: string; source_ids: string[] }>;
+    scenes: Array<{
+      scene_id: string;
+      title: string;
+      claim_ids: string[];
+      source_ids: string[];
+      timecode_range: string;
+      validation_status: string;
+    }>;
+  } | null;
+  logs: Array<{ timestamp: string; level: string; stage: string; message: string }>;
+  error: {
+    stage: string;
+    category: string;
+    message: string;
+    retry_eligible: boolean;
+    recovery_recommendation: string;
+  } | null;
+  warnings: string[];
+  audit_events: Array<{
+    timestamp: string;
+    action: string;
+    from_status: string | null;
+    to_status: string | null;
+    detail: string;
+  }>;
+  created_at: string;
+  updated_at: string;
+}
+
+interface PlanPreviewData {
+  valid: boolean;
+  detected_domain: string | null;
+  detected_concept: string | null;
+  domain_capability_status: CapabilityStatus;
+  m42_supported: boolean;
+  template: {
+    template_id: string;
+    name: string;
+    version: string;
+    category: string;
+    capability_status: CapabilityStatus;
+    match_tier: string;
+    explanation: string;
+    components: string[];
+  } | null;
+  workflow: {
+    workflow_id: string;
+    version: string;
+    total_stages: number;
+    conditional_branches: string[];
+  };
+  director_preview: {
+    available: boolean;
+    narrative_structure?: string;
+    visual_method?: string;
+    uses_3d?: boolean;
+    scene_count?: number;
+  };
+  resource_estimate: {
+    host_cpu_cores: number;
+    host_free_ram_mb: number;
+    gpu_available: boolean;
+    execution_target: string;
+  };
+  warnings: string[];
+  errors: Array<{ category: string; message: string }>;
+}
+
+const ACTIVE_JOB_STORAGE_KEY = "mathbits_m671_active_create_job_id";
+const TERMINAL_STATUSES = new Set(["COMPLETED", "FAILED", "PARTIAL", "BLOCKED", "CANCELLED"]);
+
+function statusTone(status: string): string {
+  switch (status) {
+    case "COMPLETED":
+    case "SUCCEEDED":
+    case "PASSED":
+    case "VERIFIED":
+    case "SCIENTIFICALLY_VERIFIED":
+    case "IMPLEMENTED":
+      return "border-emerald-600/70 bg-emerald-950/50 text-emerald-200";
+    case "PARTIAL":
+    case "PARTIALLY_VERIFIED":
+    case "PAUSED":
+    case "EXPERIMENTAL":
+      return "border-amber-600/70 bg-amber-950/50 text-amber-200";
+    case "RUNNING":
+    case "RENDERING":
+    case "QUALITY_CONTROL":
+    case "QUEUED":
+    case "WAITING_FOR_RESOURCES":
+      return "border-cyan-600/70 bg-cyan-950/50 text-cyan-200";
+    case "FAILED":
+    case "BLOCKED":
+    case "UNSUPPORTED":
+    case "DISPUTED":
+    case "MISMATCH":
+      return "border-rose-600/70 bg-rose-950/50 text-rose-200";
+    default:
+      return "border-gray-700 bg-gray-900 text-gray-300";
+  }
+}
+
+interface CreateUnifiedStudioProps {
+  uiLang: UiLang;
+  externalTopic?: string;
+  externalLanguage?: string;
+  externalAudience?: string;
+  onSyncTopic?: (topic: string) => void;
+}
+
+export function CreateUnifiedStudio({
+  uiLang,
+  externalTopic,
+  externalLanguage,
+  externalAudience,
+  onSyncTopic,
+}: CreateUnifiedStudioProps) {
+  const [caps, setCaps] = useState<CreateCapabilities | null>(null);
+  const [topic, setTopic] = useState(externalTopic || "");
+  const [description, setDescription] = useState("");
+  const [domain, setDomain] = useState("auto");
+  const [objectivesText, setObjectivesText] = useState("");
+  const [audience, setAudience] = useState(externalAudience || "");
+  const [language, setLanguage] = useState<"vi" | "en">(externalLanguage === "en" ? "en" : "vi");
+  const [duration, setDuration] = useState(52);
+  const [aspectRatio, setAspectRatio] = useState<"vertical_9x16" | "landscape_16x9">("vertical_9x16");
+  const [resolution, setResolution] = useState<"720p" | "1080p">("1080p");
+  const [visualStyle, setVisualStyle] = useState("scientific_precision");
+  const [narrationEnabled, setNarrationEnabled] = useState(true);
+  const [audioMode, setAudioMode] = useState<"voice_and_music" | "music_only">("voice_and_music");
+  const [subtitlesEnabled, setSubtitlesEnabled] = useState(true);
+  const [subtitleBurnIn, setSubtitleBurnIn] = useState(true);
+  const [qualityTier, setQualityTier] = useState<"standard" | "high" | "strict_scientific">("high");
+  const [complexity, setComplexity] = useState<"beginner" | "intermediate" | "advanced">("intermediate");
+  const [templateMode, setTemplateMode] = useState<"auto" | "manual">("auto");
+  const [manualTemplateId, setManualTemplateId] = useState("");
+  const [productionMode, setProductionMode] = useState<"full_video" | "plan_and_evidence_only">("full_video");
+  const [priority, setPriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
+  const [showAdvanced, setShowAdvanced] = useState(false);
+
+  const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
+  const [planBusy, setPlanBusy] = useState(false);
+  const [submitBusy, setSubmitBusy] = useState(false);
+  const [actionBusy, setActionBusy] = useState(false);
+  const [errorMsg, setErrorMsg] = useState("");
+
+  const [jobsHistory, setJobsHistory] = useState<UnifiedCreateJob[]>([]);
+  const [activeJob, setActiveJob] = useState<UnifiedCreateJob | null>(null);
+  const [resultTab, setResultTab] = useState<
+    "overview" | "workflow" | "script" | "artifacts" | "traceability" | "logs"
+  >("overview");
+
+  // Sync external catalog click into unified topic input
+  useEffect(() => {
+    if (externalTopic && externalTopic !== topic) {
+      setTopic(externalTopic);
+    }
+  }, [externalTopic]);
+
+  useEffect(() => {
+    setLanguage(externalLanguage === "en" ? "en" : "vi");
+  }, [externalLanguage]);
+
+  const buildRequestBody = useCallback(() => {
+    const objectives = objectivesText
+      .split(/\r?\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return {
+      topic: topic.trim(),
+      description: description.trim() || undefined,
+      domain,
+      learning_objectives: objectives,
+      target_audience: audience.trim() || undefined,
+      language,
+      duration,
+      aspect_ratio: aspectRatio,
+      resolution,
+      visual_style: visualStyle,
+      narration_preferences: {
+        enabled: narrationEnabled,
+        audio_mode: narrationEnabled ? audioMode : "music_only",
+      },
+      subtitle_preferences: {
+        enabled: subtitlesEnabled,
+        format: "both",
+        burn_in: subtitleBurnIn,
+      },
+      complexity,
+      template_preference: {
+        mode: templateMode,
+        template_id: templateMode === "manual" ? manualTemplateId || null : null,
+      },
+      production_mode: productionMode,
+      quality_requirements: {
+        tier: qualityTier,
+        require_scientific_verification: qualityTier !== "standard",
+        require_source_traceability: true,
+        min_resolution: resolution,
+      },
+      resource_preferences: {
+        priority,
+        allow_cpu_fallback: true,
+        execution_mode: "parallel_safe",
+      },
+    };
+  }, [
+    topic,
+    description,
+    domain,
+    objectivesText,
+    audience,
+    language,
+    duration,
+    aspectRatio,
+    resolution,
+    visualStyle,
+    narrationEnabled,
+    audioMode,
+    subtitlesEnabled,
+    subtitleBurnIn,
+    complexity,
+    templateMode,
+    manualTemplateId,
+    productionMode,
+    qualityTier,
+    priority,
+  ]);
+
+  const fetchJobById = useCallback(async (jobId: string) => {
+    const res = await fetch(`/api/create/jobs/${encodeURIComponent(jobId)}`, { cache: "no-store" });
+    const parsed = await parseFetchJson<{ job?: UnifiedCreateJob; error?: string }>(res);
+    if (parsed.ok && parsed.data?.job) {
+      setActiveJob(parsed.data.job);
+      try {
+        window.localStorage.setItem(ACTIVE_JOB_STORAGE_KEY, parsed.data.job.create_job_id);
+      } catch {
+        /* ignore */
+      }
+      return parsed.data.job;
+    }
+    return null;
+  }, []);
+
+  const refreshHistory = useCallback(async () => {
+    const res = await fetch("/api/create/jobs?limit=25", { cache: "no-store" });
+    const parsed = await parseFetchJson<{ jobs?: UnifiedCreateJob[] }>(res);
+    if (parsed.ok && Array.isArray(parsed.data?.jobs)) {
+      setJobsHistory(parsed.data.jobs);
+      return parsed.data.jobs;
+    }
+    return [];
+  }, []);
+
+  // Load capabilities + recover active job across page refresh / browser restart
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [capRes, hist] = await Promise.all([
+          fetch("/api/create/capabilities", { cache: "no-store" }),
+          refreshHistory(),
+        ]);
+        if (cancelled) return;
+        const capParsed = await parseFetchJson<CreateCapabilities>(capRes);
+        if (capParsed.ok && capParsed.data) setCaps(capParsed.data);
+
+        const params = new URLSearchParams(window.location.search);
+        const urlJobId = params.get("createJobId");
+        const storedId = window.localStorage.getItem(ACTIVE_JOB_STORAGE_KEY);
+        const targetId = urlJobId || storedId || hist[0]?.create_job_id || null;
+        if (targetId && !cancelled) {
+          await fetchJobById(targetId);
+        }
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fetchJobById, refreshHistory]);
+
+  // Real-time persistent backend polling while active job is non-terminal (ZERO fake timers!)
+  useEffect(() => {
+    if (!activeJob || TERMINAL_STATUSES.has(activeJob.status)) return;
+    const id = activeJob.create_job_id;
+    const timer = window.setInterval(async () => {
+      const updated = await fetchJobById(id);
+      if (updated && TERMINAL_STATUSES.has(updated.status)) {
+        void refreshHistory();
+      }
+    }, 2000);
+    return () => window.clearInterval(timer);
+  }, [activeJob, fetchJobById, refreshHistory]);
+
+  const handlePreviewPlan = async () => {
+    setErrorMsg("");
+    setPlanBusy(true);
+    try {
+      const res = await fetch("/api/create/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildRequestBody()),
+      });
+      const parsed = await parseFetchJson<PlanPreviewData & { error?: string }>(res);
+      if (!parsed.data) {
+        setErrorMsg(parsed.error || `Plan preview failed (${parsed.status})`);
+        setPlanPreview(null);
+      } else {
+        setPlanPreview(parsed.data);
+        if (!parsed.data.valid && parsed.data.errors?.length) {
+          setErrorMsg(parsed.data.errors.map((e) => `${e.category}: ${e.message}`).join(" | "));
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setPlanBusy(false);
+    }
+  };
+
+  const handleSubmitUnified = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMsg("");
+    if (!topic.trim()) {
+      setErrorMsg(
+        uiLang === "en"
+          ? "Please enter an educational topic before submitting."
+          : "Vui lòng nhập chủ đề giáo dục trước khi bắt đầu sản xuất."
+      );
+      return;
+    }
+    setSubmitBusy(true);
+    try {
+      const res = await fetch("/api/create/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(buildRequestBody()),
+      });
+      const parsed = await parseFetchJson<{
+        job?: UnifiedCreateJob;
+        error?: string;
+        errors?: Array<{ category: string; message: string }>;
+      }>(res);
+      if (!parsed.ok || !parsed.data?.job) {
+        const msg =
+          parsed.data?.errors?.map((er) => `${er.category}: ${er.message}`).join(" | ") ||
+          parsed.data?.error ||
+          parsed.error ||
+          `Create submission failed (${parsed.status})`;
+        setErrorMsg(msg);
+        return;
+      }
+      const created = parsed.data.job;
+      setActiveJob(created);
+      setResultTab("workflow");
+      try {
+        window.localStorage.setItem(ACTIVE_JOB_STORAGE_KEY, created.create_job_id);
+        const url = new URL(window.location.href);
+        url.searchParams.set("createJobId", created.create_job_id);
+        window.history.replaceState({}, "", url.toString());
+      } catch {
+        /* ignore */
+      }
+      await refreshHistory();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setSubmitBusy(false);
+    }
+  };
+
+  const handleJobAction = async (
+    action: "pause" | "resume" | "cancel" | "retry" | "retry_stage",
+    stageId?: string
+  ) => {
+    if (!activeJob) return;
+    setActionBusy(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(
+        `/api/create/jobs/${encodeURIComponent(activeJob.create_job_id)}/action`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action, stageId }),
+        }
+      );
+      const parsed = await parseFetchJson<{ job?: UnifiedCreateJob; error?: string }>(res);
+      if (!parsed.ok || !parsed.data?.job) {
+        setErrorMsg(parsed.data?.error || parsed.error || `Action ${action} failed`);
+      } else {
+        setActiveJob(parsed.data.job);
+        await refreshHistory();
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setActionBusy(false);
+    }
+  };
+
+  const selectedDomainInfo = caps?.domains.find((d) => d.id === domain) ?? null;
+
+  return (
+    <div className="space-y-6">
+      {/* ── Unified Pipeline Architecture Banner + Live M6 Telemetry ── */}
+      <section className="rounded-xl border border-cyan-700/60 bg-gradient-to-br from-slate-900 via-gray-900 to-cyan-950/30 p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-cyan-500/20 border border-cyan-400/50 px-2 py-0.5 text-[11px] font-mono text-cyan-200">
+                M6.7.1 UNIFIED CREATE
+              </span>
+              <h2 className="text-lg font-bold text-white">
+                {uiLang === "en"
+                  ? "Unified M4 × M6 Educational Video Production Pipeline"
+                  : "Luồng Sản Xuất Video Giáo Dục Thống Nhất M4 × M6"}
+              </h2>
+            </div>
+            <p className="text-xs text-gray-300 mt-1">
+              CREATE → M6.1 Job Control Plane → M6.7 Template Selection → M6.2 Executable DAG → M6.3/M6.6 Scheduler → M4 Production Adapter (Research · Script · Storyboard · Viz · Motion · Audio · Render) → M6.4 SHA256 Artifacts → M6.5 Traceability → Result.
+            </p>
+          </div>
+          {caps && (
+            <div className="flex flex-wrap gap-2 text-[11px]">
+              <span className="rounded border border-emerald-700/60 bg-emerald-950/50 px-2 py-1 text-emerald-200">
+                CPU: {caps.host.cpu_cores}c · {caps.host.free_ram_mb}MB free ({caps.host.gpu_available ? "GPU" : "CPU-only"})
+              </span>
+              <span className="rounded border border-cyan-700/60 bg-cyan-950/50 px-2 py-1 text-cyan-200">
+                M6.7: {caps.templates.total} templates
+              </span>
+              <span className="rounded border border-indigo-700/60 bg-indigo-950/50 px-2 py-1 text-indigo-200">
+                M6.4 Artifacts: {caps.artifact_registry.total_artifacts}
+              </span>
+              <span className="rounded border border-purple-700/60 bg-purple-950/50 px-2 py-1 text-purple-200">
+                Queue: {caps.scheduler.active_jobs}/{caps.scheduler.max_concurrent_jobs} active
+              </span>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* ── Unified Create Request Form (15 Real Controls) ── */}
+      <form
+        onSubmit={handleSubmitUnified}
+        className="rounded-xl border border-gray-700 bg-gray-900/90 p-5 space-y-5"
+      >
+        {/* Row 1: Topic + Domain */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+          <div className="lg:col-span-2">
+            <label className="block text-sm font-medium text-gray-200 mb-1.5" htmlFor="unified-topic">
+              {uiLang === "en" ? "1. Educational Topic *" : "1. Chủ đề giáo dục *"}
+            </label>
+            <input
+              id="unified-topic"
+              type="text"
+              value={topic}
+              onChange={(e) => {
+                setTopic(e.target.value);
+                onSyncTopic?.(e.target.value);
+              }}
+              placeholder={
+                uiLang === "en"
+                  ? "e.g. Fourier series, Electromagnetic induction, Photosynthesis, Neural network backpropagation"
+                  : "VD: Fourier series, Electromagnetic induction, Photosynthesis, Neural network backpropagation"
+              }
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-4 py-2.5 text-sm text-white focus:border-cyan-400 focus:outline-none"
+              required
+            />
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {[
+                "Fourier series",
+                "Electromagnetic induction",
+                "Photosynthesis",
+                "Neural network backpropagation",
+              ].map((sample) => (
+                <button
+                  key={sample}
+                  type="button"
+                  onClick={() => {
+                    setTopic(sample);
+                    onSyncTopic?.(sample);
+                  }}
+                  className="rounded border border-cyan-800/60 bg-cyan-950/30 px-2 py-0.5 text-[11px] text-cyan-200 hover:border-cyan-400"
+                >
+                  {sample}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-gray-200 mb-1.5" htmlFor="unified-domain">
+              {uiLang === "en" ? "2. Domain (Auto or 12 Categories)" : "2. Lĩnh vực (Tự nhận diện / 12 ngành)"}
+            </label>
+            <select
+              id="unified-domain"
+              value={domain}
+              onChange={(e) => setDomain(e.target.value)}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2.5 text-sm text-white"
+            >
+              <option value="auto">
+                {uiLang === "en" ? "Auto-detect domain (Recommended)" : "Tự động nhận diện (Khuyến nghị)"}
+              </option>
+              {(caps?.domains ?? []).map((d) => (
+                <option key={d.id} value={d.id}>
+                  {uiLang === "en" ? d.label_en : d.label_vi} [{d.capability_status}]
+                </option>
+              ))}
+            </select>
+            {selectedDomainInfo && (
+              <p className="mt-1 text-[11px] text-gray-400">
+                <span className={`inline-block rounded border px-1.5 py-0.5 mr-1 text-[10px] font-mono ${statusTone(selectedDomainInfo.capability_status)}`}>
+                  {selectedDomainInfo.capability_status}
+                </span>
+                {selectedDomainInfo.note}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Row 2: Description & Learning Objectives */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div>
+            <label className="block text-xs font-medium text-gray-300 mb-1" htmlFor="unified-desc">
+              {uiLang === "en" ? "3. Topic Description (Optional)" : "3. Mô tả bổ sung (Tùy chọn)"}
+            </label>
+            <textarea
+              id="unified-desc"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={
+                uiLang === "en"
+                  ? "Specific angle, assumptions, or phenomenon to highlight..."
+                  : "Góc nhìn, giả định hoặc hiện tượng cần nhấn mạnh..."
+              }
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-medium text-gray-300 mb-1" htmlFor="unified-obj">
+              {uiLang === "en" ? "4. Learning Objectives (1 per line)" : "4. Mục tiêu học tập (Mỗi dòng 1 ý)"}
+            </label>
+            <textarea
+              id="unified-obj"
+              rows={2}
+              value={objectivesText}
+              onChange={(e) => setObjectivesText(e.target.value)}
+              placeholder={
+                uiLang === "en"
+                  ? "Understand core mechanism\nInterpret mathematical equation visually"
+                  : "Hiểu cơ chế cốt lõi\nLiên hệ công thức với hình ảnh trực quan"
+              }
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-3 py-2 text-xs text-white"
+            />
+          </div>
+        </div>
+
+        {/* Row 3: Audience, Language, Duration, Aspect Ratio, Visual Style */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+          <div>
+            <label className="block text-gray-300 mb-1" htmlFor="unified-audience">
+              {uiLang === "en" ? "5. Target Audience" : "5. Đối tượng"}
+            </label>
+            <input
+              id="unified-audience"
+              type="text"
+              value={audience}
+              onChange={(e) => setAudience(e.target.value)}
+              placeholder={uiLang === "en" ? "High school / STEM" : "Học sinh THPT / STEM"}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-gray-300 mb-1" htmlFor="unified-lang">
+              {uiLang === "en" ? "6. Language" : "6. Ngôn ngữ"}
+            </label>
+            <select
+              id="unified-lang"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value as "vi" | "en")}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+            >
+              <option value="vi">Tiếng Việt</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-gray-300 mb-1" htmlFor="unified-duration">
+              {uiLang === "en" ? "7. Duration (20–120s)" : "7. Thời lượng (20–120s)"}
+            </label>
+            <input
+              id="unified-duration"
+              type="number"
+              min={20}
+              max={120}
+              value={duration}
+              onChange={(e) => setDuration(Math.min(120, Math.max(20, Number(e.target.value) || 52)))}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+            />
+          </div>
+          <div>
+            <label className="block text-gray-300 mb-1" htmlFor="unified-aspect">
+              {uiLang === "en" ? "8. Aspect Ratio" : "8. Khung hình"}
+            </label>
+            <select
+              id="unified-aspect"
+              value={aspectRatio}
+              onChange={(e) => setAspectRatio(e.target.value as "vertical_9x16" | "landscape_16x9")}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+            >
+              <option value="vertical_9x16">9:16 Vertical</option>
+              <option value="landscape_16x9">16:9 Landscape</option>
+            </select>
+          </div>
+          <div>
+            <label className="block text-gray-300 mb-1" htmlFor="unified-style">
+              {uiLang === "en" ? "9. Visual Style" : "9. Phong cách hình ảnh"}
+            </label>
+            <select
+              id="unified-style"
+              value={visualStyle}
+              onChange={(e) => setVisualStyle(e.target.value)}
+              className="w-full rounded-lg border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+            >
+              <option value="scientific_precision">Scientific Precision</option>
+              <option value="cinematic_explainer">Cinematic Explainer</option>
+              <option value="conceptual_board">Conceptual Board</option>
+              <option value="technical_diagram">Technical Diagram</option>
+              <option value="documentary_clean">Documentary Clean</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Row 4: Narration, Subtitles, Quality, Template Mode */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs border-t border-gray-800 pt-4">
+          <div className="space-y-1.5">
+            <span className="block font-medium text-gray-300">
+              {uiLang === "en" ? "10. Narration & Audio" : "10. Giọng đọc & Âm thanh"}
+            </span>
+            <label className="flex items-center gap-2 text-gray-300">
+              <input
+                type="checkbox"
+                checked={narrationEnabled}
+                onChange={(e) => setNarrationEnabled(e.target.checked)}
+              />
+              {uiLang === "en" ? "Enable Narration" : "Bật thuyết minh"}
+            </label>
+            <select
+              value={audioMode}
+              onChange={(e) => setAudioMode(e.target.value as "voice_and_music" | "music_only")}
+              disabled={!narrationEnabled}
+              className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50"
+            >
+              <option value="voice_and_music">Voice + Music</option>
+              <option value="music_only">Music Only</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block font-medium text-gray-300">
+              {uiLang === "en" ? "11. Subtitles (SRT/ASS)" : "11. Phụ đề (SRT/ASS)"}
+            </span>
+            <label className="flex items-center gap-2 text-gray-300">
+              <input
+                type="checkbox"
+                checked={subtitlesEnabled}
+                onChange={(e) => setSubtitlesEnabled(e.target.checked)}
+              />
+              {uiLang === "en" ? "Generate Subtitles" : "Tạo phụ đề đồng bộ"}
+            </label>
+            <label className="flex items-center gap-2 text-gray-400">
+              <input
+                type="checkbox"
+                checked={subtitleBurnIn}
+                onChange={(e) => setSubtitleBurnIn(e.target.checked)}
+                disabled={!subtitlesEnabled}
+              />
+              {uiLang === "en" ? "Burn subtitles into MP4" : "Gắn phụ đề vào video"}
+            </label>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block font-medium text-gray-300">
+              {uiLang === "en" ? "12. Quality & Complexity" : "12. Chất lượng & Độ sâu"}
+            </span>
+            <select
+              value={qualityTier}
+              onChange={(e) => setQualityTier(e.target.value as "standard" | "high" | "strict_scientific")}
+              className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white"
+            >
+              <option value="high">High (Scientific + Tech QC)</option>
+              <option value="strict_scientific">Strict Scientific Gate</option>
+              <option value="standard">Standard</option>
+            </select>
+            <select
+              value={complexity}
+              onChange={(e) => setComplexity(e.target.value as "beginner" | "intermediate" | "advanced")}
+              className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white"
+            >
+              <option value="beginner">Beginner</option>
+              <option value="intermediate">Intermediate</option>
+              <option value="advanced">Advanced</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <span className="block font-medium text-gray-300">
+              {uiLang === "en" ? "13. M6.7 Template Selection" : "13. Chọn Template M6.7"}
+            </span>
+            <select
+              value={templateMode}
+              onChange={(e) => setTemplateMode(e.target.value as "auto" | "manual")}
+              className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white"
+            >
+              <option value="auto">{uiLang === "en" ? "Automatic (M6.7 Planner)" : "Tự động chọn (M6.7 Planner)"}</option>
+              <option value="manual">{uiLang === "en" ? "Manual Template" : "Chọn Template thủ công"}</option>
+            </select>
+            {templateMode === "manual" && (
+              <select
+                value={manualTemplateId}
+                onChange={(e) => setManualTemplateId(e.target.value)}
+                className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white"
+              >
+                <option value="">-- Select M6.7 template --</option>
+                {(caps?.templates.items ?? []).map((t) => (
+                  <option key={t.template_id} value={t.template_id}>
+                    {t.name} ({t.category} · {t.capability_status})
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
+        </div>
+
+        {/* Optional Advanced Settings */}
+        <div className="border-t border-gray-800 pt-3">
+          <button
+            type="button"
+            onClick={() => setShowAdvanced((v) => !v)}
+            className="text-xs text-cyan-300 hover:underline"
+          >
+            {showAdvanced
+              ? uiLang === "en" ? "▾ Hide optional M6 scheduling & output settings" : "▾ Ẩn tùy chọn nâng cao M6"
+              : uiLang === "en" ? "▸ Optional M6 scheduling, resolution & output mode" : "▸ Tùy chọn nâng cao (độ phân giải, độ ưu tiên M6, chế độ xuất)"}
+          </button>
+          {showAdvanced && (
+            <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+              <div>
+                <label className="block text-gray-400 mb-1">Resolution (CPU verified)</label>
+                <select
+                  value={resolution}
+                  onChange={(e) => setResolution(e.target.value as "720p" | "1080p")}
+                  className="w-full rounded border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+                >
+                  <option value="1080p">1080p (Full HD)</option>
+                  <option value="720p">720p (Faster CPU render)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">M6.3 / M6.6 Priority</label>
+                <select
+                  value={priority}
+                  onChange={(e) => setPriority(e.target.value as "low" | "normal" | "high" | "urgent")}
+                  className="w-full rounded border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+                >
+                  <option value="low">Low</option>
+                  <option value="normal">Normal</option>
+                  <option value="high">High</option>
+                  <option value="urgent">Urgent</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Production Mode</label>
+                <select
+                  value={productionMode}
+                  onChange={(e) => setProductionMode(e.target.value as "full_video" | "plan_and_evidence_only")}
+                  className="w-full rounded border border-gray-700 bg-gray-950 px-2.5 py-2 text-white"
+                >
+                  <option value="full_video">Full Educational Video (MP4 + QC)</option>
+                  <option value="plan_and_evidence_only">Plan & Scientific Evidence Only (No MP4)</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Actions: 14. Preview Plan + 15. Submit Video Job */}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="button"
+            onClick={() => void handlePreviewPlan()}
+            disabled={planBusy || submitBusy}
+            className="rounded-lg border border-cyan-500/70 bg-cyan-950/50 px-4 py-2.5 text-sm font-medium text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
+          >
+            {planBusy
+              ? uiLang === "en" ? "Analyzing Plan…" : "Đang lập kế hoạch…"
+              : uiLang === "en" ? "14. Preview Production Plan (M6.7 + M4.5)" : "14. Xem trước Kế hoạch Sản xuất (M6.7 + M4.5)"}
+          </button>
+          <button
+            type="submit"
+            disabled={submitBusy}
+            className="flex-1 min-w-[240px] rounded-lg bg-cyan-500 hover:bg-cyan-400 px-5 py-2.5 text-sm font-bold text-slate-950 disabled:opacity-50"
+          >
+            {submitBusy
+              ? uiLang === "en" ? "Submitting to M6 Control Plane…" : "Đang khởi tạo Job trên M6…"
+              : uiLang === "en" ? "15. Create Educational Video (Unified M4 × M6)" : "15. Tạo Video Giáo Dục (Luồng Thống Nhất M4 × M6)"}
+          </button>
+        </div>
+
+        {errorMsg && (
+          <div className="rounded-lg border border-rose-600 bg-rose-950/40 p-3 text-xs text-rose-200" role="alert">
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Live Plan Preview Card */}
+        {planPreview && (
+          <div className="rounded-lg border border-cyan-800/80 bg-slate-950/80 p-4 text-xs space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <strong className="text-cyan-200">
+                Production Plan Preview — {planPreview.workflow.workflow_id} v{planPreview.workflow.version}
+              </strong>
+              <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${statusTone(planPreview.domain_capability_status)}`}>
+                Domain: {planPreview.detected_domain ?? "none"} ({planPreview.domain_capability_status})
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-gray-300">
+              <div>
+                <strong>M6.7 Template:</strong>{" "}
+                {planPreview.template
+                  ? `${planPreview.template.name} v${planPreview.template.version} [${planPreview.template.match_tier}]`
+                  : "None"}
+              </div>
+              <div>
+                <strong>M4.5 Director:</strong>{" "}
+                {planPreview.director_preview.available
+                  ? `${planPreview.director_preview.visual_method} (${planPreview.director_preview.uses_3d ? "3D+2D" : "2D"}) · ${planPreview.director_preview.scene_count} scenes`
+                  : "Not available for unsupported domain"}
+              </div>
+              <div>
+                <strong>DAG Branches:</strong>{" "}
+                {planPreview.workflow.conditional_branches.length > 0
+                  ? planPreview.workflow.conditional_branches.join(", ")
+                  : "Standard (no domain branch)"}
+              </div>
+            </div>
+            {planPreview.warnings.length > 0 && (
+              <ul className="list-disc pl-4 text-amber-200">
+                {planPreview.warnings.map((w, i) => <li key={i}>{w}</li>)}
+              </ul>
+            )}
+          </div>
+        )}
+      </form>
+
+      {/* ── Real-Time Progress, Controls & Complete Create Result Experience ── */}
+      {activeJob && (
+        <section className="rounded-xl border border-gray-700 bg-gray-900/95 p-5 space-y-5">
+          {/* Header + Status + Controls (Phase K) */}
+          <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-800 pb-4">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className={`rounded border px-2.5 py-0.5 text-xs font-mono font-bold ${statusTone(activeJob.status)}`}>
+                  {activeJob.status}
+                </span>
+                <h3 className="text-base font-bold text-white">{activeJob.request.topic}</h3>
+              </div>
+              <p className="text-[11px] text-gray-400 font-mono">
+                Create: {activeJob.create_job_id} · M6 Job: {activeJob.m6_job_id} · Workflow: {activeJob.workflow_execution_id ?? "pending"} · Template: {activeJob.template_id ?? "auto"} v{activeJob.template_version ?? "—"}
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              {!TERMINAL_STATUSES.has(activeJob.status) && activeJob.status !== "PAUSED" && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void handleJobAction("pause")}
+                  className="rounded border border-amber-600/70 px-3 py-1.5 text-amber-200 hover:bg-amber-950/50"
+                >
+                  Pause
+                </button>
+              )}
+              {activeJob.status === "PAUSED" && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void handleJobAction("resume")}
+                  className="rounded border border-emerald-600/70 px-3 py-1.5 text-emerald-200 hover:bg-emerald-950/50"
+                >
+                  Resume
+                </button>
+              )}
+              {activeJob.status !== "COMPLETED" && activeJob.status !== "CANCELLED" && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void handleJobAction("cancel")}
+                  className="rounded border border-rose-600/70 px-3 py-1.5 text-rose-200 hover:bg-rose-950/50"
+                >
+                  Cancel
+                </button>
+              )}
+              {(activeJob.status === "FAILED" || activeJob.status === "CANCELLED" || activeJob.status === "PARTIAL") && (
+                <button
+                  type="button"
+                  disabled={actionBusy}
+                  onClick={() => void handleJobAction("retry")}
+                  className="rounded border border-cyan-500/70 px-3 py-1.5 text-cyan-200 hover:bg-cyan-950/50"
+                >
+                  Retry (Idempotent)
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => void fetchJobById(activeJob.create_job_id)}
+                className="rounded border border-gray-600 px-3 py-1.5 text-gray-300 hover:border-gray-400"
+              >
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          {/* Real Backend Stage Progress Bar (Derived strictly from persisted M6.2 stages) */}
+          <div className="space-y-1.5">
+            <div className="flex justify-between text-xs text-gray-300">
+              <span>
+                Stage: <strong className="font-mono text-cyan-300">{activeJob.current_stage ?? "—"}</strong>
+              </span>
+              <span>
+                {activeJob.completed_stage_count}/{activeJob.total_stage_count} stages ({activeJob.progress_pct}%)
+              </span>
+            </div>
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-gray-800">
+              <div
+                className="h-full bg-gradient-to-r from-cyan-500 to-emerald-400 transition-all duration-300"
+                style={{ width: `${activeJob.progress_pct}%` }}
+              />
+            </div>
+          </div>
+
+          {activeJob.error && (
+            <div className="rounded-lg border border-rose-600/80 bg-rose-950/30 p-3 text-xs text-rose-200 space-y-1">
+              <div className="font-bold">
+                {activeJob.error.category} @ {activeJob.error.stage}
+              </div>
+              <div>{activeJob.error.message}</div>
+              <div className="text-rose-300/80">
+                Recovery: {activeJob.error.recovery_recommendation} · Retry eligible: {String(activeJob.error.retry_eligible)}
+              </div>
+            </div>
+          )}
+
+          {activeJob.warnings.length > 0 && (
+            <div className="rounded-lg border border-amber-700/70 bg-amber-950/25 p-3 text-xs text-amber-200">
+              {activeJob.warnings.map((w, i) => <div key={i}>⚠ {w}</div>)}
+            </div>
+          )}
+
+          {/* Result & Inspector Tabs */}
+          <div className="flex flex-wrap gap-2 border-b border-gray-800 pb-3 text-xs">
+            {(
+              [
+                ["overview", "1. Video & QC Result"],
+                ["workflow", `2. Workflow DAG (${activeJob.stages.length})`],
+                ["script", `3. Script · Storyboard · Subtitles`],
+                ["artifacts", `4. M6.4 Artifacts (${activeJob.artifacts.length})`],
+                ["traceability", "5. M6.5 Traceability & Sources"],
+                ["logs", `6. Logs & Audit (${activeJob.logs.length})`],
+              ] as const
+            ).map(([tabId, label]) => (
+              <button
+                key={tabId}
+                type="button"
+                onClick={() => setResultTab(tabId)}
+                className={`rounded-lg border px-3 py-1.5 ${
+                  resultTab === tabId
+                    ? "border-cyan-400 bg-cyan-950/60 text-cyan-100 font-medium"
+                    : "border-gray-700 text-gray-400 hover:border-gray-500"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* TAB 1: Final Video Preview, Metadata, Download, Scientific vs Technical QC */}
+          {resultTab === "overview" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-xs">
+              <div className="space-y-3">
+                <h4 className="text-sm font-semibold text-cyan-200">Final Educational Video</h4>
+                {activeJob.video.exists && activeJob.video.integrity_verified && activeJob.video.preview_url ? (
+                  <>
+                    <video
+                      controls
+                      className="w-full max-h-[460px] rounded-lg border border-gray-700 bg-black"
+                      src={activeJob.video.preview_url}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      {activeJob.video.download_url && (
+                        <a
+                          href={activeJob.video.download_url}
+                          download
+                          className="rounded-lg bg-emerald-600 hover:bg-emerald-500 px-4 py-2 font-semibold text-white"
+                        >
+                          Download Verified MP4
+                        </a>
+                      )}
+                      <Link
+                        href="/m6"
+                        className="rounded-lg border border-cyan-700 px-3 py-2 text-cyan-200 hover:bg-cyan-950/50"
+                      >
+                        Inspect in M6 OS Console
+                      </Link>
+                    </div>
+                  </>
+                ) : (
+                  <div className="rounded-lg border border-gray-800 bg-gray-950 p-4 text-gray-400">
+                    {TERMINAL_STATUSES.has(activeJob.status)
+                      ? "No integrity-verified MP4 available for this job."
+                      : "Video is currently being produced by the M4 × M6 pipeline…"}
+                  </div>
+                )}
+
+                <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 grid grid-cols-2 gap-2 text-[11px]">
+                  <div>Duration: <strong>{activeJob.video.duration_sec != null ? `${activeJob.video.duration_sec.toFixed(2)}s` : "—"}</strong></div>
+                  <div>Resolution: <strong>{activeJob.video.width && activeJob.video.height ? `${activeJob.video.width}×${activeJob.video.height}` : "—"}</strong></div>
+                  <div>FPS: <strong>{activeJob.video.fps ?? "—"}</strong></div>
+                  <div>Size: <strong>{activeJob.video.size_bytes != null ? `${(activeJob.video.size_bytes / 1024).toFixed(1)} KB` : "—"}</strong></div>
+                  <div>Codecs: <strong>{activeJob.video.video_codec ?? "—"} / {activeJob.video.audio_codec ?? "—"}</strong></div>
+                  <div>Integrity: <strong className={activeJob.video.integrity_verified ? "text-emerald-300" : "text-amber-300"}>{activeJob.video.integrity_verified ? "SHA256 VERIFIED" : "NOT VERIFIED"}</strong></div>
+                  <div className="col-span-2 font-mono text-[10px] text-gray-400 break-all">
+                    SHA256: {activeJob.video.sha256 ?? "—"}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-4">
+                {/* Scientific Verification Card (Strictly separate from Technical QC) */}
+                <div className="rounded-lg border border-gray-800 bg-gray-950 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-semibold text-white">Scientific Verification Report</h4>
+                    <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${statusTone(activeJob.scientific_qc.status)}`}>
+                      {activeJob.scientific_qc.status}
+                    </span>
+                  </div>
+                  <div className="text-gray-300">
+                    Claims verified: <strong>{activeJob.scientific_qc.verified_claims}/{activeJob.scientific_qc.total_claims}</strong> · Disputed: <strong>{activeJob.scientific_qc.disputed_claims}</strong> · Consulted sources: <strong>{activeJob.scientific_qc.consulted_sources_count}/{activeJob.scientific_qc.sources_count}</strong>
+                  </div>
+                  <p className="text-[11px] text-gray-500">
+                    Technical video rendering never implies scientific verification — scientific status is evaluated strictly from verified M4.2/M6.5 claims & sources.
+                  </p>
+                </div>
+
+                {/* Technical QC Card */}
+                <div className="rounded-lg border border-gray-800 bg-gray-950 p-4 space-y-2">
+                  <div className="flex items-center justify-between">
+                    <h4 className="text-sm font-semibold text-white">Technical Quality Control Report</h4>
+                    <span className={`rounded border px-2 py-0.5 font-mono text-[10px] ${statusTone(activeJob.technical_qc.status)}`}>
+                      {activeJob.technical_qc.status}
+                      {activeJob.technical_qc.overall_score != null ? ` (${activeJob.technical_qc.overall_score}%)` : ""}
+                    </span>
+                  </div>
+                  <div className="space-y-1 max-h-48 overflow-y-auto">
+                    {activeJob.technical_qc.checks.map((ck) => (
+                      <div key={ck.id} className="flex items-start justify-between gap-2 border-b border-gray-800/80 pb-1 text-[11px]">
+                        <span className={ck.passed ? "text-emerald-300" : "text-amber-300"}>
+                          {ck.passed ? "✓" : "⚠"} {ck.label}
+                        </span>
+                        <span className="text-gray-400 text-right">{ck.detail}</span>
+                      </div>
+                    ))}
+                    {activeJob.technical_qc.checks.length === 0 && (
+                      <p className="text-gray-500">Technical QC checks not yet recorded.</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Production Metadata Summary */}
+                <div className="rounded-lg border border-gray-800 bg-gray-950 p-4 space-y-1 text-[11px] text-gray-300">
+                  <h4 className="text-sm font-semibold text-white mb-1">Production Summary</h4>
+                  <div>Domain / Concept: <strong>{activeJob.detected_domain ?? "—"} / {activeJob.detected_concept ?? "—"}</strong></div>
+                  <div>M6.7 Template: <strong>{activeJob.template_name ?? activeJob.template_id ?? "—"} (v{activeJob.template_version ?? "—"})</strong></div>
+                  <div>M6.2 Workflow: <strong>{activeJob.workflow_id} v{activeJob.workflow_version}</strong></div>
+                  <div>M6.3 Leases: <strong className="font-mono">{activeJob.resource_allocation_ids.join(", ") || "—"}</strong></div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: Real M6.2 Workflow DAG Stages */}
+          {resultTab === "workflow" && (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2.5 text-xs">
+              {activeJob.stages.map((st) => (
+                <div key={st.stage_id} className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-semibold text-white">{st.stage_name}</span>
+                    <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${statusTone(st.status)}`}>
+                      {st.status}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-[11px] text-gray-400">
+                    <span>Owner: {st.service_owner}</span>
+                    <span>{st.duration_ms} ms {st.reused_from_checkpoint ? "· checkpoint" : ""}</span>
+                  </div>
+                  {st.error && <p className="text-[11px] text-rose-300">{st.error.message}</p>}
+                  {st.status === "FAILED" && st.retry_eligible && (
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() => void handleJobAction("retry_stage", st.stage_id)}
+                      className="mt-1 rounded border border-cyan-700 px-2 py-0.5 text-[10px] text-cyan-200 hover:bg-cyan-950"
+                    >
+                      Retry stage
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          {/* TAB 3: Script, Storyboard & Subtitles */}
+          {resultTab === "script" && (
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
+              <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-2">
+                <h4 className="font-semibold text-cyan-200">Script ({activeJob.script_segments.length} segments)</h4>
+                {activeJob.script_segments.map((seg) => (
+                  <div key={seg.segment_id} className="border-b border-gray-800 pb-1.5">
+                    <span className="font-mono text-[10px] text-gray-400">{seg.start_sec}s–{seg.end_sec}s</span>
+                    <p className="text-gray-200">{seg.text}</p>
+                  </div>
+                ))}
+                {activeJob.script_segments.length === 0 && <p className="text-gray-500">No script generated yet.</p>}
+              </div>
+              <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-2">
+                <h4 className="font-semibold text-cyan-200">Storyboard ({activeJob.storyboard_scenes.length} scenes)</h4>
+                {activeJob.storyboard_scenes.map((sc) => (
+                  <div key={sc.scene_id} className="border-b border-gray-800 pb-1.5">
+                    <div className="font-medium text-white">{sc.title} ({sc.duration_sec}s)</div>
+                    <p className="text-gray-400">{sc.visual_goal}</p>
+                  </div>
+                ))}
+                {activeJob.storyboard_scenes.length === 0 && <p className="text-gray-500">No storyboard generated yet.</p>}
+              </div>
+              <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-2 max-h-96 overflow-y-auto">
+                <h4 className="font-semibold text-cyan-200">Subtitles ({activeJob.subtitles.length} cues)</h4>
+                {activeJob.subtitles.map((cue) => (
+                  <div key={cue.index} className="border-b border-gray-800 pb-1">
+                    <div className="font-mono text-[10px] text-gray-400">{cue.start} → {cue.end}</div>
+                    <div className="text-gray-200">{cue.text}</div>
+                  </div>
+                ))}
+                {activeJob.subtitles.length === 0 && <p className="text-gray-500">No subtitles generated yet.</p>}
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: M6.4 Artifact Registry */}
+          {resultTab === "artifacts" && (
+            <div className="space-y-2 text-xs">
+              {activeJob.artifacts.map((art) => (
+                <div key={art.artifact_id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-800 bg-gray-950 px-3 py-2">
+                  <div>
+                    <strong className="text-white">{art.name}</strong>{" "}
+                    <span className="font-mono text-[11px] text-cyan-300">[{art.type}]</span>{" "}
+                    <span className="text-gray-400">v{art.version} · {art.producer}</span>
+                  </div>
+                  <div className="flex items-center gap-2 font-mono text-[11px]">
+                    <span className="text-gray-400">{art.content_hash.slice(0, 14)}… ({art.size_bytes} B)</span>
+                    <span className={`rounded border px-1.5 py-0.5 text-[10px] ${statusTone(art.integrity_status)}`}>
+                      {art.integrity_status}
+                    </span>
+                  </div>
+                </div>
+              ))}
+              {activeJob.artifacts.length === 0 && <p className="text-gray-500">No M6.4 artifacts registered yet.</p>}
+            </div>
+          )}
+
+          {/* TAB 5: M6.5 Knowledge Traceability & Sources */}
+          {resultTab === "traceability" && (
+            <div className="space-y-4 text-xs">
+              {activeJob.traceability ? (
+                <>
+                  <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-1">
+                    <div className="font-mono text-[11px] text-cyan-300">
+                      {activeJob.traceability.chain_stages.join(" → ")}
+                    </div>
+                    <div>
+                      All Scenes Grounded: <strong>{String(activeJob.traceability.all_scenes_grounded)}</strong> · Flagged: <strong>{activeJob.traceability.flagged_scene_count}</strong> · Scientific Status: <strong>{activeJob.traceability.scientific_status}</strong>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-1.5">
+                      <h5 className="font-semibold text-white">Sources ({activeJob.sources.length})</h5>
+                      {activeJob.sources.map((src) => (
+                        <div key={src.source_id} className="border-b border-gray-800 pb-1">
+                          <div className="text-gray-200">{src.title}</div>
+                          <div className="text-[10px] text-gray-400">{src.kind} · consulted={String(src.consulted)}</div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 space-y-1.5">
+                      <h5 className="font-semibold text-white">Scene-to-Claim Trace ({activeJob.traceability.scenes.length})</h5>
+                      {activeJob.traceability.scenes.map((sc) => (
+                        <div key={sc.scene_id} className="border-b border-gray-800 pb-1">
+                          <strong className="text-white">{sc.title}</strong> ({sc.timecode_range}) · [{sc.validation_status}] · claims={sc.claim_ids.length}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <p className="text-gray-500">Knowledge traceability will populate upon stage completion.</p>
+              )}
+            </div>
+          )}
+
+          {/* TAB 6: Production Logs & M6.1 Audit Trail */}
+          {resultTab === "logs" && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-[11px]">
+              <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 max-h-72 overflow-y-auto space-y-1 font-mono">
+                <h5 className="font-sans text-xs font-semibold text-cyan-200 mb-1">Production Logs</h5>
+                {activeJob.logs.map((l, idx) => (
+                  <div key={idx} className={l.level === "error" ? "text-rose-300" : l.level === "warn" ? "text-amber-200" : "text-gray-300"}>
+                    [{l.stage}] {l.message}
+                  </div>
+                ))}
+              </div>
+              <div className="rounded-lg border border-gray-800 bg-gray-950 p-3 max-h-72 overflow-y-auto space-y-1 font-mono">
+                <h5 className="font-sans text-xs font-semibold text-cyan-200 mb-1">M6.1 Audit Trail</h5>
+                {activeJob.audit_events.map((ev, idx) => (
+                  <div key={idx} className="text-gray-300">
+                    {ev.action} ({ev.from_status ?? "—"} → {ev.to_status ?? "—"}): {ev.detail}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* ── Persistent Create Job History (Survives Refresh / Restart) ── */}
+      {jobsHistory.length > 0 && (
+        <section className="rounded-xl border border-gray-800 bg-gray-900/70 p-4 space-y-2">
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-semibold text-gray-200">
+              {uiLang === "en" ? `Unified Create Job History (${jobsHistory.length})` : `Lịch sử Sản xuất Create (${jobsHistory.length})`}
+            </h3>
+            <button
+              type="button"
+              onClick={() => void refreshHistory()}
+              className="text-xs text-cyan-300 hover:underline"
+            >
+              Refresh
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            {jobsHistory.slice(0, 9).map((j) => (
+              <button
+                key={j.create_job_id}
+                type="button"
+                onClick={() => void fetchJobById(j.create_job_id)}
+                className={`rounded-lg border p-2.5 text-left text-xs ${
+                  activeJob?.create_job_id === j.create_job_id
+                    ? "border-cyan-400 bg-cyan-950/40"
+                    : "border-gray-800 bg-gray-950/70 hover:border-gray-600"
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-medium text-white truncate">{j.request.topic}</span>
+                  <span className={`rounded border px-1.5 py-0.5 text-[10px] font-mono ${statusTone(j.status)}`}>
+                    {j.status}
+                  </span>
+                </div>
+                <div className="mt-1 text-[10px] text-gray-400 font-mono truncate">
+                  {j.create_job_id} · {j.progress_pct}% · {j.detected_domain ?? "auto"}
+                </div>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

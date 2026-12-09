@@ -1,0 +1,1796 @@
+{
+  "generated_at": "2026-12-09T20:42:35.665Z",
+  "results": [
+    {
+      "experiment": "A_MATHEMATICS",
+      "topic": "Fourier series",
+      "wall_ms": 17320,
+      "http_status": 201,
+      "plan_valid": true,
+      "request_id": "m671-live-a_mathematics-1796848887004",
+      "create_job_id": "create-1796848887049-babf81",
+      "m6_job_id": "m6-1796848887043-6dc0c6",
+      "m43_job_id": null,
+      "workflow_execution_id": "wfexec-1796848887057-e62eed",
+      "template_id": "tpl-math-fourier-signal",
+      "template_version": "1.0.0",
+      "status": "COMPLETED",
+      "detected_domain": "mathematics",
+      "detected_concept": "fourier_series",
+      "stage_counts": {
+        "total": 23,
+        "succeeded": 20,
+        "skipped": 3,
+        "failed": 0
+      },
+      "stages": [
+        {
+          "id": "CREATE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 4
+        },
+        {
+          "id": "TOPIC_UNDERSTANDING",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "DOMAIN_DETECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 11
+        },
+        {
+          "id": "TEMPLATE_SELECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 22
+        },
+        {
+          "id": "RESEARCH",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "EVIDENCE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "MATH_FORMULA_CHECK",
+          "status": "SUCCEEDED",
+          "duration_ms": 4
+        },
+        {
+          "id": "PHYSICS_SIM_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "BIOLOGY_PROCESS_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CS_STATE_TRANSITION_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CONCEPT_PLANNING",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "SCRIPT",
+          "status": "SUCCEEDED",
+          "duration_ms": 16161
+        },
+        {
+          "id": "STORYBOARD",
+          "status": "SUCCEEDED",
+          "duration_ms": 15
+        },
+        {
+          "id": "SCENE_GENERATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 12
+        },
+        {
+          "id": "VISUALIZATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "ANIMATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 7
+        },
+        {
+          "id": "AUDIO",
+          "status": "SUCCEEDED",
+          "duration_ms": 18
+        },
+        {
+          "id": "SUBTITLES",
+          "status": "SUCCEEDED",
+          "duration_ms": 10
+        },
+        {
+          "id": "TIMELINE",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "RENDER",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "QUALITY_CONTROL",
+          "status": "SUCCEEDED",
+          "duration_ms": 10
+        },
+        {
+          "id": "ARTIFACT_REGISTRATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 212
+        },
+        {
+          "id": "FINAL_PACKAGE",
+          "status": "SUCCEEDED",
+          "duration_ms": 80
+        }
+      ],
+      "artifacts_count": 13,
+      "artifact_ids": [
+        {
+          "key": "production_summary_report",
+          "id": "uart-1796848903879-3f88cfca",
+          "sha256": "df722c3e605d84b0a5a6cd1ba9f0cfce0db1cd103706531f9fea7bab6eb1a843",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "final_video_mp4",
+          "id": "uart-1796848903641-d44e4d01",
+          "sha256": "4857e6c45446ed0b7acc23f1b59abdb54c293a32260437edff684098f770d23e",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "qc_report",
+          "id": "uart-1796848903538-3efae69a",
+          "sha256": "b7487336d3caeac2e48ce3a9215cb16f40803dd9a2d37ba8d20cca1b159a5873",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "authoritative_timeline",
+          "id": "uart-1796848903505-7b728a00",
+          "sha256": "34ea91b44025813da18d18094dc64a45e3a4f7661bb90e32c3f7d1bc5dcb74eb",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "intermediate_animation_clip",
+          "id": "uart-1796848903487-3be09f95",
+          "sha256": "b65ba848a2c645ba5defb45486fba776b1b5cd3719a44bfac3a50c1eebd847af",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "subtitles_srt",
+          "id": "uart-1796848903451-be17cdc6",
+          "sha256": "89f64772d52a9bccb67f69e650f2ca55dec23966128ab4703ce3bbef2eba3a56",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "storyboard",
+          "id": "uart-1796848903421-7782a26a",
+          "sha256": "e3eb0068bf944462c9289b285eaa25da8451d37040b8f987f501f8b961befb66",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "audio_mix",
+          "id": "uart-1796848903415-de153ee1",
+          "sha256": "45dc2d91ce2df0206aad9542078d0124fcd307e9ecec94199f1a6f55ac20bada",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "script",
+          "id": "uart-1796848903390-3295606e",
+          "sha256": "38fd0cf26c30095617f791b4a131858a771117a76999f93e2f65ed47d1352da6",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "director_plan",
+          "id": "uart-1796848887218-fea46413",
+          "sha256": "520bb8ef0e3469b98ea6efd9036751ec0285736e8e2303f86cc00b951f14734e",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "research_document",
+          "id": "uart-1796848887160-e00d672f",
+          "sha256": "6856ea49aef7921b04be4fdd01066b06e453a3e9ea57576a73dea78bcb8ebe36",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "adaptive_production_plan",
+          "id": "uart-1796848887142-491f2135",
+          "sha256": "abd16a5a11b762bf025206b4d2a31bf5369da61faa17592ccccfe92583daa855",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "domain_model",
+          "id": "uart-1796848887108-32151cf5",
+          "sha256": "be0e8b41715ccda50ff24776d5a1f30e901ecb06f4d9af02dbc8eebf6c191fee",
+          "integrity": "VERIFIED"
+        }
+      ],
+      "video": {
+        "exists": true,
+        "integrity_verified": true,
+        "sha256": "4857e6c45446ed0b7acc23f1b59abdb54c293a32260437edff684098f770d23e",
+        "size_bytes": 922490,
+        "duration_sec": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_sample_rate": null,
+        "probed_by": "ffprobe",
+        "preview_url": "/api/create/jobs/create-1796848887049-babf81/video",
+        "download_url": "/api/create/jobs/create-1796848887049-babf81/download"
+      },
+      "physical_mp4_path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796848887238-cd3932\\final.mp4",
+      "disk_size_bytes": 922490,
+      "disk_sha256": "4857e6c45446ed0b7acc23f1b59abdb54c293a32260437edff684098f770d23e",
+      "streamed_bytes": 922490,
+      "streamed_sha256": "4857e6c45446ed0b7acc23f1b59abdb54c293a32260437edff684098f770d23e",
+      "sha256_match": true,
+      "video_http_status": 200,
+      "video_content_type": "video/mp4",
+      "download_http_status": 200,
+      "download_disposition": "attachment; filename=\"mathbits-create-1796848887049-babf81.mp4\"",
+      "ffprobe": {
+        "duration_sec": 24,
+        "bit_rate": 307496,
+        "video_codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1",
+        "pix_fmt": "yuv420p",
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_channels": 1
+      },
+      "scientific_qc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technical_qc": {
+        "status": "PARTIAL",
+        "overall_score": 90,
+        "checks": [
+          {
+            "id": "video_resolution",
+            "label": "video: video_resolution",
+            "passed": true,
+            "detail": "1080x1920"
+          },
+          {
+            "id": "video_orientation",
+            "label": "video: video_orientation",
+            "passed": true,
+            "detail": "vertical_9x16 (1080x1920)"
+          },
+          {
+            "id": "video_fps",
+            "label": "video: video_fps",
+            "passed": true,
+            "detail": "fps=30 (target 30)"
+          },
+          {
+            "id": "video_codec",
+            "label": "video: video_codec",
+            "passed": true,
+            "detail": "codec=h264"
+          },
+          {
+            "id": "video_bitrate",
+            "label": "video: video_bitrate",
+            "passed": false,
+            "detail": "actual=307 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)"
+          },
+          {
+            "id": "video_duration",
+            "label": "video: video_duration",
+            "passed": true,
+            "detail": "24.00s (band 15–39)"
+          },
+          {
+            "id": "video_frame_count",
+            "label": "video: video_frame_count",
+            "passed": true,
+            "detail": "frames=720"
+          },
+          {
+            "id": "video_decode_integrity",
+            "label": "video: video_decode_integrity",
+            "passed": true,
+            "detail": "ffmpeg null decode OK (0 corrupt frames)"
+          },
+          {
+            "id": "video_black_frames",
+            "label": "video: video_black_frames",
+            "passed": true,
+            "detail": "blackdetect segments=0"
+          },
+          {
+            "id": "video_freeze_segments",
+            "label": "video: video_freeze_segments",
+            "passed": false,
+            "detail": "freezedetect(d=2.0s) segments=2"
+          },
+          {
+            "id": "audio_stream_integrity",
+            "label": "audio: audio_stream_integrity",
+            "passed": true,
+            "detail": "codec=aac, sampleRate=48000Hz"
+          },
+          {
+            "id": "audio_sample_rate",
+            "label": "audio: audio_sample_rate",
+            "passed": true,
+            "detail": "sampleRate=48000Hz (target 48000Hz)"
+          },
+          {
+            "id": "audio_av_sync",
+            "label": "audio: audio_av_sync",
+            "passed": true,
+            "detail": "skew 0.00s (video 24.00 / audio 24.00)"
+          },
+          {
+            "id": "audio_silence",
+            "label": "audio: audio_silence",
+            "passed": true,
+            "detail": "silencedetect(-45dB,d=2.0s) segments=0"
+          },
+          {
+            "id": "audio_volume",
+            "label": "audio: audio_volume",
+            "passed": true,
+            "detail": "mean=-24.4 dB, max=-5.9 dB"
+          },
+          {
+            "id": "audio_clipping",
+            "label": "audio: audio_clipping",
+            "passed": true,
+            "detail": "peak -5.9 dB (headroom OK)"
+          },
+          {
+            "id": "timeline_consistency",
+            "label": "timeline: timeline_consistency",
+            "passed": true,
+            "detail": "5 contiguous scenes, total=24s"
+          },
+          {
+            "id": "subtitle_boundaries",
+            "label": "subtitles: subtitle_boundaries",
+            "passed": true,
+            "detail": "16 cues, lastEnd=24.00s vs media=24.00s"
+          },
+          {
+            "id": "subtitle_safe_zone",
+            "label": "subtitles: subtitle_safe_zone",
+            "passed": true,
+            "detail": "Bottom-center ASS Alignment=2 (MarginV=64)"
+          },
+          {
+            "id": "scientific_domain_validator",
+            "label": "scientific: scientific_domain_validator",
+            "passed": true,
+            "detail": "Domain invariants passed (0 info/warn)"
+          },
+          {
+            "id": "scientific_traceability",
+            "label": "scientific: scientific_traceability",
+            "passed": true,
+            "detail": "2/2 claims traced SOURCE→TIMELINE; assumptionsExplicit=true"
+          },
+          {
+            "id": "human_voice_quality",
+            "label": "human: human_voice_quality",
+            "passed": false,
+            "detail": "Automated TTS quality/naturalness cannot be certified without human listening review."
+          },
+          {
+            "id": "human_pronunciation",
+            "label": "human: human_pronunciation",
+            "passed": false,
+            "detail": "Vietnamese scientific/math pronunciation has not been human-verified."
+          },
+          {
+            "id": "educational_effectiveness",
+            "label": "human: educational_effectiveness",
+            "passed": false,
+            "detail": "Pedagogical clarity and learner comprehension require human/classroom evaluation."
+          },
+          {
+            "id": "full_scientific_peer_review",
+            "label": "human: full_scientific_peer_review",
+            "passed": false,
+            "detail": "Independent domain expert review not performed; automated checks verify local model invariants only."
+          }
+        ],
+        "warnings": [
+          "video_bitrate: actual=307 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)",
+          "video_freeze_segments: freezedetect(d=2.0s) segments=2"
+        ]
+      },
+      "traceability_stages": [
+        "SOURCE",
+        "EVIDENCE",
+        "CLAIM",
+        "CONCEPT",
+        "SCRIPT_SEGMENT",
+        "STORYBOARD",
+        "SCENE",
+        "VISUAL",
+        "FINAL_VIDEO_TIMECODE"
+      ],
+      "sources_count": 2,
+      "script_segments_count": 5,
+      "storyboard_scenes_count": 5,
+      "subtitles_count": 16,
+      "error": null,
+      "warnings": [],
+      "download_bytes": 922490,
+      "download_sha256": "4857e6c45446ed0b7acc23f1b59abdb54c293a32260437edff684098f770d23e"
+    },
+    {
+      "experiment": "B_PHYSICS",
+      "topic": "Electromagnetic induction",
+      "wall_ms": 16564,
+      "http_status": 201,
+      "plan_valid": true,
+      "request_id": "m671-live-b_physics-1796848904128",
+      "create_job_id": "create-1796848904166-8dff24",
+      "m6_job_id": "m6-1796848904162-13eac7",
+      "m43_job_id": null,
+      "workflow_execution_id": "wfexec-1796848904173-cbb2de",
+      "template_id": "tpl-phys-electromagnetism",
+      "template_version": "1.0.0",
+      "status": "COMPLETED",
+      "detected_domain": "physics",
+      "detected_concept": "electromagnetic_induction",
+      "stage_counts": {
+        "total": 23,
+        "succeeded": 20,
+        "skipped": 3,
+        "failed": 0
+      },
+      "stages": [
+        {
+          "id": "CREATE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "TOPIC_UNDERSTANDING",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "DOMAIN_DETECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "TEMPLATE_SELECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 19
+        },
+        {
+          "id": "RESEARCH",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "EVIDENCE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "MATH_FORMULA_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "PHYSICS_SIM_CHECK",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "BIOLOGY_PROCESS_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CS_STATE_TRANSITION_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CONCEPT_PLANNING",
+          "status": "SUCCEEDED",
+          "duration_ms": 10
+        },
+        {
+          "id": "SCRIPT",
+          "status": "SUCCEEDED",
+          "duration_ms": 15844
+        },
+        {
+          "id": "STORYBOARD",
+          "status": "SUCCEEDED",
+          "duration_ms": 15
+        },
+        {
+          "id": "SCENE_GENERATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 12
+        },
+        {
+          "id": "VISUALIZATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "ANIMATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "AUDIO",
+          "status": "SUCCEEDED",
+          "duration_ms": 18
+        },
+        {
+          "id": "SUBTITLES",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "TIMELINE",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "RENDER",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "QUALITY_CONTROL",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "ARTIFACT_REGISTRATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 106
+        },
+        {
+          "id": "FINAL_PACKAGE",
+          "status": "SUCCEEDED",
+          "duration_ms": 32
+        }
+      ],
+      "artifacts_count": 13,
+      "artifact_ids": [
+        {
+          "key": "production_summary_report",
+          "id": "uart-1796848920460-73195592",
+          "sha256": "da356884750ae63098c05a48d370f8a545a05cf93d89d81c8a908a2207e4b805",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "final_video_mp4",
+          "id": "uart-1796848920415-0c0ef736",
+          "sha256": "c468f34e86534e893905a286593a26eb46625084bdf9149b8ece9886325cb5a5",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "qc_report",
+          "id": "uart-1796848920310-035033d6",
+          "sha256": "355ec880a3cb4f58ac60d0db04a25a3b25667b204badde40491b233b2c5f93ed",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "authoritative_timeline",
+          "id": "uart-1796848920278-f498af19",
+          "sha256": "6bbef934053292863ab2a4d7ec268a0f65024c8c952fe4480f1b927847cfc95f",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "intermediate_animation_clip",
+          "id": "uart-1796848920261-e04faec4",
+          "sha256": "5b5acc031875f6dc8b01083f576ebc335b4bf74e2111dae5cbecd7d1951ff154",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "subtitles_srt",
+          "id": "uart-1796848920224-b4218738",
+          "sha256": "a80a137dd239f1736011caaec21de37e19ce268f4003f0ba5117edc5be663f88",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "storyboard",
+          "id": "uart-1796848920195-aec4917f",
+          "sha256": "6fc73f19ec6661c1acf9f8bd8ae39fadd45d907a163fb65350aac2e2e3b242c1",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "audio_mix",
+          "id": "uart-1796848920190-06b09159",
+          "sha256": "fba2bfc1c3ebd9db5e6bae642a23d0c0f2749d73ca7fe271659ae713f7254dc4",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "script",
+          "id": "uart-1796848920166-42b57afc",
+          "sha256": "4de82c2626a041d1d4d8ee162073c16e89ddead94f538a321e4bf473c8a11ab7",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "director_plan",
+          "id": "uart-1796848904313-8ebe4391",
+          "sha256": "82e22c45e49cd6ac8471658db670ccdc320d59891e584f4f486c9b1f4ed59986",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "research_document",
+          "id": "uart-1796848904259-a50db209",
+          "sha256": "799837e0e00db99a7e1e6f0149c180db02cec67854c9164804aa7090ef1b95eb",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "adaptive_production_plan",
+          "id": "uart-1796848904242-36fb2146",
+          "sha256": "f87043d8493245b4adf59d7ab7d8907993e3ac261ed9d57d907d48240369483d",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "domain_model",
+          "id": "uart-1796848904213-97d239ae",
+          "sha256": "54965f2bcb47ea2c5ecd88a1cbbd5aaef2049eafcd316615c75eb3d3cdb889a6",
+          "integrity": "VERIFIED"
+        }
+      ],
+      "video": {
+        "exists": true,
+        "integrity_verified": true,
+        "sha256": "c468f34e86534e893905a286593a26eb46625084bdf9149b8ece9886325cb5a5",
+        "size_bytes": 1071478,
+        "duration_sec": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_sample_rate": null,
+        "probed_by": "ffprobe",
+        "preview_url": "/api/create/jobs/create-1796848904166-8dff24/video",
+        "download_url": "/api/create/jobs/create-1796848904166-8dff24/download"
+      },
+      "physical_mp4_path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796848904330-462777\\final.mp4",
+      "disk_size_bytes": 1071478,
+      "disk_sha256": "c468f34e86534e893905a286593a26eb46625084bdf9149b8ece9886325cb5a5",
+      "streamed_bytes": 1071478,
+      "streamed_sha256": "c468f34e86534e893905a286593a26eb46625084bdf9149b8ece9886325cb5a5",
+      "sha256_match": true,
+      "video_http_status": 200,
+      "video_content_type": "video/mp4",
+      "download_http_status": 200,
+      "download_disposition": "attachment; filename=\"mathbits-create-1796848904166-8dff24.mp4\"",
+      "ffprobe": {
+        "duration_sec": 24,
+        "bit_rate": 357159,
+        "video_codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1",
+        "pix_fmt": "yuv420p",
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_channels": 1
+      },
+      "scientific_qc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technical_qc": {
+        "status": "PARTIAL",
+        "overall_score": 95,
+        "checks": [
+          {
+            "id": "video_resolution",
+            "label": "video: video_resolution",
+            "passed": true,
+            "detail": "1080x1920"
+          },
+          {
+            "id": "video_orientation",
+            "label": "video: video_orientation",
+            "passed": true,
+            "detail": "vertical_9x16 (1080x1920)"
+          },
+          {
+            "id": "video_fps",
+            "label": "video: video_fps",
+            "passed": true,
+            "detail": "fps=30 (target 30)"
+          },
+          {
+            "id": "video_codec",
+            "label": "video: video_codec",
+            "passed": true,
+            "detail": "codec=h264"
+          },
+          {
+            "id": "video_bitrate",
+            "label": "video: video_bitrate",
+            "passed": true,
+            "detail": "actual=357 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)"
+          },
+          {
+            "id": "video_duration",
+            "label": "video: video_duration",
+            "passed": true,
+            "detail": "24.00s (band 15–39)"
+          },
+          {
+            "id": "video_frame_count",
+            "label": "video: video_frame_count",
+            "passed": true,
+            "detail": "frames=720"
+          },
+          {
+            "id": "video_decode_integrity",
+            "label": "video: video_decode_integrity",
+            "passed": true,
+            "detail": "ffmpeg null decode OK (0 corrupt frames)"
+          },
+          {
+            "id": "video_black_frames",
+            "label": "video: video_black_frames",
+            "passed": true,
+            "detail": "blackdetect segments=0"
+          },
+          {
+            "id": "video_freeze_segments",
+            "label": "video: video_freeze_segments",
+            "passed": false,
+            "detail": "freezedetect(d=2.0s) segments=4"
+          },
+          {
+            "id": "audio_stream_integrity",
+            "label": "audio: audio_stream_integrity",
+            "passed": true,
+            "detail": "codec=aac, sampleRate=48000Hz"
+          },
+          {
+            "id": "audio_sample_rate",
+            "label": "audio: audio_sample_rate",
+            "passed": true,
+            "detail": "sampleRate=48000Hz (target 48000Hz)"
+          },
+          {
+            "id": "audio_av_sync",
+            "label": "audio: audio_av_sync",
+            "passed": true,
+            "detail": "skew 0.00s (video 24.00 / audio 24.00)"
+          },
+          {
+            "id": "audio_silence",
+            "label": "audio: audio_silence",
+            "passed": true,
+            "detail": "silencedetect(-45dB,d=2.0s) segments=0"
+          },
+          {
+            "id": "audio_volume",
+            "label": "audio: audio_volume",
+            "passed": true,
+            "detail": "mean=-24.3 dB, max=-6.4 dB"
+          },
+          {
+            "id": "audio_clipping",
+            "label": "audio: audio_clipping",
+            "passed": true,
+            "detail": "peak -6.4 dB (headroom OK)"
+          },
+          {
+            "id": "timeline_consistency",
+            "label": "timeline: timeline_consistency",
+            "passed": true,
+            "detail": "5 contiguous scenes, total=24s"
+          },
+          {
+            "id": "subtitle_boundaries",
+            "label": "subtitles: subtitle_boundaries",
+            "passed": true,
+            "detail": "17 cues, lastEnd=24.00s vs media=24.00s"
+          },
+          {
+            "id": "subtitle_safe_zone",
+            "label": "subtitles: subtitle_safe_zone",
+            "passed": true,
+            "detail": "Bottom-center ASS Alignment=2 (MarginV=64)"
+          },
+          {
+            "id": "scientific_domain_validator",
+            "label": "scientific: scientific_domain_validator",
+            "passed": true,
+            "detail": "Domain invariants passed (0 info/warn)"
+          },
+          {
+            "id": "scientific_traceability",
+            "label": "scientific: scientific_traceability",
+            "passed": true,
+            "detail": "2/2 claims traced SOURCE→TIMELINE; assumptionsExplicit=true"
+          },
+          {
+            "id": "human_voice_quality",
+            "label": "human: human_voice_quality",
+            "passed": false,
+            "detail": "Automated TTS quality/naturalness cannot be certified without human listening review."
+          },
+          {
+            "id": "human_pronunciation",
+            "label": "human: human_pronunciation",
+            "passed": false,
+            "detail": "Vietnamese scientific/math pronunciation has not been human-verified."
+          },
+          {
+            "id": "educational_effectiveness",
+            "label": "human: educational_effectiveness",
+            "passed": false,
+            "detail": "Pedagogical clarity and learner comprehension require human/classroom evaluation."
+          },
+          {
+            "id": "full_scientific_peer_review",
+            "label": "human: full_scientific_peer_review",
+            "passed": false,
+            "detail": "Independent domain expert review not performed; automated checks verify local model invariants only."
+          }
+        ],
+        "warnings": [
+          "video_freeze_segments: freezedetect(d=2.0s) segments=4"
+        ]
+      },
+      "traceability_stages": [
+        "SOURCE",
+        "EVIDENCE",
+        "CLAIM",
+        "CONCEPT",
+        "SCRIPT_SEGMENT",
+        "STORYBOARD",
+        "SCENE",
+        "VISUAL",
+        "FINAL_VIDEO_TIMECODE"
+      ],
+      "sources_count": 2,
+      "script_segments_count": 5,
+      "storyboard_scenes_count": 5,
+      "subtitles_count": 17,
+      "error": null,
+      "warnings": [],
+      "download_bytes": 1071478,
+      "download_sha256": "c468f34e86534e893905a286593a26eb46625084bdf9149b8ece9886325cb5a5"
+    },
+    {
+      "experiment": "C_BIOLOGY",
+      "topic": "Photosynthesis",
+      "wall_ms": 18849,
+      "http_status": 201,
+      "plan_valid": true,
+      "request_id": "m671-live-c_biology-1796848920689",
+      "create_job_id": "create-1796848920725-537a67",
+      "m6_job_id": "m6-1796848920720-f45355",
+      "m43_job_id": null,
+      "workflow_execution_id": "wfexec-1796848920731-dca360",
+      "template_id": "tpl-bio-photosynthesis",
+      "template_version": "1.0.0",
+      "status": "COMPLETED",
+      "detected_domain": "biology",
+      "detected_concept": "photosynthesis",
+      "stage_counts": {
+        "total": 23,
+        "succeeded": 20,
+        "skipped": 3,
+        "failed": 0
+      },
+      "stages": [
+        {
+          "id": "CREATE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "TOPIC_UNDERSTANDING",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "DOMAIN_DETECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "TEMPLATE_SELECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 20
+        },
+        {
+          "id": "RESEARCH",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "EVIDENCE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "MATH_FORMULA_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "PHYSICS_SIM_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "BIOLOGY_PROCESS_CHECK",
+          "status": "SUCCEEDED",
+          "duration_ms": 4
+        },
+        {
+          "id": "CS_STATE_TRANSITION_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CONCEPT_PLANNING",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "SCRIPT",
+          "status": "SUCCEEDED",
+          "duration_ms": 16981
+        },
+        {
+          "id": "STORYBOARD",
+          "status": "SUCCEEDED",
+          "duration_ms": 14
+        },
+        {
+          "id": "SCENE_GENERATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 11
+        },
+        {
+          "id": "VISUALIZATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "ANIMATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "AUDIO",
+          "status": "SUCCEEDED",
+          "duration_ms": 16
+        },
+        {
+          "id": "SUBTITLES",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "TIMELINE",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "RENDER",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "QUALITY_CONTROL",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "ARTIFACT_REGISTRATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 1044
+        },
+        {
+          "id": "FINAL_PACKAGE",
+          "status": "SUCCEEDED",
+          "duration_ms": 22
+        }
+      ],
+      "artifacts_count": 13,
+      "artifact_ids": [
+        {
+          "key": "production_summary_report",
+          "id": "uart-1796848939091-9b93e41a",
+          "sha256": "b4e30580a22c39079d5a385076c2b564fb76e33a51534a66c6b60231c20e4024",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "final_video_mp4",
+          "id": "uart-1796848938110-5f86a8b1",
+          "sha256": "9da3c9992579fc10d2a869e20ffb867963230d379104ec1385b628e34ca9126f",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "qc_report",
+          "id": "uart-1796848938005-6141e412",
+          "sha256": "5d63f8a70ad1f54beb6024f5212a20554450064ee9fe3822bf496f1d31a580af",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "authoritative_timeline",
+          "id": "uart-1796848937974-586c4b5a",
+          "sha256": "9fd189d156745fe5855efb5d819342aaacd291ef0782c8e613bfec6c8ef4e5e6",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "intermediate_animation_clip",
+          "id": "uart-1796848937956-e13c70b7",
+          "sha256": "928e97cb4d0611e6320fb633d293ba350f00cfdf8998b8edfafb66ab78507154",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "subtitles_srt",
+          "id": "uart-1796848937922-09fc686a",
+          "sha256": "94c4f87c384ece736af60d6a9d98d3585f5b4396359b7d3883e2e06706269910",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "storyboard",
+          "id": "uart-1796848937894-5c8f0fe2",
+          "sha256": "e0dd0a17cc4e0b7df5cf31390bc6ac69d2cc18c172fd01fcc856dcc6ea44f5dc",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "audio_mix",
+          "id": "uart-1796848937888-c4e88191",
+          "sha256": "23c95f53d60c5a0dce0c8d0fccac8ace6e3c0ae71c1d476552a66d3c0dc04575",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "script",
+          "id": "uart-1796848937865-55fcdfb0",
+          "sha256": "84fd22e0da5e5ce77265f3b9b94015eb53f89602fd3da0a5c370e07fd98280e2",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "director_plan",
+          "id": "uart-1796848920873-7d2c7330",
+          "sha256": "93236881c7c5e133fb102a00bfb6511017cfda059659131d027717392d9224d2",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "research_document",
+          "id": "uart-1796848920820-f178fe6e",
+          "sha256": "79844630fa22051eb627329512614a7a19ff762bda7b90cd80bb3f7641356822",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "adaptive_production_plan",
+          "id": "uart-1796848920802-fb11f2f2",
+          "sha256": "4182a911ee5bb94c5db1c16ce66905269f99a0d3b49a7a5ea461a73edefe9b95",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "domain_model",
+          "id": "uart-1796848920772-1121b14e",
+          "sha256": "3723db8a72138836aa17a0796ac9f75aa49847fc436c559d1e193c22cf0d85c8",
+          "integrity": "VERIFIED"
+        }
+      ],
+      "video": {
+        "exists": true,
+        "integrity_verified": true,
+        "sha256": "9da3c9992579fc10d2a869e20ffb867963230d379104ec1385b628e34ca9126f",
+        "size_bytes": 992731,
+        "duration_sec": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_sample_rate": null,
+        "probed_by": "ffprobe",
+        "preview_url": "/api/create/jobs/create-1796848920725-537a67/video",
+        "download_url": "/api/create/jobs/create-1796848920725-537a67/download"
+      },
+      "physical_mp4_path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796848920891-b76266\\final.mp4",
+      "disk_size_bytes": 992731,
+      "disk_sha256": "9da3c9992579fc10d2a869e20ffb867963230d379104ec1385b628e34ca9126f",
+      "streamed_bytes": 992731,
+      "streamed_sha256": "9da3c9992579fc10d2a869e20ffb867963230d379104ec1385b628e34ca9126f",
+      "sha256_match": true,
+      "video_http_status": 200,
+      "video_content_type": "video/mp4",
+      "download_http_status": 200,
+      "download_disposition": "attachment; filename=\"mathbits-create-1796848920725-537a67.mp4\"",
+      "ffprobe": {
+        "duration_sec": 24,
+        "bit_rate": 330910,
+        "video_codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1",
+        "pix_fmt": "yuv420p",
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_channels": 1
+      },
+      "scientific_qc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technical_qc": {
+        "status": "PARTIAL",
+        "overall_score": 90,
+        "checks": [
+          {
+            "id": "video_resolution",
+            "label": "video: video_resolution",
+            "passed": true,
+            "detail": "1080x1920"
+          },
+          {
+            "id": "video_orientation",
+            "label": "video: video_orientation",
+            "passed": true,
+            "detail": "vertical_9x16 (1080x1920)"
+          },
+          {
+            "id": "video_fps",
+            "label": "video: video_fps",
+            "passed": true,
+            "detail": "fps=30 (target 30)"
+          },
+          {
+            "id": "video_codec",
+            "label": "video: video_codec",
+            "passed": true,
+            "detail": "codec=h264"
+          },
+          {
+            "id": "video_bitrate",
+            "label": "video: video_bitrate",
+            "passed": false,
+            "detail": "actual=331 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)"
+          },
+          {
+            "id": "video_duration",
+            "label": "video: video_duration",
+            "passed": true,
+            "detail": "24.00s (band 15–39)"
+          },
+          {
+            "id": "video_frame_count",
+            "label": "video: video_frame_count",
+            "passed": true,
+            "detail": "frames=720"
+          },
+          {
+            "id": "video_decode_integrity",
+            "label": "video: video_decode_integrity",
+            "passed": true,
+            "detail": "ffmpeg null decode OK (0 corrupt frames)"
+          },
+          {
+            "id": "video_black_frames",
+            "label": "video: video_black_frames",
+            "passed": true,
+            "detail": "blackdetect segments=0"
+          },
+          {
+            "id": "video_freeze_segments",
+            "label": "video: video_freeze_segments",
+            "passed": false,
+            "detail": "freezedetect(d=2.0s) segments=4"
+          },
+          {
+            "id": "audio_stream_integrity",
+            "label": "audio: audio_stream_integrity",
+            "passed": true,
+            "detail": "codec=aac, sampleRate=48000Hz"
+          },
+          {
+            "id": "audio_sample_rate",
+            "label": "audio: audio_sample_rate",
+            "passed": true,
+            "detail": "sampleRate=48000Hz (target 48000Hz)"
+          },
+          {
+            "id": "audio_av_sync",
+            "label": "audio: audio_av_sync",
+            "passed": true,
+            "detail": "skew 0.00s (video 24.00 / audio 24.00)"
+          },
+          {
+            "id": "audio_silence",
+            "label": "audio: audio_silence",
+            "passed": true,
+            "detail": "silencedetect(-45dB,d=2.0s) segments=0"
+          },
+          {
+            "id": "audio_volume",
+            "label": "audio: audio_volume",
+            "passed": true,
+            "detail": "mean=-24.4 dB, max=-6.4 dB"
+          },
+          {
+            "id": "audio_clipping",
+            "label": "audio: audio_clipping",
+            "passed": true,
+            "detail": "peak -6.4 dB (headroom OK)"
+          },
+          {
+            "id": "timeline_consistency",
+            "label": "timeline: timeline_consistency",
+            "passed": true,
+            "detail": "5 contiguous scenes, total=24s"
+          },
+          {
+            "id": "subtitle_boundaries",
+            "label": "subtitles: subtitle_boundaries",
+            "passed": true,
+            "detail": "20 cues, lastEnd=24.00s vs media=24.00s"
+          },
+          {
+            "id": "subtitle_safe_zone",
+            "label": "subtitles: subtitle_safe_zone",
+            "passed": true,
+            "detail": "Bottom-center ASS Alignment=2 (MarginV=64)"
+          },
+          {
+            "id": "scientific_domain_validator",
+            "label": "scientific: scientific_domain_validator",
+            "passed": true,
+            "detail": "Domain invariants passed (0 info/warn)"
+          },
+          {
+            "id": "scientific_traceability",
+            "label": "scientific: scientific_traceability",
+            "passed": true,
+            "detail": "2/2 claims traced SOURCE→TIMELINE; assumptionsExplicit=true"
+          },
+          {
+            "id": "human_voice_quality",
+            "label": "human: human_voice_quality",
+            "passed": false,
+            "detail": "Automated TTS quality/naturalness cannot be certified without human listening review."
+          },
+          {
+            "id": "human_pronunciation",
+            "label": "human: human_pronunciation",
+            "passed": false,
+            "detail": "Vietnamese scientific/math pronunciation has not been human-verified."
+          },
+          {
+            "id": "educational_effectiveness",
+            "label": "human: educational_effectiveness",
+            "passed": false,
+            "detail": "Pedagogical clarity and learner comprehension require human/classroom evaluation."
+          },
+          {
+            "id": "full_scientific_peer_review",
+            "label": "human: full_scientific_peer_review",
+            "passed": false,
+            "detail": "Independent domain expert review not performed; automated checks verify local model invariants only."
+          }
+        ],
+        "warnings": [
+          "video_bitrate: actual=331 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)",
+          "video_freeze_segments: freezedetect(d=2.0s) segments=4"
+        ]
+      },
+      "traceability_stages": [
+        "SOURCE",
+        "EVIDENCE",
+        "CLAIM",
+        "CONCEPT",
+        "SCRIPT_SEGMENT",
+        "STORYBOARD",
+        "SCENE",
+        "VISUAL",
+        "FINAL_VIDEO_TIMECODE"
+      ],
+      "sources_count": 2,
+      "script_segments_count": 5,
+      "storyboard_scenes_count": 5,
+      "subtitles_count": 20,
+      "error": null,
+      "warnings": [],
+      "download_bytes": 992731,
+      "download_sha256": "9da3c9992579fc10d2a869e20ffb867963230d379104ec1385b628e34ca9126f"
+    },
+    {
+      "experiment": "D_COMPUTER_SCIENCE",
+      "topic": "Neural network backpropagation",
+      "wall_ms": 16166,
+      "http_status": 201,
+      "plan_valid": true,
+      "request_id": "m671-live-d_computer_science-1796848939540",
+      "create_job_id": "create-1796848939804-e8e961",
+      "m6_job_id": "m6-1796848939571-ed842d",
+      "m43_job_id": null,
+      "workflow_execution_id": "wfexec-1796848940188-a99fc8",
+      "template_id": "tpl-cs-neural-networks",
+      "template_version": "1.0.0",
+      "status": "COMPLETED",
+      "detected_domain": "computer_science",
+      "detected_concept": "neural_learning",
+      "stage_counts": {
+        "total": 23,
+        "succeeded": 20,
+        "skipped": 3,
+        "failed": 0
+      },
+      "stages": [
+        {
+          "id": "CREATE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 11
+        },
+        {
+          "id": "TOPIC_UNDERSTANDING",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "DOMAIN_DETECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 7
+        },
+        {
+          "id": "TEMPLATE_SELECTION",
+          "status": "SUCCEEDED",
+          "duration_ms": 20
+        },
+        {
+          "id": "RESEARCH",
+          "status": "SUCCEEDED",
+          "duration_ms": 7
+        },
+        {
+          "id": "EVIDENCE_VALIDATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "MATH_FORMULA_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "PHYSICS_SIM_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "BIOLOGY_PROCESS_CHECK",
+          "status": "SKIPPED",
+          "duration_ms": 0
+        },
+        {
+          "id": "CS_STATE_TRANSITION_CHECK",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "CONCEPT_PLANNING",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "SCRIPT",
+          "status": "SUCCEEDED",
+          "duration_ms": 14880
+        },
+        {
+          "id": "STORYBOARD",
+          "status": "SUCCEEDED",
+          "duration_ms": 14
+        },
+        {
+          "id": "SCENE_GENERATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 12
+        },
+        {
+          "id": "VISUALIZATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 3
+        },
+        {
+          "id": "ANIMATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "AUDIO",
+          "status": "SUCCEEDED",
+          "duration_ms": 18
+        },
+        {
+          "id": "SUBTITLES",
+          "status": "SUCCEEDED",
+          "duration_ms": 9
+        },
+        {
+          "id": "TIMELINE",
+          "status": "SUCCEEDED",
+          "duration_ms": 6
+        },
+        {
+          "id": "RENDER",
+          "status": "SUCCEEDED",
+          "duration_ms": 2
+        },
+        {
+          "id": "QUALITY_CONTROL",
+          "status": "SUCCEEDED",
+          "duration_ms": 8
+        },
+        {
+          "id": "ARTIFACT_REGISTRATION",
+          "status": "SUCCEEDED",
+          "duration_ms": 102
+        },
+        {
+          "id": "FINAL_PACKAGE",
+          "status": "SUCCEEDED",
+          "duration_ms": 23
+        }
+      ],
+      "artifacts_count": 13,
+      "artifact_ids": [
+        {
+          "key": "production_summary_report",
+          "id": "uart-1796848955516-cebcc01d",
+          "sha256": "5e8ecb13d8bdf5d6137153cfde7c1e8c0b197b8cb10c3f9147f023eda67bee3b",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "final_video_mp4",
+          "id": "uart-1796848955473-191d874f",
+          "sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "qc_report",
+          "id": "uart-1796848955372-bd9ee12e",
+          "sha256": "de1e925bbf19a9d2286d8fd19d8f92977f80c2ca2a151fae337e073d88248885",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "authoritative_timeline",
+          "id": "uart-1796848955340-406103f2",
+          "sha256": "463b3def92671e493c5bccad043d9b0c0a3b353e7177c989e96827f285236416",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "intermediate_animation_clip",
+          "id": "uart-1796848955322-2ca9b1c1",
+          "sha256": "c4e05ed460b9dcf96cd6eee3628a8060bdf392f25fadd4cddc05447c1915d961",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "subtitles_srt",
+          "id": "uart-1796848955288-9397c40c",
+          "sha256": "b364cb30ffa1887cd45555a9b8ca938133f049965dbad091169977f8de032878",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "storyboard",
+          "id": "uart-1796848955260-8a9ebc9e",
+          "sha256": "7c95fe90e937f8dc6ede0c911db2e4f0f88a5e17fee2e94153eba7babf31b37f",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "audio_mix",
+          "id": "uart-1796848955254-8b21bc6e",
+          "sha256": "003b6306d55cf9b4d32e1be450db98afa3aa0d3d120df513fb129d0783d07050",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "script",
+          "id": "uart-1796848955231-57582d2a",
+          "sha256": "e341c4cca9494b250347c69e518d6e8b14f3ef6c0c480156459ccf560b766f30",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "director_plan",
+          "id": "uart-1796848940340-8630f937",
+          "sha256": "7fda74fc11f074e02abbde319c7186e25c6acd20c270f7e768846b204c4ed370",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "research_document",
+          "id": "uart-1796848940284-263df47a",
+          "sha256": "ba2955207d90ec90da75bd6df1e2c9c21d3f8fad94cc57302b157300770c32b9",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "adaptive_production_plan",
+          "id": "uart-1796848940268-0653f02d",
+          "sha256": "2958f124b1a29858932a71d439e1716259178dceb5e3d4e6f410a1638c05f5fd",
+          "integrity": "VERIFIED"
+        },
+        {
+          "key": "domain_model",
+          "id": "uart-1796848940238-614b32dc",
+          "sha256": "daabf0ed73bfb1ab5cf79c669f021705d137e895e03cb98168b629ab103a4da6",
+          "integrity": "VERIFIED"
+        }
+      ],
+      "video": {
+        "exists": true,
+        "integrity_verified": true,
+        "sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db",
+        "size_bytes": 896138,
+        "duration_sec": 24,
+        "width": 1080,
+        "height": 1920,
+        "fps": 30,
+        "video_codec": "h264",
+        "audio_codec": "aac",
+        "audio_sample_rate": null,
+        "probed_by": "ffprobe",
+        "preview_url": "/api/create/jobs/create-1796848939804-e8e961/video",
+        "download_url": "/api/create/jobs/create-1796848939804-e8e961/download"
+      },
+      "physical_mp4_path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796848940357-e78653\\final.mp4",
+      "disk_size_bytes": 896138,
+      "disk_sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db",
+      "streamed_bytes": 896138,
+      "streamed_sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db",
+      "sha256_match": true,
+      "video_http_status": 200,
+      "video_content_type": "video/mp4",
+      "download_http_status": 200,
+      "download_disposition": "attachment; filename=\"mathbits-create-1796848939804-e8e961.mp4\"",
+      "ffprobe": {
+        "duration_sec": 24,
+        "bit_rate": 298712,
+        "video_codec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "r_frame_rate": "30/1",
+        "pix_fmt": "yuv420p",
+        "audio_codec": "aac",
+        "audio_sample_rate": 48000,
+        "audio_channels": 1
+      },
+      "scientific_qc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technical_qc": {
+        "status": "PARTIAL",
+        "overall_score": 90,
+        "checks": [
+          {
+            "id": "video_resolution",
+            "label": "video: video_resolution",
+            "passed": true,
+            "detail": "1080x1920"
+          },
+          {
+            "id": "video_orientation",
+            "label": "video: video_orientation",
+            "passed": true,
+            "detail": "vertical_9x16 (1080x1920)"
+          },
+          {
+            "id": "video_fps",
+            "label": "video: video_fps",
+            "passed": true,
+            "detail": "fps=30 (target 30)"
+          },
+          {
+            "id": "video_codec",
+            "label": "video: video_codec",
+            "passed": true,
+            "detail": "codec=h264"
+          },
+          {
+            "id": "video_bitrate",
+            "label": "video: video_bitrate",
+            "passed": false,
+            "detail": "actual=299 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)"
+          },
+          {
+            "id": "video_duration",
+            "label": "video: video_duration",
+            "passed": true,
+            "detail": "24.00s (band 15–39)"
+          },
+          {
+            "id": "video_frame_count",
+            "label": "video: video_frame_count",
+            "passed": true,
+            "detail": "frames=720"
+          },
+          {
+            "id": "video_decode_integrity",
+            "label": "video: video_decode_integrity",
+            "passed": true,
+            "detail": "ffmpeg null decode OK (0 corrupt frames)"
+          },
+          {
+            "id": "video_black_frames",
+            "label": "video: video_black_frames",
+            "passed": true,
+            "detail": "blackdetect segments=0"
+          },
+          {
+            "id": "video_freeze_segments",
+            "label": "video: video_freeze_segments",
+            "passed": false,
+            "detail": "freezedetect(d=2.0s) segments=1"
+          },
+          {
+            "id": "audio_stream_integrity",
+            "label": "audio: audio_stream_integrity",
+            "passed": true,
+            "detail": "codec=aac, sampleRate=48000Hz"
+          },
+          {
+            "id": "audio_sample_rate",
+            "label": "audio: audio_sample_rate",
+            "passed": true,
+            "detail": "sampleRate=48000Hz (target 48000Hz)"
+          },
+          {
+            "id": "audio_av_sync",
+            "label": "audio: audio_av_sync",
+            "passed": true,
+            "detail": "skew 0.00s (video 24.00 / audio 24.00)"
+          },
+          {
+            "id": "audio_silence",
+            "label": "audio: audio_silence",
+            "passed": true,
+            "detail": "silencedetect(-45dB,d=2.0s) segments=0"
+          },
+          {
+            "id": "audio_volume",
+            "label": "audio: audio_volume",
+            "passed": true,
+            "detail": "mean=-24.4 dB, max=-6.6 dB"
+          },
+          {
+            "id": "audio_clipping",
+            "label": "audio: audio_clipping",
+            "passed": true,
+            "detail": "peak -6.6 dB (headroom OK)"
+          },
+          {
+            "id": "timeline_consistency",
+            "label": "timeline: timeline_consistency",
+            "passed": true,
+            "detail": "5 contiguous scenes, total=24s"
+          },
+          {
+            "id": "subtitle_boundaries",
+            "label": "subtitles: subtitle_boundaries",
+            "passed": true,
+            "detail": "18 cues, lastEnd=24.00s vs media=24.00s"
+          },
+          {
+            "id": "subtitle_safe_zone",
+            "label": "subtitles: subtitle_safe_zone",
+            "passed": true,
+            "detail": "Bottom-center ASS Alignment=2 (MarginV=64)"
+          },
+          {
+            "id": "scientific_domain_validator",
+            "label": "scientific: scientific_domain_validator",
+            "passed": true,
+            "detail": "Domain invariants passed (0 info/warn)"
+          },
+          {
+            "id": "scientific_traceability",
+            "label": "scientific: scientific_traceability",
+            "passed": true,
+            "detail": "2/2 claims traced SOURCE→TIMELINE; assumptionsExplicit=true"
+          },
+          {
+            "id": "human_voice_quality",
+            "label": "human: human_voice_quality",
+            "passed": false,
+            "detail": "Automated TTS quality/naturalness cannot be certified without human listening review."
+          },
+          {
+            "id": "human_pronunciation",
+            "label": "human: human_pronunciation",
+            "passed": false,
+            "detail": "Vietnamese scientific/math pronunciation has not been human-verified."
+          },
+          {
+            "id": "educational_effectiveness",
+            "label": "human: educational_effectiveness",
+            "passed": false,
+            "detail": "Pedagogical clarity and learner comprehension require human/classroom evaluation."
+          },
+          {
+            "id": "full_scientific_peer_review",
+            "label": "human: full_scientific_peer_review",
+            "passed": false,
+            "detail": "Independent domain expert review not performed; automated checks verify local model invariants only."
+          }
+        ],
+        "warnings": [
+          "video_bitrate: actual=299 kbps (M4.1.1 soft floor 350 kbps; flat educational boards often compress low)",
+          "video_freeze_segments: freezedetect(d=2.0s) segments=1"
+        ]
+      },
+      "traceability_stages": [
+        "SOURCE",
+        "EVIDENCE",
+        "CLAIM",
+        "CONCEPT",
+        "SCRIPT_SEGMENT",
+        "STORYBOARD",
+        "SCENE",
+        "VISUAL",
+        "FINAL_VIDEO_TIMECODE"
+      ],
+      "sources_count": 2,
+      "script_segments_count": 5,
+      "storyboard_scenes_count": 5,
+      "subtitles_count": 18,
+      "error": null,
+      "warnings": [],
+      "download_bytes": 896138,
+      "download_sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db"
+    }
+  ]
+}

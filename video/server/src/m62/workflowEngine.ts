@@ -666,6 +666,21 @@ export class UniversalWorkflowEngine {
       const ns = recStart.node_states[node.id]!;
       const condData = buildConditionData(recStart);
 
+      // Helper: merge ONLY this node's updated state into the latest persisted record
+      // so parallel branches never clobber each other's node_states or context_outputs.
+      const saveNodeState = (
+        updatedNs: typeof ns,
+        contextOutput?: Record<string, unknown>
+      ): void => {
+        const latest = this.store.getExecution(executionId);
+        if (!latest) return;
+        latest.node_states[node.id] = updatedNs;
+        if (contextOutput !== undefined) {
+          latest.context_outputs[node.id] = contextOutput;
+        }
+        this.store.saveExecution(latest);
+      };
+
       // Evaluate conditional incoming edges first
       const inEdges = incomingEdgesByNode.get(node.id) ?? [];
       for (const e of inEdges) {
@@ -673,7 +688,7 @@ export class UniversalWorkflowEngine {
           ns.status = "SKIPPED";
           ns.skipped_reason = `Incoming edge ${e.from}->${e.to} condition evaluated false`;
           ns.ended_at = new Date().toISOString();
-          this.store.saveExecution(recStart);
+          saveNodeState(ns);
           this.store.appendEvent({
             execution_id: executionId,
             job_id: recStart.job_id,
@@ -696,7 +711,7 @@ export class UniversalWorkflowEngine {
           ns.ended_at = ns.started_at;
           ns.output_summary = { condition_passed: matched, branch: matched ? "TRUE" : "FALSE" };
           recStart.context_outputs[node.id] = ns.output_summary;
-          this.store.saveExecution(recStart);
+          saveNodeState(ns, ns.output_summary);
           this.persistCheckpoint(recStart, node.id, ns);
           this.store.appendEvent({
             execution_id: executionId,
@@ -713,7 +728,7 @@ export class UniversalWorkflowEngine {
           ns.status = "SKIPPED";
           ns.skipped_reason = "Node condition evaluated to false";
           ns.ended_at = new Date().toISOString();
-          this.store.saveExecution(recStart);
+          saveNodeState(ns);
           this.store.appendEvent({
             execution_id: executionId,
             job_id: recStart.job_id,
@@ -1165,11 +1180,12 @@ export class UniversalWorkflowEngine {
         const capacity = Math.max(0, rec.max_concurrency - runningPromises.size);
         const batch = runnable.slice(0, capacity);
 
+        // First persist READY for all nodes in the batch before launching any node
+        // so synchronous SKIPPED/CONDITION completions cannot be overwritten by stale `rec`.
         for (const node of batch) {
           dispatched.add(node.id);
           const ns = rec.node_states[node.id]!;
           ns.status = "READY";
-          this.store.saveExecution(rec);
           this.store.appendEvent({
             execution_id: executionId,
             job_id: rec.job_id,
@@ -1179,7 +1195,12 @@ export class UniversalWorkflowEngine {
             event_type: "NODE_READY",
             detail: `Node "${node.id}" ready; dispatched within concurrency cap=${rec.max_concurrency}`,
           });
+        }
+        if (batch.length > 0) {
+          this.store.saveExecution(rec);
+        }
 
+        for (const node of batch) {
           const p = executeNode(node).finally(() => {
             runningPromises.delete(p);
           });

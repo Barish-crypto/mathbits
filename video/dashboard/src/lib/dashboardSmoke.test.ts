@@ -597,4 +597,25 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /\/api\/m6\/status/);
     assert.match(panel, /\/api\/m43\/domains/);
   });
+
+  it("M6.7.1 Unified Create proxies and CreateUnifiedStudio are wired end-to-end", () => {
+    assert.match(read("api/create/capabilities/route.ts"), /\/api\/create\/capabilities/);
+    assert.match(read("api/create/plan/route.ts"), /\/api\/create\/plan/);
+    assert.match(read("api/create/jobs/route.ts"), /\/api\/create\/jobs/);
+    assert.match(read("api/create/jobs/[id]/route.ts"), /\/api\/create\/jobs\//);
+    assert.match(read("api/create/jobs/[id]/action/route.ts"), /\/action/);
+    assert.match(read("api/create/jobs/[id]/video/route.ts"), /\/video/);
+    assert.match(read("api/create/jobs/[id]/download/route.ts"), /\/download/);
+    const create = read("create/page.tsx");
+    assert.match(create, /CreateUnifiedStudio/);
+    const studio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(studio, /\/api\/create\/capabilities/);
+    assert.match(studio, /\/api\/create\/plan/);
+    assert.match(studio, /\/api\/create\/jobs/);
+    assert.match(studio, /Scientific Verification Report/);
+    assert.match(studio, /Technical Quality Control Report/);
+    assert.match(studio, /M6\.4 Artifacts/);
+    assert.match(studio, /M6\.5 Traceability/);
+    assert.match(studio, /Download Verified MP4/);
+  });
 });

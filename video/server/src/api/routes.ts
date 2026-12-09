@@ -2682,6 +2682,122 @@ export class ApiRouter {
         }
       }
 
+      // ── M6.7.1: Unified M4 × M6 Create Pipeline (/api/create/*) ──────────
+      if (path === "/api/create/capabilities" && method === "GET") {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        res.json(svc.getCapabilities());
+        return;
+      }
+
+      if (path === "/api/create/plan" && method === "POST") {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        const preview = svc.previewPlan(req.body || {});
+        res.status(preview.valid ? 200 : 400).json(preview);
+        return;
+      }
+
+      if (path === "/api/create/jobs" && method === "GET") {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        const limit = finiteOr(req.query?.limit, 30);
+        res.json({ jobs: svc.listJobsAuthorized(user, limit) });
+        return;
+      }
+
+      if (path === "/api/create/jobs" && method === "POST") {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        const out = await svc.submitCreateJob({
+          rawInput: body,
+          user,
+          awaitCompletion: body.awaitCompletion === true,
+        });
+        if (!out.ok && !out.job) {
+          res.status(out.httpStatus).json({
+            error: out.errors?.[0]?.message ?? "Create job request failed",
+            errors: out.errors ?? [],
+          });
+          return;
+        }
+        res.status(out.httpStatus).json({
+          deduplicated: out.deduplicated,
+          job: out.job,
+          errors: out.errors,
+        });
+        return;
+      }
+
+      const createJobMatch = path.match(
+        /^\/api\/create\/jobs\/([^/]+)(?:\/(action|video|download))?$/
+      );
+      if (createJobMatch) {
+        const { getSharedM671Service } = await import("../m671/index.js");
+        const svc = getSharedM671Service({ db: this.db });
+        let createJobId = "";
+        try {
+          createJobId = decodeURIComponent(createJobMatch[1]!);
+        } catch {
+          res.status(400).json({ error: "Invalid URL-encoded createJobId" });
+          return;
+        }
+        const sub = createJobMatch[2];
+
+        if (!sub && method === "GET") {
+          const found = svc.getJobAuthorized(createJobId, user);
+          if (!found.ok) {
+            res.status(found.status).json({ error: found.error });
+            return;
+          }
+          res.json({ job: found.job });
+          return;
+        }
+
+        if (sub === "action" && method === "POST") {
+          const body = (req.body || {}) as Record<string, unknown>;
+          const action = String(body.action ?? "") as
+            | "pause"
+            | "resume"
+            | "cancel"
+            | "retry"
+            | "retry_stage";
+          const result = await svc.performAction({
+            createJobId,
+            action,
+            stageId: typeof body.stageId === "string" ? body.stageId : undefined,
+            user,
+            awaitCompletion: body.awaitCompletion === true,
+          });
+          if (!result.ok) {
+            res.status(result.status).json({ error: result.error });
+            return;
+          }
+          res.json({ job: result.job });
+          return;
+        }
+
+        if ((sub === "video" || sub === "download") && method === "GET") {
+          const fileInfo = svc.getAuthorizedVideoFile(createJobId, user);
+          if (!fileInfo.ok) {
+            res.status(fileInfo.status).json({ error: fileInfo.error });
+            return;
+          }
+          if (typeof res.sendFile === "function") {
+            res.sendFile(fileInfo.filePath, "video/mp4");
+          } else {
+            res.json({
+              filePath: fileInfo.filePath,
+              filename: fileInfo.filename,
+              sha256: fileInfo.sha256,
+              sizeBytes: fileInfo.sizeBytes,
+            });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");
