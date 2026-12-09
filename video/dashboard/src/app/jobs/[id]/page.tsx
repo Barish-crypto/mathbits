@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
+import { M69UnifiedJobDetail } from "@/components/M69UnifiedJobDetail";
 import {
   isJobInFlight,
   jobDetailPollIntervalMs,
@@ -71,8 +72,10 @@ export default function JobDetailPage() {
     setAsyncProduce(q.get("async") === "1");
   }, []);
 
+  const isUnifiedM6Job = typeof jobId === "string" && (jobId.startsWith("create-") || jobId.startsWith("m6-"));
+
   const load = useCallback(async () => {
-    if (!jobId) return;
+    if (!jobId || isUnifiedM6Job) return;
     try {
       const res = await fetch(`/api/jobs/${encodeURIComponent(jobId)}`, {
         cache: "no-store",
@@ -87,7 +90,7 @@ export default function JobDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [jobId]);
+  }, [jobId, isUnifiedM6Job]);
 
   useEffect(() => {
     setJob(null);
@@ -114,6 +117,10 @@ export default function JobDetailPage() {
     !!job &&
     !showVideo &&
     (job.status === "completed" || job.status === "qa_failed");
+
+  if (isUnifiedM6Job && jobId) {
+    return <M69UnifiedJobDetail jobId={jobId} />;
+  }
 
   return (
     <main className="min-h-screen bg-gray-900 text-white p-8">

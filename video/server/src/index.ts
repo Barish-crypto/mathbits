@@ -151,20 +151,58 @@ async function main() {
     }
 
     let headersSent = false;
+    const extraHeaders: Record<string, string> = {};
+    const setHeader = (name: string, value: string) => {
+      extraHeaders[name] = value;
+      if (!res.headersSent) {
+        try {
+          res.setHeader(name, value);
+        } catch {
+          /* ignore */
+        }
+      }
+    };
     const sendJson = (code: number, data: unknown) => {
-      if (headersSent) return;
+      if (headersSent || res.headersSent) return;
       headersSent = true;
-      res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" });
+      res.writeHead(code, {
+        "Content-Type": "application/json; charset=utf-8",
+        ...extraHeaders,
+      });
       res.end(JSON.stringify(data));
     };
     const sendFile = (filePath: string, contentType = "application/octet-stream") => {
-      if (headersSent) return;
+      if (headersSent || res.headersSent) return;
       headersSent = true;
       const st = fs.statSync(filePath);
+      const rangeHeader = req.headers.range;
+      if (typeof rangeHeader === "string" && rangeHeader.startsWith("bytes=")) {
+        const parts = rangeHeader.replace(/bytes=/, "").split("-");
+        const start = Math.max(0, parseInt(parts[0] || "0", 10) || 0);
+        const end = parts[1] ? Math.min(st.size - 1, parseInt(parts[1], 10)) : st.size - 1;
+        if (start >= st.size || end < start) {
+          res.writeHead(416, { "Content-Range": `bytes */${st.size}`, ...extraHeaders });
+          res.end();
+          return;
+        }
+        const chunkSize = end - start + 1;
+        res.writeHead(206, {
+          "Content-Range": `bytes ${start}-${end}/${st.size}`,
+          "Accept-Ranges": "bytes",
+          "Content-Length": chunkSize,
+          "Content-Type": contentType,
+          "Cache-Control": "private, max-age=60",
+          ...extraHeaders,
+        });
+        fs.createReadStream(filePath, { start, end }).pipe(res);
+        return;
+      }
       res.writeHead(200, {
         "Content-Type": contentType,
         "Content-Length": st.size,
+        "Accept-Ranges": "bytes",
         "Cache-Control": "private, max-age=60",
+        ...extraHeaders,
       });
       fs.createReadStream(filePath).pipe(res);
     };
@@ -194,8 +232,31 @@ async function main() {
       const pathname = parsedUrl.pathname;
       const method = req.method || "GET";
 
-      // Rate limit (skip health) — sync middleware
-      if (RATE_LIMIT_ENABLED && pathname !== "/health") {
+      const isV1 = pathname === "/api/v1" || pathname.startsWith("/api/v1/");
+      const sendV1MiddlewareError = (
+        status: number,
+        code: "RATE_LIMITED" | "AUTHENTICATION_REQUIRED",
+        message: string,
+        details: Record<string, unknown> = {}
+      ) => {
+        const reqId = `req-${Date.now().toString(36)}`;
+        setHeader("X-API-Version", "v1");
+        setHeader("X-Request-Id", reqId);
+        sendJson(status, {
+          success: false,
+          error: { code, message, details },
+          meta: {
+            requestId: reqId,
+            correlationId: reqId,
+            timestamp: new Date().toISOString(),
+            apiVersion: "v1",
+            schemaVersion: "1.0.0",
+          },
+        });
+      };
+
+      // Rate limit (skip health & SSE keepalive stream; enforce on all mutations and non-SSE requests)
+      if (RATE_LIMIT_ENABLED && pathname !== "/health" && pathname !== "/api/v1/events/stream") {
         let limited = false;
         apiLimiter(
           { ip: req.socket.remoteAddress || "unknown" },
@@ -203,7 +264,17 @@ async function main() {
             status: (code: number) => ({
               json: (data: unknown) => {
                 limited = true;
-                sendJson(code, data);
+                if (isV1) {
+                  const retryAfter =
+                    data && typeof data === "object" && "retryAfter" in data
+                      ? (data as { retryAfter?: unknown }).retryAfter
+                      : undefined;
+                  sendV1MiddlewareError(code, "RATE_LIMITED", "Rate limit exceeded", {
+                    ...(retryAfter !== undefined ? { retryAfter } : {}),
+                  });
+                } else {
+                  sendJson(code, data);
+                }
               },
             }),
           },
@@ -226,12 +297,24 @@ async function main() {
             return {
               status: authRes.status,
               json(data: unknown) {
-                sendJson(code, data);
+                if (isV1 && code === 401) {
+                  const msg =
+                    data && typeof data === "object" && "error" in data
+                      ? String((data as { error?: unknown }).error)
+                      : "Authentication required";
+                  sendV1MiddlewareError(401, "AUTHENTICATION_REQUIRED", msg);
+                } else {
+                  sendJson(code, data);
+                }
               },
             };
           },
           json(data: unknown) {
-            sendJson(401, data);
+            if (isV1) {
+              sendV1MiddlewareError(401, "AUTHENTICATION_REQUIRED", "Authentication required");
+            } else {
+              sendJson(401, data);
+            }
           },
         };
         requireAuth(authReq, authRes, () => {
@@ -247,7 +330,10 @@ async function main() {
         body: parsedBody,
         params: {},
         query: Object.fromEntries(parsedUrl.searchParams),
+        headers: req.headers,
         user: authedUser,
+        rawReq: req,
+        rawRes: res,
       };
 
       const apiRes = {
@@ -255,14 +341,16 @@ async function main() {
           return {
             json: (data: unknown) => sendJson(code, data),
             sendFile,
+            setHeader,
           };
         },
         json: (data: unknown) => sendJson(200, data),
         sendFile,
+        setHeader,
       };
 
       await apiRouter.handle(apiReq, apiRes as any);
-      if (!headersSent) {
+      if (!headersSent && !res.headersSent) {
         sendJson(500, { error: "No response produced" });
       }
     } catch (e) {

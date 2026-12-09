@@ -643,4 +643,48 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(studio, /VERIFIED_RECOVERED/);
     assert.match(studio, /\/m6#m68-observability/);
   });
+
+  it("M6.9 Unified API v1 proxies, 18-view Operations Dashboard, and Unified Job Detail / Video Result are wired", () => {
+    assert.match(read("api/v1/route.ts"), /proxyToBackend\("\/api\/v1"/);
+    const catchAll = read("api/v1/[...path]/route.ts");
+    assert.match(catchAll, /proxyBinaryToBackend/);
+    assert.match(catchAll, /text\/event-stream/);
+    assert.match(catchAll, /Last-Event-ID/);
+    assert.match(catchAll, /Idempotency-Key/);
+
+    const dashPage = read("dashboard/page.tsx");
+    assert.match(dashPage, /M69UnifiedOpsDashboard/);
+    const ops = read("../components/M69UnifiedOpsDashboard.tsx");
+    assert.match(ops, /System Overview/);
+    assert.match(ops, /Create Video/);
+    assert.match(ops, /Active Jobs/);
+    assert.match(ops, /Job History/);
+    assert.match(ops, /Batch Jobs/);
+    assert.match(ops, /Workflow Explorer/);
+    assert.match(ops, /Resource Scheduler/);
+    assert.match(ops, /Worker Monitor/);
+    assert.match(ops, /Artifact Registry/);
+    assert.match(ops, /Knowledge Traceability/);
+    assert.match(ops, /Template Registry/);
+    assert.match(ops, /Production Analytics/);
+    assert.match(ops, /System Health/);
+    assert.match(ops, /Distributed Traces/);
+    assert.match(ops, /Metrics Explorer/);
+    assert.match(ops, /Incident Center/);
+    assert.match(ops, /Recovery History/);
+    assert.match(ops, /Settings/);
+    assert.match(ops, /\/api\/v1\/events\/stream/);
+    assert.match(ops, /\/api\/v1\/events\?afterSequence=/);
+    assert.match(ops, /\/api\/v1\/openapi\.json/);
+
+    const jobDetailPage = read("jobs/[id]/page.tsx");
+    assert.match(jobDetailPage, /M69UnifiedJobDetail/);
+    const unifiedDetail = read("../components/M69UnifiedJobDetail.tsx");
+    assert.match(unifiedDetail, /\/api\/v1\/jobs\//);
+    assert.match(unifiedDetail, /INTEGRITY_VERIFIED/);
+    assert.match(unifiedDetail, /Scientific Validation/);
+    assert.match(unifiedDetail, /Human Review/);
+    assert.match(unifiedDetail, /videoResult\.available && videoResult\.streamUrl/);
+    assert.match(unifiedDetail, /Verify SHA256/);
+  });
 });

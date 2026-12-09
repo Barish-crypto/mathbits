@@ -1,0 +1,1684 @@
+/**
+ * M6.9 — Universal Platform API v1 Router (/api/v1/*).
+ *
+ * Thin, zero-duplication unified API facade delegating directly to:
+ * - M6.7.1: getSharedM671Service() (Unified M4 × M6 Create + Job Lifecycle)
+ * - M6.1–M6.3: getSharedM62WorkflowRuntime() (Control Plane, DAG Workflows, Scheduler)
+ * - M6.4: getSharedM64Registry() (Universal Artifact Registry & CAS Integrity)
+ * - M6.5: getSharedM65Engine() (Knowledge Traceability & Claim Provenance)
+ * - M6.6: getSharedM66Engine() (Multi-Job & Batch Execution)
+ * - M6.7: getSharedM67Engine() (Production Templates & Adaptive Planning)
+ * - M6.8: getSharedM68Service() (Observability, Health, Traces, Logs, Incidents, Recovery)
+ * - M6.9: getSharedM69RealtimeBus() (Authenticated SSE & Polling Real-Time Event Bus)
+ */
+import type { IncomingMessage, ServerResponse } from "node:http";
+import type { DatabaseSync } from "node:sqlite";
+import type { AuthUser } from "../security/authMiddleware.js";
+import {
+  M69_API_VERSION,
+  M69_ERROR_CODES,
+  M69_SCHEMA_VERSION,
+  errEnvelope,
+  extractHeader,
+  httpStatusForErrorCode,
+  mapCreateJobStatusToOutcome,
+  okEnvelope,
+  paginateSlice,
+  parseBoundedPagination,
+  type M69ErrorCode,
+  type M69VerificationMatrix,
+} from "./contracts.js";
+import { buildM69OpenApiSpec, M69_V1_ROUTE_CATALOG } from "./openapi.js";
+import {
+  M69_EVENT_TYPES,
+  getSharedM69RealtimeBus,
+  type M69RealtimeEventType,
+} from "./realtimeBus.js";
+
+export interface M69ApiRequest {
+  method: string;
+  path: string;
+  body?: unknown;
+  query?: Record<string, string | undefined>;
+  headers?: Record<string, string | string[] | undefined>;
+  user?: AuthUser;
+  rawReq?: IncomingMessage;
+  rawRes?: ServerResponse;
+}
+
+export interface M69ApiResponse {
+  status: (code: number) => M69ApiResponse;
+  json: (data: unknown) => void;
+  sendFile?: (filePath: string, contentType?: string) => void;
+  setHeader?: (name: string, value: string) => void;
+}
+
+let indexesEnsured = false;
+function ensureM69SqliteIndexes(db: DatabaseSync): void {
+  if (indexesEnsured) return;
+  indexesEnsured = true;
+  try {
+    const tables = db
+      .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+      .all() as Array<{ name: string }>;
+    const names = new Set(tables.map((t) => t.name));
+    if (names.has("m671_create_jobs")) {
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS idx_m671_jobs_owner_updated ON m671_create_jobs(owner_id, updated_at DESC);"
+      );
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS idx_m671_jobs_status_updated ON m671_create_jobs(status, updated_at DESC);"
+      );
+    }
+    if (names.has("m64_artifacts")) {
+      db.exec(
+        "CREATE INDEX IF NOT EXISTS idx_m64_artifacts_job_key ON m64_artifacts(job_id, logical_key);"
+      );
+    }
+  } catch {
+    /* non-fatal if table does not exist yet */
+  }
+}
+
+function deriveVerificationMatrix(artifact: {
+  integrity_status?: string;
+  validation_status?: string;
+  approval_status?: string;
+}): M69VerificationMatrix {
+  const integrityVerified = artifact.integrity_status === "VERIFIED";
+  const valRaw = String(artifact.validation_status ?? "NOT_VERIFIED").toUpperCase();
+  const scientificallyValidated: M69VerificationMatrix["scientifically_validated"] =
+    valRaw === "VERIFIED" || valRaw === "VALIDATED" || valRaw === "PASSED" || valRaw === "SCIENTIFICALLY_VERIFIED"
+      ? "VERIFIED"
+      : valRaw === "PARTIAL" || valRaw === "PARTIALLY_VERIFIED"
+        ? "PARTIAL"
+        : valRaw === "FAILED" || valRaw === "BLOCKED" || valRaw === "INVALID" || valRaw === "DISPUTED"
+          ? "BLOCKED"
+          : "NOT_VERIFIED";
+  const appRaw = String(artifact.approval_status ?? "NOT_REVIEWED").toUpperCase();
+  const humanApproved: M69VerificationMatrix["human_approved"] =
+    appRaw === "APPROVED"
+      ? "APPROVED"
+      : appRaw === "REJECTED"
+        ? "REJECTED"
+        : "NOT_REVIEWED";
+  return {
+    registered: true,
+    integrity_verified: integrityVerified,
+    scientifically_validated: scientificallyValidated,
+    human_approved: humanApproved,
+  };
+}
+
+function requireAuthenticatedUser(
+  req: M69ApiRequest,
+  sendErr: (code: M69ErrorCode, message: string, details?: Record<string, unknown>) => void
+): AuthUser | null {
+  if (!req.user) {
+    sendErr("AUTHENTICATION_REQUIRED", "Authentication required for /api/v1 endpoints");
+    return null;
+  }
+  return req.user;
+}
+
+function requireMutatorRole(
+  user: AuthUser,
+  action: string,
+  sendErr: (code: M69ErrorCode, message: string, details?: Record<string, unknown>) => void
+): boolean {
+  if (user.role === "viewer") {
+    sendErr("PERMISSION_DENIED", `Viewer role cannot perform mutation: ${action}`, {
+      role: user.role,
+      action,
+    });
+    return false;
+  }
+  return true;
+}
+
+function mapHttpStatusToErrorCode(status: number, message = ""): M69ErrorCode {
+  const m = message.toLowerCase();
+  if (status === 401) return "AUTHENTICATION_REQUIRED";
+  if (status === 403) return "PERMISSION_DENIED";
+  if (status === 404) return "RESOURCE_NOT_FOUND";
+  if (status === 429) return "RATE_LIMITED";
+  if (status === 503) return "RESOURCE_UNAVAILABLE";
+  if (status === 409) {
+    if (m.includes("idempoten")) return "IDEMPOTENCY_CONFLICT";
+    if (m.includes("cancel")) return "JOB_NOT_CANCELLABLE";
+    return "RESOURCE_CONFLICT";
+  }
+  if (status === 422) {
+    if (m.includes("integrity") || m.includes("sha256")) return "ARTIFACT_INTEGRITY_FAILURE";
+    if (m.includes("scientific") || m.includes("claim")) return "SCIENTIFIC_VALIDATION_BLOCKED";
+    return "VALIDATION_ERROR";
+  }
+  if (status === 400) {
+    if (m.includes("workflow")) return "WORKFLOW_INVALID";
+    return "VALIDATION_ERROR";
+  }
+  return "INTERNAL_ERROR";
+}
+
+/**
+ * Handle any `/api/v1` or `/api/v1/*` request.
+ * Returns `true` if handled, `false` if path is not under `/api/v1`.
+ */
+export async function handleM69V1Request(
+  db: DatabaseSync,
+  req: M69ApiRequest,
+  res: M69ApiResponse
+): Promise<boolean> {
+  const { path, method } = req;
+  if (path !== "/api/v1" && !path.startsWith("/api/v1/")) return false;
+
+  ensureM69SqliteIndexes(db);
+
+  const requestId =
+    extractHeader(req.headers, "x-request-id") ||
+    `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const correlationId = extractHeader(req.headers, "x-correlation-id") || requestId;
+
+  res.setHeader?.("X-API-Version", M69_API_VERSION);
+  res.setHeader?.("X-Schema-Version", M69_SCHEMA_VERSION);
+  res.setHeader?.("X-Request-Id", requestId);
+  res.setHeader?.("X-Correlation-Id", correlationId);
+
+  const sendOk = <T>(
+    data: T,
+    opts?: { status?: number; pagination?: ReturnType<typeof paginateSlice>["pagination"] }
+  ) => {
+    const code = opts?.status ?? 200;
+    res.status(code).json(
+      okEnvelope(data, {
+        requestId,
+        correlationId,
+        pagination: opts?.pagination,
+      })
+    );
+  };
+
+  const sendErr = (
+    code: M69ErrorCode,
+    message: string,
+    details?: Record<string, unknown>,
+    explicitStatus?: number
+  ) => {
+    const status = explicitStatus ?? httpStatusForErrorCode(code);
+    res.status(status).json(
+      errEnvelope(code, message, details, {
+        requestId,
+        correlationId,
+      })
+    );
+  };
+
+  try {
+    const user = requireAuthenticatedUser(req, sendErr);
+    if (!user) return true;
+
+    const bus = getSharedM69RealtimeBus();
+    const query = req.query ?? {};
+
+    // ── 1. Platform Meta & OpenAPI Documentation ─────────────────────────
+    if (path === "/api/v1" && method === "GET") {
+      sendOk({
+        name: "Universal Education AI Unified Platform API",
+        apiVersion: M69_API_VERSION,
+        schemaVersion: M69_SCHEMA_VERSION,
+        routeCount: M69_V1_ROUTE_CATALOG.length,
+        errorCodes: [...M69_ERROR_CODES],
+        eventTypes: [...M69_EVENT_TYPES],
+        openapiUrl: "/api/v1/openapi.json",
+        deprecatedLegacyPrefixes: [
+          {
+            legacyPrefix: "/api/create/*",
+            replacement: "/api/v1/create/* and /api/v1/jobs/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/workflows/*",
+            replacement: "/api/v1/workflows/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/registry/*",
+            replacement: "/api/v1/artifacts/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/traceability/*",
+            replacement: "/api/v1/knowledge/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/multijob/*",
+            replacement: "/api/v1/batches/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/templates/v2/*",
+            replacement: "/api/v1/templates/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+          {
+            legacyPrefix: "/api/m6/observability/*",
+            replacement: "/api/v1/observability/*",
+            status: "SUPPORTED_COMPATIBLE",
+          },
+        ],
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/openapi.json" && method === "GET") {
+      sendOk(buildM69OpenApiSpec());
+      return true;
+    }
+
+    // ── 2. Unified Operations Overview ───────────────────────────────────
+    if (path === "/api/v1/overview" && method === "GET") {
+      const [
+        { getSharedM671Service },
+        { getSharedM64Registry },
+        { getSharedM65Engine },
+        { getSharedM66Engine },
+        { getSharedM67Engine },
+        { getSharedM68Service },
+        { getSharedM62WorkflowRuntime },
+      ] = await Promise.all([
+        import("../m671/index.js"),
+        import("../m64/index.js"),
+        import("../m65/index.js"),
+        import("../m66/index.js"),
+        import("../m67/index.js"),
+        import("../m68/index.js"),
+        import("../m62/index.js"),
+      ]);
+
+      const m671 = getSharedM671Service({ db });
+      const m64 = getSharedM64Registry({ db });
+      const m65 = getSharedM65Engine({ db });
+      const m66 = getSharedM66Engine({ db });
+      const m67 = getSharedM67Engine({ db });
+      const m68 = getSharedM68Service();
+      const m62 = getSharedM62WorkflowRuntime();
+
+      const jobs = m671.listJobsAuthorized(user, 200);
+      const activeJobs = jobs.filter(
+        (j) => !["COMPLETED", "FAILED", "CANCELLED", "BLOCKED"].includes(String(j.status).toUpperCase())
+      );
+      const completedJobs = jobs.filter((j) => String(j.status).toUpperCase() === "COMPLETED");
+      const failedJobs = jobs.filter((j) =>
+        ["FAILED", "BLOCKED"].includes(String(j.status).toUpperCase())
+      );
+      const obsOverview = m68.getOperationsOverview({
+        forceHealthRefresh: query.refresh === "1" || query.refresh === "true",
+      });
+      const openIncidents = obsOverview.incidents.filter(
+        (inc) => inc.status !== "RESOLVED" && inc.status !== "CLOSED"
+      );
+      const ownerFilter = user.role === "admin" ? undefined : user.id;
+      const batches = m66.listBatches(ownerFilter);
+      const executions = m62.engine.store.listExecutions();
+      const artifacts = m64
+        .listArtifacts({ limit: 100, offset: 0 })
+        .artifacts.filter((a) => m64.authorizeAccess(user, a).allowed);
+      const tplOverview = m67.getOverview();
+      const claims = m65.listClaims();
+
+      sendOk({
+        health: obsOverview.health,
+        pressure: obsOverview.pressure,
+        resources: obsOverview.resources,
+        workers: obsOverview.workers,
+        scheduler: obsOverview.scheduler,
+        counters: {
+          totalJobs: jobs.length,
+          activeJobs: activeJobs.length,
+          completedJobs: completedJobs.length,
+          failedJobs: failedJobs.length,
+          batches: batches.length,
+          workflowExecutions: executions.length,
+          artifacts: artifacts.length,
+          claims: claims.length,
+          templates: tplOverview.templates.length,
+          openIncidents: openIncidents.length,
+          recoveryRuns: obsOverview.recovery_history.length,
+          activeWorkers: obsOverview.workers.filter((w) => w.status === "ALIVE").length,
+        },
+        realtime: bus.getStats(),
+        recentJobs: jobs.slice(0, 10),
+        activeIncidents: openIncidents.slice(0, 10),
+        recentRecovery: obsOverview.recovery_history.slice(0, 10),
+      });
+      return true;
+    }
+
+    // ── 3. Create Capabilities & Plan Preview (Phase D) ──────────────────
+    if (path === "/api/v1/create/capabilities" && method === "GET") {
+      const { getSharedM671Service } = await import("../m671/index.js");
+      const svc = getSharedM671Service({ db });
+      sendOk(svc.getCapabilities());
+      return true;
+    }
+
+    if (path === "/api/v1/create/plan" && method === "POST") {
+      const { getSharedM671Service } = await import("../m671/index.js");
+      const svc = getSharedM671Service({ db });
+      const preview = svc.previewPlan(req.body || {});
+      if (!preview.valid) {
+        sendErr("VALIDATION_ERROR", preview.errors[0]?.message ?? "Invalid create video request", {
+          errors: preview.errors,
+        });
+        return true;
+      }
+      sendOk(preview);
+      return true;
+    }
+
+    // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
+    if (path === "/api/v1/jobs" && method === "POST") {
+      if (!requireMutatorRole(user, "create_job", sendErr)) return true;
+      const { getSharedM671Service } = await import("../m671/index.js");
+      const svc = getSharedM671Service({ db });
+      const rawBody = { ...((req.body || {}) as Record<string, unknown>) };
+      const idempHeader = extractHeader(req.headers, "idempotency-key");
+      if (idempHeader && !rawBody.request_id) {
+        rawBody.request_id = idempHeader;
+      }
+
+      const out = await svc.submitCreateJob({
+        rawInput: rawBody,
+        user,
+        awaitCompletion: rawBody.awaitCompletion === true,
+      });
+
+      if (!out.ok && !out.job) {
+        const errCode = mapHttpStatusToErrorCode(
+          out.httpStatus,
+          out.errors?.[0]?.message ?? ""
+        );
+        sendErr(
+          errCode,
+          out.errors?.[0]?.message ?? "Create job request failed",
+          { errors: out.errors ?? [] },
+          out.httpStatus
+        );
+        return true;
+      }
+
+      const job = out.job!;
+      const outcome = mapCreateJobStatusToOutcome(job.status);
+
+      bus.publish({
+        type: "JOB_CREATED",
+        owner_id: job.owner_id,
+        job_id: job.create_job_id,
+        workflow_id: job.workflow_execution_id ?? null,
+        correlation_id: correlationId,
+        payload: {
+          topic: job.request.topic,
+          domain: job.detected_domain ?? job.request.domain,
+          status: job.status,
+          outcome,
+          deduplicated: out.deduplicated,
+        },
+      });
+
+      if (job.status === "COMPLETED") {
+        bus.publish({
+          type: "QC_COMPLETED",
+          owner_id: job.owner_id,
+          job_id: job.create_job_id,
+          workflow_id: job.workflow_execution_id ?? null,
+          correlation_id: correlationId,
+          payload: {
+            technical_qc: job.technical_qc.status,
+            scientific_qc: job.scientific_qc.status,
+            integrity_verified: job.video.integrity_verified,
+          },
+        });
+        bus.publish({
+          type: "JOB_COMPLETED",
+          owner_id: job.owner_id,
+          job_id: job.create_job_id,
+          workflow_id: job.workflow_execution_id ?? null,
+          correlation_id: correlationId,
+          payload: {
+            progress_pct: job.progress_pct,
+            final_mp4_verified: job.video.integrity_verified,
+            technical_qc: job.technical_qc.status,
+            scientific_qc: job.scientific_qc.status,
+          },
+        });
+      } else if (job.status === "FAILED" || job.status === "BLOCKED") {
+        bus.publish({
+          type: "JOB_FAILED",
+          owner_id: job.owner_id,
+          job_id: job.create_job_id,
+          workflow_id: job.workflow_execution_id ?? null,
+          correlation_id: correlationId,
+          payload: {
+            status: job.status,
+            error_category: job.error?.category ?? null,
+            error_message: job.error?.message ?? null,
+          },
+        });
+      }
+
+      sendOk(
+        {
+          jobId: job.create_job_id,
+          deduplicated: out.deduplicated,
+          outcome,
+          job,
+          errors: out.errors ?? [],
+        },
+        { status: out.deduplicated ? 200 : out.httpStatus || 201 }
+      );
+      return true;
+    }
+
+    if (path === "/api/v1/jobs" && method === "GET") {
+      const { getSharedM671Service } = await import("../m671/index.js");
+      const svc = getSharedM671Service({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const statusFilter = String(query.status ?? "").trim().toUpperCase();
+      const domainFilter = String(query.domain ?? "").trim().toLowerCase();
+      const search = String(query.q ?? query.search ?? "").trim().toLowerCase();
+      const activeOnly = query.active === "1" || query.active === "true";
+
+      let jobs = svc.listJobsAuthorized(user, 500);
+      if (statusFilter) {
+        jobs = jobs.filter((j) => String(j.status).toUpperCase() === statusFilter);
+      }
+      if (activeOnly) {
+        jobs = jobs.filter(
+          (j) => !["COMPLETED", "FAILED", "CANCELLED", "BLOCKED"].includes(String(j.status).toUpperCase())
+        );
+      }
+      if (domainFilter) {
+        jobs = jobs.filter(
+          (j) =>
+            String(j.detected_domain || "").toLowerCase() === domainFilter ||
+            String(j.request.domain || "").toLowerCase() === domainFilter
+        );
+      }
+      if (search) {
+        jobs = jobs.filter(
+          (j) =>
+            j.create_job_id.toLowerCase().includes(search) ||
+            j.request.topic.toLowerCase().includes(search) ||
+            (j.detected_domain || "").toLowerCase().includes(search) ||
+            (j.template_id || "").toLowerCase().includes(search)
+        );
+      }
+
+      const paged = paginateSlice(
+        jobs.map((j) => ({
+          ...j,
+          outcome: mapCreateJobStatusToOutcome(j.status),
+        })),
+        limit,
+        offset
+      );
+      sendOk({ jobs: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    // Unified Job sub-routes: /api/v1/jobs/:id[/events|production|pause|resume|cancel|retry|video|download]
+    const v1JobMatch = path.match(
+      /^\/api\/v1\/jobs\/([^/]+)(?:\/(events|production|pause|resume|cancel|retry|video|download))?$/
+    );
+    if (v1JobMatch) {
+      let jobId = "";
+      try {
+        jobId = decodeURIComponent(v1JobMatch[1]!);
+      } catch {
+        sendErr("VALIDATION_ERROR", "Invalid URL-encoded job ID");
+        return true;
+      }
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(jobId)) {
+        sendErr("VALIDATION_ERROR", "Invalid job ID format");
+        return true;
+      }
+      const sub = v1JobMatch[2];
+      const { getSharedM671Service } = await import("../m671/index.js");
+      const svc = getSharedM671Service({ db });
+
+      if (!sub && method === "GET") {
+        const found = svc.getJobAuthorized(jobId, user);
+        if (!found.ok) {
+          sendErr(mapHttpStatusToErrorCode(found.status, found.error), found.error, { jobId }, found.status);
+          return true;
+        }
+        const job = found.job;
+        const [
+          { getSharedM62WorkflowRuntime, sanitizeExecutionForApi },
+          { getSharedM64Registry },
+          { getSharedM65Engine },
+          { getSharedM68Service },
+        ] = await Promise.all([
+          import("../m62/index.js"),
+          import("../m64/index.js"),
+          import("../m65/index.js"),
+          import("../m68/index.js"),
+        ]);
+
+        const rt = getSharedM62WorkflowRuntime();
+        const m64 = getSharedM64Registry({ db });
+        const m65 = getSharedM65Engine({ db });
+        const m68 = getSharedM68Service();
+
+        const wfExec = job.workflow_execution_id
+          ? rt.engine.store.getExecution(job.workflow_execution_id)
+          : null;
+        const wfDef = wfExec
+          ? rt.engine.getDefinition(wfExec.workflow_id, wfExec.workflow_version) ?? null
+          : null;
+        const wfCheckpoints = job.workflow_execution_id
+          ? rt.engine.store.listCheckpoints(job.workflow_execution_id)
+          : [];
+        const wfEvents = job.workflow_execution_id
+          ? rt.engine.store.listEvents(job.workflow_execution_id)
+          : [];
+
+        const rawArtifacts = [
+          ...m64.listArtifacts({ job_id: job.create_job_id, limit: 100 }).artifacts,
+          ...(job.m6_job_id && job.m6_job_id !== job.create_job_id
+            ? m64.listArtifacts({ job_id: job.m6_job_id, limit: 100 }).artifacts
+            : []),
+        ];
+        const dedupArtifacts = Array.from(new Map(rawArtifacts.map((a) => [a.id, a])).values())
+          .filter((a) => m64.authorizeAccess(user, a).allowed)
+          .map((a) => ({
+            ...m64.sanitizeArtifactForApi(a),
+            verification: deriveVerificationMatrix(a),
+          }));
+
+        let traceability: { report: unknown; snapshot: unknown } | null = null;
+        const traceJobKey = job.m6_job_id || job.create_job_id;
+        try {
+          traceability = {
+            report: m65.evaluateJobTraceability(traceJobKey),
+            snapshot: m65.reconstructVideoKnowledgeState(traceJobKey),
+          };
+        } catch {
+          traceability = null;
+        }
+
+        const obs = m68.getJobObservability(job.create_job_id, job.m6_job_id);
+        const fileCheck = svc.getAuthorizedVideoFile(job.create_job_id, user);
+        const finalArtifact = dedupArtifacts.find((a) => a.type === "FINAL_VIDEO");
+        const sciStatus = job.scientific_qc.status;
+        const sciMatrix: M69VerificationMatrix["scientifically_validated"] =
+          sciStatus === "SCIENTIFICALLY_VERIFIED"
+            ? "VERIFIED"
+            : sciStatus === "PARTIALLY_VERIFIED"
+              ? "PARTIAL"
+              : sciStatus === "DISPUTED"
+                ? "BLOCKED"
+                : "NOT_VERIFIED";
+
+        const videoResult = {
+          available: fileCheck.ok && job.video.exists && job.video.integrity_verified,
+          streamUrl: fileCheck.ok ? `/api/v1/jobs/${encodeURIComponent(job.create_job_id)}/video` : null,
+          downloadUrl: fileCheck.ok ? `/api/v1/jobs/${encodeURIComponent(job.create_job_id)}/download` : null,
+          filename: fileCheck.ok ? fileCheck.filename : null,
+          sha256: job.video.sha256 ?? (fileCheck.ok ? fileCheck.sha256 : null),
+          sizeBytes: job.video.size_bytes ?? (fileCheck.ok ? fileCheck.sizeBytes : null),
+          metadata: {
+            width: job.video.width,
+            height: job.video.height,
+            resolution:
+              job.video.width && job.video.height
+                ? `${job.video.width}x${job.video.height}`
+                : null,
+            fps: job.video.fps,
+            durationSec: job.video.duration_sec,
+            videoCodec: job.video.video_codec,
+            audioCodec: job.video.audio_codec,
+            audioSampleRate: job.video.audio_sample_rate,
+            probedBy: job.video.probed_by,
+            videoBitrateBps: obs.production_metrics?.rendering.video_bitrate_bps ?? null,
+            audioBitrateBps: obs.production_metrics?.rendering.audio_bitrate_bps ?? null,
+            subtitlesEnabled: job.request.subtitle_preferences.enabled,
+            subtitleFormat: job.request.subtitle_preferences.format,
+            subtitleCueCount: job.subtitles.length,
+          },
+          verification: {
+            registered: Boolean(finalArtifact || job.artifacts.some((a) => a.type === "FINAL_VIDEO")),
+            integrity_verified: Boolean(job.video.integrity_verified),
+            scientifically_validated: sciMatrix,
+            human_approved: finalArtifact?.verification.human_approved ?? "NOT_REVIEWED",
+          } satisfies M69VerificationMatrix,
+          technicalQc: job.technical_qc,
+          scientificQc: job.scientific_qc,
+        };
+
+        sendOk({
+          job,
+          outcome: mapCreateJobStatusToOutcome(job.status),
+          workflow: wfExec
+            ? {
+                execution: sanitizeExecutionForApi(wfExec),
+                definition: wfDef,
+                checkpoints: wfCheckpoints,
+                events: wfEvents,
+              }
+            : null,
+          artifacts: dedupArtifacts,
+          traceability,
+          observability: obs,
+          videoResult,
+        });
+        return true;
+      }
+
+      if (sub === "events" && method === "GET") {
+        const found = svc.getJobAuthorized(jobId, user);
+        if (!found.ok) {
+          sendErr(mapHttpStatusToErrorCode(found.status, found.error), found.error, { jobId }, found.status);
+          return true;
+        }
+        const { limit, offset } = parseBoundedPagination(query, { limit: 50, maxLimit: 100 });
+        const { getSharedM62WorkflowRuntime } = await import("../m62/index.js");
+        const rt = getSharedM62WorkflowRuntime();
+        const wfEvents = found.job.workflow_execution_id
+          ? rt.engine.store.listEvents(found.job.workflow_execution_id)
+          : [];
+        const auditEvents = found.job.audit_events.map((ev) => ({
+          source: "job_audit",
+          ...ev,
+        }));
+        const allEvents = [
+          ...auditEvents,
+          ...wfEvents.map((e) => ({ source: "workflow_engine", ...e })),
+        ];
+        const paged = paginateSlice(allEvents, limit, offset);
+        sendOk({ jobId, events: paged.items }, { pagination: paged.pagination });
+        return true;
+      }
+
+      if (sub === "production" && method === "GET") {
+        const found = svc.getJobAuthorized(jobId, user);
+        if (!found.ok) {
+          sendErr(mapHttpStatusToErrorCode(found.status, found.error), found.error, { jobId }, found.status);
+          return true;
+        }
+        const job = found.job;
+        sendOk({
+          jobId: job.create_job_id,
+          status: job.status,
+          outcome: mapCreateJobStatusToOutcome(job.status),
+          current_stage: job.current_stage,
+          progress_pct: job.progress_pct,
+          template: {
+            template_id: job.template_id,
+            template_version: job.template_version,
+            template_name: job.template_name,
+          },
+          stages: job.stages,
+          script_segments: job.script_segments,
+          storyboard_scenes: job.storyboard_scenes,
+          subtitles: job.subtitles,
+          technical_qc: job.technical_qc,
+          scientific_qc: job.scientific_qc,
+          video: job.video,
+          error: job.error,
+          warnings: job.warnings,
+        });
+        return true;
+      }
+
+      if (
+        (sub === "pause" || sub === "resume" || sub === "cancel" || sub === "retry") &&
+        method === "POST"
+      ) {
+        if (!requireMutatorRole(user, `job_${sub}`, sendErr)) return true;
+        const currentCheck = svc.getJobAuthorized(jobId, user);
+        if (!currentCheck.ok) {
+          sendErr(
+            mapHttpStatusToErrorCode(currentCheck.status, currentCheck.error),
+            currentCheck.error,
+            { jobId, action: sub },
+            currentCheck.status
+          );
+          return true;
+        }
+        const curStatus = String(currentCheck.job.status || "").toUpperCase();
+        if (sub === "cancel" && ["COMPLETED", "FAILED", "CANCELLED", "PARTIAL", "BLOCKED"].includes(curStatus)) {
+          sendErr(
+            "JOB_NOT_CANCELLABLE",
+            `Job ${jobId} is already in terminal state ${curStatus} and cannot be cancelled`,
+            { jobId, currentStatus: curStatus },
+            409
+          );
+          return true;
+        }
+        if (sub === "pause" && ["COMPLETED", "FAILED", "CANCELLED", "PARTIAL", "BLOCKED", "PAUSED"].includes(curStatus)) {
+          sendErr(
+            "RESOURCE_CONFLICT",
+            `Job ${jobId} in state ${curStatus} cannot be paused`,
+            { jobId, currentStatus: curStatus },
+            409
+          );
+          return true;
+        }
+        if (sub === "resume" && curStatus !== "PAUSED") {
+          sendErr(
+            "RESOURCE_CONFLICT",
+            `Job ${jobId} in state ${curStatus} is not paused and cannot be resumed`,
+            { jobId, currentStatus: curStatus },
+            409
+          );
+          return true;
+        }
+        const body = (req.body || {}) as Record<string, unknown>;
+        const action =
+          sub === "retry" && typeof body.stageId === "string" && body.stageId
+            ? "retry_stage"
+            : sub;
+        const result = await svc.performAction({
+          createJobId: jobId,
+          action,
+          stageId: typeof body.stageId === "string" ? body.stageId : undefined,
+          user,
+          awaitCompletion: body.awaitCompletion === true,
+        });
+        if (!result.ok) {
+          const code: M69ErrorCode =
+            sub === "cancel" && (result.status === 409 || result.status === 400)
+              ? "JOB_NOT_CANCELLABLE"
+              : mapHttpStatusToErrorCode(result.status, result.error);
+          sendErr(code, result.error, { jobId, action: sub }, result.status);
+          return true;
+        }
+        const evType: M69RealtimeEventType =
+          sub === "pause"
+            ? "JOB_PAUSED"
+            : sub === "resume"
+              ? "JOB_RESUMED"
+              : sub === "cancel"
+                ? "JOB_CANCELLED"
+                : "JOB_STAGE_CHANGED";
+        bus.publish({
+          type: evType,
+          owner_id: result.job.owner_id,
+          job_id: result.job.create_job_id,
+          workflow_id: result.job.workflow_execution_id ?? null,
+          correlation_id: correlationId,
+          payload: {
+            action: sub,
+            status: result.job.status,
+            actor: user.id,
+          },
+        });
+        sendOk({
+          jobId: result.job.create_job_id,
+          action: sub,
+          outcome: mapCreateJobStatusToOutcome(result.job.status),
+          job: result.job,
+        });
+        return true;
+      }
+
+      if ((sub === "video" || sub === "download") && method === "GET") {
+        const fileInfo = svc.getAuthorizedVideoFile(jobId, user);
+        if (!fileInfo.ok) {
+          sendErr(
+            mapHttpStatusToErrorCode(fileInfo.status, fileInfo.error),
+            fileInfo.error,
+            { jobId },
+            fileInfo.status
+          );
+          return true;
+        }
+        if (sub === "download") {
+          res.setHeader?.(
+            "Content-Disposition",
+            `attachment; filename="${fileInfo.filename.replace(/[^a-zA-Z0-9._-]/g, "_")}"`
+          );
+        }
+        if (typeof res.sendFile === "function") {
+          res.sendFile(fileInfo.filePath, "video/mp4");
+        } else {
+          sendOk({
+            filename: fileInfo.filename,
+            sha256: fileInfo.sha256,
+            sizeBytes: fileInfo.sizeBytes,
+            streamReady: true,
+          });
+        }
+        return true;
+      }
+    }
+
+    // ── 5. Multi-Job Batch API (Phase D / M6.6) ──────────────────────────
+    if (path === "/api/v1/batches" && method === "GET") {
+      const { getSharedM66Engine } = await import("../m66/index.js");
+      const engine = getSharedM66Engine({ db });
+      const ownerFilter = user.role === "admin" ? undefined : user.id;
+      const { limit, offset } = parseBoundedPagination(query);
+      const all = engine.listBatches(ownerFilter);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ batches: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/batches" && method === "POST") {
+      if (!requireMutatorRole(user, "create_batch", sendErr)) return true;
+      const { getSharedM66Engine } = await import("../m66/index.js");
+      const engine = getSharedM66Engine({ db });
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (!Array.isArray(body.jobs) || body.jobs.length === 0) {
+        sendErr("VALIDATION_ERROR", "jobs array with at least one job item is required");
+        return true;
+      }
+      if (body.jobs.length > 50) {
+        sendErr("VALIDATION_ERROR", "Maximum 50 jobs per batch request");
+        return true;
+      }
+      try {
+        const batch = engine.submitBatch({
+          name: typeof body.name === "string" ? body.name : undefined,
+          owner_id: user.id,
+          tenant_id: typeof body.tenant_id === "string" ? body.tenant_id : "default",
+          jobs: body.jobs as any[],
+          scheduling_policy: typeof body.scheduling_policy === "string" ? (body.scheduling_policy as any) : undefined,
+          concurrency_limit: typeof body.concurrency_limit === "number" ? body.concurrency_limit : undefined,
+          failure_policy: typeof body.failure_policy === "string" ? (body.failure_policy as any) : undefined,
+          strict_all_or_nothing: Boolean(body.strict_all_or_nothing ?? false),
+        });
+        bus.publish({
+          type: "JOB_CREATED",
+          owner_id: user.id,
+          correlation_id: correlationId,
+          payload: {
+            batch_id: batch.batch_id,
+            accepted_count: batch.accepted_count,
+            total_requested: batch.total_requested,
+          },
+        });
+        sendOk({ batch }, { status: 201 });
+      } catch (e) {
+        sendErr("VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    const v1BatchMatch = path.match(/^\/api\/v1\/batches\/([^/]+)(?:\/(cancel))?$/);
+    if (v1BatchMatch) {
+      const batchId = decodeURIComponent(v1BatchMatch[1]!);
+      const sub = v1BatchMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(batchId)) {
+        sendErr("VALIDATION_ERROR", "Invalid batch ID format");
+        return true;
+      }
+      const { getSharedM66Engine } = await import("../m66/index.js");
+      const engine = getSharedM66Engine({ db });
+      const batch = engine.getBatch(batchId);
+      if (!batch) {
+        sendErr("RESOURCE_NOT_FOUND", `Batch not found: ${batchId}`);
+        return true;
+      }
+      if (user.role !== "admin" && batch.owner_id !== user.id) {
+        sendErr("PERMISSION_DENIED", "Cannot access another owner's batch");
+        return true;
+      }
+      if (!sub && method === "GET") {
+        sendOk({ batch, jobs: engine.listJobContexts({ batch_id: batchId }) });
+        return true;
+      }
+      if (sub === "cancel" && method === "POST") {
+        if (!requireMutatorRole(user, "cancel_batch", sendErr)) return true;
+        const updated = engine.cancelBatch(batchId, user.id);
+        bus.publish({
+          type: "JOB_CANCELLED",
+          owner_id: batch.owner_id,
+          correlation_id: correlationId,
+          payload: { batch_id: batchId, status: updated.batch_status },
+        });
+        sendOk({ batch: updated });
+        return true;
+      }
+    }
+
+    // ── 6. Workflow & Scheduler API (Phase E / M6.2 + M6.3 + M6.6 + M6.8) ──
+    if (path === "/api/v1/workflows/definitions" && method === "GET") {
+      const { listM62WorkflowTemplates, REUSABLE_SUBWORKFLOWS } = await import("../m62/index.js");
+      const { limit, offset } = parseBoundedPagination(query);
+      const all = listM62WorkflowTemplates();
+      const paged = paginateSlice(all, limit, offset);
+      sendOk(
+        {
+          definitions: paged.items,
+          subworkflows: REUSABLE_SUBWORKFLOWS.map((s) => ({
+            id: s.id,
+            name: s.name,
+            version: s.version,
+            nodeCount: s.nodes.length,
+          })),
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    const v1WfDefMatch = path.match(/^\/api\/v1\/workflows\/definitions\/([^/]+)$/);
+    if (v1WfDefMatch && method === "GET") {
+      const defId = decodeURIComponent(v1WfDefMatch[1]!);
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(defId)) {
+        sendErr("VALIDATION_ERROR", "Invalid workflow definition ID");
+        return true;
+      }
+      const { getSharedM62WorkflowRuntime, getM62WorkflowTemplate } = await import("../m62/index.js");
+      const rt = getSharedM62WorkflowRuntime();
+      const version = String(query.version || "1.0.0");
+      const def = rt.engine.getDefinition(defId, version) ?? getM62WorkflowTemplate(defId)?.definition;
+      if (!def) {
+        sendErr("RESOURCE_NOT_FOUND", `Workflow definition not found: ${defId}@${version}`);
+        return true;
+      }
+      sendOk({ definition: def, validation: rt.engine.validate(def) });
+      return true;
+    }
+
+    if (path === "/api/v1/workflows/executions" && method === "GET") {
+      const { authorizeM6JobAccess } = await import("../m6/index.js");
+      const { getSharedM62WorkflowRuntime, sanitizeExecutionForApi } = await import("../m62/index.js");
+      const rt = getSharedM62WorkflowRuntime();
+      const { limit, offset } = parseBoundedPagination(query);
+      const all = rt.engine.store
+        .listExecutions(query.jobId ? { jobId: String(query.jobId) } : undefined)
+        .filter((ex) => authorizeM6JobAccess(user, ex.owner_id).allowed)
+        .map((ex) => sanitizeExecutionForApi(ex));
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ executions: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1WfExecMatch = path.match(/^\/api\/v1\/workflows\/executions\/([^/]+)$/);
+    if (v1WfExecMatch && method === "GET") {
+      const execId = decodeURIComponent(v1WfExecMatch[1]!);
+      const { authorizeM6JobAccess, isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(execId)) {
+        sendErr("VALIDATION_ERROR", "Invalid workflow execution ID");
+        return true;
+      }
+      const { getSharedM62WorkflowRuntime, sanitizeExecutionForApi } = await import("../m62/index.js");
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const rt = getSharedM62WorkflowRuntime();
+      const exec = rt.engine.store.getExecution(execId);
+      if (!exec) {
+        sendErr("RESOURCE_NOT_FOUND", `Workflow execution not found: ${execId}`);
+        return true;
+      }
+      const auth = authorizeM6JobAccess(user, exec.owner_id);
+      if (!auth.allowed) {
+        sendErr("PERMISSION_DENIED", auth.reason || "Access denied to workflow execution");
+        return true;
+      }
+      const m68 = getSharedM68Service();
+      const def = rt.engine.getDefinition(exec.workflow_id, exec.workflow_version) ?? null;
+      sendOk({
+        execution: sanitizeExecutionForApi(exec),
+        definition: def,
+        checkpoints: rt.engine.store.listCheckpoints(execId),
+        events: rt.engine.store.listEvents(execId),
+        trace: m68.telemetry.getTraceForJob(exec.job_id),
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/scheduler" && method === "GET") {
+      const [{ getSharedM66Engine }, { getSharedM68Service }] = await Promise.all([
+        import("../m66/index.js"),
+        import("../m68/index.js"),
+      ]);
+      const m66 = getSharedM66Engine({ db });
+      const m68 = getSharedM68Service();
+      const { resources, pressure } = m68.evaluatePressureNow();
+      const obsSnap = m66.getObservabilitySnapshot();
+      const ownerFilter = user.role === "admin" ? undefined : user.id;
+      const jobs = m66.listJobContexts(ownerFilter ? { owner_id: ownerFilter } : undefined);
+      const allocations =
+        user.role === "admin"
+          ? m66.listAllocations()
+          : m66.listAllocations().filter((a) => jobs.some((j) => j.job_id === a.job_id));
+      const decisions = m66.listSchedulerDecisions(undefined, 50);
+
+      sendOk({
+        queue: obsSnap,
+        resources,
+        pressure,
+        admissionControl: {
+          admitNewJobs: pressure.admit_new_jobs,
+          effectiveMaxConcurrentRenders: pressure.effective_max_concurrent_renders,
+          delayGpuOperations: pressure.delay_gpu_operations,
+          useCpuFallback: pressure.use_cpu_fallback,
+          pauseLowPriorityJobs: pressure.pause_low_priority_jobs,
+          pressureLevel: pressure.level,
+          activeActions: pressure.active_actions,
+          reasons: pressure.reasons,
+          cooldownActiveUntil: pressure.cooldown_active_until,
+        },
+        workers: m68.telemetry.listWorkers(),
+        activeAllocations: allocations,
+        recentDecisions: decisions,
+      });
+      return true;
+    }
+
+    // ── 7. Artifact API (Phase F / M6.4) ─────────────────────────────────
+    if (path === "/api/v1/artifacts" && method === "GET") {
+      const { getSharedM64Registry, UNIVERSAL_ARTIFACT_TYPES } = await import("../m64/index.js");
+      const reg = getSharedM64Registry({ db });
+      const { limit, offset } = parseBoundedPagination(query);
+      const typeParam =
+        typeof query.type === "string" && UNIVERSAL_ARTIFACT_TYPES.includes(query.type as any)
+          ? (query.type as any)
+          : undefined;
+      const result = reg.listArtifacts({
+        job_id: query.jobId || query.job_id || undefined,
+        type: typeParam,
+        lifecycle_status: (query.lifecycle_status as any) || undefined,
+        integrity_status: (query.integrity_status as any) || undefined,
+        search: query.q || query.search || undefined,
+        limit: 500,
+        offset: 0,
+      });
+      const visible = result.artifacts
+        .filter((a) => reg.authorizeAccess(user, a).allowed)
+        .map((a) => ({
+          ...reg.sanitizeArtifactForApi(a),
+          verification: deriveVerificationMatrix(a),
+        }));
+      const paged = paginateSlice(visible, limit, offset);
+      sendOk(
+        {
+          artifacts: paged.items,
+          artifactTypes: UNIVERSAL_ARTIFACT_TYPES,
+          storageUsage: reg.getStorageUsage(
+            user.role !== "owner" && user.role !== "admin" ? user.id : undefined
+          ),
+          cacheStats: reg.getCacheStats(),
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    const v1ArtMatch = path.match(
+      /^\/api\/v1\/artifacts\/([^/]+)(?:\/(versions|verify|lineage|download))?$/
+    );
+    if (v1ArtMatch) {
+      const artId = decodeURIComponent(v1ArtMatch[1]!);
+      const sub = v1ArtMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(artId)) {
+        sendErr("VALIDATION_ERROR", "Invalid artifact ID format");
+        return true;
+      }
+      const { getSharedM64Registry } = await import("../m64/index.js");
+      const reg = getSharedM64Registry({ db });
+      const art = reg.getArtifact(artId);
+      if (!art) {
+        sendErr("RESOURCE_NOT_FOUND", `Artifact not found: ${artId}`);
+        return true;
+      }
+      const auth = reg.authorizeAccess(user, art);
+      if (!auth.allowed) {
+        sendErr("PERMISSION_DENIED", auth.reason || "Access denied to artifact");
+        return true;
+      }
+
+      if (!sub && method === "GET") {
+        const deps = reg.getArtifactDependencies(artId);
+        const dependents = reg.getArtifactDependents(artId);
+        sendOk({
+          artifact: reg.sanitizeArtifactForApi(art),
+          verification: deriveVerificationMatrix(art),
+          versions: reg.getArtifactVersions({ artifactId: artId }),
+          dependencies: deps.direct.map((d) => reg.sanitizeArtifactForApi(d)),
+          dependents: dependents.map((d) => reg.sanitizeArtifactForApi(d)),
+          staleImpact: reg.analyzeStaleDownstream(artId),
+          auditEvents: reg.getAuditEvents(artId, 40),
+        });
+        return true;
+      }
+
+      if (sub === "versions" && method === "GET") {
+        sendOk({ artifactId: artId, versions: reg.getArtifactVersions({ artifactId: artId }) });
+        return true;
+      }
+
+      if (sub === "verify" && method === "POST") {
+        if (!requireMutatorRole(user, "verify_artifact", sendErr)) return true;
+        const report = reg.verifyArtifact(artId, user.id);
+        const updated = reg.getArtifact(artId)!;
+        const checksumOk = report.integrity_status === "VERIFIED";
+        bus.publish({
+          type: "ARTIFACT_VERIFIED",
+          owner_id: updated.owner_id,
+          job_id: updated.job_id,
+          artifact_id: artId,
+          correlation_id: correlationId,
+          payload: {
+            integrity_status: updated.integrity_status,
+            sha256_match: checksumOk,
+          },
+        });
+        if (!checksumOk) {
+          sendErr("ARTIFACT_INTEGRITY_FAILURE", report.reason || "Artifact SHA256 integrity verification failed", {
+            artifactId: artId,
+            report,
+          });
+          return true;
+        }
+        sendOk({
+          report,
+          artifact: reg.sanitizeArtifactForApi(updated),
+          verification: deriveVerificationMatrix(updated),
+        });
+        return true;
+      }
+
+      if (sub === "lineage" && method === "GET") {
+        const deps = reg.getArtifactDependencies(artId);
+        const dependents = reg.getArtifactDependents(artId);
+        sendOk({
+          artifactId: artId,
+          dependencies: deps.direct.map((d) => reg.sanitizeArtifactForApi(d)),
+          edges: deps.edges,
+          dependents: dependents.map((d) => reg.sanitizeArtifactForApi(d)),
+          staleImpact: reg.analyzeStaleDownstream(artId),
+          graphValidation: reg.validateDependencyGraph(art.job_id),
+        });
+        return true;
+      }
+
+      if (sub === "download" && method === "GET") {
+        const dl = reg.getAuthorizedDownloadInfo(artId, user);
+        if (!dl.allowed || !dl.filePath) {
+          sendErr(mapHttpStatusToErrorCode(dl.statusCode, dl.reason), dl.reason, { artifactId: artId }, dl.statusCode);
+          return true;
+        }
+        res.setHeader?.(
+          "Content-Disposition",
+          `attachment; filename="${(dl.filename || artId).replace(/[^a-zA-Z0-9._-]/g, "_")}"`
+        );
+        if (typeof res.sendFile === "function") {
+          res.sendFile(dl.filePath, dl.mimeType || "application/octet-stream");
+        } else {
+          sendOk({
+            artifactId: artId,
+            filename: dl.filename,
+            mimeType: dl.mimeType,
+            sizeBytes: art.size_bytes,
+            streamReady: true,
+          });
+        }
+        return true;
+      }
+    }
+
+    // ── 8. Knowledge API (Phase F / M6.5) ────────────────────────────────
+    if (path === "/api/v1/knowledge/overview" && method === "GET") {
+      const { getSharedM65Engine, detectKnowledgeContradictions, M65_ENTITY_TYPES, M65_RELATION_TYPES } =
+        await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const q = String(query.q ?? "").trim();
+      const domain = String(query.domain ?? "").trim();
+      const entities = engine.listEntities({ domain: domain || undefined, search: q || undefined });
+      const relations = engine.listRelations();
+      const sources = engine.listSources();
+      const evidence = engine.listEvidence();
+      const claims = engine.listClaims({ domain: domain || undefined, search: q || undefined });
+      const mappings = q ? engine.searchTraceability(q).mappings : engine.listTraceMappings().slice(0, 200);
+      const contradictions = detectKnowledgeContradictions({ entities, relations, claims, evidence });
+      sendOk({
+        entityTypes: M65_ENTITY_TYPES,
+        relationTypes: M65_RELATION_TYPES,
+        entities,
+        relations,
+        sources,
+        evidence,
+        claims,
+        mappings,
+        contradictions,
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/knowledge/sources" && method === "GET") {
+      const { getSharedM65Engine } = await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query);
+      const paged = paginateSlice(engine.listSources(), limit, offset);
+      sendOk({ sources: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/knowledge/evidence" && method === "GET") {
+      const { getSharedM65Engine } = await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query);
+      const paged = paginateSlice(engine.listEvidence(), limit, offset);
+      sendOk({ evidence: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/knowledge/claims" && method === "GET") {
+      const { getSharedM65Engine } = await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query);
+      const claims = engine.listClaims({
+        domain: query.domain || undefined,
+        search: query.q || query.search || undefined,
+      });
+      const statusFilter = String(query.status ?? "").trim().toUpperCase();
+      const filtered = statusFilter
+        ? claims.filter((c) => String(c.verification_status).toUpperCase() === statusFilter)
+        : claims;
+      const paged = paginateSlice(filtered, limit, offset);
+      sendOk({ claims: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/knowledge/contradictions" && method === "GET") {
+      const { getSharedM65Engine, detectKnowledgeContradictions } = await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const entities = engine.listEntities();
+      const relations = engine.listRelations();
+      const claims = engine.listClaims();
+      const evidence = engine.listEvidence();
+      const contradictions = detectKnowledgeContradictions({ entities, relations, claims, evidence });
+      sendOk({ contradictions, count: contradictions.length });
+      return true;
+    }
+
+    const v1KnowJobMatch = path.match(/^\/api\/v1\/knowledge\/jobs\/([^/]+)$/);
+    if (v1KnowJobMatch && method === "GET") {
+      const jobId = decodeURIComponent(v1KnowJobMatch[1]!);
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(jobId)) {
+        sendErr("VALIDATION_ERROR", "Invalid job ID format");
+        return true;
+      }
+      const { getSharedM65Engine } = await import("../m65/index.js");
+      const engine = getSharedM65Engine({ db });
+      const auth = engine.authorizeJobRead(user, jobId);
+      if (!auth.allowed) {
+        sendErr("PERMISSION_DENIED", auth.reason || "Access denied to job knowledge traceability");
+        return true;
+      }
+      sendOk({
+        jobId,
+        report: engine.evaluateJobTraceability(jobId),
+        snapshot: engine.reconstructVideoKnowledgeState(jobId),
+      });
+      return true;
+    }
+
+    // ── 9. Templates & Production Analytics ──────────────────────────────
+    if (path === "/api/v1/templates" && method === "GET") {
+      const { getSharedM67Engine } = await import("../m67/index.js");
+      const engine = getSharedM67Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query);
+      const overview = engine.getOverview();
+      const search = String(query.q ?? "").trim().toLowerCase();
+      const category = String(query.category ?? "").trim().toLowerCase();
+      let list = overview.templates;
+      if (category) {
+        list = list.filter((t) => String(t.category).toLowerCase() === category);
+      }
+      if (search) {
+        list = list.filter(
+          (t) =>
+            t.template_id.toLowerCase().includes(search) ||
+            t.name.toLowerCase().includes(search) ||
+            t.supported_domains.some((d) => d.toLowerCase().includes(search))
+        );
+      }
+      const paged = paginateSlice(list, limit, offset);
+      sendOk(
+        {
+          templates: paged.items,
+          summary: {
+            total: overview.templates.length,
+            recentExecutions: overview.recentExecutions?.length ?? 0,
+            recommendations: overview.recommendations?.length ?? 0,
+          },
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    if (path === "/api/v1/templates/plan" && method === "POST") {
+      const { getSharedM67Engine } = await import("../m67/index.js");
+      const engine = getSharedM67Engine({ db });
+      const body = (req.body || {}) as Record<string, unknown>;
+      const topic = String(body.topic ?? "").trim();
+      if (!topic) {
+        sendErr("VALIDATION_ERROR", "topic is required");
+        return true;
+      }
+      const selection = engine.selectTemplate({
+        topic,
+        complexity: typeof body.complexity === "string" ? (body.complexity as any) : "intermediate",
+        desired_duration_sec: typeof body.desired_duration_sec === "number" ? body.desired_duration_sec : 52,
+        aspect_ratio: body.aspect_ratio === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+      });
+      const plan = engine.buildAdaptiveProductionPlan({
+        topic,
+        complexity: typeof body.complexity === "string" ? (body.complexity as any) : "intermediate",
+        desired_duration_sec: typeof body.desired_duration_sec === "number" ? body.desired_duration_sec : 52,
+        aspect_ratio: body.aspect_ratio === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+      });
+      sendOk({ selection, plan });
+      return true;
+    }
+
+    if (path === "/api/v1/analytics" && method === "GET") {
+      const [{ getSharedM671Service }, { getSharedM67Engine }, { getSharedM68Service }] =
+        await Promise.all([
+          import("../m671/index.js"),
+          import("../m67/index.js"),
+          import("../m68/index.js"),
+        ]);
+      const m671 = getSharedM671Service({ db });
+      const m67 = getSharedM67Engine({ db });
+      const m68 = getSharedM68Service();
+      const jobs = m671.listJobsAuthorized(user, 500);
+      const byDomain: Record<string, { total: number; completed: number; failed: number }> = {};
+      const byStatus: Record<string, number> = {};
+      for (const j of jobs) {
+        const d = j.detected_domain || j.request.domain || "unknown";
+        if (!byDomain[d]) byDomain[d] = { total: 0, completed: 0, failed: 0 };
+        byDomain[d]!.total += 1;
+        const st = String(j.status).toUpperCase();
+        byStatus[st] = (byStatus[st] ?? 0) + 1;
+        if (st === "COMPLETED") byDomain[d]!.completed += 1;
+        if (st === "FAILED" || st === "BLOCKED") byDomain[d]!.failed += 1;
+      }
+      const m4ProductionMetrics = m68.metrics.listRecentM4ProductionMetrics(50);
+      const tplOverview = m67.getOverview();
+      sendOk({
+        totalJobs: jobs.length,
+        byStatus,
+        byDomain,
+        m4ProductionMetrics,
+        templateCount: tplOverview.templates.length,
+        recentTemplateExecutions: tplOverview.recentExecutions?.slice(0, 20) ?? [],
+      });
+      return true;
+    }
+
+    // ── 10. Observability API (Phase G / M6.8) ───────────────────────────
+    if (path === "/api/v1/observability/overview" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const forceHealthRefresh = query.refresh === "1" || query.refresh === "true";
+      sendOk(m68.getOperationsOverview({ forceHealthRefresh }));
+      return true;
+    }
+
+    if (path === "/api/v1/observability/health" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const forceRefresh = query.refresh === "1" || query.refresh === "true";
+      sendOk(m68.health.checkAll({ forceRefresh }));
+      return true;
+    }
+
+    if (path === "/api/v1/observability/metrics" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 50, maxLimit: 100 });
+      const { resources, pressure } = m68.evaluatePressureNow();
+      const allHistorical = m68.metrics.queryMetrics({
+        category: query.category ? (String(query.category) as any) : undefined,
+        job_id: query.jobId ? String(query.jobId) : undefined,
+        since: query.since ? String(query.since) : undefined,
+        limit: 250,
+      });
+      const paged = paginateSlice(allHistorical, limit, offset);
+      sendOk(
+        {
+          resources,
+          pressure,
+          historical: paged.items,
+          m4_production: m68.metrics.listRecentM4ProductionMetrics(30),
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    if (path === "/api/v1/observability/traces" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      if (query.traceId) {
+        const trace = m68.telemetry.getTrace(String(query.traceId));
+        if (!trace) {
+          sendErr("RESOURCE_NOT_FOUND", `Trace not found: ${query.traceId}`);
+          return true;
+        }
+        sendOk({ trace });
+        return true;
+      }
+      if (query.jobId) {
+        const trace = m68.telemetry.getTraceForJob(String(query.jobId));
+        sendOk({ trace });
+        return true;
+      }
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m68.telemetry.listRecentTraces(200);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ traces: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/observability/logs" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 50, maxLimit: 100 });
+      const all = m68.telemetry.searchLogs({
+        level: query.level ? (String(query.level) as any) : undefined,
+        job_id: query.jobId ? String(query.jobId) : undefined,
+        workflow_id: query.workflowId ? String(query.workflowId) : undefined,
+        node_id: query.nodeId ? String(query.nodeId) : undefined,
+        worker_id: query.workerId ? String(query.workerId) : undefined,
+        artifact_id: query.artifactId ? String(query.artifactId) : undefined,
+        trace_id: query.traceId ? String(query.traceId) : undefined,
+        component: query.component ? String(query.component) : undefined,
+        error_category: query.errorCategory ? String(query.errorCategory) : undefined,
+        since: query.since ? String(query.since) : undefined,
+        until: query.until ? String(query.until) : undefined,
+        query: query.q ? String(query.q) : undefined,
+        limit: 300,
+      });
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ logs: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/observability/workers" && method === "GET") {
+      const [{ getSharedM68Service }, { getSharedM66Engine }] = await Promise.all([
+        import("../m68/index.js"),
+        import("../m66/index.js"),
+      ]);
+      const m68 = getSharedM68Service();
+      const m66 = getSharedM66Engine({ db });
+      const healthSnap = m68.health.checkAll();
+      const allHealth = [...healthSnap.m6, ...healthSnap.m4, ...healthSnap.infrastructure];
+      sendOk({
+        workers: m68.telemetry.listWorkers(),
+        workerHealthComponents: allHealth.filter((c) => c.component_id.includes("worker")),
+        activeAllocations: m66.listAllocations(),
+        queueMetrics: m66.getObservabilitySnapshot(),
+        measuredAt: healthSnap.checked_at,
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/observability/incidents" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m68.incidentRca.listIncidents({
+        severity: query.severity ? (String(query.severity) as any) : undefined,
+        status: query.status ? (String(query.status) as any) : undefined,
+        category: query.category ? (String(query.category) as any) : undefined,
+        job_id: query.jobId ? String(query.jobId) : undefined,
+        limit: 200,
+      });
+      const paged = paginateSlice(all, limit, offset);
+      sendOk(
+        {
+          incidents: paged.items,
+          diagnoses: m68.incidentRca.listDiagnoses(50),
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    const v1IncTransMatch = path.match(/^\/api\/v1\/observability\/incidents\/([^/]+)\/transition$/);
+    if (v1IncTransMatch && method === "POST") {
+      if (!requireMutatorRole(user, "transition_incident", sendErr)) return true;
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const incId = decodeURIComponent(v1IncTransMatch[1]!);
+      const body = (req.body || {}) as Record<string, unknown>;
+      try {
+        const updated = m68.incidentRca.transitionIncident(
+          incId,
+          String(body.status ?? "TRIAGED") as any,
+          {
+            confirmed_cause: typeof body.confirmed_cause === "string" ? body.confirmed_cause : undefined,
+            mitigation: typeof body.mitigation === "string" ? body.mitigation : undefined,
+            recovery_action: typeof body.recovery_action === "string" ? body.recovery_action : undefined,
+            resolution_evidence: typeof body.resolution_evidence === "string" ? body.resolution_evidence : undefined,
+            evidence_note: typeof body.evidence_note === "string" ? body.evidence_note : undefined,
+          }
+        );
+        bus.publish({
+          type: "INCIDENT_UPDATED",
+          incident_id: incId,
+          job_id: updated.affected_jobs[0] ?? null,
+          correlation_id: correlationId,
+          payload: {
+            status: updated.status,
+            severity: updated.severity,
+            actor: user.id,
+          },
+        });
+        sendOk({ incident: updated });
+      } catch (e) {
+        sendErr("VALIDATION_ERROR", e instanceof Error ? e.message : String(e), { incidentId: incId });
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/observability/recovery" && method === "GET") {
+      const { getSharedM68Service } = await import("../m68/index.js");
+      const m68 = getSharedM68Service();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m68.recovery.listRecoveryRuns({
+        job_id: query.jobId ? String(query.jobId) : undefined,
+        limit: 200,
+      });
+      const paged = paginateSlice(all, limit, offset);
+      sendOk(
+        {
+          recovery_history: paged.items,
+          policy: m68.recovery.policy,
+        },
+        { pagination: paged.pagination }
+      );
+      return true;
+    }
+
+    // ── 11. Real-Time Events API (Phase H: Polling + SSE) ────────────────
+    if (path === "/api/v1/events" && method === "GET") {
+      const afterSeq = query.afterSequence ? Number(query.afterSequence) : undefined;
+      const afterEventId = query.after || extractHeader(req.headers, "last-event-id") || null;
+      const types = query.types
+        ? String(query.types)
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s): s is M69RealtimeEventType =>
+              (M69_EVENT_TYPES as readonly string[]).includes(s)
+            )
+        : undefined;
+      const limit = query.limit ? Number(query.limit) : 50;
+      const out = bus.listEventsSince({
+        user,
+        afterSequence: afterSeq,
+        afterEventId,
+        jobId: query.jobId || null,
+        types,
+        limit,
+      });
+      sendOk({
+        ...out,
+        transport: "polling",
+        sseEndpoint: "/api/v1/events/stream",
+        busStats: bus.getStats(),
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/events/stream" && method === "GET") {
+      if (!req.rawReq || !req.rawRes) {
+        sendOk({
+          transport: "sse_unavailable_in_mock",
+          pollingFallback: "/api/v1/events",
+          busStats: bus.getStats(),
+        });
+        return true;
+      }
+      const lastEventId = extractHeader(req.headers, "last-event-id") || query.after || null;
+      const types = query.types
+        ? String(query.types)
+            .split(",")
+            .map((s) => s.trim())
+            .filter((s): s is M69RealtimeEventType =>
+              (M69_EVENT_TYPES as readonly string[]).includes(s)
+            )
+        : undefined;
+      const opened = bus.openSseStream({
+        req: req.rawReq,
+        res: req.rawRes,
+        user,
+        lastEventId,
+        jobId: query.jobId || null,
+        types,
+      });
+      if (!opened.ok) {
+        sendErr("RESOURCE_UNAVAILABLE", opened.reason, {}, opened.status);
+      }
+      return true;
+    }
+
+    // Any unknown /api/v1/* route returns canonical 404 envelope
+    sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
+      method,
+      path,
+    });
+    return true;
+  } catch (err) {
+    sendErr(
+      "INTERNAL_ERROR",
+      err instanceof Error ? err.message : "Internal API error"
+    );
+    return true;
+  }
+}

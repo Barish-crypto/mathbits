@@ -63,8 +63,12 @@ export interface ApiRequest {
   body?: any;
   params?: Record<string, string>;
   query?: Record<string, string>;
+  headers?: Record<string, string | string[] | undefined>;
   /** Populated by AuthN gate when AUTH_REQUIRED=true */
   user?: AuthUser;
+  /** Optional raw HTTP handles for SSE streaming (wired in index.ts). */
+  rawReq?: import("node:http").IncomingMessage;
+  rawRes?: import("node:http").ServerResponse;
 }
 
 export interface ApiResponse {
@@ -72,6 +76,8 @@ export interface ApiResponse {
   json: (data: any) => void;
   /** Optional binary/file response (wired in index.ts). */
   sendFile?: (filePath: string, contentType?: string) => void;
+  /** Optional response header setter (wired in index.ts). */
+  setHeader?: (name: string, value: string) => void;
 }
 
 const VALID_PLATFORMS = new Set(["tiktok", "instagram", "youtube"]);
@@ -106,6 +112,13 @@ export class ApiRouter {
     const user = req.user;
 
     try {
+      // M6.9: Unified versioned platform API (/api/v1/*)
+      if (path === "/api/v1" || path.startsWith("/api/v1/")) {
+        const { handleM69V1Request } = await import("../m69/index.js");
+        const handled = await handleM69V1Request(this.db, req, res);
+        if (handled) return;
+      }
+
       // Health check
       if (path === "/health" && method === "GET") {
         const health = checkHealth();

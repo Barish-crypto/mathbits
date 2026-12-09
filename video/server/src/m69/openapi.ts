@@ -1,0 +1,185 @@
+/**
+ * M6.9 — Machine-Readable OpenAPI 3.1.0 Specification & Route Catalog (Phase M).
+ *
+ * Strictly reflects ONLY implemented /api/v1/* endpoints — zero phantom routes.
+ */
+import { M69_API_VERSION, M69_ERROR_CODES, M69_SCHEMA_VERSION } from "./contracts.js";
+import { M69_EVENT_TYPES } from "./realtimeBus.js";
+
+export interface M69RouteSpec {
+  method: "GET" | "POST";
+  path: string;
+  tag: string;
+  summary: string;
+  auth: "jwt_required";
+  roles: Array<"admin" | "owner" | "viewer">;
+  paginated?: boolean;
+  idempotent?: boolean;
+  streaming?: boolean;
+}
+
+export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
+  // Meta & Docs
+  { method: "GET", path: "/api/v1", tag: "Platform", summary: "API v1 metadata, capabilities, and deprecation map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/openapi.json", tag: "Platform", summary: "OpenAPI 3.1.0 contract specification for /api/v1/*", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/overview", tag: "Platform", summary: "Aggregated unified operations overview from M6.1–M6.8 services", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+
+  // Create & Jobs (Phase D)
+  { method: "GET", path: "/api/v1/create/capabilities", tag: "Create", summary: "Supported domains, visual styles, resolutions, templates, and capability honesty map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/create/plan", tag: "Create", summary: "Validate a CreateVideoRequest and preview template + adaptive production plan", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/jobs", tag: "Jobs", summary: "Submit a new educational video production job (persisted through M6.7.1 + M6.1–M6.8)", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/jobs", tag: "Jobs", summary: "List jobs with status/domain/search filtering and bounded pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/jobs/{id}", tag: "Jobs", summary: "Read unified job detail joining M6.7.1, M6.2 DAG, M6.4 artifacts, M6.5 knowledge, and M6.8 telemetry", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/jobs/{id}/events", tag: "Jobs", summary: "Read auditable job event history and workflow stage transitions", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/jobs/{id}/production", tag: "Jobs", summary: "Read production plan, stage outputs, validation results, and timeline", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/jobs/{id}/pause", tag: "Jobs", summary: "Pause an eligible running/queued job", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "POST", path: "/api/v1/jobs/{id}/resume", tag: "Jobs", summary: "Resume a paused job", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "POST", path: "/api/v1/jobs/{id}/cancel", tag: "Jobs", summary: "Cancel an eligible non-terminal job", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "POST", path: "/api/v1/jobs/{id}/retry", tag: "Jobs", summary: "Retry an eligible failed or blocked job/stage", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/jobs/{id}/video", tag: "Jobs", summary: "Stream authorized verified final MP4 preview (never buffered in RAM)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/jobs/{id}/download", tag: "Jobs", summary: "Download authorized verified final MP4 artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+
+  // Batches (Phase D)
+  { method: "GET", path: "/api/v1/batches", tag: "Batches", summary: "List multi-job batches with ownership isolation and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/batches", tag: "Batches", summary: "Submit a multi-job batch through M6.6 with per-job isolation", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/batches/{id}", tag: "Batches", summary: "Inspect batch status and per-job statuses", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/batches/{id}/cancel", tag: "Batches", summary: "Cancel eligible jobs in an owned batch", auth: "jwt_required", roles: ["admin", "owner"] },
+
+  // Workflow & Scheduler (Phase E)
+  { method: "GET", path: "/api/v1/workflows/definitions", tag: "Workflows", summary: "List executable M6.2 workflow definitions and reusable subworkflows", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/workflows/definitions/{id}", tag: "Workflows", summary: "Read a specific workflow DAG definition and validation report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/workflows/executions", tag: "Workflows", summary: "List workflow executions filtered by ownership and jobId", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/workflows/executions/{id}", tag: "Workflows", summary: "Inspect workflow execution DAG, node states, dependencies, checkpoints, retries, and trace", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/scheduler", tag: "Scheduler", summary: "Read queue status, resource availability, workers, active allocations, resource pressure, and admission control", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+
+  // Artifacts (Phase F)
+  { method: "GET", path: "/api/v1/artifacts", tag: "Artifacts", summary: "List and search M6.4 artifacts with pagination and owner isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/artifacts/{id}", tag: "Artifacts", summary: "Read artifact metadata, media metadata, QC status, and separated 4-axis verification matrix", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/versions", tag: "Artifacts", summary: "List immutable versions for an artifact logical key", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/artifacts/{id}/verify", tag: "Artifacts", summary: "Re-verify physical SHA256 integrity of an artifact (does NOT auto-mark scientifically validated)", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/lineage", tag: "Artifacts", summary: "Inspect artifact dependencies, dependents, stale downstream impact, and DAG validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/artifacts/{id}/download", tag: "Artifacts", summary: "Stream authorized artifact bytes with path-traversal protection", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+
+  // Knowledge (Phase F)
+  { method: "GET", path: "/api/v1/knowledge/overview", tag: "Knowledge", summary: "Read M6.5 knowledge entities, relations, sources, evidence, claims, and contradictions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/knowledge/sources", tag: "Knowledge", summary: "List registered sources with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/evidence", tag: "Knowledge", summary: "List scientific evidence items with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/claims", tag: "Knowledge", summary: "List scientific claims and verification statuses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/contradictions", tag: "Knowledge", summary: "List detected knowledge contradictions and stale dependencies", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/knowledge/jobs/{id}", tag: "Knowledge", summary: "Read job script-to-claim, scene-to-claim, and video timecode provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+
+  // Templates & Analytics
+  { method: "GET", path: "/api/v1/templates", tag: "Templates", summary: "List M6.7 production templates and performance metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/templates/plan", tag: "Templates", summary: "Select best template and build an adaptive production plan for a topic", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/analytics", tag: "Analytics", summary: "Read real production analytics aggregated from M6.7.1, M6.7, and M6.8 metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+
+  // Observability (Phase G)
+  { method: "GET", path: "/api/v1/observability/overview", tag: "Observability", summary: "Read M6.8 system operations overview", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/health", tag: "Observability", summary: "Read system and component health checks with honest measurement status", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/metrics", tag: "Observability", summary: "Read real resource observations, pressure level, and historical metrics (MEASURED/ESTIMATED/UNKNOWN/NOT_AVAILABLE)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/traces", tag: "Observability", summary: "List or inspect distributed job & workflow execution traces", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/logs", tag: "Observability", summary: "Search structured JSONL logs with time/level/component/job/trace filters and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/workers", tag: "Observability", summary: "Read active worker health, capabilities, heartbeats, and leases", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/incidents", tag: "Observability", summary: "List operational incidents and root-cause diagnoses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/observability/incidents/{id}/transition", tag: "Observability", summary: "Transition an incident lifecycle status with resolution evidence", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/observability/recovery", tag: "Observability", summary: "Read autonomous recovery history, actions, outcomes, and verification evidence", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+
+  // Real-time Events (Phase H)
+  { method: "GET", path: "/api/v1/events", tag: "Realtime", summary: "Authenticated polling fallback for real-time platform events (supports ?after= & ?jobId=)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/events/stream", tag: "Realtime", summary: "Authenticated Server-Sent Events (text/event-stream) subscription with Last-Event-ID replay & heartbeats", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+];
+
+export function buildM69OpenApiSpec(): Record<string, unknown> {
+  const paths: Record<string, Record<string, unknown>> = {};
+  for (const r of M69_V1_ROUTE_CATALOG) {
+    const key = r.path;
+    if (!paths[key]) paths[key] = {};
+    paths[key]![r.method.toLowerCase()] = {
+      tags: [r.tag],
+      summary: r.summary,
+      security: [{ bearerAuth: [] }],
+      "x-allowed-roles": r.roles,
+      "x-paginated": Boolean(r.paginated),
+      "x-idempotent": Boolean(r.idempotent),
+      "x-streaming": Boolean(r.streaming),
+      responses: {
+        "200": {
+          description: r.streaming
+            ? "Streamed binary media or Server-Sent Events stream"
+            : "Standard M6.9 ApiSuccessEnvelope",
+        },
+        "400": { description: "VALIDATION_ERROR or WORKFLOW_INVALID" },
+        "401": { description: "AUTHENTICATION_REQUIRED" },
+        "403": { description: "PERMISSION_DENIED" },
+        "404": { description: "RESOURCE_NOT_FOUND" },
+        "409": { description: "RESOURCE_CONFLICT / IDEMPOTENCY_CONFLICT / JOB_NOT_CANCELLABLE" },
+        "422": { description: "ARTIFACT_INTEGRITY_FAILURE / SCIENTIFIC_VALIDATION_BLOCKED" },
+        "429": { description: "RATE_LIMITED" },
+        "503": { description: "RESOURCE_UNAVAILABLE / DEPENDENCY_UNAVAILABLE" },
+      },
+    };
+  }
+
+  return {
+    openapi: "3.1.0",
+    info: {
+      title: "Universal Education AI — Unified Platform API",
+      version: M69_SCHEMA_VERSION,
+      description:
+        "Unified versioned API (v1) spanning M4 Production, M6.1 Job Control Plane, M6.2 Workflow Engine, M6.3 Scheduler, M6.4 Artifact Registry, M6.5 Knowledge Traceability, M6.6 Multi-Job Batches, M6.7 Template Intelligence, M6.7.1 Create Pipeline, and M6.8 Observability & Autonomous Recovery.",
+    },
+    servers: [{ url: "/", description: "Local Universal Education AI API server" }],
+    components: {
+      securitySchemes: {
+        bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
+      },
+      schemas: {
+        ErrorCode: {
+          type: "string",
+          enum: [...M69_ERROR_CODES],
+        },
+        RealtimeEventType: {
+          type: "string",
+          enum: [...M69_EVENT_TYPES],
+        },
+        ApiSuccessEnvelope: {
+          type: "object",
+          required: ["success", "data", "meta"],
+          properties: {
+            success: { const: true },
+            data: {},
+            meta: {
+              type: "object",
+              required: ["requestId", "correlationId", "timestamp", "apiVersion", "schemaVersion"],
+              properties: {
+                requestId: { type: "string" },
+                correlationId: { type: "string" },
+                timestamp: { type: "string", format: "date-time" },
+                apiVersion: { const: M69_API_VERSION },
+                schemaVersion: { const: M69_SCHEMA_VERSION },
+              },
+            },
+          },
+        },
+        ApiErrorEnvelope: {
+          type: "object",
+          required: ["success", "error", "meta"],
+          properties: {
+            success: { const: false },
+            error: {
+              type: "object",
+              required: ["code", "message", "details"],
+              properties: {
+                code: { $ref: "#/components/schemas/ErrorCode" },
+                message: { type: "string" },
+                details: { type: "object" },
+              },
+            },
+            meta: { type: "object" },
+          },
+        },
+      },
+    },
+    paths,
+  };
+}

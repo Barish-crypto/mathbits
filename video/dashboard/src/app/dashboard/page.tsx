@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { LangSwitch } from "@/components/LangSwitch";
+import { M69UnifiedOpsDashboard } from "@/components/M69UnifiedOpsDashboard";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 import { ttsCircuitAlertLines, type TtsCircuitSnap } from "@/lib/ttsCircuitUi";
 import { uiCopy } from "@/lib/uiLocale";
@@ -153,10 +154,13 @@ export default function Home() {
           {uiCopy.dashboard(lang, "linkJobs")}
         </a>
       </p>
-      <p className="text-xs text-gray-500 mb-8">
+      <p className="text-xs text-gray-500 mb-6">
         {uiCopy.dashboard(lang, "productMeta")} ·{" "}
         <code className="text-gray-500">music_only</code>
       </p>
+
+      {/* M6.9 Unified Operations Dashboard (18 live /api/v1 views + SSE/polling) */}
+      <M69UnifiedOpsDashboard />
 
       {error ? (
         <p className="text-red-400 mb-4 text-sm">
