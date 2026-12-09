@@ -456,6 +456,34 @@ export function CreateUnifiedStudio({
   const [priority, setPriority] = useState<"low" | "normal" | "high" | "urgent">("normal");
   const [showAdvanced, setShowAdvanced] = useState(false);
 
+  // M7.4 Adaptive Explanation Controls (auto mode default — never overwhelms user)
+  const [m74Mode, setM74Mode] = useState<"auto" | "custom">("auto");
+  const [m74ShowControls, setM74ShowControls] = useState(false);
+  const [m74AudienceLevel, setM74AudienceLevel] = useState("GENERAL_PUBLIC");
+  const [m74Depth, setM74Depth] = useState("STANDARD");
+  const [m74Style, setM74Style] = useState("VISUAL");
+  const [m74MathDepth, setM74MathDepth] = useState<"NONE" | "INTUITIVE" | "STANDARD" | "RIGOROUS">("STANDARD");
+  const [m74ExampleIntensity, setM74ExampleIntensity] = useState<"LIGHT" | "BALANCED" | "RICH">("BALANCED");
+  const [m74AnalogyPref, setM74AnalogyPref] = useState<"NONE" | "CAREFUL_BOUNDED" | "PROMINENT_BOUNDED">("CAREFUL_BOUNDED");
+  const [m74VisualPref, setM74VisualPref] = useState<"AUTO" | "DIAGRAM_FIRST" | "ANIMATION_FIRST" | "SIMULATION_FIRST">("AUTO");
+  const [m74PacingPref, setM74PacingPref] = useState<"RELAXED" | "BALANCED" | "DENSE">("BALANCED");
+  const [m74MisconceptionCov, setM74MisconceptionCov] = useState<"ESSENTIAL" | "COMPREHENSIVE">("COMPREHENSIVE");
+  const [m74Plan, setM74Plan] = useState<{
+    explanation_id: string;
+    topic: string;
+    domain: string;
+    status: string;
+    version: number;
+    audience_profile: { audience_level: string; explanation_depth: string; was_defaulted: boolean };
+    core_concepts: Array<{ concept_id: string; name: string; summary: string }>;
+    explanation_strategy: { primary_strategy: string; selected_styles: string[]; selected_progressive_levels: string[] };
+    difficulty_profile: { overall_band: string; composite_estimate_0_to_1: number };
+    limitations: string[];
+    explanation_segments: Array<{ segment_id: string; explanation_level: string; key_message: string; estimated_duration: number }>;
+    quality_report: { scientific_accuracy_hard_gate_passed: boolean; weighted_structural_score_0_to_1: number };
+  } | null>(null);
+  const [m74Busy, setM74Busy] = useState(false);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -662,6 +690,71 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setUnderstandingBusy(false);
+    }
+  };
+
+  const handlePreviewExplanation = async () => {
+    setErrorMsg("");
+    if (!topic.trim()) {
+      setErrorMsg(
+        uiLang === "en"
+          ? "Please enter a topic first to preview M7.4 Adaptive Explanation."
+          : "Vui lòng nhập chủ đề trước khi xem trước giải thích M7.4."
+      );
+      return;
+    }
+    setM74Busy(true);
+    try {
+      const config =
+        m74Mode === "auto"
+          ? { mode: "auto", custom_audience_description: audience.trim() || undefined }
+          : {
+              mode: "custom",
+              audience_level: m74AudienceLevel,
+              explanation_depth: m74Depth,
+              custom_audience_description: audience.trim() || undefined,
+              primary_style: m74Style,
+              math_depth: m74MathDepth,
+              example_intensity: m74ExampleIntensity,
+              analogy_preference: m74AnalogyPref,
+              visual_preference: m74VisualPref,
+              pacing_preference: m74PacingPref,
+              misconception_coverage: m74MisconceptionCov,
+            };
+      const res = await fetch("/api/v1/explanations/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          domain: domain !== "auto" ? domain : undefined,
+          language,
+          duration_sec: duration,
+          config,
+          persist: false,
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        success?: boolean;
+        data?: { explanation_plan?: typeof m74Plan };
+        error?: { message?: string } | string;
+      }>(res);
+      const plan = parsed.data?.data?.explanation_plan ?? null;
+      if (!plan) {
+        const errVal = parsed.data?.error;
+        const msg =
+          typeof errVal === "string"
+            ? errVal
+            : (errVal && typeof errVal.message === "string" ? errVal.message : "") ||
+              `M7.4 explanation preview failed (${parsed.status})`;
+        setErrorMsg(msg);
+        setM74Plan(null);
+      } else {
+        setM74Plan(plan);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM74Busy(false);
     }
   };
 
@@ -1131,6 +1224,124 @@ export function CreateUnifiedStudio({
           </div>
         </div>
 
+        {/* M7.4 Adaptive Explanation Intelligence Controls (Auto Default + Optional Custom) */}
+        <div className="border-t border-gray-800 pt-3 space-y-2" data-testid="m74-explanation-controls">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setM74ShowControls((v) => !v)}
+              className="text-xs text-emerald-300 hover:underline"
+            >
+              {m74ShowControls
+                ? uiLang === "en" ? "▾ Hide M7.4 Adaptive Explanation Settings" : "▾ Ẩn tùy chọn giải thích M7.4"
+                : uiLang === "en" ? "▸ M7.4 Adaptive Explanation Settings (Audience, Depth, Style, Analogies, Pacing)" : "▸ Tùy chọn Giải thích Thích ứng M7.4 (Đối tượng, Độ sâu, Phong cách)"}
+            </button>
+            <div className="flex items-center gap-2 text-xs">
+              <label className="text-gray-400">Mode:</label>
+              <select
+                value={m74Mode}
+                onChange={(e) => setM74Mode(e.target.value as "auto" | "custom")}
+                className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-white"
+              >
+                <option value="auto">Automatic (M7.4 selects best depth &amp; strategy)</option>
+                <option value="custom">Custom Explanation Controls</option>
+              </select>
+            </div>
+          </div>
+          {m74ShowControls && m74Mode === "custom" && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              <div>
+                <label className="block text-gray-400 mb-1">Audience Level</label>
+                <select value={m74AudienceLevel} onChange={(e) => setM74AudienceLevel(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="CHILD">Child</option>
+                  <option value="BEGINNER">Beginner</option>
+                  <option value="GENERAL_PUBLIC">General Public</option>
+                  <option value="HIGH_SCHOOL">High School</option>
+                  <option value="UNIVERSITY">University</option>
+                  <option value="PROFESSIONAL">Professional</option>
+                  <option value="RESEARCHER">Researcher</option>
+                  <option value="EXPERT">Expert</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Explanation Depth</label>
+                <select value={m74Depth} onChange={(e) => setM74Depth(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="VERY_SIMPLE">Very Simple</option>
+                  <option value="SIMPLE">Simple</option>
+                  <option value="STANDARD">Standard</option>
+                  <option value="DETAILED">Detailed</option>
+                  <option value="ADVANCED">Advanced</option>
+                  <option value="EXPERT_LEVEL">Expert-Level</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Explanation Style</label>
+                <select value={m74Style} onChange={(e) => setM74Style(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="SIMPLE">Simple</option>
+                  <option value="VISUAL">Visual</option>
+                  <option value="INTUITIVE">Intuitive</option>
+                  <option value="MATHEMATICAL">Mathematical</option>
+                  <option value="SCIENTIFIC">Scientific</option>
+                  <option value="DOCUMENTARY">Documentary</option>
+                  <option value="EXPERIMENTAL">Experimental</option>
+                  <option value="CINEMATIC">Cinematic</option>
+                  <option value="TECHNICAL">Technical</option>
+                  <option value="DEEP_DIVE">Deep Dive</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Mathematical Depth</label>
+                <select value={m74MathDepth} onChange={(e) => setM74MathDepth(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="NONE">Conceptual Only (No Equations)</option>
+                  <option value="INTUITIVE">Intuitive (Qualified Formulas)</option>
+                  <option value="STANDARD">Standard Equations</option>
+                  <option value="RIGOROUS">Rigorous Formalism</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Example Intensity</label>
+                <select value={m74ExampleIntensity} onChange={(e) => setM74ExampleIntensity(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="LIGHT">Light</option>
+                  <option value="BALANCED">Balanced</option>
+                  <option value="RICH">Rich</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Analogy Preference</label>
+                <select value={m74AnalogyPref} onChange={(e) => setM74AnalogyPref(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="CAREFUL_BOUNDED">Careful (Explicit Limits)</option>
+                  <option value="PROMINENT_BOUNDED">Prominent (Explicit Limits)</option>
+                  <option value="NONE">No Analogies</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Visual Preference</label>
+                <select value={m74VisualPref} onChange={(e) => setM74VisualPref(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="AUTO">Auto (M4.2 Capability-Aware)</option>
+                  <option value="DIAGRAM_FIRST">Diagram First</option>
+                  <option value="ANIMATION_FIRST">Animation First</option>
+                  <option value="SIMULATION_FIRST">Simulation First</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Pacing Preference</label>
+                <select value={m74PacingPref} onChange={(e) => setM74PacingPref(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="RELAXED">Relaxed</option>
+                  <option value="BALANCED">Balanced</option>
+                  <option value="DENSE">Dense</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Misconception Coverage</label>
+                <select value={m74MisconceptionCov} onChange={(e) => setM74MisconceptionCov(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="COMPREHENSIVE">Comprehensive</option>
+                  <option value="ESSENTIAL">Essential Only</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Optional Advanced Settings */}
         <div className="border-t border-gray-800 pt-3">
           <button
@@ -1188,12 +1399,22 @@ export function CreateUnifiedStudio({
           <button
             type="button"
             onClick={() => void handleAnalyzeUnderstanding()}
-            disabled={understandingBusy || planBusy || submitBusy}
+            disabled={understandingBusy || m74Busy || planBusy || submitBusy}
             className="rounded-lg border border-indigo-500/70 bg-indigo-950/50 px-4 py-2.5 text-sm font-medium text-indigo-200 hover:bg-indigo-900/60 disabled:opacity-50"
           >
             {understandingBusy
               ? uiLang === "en" ? "Understanding Topic…" : "Đang phân tích chủ đề…"
               : uiLang === "en" ? "Understand Topic (M7.1)" : "Phân tích Chủ đề (M7.1)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePreviewExplanation()}
+            disabled={m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-emerald-500/70 bg-emerald-950/50 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:bg-emerald-900/60 disabled:opacity-50"
+          >
+            {m74Busy
+              ? uiLang === "en" ? "Building Explanation…" : "Đang lập kế hoạch giải thích…"
+              : uiLang === "en" ? "Preview Explanation (M7.4)" : "Xem trước Giải thích (M7.4)"}
           </button>
           <button
             type="button"
@@ -1219,6 +1440,49 @@ export function CreateUnifiedStudio({
         {errorMsg && (
           <div className="rounded-lg border border-rose-600 bg-rose-950/40 p-3 text-xs text-rose-200" role="alert">
             {errorMsg}
+          </div>
+        )}
+
+        {/* M7.4 Adaptive Explanation Concise Preview */}
+        {m74Plan && (
+          <div
+            data-testid="m74-explanation-panel"
+            className="rounded-lg border border-emerald-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/70 pb-2">
+              <strong className="text-emerald-200">
+                M7.4 Adaptive Explanation Preview ({m74Plan.audience_profile.audience_level} · {m74Plan.audience_profile.explanation_depth})
+              </strong>
+              <span className="rounded border border-emerald-600/60 bg-emerald-950/60 px-2 py-0.5 font-mono text-[10px] text-emerald-200">
+                {m74Plan.status} · Hard Gate: {m74Plan.quality_report.scientific_accuracy_hard_gate_passed ? "PASS" : "BLOCKED"}
+              </span>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-gray-300">
+              <div>
+                <strong>Strategy &amp; Style:</strong> {m74Plan.explanation_strategy.primary_strategy} ({m74Plan.explanation_strategy.selected_styles.join(", ")})
+              </div>
+              <div>
+                <strong>Estimated Structural Complexity:</strong> {m74Plan.difficulty_profile.overall_band} ({Math.round(m74Plan.difficulty_profile.composite_estimate_0_to_1 * 100)}/100)
+              </div>
+            </div>
+            <div className="text-gray-300">
+              <strong>Main Concepts:</strong> {m74Plan.core_concepts.map((c) => c.name).join(" → ")}
+            </div>
+            <div className="text-gray-300">
+              <strong>Explanation Sequence:</strong>
+              <ol className="list-decimal pl-5 mt-1 space-y-0.5">
+                {m74Plan.explanation_segments.map((s) => (
+                  <li key={s.segment_id}>
+                    <span className="font-mono text-emerald-300">[{s.explanation_level} · {s.estimated_duration}s]</span> {s.key_message}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            {m74Plan.limitations.length > 0 && (
+              <div className="text-amber-300">
+                <strong>Important Assumptions &amp; Limitations:</strong> {m74Plan.limitations.join(" | ")}
+              </div>
+            )}
           </div>
         )}
 

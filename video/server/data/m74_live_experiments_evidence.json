@@ -1,0 +1,939 @@
+{
+    "executed_at":  "2026-12-09T23:49:15.848Z",
+    "backend_url":  "http://127.0.0.1:3000",
+    "distinct_topics_covered":  8,
+    "total_explanation_runs":  19,
+    "explanation_runs_passed":  19,
+    "explanation_results":  [
+                                {
+                                    "run_id":  "R-A1",
+                                    "explanation_id":  "expl-1796860101882-c5064e",
+                                    "topic":  "Entropy",
+                                    "domain":  "physics",
+                                    "audience_level":  "BEGINNER",
+                                    "explanation_depth":  "SIMPLE",
+                                    "primary_strategy":  "INTUITIVE_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "CONCRETE_TO_ABSTRACT"
+                                                             ],
+                                    "styles":  [
+                                                   "INTUITIVE",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  2,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860101923-1d62dc",
+                                                                "claim":  "Entropy has SI units J/K matching energy divided by temperature.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860101942-515ef551",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860101936-081b9f"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-A2",
+                                    "explanation_id":  "expl-1796860101958-d707dd",
+                                    "topic":  "Entropy",
+                                    "domain":  "physics",
+                                    "audience_level":  "HIGH_SCHOOL",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "QUESTION_DRIVEN",
+                                    "secondary_strategies":  [
+                                                                 "VISUAL_DISCOVERY"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  2,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860101986-b54bb8",
+                                                                "claim":  "Entropy has SI units J/K matching energy divided by temperature.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860101996-1cf38fee",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860101992-3fa9d8"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-A3",
+                                    "explanation_id":  "expl-1796860102011-c92671",
+                                    "topic":  "Entropy",
+                                    "domain":  "physics",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MECHANISM_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "MATHEMATICAL_DERIVATION"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  2,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102027-225e27",
+                                                                "claim":  "Entropy has SI units J/K matching energy divided by temperature.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102035-383ca701",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102031-ac8472"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-A4",
+                                    "explanation_id":  "expl-1796860102047-da292e",
+                                    "topic":  "Entropy",
+                                    "domain":  "physics",
+                                    "audience_level":  "EXPERT",
+                                    "explanation_depth":  "EXPERT_LEVEL",
+                                    "primary_strategy":  "MATHEMATICAL_DERIVATION",
+                                    "secondary_strategies":  [
+                                                                 "COMPARATIVE_EXPLANATION"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "MATHEMATICAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS",
+                                                               "L8_DEEP_CONNECTIONS"
+                                                           ],
+                                    "segments_count":  8,
+                                    "examples_count":  2,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102063-21d42a",
+                                                                "claim":  "Entropy has SI units J/K matching energy divided by temperature.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102071-5ea14dc6",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102067-a5e955"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-B1",
+                                    "explanation_id":  "expl-1796860102084-fece93",
+                                    "topic":  "General Relativity spacetime curvature",
+                                    "domain":  "physics",
+                                    "audience_level":  "BEGINNER",
+                                    "explanation_depth":  "SIMPLE",
+                                    "primary_strategy":  "INTUITIVE_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "VISUAL_DISCOVERY"
+                                                             ],
+                                    "styles":  [
+                                                   "INTUITIVE"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102103-d232ba",
+                                                                "claim":  "A stretched rubber sheet is a limited pedagogical analogy for spacetime curvature, not its literal physical mechanism.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_AS_LABELED_ANALOGY",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102111-6c38b34a",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102107-e3f702"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-B2",
+                                    "explanation_id":  "expl-1796860102140-31be84",
+                                    "topic":  "General Relativity spacetime curvature",
+                                    "domain":  "physics",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MATHEMATICAL_DERIVATION",
+                                    "secondary_strategies":  [
+                                                                 "COMPARATIVE_EXPLANATION"
+                                                             ],
+                                    "styles":  [
+                                                   "MATHEMATICAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102158-c785c6",
+                                                                "claim":  "A stretched rubber sheet is a limited pedagogical analogy for spacetime curvature, not its literal physical mechanism.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_AS_LABELED_ANALOGY",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102168-ac9706f2",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102164-967c78"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-B3",
+                                    "explanation_id":  "expl-1796860102180-cf4895",
+                                    "topic":  "General Relativity spacetime curvature",
+                                    "domain":  "physics",
+                                    "audience_level":  "GENERAL_PUBLIC",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "VISUAL_DISCOVERY",
+                                    "secondary_strategies":  [
+                                                                 "QUESTION_DRIVEN"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102196-ca9ebc",
+                                                                "claim":  "A stretched rubber sheet is a limited pedagogical analogy for spacetime curvature, not its literal physical mechanism.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_AS_LABELED_ANALOGY",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102204-386408f1",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102200-e055a3"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-C1",
+                                    "explanation_id":  "expl-1796860102216-4f08bd",
+                                    "topic":  "Photosynthesis",
+                                    "domain":  "biology",
+                                    "audience_level":  "BEGINNER",
+                                    "explanation_depth":  "SIMPLE",
+                                    "primary_strategy":  "INTUITIVE_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "MECHANISM_FIRST"
+                                                             ],
+                                    "styles":  [
+                                                   "INTUITIVE",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102234-b579d3",
+                                                                "claim":  "In oxygenic C3 plant chloroplasts, light-dependent thylakoid reactions split H2O to release O2, ATP, and NADPH, fueling the stromal Calvin cycle.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102244-5df1c37b",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102240-d8fa0c"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-C2",
+                                    "explanation_id":  "expl-1796860102256-0dffbc",
+                                    "topic":  "Photosynthesis",
+                                    "domain":  "biology",
+                                    "audience_level":  "HIGH_SCHOOL",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "MECHANISM_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "EXPERIMENTAL_INQUIRY"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  2,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102273-3bcee9",
+                                                                "claim":  "In oxygenic C3 plant chloroplasts, light-dependent thylakoid reactions split H2O to release O2, ATP, and NADPH, fueling the stromal Calvin cycle.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102283-e3ef17b7",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102278-a7ae14"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-D1",
+                                    "explanation_id":  "expl-1796860102295-0ab3a5",
+                                    "topic":  "Fourier Series",
+                                    "domain":  "mathematics",
+                                    "audience_level":  "GENERAL_PUBLIC",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "VISUAL_DISCOVERY",
+                                    "secondary_strategies":  [
+                                                                 "CONCRETE_TO_ABSTRACT"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102310-247508",
+                                                                "claim":  "A periodic square wave decomposes into odd sine harmonics converging in L2 under Dirichlet conditions with ~9% Gibbs overshoot near jump discontinuities.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102321-f47379bb",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102316-9a6d8c"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-D2",
+                                    "explanation_id":  "expl-1796860102332-e032aa",
+                                    "topic":  "Fourier Series",
+                                    "domain":  "mathematics",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MATHEMATICAL_DERIVATION",
+                                    "secondary_strategies":  [
+                                                                 "VISUAL_DISCOVERY"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102347-ab1d10",
+                                                                "claim":  "A periodic square wave decomposes into odd sine harmonics converging in L2 under Dirichlet conditions with ~9% Gibbs overshoot near jump discontinuities.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102355-e83a995f",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102351-184a2c"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-E1",
+                                    "explanation_id":  "expl-1796860102366-06c411",
+                                    "topic":  "Neural Network Backpropagation",
+                                    "domain":  "computer_science",
+                                    "audience_level":  "BEGINNER",
+                                    "explanation_depth":  "SIMPLE",
+                                    "primary_strategy":  "INTUITIVE_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "CONCRETE_TO_ABSTRACT"
+                                                             ],
+                                    "styles":  [
+                                                   "INTUITIVE",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102382-08f331",
+                                                                "claim":  "By the chain rule, d/dx[0.5*(2*x - 4)^2] = 2*(2*x - 4) = 4*x - 8.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_AS_FACT",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102391-d1ebd3ea",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102388-20d0ed"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-E2",
+                                    "explanation_id":  "expl-1796860102403-45d902",
+                                    "topic":  "Neural Network Backpropagation",
+                                    "domain":  "computer_science",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MECHANISM_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "MATHEMATICAL_DERIVATION"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102418-8ad912",
+                                                                "claim":  "By the chain rule, d/dx[0.5*(2*x - 4)^2] = 2*(2*x - 4) = 4*x - 8.",
+                                                                "verdict":  "VALIDATED",
+                                                                "downstream_action":  "ALLOW_AS_FACT",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102426-8b5538d1",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102422-a0fa2f"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-F1",
+                                    "explanation_id":  "expl-1796860102437-668cdc",
+                                    "topic":  "Molecular Orbitals",
+                                    "domain":  "chemistry",
+                                    "audience_level":  "HIGH_SCHOOL",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "VISUAL_DISCOVERY",
+                                    "secondary_strategies":  [
+                                                                 "COMPARATIVE_EXPLANATION"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102452-b85fae",
+                                                                "claim":  "Water (H2O) has 8 valence electrons and bent VSEPR geometry (~104.5 deg), which is an approximate model rather than exact full quantum mechanics.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102460-ade70527",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102456-370149"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-F2",
+                                    "explanation_id":  "expl-1796860102471-679a3d",
+                                    "topic":  "Molecular Orbitals",
+                                    "domain":  "chemistry",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MECHANISM_FIRST",
+                                    "secondary_strategies":  [
+                                                                 "MATHEMATICAL_DERIVATION"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102487-d011ae",
+                                                                "claim":  "Water (H2O) has 8 valence electrons and bent VSEPR geometry (~104.5 deg), which is an approximate model rather than exact full quantum mechanics.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102494-3ee0dcbb",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102491-653ba3"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-G1",
+                                    "explanation_id":  "expl-1796860102505-1dd972",
+                                    "topic":  "Evolution by Natural Selection",
+                                    "domain":  "biology",
+                                    "audience_level":  "GENERAL_PUBLIC",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "CASE_STUDY",
+                                    "secondary_strategies":  [
+                                                                 "MECHANISM_FIRST"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  6,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102521-be0028",
+                                                                "claim":  "In large populations under constant selection, heritable variants with higher reproductive fitness increase in frequency across generations (population-level change, not individual intentional adaptation).",
+                                                                "verdict":  "INSUFFICIENT_EVIDENCE",
+                                                                "downstream_action":  "NEEDS_EVIDENCE_REVIEW",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102531-7cc848b3",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102525-3dd941"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-G2",
+                                    "explanation_id":  "expl-1796860102543-dd1b36",
+                                    "topic":  "Evolution by Natural Selection",
+                                    "domain":  "biology",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "EXPERIMENTAL_INQUIRY",
+                                    "secondary_strategies":  [
+                                                                 "SYSTEMS_THINKING"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102557-a3cbc9",
+                                                                "claim":  "In large populations under constant selection, heritable variants with higher reproductive fitness increase in frequency across generations (population-level change, not individual intentional adaptation).",
+                                                                "verdict":  "INSUFFICIENT_EVIDENCE",
+                                                                "downstream_action":  "NEEDS_EVIDENCE_REVIEW",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102565-c65fd9ba",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102561-d19405"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-H1",
+                                    "explanation_id":  "expl-1796860102575-2512ee",
+                                    "topic":  "Electromagnetic Induction",
+                                    "domain":  "physics",
+                                    "audience_level":  "HIGH_SCHOOL",
+                                    "explanation_depth":  "STANDARD",
+                                    "primary_strategy":  "QUESTION_DRIVEN",
+                                    "secondary_strategies":  [
+                                                                 "VISUAL_DISCOVERY"
+                                                             ],
+                                    "styles":  [
+                                                   "VISUAL",
+                                                   "DOCUMENTARY"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102590-740b88",
+                                                                "claim":  "In the quasi-static regime, induced EMF equals -N dPhi_B/dt with SI units V = Wb/s and Lenz\u0027s negative sign enforcing energy conservation.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102599-941532b2",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102596-6085f6"
+                                                      ]
+                                },
+                                {
+                                    "run_id":  "R-H2",
+                                    "explanation_id":  "expl-1796860102610-7803e9",
+                                    "topic":  "Electromagnetic Induction",
+                                    "domain":  "physics",
+                                    "audience_level":  "UNIVERSITY",
+                                    "explanation_depth":  "DETAILED",
+                                    "primary_strategy":  "MATHEMATICAL_DERIVATION",
+                                    "secondary_strategies":  [
+                                                                 "EXPERIMENTAL_INQUIRY"
+                                                             ],
+                                    "styles":  [
+                                                   "SCIENTIFIC",
+                                                   "VISUAL"
+                                               ],
+                                    "progressive_levels":  [
+                                                               "L1_INTUITION",
+                                                               "L2_CONCRETE_EXAMPLE",
+                                                               "L3_MECHANISM",
+                                                               "L4_STRUCTURE",
+                                                               "L5_FORMALIZATION",
+                                                               "L6_APPLICATION",
+                                                               "L7_LIMITATIONS"
+                                                           ],
+                                    "segments_count":  7,
+                                    "examples_count":  1,
+                                    "analogies_count":  1,
+                                    "misconceptions_count":  1,
+                                    "equations_count":  1,
+                                    "m73_validations":  [
+                                                            {
+                                                                "reasoning_case_id":  "rcase-1796860102625-612eb6",
+                                                                "claim":  "In the quasi-static regime, induced EMF equals -N dPhi_B/dt with SI units V = Wb/s and Lenz\u0027s negative sign enforcing energy conservation.",
+                                                                "verdict":  "CONDITIONALLY_VALID",
+                                                                "downstream_action":  "ALLOW_WITH_REQUIRED_QUALIFIER",
+                                                                "counterexamples_count":  0
+                                                            }
+                                                        ],
+                                    "scientific_hard_gate_passed":  true,
+                                    "quality_score":  0.912,
+                                    "status":  "APPROVED_WITH_QUALIFIERS",
+                                    "version":  1,
+                                    "m64_artifact_id":  "uart-1796860102633-e0a9f8a1",
+                                    "m65_claim_ids":  [
+                                                          "clm-1796860102629-84bb86"
+                                                      ]
+                                }
+                            ],
+    "mp4_renders_attempted":  3,
+    "mp4_renders_verified":  3,
+    "mp4_results":  [
+                        {
+                            "label":  "MP4-1 Fourier Series (Mathematics)",
+                            "topic":  "Fourier Series harmonic decomposition",
+                            "domain":  "mathematics",
+                            "create_job_id":  "create-1796860102911-ce3d04",
+                            "status":  "COMPLETED",
+                            "mp4_path":  "C:\\Project\\video\\server\\outputs\\m43\\m43-1796860103210-82aee4\\final.mp4",
+                            "mp4_exists":  true,
+                            "mp4_bytes":  867084,
+                            "ffprobe_duration_sec":  24,
+                            "m64_video_artifact_id":  "uart-1796860119459-8624c706",
+                            "video_stream":  "h264 1920x1080",
+                            "audio_stream":  "aac"
+                        },
+                        {
+                            "label":  "MP4-2 Photosynthesis (Biology)",
+                            "topic":  "Photosynthesis light reactions and Calvin cycle",
+                            "domain":  "biology",
+                            "create_job_id":  "create-1796860120557-78feab",
+                            "status":  "COMPLETED",
+                            "mp4_path":  "C:\\Project\\video\\server\\outputs\\m43\\m43-1796860120810-891b91\\final.mp4",
+                            "mp4_exists":  true,
+                            "mp4_bytes":  919382,
+                            "ffprobe_duration_sec":  24,
+                            "m64_video_artifact_id":  "uart-1796860136334-9ef5d220",
+                            "video_stream":  "h264 1920x1080",
+                            "audio_stream":  "aac"
+                        },
+                        {
+                            "label":  "MP4-3 Electromagnetic Induction (Physics)",
+                            "topic":  "Projectile motion and energy conservation",
+                            "domain":  "physics",
+                            "create_job_id":  "create-1796860138224-a2f5d4",
+                            "status":  "COMPLETED",
+                            "mp4_path":  "C:\\Project\\video\\server\\outputs\\m43\\m43-1796860138481-90dbd2\\final.mp4",
+                            "mp4_exists":  true,
+                            "mp4_bytes":  897015,
+                            "ffprobe_duration_sec":  24,
+                            "m64_video_artifact_id":  "uart-1796860154737-f11c5e61",
+                            "video_stream":  "h264 1920x1080",
+                            "audio_stream":  "aac"
+                        }
+                    ]
+}

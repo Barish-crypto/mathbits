@@ -726,4 +726,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(reasoningPage, /Downstream M4 Video Impact/);
     assert.match(reasoningPage, /never raw internal chain-of-thought/);
   });
+
+  it("M7.4 Adaptive Explanation Intelligence controls & preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m74-explanation-controls/);
+    assert.match(createStudio, /m74-explanation-panel/);
+    assert.match(createStudio, /\/api\/v1\/explanations\/generate/);
+    assert.match(createStudio, /Audience Level/);
+    assert.match(createStudio, /Explanation Depth/);
+    assert.match(createStudio, /Analogy Preference/);
+    assert.match(createStudio, /Misconception Coverage/);
+    assert.match(createStudio, /Important Assumptions &amp; Limitations/);
+  });
 });

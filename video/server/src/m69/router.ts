@@ -455,8 +455,9 @@ export async function handleM69V1Request(
         });
         return true;
       }
-      // Enrich plan preview with M7.1 Universal Topic Understanding (non-blocking)
+      // Enrich plan preview with M7.1 Universal Topic Understanding + M7.4 Adaptive Explanation Plan (non-blocking)
       let topic_understanding: unknown = null;
+      let explanation_plan: unknown = null;
       const bodyObj = (req.body || {}) as Record<string, unknown>;
       if (typeof bodyObj.topic === "string" && bodyObj.topic.trim().length > 0) {
         try {
@@ -471,8 +472,25 @@ export async function handleM69V1Request(
         } catch {
           topic_understanding = null;
         }
+        try {
+          const { getSharedM74Engine } = await import("../m74/index.js");
+          const m74 = getSharedM74Engine({ db });
+          explanation_plan = await m74.generateExplanationPlan({
+            topic: bodyObj.topic,
+            domain: typeof bodyObj.domain === "string" && bodyObj.domain !== "auto" ? bodyObj.domain : undefined,
+            language: typeof bodyObj.language === "string" ? bodyObj.language : undefined,
+            duration_sec: typeof bodyObj.duration_target_sec === "number" ? bodyObj.duration_target_sec : undefined,
+            config: typeof bodyObj.explanation_config === "object" && bodyObj.explanation_config
+              ? (bodyObj.explanation_config as any)
+              : undefined,
+            persist: false,
+            owner_id: user.id,
+          });
+        } catch {
+          explanation_plan = null;
+        }
       }
-      sendOk({ ...preview, topic_understanding });
+      sendOk({ ...preview, topic_understanding, explanation_plan });
       return true;
     }
 
@@ -1089,6 +1107,92 @@ export async function handleM69V1Request(
         });
       } else {
         sendOk({ reasoning_case: rc });
+      }
+      return true;
+    }
+
+    // ── 3e. M7.4 Adaptive Explanation Intelligence Engine API (/api/v1/explanations/*) ─
+    if (path === "/api/v1/explanations/generate" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const persist = body.persist !== false;
+      if (persist && !requireMutatorRole(user, "persist_explanation_plan", sendErr)) return true;
+      const topicText = typeof body.topic === "string" ? body.topic.trim() : "";
+      if (!topicText) {
+        sendErr("VALIDATION_ERROR", "topic (non-empty string) is required");
+        return true;
+      }
+      const san = sanitizeUntrustedResearchContent(topicText);
+      if (san.injectionDetected) {
+        sendErr("VALIDATION_ERROR", "Rejected topic containing prompt-injection directives", {
+          matchedRuleIds: san.matchedRuleIds,
+        });
+        return true;
+      }
+      const idempHeader = extractHeader(req.headers, "idempotency-key");
+      const { getSharedM74Engine } = await import("../m74/index.js");
+      const m74 = getSharedM74Engine({ db });
+      try {
+        const plan = await m74.generateExplanationPlan({
+          ...(body as any),
+          topic: topicText,
+          owner_id: user.id,
+          persist,
+          idempotency_key: idempHeader ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
+        });
+        sendOk({ explanation_plan: plan }, { status: persist ? 201 : 200 });
+      } catch (e) {
+        sendErr("VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/explanations/plans" && method === "GET") {
+      const { getSharedM74Engine } = await import("../m74/index.js");
+      const m74 = getSharedM74Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m74.listExplanationPlans(user, 200);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ plans: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1ExplanationMatch = path.match(/^\/api\/v1\/explanations\/plans\/([^/]+)(?:\/(quality|segments))?$/);
+    if (v1ExplanationMatch && method === "GET") {
+      const expId = decodeURIComponent(v1ExplanationMatch[1]!);
+      const sub = v1ExplanationMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(expId)) {
+        sendErr("VALIDATION_ERROR", "Invalid explanation plan ID");
+        return true;
+      }
+      const { getSharedM74Engine } = await import("../m74/index.js");
+      const m74 = getSharedM74Engine({ db });
+      const lookup = m74.getExplanationPlanById(expId, user);
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Explanation plan not found: ${expId}`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.plan) {
+        sendErr("PERMISSION_DENIED", `Access denied to explanation plan: ${expId}`);
+        return true;
+      }
+      if (sub === "quality") {
+        sendOk({
+          explanation_id: lookup.plan.explanation_id,
+          status: lookup.plan.status,
+          version: lookup.plan.version,
+          quality_report: lookup.plan.quality_report,
+          refinement_history: lookup.plan.refinement_history,
+          pacing_report: lookup.plan.pacing_report,
+        });
+      } else if (sub === "segments") {
+        sendOk({
+          explanation_id: lookup.plan.explanation_id,
+          audience_profile: lookup.plan.audience_profile,
+          explanation_segments: lookup.plan.explanation_segments,
+        });
+      } else {
+        sendOk({ explanation_plan: lookup.plan });
       }
       return true;
     }

@@ -116,6 +116,12 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/reasoning/cases", tag: "Reasoning", summary: "List owner-scoped scientific reasoning validation history", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
   { method: "GET", path: "/api/v1/reasoning/cases/{id}", tag: "Reasoning", summary: "Inspect a persisted ScientificReasoningCase with full formal steps, assumptions, counterexamples, and M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/reasoning/cases/{id}/verdict", tag: "Reasoning", summary: "Inspect concise scientific verdict, uncertainty, and graduated M4 downstream video production impact", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M7.4 Adaptive Explanation Intelligence Engine
+  { method: "POST", path: "/api/v1/explanations/generate", tag: "Explanations", summary: "Generate an audience-adaptive, M7.3-gated ExplanationPlan with progressive segments, bounded analogies, misconceptions, and M4/M6 handoff", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "GET", path: "/api/v1/explanations/plans", tag: "Explanations", summary: "List owner-scoped persisted M7.4 ExplanationPlan versions", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/explanations/plans/{id}", tag: "Explanations", summary: "Inspect a persisted M7.4 ExplanationPlan with M6.2/M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/explanations/plans/{id}/quality", tag: "Explanations", summary: "Inspect 14-dimension Explanation Quality Report, scientific hard gate, pacing, and refinement history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/explanations/plans/{id}/segments", tag: "Explanations", summary: "Inspect progressive explanation segments and visual recommendations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
