@@ -90,6 +90,7 @@ export default function CreatePage() {
   const [scriptPreview, setScriptPreview] = useState<ScriptPreview | null>(null);
   const [previewError, setPreviewError] = useState("");
   const [subjectFilter, setSubjectFilter] = useState<SubjectId | "all">("all");
+  const [evidenceMode, setEvidenceMode] = useState(false);
   const gradeGroups = subjectGroupsForGrade(formData.gradeLevel);
   const visibleGroups =
     subjectFilter === "all" ? gradeGroups : gradeGroups.filter((g) => g.id === subjectFilter);
@@ -225,6 +226,38 @@ export default function CreatePage() {
     const acceptTimer = window.setTimeout(() => ac.abort(), FREE_PRODUCE_ACCEPT_TIMEOUT_MS);
 
     try {
+      if (evidenceMode) {
+        const effectiveTopic = (topic || scriptPreview?.topic || "").trim();
+        if (!effectiveTopic) {
+          throw new Error(
+            uiLang === "en"
+              ? "Please enter a topic for Evidence Mode (M4.3)."
+              : "Vui lòng nhập chủ đề khi bật Chế độ bằng chứng (M4.3)."
+          );
+        }
+        const m43Res = await fetch("/api/m43/jobs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: ac.signal,
+          body: JSON.stringify({
+            topic: effectiveTopic,
+            language: formData.language === "en" ? "en" : "vi",
+            orientation: "vertical_9x16",
+            targetDurationSec: durationTarget,
+            startImmediately: true,
+          }),
+        });
+        const m43Parsed = await parseFetchJson<{ jobId?: string; status?: string; error?: string }>(m43Res);
+        if (!m43Parsed.ok) {
+          throw new Error(m43Parsed.data?.error || `M4.3 failed (${m43Parsed.status})`);
+        }
+        if (!m43Parsed.data?.jobId) throw new Error("M4.3 API did not return jobId");
+        setCreatedJobId(m43Parsed.data.jobId);
+        setStepIndex(PROGRESS_KEYS.length - 1);
+        router.push(`/m43?jobId=${encodeURIComponent(m43Parsed.data.jobId)}`);
+        return;
+      }
+
       const res = await fetch("/api/pipeline/free-produce", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -714,12 +747,41 @@ export default function CreatePage() {
           </div>
         )}
 
+        <div className="rounded-lg border border-gray-700 bg-gray-800/70 p-4 space-y-1.5">
+          <label className="flex items-start gap-3 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={evidenceMode}
+              onChange={(e) => setEvidenceMode(e.target.checked)}
+              className="mt-1 h-4 w-4 rounded border-gray-600 bg-gray-900 text-sky-500 focus:ring-sky-500"
+            />
+            <span className="space-y-1">
+              <span className="block text-sm font-medium text-sky-300">
+                {uiLang === "en"
+                  ? "Evidence Mode (M4.3 · 16 stages, M3 traceability, narration & subtitles, SHA256 QC)"
+                  : "Chế độ bằng chứng (M4.3 · 16 bước, truy vết nguồn M3, giọng đọc/phụ đề, QC & SHA256)"}
+              </span>
+              <span className="block text-xs text-gray-400">
+                {uiLang === "en"
+                  ? "Leave OFF for fast MathBits 1-board Cyber-Lab HUD algorithm reels (Binary Search, Merge Sort, music_only). Turn ON for M4.2 science/math topics needing full source traceability."
+                  : "Để TẮT để xuất nhanh reel thuật toán 1 bảng Cyber-Lab HUD (Binary Search, Merge Sort, music_only). Bật LÊN cho chủ đề khoa học/toán M4.2 cần truy vết nguồn & báo cáo QC."}
+              </span>
+            </span>
+          </label>
+        </div>
+
         <button
           type="submit"
-          disabled={loading || !pick}
+          disabled={loading || (!evidenceMode && !pick)}
           className="w-full bg-teal-600 hover:bg-teal-500 disabled:opacity-50 rounded-lg py-3 font-medium text-lg"
         >
-          {loading ? uiCopy.create(uiLang, "submitBusy") : uiCopy.create(uiLang, "submitIdle")}
+          {loading
+            ? uiCopy.create(uiLang, "submitBusy")
+            : evidenceMode
+              ? uiLang === "en"
+                ? "Produce — Evidence Mode (M4.3)"
+                : "Produce — Chế độ bằng chứng (M4.3)"
+              : uiCopy.create(uiLang, "submitIdle")}
         </button>
       </form>
 

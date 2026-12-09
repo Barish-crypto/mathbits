@@ -152,8 +152,11 @@ export default function M43ProductionPage() {
 
   useEffect(() => {
     try {
-      const q = new URLSearchParams(window.location.search).get("topic");
-      if (q?.trim()) setTopic(q.trim());
+      const params = new URLSearchParams(window.location.search);
+      const qTopic = params.get("topic");
+      const qJobId = params.get("jobId");
+      if (qTopic?.trim()) setTopic(qTopic.trim());
+      if (qJobId?.trim()) setSelectedId(qJobId.trim());
     } catch {
       /* ignore */
     }

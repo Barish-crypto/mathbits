@@ -437,7 +437,10 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(m43, /useUiLang|uiCopy\.m43/);
     assert.match(m43, /\/api\/m43\/domains/);
     assert.match(m43, /Number\.isFinite/);
-    assert.match(read("page.tsx"), /href="\/m43"|m43Title/);
-    assert.match(read("create/page.tsx"), /href="\/m43"|linkM43/);
+    assert.match(m43, /params\.get\("jobId"\)/);
+    const create = read("create/page.tsx");
+    assert.match(create, /evidenceMode/);
+    assert.match(create, /\/api\/m43\/jobs/);
+    assert.match(create, /\/m43\?jobId=/);
   });
 });

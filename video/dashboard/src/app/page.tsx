@@ -55,11 +55,6 @@ export default function Home() {
           <a href="/create">
             <Button type="button">{uiCopy.home(lang, "ctaCreate")}</Button>
           </a>
-          <a href="/m43">
-            <Button type="button" variant="secondary">
-              {uiCopy.home(lang, "ctaM43")}
-            </Button>
-          </a>
           <a href="/knowledge">
             <Button type="button" variant="secondary">
               {uiCopy.home(lang, "ctaSim")}
@@ -134,31 +129,6 @@ export default function Home() {
                 ))}
               </div>
             </div>
-          ))}
-        </div>
-      </Panel>
-
-      <Panel className="space-y-3 border-ku-accent/30">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium text-ku-text">{uiCopy.home(lang, "m43Title")}</h2>
-          <a href="/m43" className="text-sm text-ku-accentText font-medium hover:underline">
-            {uiCopy.home(lang, "m43Cta")} →
-          </a>
-        </div>
-        <p className="text-sm text-ku-muted max-w-3xl">{uiCopy.home(lang, "m43Blurb")}</p>
-        <div className="flex flex-wrap gap-2">
-          {[
-            "Quadratic function y = x^2 - 2x - 3",
-            "Projectile motion",
-            "DNA replication",
-          ].map((preset) => (
-            <a
-              key={preset}
-              href={`/m43?topic=${encodeURIComponent(preset)}`}
-              className="rounded-lg border border-ku-border px-3 py-1.5 text-xs text-ku-muted hover:border-ku-accent/40 hover:text-ku-accentText"
-            >
-              {preset}
-            </a>
           ))}
         </div>
       </Panel>
