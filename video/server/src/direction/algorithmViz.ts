@@ -215,6 +215,12 @@ export interface VizFrame {
   changed?: number[];
   /** Graph search frontier (queue/stack ids) — soft rings during BFS/DFS. */
   frontier?: number[];
+  /** Continuous normalized playback clock t ∈ [0, 1] stamped by vizFrameAt. */
+  time01?: number;
+  /** 0-based active discrete step index stamped by vizFrameAt. */
+  stepIndex?: number;
+  /** Total discrete teaching steps in the timeline. */
+  totalSteps?: number;
 }
 
 /**
@@ -555,7 +561,7 @@ export function motionProfileFor(hint: string): {
   // Graph boards: short hold so freezedetect does not flag ~2s static triplicate pads.
   if (/graph|bfs|dfs/.test(k)) return { hold: 0.08, motionFps: 24, denseMinSteps: 12 };
   if (/binary|linear|search|bubble|quick|merge|selection|\bsort\b/.test(k)) {
-    return { hold: 0.22, motionFps: 24, denseMinSteps: 40 };
+    return { hold: 0.14, motionFps: 24, denseMinSteps: 40 };
   }
   if (/hash|stack|queue|recursion|linked|big.?o|array/.test(k)) {
     return { hold: 0.12, motionFps: 24, denseMinSteps: 28 };
@@ -593,8 +599,8 @@ export function stepPacingWeight(frame: Pick<VizFrame, "label" | "algoName">): n
     frame.algoName || ""
   );
   if (smoothFamily) {
-    if (frame.label === "done" || frame.label === "found") return 2.6;
-    if (frame.label === "initial" || frame.label === "setup") return 1.15;
+    if (frame.label === "done" || frame.label === "found") return 2.0;
+    if (frame.label === "initial" || frame.label === "setup") return 1.1;
     if (frame.label === "while") return 0.85; // don't stall on identical lo/hi boards
     if (frame.label === "swap") return 1.35;
     if (frame.label === "mid" || frame.label === "go_left" || frame.label === "go_right") return 1.25;
@@ -649,13 +655,19 @@ export function vizFrameAt(steps: VizFrame[], t01: number): VizFrame {
   const total = weights.reduce((acc, w) => acc + w, 0) || 1;
   let acc = 0;
   const target = t * total;
-  const stampGraphScrub = (frame: VizFrame): VizFrame => {
+  const stampClock = (frame: VizFrame, stepIdx: number): VizFrame => {
     const graph =
       frame.layout === "graph" ||
       /bfs|dfs/i.test(frame.algoName || "") ||
       steps.some((s) => s.layout === "graph");
-    // Global t01 keeps the scrub moving through hold pads (job-free-1796770062179 freezedetect).
-    return graph ? { ...frame, cursorX: t } : frame;
+    // Global t01 keeps continuous visual telemetry moving across hold pads on every board.
+    return {
+      ...frame,
+      time01: t,
+      stepIndex: stepIdx,
+      totalSteps: steps.length,
+      ...(graph ? { cursorX: t } : {}),
+    };
   };
   for (let s = 0; s < weights.length; s++) {
     const w = weights[s]!;
@@ -665,13 +677,14 @@ export function vizFrameAt(steps: VizFrame[], t01: number): VizFrame {
       const a = steps[s]!;
       const b = steps[s + 1]!;
       const hold = segmentHoldFor(a, b);
-      if (local <= hold) return stampGraphScrub({ ...a, index: s });
+      if (local <= hold) return stampClock({ ...a, index: s }, s);
       const mt = easeInOutCubic((local - hold) / Math.max(1e-6, 1 - hold));
-      return stampGraphScrub({ ...lerpVizFrame(a, b, mt), index: s });
+      const activeIdx = mt >= 0.5 ? Math.min(steps.length - 1, s + 1) : s;
+      return stampClock({ ...lerpVizFrame(a, b, mt), index: s }, activeIdx);
     }
     acc = end;
   }
-  return stampGraphScrub({ ...steps[steps.length - 1]!, index: steps.length - 1 });
+  return stampClock({ ...steps[steps.length - 1]!, index: steps.length - 1 }, steps.length - 1);
 }
 
 /**
@@ -791,11 +804,11 @@ function binaryStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
     label === "setup"
       ? "Binary Search"
       : label === "while"
-        ? "con lo <= hi?"
+        ? "Còn lo <= hi?"
         : label === "mid"
           ? `mid = ${midVal}`
           : label === "found"
-            ? `tim thay ${target}`
+            ? `Tìm thấy ${target}!`
             : label === "go_right"
               ? `${midVal} < ${target}`
               : label === "go_left"
@@ -803,28 +816,28 @@ function binaryStepToFrame(step: AlgorithmStepEvent, index: number): VizFrame {
                 : label;
   const caption =
     label === "setup"
-      ? "mang da sort · gan lo / hi"
+      ? "Mảng đã sắp xếp · Đặt lo / hi"
       : label === "while"
-        ? `lo=${lo} · hi=${hi} · con trong khoang`
+        ? `lo=${lo} · hi=${hi} · Còn trong khoảng`
         : label === "mid"
           ? "mid = (lo + hi) // 2"
           : label === "found"
             ? `nums[mid] == target · return ${mid}`
             : label === "go_right"
-              ? "bo nua trai · lo = mid + 1"
+              ? "Bỏ nửa trái · lo = mid + 1"
               : label === "go_left"
-                ? "bo nua phai · hi = mid - 1"
+                ? "Bỏ nửa phải · hi = mid - 1"
                 : label;
   const status =
     label === "found"
-      ? `target ${target} · tim tai ${mid}`
+      ? `Đích ${target} · Tìm tại ô [${mid}]`
       : label === "setup"
-        ? `target ${target} · ${sorted.length} o`
+        ? `Đích ${target} · ${sorted.length} ô`
         : label === "go_right"
-          ? `target ${target} · bo trai`
+          ? `Đích ${target} · Loại nửa trái`
           : label === "go_left"
-            ? `target ${target} · bo phai`
-            : `target ${target} · con ${leftCount(lo, hi)}`;
+            ? `Đích ${target} · Loại nửa phải`
+            : `Đích ${target} · Còn ${leftCount(lo, hi)} ô`;
   return bsBase(sorted, target, {
     index,
     label,
@@ -1031,7 +1044,7 @@ function drawTextSpec(
   // plain lines like `return mid` that otherwise fall back to sanitized text=.
   if (writer) {
     const file = writer(id, content);
-    return `drawtext=fontfile=${ff}:textfile=${file}:${rest}`;
+    return `drawtext=fontfile=${ff}:textfile=${file}:expansion=none:${rest}`;
   }
   return `drawtext=fontfile=${ff}:text=${escDraw(content)}:${rest}`;
 }
@@ -1098,6 +1111,9 @@ type BoardFrame = Pick<
   | "lossValue"
   | "changed"
   | "frontier"
+  | "time01"
+  | "stepIndex"
+  | "totalSteps"
 >;
 
 function fontArg(fontFile: string): string {
@@ -1227,201 +1243,541 @@ function appendCompactCodePanel(
   });
 }
 
-/** Equal-size cells + lo/mid/hi pointers + code panel (TikTok Binary Search style). */
+/**
+ * Equal-size cells + live shrinking bracket + speed-duel arena + code tracer.
+ * MathBits signature "Cyber-Lab Tactical HUD" — continuous motion via time01
+ * eliminates dead black void and frozen-slideshow frames (REGRESSION job-free-1796812556715).
+ */
 export function buildSearchBoardLavfi(
   w: number,
   h: number,
   frame: BoardFrame,
   fontFile?: string | null,
-  textWriter?: DrawTextWriter
+  textWriter?: DrawTextWriter,
+  uiFontFile?: string | null
 ): string {
   const arr = frame.array.length ? frame.array : [...BINARY_SEARCH_ARRAY];
+  const n = arr.length;
+  const t01 = Math.max(0, Math.min(1, frame.time01 ?? 0));
+  const pulse = 0.5 + 0.5 * Math.sin(t01 * Math.PI * 16);
+  const slowWave = 0.5 + 0.5 * Math.sin(t01 * Math.PI * 6);
+  const isFound = frame.label === "found";
+  const isCut = frame.label === "go_left" || frame.label === "go_right";
+  const isLinear = frame.algoName === "Linear Search";
+
   // Keep side margins generous so lo/hi on edge cells never clip in 9:16.
-  const marginX = Math.floor(w * 0.055);
-  const boardY = Math.floor(h * 0.175);
-  const cellH = Math.max(92, Math.min(124, Math.floor(h * 0.064)));
-  const gap = Math.max(5, Math.floor(w * 0.01));
-  const usable = w - marginX * 2 - gap * (arr.length - 1);
-  const cellW = Math.max(52, Math.floor(usable / arr.length));
-  const hi = new Set(frame.highlight || []);
+  const marginX = Math.floor(w * 0.052);
+  const boardY = Math.floor(h * 0.168); // ~322px
+  const cellH = Math.max(108, Math.min(132, Math.floor(h * 0.068))); // ~130px
+  const gap = Math.max(6, Math.floor(w * 0.01));
+  const usable = w - marginX * 2 - gap * (n - 1);
+  const cellW = Math.max(52, Math.floor(usable / n));
+  const hiSet = new Set(frame.highlight || []);
   const dim = new Set(frame.dim || []);
   const changed = new Set(frame.changed || []);
-  const font = fontFile || resolveDrawFont();
-  const parts: string[] = [
-    `drawbox=x=0:y=0:w=${w}:h=${h}:color=${hex("#020617")}@1:t=fill`,
-    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.125)}:color=${hex("#0f172a")}@0.98:t=fill`,
-    `drawbox=x=0:y=${Math.floor(h * 0.125) - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.55:t=fill`,
-  ];
-  const layouts: Array<{ i: number; x: number; cx: number }> = [];
-  const codeLines =
-    frame.algoName === "Linear Search"
-      ? ([
-          "def linear_search(nums, target):",
-          "    for i, x in enumerate(nums):",
-          "        if x == target:",
-          "            return i",
-          "    return -1",
-        ] as const)
-      : BINARY_SEARCH_CODE;
+  const monoFont = fontFile || resolveDrawFont();
+  const uiFont = uiFontFile || resolveUiFont() || monoFont;
+  const m = frame.markers || {};
 
-  arr.forEach((v, i) => {
+  const layouts: Array<{ i: number; x: number; cx: number }> = [];
+  for (let i = 0; i < n; i++) {
     const x = marginX + i * (cellW + gap);
-    const cx = x + Math.floor(cellW / 2);
-    layouts.push({ i, x, cx });
-    const fill = hi.has(i) ? hex("#3b82f6") : dim.has(i) ? hex("#1f2937") : hex("#374151");
-    const alpha = dim.has(i) ? "0.4" : "0.95";
+    layouts.push({ i, x, cx: x + Math.floor(cellW / 2) });
+  }
+
+  // Layer 0: Deep obsidian cyber-lab backdrop + architectural blueprint grid + continuous ambient light
+  const parts: string[] = [
+    `drawbox=x=0:y=0:w=${w}:h=${h}:color=${hex("#030816")}@1:t=fill`,
+  ];
+
+  // Subtle blueprint grid (6 vertical rails + horizontal guides) for depth
+  for (let col = 1; col <= 5; col++) {
+    const gx = Math.floor((w * col) / 6);
+    parts.push(`drawbox=x=${gx}:y=0:w=1:h=${h}:color=${hex("#0f274a")}@0.38:t=fill`);
+  }
+  for (let row = 1; row <= 8; row++) {
+    const gy = Math.floor((h * row) / 9);
+    parts.push(`drawbox=x=0:y=${gy}:w=${w}:h=1:color=${hex("#0f274a")}@0.28:t=fill`);
+  }
+
+  // Continuous drifting horizon light band across the arena (alive every frame, prevents freeze warnings)
+  const scanBandH = Math.floor(h * 0.11);
+  const scanBandY = Math.floor(h * 0.14 + t01 * (h * 0.68));
+  parts.push(
+    `drawbox=x=0:y=${scanBandY}:w=${w}:h=${scanBandH}:color=${isFound ? hex("#065f46") : hex("#0c4a6e")}@0.13:t=fill`
+  );
+  parts.push(
+    `drawbox=x=0:y=${scanBandY + Math.floor(scanBandH / 2)}:w=${w}:h=3:color=${isFound ? hex("#34d399") : hex("#38bdf8")}@0.28:t=fill`
+  );
+
+  // Smooth vertical spotlight beam tracking mid (or center of [lo..hi])
+  const focusIdx =
+    m.mid != null && Number.isFinite(m.mid)
+      ? m.mid
+      : m.lo != null && m.hi != null
+        ? (m.lo + m.hi) / 2
+        : (n - 1) / 2;
+  const beamCx = fractionalLayoutCx(layouts, focusIdx) ?? Math.floor(w / 2);
+  const beamW = Math.floor(cellW * (1.7 + 0.35 * pulse));
+  parts.push(
+    `drawbox=x=${Math.max(0, beamCx - Math.floor(beamW / 2))}:y=${Math.floor(h * 0.11)}:w=${beamW}:h=${Math.floor(h * 0.78)}:color=${isFound ? hex("#10b981") : hex("#0ea5e9")}@${(0.06 + 0.04 * pulse).toFixed(3)}:t=fill`
+  );
+
+  // Zone 1 backdrop: Top frosted header + neon progress ribbon
+  const headerH = Math.floor(h * 0.118); // ~226px
+  parts.push(`drawbox=x=0:y=0:w=${w}:h=${headerH}:color=${hex("#071226")}@0.95:t=fill`);
+  parts.push(`drawbox=x=0:y=${headerH - 2}:w=${w}:h=2:color=${hex("#38bdf8")}@0.55:t=fill`);
+  // Top continuous progress ribbon
+  parts.push(`drawbox=x=0:y=0:w=${w}:h=10:color=${hex("#0f172a")}@1:t=fill`);
+  const topProgW = Math.max(12, Math.floor(w * Math.max(0.02, t01)));
+  parts.push(
+    `drawbox=x=0:y=0:w=${topProgW}:h=10:color=${isFound ? hex("#10b981") : hex("#22d3ee")}@0.95:t=fill`
+  );
+  parts.push(
+    `drawbox=x=${Math.max(0, topProgW - 16)}:y=0:w=16:h=10:color=${hex("#fde047")}@1:t=fill`
+  );
+
+  const codeLines = isLinear
+    ? ([
+        "def linear_search(nums, target):",
+        "    for i, x in enumerate(nums):",
+        "        if x == target:",
+        "            return i",
+        "    return -1",
+      ] as const)
+    : BINARY_SEARCH_CODE;
+
+  // Zone 2: Hero Array Cells (active range glow, crimson cut slash on eliminated cells, pulsing halo on mid)
+  arr.forEach((_v, i) => {
+    const L = layouts[i]!;
+    const x = L.x;
+    const isActive = hiSet.has(i);
+    const isDim = dim.has(i);
+    const fill = isActive
+      ? isFound
+        ? hex("#059669")
+        : isCut
+          ? hex("#dc2626")
+          : hex("#2563eb")
+      : isDim
+        ? hex("#0f172a")
+        : hex("#1e293b");
+    const alpha = isDim ? "0.62" : "0.97";
     parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${fill}@${alpha}:t=fill`);
-    if (hi.has(i)) {
+
+    if (isDim) {
+      // Eliminated crimson top cap + mid strike bar so viewers FEEL half the array cut off
+      parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=5:color=${hex("#ef4444")}@0.55:t=fill`);
       parts.push(
-        `drawbox=x=${x - 3}:y=${boardY - 3}:w=${cellW + 6}:h=${cellH + 6}:color=${hex("#38bdf8")}@0.25:t=fill`
+        `drawbox=x=${x + 10}:y=${boardY + Math.floor(cellH / 2) - 2}:w=${cellW - 20}:h=4:color=${hex("#ef4444")}@0.42:t=fill`
+      );
+      parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${hex("#334155")}@0.45:t=2`);
+    } else if (!isActive) {
+      // Active candidate inside [lo..hi]
+      parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${hex("#38bdf8")}@0.55:t=2`);
+      parts.push(`drawbox=x=${x}:y=${boardY}:w=${cellW}:h=4:color=${hex("#38bdf8")}@0.7:t=fill`);
+    }
+
+    if (isActive) {
+      const pad = 4 + Math.round(3 * pulse);
+      const glowColor = isFound ? hex("#34d399") : isCut ? hex("#fb7185") : hex("#38bdf8");
+      parts.push(
+        `drawbox=x=${x - pad}:y=${boardY - pad}:w=${cellW + pad * 2}:h=${cellH + pad * 2}:color=${glowColor}@${(0.24 + 0.16 * pulse).toFixed(3)}:t=fill`
       );
       parts.push(
-        `drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${hex("#60a5fa")}@1:t=4`
+        `drawbox=x=${x}:y=${boardY}:w=${cellW}:h=${cellH}:color=${isFound ? hex("#6ee7b7") : hex("#93c5fd")}@1:t=4`
       );
     }
+
     if (changed.has(i)) {
       parts.push(
-        `drawbox=x=${x - 5}:y=${boardY - 5}:w=${cellW + 10}:h=${cellH + 10}:color=${hex("#22d3ee")}@1:t=5`
+        `drawbox=x=${x - 6}:y=${boardY - 6}:w=${cellW + 12}:h=${cellH + 12}:color=${hex("#22d3ee")}@0.95:t=4`
       );
     }
   });
 
-  if (font) {
-    const ff = fontArg(font);
+  // Dynamic shrinking active search-range bracket [ lo ===== hi ] directly below cell indices
+  const loClamped = m.lo != null && Number.isFinite(m.lo) ? Math.max(0, Math.min(n - 1, m.lo)) : 0;
+  const hiClamped =
+    m.hi != null && Number.isFinite(m.hi) ? Math.max(loClamped, Math.min(n - 1, m.hi)) : n - 1;
+  const bx1 = fractionalLayoutCx(layouts, loClamped) ?? layouts[0]!.cx;
+  const bx2 = fractionalLayoutCx(layouts, hiClamped) ?? layouts[n - 1]!.cx;
+  const brLeft = Math.max(marginX, Math.min(bx1, bx2) - Math.floor(cellW * 0.46));
+  const brRight = Math.min(w - marginX, Math.max(bx1, bx2) + Math.floor(cellW * 0.46));
+  const brW = Math.max(24, brRight - brLeft);
+  const brY = boardY + cellH + 54;
+  const brColor = isFound ? hex("#10b981") : hex("#38bdf8");
+  parts.push(`drawbox=x=${brLeft}:y=${brY}:w=${brW}:h=5:color=${brColor}@0.95:t=fill`);
+  parts.push(`drawbox=x=${brLeft}:y=${brY - 12}:w=5:h=22:color=${brColor}@0.95:t=fill`);
+  parts.push(`drawbox=x=${brLeft + brW - 5}:y=${brY - 12}:w=5:h=22:color=${brColor}@0.95:t=fill`);
+
+  if (monoFont && uiFont) {
+    const ffUi = fontArg(uiFont);
+    const ffMono = fontArg(monoFont);
+
+    // Zone 1 Header text: Brand kicker + Title + Complexity + Step Pill
     parts.push(
       drawTextSpec(
-        ff,
+        ffUi,
+        "MATHBITS LAB · MÔ PHỎNG TRỰC TIẾP",
+        `x=${marginX}:y=${Math.floor(h * 0.022)}:fontsize=24:fontcolor=0x38bdf8`,
+        textWriter,
+        "kicker"
+      )
+    );
+    parts.push(
+      drawTextSpec(
+        ffUi,
         frame.algoName || "Binary Search",
-        `x=${marginX}:y=${Math.floor(h * 0.05)}:fontsize=56:fontcolor=0xffffff:borderw=0`,
+        `x=${marginX}:y=${Math.floor(h * 0.044)}:fontsize=56:fontcolor=0xffffff`,
         textWriter,
         "algo"
       )
     );
-    const badgeW = 180;
+    const stepNum = Math.min(
+      frame.totalSteps || 10,
+      Math.max(1, (frame.stepIndex ?? 0) + 1)
+    );
+    const stepTot = frame.totalSteps || 10;
+    const badgeW = 210;
     const badgeX = w - marginX - badgeW;
-    const badgeY = Math.floor(h * 0.045);
-    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=56:color=${hex("#1d4ed8")}@0.35:t=fill`);
+    const badgeY = Math.floor(h * 0.028);
+    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=54:color=${hex("#1d4ed8")}@0.48:t=fill`);
+    parts.push(`drawbox=x=${badgeX}:y=${badgeY}:w=${badgeW}:h=54:color=${hex("#60a5fa")}@0.85:t=2`);
     parts.push(
       drawTextSpec(
-        ff,
+        ffUi,
         frame.complexity || "O(log n)",
-        `x=${badgeX + 90}-text_w/2:y=${badgeY + 12}:fontsize=32:fontcolor=0x93c5fd`,
+        `x=${badgeX + Math.floor(badgeW / 2)}-text_w/2:y=${badgeY + 10}:fontsize=32:fontcolor=0xbfdbfe`,
         textWriter,
         "bigO"
       )
     );
+    const stepPillY = badgeY + 64;
+    parts.push(`drawbox=x=${badgeX}:y=${stepPillY}:w=${badgeW}:h=38:color=${hex("#0f172a")}@0.95:t=fill`);
+    parts.push(`drawbox=x=${badgeX}:y=${stepPillY}:w=${badgeW}:h=38:color=${hex("#334155")}@0.9:t=2`);
+    parts.push(
+      drawTextSpec(
+        ffMono,
+        `STEP ${String(stepNum).padStart(2, "0")}/${String(stepTot).padStart(2, "0")}`,
+        `x=${badgeX + Math.floor(badgeW / 2)}-text_w/2:y=${stepPillY + 7}:fontsize=22:fontcolor=0x94a3b8`,
+        textWriter,
+        "stepChip"
+      )
+    );
 
+    // Cell values, indices & change markers
     for (const L of layouts) {
       const v = arr[L.i]!;
       const muted = dim.has(L.i);
       parts.push(
         drawTextSpec(
-          ff,
+          ffUi,
           String(v),
-          `x=${L.cx}-text_w/2:y=${boardY + Math.floor(cellH / 2) - 18}:fontsize=36:fontcolor=${muted ? "0x6b7280" : "0xf9fafb"}`,
+          `x=${L.cx}-text_w/2:y=${boardY + Math.floor(cellH / 2) - 22}:fontsize=40:fontcolor=${muted ? "0x475569" : "0xf8fafc"}`,
           textWriter,
           `v${L.i}`
         )
       );
       parts.push(
-        `drawtext=fontfile=${ff}:text=${L.i}:x=${L.cx}-text_w/2:y=${boardY + cellH + 16}:fontsize=26:fontcolor=0x6b7280`
+        `drawtext=fontfile=${ffMono}:text=${L.i}:x=${L.cx}-text_w/2:y=${boardY + cellH + 14}:fontsize=24:fontcolor=${muted ? "0x475569" : "0x94a3b8"}`
       );
       if (changed.has(L.i)) {
         parts.push(
           drawTextSpec(
-            ff,
+            ffMono,
             "DOI",
-            `x=${L.cx}-text_w/2:y=${boardY - 78}:fontsize=22:fontcolor=0x22d3ee:borderw=2:bordercolor=0x020617`,
+            `x=${L.cx}-text_w/2:y=${boardY - 88}:fontsize=19:fontcolor=0x22d3ee:borderw=2:bordercolor=0x020617`,
             textWriter,
             `chg${L.i}`
           )
         );
       }
     }
-    if (changed.size > 0) {
-      const idxs = [...changed].sort((a, b) => a - b).join(",");
-      parts.push(
-        drawTextSpec(
-          ff,
-          `thay doi @ ${idxs}`,
-          `x=(w-text_w)/2:y=${boardY + cellH + 88}:fontsize=28:fontcolor=0x67e8f9`,
-          textWriter,
-          "chgBanner"
-        )
-      );
-    }
 
-    const m = frame.markers || {};
-    const pointerY = boardY - 52;
-    const tag = (idx: number | undefined, name: string, color: string) => {
+    // Gliding pointers lo / hi / mid with automatic collision separation when lo == mid == hi
+    const pointerY = boardY - 54;
+    const rawPtrs: Array<{ name: string; cx: number; color: string; thick: number }> = [];
+    const pushPtr = (idx: number | undefined, name: string, color: string, thick = 3) => {
       const cx = fractionalLayoutCx(layouts, idx);
-      if (cx == null) return;
-      parts.push(
-        `drawtext=fontfile=${ff}:text=${name}:x=${cx}-text_w/2:y=${pointerY}:fontsize=30:fontcolor=${color}`
-      );
-      parts.push(`drawbox=x=${cx - 1}:y=${pointerY + 36}:w=3:h=${boardY - (pointerY + 36)}:color=${color}@0.9:t=fill`);
-      parts.push(`drawbox=x=${cx - 6}:y=${boardY - 10}:w=12:h=12:color=${color}@1:t=fill`);
+      if (cx != null) rawPtrs.push({ name, cx, color, thick });
     };
-    tag(m.lo, "lo", "0x60a5fa");
-    tag(m.hi, "hi", "0x60a5fa");
-    tag(m.mid, "mid", "0xfbbf24");
+    pushPtr(m.lo, "lo", "0x38bdf8", 3);
+    pushPtr(m.mid, "mid", isFound ? "0x34d399" : "0xfacc15", 4);
+    pushPtr(m.hi, "hi", "0xa78bfa", 3);
 
-    const hudY = boardY + cellH + 48;
-    if (frame.status) {
+    // Offset label x cleanly when multiple pointers land on the same cell (e.g. lo=mid=hi=2)
+    rawPtrs.forEach((p, idx) => {
+      const peers = rawPtrs.filter((q) => Math.abs(q.cx - p.cx) < 48);
+      const rank = peers.indexOf(p);
+      const labelOffsetX =
+        peers.length === 1
+          ? 0
+          : peers.length === 2
+            ? rank === 0
+              ? -30
+              : 30
+            : (rank - 1) * 44;
+      const lx = Math.max(marginX + 20, Math.min(w - marginX - 20, p.cx + labelOffsetX));
       parts.push(
-        drawTextSpec(
-          ff,
-          frame.status,
-          `x=(w-text_w)/2:y=${hudY}:fontsize=36:fontcolor=0x67e8f9`,
-          textWriter,
-          "status"
-        )
+        `drawtext=fontfile=${ffMono}:text=${p.name}:x=${lx}-text_w/2:y=${pointerY}:fontsize=26:fontcolor=${p.color}:borderw=2:bordercolor=0x030816`
       );
-    }
-    const fmtIdx = (v: number) =>
-      Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1);
-    const vars: string[] = [];
-    if (m.lo != null) vars.push(`lo = ${fmtIdx(m.lo)}`);
-    if (m.mid != null) vars.push(`mid = ${fmtIdx(m.mid)}`);
-    if (m.hi != null) vars.push(`hi = ${fmtIdx(m.hi)}`);
-    if (vars.length) {
-      parts.push(
-        drawTextSpec(
-          ff,
-          vars.join("  "),
-          `x=(w-text_w)/2:y=${hudY + 42}:fontsize=30:fontcolor=0xcbd5e1`,
-          textWriter,
-          "vars"
-        )
-      );
-    }
+      if (idx === rawPtrs.findIndex((q) => Math.abs(q.cx - p.cx) < 6)) {
+        parts.push(
+          `drawbox=x=${p.cx - Math.floor(p.thick / 2)}:y=${pointerY + 32}:w=${p.thick}:h=${boardY - (pointerY + 32)}:color=${p.color}@0.95:t=fill`
+        );
+        parts.push(`drawbox=x=${p.cx - 6}:y=${boardY - 10}:w=12:h=10:color=${p.color}@1:t=fill`);
+      }
+    });
+
+    // Zone 3: High-Contrast Decision Hero Card + Live Variable Pills (y = 542..704)
+    const cardX = marginX;
+    const cardW = w - marginX * 2;
+    const decisionY = Math.floor(h * 0.285); // ~547px
+    const decisionH = 104;
+    const accentColor = isFound
+      ? hex("#10b981")
+      : isCut
+        ? hex("#f43f5e")
+        : frame.label === "mid"
+          ? hex("#f59e0b")
+          : hex("#38bdf8");
+    parts.push(
+      `drawbox=x=${cardX}:y=${decisionY}:w=${cardW}:h=${decisionH}:color=${hex("#0a162c")}@0.95:t=fill`
+    );
+    parts.push(`drawbox=x=${cardX}:y=${decisionY}:w=8:h=${decisionH}:color=${accentColor}@1:t=fill`);
+    parts.push(`drawbox=x=${cardX}:y=${decisionY}:w=${cardW}:h=${decisionH}:color=${accentColor}@0.4:t=2`);
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        frame.title || "Binary Search",
+        `x=${cardX + 26}:y=${decisionY + 12}:fontsize=40:fontcolor=${accentColor}`,
+        textWriter,
+        "decisionTitle"
+      )
+    );
     if (frame.caption) {
       parts.push(
         drawTextSpec(
-          ff,
+          ffUi,
           frame.caption,
-          `x=(w-text_w)/2:y=${hudY + 84}:fontsize=28:fontcolor=0x94a3b8`,
+          `x=${cardX + 26}:y=${decisionY + 60}:fontsize=26:fontcolor=0xe2e8f0`,
           textWriter,
           "caption"
         )
       );
     }
+    if (frame.status) {
+      parts.push(
+        drawTextSpec(
+          ffUi,
+          frame.status,
+          `x=${cardX + cardW - 24}-text_w:y=${decisionY + 20}:fontsize=24:fontcolor=0x94a3b8`,
+          textWriter,
+          "status"
+        )
+      );
+    }
 
-    // Compact 3-line snippet under HUD — readable on phone, leaves room for cells.
-    const codeFile =
-      frame.algoName === "Linear Search" ? "linear_search.py" : "binary_search.py";
+    // 4 Live Variable Pills row (lo, mid, hi, target)
+    const fmtIdx = (v: number) =>
+      Math.abs(v - Math.round(v)) < 0.05 ? String(Math.round(v)) : v.toFixed(1);
+    const pillY = decisionY + decisionH + 14; // ~665px
+    const pillH = 48;
+    const pillGap = 12;
+    const pillW = Math.floor((cardW - pillGap * 3) / 4);
+    const pillSpecs: Array<{ label: string; color: string; id: string }> = [
+      { label: `lo = ${m.lo != null ? fmtIdx(m.lo) : "-"}`, color: "0x38bdf8", id: "pillLo" },
+      { label: `mid = ${m.mid != null ? fmtIdx(m.mid) : "-"}`, color: "0xfacc15", id: "pillMid" },
+      { label: `hi = ${m.hi != null ? fmtIdx(m.hi) : "-"}`, color: "0xa78bfa", id: "pillHi" },
+      { label: `đích = ${m.target ?? BINARY_SEARCH_TARGET}`, color: "0x34d399", id: "pillTgt" },
+    ];
+    pillSpecs.forEach((p, idx) => {
+      const px = cardX + idx * (pillW + pillGap);
+      parts.push(`drawbox=x=${px}:y=${pillY}:w=${pillW}:h=${pillH}:color=${hex("#0b1930")}@0.95:t=fill`);
+      parts.push(`drawbox=x=${px}:y=${pillY}:w=${pillW}:h=${pillH}:color=${p.color}@0.55:t=2`);
+      parts.push(
+        drawTextSpec(
+          ffMono,
+          p.label,
+          `x=${px + Math.floor(pillW / 2)}-text_w/2:y=${pillY + 11}:fontsize=24:fontcolor=${p.color}`,
+          textWriter,
+          p.id
+        )
+      );
+    });
+
+    // Zone 4 — THE VIRAL DIFFERENTIATOR: LIVE SEARCH-SPACE COLLAPSE & O(n) vs O(log n) SPEED DUEL
+    const arenaY = pillY + pillH + 22; // ~735px
+    const arenaH = 486; // y = 735..1221
+    parts.push(`drawbox=x=${cardX}:y=${arenaY}:w=${cardW}:h=${arenaH}:color=${hex("#061124")}@0.96:t=fill`);
+    parts.push(`drawbox=x=${cardX}:y=${arenaY}:w=${cardW}:h=50:color=${hex("#0c1f3d")}@1:t=fill`);
+    parts.push(`drawbox=x=${cardX}:y=${arenaY}:w=${cardW}:h=${arenaH}:color=${hex("#22d3ee")}@0.4:t=2`);
+    parts.push(`drawbox=x=${cardX}:y=${arenaY}:w=${cardW}:h=3:color=${hex("#22d3ee")}@0.9:t=fill`);
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        isLinear
+          ? "SO SÁNH TRỰC TIẾP · LINEAR SCAN O(n)"
+          : "KHÁC BIỆT TỐC ĐỘ · VÌ SAO CHIA ĐÔI THẮNG TUYỆT ĐỐI?",
+        `x=${cardX + 20}:y=${arenaY + 12}:fontsize=25:fontcolor=0x67e8f9`,
+        textWriter,
+        "arenaHdr"
+      )
+    );
+
+    // Sub-panel A: Live Search-Space Collapse Visualizer
+    const remainingCount = Math.max(1, Math.round(hiClamped - loClamped + 1));
+    const elimPct = Math.round(((n - remainingCount) / Math.max(1, n)) * 100);
+    const spY = arenaY + 68;
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        `KHÔNG GIAN TÌM KIẾM: CÒN ${remainingCount}/${n} Ô  ·  ĐÃ LOẠI BỎ ${elimPct}%`,
+        `x=${cardX + 22}:y=${spY}:fontsize=24:fontcolor=0xf8fafc`,
+        textWriter,
+        "spaceLbl"
+      )
+    );
+    const barX = cardX + 22;
+    const barW = cardW - 44;
+    const barY = spY + 38;
+    const barH = 34;
+    // Full red-tinted eliminated background
+    parts.push(`drawbox=x=${barX}:y=${barY}:w=${barW}:h=${barH}:color=${hex("#7f1d1d")}@0.58:t=fill`);
+    parts.push(`drawbox=x=${barX}:y=${barY}:w=${barW}:h=${barH}:color=${hex("#ef4444")}@0.45:t=2`);
+    // Surviving active slice [lo..hi] physically collapsing smoothly
+    const sliceX = barX + Math.floor((loClamped / n) * barW);
+    const sliceW = Math.max(18, Math.floor(((hiClamped - loClamped + 1) / n) * barW));
+    parts.push(
+      `drawbox=x=${sliceX}:y=${barY}:w=${Math.min(barW - (sliceX - barX), sliceW)}:h=${barH}:color=${isFound ? hex("#10b981") : hex("#06b6d4")}@0.95:t=fill`
+    );
+    parts.push(
+      `drawbox=x=${sliceX}:y=${barY}:w=${Math.min(barW - (sliceX - barX), sliceW)}:h=${barH}:color=0xffffff@0.75:t=2`
+    );
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        "Mỗi bước so sánh cắt phăng 50% dữ liệu thừa — tốc độ tăng theo hàm logarit!",
+        `x=${cardX + 22}:y=${barY + barH + 12}:fontsize=22:fontcolor=0x94a3b8`,
+        textWriter,
+        "spaceSub"
+      )
+    );
+
+    // Divider line
+    const divY = barY + barH + 54;
+    parts.push(`drawbox=x=${cardX + 20}:y=${divY}:w=${cardW - 40}:h=2:color=${hex("#1e3a5f")}@0.8:t=fill`);
+
+    // Sub-panel B: Live Head-to-Head Race on N = 1,000,000 elements (100% mathematically accurate)
+    const raceY = divY + 18;
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        "CUỘC ĐUA TRÊN 1,000,000 PHẦN TỬ (BƯỚC SO SÁNH)",
+        `x=${cardX + 22}:y=${raceY}:fontsize=24:fontcolor=0xfde047`,
+        textWriter,
+        "raceHdr"
+      )
+    );
+    const raceEase = easeInOutCubic(Math.min(1, t01 * 1.15));
+    const linearChecks = Math.max(1200, Math.round(500_000 * (0.04 + 0.96 * t01)));
+    const binaryStepsLive = Math.max(1, Math.min(20, Math.round(1 + 19 * raceEase)));
+
+    // Track 1: Linear O(n) — creeping slowly
+    const tr1Y = raceY + 38;
+    parts.push(
+      drawTextSpec(
+        ffMono,
+        `Linear O(n): ${linearChecks.toLocaleString("en-US")} / 500,000 bước TB...`,
+        `x=${barX}:y=${tr1Y}:fontsize=23:fontcolor=0xfca5a5`,
+        textWriter,
+        "linLbl"
+      )
+    );
+    parts.push(`drawbox=x=${barX}:y=${tr1Y + 30}:w=${barW}:h=22:color=${hex("#1e293b")}@0.95:t=fill`);
+    const linFillW = Math.max(16, Math.floor(barW * (0.04 + 0.24 * t01)));
+    parts.push(`drawbox=x=${barX}:y=${tr1Y + 30}:w=${linFillW}:h=22:color=${hex("#ef4444")}@0.92:t=fill`);
+
+    // Track 2: Binary O(log n) — blazing fast to ≤ 20 steps
+    const tr2Y = tr1Y + 66;
+    parts.push(
+      drawTextSpec(
+        ffMono,
+        `Binary O(log n): ${binaryStepsLive} / 20 bước TỐI ĐA (log2 1M ≈ 20)`,
+        `x=${barX}:y=${tr2Y}:fontsize=23:fontcolor=0x6ee7b7`,
+        textWriter,
+        "binLbl"
+      )
+    );
+    parts.push(`drawbox=x=${barX}:y=${tr2Y + 30}:w=${barW}:h=22:color=${hex("#1e293b")}@0.95:t=fill`);
+    const binFillW = Math.max(24, Math.floor(barW * (0.14 + 0.86 * raceEase)));
+    parts.push(
+      `drawbox=x=${barX}:y=${tr2Y + 30}:w=${binFillW}:h=22:color=${isFound ? hex("#10b981") : hex("#22d3ee")}@0.98:t=fill`
+    );
+
+    // Punchy Viral Callout Strip inside Arena footer
+    const callY = arenaY + arenaH - 64;
+    const callColor = isFound ? hex("#065f46") : hex("#1e3a8a");
+    const callBorder = isFound ? hex("#34d399") : hex("#38bdf8");
+    parts.push(`drawbox=x=${barX}:y=${callY}:w=${barW}:h=48:color=${callColor}@0.75:t=fill`);
+    parts.push(`drawbox=x=${barX}:y=${callY}:w=${barW}:h=48:color=${callBorder}@0.9:t=2`);
+    parts.push(
+      drawTextSpec(
+        ffUi,
+        isFound
+          ? `CHỐT ĐÍCH ${m.target ?? BINARY_SEARCH_TARGET} SAU 3 LẦN CHIA ĐÔI · NHANH HƠN 25,000x!`
+          : "NHANH HƠN 25,000x SO VỚI QUÉT TUẦN TỰ KHI N = 1,000,000",
+        `x=${barX + Math.floor(barW / 2)}-text_w/2:y=${callY + 11}:fontsize=22:fontcolor=0xffffff`,
+        textWriter,
+        "speedBadge"
+      )
+    );
+
+    // Zone 5: Sleek 5-line Python Code Tracer (y = 1244..1632)
+    const codeFile = isLinear ? "linear_search.py" : "binary_search.py";
     appendCompactCodePanel(parts, {
       w,
       h,
-      codeTop: Math.floor(h * 0.68),
-      codeH: Math.floor(h * 0.24),
+      codeTop: Math.floor(h * 0.65), // ~1248px
+      codeH: Math.floor(h * 0.2), // ~384px -> ends at ~1632px
       fileName: codeFile,
       lines: codeLines,
       highlight1: frame.codeLine || 3,
-      monoFont: ff,
+      monoFont: ffMono,
       textWriter,
+      accent: isFound ? hex("#34d399") : hex("#38bdf8"),
+      maxLines: 5,
       fontSize: 34,
     });
+
+    // Zone 6: Kinetic Bottom Telemetry Scrubber & Equalizer (y = 1656..1738, leaves y >= 1755 clear for @xnct.official)
+    const scrubY = Math.floor(h * 0.865); // ~1660px
+    parts.push(`drawbox=x=${cardX}:y=${scrubY}:w=${cardW}:h=66:color=${hex("#061124")}@0.92:t=fill`);
+    parts.push(`drawbox=x=${cardX}:y=${scrubY}:w=${cardW}:h=66:color=${hex("#1e3a5f")}@0.75:t=2`);
+    const eqBars = 20;
+    const eqW = 14;
+    const eqGap = 8;
+    const eqStartX = cardX + 20;
+    for (let b = 0; b < eqBars; b++) {
+      const phase = t01 * Math.PI * 14 + b * 0.65;
+      const amp = 0.25 + 0.75 * Math.abs(Math.sin(phase)) * (0.65 + 0.35 * slowWave);
+      const bh = Math.max(8, Math.floor(42 * amp));
+      const bx = eqStartX + b * (eqW + eqGap);
+      const by = scrubY + 54 - bh;
+      const barCol = b % 3 === 0 ? hex("#22d3ee") : b % 3 === 1 ? hex("#38bdf8") : hex("#818cf8");
+      parts.push(`drawbox=x=${bx}:y=${by}:w=${eqW}:h=${bh}:color=${barCol}@0.9:t=fill`);
+    }
+    const pctText = `TIẾN ĐỘ ${String(Math.round(t01 * 100)).padStart(2, "0")}% · ${isFound ? "HOÀN TẤT" : "ĐANG CHẠY"}`;
+    parts.push(
+      drawTextSpec(
+        ffMono,
+        pctText,
+        `x=${cardX + cardW - 22}-text_w:y=${scrubY + 19}:fontsize=24:fontcolor=0x93c5fd`,
+        textWriter,
+        "scrubPct"
+      )
+    );
   }
   return parts.join(",");
 }
@@ -2594,7 +2950,7 @@ export function buildArrayBarsLavfi(
     // Binary/Linear Search own the lo/mid/hi board. Everything else with equal cells
     // must NOT inherit binary_search.py (Stack, Linked List, Recursion, Big O, …).
     if (isSearchBoardAlgo(frame.algoName)) {
-      return buildSearchBoardLavfi(w, h, frame, fontFile, textWriter);
+      return buildSearchBoardLavfi(w, h, frame, fontFile, textWriter, uiFontFile);
     }
     return buildConceptCellsLavfi(w, h, frame, fontFile, textWriter);
   }
@@ -2628,8 +2984,13 @@ export function buildArrayBarsLavfi(
   const sortedColor = hex("#52b788");
   const idleColor = isGradient ? hex("#334155") : hex("#2a9d8f");
   const changeColor = hex("#22d3ee");
+  const t01 = Math.max(0, Math.min(1, frame.time01 ?? 0));
+  const scanY = Math.floor(h * 0.16 + t01 * h * 0.56);
   const parts: string[] = [
     `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.15)}:color=${hex("#102a43")}@0.95:t=fill`,
+    `drawbox=x=0:y=${scanY}:w=${w}:h=${Math.floor(h * 0.08)}:color=${hex("#0ea5e9")}@0.09:t=fill`,
+    `drawbox=x=0:y=0:w=${w}:h=8:color=${hex("#0f172a")}@1:t=fill`,
+    `drawbox=x=0:y=0:w=${Math.max(12, Math.floor(w * Math.max(0.02, t01)))}:h=8:color=${hex("#22d3ee")}@0.95:t=fill`,
   ];
   const layouts: Array<{ i: number; x: number; y: number; bh: number; cx: number }> = [];
   heights.forEach((v, i) => {

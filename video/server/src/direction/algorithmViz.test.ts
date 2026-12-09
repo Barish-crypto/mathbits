@@ -219,7 +219,7 @@ describe("algorithmViz", () => {
     assert.ok(found);
     assert.equal(found!.highlight[0], 2);
     assert.equal(found!.codeLine, 6);
-    assert.ok(/tim tai 2|found at 2/i.test(found!.status || ""));
+    assert.ok(/t[iì]m t[aạ]i (?:ô )?\[?2\]?|found at 2/i.test(found!.status || ""));
   });
 
   it("framesForTopic uses the bubble-sort engine id", () => {
@@ -619,5 +619,47 @@ describe("algorithmViz", () => {
     } finally {
       fs.rmSync(dir, { recursive: true, force: true });
     }
+  });
+
+  it("REGRESSION job-free-1796812556715: Binary Search HUD has Vietnamese diacritics, speed-duel arena & continuous motion", () => {
+    const steps = binarySearchSteps();
+    const a = vizFrameAt(steps, 0.21);
+    const b = vizFrameAt(steps, 0.24);
+    assert.equal(a.time01, 0.21);
+    assert.equal(b.time01, 0.24);
+    assert.ok((a.totalSteps ?? 0) >= 8);
+    assert.ok(steps.some((s) => /Mảng đã sắp xếp|Bỏ nửa phải|Tìm thấy 24/i.test(`${s.title} ${s.caption}`)));
+
+    const capturedA: string[] = [];
+    const capturedB: string[] = [];
+    const lavfiA = buildArrayBarsLavfi(
+      1080,
+      1920,
+      a,
+      "_drawfont.ttf",
+      (_id, text) => {
+        capturedA.push(text);
+        return `${_id}.txt`;
+      },
+      "_drawfont_ui.ttf"
+    );
+    const lavfiB = buildArrayBarsLavfi(
+      1080,
+      1920,
+      b,
+      "_drawfont.ttf",
+      (_id, text) => {
+        capturedB.push(text);
+        return `${_id}.txt`;
+      },
+      "_drawfont_ui.ttf"
+    );
+    assert.notEqual(lavfiA, lavfiB, "consecutive frames must animate continuously (no frozen slideshow)");
+    assert.match(lavfiA, /_drawfont_ui\.ttf/, "must render Vietnamese UI text with UI font");
+    const blob = capturedA.join("\n");
+    assert.match(blob, /KHÔNG GIAN TÌM KIẾM/);
+    assert.match(blob, /1,000,000/);
+    assert.match(blob, /25,000x/);
+    assert.match(blob, /binary_search\.py/);
   });
 });
