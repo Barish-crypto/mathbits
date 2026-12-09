@@ -12,8 +12,8 @@
 #include "Trade.mqh"
 
 #property copyright "Autonomous Quant Developer"
-#property version   "6.33"
-#property description "V6.33: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, pullback entries, 0.05R trail, 20% basket target; data-fresh gate before ATR, now also on last closed M1 bar."
+#property version   "6.35"
+#property description "V6.35: whole broker day, 5 USD cap, 1.0xATR stop, 7-bar M1 BOS, optional pullback wait, 0.05R trail, 20% basket target; data-fresh gate before ATR with separate tick-lag and M1-bar diagnostics."
 
 //--- Enums -----------------------------------------------------------
 enum ENUM_TREND  { TREND_UP, TREND_DOWN, TREND_NEUTRAL };
@@ -89,6 +89,7 @@ input bool    InpAllowCounterTrend  = false;   // Off: never take the M5 sweep a
 input bool    InpFibEnabled         = true;    // DEMO toggle: allow Fibonacci retracement levels as setup levels
 input int     InpFibLookback        = 50;       // Completed M5 bars for the Fibonacci swing
 input bool    InpFastEntry          = false;   // Default off: require the M1 pullback after BOS/retest/confirmation
+input bool    InpPullbackRequired   = true;    // Keep the extra M1 pullback bar wait after the confirmation candle
 input bool    InpLivermoreMode      = true;    // DEMO toggle: M1 pivot breakout in the higher-frame direction
 
 input double  InpMaxSpreadPoints    = 50;       // Max allowed spread in points
@@ -2248,8 +2249,14 @@ private:
    // the same relaxed allowance as the existing health audit for BOTH checks.
    // Non-tester allowance for the bar check is one bar plus the tick allowance,
    // which never blocks a healthy broker and never loosens the tick gate.
-   bool IsDataFresh(int &lag, int &allowed) const
+   // V6.35: two independent faults, two independent measurements.
+   // V6.33 measured both ages but reported them through one pair of
+   // out-parameters, so a closed-market bar (age 2504 s) printed as
+   // "Symbol time lag 2504 s exceeds 30 s" -- true condition, wrong cause.
+   // `source` now says which clock failed. 0 = tick lag, 1 = M1 bar age.
+   bool IsDataFresh(int &lag, int &allowed, int &source) const
    {
+      source = 0;
       bool tester = (MQLInfoInteger(MQL_TESTER) != 0);
       datetime symbol_time = (datetime)SymbolInfoInteger(m_symbol, SYMBOL_TIME);
       allowed = (tester ? 300 : m_max_latency_sec);
@@ -2260,21 +2267,29 @@ private:
          if(lag < 0) lag = 0;
          return (lag <= allowed);
       }
+      // Tick lag first: it is the measurement the operator can act on.
+      lag = (int)(TimeCurrent() - symbol_time);
+      if(lag < 0) lag = 0;
+      if(lag > allowed) return false;
       // Newest CLOSED M1 bar. DataFresh() and the ATR gate read ATR on shift 1,
       // so a bar that no longer refreshes is the failure that matters.
       datetime last_bar = (datetime)iTime(m_symbol, PERIOD_M1, 1);
-      int bar_age = (last_bar > 0 ? (int)(symbol_time - last_bar) : -1);
-      int bar_allowed = 60 + allowed;
-      if(bar_age >= 0 && bar_age <= bar_allowed)
+      int bar_allowed = 60 + m_max_latency_sec;
+      if(last_bar <= 0)
       {
-         lag = (int)(TimeCurrent() - symbol_time);
-         if(lag < 0) lag = 0;
-         return (lag <= allowed);
+         source = 1; lag = -1; allowed = bar_allowed; return false;
       }
-      // Report the worse of the two ages so the message stays actionable.
-      lag = (bar_age > 0 ? bar_age : -1);
-      allowed = bar_allowed;
-      return false;
+      int bar_age = (int)(symbol_time - last_bar);
+      if(bar_age > bar_allowed)
+      {
+         source = 1; lag = bar_age; allowed = bar_allowed; return false;
+      }
+      return true;
+   }
+   bool IsDataFresh(int &lag, int &allowed) const
+   {
+      int source = 0;
+      return IsDataFresh(lag, allowed, source);
    }
    string KeySafe()  const { return Prefix() + "_SAFE"; }
    string KeyCode()  const { return Prefix() + "_CODE"; }
@@ -2456,9 +2471,16 @@ private:
 
       int lag = 0;
       int allowed = 0;
-      if(!IsDataFresh(lag, allowed))
-         LogOnce("WARNING", "STALE_DATA", StringFormat(
-            "Symbol time lag %d s exceeds %d s; new entries blocked", lag, allowed), true);
+      int source = 0;
+      if(!IsDataFresh(lag, allowed, source))
+      {
+         if(source == 1)
+            LogOnce("WARNING", "STALE_BAR", StringFormat(
+               "Last closed M1 bar is %d s old, limit %d s; new entries blocked", lag, allowed), true);
+         else
+            LogOnce("WARNING", "STALE_DATA", StringFormat(
+               "Symbol time lag %d s exceeds %d s; new entries blocked", lag, allowed), true);
+      }
 
       if(m_tick_window > 0 && TimeCurrent() - m_tick_window >= 60)
       {
@@ -2568,8 +2590,12 @@ public:
       if(!m_enabled) return true;
       int lag = 0;
       int allowed = 0;
-      if(IsDataFresh(lag, allowed)) return true;
-      reason = StringFormat("Market data stale: symbol time lag %d s exceeds %d s", lag, allowed);
+      int source = 0;
+      if(IsDataFresh(lag, allowed, source)) return true;
+      if(source == 1)
+         reason = StringFormat("Market data stale: last closed M1 bar is %d s old, limit %d s", lag, allowed);
+      else
+         reason = StringFormat("Market data stale: symbol time lag %d s exceeds %d s", lag, allowed);
       return false;
    }
 
@@ -3400,7 +3426,7 @@ bool StartWhenServerReady()
       g_logger.Log("INFO", StringFormat("Basket mode: one basket of %d orders. No DCA, no adds.", InpBasketOrders));
    else
       g_logger.Log("INFO", "Single-order mode. One order only. No adds.");
-   g_logger.Log("INFO", "V6.33 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
+   g_logger.Log("INFO", "V6.35 preservation rules: no DCA, no fallback, no minimum-lot risk override. Every active guard stays on.");
    if(InpBasketEnabled)
       g_logger.Log("INFO", "Basket entries require a closed M1 candle aligned with EMA 50/200, plus risk, spread, ATR, session and news guards.");
    else
@@ -3410,9 +3436,10 @@ bool StartWhenServerReady()
          (int)InpFrameMode, FrameModeName(InpFrameMode),
          InpSweepRequired ? "yes" : "no", InpRetestRequired ? "yes" : "no"));
       g_logger.Log("INFO", StringFormat(
-         "DEMO toggles: counter-trend scalp=%s; Fibonacci=%s; fast entry=%s; Livermore=%s; flexible TP=%s (%0.1fR). Halt bypass retired. SL cap %.2f USD. A daily profit number is a pause, not a quota.",
+         "DEMO toggles: counter-trend scalp=%s; Fibonacci=%s; fast entry=%s; pullback wait=%s; Livermore=%s; flexible TP=%s (%0.1fR). Halt bypass retired. SL cap %.2f USD. A daily profit number is a pause, not a quota.",
          InpAllowCounterTrend ? "yes" : "no", InpFibEnabled ? "on" : "off",
-         InpFastEntry ? "yes" : "no", InpLivermoreMode ? "yes" : "no",
+         InpFastEntry ? "yes" : "no", InpPullbackRequired ? "yes" : "no",
+         InpLivermoreMode ? "yes" : "no",
          InpFlexibleTP ? "yes" : "no", InpRunnerR, InpMaxLossPerTradeUSD));
    }
    if(g_score_ready)
@@ -4137,7 +4164,12 @@ void OnTick()
          : g_last_stop_reason));
       return;
    }
-   int pullback = (InpFastEntry ? 3 : MeasuredPullback(want_buy, stop_dist));
+   // V6.34: the M1 pullback wait is no longer welded to InpFastEntry. The A/B
+   // logged 23,003 "Waiting for a one-minute pullback" skips against only
+   // 42-49 entries, so the extra bar wait is now its own explicit switch.
+   // The money guards and the sweep/BOS/retest chain are untouched.
+   bool use_pullback = (!InpPullbackRequired || InpFastEntry);
+   int pullback = (use_pullback ? 3 : MeasuredPullback(want_buy, stop_dist));
    if(pullback == 0)
    {
       LogDecision("SKIP", "Waiting for a one-minute pullback");

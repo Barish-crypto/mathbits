@@ -27,10 +27,10 @@ class SourceGuardTest(unittest.TestCase):
         cls.src = read_source()
         cls.body = run_basket_body(cls.src)
 
-    def test_version_is_6_33(self):
-        self.assertIn('#property version   "6.33"', self.src)
-        self.assertNotIn('#property version   "6.32"', self.src)
-        self.assertNotIn('#property version   "6.31"', self.src)
+    def test_version_is_6_35(self):
+        self.assertIn('#property version   "6.35"', self.src)
+        self.assertNotIn('#property version   "6.34"', self.src)
+        self.assertNotIn('#property version   "6.33"', self.src)
 
     def test_startup_log_reports_atr_ceiling_for_small_account(self):
         # On a 100 USD account the 3% budget is 3.00 USD, so the nominal 5 USD
@@ -123,7 +123,7 @@ class SourceGuardTest(unittest.TestCase):
 
     def test_description_matches_the_shipped_behaviour(self):
         line = [l for l in self.src.splitlines() if l.startswith("#property description")][0]
-        self.assertIn("V6.33", line)
+        self.assertIn("V6.35", line)
         self.assertIn("whole broker day", line)
         self.assertIn("0.05R trail", line)
         self.assertIn("7-bar M1 BOS", line)
@@ -132,14 +132,27 @@ class SourceGuardTest(unittest.TestCase):
         self.assertNotIn("0.25R trail", line)
 
     def test_startup_log_does_not_advertise_an_old_version(self):
-        self.assertIn('"V6.33 preservation rules', self.src)
-        self.assertNotIn('"V6.32 preservation rules', self.src)
+        self.assertIn('"V6.35 preservation rules', self.src)
+        self.assertNotIn('"V6.34 preservation rules', self.src)
 
     def test_atr_multiplier_default_is_the_validated_1_0(self):
         # A/B on 100 USD: 1.0 gave 49 trades, net +13.94, DD equity 14.41%.
         # 0.6 breached daily loss and DD; 1.5 had fewer entries.
         self.assertIn("InpATRMultiplier      = 1.0", self.src)
         self.assertNotIn("InpATRMultiplier      = 1.5", self.src)
+
+    def test_pullback_wait_is_an_explicit_switch(self):
+        # Entry counts were dominated by the extra pullback bar: the 100 USD A/B
+        # logged 23,003 "Waiting for a one-minute pullback" skips. It must be a
+        # named input, and turning it off must not touch the money guards.
+        self.assertIn("input bool    InpPullbackRequired   = true;", self.src)
+        self.assertIn("bool use_pullback = (!InpPullbackRequired || InpFastEntry);", self.src)
+        self.assertIn("int pullback = (use_pullback ? 3 : MeasuredPullback(want_buy, stop_dist));", self.src)
+        # The risk caps stay hard-coded regardless of the new switch.
+        for guard in ("InpRiskPercent > 3.0", "InpDailyLossLimitUSD <= 0.0",
+                      "InpMaxDrawdownPercent <= 0.0", "InpMaxLossPerTradeUSD <= 0.0"):
+            self.assertIn(guard, self.src)
+        self.assertNotIn("!InpPullbackRequired ||", self.src.split("INIT_PARAMETERS_INCORRECT")[0].split("Unsafe inputs")[0])
 
     def test_market_data_freshness_is_a_hard_gate(self):
         # Master Brain hard gate: stale data forces WAIT. A warning is not a gate.
@@ -165,13 +178,32 @@ class SourceGuardTest(unittest.TestCase):
         # so freshness must also look at the last closed M1 bar.
         self.assertIn("iTime(m_symbol, PERIOD_M1, 1)", self.src)
         self.assertIn("int bar_age", self.src)
-        self.assertIn("int bar_allowed = 60 + allowed", self.src)
+        self.assertIn("int bar_allowed = 60 + m_max_latency_sec", self.src)
         # Backtests keep the relaxed single check so tester runs stay valid.
-        body = self.src[self.src.index("bool IsDataFresh(int &lag, int &allowed) const"):]
+        body = self.src[self.src.index("bool IsDataFresh(int &lag, int &allowed, int &source) const"):]
         body = body[:body.index("string KeySafe()")]
-        tester_branch = body[body.index("if(tester)"):body.index("// Newest CLOSED M1 bar")]
+        tester_branch = body[body.index("if(tester)"):body.index("// Tick lag first")]
         self.assertIn("return (lag <= allowed)", tester_branch)
         self.assertNotIn("iTime(", tester_branch)
+
+    def test_the_two_staleness_clocks_are_reported_separately(self):
+        # 09/12 live log printed "Symbol time lag 2504 s exceeds 30 s" while the
+        # tick lag was fine: the value was a closed-market M1 bar age measured
+        # against the 30 s tick threshold. Each clock must report its own limit.
+        self.assertIn("int bar_allowed = 60 + m_max_latency_sec", self.src)
+        self.assertIn('"Last closed M1 bar is %d s old, limit %d s; new entries blocked"', self.src)
+        self.assertIn('"Symbol time lag %d s exceeds %d s; new entries blocked"', self.src)
+        self.assertIn('"Market data stale: last closed M1 bar is %d s old, limit %d s"', self.src)
+        # The tick check must run before the bar check so `lag` is never stale
+        # when the bar comparison replaces it.
+        body = self.src[self.src.index("bool IsDataFresh(int &lag, int &allowed, int &source) const"):]
+        body = body[:body.index("string KeySafe()")]
+        self.assertLess(body.index("// Tick lag first"), body.index("int bar_age"))
+        # `allowed` must still be the tick threshold when the tick comparison
+        # runs; the bar limit lives in its own local.
+        tick_part = body[body.index("// Tick lag first"):body.index("// Newest CLOSED M1 bar")]
+        self.assertIn("if(lag > allowed) return false;", tick_part)
+        self.assertNotIn("bar_allowed", tick_part)
 
     def test_news_calendar_must_have_future_events(self):
         # A calendar made only of past events cannot prove "news clear".

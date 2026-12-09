@@ -11,6 +11,7 @@ PRESET_SAFE = "GSV2_100.set"
 PRESET_BASKET = "GSV2_BASKET.set"
 PRESET_SMOKE = "GSV2_SMOKE.set"
 PRESET_FAST = "GSV2_FAST.set"
+PRESET_PB = "GSV2_PB_OFF.set"
 
 COMMON = [
     "InpRiskPercent=3.0",
@@ -48,6 +49,7 @@ COMMON = [
     "InpFibEnabled=true",
     "InpFibLookback=50",
     "InpFastEntry=false",
+    "InpPullbackRequired=true",
     "InpLivermoreMode=true",
     "InpMaxSpreadPoints=50",
     "InpMinTickVolume=30",
@@ -80,21 +82,21 @@ COMMON = [
 ]
 
 SAFE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.33 - 100 USD account - SAFE profile",
+    "; GOLD_SCALPER_V2 v6.34 - 100 USD account - SAFE profile",
     "; Single order. 5 USD nominal cap; the effective budget is 3% of equity (3.00 USD at 100 USD).",
     "; DCA and fallback off. Daily profit is a pause ceiling, not an order to trade.",
     "; News calendar has known events only. Top it up before live trading.",
 ]
 
 BASKET_HEADER = [
-    "; GOLD_SCALPER_V2 v6.33 - 100 USD account - BASKET profile",
+    "; GOLD_SCALPER_V2 v6.34 - 100 USD account - BASKET profile",
     "; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.",
     "; This is NOT the 3% equity single-order budget. Use only if that loss is acceptable.",
     "; Fully guarded: risk halt, spread, ATR, session hours and news.",
 ]
 
 SMOKE_HEADER = [
-    "; GOLD_SCALPER_V2 v6.33 - DEMO ONLY - SMOKE profile",
+    "; GOLD_SCALPER_V2 v6.34 - DEMO ONLY - SMOKE profile",
     "; Same guards as SAFE, except news guard is OFF for a short demo check.",
     "; Do not use this preset for live trading.",
 ]
@@ -124,7 +126,7 @@ FAST_OVERRIDES = {
 }
 
 FAST_HEADER = [
-    "; GOLD_SCALPER_V2 v6.33 - DEMO ONLY - FAST profile (UNVALIDATED)",
+    "; GOLD_SCALPER_V2 v6.34 - DEMO ONLY - FAST profile (UNVALIDATED)",
     "; Same money guards as SAFE. The difference is how easily a setup qualifies.",
     "; Stop 0.6xATR, BOS 3 bars, retest tolerance 40 pt, body 0.10, no pullback wait.",
     "; The 9 USD daily loss halt still ends the day after roughly two losses.",
@@ -175,6 +177,24 @@ FAST_PRESET = FAST_HEADER + override(COMMON, FAST_OVERRIDES) + [
 ]
 
 
+PULLBACK_OFF_HEADER = [
+    "; GOLD_SCALPER_V2 v6.34 - 100 USD account - SAFE-PLUS profile",
+    "; Identical to SAFE except the pullback switch is off: entry fires on the",
+    "; confirmation candle instead of waiting one more M1 bar to pull back.",
+    "; Money guards, sweep/BOS/retest chain, ATR stop and caps are unchanged.",
+    "; Evidence: the 100 USD A/B logged 23,003 pullback waits against 42-49",
+    "; entries, so this switch targets exactly the widest gate.",
+]
+
+PULLBACK_OFF_PRESET = PULLBACK_OFF_HEADER + override(COMMON, {"InpPullbackRequired": "false"}) + [
+    "InpBasketEnabled=false",
+    "InpBasketOrders=5",
+    "InpBasketLot=0.01",
+    "InpBasketLossPercent=15.0",
+    "InpBasketProfitOverCost=0.20",
+]
+
+
 def esc(line):
     for a, b in (("^", "^^"), ("&", "^&"), ("|", "^|"), ("<", "^<"), (">", "^>")):
         line = line.replace(a, b)
@@ -202,6 +222,7 @@ A("set \"PRESET=GSV2_100.set\"")
 A("set \"PRESET_BASKET=GSV2_BASKET.set\"")
 A("set \"PRESET_SMOKE=GSV2_SMOKE.set\"")
 A("set \"PRESET_FAST=GSV2_FAST.set\"")
+A("set \"PRESET_PB=GSV2_PB_OFF.set\"")
 A("if not \"%~1\"==\"\" set \"PRESET=%~1\"")
 A("")
 A("echo ============================================================")
@@ -211,6 +232,7 @@ A("echo   Default: GSV2_100.set - single order, 5 USD nominal cap")
 A("echo   Basket:  GOLD_BASKET.bat or GOLD.bat GSV2_BASKET.set")
 A("echo   Smoke:   GOLD_SMOKE.bat - demo only, news guard OFF")
 A("echo   Fast:    GOLD_FAST.bat  - demo only, UNVALIDATED high-frequency")
+A("echo   PB off:  GOLD_PB.bat    - SAFE money, no extra pullback wait")
 A("echo   News calendar has known events only. Top it up before live trading.")
 A("echo ============================================================")
 A("echo.")
@@ -262,6 +284,7 @@ emit_preset(A, PRESET_SAFE, SAFE_PRESET)
 emit_preset(A, PRESET_BASKET, BASKET_PRESET)
 emit_preset(A, PRESET_SMOKE, SMOKE_PRESET)
 emit_preset(A, PRESET_FAST, FAST_PRESET)
+emit_preset(A, PRESET_PB, PULLBACK_OFF_PRESET)
 A("echo   ok   (using %PRESET%)")
 A("")
 A("echo [5/5] launching MetaTrader...")
@@ -304,3 +327,4 @@ def write_shortcut(filename, preset):
 write_shortcut("GOLD_BASKET.bat", PRESET_BASKET)
 write_shortcut("GOLD_SMOKE.bat", PRESET_SMOKE)
 write_shortcut("GOLD_FAST.bat", PRESET_FAST)
+write_shortcut("GOLD_PB.bat", PRESET_PB)

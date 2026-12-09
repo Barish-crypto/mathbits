@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## v6.35 — 2026-12-09
+
+- **Sửa một false-positive do chính v6.33 tạo ra.** Phiên live 09/12 08:50–08:55 ghi 12 lần `Symbol time lag 100/115 s exceeds 90 s; new entries blocked`, và log sớm hơn trong ngày ghi tới `lag 2504 s`. Nhưng tick lag thật chỉ 100–115 s **không phải** tuổi nến — v6.33 đo hai đại lượng khác nhau (tuổi tick và tuổi nến M1) rồi **trả chung một cặp tham số `lag/allowed`**, nên tuổi nến bị so với ngưỡng tick 30 s và bị in dưới nhãn "symbol time lag". Điều kiện chặn thì đúng, **nguyên nhân bị báo sai**, và người vận hành không thể phân biệt "feed chết" với "thị trường đóng".
+- `IsDataFresh()` giờ có **hai thước đo tách rời** qua tham số thứ ba `source`: `0` = tick lag (ngưỡng `InpMaxDataLatencySec`, 30 s), `1` = tuổi nến M1 đã đóng (ngưỡng `60 + InpMaxDataLatencySec`, 90 s). Tick lag được kiểm tra **trước** và giữ nguyên `allowed` của nó; tuổi nến có biến riêng `bar_allowed`, không ghi đè `allowed` nữa.
+- Log tách thành **hai khoá riêng**: `STALE_DATA` cho tick lag và `STALE_BAR` cho nến, mỗi khoá một câu: `Symbol time lag %d s exceeds %d s` và `Last closed M1 bar is %d s old, limit %d s`. Nhánh `DataFresh(reason)` cũng vậy, nên dòng `SKIP`/`AUDIT` nói đúng cái đã hỏng.
+- **Hành vi chặn không đổi độ chặt:** vẫn chặn khi tick lag > 30 s **hoặc** nến M1 đóng gần nhất cũ hơn 90 s; tester vẫn một điều kiện 300 s. Chỉ câu chữ và việc tách biến thay đổi.
+- **Thêm `InpPullbackRequired` (từ v6.34, ghi lại ở đây cho đủ):** chờ pullback M1 không còn bị hàn vào `InpFastEntry`. A/B 08/12 có 23.003 lần `Waiting for a one-minute pullback` so với chỉ 42–49 lệnh, nên đây là cổng đáng thử tắt **mà không chạm vào tiền**. Preset mới `GSV2_PB_OFF.set` + `GOLD_PB.bat` + `backtests/*.pb.ini` chỉ khác SAFE đúng một tham số này.
+- Verify: **92 unittest pass** (thêm guard tách hai thước đo), MetaEditor **0 errors, 0 warnings**, `.ex5` đã cài vào terminal. **A/B SAFE vs PB_OFF vẫn chưa chạy được** — local tester agent vẫn trả `Core 01 tester agent authorization error` (`core 01` nối `127.0.0.1:3000`, `disconnected` sau ~30 s), không sinh `.htm`. Không push, không lệnh thật.
+
 ## v6.33 — 2026-12-09
 
 - **Lấp lỗ hổng còn lại của hard gate "data fresh".** v6.32 kiểm tra `SYMBOL_TIME` trước ATR, nhưng log vẫn cho thấy **154 phút** `M1 ATR 0.0 points outside [20, 600]` (và 7 phút ở `[20, 900]`) trong khi gate dữ liệu vẫn cho qua. Nguyên nhân: `SYMBOL_TIME` chỉ cần **một tick cuối** là tươi, còn **nến M1 không còn đóng**; ATR đọc trên shift 1 nên trả 0.0 từ một nến không bao giờ được cập nhật.

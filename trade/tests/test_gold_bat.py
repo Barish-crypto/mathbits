@@ -40,9 +40,12 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("InpNewsGuardEnabled=false", self.text)
 
     def test_entry_and_basket_exposure_are_reduced(self):
-        # Only the FAST variant skips the pullback wait; the other three do not.
-        self.assertEqual(self.text.count("InpFastEntry=false"), 3)
+        # Only FAST skips the whole setup chain. PB_OFF keeps the chain and only
+        # drops the extra pullback bar, so both switches are counted separately.
+        self.assertEqual(self.text.count("InpFastEntry=false"), 4)
         self.assertEqual(self.text.count("InpFastEntry=true"), 1)
+        self.assertEqual(self.text.count("InpPullbackRequired=true"), 4)
+        self.assertEqual(self.text.count("InpPullbackRequired=false"), 1)
         self.assertIn("InpBasketOrders=5", self.text)
         self.assertNotIn("InpBasketOrders=10", self.text)
         self.assertIn("InpBasketLossPercent=15.0", self.text)
@@ -51,13 +54,13 @@ class GoldBatTest(unittest.TestCase):
         self.assertNotIn("InpBasketProfitOverCost=0.15", self.text)
 
     def test_bos_lookback_is_seven_in_every_preset(self):
-        self.assertEqual(self.text.count("InpBOSLookback=7"), 3)
+        self.assertEqual(self.text.count("InpBOSLookback=7"), 4)
         self.assertEqual(self.text.count("InpBOSLookback=8"), 0)
 
     def test_countertrend_and_trailing_are_tightened(self):
-        self.assertEqual(self.text.count("InpAllowCounterTrend=false"), 4)
+        self.assertEqual(self.text.count("InpAllowCounterTrend=false"), 5)
         self.assertEqual(self.text.count("InpAllowCounterTrend=true"), 0)
-        self.assertEqual(self.text.count("InpTrailStepR=0.05"), 4)
+        self.assertEqual(self.text.count("InpTrailStepR=0.05"), 5)
         self.assertEqual(self.text.count("InpTrailStepR=0.25"), 0)
         self.assertEqual(self.text.count("InpTrailStepR=0.5"), 0)
 
@@ -67,7 +70,7 @@ class GoldBatTest(unittest.TestCase):
         self.assertNotIn("InpEndHour=15", self.text)
 
     def test_no_hour_is_excluded_in_any_preset(self):
-        self.assertEqual(self.text.count("InpSkipHours=\r\n"), 4)
+        self.assertEqual(self.text.count("InpSkipHours=\r\n"), 5)
         self.assertEqual(self.text.count("InpSkipHours=11"), 0)
 
     def test_four_presets_are_written(self):
@@ -108,7 +111,7 @@ class GoldBatTest(unittest.TestCase):
 
     def test_fast_profile_leaves_the_money_guards_alone(self):
         """FAST may loosen the setup, never the budget that stops the account."""
-        self.assertEqual(self.text.count("InpATRMultiplier=1.0"), 3)
+        self.assertEqual(self.text.count("InpATRMultiplier=1.0"), 4)
         self.assertEqual(self.text.count("InpATRMultiplier=0.6"), 1)
         self.assertEqual(self.text.count("InpATRMultiplier=1.5"), 0)
         for guard_line in (
@@ -122,7 +125,7 @@ class GoldBatTest(unittest.TestCase):
             "InpDcaEnabled=false",
             "InpFallbackEntry=false",
         ):
-            self.assertEqual(self.text.count(guard_line), 4, guard_line)
+            self.assertEqual(self.text.count(guard_line), 5, guard_line)
 
     def test_fast_profile_keeps_the_stop_inside_the_budget(self):
         """0.6 x ATR must fit 4.82 USD at the ATR gold has been running.

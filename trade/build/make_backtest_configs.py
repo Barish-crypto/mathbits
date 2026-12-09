@@ -18,6 +18,7 @@ PRESETS = {
     "GSV2_100.set": ("GOLD_SCALPER_V2.XAUUSD.M1.safe.ini", "safe"),
     "GSV2_BASKET.set": ("GOLD_SCALPER_V2.XAUUSD.M1.basket.ini", "basket"),
     "GSV2_FAST.set": ("GOLD_SCALPER_V2.XAUUSD.M1.fast.ini", "fast"),
+    "GSV2_PB_OFF.set": ("GOLD_SCALPER_V2.XAUUSD.M1.pb.ini", "pb"),
 }
 
 
