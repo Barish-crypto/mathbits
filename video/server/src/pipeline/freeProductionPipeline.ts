@@ -40,6 +40,8 @@ export interface FreeProduceInput {
   dbPath?: string;
   /** Prefer Pollinations first for this job (free_only). Default true. */
   preferPollinations?: boolean;
+  /** True when topic was auto-picked (hands-off), allowing fresh-topic rotation. */
+  topicAutoPicked?: boolean;
   /** M15.6V Virtual Studio compose (2.5d | true3d | true). */
   virtualStudioMode?: boolean | "2.5d" | "true3d";
   /** M22 optional Content & Trend Strategy stage. */
@@ -165,10 +167,48 @@ export class FreeProductionPipeline {
         const msg = e instanceof Error ? e.message : String(e);
         logger.error("Async free-produce failed", { jobId: started.jobId, error: msg });
         try {
+          fs.mkdirSync(started.workDir, { recursive: true });
+          fs.writeFileSync(
+            path.join(started.workDir, "error.json"),
+            JSON.stringify(
+              {
+                jobId: started.jobId,
+                workflowId: started.workflowId,
+                error: msg,
+                failedAt: new Date().toISOString(),
+              },
+              null,
+              2
+            ),
+            "utf8"
+          );
+        } catch {
+          // best-effort diagnostics artifact
+        }
+        try {
           const db = getDb(started.dbPath);
           db.prepare(
             `UPDATE video_jobs SET status = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status NOT IN ('completed','qa_failed')`
           ).run("failed", started.jobId);
+          const wfRow = db
+            .prepare(`SELECT state_json FROM workflows WHERE id = ?`)
+            .get(started.workflowId) as { state_json?: string } | undefined;
+          if (wfRow?.state_json) {
+            try {
+              const parsed = JSON.parse(wfRow.state_json) as {
+                data?: Record<string, unknown>;
+                [k: string]: unknown;
+              };
+              parsed.data = { ...(parsed.data || {}), error: msg };
+              db.prepare(
+                `UPDATE workflows SET status = 'failed', state_json = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+              ).run(JSON.stringify(parsed), started.workflowId);
+            } catch {
+              db.prepare(
+                `UPDATE workflows SET status = 'failed', updated_at = CURRENT_TIMESTAMP WHERE id = ?`
+              ).run(started.workflowId);
+            }
+          }
         } catch (dbErr) {
           logger.warn("Failed to mark async job failed", {
             jobId: started.jobId,
@@ -201,6 +241,7 @@ export class FreeProductionPipeline {
     preferPollinations: boolean;
     durationTargetSec: number;
     styleHint?: string;
+    topicAutoPicked?: boolean;
     virtualStudioMode?: boolean | "2.5d" | "true3d";
     enableContentStrategy?: boolean;
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
@@ -284,6 +325,7 @@ export class FreeProductionPipeline {
       preferPollinations,
       durationTargetSec,
       styleHint,
+      topicAutoPicked: !!input.topicAutoPicked,
       virtualStudioMode: input.virtualStudioMode,
       enableContentStrategy: input.enableContentStrategy,
       strategyResearchDepth: input.strategyResearchDepth,
@@ -312,6 +354,7 @@ export class FreeProductionPipeline {
     preferPollinations: boolean;
     durationTargetSec: number;
     styleHint?: string;
+    topicAutoPicked?: boolean;
     virtualStudioMode?: boolean | "2.5d" | "true3d";
     enableContentStrategy?: boolean;
     strategyResearchDepth?: "QUICK" | "STANDARD" | "DEEP";
@@ -339,6 +382,7 @@ export class FreeProductionPipeline {
         freeOnlyLive: true,
         skipPublish: true,
         styleHint: started.styleHint,
+        topicAutoPicked: started.topicAutoPicked,
         sceneCount: started.sceneCount,
         durationTargetSec: started.durationTargetSec,
         preferPollinations: started.preferPollinations,

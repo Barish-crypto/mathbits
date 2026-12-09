@@ -647,6 +647,7 @@ export class ApiRouter {
                     typeof qaScoreRaw === "number" && Number.isFinite(qaScoreRaw)
                       ? qaScoreRaw
                       : null,
+                  error: typeof data.error === "string" ? data.error : null,
                   hasVideo: !!(data.outputPath || render?.local_path || render?.output_url),
                 };
               } catch {
@@ -2745,7 +2746,9 @@ export class ApiRouter {
           const { brandTopicCandidates } = await import("../content/brands/registry.js");
           const priors = loadPriorProductions(getDb());
           const priorTopics = priors.map((row) => row.topic);
-          if (!topic || topicTooClose(topic, priorTopics)) {
+        // Only rotate away from prior topics when the topic was auto-picked (hands-off),
+        // never silently hijack a topic explicitly entered or selected by the user.
+        if (topicAutoPicked && (!topic || topicTooClose(topic, priorTopics))) {
             const fresh = pickFreshTopic(
               brandTopicCandidates({ brandId, nicheId }),
               priorTopics
@@ -2799,6 +2802,7 @@ export class ApiRouter {
           if (wantAsync) {
             const accepted = await pipeline.produceAsync({
               topic,
+              topicAutoPicked,
               language,
               userId: owner,
               mode: produceMode,
@@ -2871,6 +2875,7 @@ export class ApiRouter {
           }
           const result = await pipeline.produce({
             topic,
+            topicAutoPicked,
             language,
             userId: owner,
             mode: produceMode,

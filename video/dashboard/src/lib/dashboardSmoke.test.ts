@@ -578,4 +578,23 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /Adaptive Production Plan Preview/);
     assert.match(read("page.tsx"), /href="\/m6"/);
   });
+
+  it("Create page integrates full M4 (M4.1–M4.5) & M6 (M6.1–M6.7) engines", () => {
+    assert.match(read("api/m6/multijob/jobs/route.ts"), /\/api\/m6\/multijob\/jobs/);
+    const create = read("create/page.tsx");
+    assert.match(create, /CreateM4M6Panel/);
+    assert.match(create, /\/api\/m43\/jobs/);
+    assert.match(create, /\/api\/m45\/jobs/);
+    assert.match(create, /\/api\/m6\/jobs/);
+    assert.match(create, /\/api\/m6\/workflows\/executions/);
+    assert.match(create, /\/api\/m6\/multijob\/batches/);
+    assert.match(create, /href="\/m45"/);
+    assert.match(create, /href="\/m6"/);
+    const panel = read("../components/CreateM4M6Panel.tsx");
+    assert.match(panel, /\/api\/m45\/plan/);
+    assert.match(panel, /\/api\/m6\/templates\/v2\/plan/);
+    assert.match(panel, /\/api\/m6\/workflows\/templates/);
+    assert.match(panel, /\/api\/m6\/status/);
+    assert.match(panel, /\/api\/m43\/domains/);
+  });
 });

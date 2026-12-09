@@ -47,8 +47,9 @@ describe("freePipelinePolicy", () => {
   it("lists pipeline catalog agents", () => {
     assert.equal(PIPELINE_AGENTS.length, expectedAgentCount());
     assert.ok(PIPELINE_AGENTS.includes("GrowthOptimizerAgent"));
-    assert.ok(!PIPELINE_AGENTS.includes("PublisherAgent"));
-    assert.ok(!PIPELINE_AGENTS.includes("CharacterDesignerAgent"));
+    const agents: readonly string[] = PIPELINE_AGENTS;
+    assert.ok(!agents.includes("PublisherAgent"));
+    assert.ok(!agents.includes("CharacterDesignerAgent"));
   });
 
   it("keeps specific seeds; only angles generic topics with overlap", () => {
@@ -142,5 +143,23 @@ describe("executePipeline freeOnlyLive wiring (mock path still returns agent log
     const { FreeProductionPipeline } = await import("../pipeline/freeProductionPipeline.js");
     const p = new FreeProductionPipeline(TEST_DB);
     assert.ok(typeof p.produce === "function");
+  });
+
+  it("explicit topic preservation and async failure error persistence guards are wired", () => {
+    const routesSrc = fs.readFileSync(
+      path.resolve(path.dirname(TEST_DB), "../src/api/routes.ts"),
+      "utf8"
+    );
+    const liveSrc = fs.readFileSync(
+      path.resolve(path.dirname(TEST_DB), "../src/workflows/freeLivePipeline.ts"),
+      "utf8"
+    );
+    const prodSrc = fs.readFileSync(
+      path.resolve(path.dirname(TEST_DB), "../src/pipeline/freeProductionPipeline.ts"),
+      "utf8"
+    );
+    assert.match(routesSrc, /if\s*\(\s*topicAutoPicked\s*&&\s*\(!topic\s*\|\|\s*topicTooClose/);
+    assert.match(liveSrc, /if\s*\(\s*options\.topicAutoPicked\s*&&\s*topicTooClose/);
+    assert.match(prodSrc, /error\.json/);
   });
 });

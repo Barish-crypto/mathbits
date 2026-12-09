@@ -270,7 +270,7 @@ export async function executeFreeLivePipeline(
   const priorRows = loadPriorProductions(getDb(dbPath), { excludeJobId: state.jobId });
   const priorTopics = priorRows.map((row) => row.topic);
   const priorScripts = priorRows.map((row) => row.script).filter(Boolean);
-  if (topicTooClose(angledTopic, priorTopics)) {
+  if (options.topicAutoPicked && topicTooClose(angledTopic, priorTopics)) {
     const hint = parseBrandHintTokens(options.styleHint);
     const fresh = pickFreshTopic(
       brandTopicCandidates({ brandId: hint.brandId || undefined, nicheId: hint.nicheId }),

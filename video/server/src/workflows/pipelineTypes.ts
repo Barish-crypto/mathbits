@@ -39,6 +39,8 @@ export interface PipelineExecuteOptions {
    * Maps onto VideoGeneratorAgent — does not add a 13th agent.
    */
   virtualStudioMode?: boolean | "2.5d" | "true3d";
+  /** True when the topic was auto-picked (no explicit user topic) and may rotate away from recent topics. */
+  topicAutoPicked?: boolean;
   /**
    * M22: optional Content & Trend Strategy stage (ContentIntelligenceCore).
    * Logged via updateStage("content_strategy") like prompt_intelligence —
