@@ -547,4 +547,19 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /Video Timeline Traceability Mappings/);
     assert.match(panel, /Claim-Change Impact Preview/);
   });
+
+  it("M6.6 Multi-Job Autonomous Execution proxies + panel expose real persisted queue & batch state", () => {
+    assert.match(read("api/m6/multijob/overview/route.ts"), /\/api\/m6\/multijob\/overview/);
+    assert.match(read("api/m6/multijob/batches/route.ts"), /\/api\/m6\/multijob\/batches/);
+    assert.match(read("api/m6/multijob/batches/[batchId]/action/route.ts"), /\/action/);
+    assert.match(read("api/m6/multijob/jobs/[jobId]/action/route.ts"), /\/action/);
+    const m6 = read("m6/page.tsx");
+    assert.match(m6, /M66MultiJobPanel/);
+    const panel = read("../components/M66MultiJobPanel.tsx");
+    assert.match(panel, /M6\.6 Multi-Job Autonomous Execution Engine/);
+    assert.match(panel, /WAITING_FOR_RESOURCE/);
+    assert.match(panel, /ACTUALLY_RUNNING/);
+    assert.match(panel, /Batch Execution Submission/);
+    assert.match(panel, /Global Concurrency & Worker Utilization/);
+  });
 });

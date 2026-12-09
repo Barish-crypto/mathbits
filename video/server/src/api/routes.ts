@@ -2367,6 +2367,191 @@ export class ApiRouter {
         return;
       }
 
+      // ── M6.6: Multi-Job Autonomous Execution Engine (/api/m6/multijob/*) ──
+      if (path === "/api/m6/multijob/overview" && method === "GET") {
+        const { getSharedM66Engine } = await import("../m66/index.js");
+        const engine = getSharedM66Engine({ db: this.db });
+        const ownerFilter = user && user.role !== "admin" ? user.id : undefined;
+        res.json({
+          observability: engine.getObservabilitySnapshot(),
+          jobs: engine.listJobContexts(ownerFilter ? { owner_id: ownerFilter } : undefined),
+          batches: engine.listBatches(ownerFilter),
+          schedulerDecisions: engine.listSchedulerDecisions(undefined, 80),
+          allocations: engine.listAllocations(),
+          failures: engine.listFailureRecords(),
+        });
+        return;
+      }
+
+      if (path === "/api/m6/multijob/jobs" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot submit multi-job tasks" });
+          return;
+        }
+        const { getSharedM66Engine } = await import("../m66/index.js");
+        const engine = getSharedM66Engine({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        try {
+          const out = engine.submitJob({
+            topic: String(body.topic ?? ""),
+            language: body.language === "vi" ? "vi" : "en",
+            orientation: body.orientation === "landscape_16x9" ? "landscape_16x9" : "vertical_9x16",
+            priority: typeof body.priority === "string" ? (body.priority as any) : "normal",
+            deadline_at: typeof body.deadline_at === "string" ? body.deadline_at : null,
+            idempotency_key: typeof body.idempotency_key === "string" ? body.idempotency_key : undefined,
+            run_media_render: Boolean(body.run_media_render ?? false),
+            private_artifacts: Boolean(body.private_artifacts ?? false),
+            owner_id: user?.id ?? "operator",
+            tenant_id: typeof body.tenant_id === "string" ? body.tenant_id : "default",
+          });
+          res.status(out.deduplicated ? 200 : 201).json(out);
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      if (path === "/api/m6/multijob/batches" && method === "POST") {
+        if (user && user.role === "viewer") {
+          res.status(403).json({ error: "Forbidden: viewer role cannot submit multi-job batches" });
+          return;
+        }
+        const { getSharedM66Engine } = await import("../m66/index.js");
+        const engine = getSharedM66Engine({ db: this.db });
+        const body = (req.body || {}) as Record<string, unknown>;
+        try {
+          const batch = engine.submitBatch({
+            name: typeof body.name === "string" ? body.name : undefined,
+            owner_id: user?.id ?? "operator",
+            tenant_id: typeof body.tenant_id === "string" ? body.tenant_id : "default",
+            jobs: Array.isArray(body.jobs) ? (body.jobs as any[]) : [],
+            scheduling_policy: typeof body.scheduling_policy === "string" ? (body.scheduling_policy as any) : undefined,
+            concurrency_limit: typeof body.concurrency_limit === "number" ? body.concurrency_limit : undefined,
+            failure_policy: typeof body.failure_policy === "string" ? (body.failure_policy as any) : undefined,
+            strict_all_or_nothing: Boolean(body.strict_all_or_nothing ?? false),
+          });
+          res.status(201).json({ batch });
+        } catch (err) {
+          res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+        }
+        return;
+      }
+
+      const m66BatchMatch = path.match(/^\/api\/m6\/multijob\/batches\/([^/]+)(?:\/(action))?$/);
+      if (m66BatchMatch) {
+        const batchId = decodeURIComponent(m66BatchMatch[1]!);
+        const sub = m66BatchMatch[2];
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(batchId)) {
+          res.status(400).json({ error: "Invalid batch ID format" });
+          return;
+        }
+        const { getSharedM66Engine } = await import("../m66/index.js");
+        const engine = getSharedM66Engine({ db: this.db });
+        const batch = engine.getBatch(batchId);
+        if (!batch) {
+          res.status(404).json({ error: `Batch not found: ${batchId}` });
+          return;
+        }
+        if (user && user.role !== "admin" && batch.owner_id !== user.id) {
+          res.status(403).json({ error: "Forbidden: cannot access another owner's batch" });
+          return;
+        }
+        if (!sub && method === "GET") {
+          res.json({ batch, jobs: engine.listJobContexts({ batch_id: batchId }) });
+          return;
+        }
+        if (sub === "action" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot control batches" });
+            return;
+          }
+          const action = String((req.body as Record<string, unknown>)?.action ?? "");
+          try {
+            const actor = user?.id ?? "operator";
+            const updated =
+              action === "pause"
+                ? engine.pauseBatch(batchId, actor)
+                : action === "resume"
+                  ? engine.resumeBatch(batchId, actor)
+                  : action === "cancel"
+                    ? engine.cancelBatch(batchId, actor)
+                    : null;
+            if (!updated) {
+              res.status(400).json({ error: `Unsupported batch action: ${action}` });
+              return;
+            }
+            res.json({ batch: updated });
+          } catch (err) {
+            res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+      }
+
+      const m66JobMatch = path.match(/^\/api\/m6\/multijob\/jobs\/([^/]+)(?:\/(action))?$/);
+      if (m66JobMatch) {
+        const jobId = decodeURIComponent(m66JobMatch[1]!);
+        const sub = m66JobMatch[2];
+        const { isValidSafeId } = await import("../m6/index.js");
+        if (!isValidSafeId(jobId)) {
+          res.status(400).json({ error: "Invalid job ID format" });
+          return;
+        }
+        const { getSharedM66Engine } = await import("../m66/index.js");
+        const engine = getSharedM66Engine({ db: this.db });
+        const job = engine.getJobContext(jobId);
+        if (!job) {
+          res.status(404).json({ error: `Multi-job context not found: ${jobId}` });
+          return;
+        }
+        if (user && user.role !== "admin" && job.owner_id !== user.id) {
+          res.status(403).json({ error: "Forbidden: cannot access another owner's job" });
+          return;
+        }
+        if (!sub && method === "GET") {
+          const artifacts = engine.artifactRegistry ? engine.artifactRegistry.listArtifacts({ job_id: jobId }) : [];
+          res.json({
+            job,
+            allocations: engine.listAllocations(jobId),
+            attempts: engine.listNodeAttempts(jobId),
+            decisions: engine.listSchedulerDecisions(jobId),
+            failures: engine.listFailureRecords(jobId),
+            artifacts,
+          });
+          return;
+        }
+        if (sub === "action" && method === "POST") {
+          if (user && user.role === "viewer") {
+            res.status(403).json({ error: "Forbidden: viewer role cannot control jobs" });
+            return;
+          }
+          const action = String((req.body as Record<string, unknown>)?.action ?? "");
+          try {
+            const actor = user?.id ?? "operator";
+            const expectedOwner = user && user.role !== "admin" ? user.id : undefined;
+            const updated =
+              action === "pause"
+                ? engine.pauseJob(jobId, actor, expectedOwner)
+                : action === "resume"
+                  ? engine.resumeJob(jobId, actor, expectedOwner)
+                  : action === "cancel"
+                    ? engine.cancelJob(jobId, actor, expectedOwner)
+                    : action === "retry"
+                      ? engine.retryEligibleJob(jobId, actor, expectedOwner)
+                      : null;
+            if (!updated) {
+              res.status(400).json({ error: `Unsupported job action: ${action}` });
+              return;
+            }
+            res.json({ job: updated });
+          } catch (err) {
+            res.status(400).json({ error: err instanceof Error ? err.message : String(err) });
+          }
+          return;
+        }
+      }
+
       if (path === "/api/pipeline/create-preview" && method === "GET") {
         const { previewCreateVoiceover } = await import("../content/createPreview.js");
         const { loadPriorProductions } = await import("../content/priorProductions.js");
