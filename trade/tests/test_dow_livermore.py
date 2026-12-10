@@ -93,8 +93,10 @@ class DowLivermoreGuardTest(unittest.TestCase):
 
     def test_backtest_ini_exists_and_pins_safe_defaults(self):
         ini = os.path.join(ROOT, "backtests", "DOW_LIVERMORE_XAU.XAUUSD.H1.ini")
-        with open(ini, "r", encoding="ascii") as f:
-            text = f.read()
+        with open(ini, "rb") as f:
+            raw = f.read()
+        self.assertTrue(raw.startswith(b"\xff\xfe"), "MT5 Strategy Tester INI must be UTF-16 LE with BOM")
+        text = raw.decode("utf-16")
         self.assertIn("Expert=DOW_LIVERMORE_XAU.ex5", text)
         self.assertIn("Symbol=XAUUSD", text)
         self.assertIn("Period=H1", text)
