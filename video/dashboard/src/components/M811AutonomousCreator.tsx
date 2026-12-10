@@ -110,6 +110,15 @@ interface M811AutonomousJob {
     externalPaidApiCalls: number;
     providerPolicy: string;
   } | null;
+  tiktokIntegration?: {
+    distribution?: {
+      tiktokMetadata?: {
+        title: string;
+        description: string;
+        hashtags: string[];
+      };
+    };
+  } | null;
   error: {
     code: string;
     message: string;
@@ -694,6 +703,18 @@ export function M811AutonomousCreator() {
                             ) : null}
                           </>
                         )}
+                      </div>
+                    )}
+                    {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
+                      <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
+                        <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                          Caption & Hashtag TikTok sẵn sàng dán (nhấn để bôi đen)
+                        </div>
+                        <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
+                          {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
+                            .map((h) => (h.startsWith("#") ? h : `#${h}`))
+                            .join(" ")}`}
+                        </pre>
                       </div>
                     )}
                     {currentJob.performance && (
