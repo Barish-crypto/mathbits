@@ -47,6 +47,7 @@ class LivermoreAuditTest(unittest.TestCase):
         self.assertEqual(m["max_dd"], 1.0)
         self.assertEqual(m["reasons"]["take profit"], 2)
         self.assertEqual(m["reasons"]["stop loss"], 1)
+        self.assertEqual(m["daily_pnl"], {"2026.12.02": 2.0})
 
     def test_parse_skip_reasons_from_status_log(self):
         sample = (

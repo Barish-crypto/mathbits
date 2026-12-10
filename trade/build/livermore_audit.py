@@ -71,6 +71,7 @@ def compute_metrics(trades):
             "profit_factor": 0.0,
             "max_dd": 0.0,
             "reasons": {},
+            "daily_pnl": {},
         }
     wins = sum(1 for t in trades if t["profit"] > 0)
     losses = sum(1 for t in trades if t["profit"] < 0)
@@ -88,6 +89,7 @@ def compute_metrics(trades):
     peak = 0.0
     max_dd = 0.0
     reasons = collections.Counter()
+    daily = collections.defaultdict(float)
     for t in trades:
         cum += t["profit"]
         if cum > peak:
@@ -96,6 +98,8 @@ def compute_metrics(trades):
         if dd > max_dd:
             max_dd = dd
         reasons[t["reason"]] += 1
+        day = t["time"].split(" ")[0] if t.get("time") else "unknown"
+        daily[day] += t["profit"]
 
     return {
         "count": len(trades),
@@ -113,6 +117,7 @@ def compute_metrics(trades):
         "profit_factor": pf,
         "max_dd": round(max_dd, 2),
         "reasons": dict(reasons.most_common()),
+        "daily_pnl": {d: round(v, 2) for d, v in sorted(daily.items())},
     }
 
 
@@ -157,6 +162,8 @@ def main(argv=None):
     )
     if m["reasons"]:
         print("Close reasons:", ", ".join(f"{k}={v}" for k, v in m["reasons"].items()))
+    if m.get("daily_pnl"):
+        print("Daily P/L:", ", ".join(f"{d}={v:+.2f}" for d, v in m["daily_pnl"].items()))
     if skips:
         top = list(skips.items())[:5]
         print("Top skip reasons:", ", ".join(f"{k}={v}" for k, v in top))
