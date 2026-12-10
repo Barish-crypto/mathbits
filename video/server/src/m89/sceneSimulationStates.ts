@@ -363,7 +363,7 @@ function buildCalculusSnapshots(sceneCount: number): SceneSimulationSnapshot[] {
   }
 
   // Real M8.4 central-difference derivative evaluations + real Simpson integral
-  const secantX0 = -1.5;
+  const secantX0 = 1.5;
   const secantDx = 1.2;
   const d0 = evaluateM84MathModule("derivative_visualization", { expression: expr, x: secantX0 });
   const d0Res = d0.result as { x0: number; fAtX: number; derivative: number };
@@ -724,7 +724,7 @@ function buildBinarySearchSnapshots(count: number): SceneSimulationSnapshot[] {
     const p = presets[Math.min(i, presets.length - 1)]!;
     snaps.push({
       sceneIndex: i,
-      stepLabel: `binary_search_step_${i + 1}`,
+      modelId: "binary_search",
       outputs: p,
     });
   }

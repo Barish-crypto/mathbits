@@ -593,7 +593,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
 
   if (path === "/api/v1/autonomous-creator/create" && method === "POST") {
     if (isMaintenanceModeEnabled()) {
-      sendErr("SERVICE_UNAVAILABLE", getMaintenanceMessage(), { maintenanceMode: true });
+      sendErr("RESOURCE_UNAVAILABLE", getMaintenanceMessage(), { maintenanceMode: true });
       return true;
     }
     if (user.role === "viewer") {

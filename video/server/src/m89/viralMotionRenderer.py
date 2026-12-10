@@ -874,37 +874,208 @@ def draw_calculus_stage(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
+    """3 distinct, richly animated 30fps Calculus scenes with strict Pillow safe bounds."""
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
-    pad = 40
-    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  f(x) = x^2  |  TIẾP TUYẾN & TÍCH PHÂN", font=fonts["mono_sm"], fill=accent)
+    pad = 36
 
-    ax0, ay0, ax1, ay1 = x0 + pad + 18, y0 + 88, x1 - pad, y1 - 92
-    gw, gh = ax1 - ax0, ay1 - ay0
-    draw.line([(ax0, ay1), (ax1, ay1)], fill=(148, 163, 184), width=3)
-    draw.line([(ax0, ay0), (ax0, ay1)], fill=(148, 163, 184), width=3)
+    stage_titles = [
+        "CẢNH 1  |  CÁT TUYẾN XOAY THÀNH TIẾP TUYẾN (dx -> 0)",
+        "CẢNH 2  |  ĐỘ DỐC TỨC THỜI  f'(x) = 2x  THEO TỪNG ĐIỂM",
+        "CẢNH 3  |  TÍCH PHÂN RIEMANN  ->  DIỆN TÍCH [0..3] = 9.00",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 22),
+        stage_titles[min(scene_idx, len(stage_titles) - 1)],
+        font=fonts["mono_sm"],
+        fill=accent,
+    )
+
+    ax0, ay0 = x0 + pad + 26, y0 + 86
+    ax1, ay1 = x1 - pad - 14, y1 - 142
+    gw = max(60, ax1 - ax0)
+    gh = max(60, ay1 - ay0)
 
     def to_px(xv: float, yv: float) -> Tuple[int, int]:
-        return (int(ax0 + (xv / 3.2) * gw), int(ay1 - (yv / 10.2) * gh))
+        px = int(ax0 + (xv / 3.25) * gw)
+        py = int(ay1 - (yv / 10.4) * gh)
+        return (px, py)
 
-    fill_x = 3.0 * ease_out_cubic(t_norm) if scene_idx >= 2 else 3.0 * 0.45
-    for k in range(18):
-        xv = (k + 0.5) * (3.0 / 18)
-        if xv > fill_x:
-            break
-        bx0, by0 = to_px(k * (3.0 / 18), xv * xv)
-        bx1, _ = to_px((k + 1) * (3.0 / 18), 0)
-        draw.rectangle([bx0 + 2, by0, bx1 - 2, ay1 - 2], fill=(14, 116, 144))
+    # Coordinate grid + axes
+    for gx_v in (1.0, 2.0, 3.0):
+        gx_p, _ = to_px(gx_v, 0)
+        draw.line([(gx_p, ay0), (gx_p, ay1)], fill=(26, 38, 66), width=1)
+        draw.text((gx_p - 6, ay1 + 8), f"{int(gx_v)}", font=fonts["mono_xs"], fill=(148, 163, 184))
+    for gy_v in (2.0, 4.0, 6.0, 8.0, 10.0):
+        _, gy_p = to_px(0, gy_v)
+        draw.line([(ax0, gy_p), (ax1, gy_p)], fill=(26, 38, 66), width=1)
+        draw.text((ax0 - 30, gy_p - 10), f"{int(gy_v)}", font=fonts["mono_xs"], fill=(148, 163, 184))
 
-    draw.line([to_px(k * 0.05, (k * 0.05) ** 2) for k in range(63)], fill=accent, width=6)
+    draw.line([(ax0, ay1), (ax1, ay1)], fill=(148, 163, 184), width=3)
+    draw.line([(ax0, ay0), (ax0, ay1)], fill=(148, 163, 184), width=3)
+    draw.text((ax1 - 16, ay1 + 8), "x", font=fonts["mono_xs"], fill=(226, 232, 240))
+    draw.text((ax0 - 24, ay0 - 6), "y", font=fonts["mono_xs"], fill=(226, 232, 240))
 
-    x_base = 1.5
-    dx = lerp(1.3, 0.02, ease_in_out_cubic(t_norm)) if scene_idx == 0 else 0.01
-    slope = ((x_base + dx) ** 2 - x_base ** 2) / max(0.001, dx)
-    draw.line([to_px(0.3, x_base ** 2 + slope * (0.3 - x_base)), to_px(2.8, x_base ** 2 + slope * (2.8 - x_base))], fill=(244, 63, 94), width=5)
-    pt0 = to_px(x_base, x_base ** 2)
-    draw.ellipse([pt0[0] - 11, pt0[1] - 11, pt0[0] + 11, pt0[1] + 11], fill=(251, 191, 36))
-    draw.text((ax0 + 24, ay0 + 16), f"f'(1.5) = {slope:.2f}  |  ∫_0^3 x^2 dx = 9.00", font=fonts["bold_sm"], fill=(251, 191, 36))
+    curve_pts = [to_px(k * 0.05, (k * 0.05) ** 2) for k in range(65)]
+
+    # ------------------------------------------------------------------
+    # SCENE 0: Secant line rotating smoothly into Tangent line (dx -> 0)
+    # ------------------------------------------------------------------
+    if scene_idx == 0:
+        draw.line(curve_pts, fill=(56, 189, 248), width=6)
+
+        x_base = 1.5
+        y_base = x_base * x_base
+        # Smoothly shrink dx -> 0.02 and breathe gently at the end
+        shrink = ease_in_out_cubic(min(1.0, t_norm * 1.15))
+        dx = lerp(1.30, 0.02, shrink)
+        x_q = x_base + dx
+        y_q = x_q * x_q
+        slope = (y_q - y_base) / max(0.001, dx)
+
+        p0 = to_px(x_base, y_base)
+        pq = to_px(x_q, y_q)
+        p_corner = to_px(x_q, y_base)
+
+        # Animated dx / dy right-triangle legs
+        if dx > 0.08:
+            draw.line([p0, p_corner], fill=(251, 191, 36), width=3)
+            draw.line([p_corner, pq], fill=(52, 211, 153), width=3)
+            draw.text(((p0[0] + p_corner[0]) // 2 - 22, p_corner[1] + 8), f"dx={dx:.2f}", font=fonts["mono_xs"], fill=(251, 191, 36))
+
+        # Extended Secant/Tangent beam clipped to plot bounds
+        lx0, lx1 = 0.2, 3.1
+        ly0 = max(-0.2, min(10.2, y_base + slope * (lx0 - x_base)))
+        ly1 = max(-0.2, min(10.2, y_base + slope * (lx1 - x_base)))
+        beam_col = (52, 211, 153) if dx < 0.08 else (244, 63, 94)
+        draw.line([to_px(lx0, ly0), to_px(lx1, ly1)], fill=beam_col, width=5)
+
+        # Glowing P & Q dots
+        pulse = int(4 + 4 * math.sin(t * 7.0))
+        draw.ellipse([p0[0] - 13 - pulse, p0[1] - 13 - pulse, p0[0] + 13 + pulse, p0[1] + 13 + pulse], outline=(250, 204, 21), width=2)
+        draw.ellipse([p0[0] - 11, p0[1] - 11, p0[0] + 11, p0[1] + 11], fill=(250, 204, 21))
+        if dx > 0.05:
+            draw.ellipse([pq[0] - 9, pq[1] - 9, pq[0] + 9, pq[1] + 9], fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+
+        # Top-left live badge (auto-sized so text never overflows)
+        badge0_txt = f"f(x) = x^2  |  dx = {dx:.2f}"
+        b0w = draw.textbbox((0, 0), badge0_txt, font=fonts["mono_sm"])[2]
+        draw.rounded_rectangle([ax0 + 14, ay0 + 10, ax0 + 42 + b0w, ay0 + 54], radius=12, fill=(15, 23, 46), outline=beam_col, width=2)
+        draw.text((ax0 + 28, ay0 + 20), badge0_txt, font=fonts["mono_sm"], fill=(250, 204, 21))
+
+        # Bottom summary card
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=beam_col, width=2)
+        status = "TIẾP TUYẾN CHUẨN!" if dx < 0.08 else "ĐANG ÉP dx -> 0..."
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Hệ số góc cát tuyến = {slope:.2f}  ->  f'(1.5) = 3.00", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((fbox[0] + 22, fbox[1] + 50), f"P(1.5, 2.25)  |  {status}", font=fonts["mono_xs"], fill=(110, 231, 183) if dx < 0.08 else (248, 113, 113))
+
+    # ------------------------------------------------------------------
+    # SCENE 1: Moving instantaneous tangent & live derivative f'(x) = 2x
+    # ------------------------------------------------------------------
+    elif scene_idx == 1:
+        # Also plot derivative line y = 2x as dashed/glowing violet line for visual comparison
+        deriv_pts = [to_px(k * 0.05, 2.0 * (k * 0.05)) for k in range(65)]
+        draw.line(deriv_pts, fill=(168, 85, 247), width=4)
+        draw.line(curve_pts, fill=(56, 189, 248), width=6)
+
+        # Glide x smoothly from 0.4 -> 2.7 and settle right at x = 1.50 in final 28%
+        if t_norm < 0.72:
+            x_cur = lerp(0.35, 2.75, ease_in_out_cubic(t_norm / 0.72))
+        else:
+            x_cur = lerp(2.75, 1.50, ease_out_cubic((t_norm - 0.72) / 0.28))
+        y_cur = x_cur * x_cur
+        slope = 2.0 * x_cur
+
+        pt = to_px(x_cur, y_cur)
+        pt_d = to_px(x_cur, slope)
+        pt_x = to_px(x_cur, 0)
+
+        # Vertical drop line linking x -> f'(x) -> f(x)
+        draw.line([pt_x, pt], fill=(71, 85, 105), width=2)
+
+        # Local glowing tangent segment around x_cur
+        span = 0.75
+        lx0, lx1 = max(0.05, x_cur - span), min(3.15, x_cur + span)
+        ly0 = max(0.0, min(10.2, y_cur + slope * (lx0 - x_cur)))
+        ly1 = max(0.0, min(10.2, y_cur + slope * (lx1 - x_cur)))
+        is_target = abs(x_cur - 1.5) < 0.09
+        t_col = (52, 211, 153) if is_target else (251, 191, 36)
+        draw.line([to_px(lx0, ly0), to_px(lx1, ly1)], fill=t_col, width=6)
+
+        pulse = int(4 + 4 * math.sin(t * 8.0))
+        draw.ellipse([pt[0] - 13 - pulse, pt[1] - 13 - pulse, pt[0] + 13 + pulse, pt[1] + 13 + pulse], outline=t_col, width=3)
+        draw.ellipse([pt[0] - 11, pt[1] - 11, pt[0] + 11, pt[1] + 11], fill=(250, 204, 21))
+        draw.ellipse([pt_d[0] - 9, pt_d[1] - 9, pt_d[0] + 9, pt_d[1] + 9], fill=(192, 132, 252), outline=(255, 255, 255), width=2)
+
+        # Legend pills top-left
+        draw.rounded_rectangle([ax0 + 14, ay0 + 10, ax0 + 270, ay0 + 48], radius=10, fill=(12, 34, 64), outline=(56, 189, 248), width=2)
+        draw.text((ax0 + 26, ay0 + 18), "Đường cong  f(x) = x^2", font=fonts["mono_xs"], fill=(125, 211, 252))
+        draw.rounded_rectangle([ax0 + 14, ay0 + 56, ax0 + 270, ay0 + 94], radius=10, fill=(38, 18, 68), outline=(168, 85, 247), width=2)
+        draw.text((ax0 + 26, ay0 + 64), "Đạo hàm     f'(x) = 2x", font=fonts["mono_xs"], fill=(216, 180, 254))
+
+        # Bottom live derivative readout
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=t_col, width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Tại x = {x_cur:.2f}  ->  Độ dốc f'(x) = {slope:.2f}", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((fbox[0] + 22, fbox[1] + 50), f"f({x_cur:.2f}) = {y_cur:.2f}  |  x = 1.50 => f'(1.50) = 3.00", font=fonts["mono_xs"], fill=(110, 231, 183) if is_target else (148, 163, 184))
+
+    # ------------------------------------------------------------------
+    # SCENE 2+: Riemann Integral rectangles multiplying -> Area = 9.00
+    # ------------------------------------------------------------------
+    else:
+        # Dynamically refine subdivision count n = 6 -> 12 -> 24 -> 36!
+        if t_norm < 0.28:
+            n_bars = 6
+        elif t_norm < 0.55:
+            n_bars = 12
+        elif t_norm < 0.80:
+            n_bars = 24
+        else:
+            n_bars = 36
+
+        sweep = min(1.0, ease_out_cubic(min(1.0, t_norm * 1.35)))
+        fill_x = 3.0 * sweep
+        dx_bar = 3.0 / n_bars
+        riemann_area = 0.0
+
+        for k in range(n_bars):
+            x_left = k * dx_bar
+            x_right = (k + 1) * dx_bar
+            x_mid = (x_left + x_right) * 0.5
+            if x_left >= fill_x:
+                break
+            h_val = x_mid * x_mid
+            riemann_area += h_val * dx_bar
+            bx0, by0 = to_px(x_left, h_val)
+            bx1, _ = to_px(x_right, 0)
+            rx0 = bx0 + 1
+            rx1 = bx1 - 1
+            ry0 = min(by0, ay1 - 3)
+            ry1 = ay1 - 2
+            # Strict Pillow 12 safe bounds: x1 >= x0 and y1 >= y0
+            if rx1 > rx0 and ry1 > ry0 and h_val > 0.02:
+                bar_fill = lerp_rgb((14, 116, 144), (16, 185, 129), k / max(1, n_bars - 1))
+                draw.rectangle([rx0, ry0, rx1, ry1], fill=bar_fill, outline=(52, 211, 153), width=1)
+
+        draw.line(curve_pts, fill=(56, 189, 248), width=6)
+
+        # Leading sweep cursor on curve
+        cur_pt = to_px(fill_x, fill_x * fill_x)
+        draw.line([(cur_pt[0], ay1), cur_pt], fill=(250, 204, 21), width=3)
+        draw.ellipse([cur_pt[0] - 10, cur_pt[1] - 10, cur_pt[0] + 10, cur_pt[1] + 10], fill=(250, 204, 21))
+
+        # Top-left Riemann badge (auto-sized so text never overflows)
+        badge2_txt = f"Chia {n_bars} dải mảnh  |  x in [0, {fill_x:.2f}]"
+        b2w = draw.textbbox((0, 0), badge2_txt, font=fonts["mono_sm"])[2]
+        draw.rounded_rectangle([ax0 + 14, ay0 + 10, min(ax1 - 10, ax0 + 42 + b2w), ay0 + 54], radius=12, fill=(8, 42, 38), outline=(52, 211, 153), width=2)
+        draw.text((ax0 + 28, ay0 + 20), badge2_txt, font=fonts["mono_sm"], fill=(110, 231, 183))
+
+        # Bottom exact area readout
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(52, 211, 153), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Diện tích [0..3] x^2 dx  =  {min(9.00, riemann_area):.2f}  ->  9.00", font=fonts["bold_sm"], fill=(52, 211, 153))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "Càng nhiều dải mảnh -> Tổng Riemann tiến sát tích phân chính xác!", font=fonts["mono_xs"], fill=(148, 163, 184))
 
 
 def draw_astar_stage(

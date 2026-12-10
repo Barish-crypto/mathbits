@@ -150,7 +150,11 @@ export async function renderExperienceToMp4(params: {
           timeoutMs,
         });
       }
-    } catch {
+    } catch (viralErr) {
+      console.warn(
+        "[m89] Viral motion engine failed; falling back to FFmpeg lavfi:",
+        viralErr instanceof Error ? viralErr.message : String(viralErr)
+      );
       usedViralEngine = false;
     }
 

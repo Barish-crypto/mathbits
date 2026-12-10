@@ -784,4 +784,55 @@ describe("M8.9 — Universal Experience Exporter", () => {
     assert.match(pySource, /key_formula_by_mode/);
     assert.match(pySource, /KEY:/);
   });
+
+  it("15. REGRESSION m811_job_1796913011606_69e7f8: all 8 viral visual modes pass Pillow 12 bounds stress test & Calculus cues never split 'tốc độ'/'diện tích'", async () => {
+    const { execFileSync } = await import("node:child_process");
+    const { splitViralVietnameseCues, localizeMetricLabel } = await import("./videoLocalization.js");
+
+    // 1. Compound Vietnamese terms in Calculus never split across cue boundaries
+    const c1 = splitViralVietnameseCues(
+      "Độ dốc của đường tiếp tuyến f'(x) = 2x chính là tốc độ thay đổi tức thời tại đúng 1 điểm duy nhất! Tại x = 1.5, độ dốc bằng đúng 3.00.",
+      6
+    );
+    const c2 = splitViralVietnameseCues(
+      "Còn tích phân là ghép vô số dải mảnh để tính diện tích dưới đường cong: từ 0 đến 3 bằng đúng 9.00 — mảnh ghép ngược hoàn hảo của đạo hàm!",
+      6
+    );
+    for (const c of [...c1, ...c2]) {
+      const lastWord = c.text.trim().split(/\s+/).pop()?.toLowerCase().replace(/[,.;:!?]+$/, "") ?? "";
+      assert.ok(
+        !["tốc", "diện", "dải", "chính", "tiếp", "đạo"].includes(lastWord),
+        `Calculus cue must never split compound Vietnamese term at boundary: "${c.text}"`
+      );
+    }
+    assert.equal(localizeMetricLabel("integralArea", "vi"), "DIỆN TÍCH");
+
+    // 2. All 8 visual modes in viralMotionRenderer.py render 0..4 scenes x edge timestamps with ZERO Pillow ValueError
+    const pyCheck = [
+      "import sys",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "img = Image.new('RGB', (1080, 1920), (8, 12, 24))",
+      "draw = ImageDraw.Draw(img)",
+      "fonts = {k: v.load_font(v.BOLD_FONTS if 'bold' in k or k=='cap' else v.MONO_FONTS, sz) for k, sz in [('bold_xl',58),('bold_lg',44),('bold_md',36),('bold_sm',30),('bold_xs',24),('mono_md',32),('mono_sm',25),('mono_xs',21),('cap',42)]}",
+      "rect = (52, 420, 1028, 1290)",
+      "accent = (34, 211, 238)",
+      "events = v.build_sorting_events('quick_sort', [68, 22, 85, 41, 14, 93, 52, 30])",
+      "for s_idx in range(5):",
+      "    for tn in (0.0, 0.01, 0.5, 1.0):",
+      "        t = s_idx * 6.0 + tn * 6.0",
+      "        v.draw_sorting_stage(draw, rect, t, tn, tn, s_idx, 'quick_sort', events, accent, fonts)",
+      "        v.draw_neural_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_binary_search_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_crypto_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_physics_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_dna_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_calculus_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_astar_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_8_MODES')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    assert.match(out, /OK_ALL_8_MODES/);
+  });
 });
