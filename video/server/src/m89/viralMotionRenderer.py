@@ -1461,6 +1461,175 @@ def draw_natural_viral_caption(
     draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + max(12, int((bar_x1 - bar_x0) * cue_progress)), bar_y + 4], radius=2, fill=accent)
 
 
+def draw_chemistry_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Chemistry stages:
+      - Scene 0: Bohr Atomic Model (orbiting K/L shell electrons around proton-neutron nucleus)
+      - Scene 1: Live pH Scale 0..14 Acid-Neutral-Base indicator & [H+] readout
+      - Scene 2: Balanced Molecular Reaction 2H2 + O2 -> 2H2O with glowing atoms
+    """
+    x0, y0, x1, y1 = rect
+    w = x1 - x0
+    h = y1 - y0
+    stage = int(scene_idx) % 3
+    cx = (x0 + x1) // 2
+    cy = y0 + int(h * 0.50)
+
+    if stage == 0:
+        draw.text((x0 + 28, y0 + 22), "CẤU TẠO NGUYÊN TỬ BOHR (CARBON Z=6)", font=fonts["mono_sm"], fill=accent)
+        r_inner = int(min(w, h) * 0.16)
+        r_outer = int(min(w, h) * 0.30)
+        for r_orb, col in [(r_inner, (56, 189, 248)), (r_outer, (167, 139, 250))]:
+            draw.ellipse((cx - r_orb, cy - r_orb, cx + r_orb, cy + r_orb), outline=col, width=3)
+        nuc_r = max(18, int(min(w, h) * 0.055))
+        draw.ellipse((cx - nuc_r, cy - nuc_r, cx + nuc_r, cy + nuc_r), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+        draw.text((cx - 18, cy - 11), "6p+", font=fonts["mono_xs"], fill=(255, 255, 255))
+        for i in range(2):
+            ang = t * 2.4 + i * math.pi
+            ex = int(cx + r_inner * math.cos(ang))
+            ey = int(cy + r_inner * math.sin(ang))
+            draw.ellipse((ex - 9, ey - 9, ex + 9, ey + 9), fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+        for i in range(4):
+            ang = -t * 1.6 + i * (math.pi / 2.0)
+            ex = int(cx + r_outer * math.cos(ang))
+            ey = int(cy + r_outer * math.sin(ang))
+            draw.ellipse((ex - 10, ey - 10, ex + 10, ey + 10), fill=(52, 211, 153), outline=(255, 255, 255), width=2)
+        draw.text((x0 + 28, y1 - 44), "Lớp K: 2e-  |  Lớp L: 4e- hóa trị (tạo 4 liên kết)", font=fonts["mono_xs"], fill=(203, 213, 225))
+        return
+
+    if stage == 1:
+        draw.text((x0 + 28, y0 + 22), "THANG ĐO pH (0 -> 14) & NỒNG ĐỘ [H+]", font=fonts["mono_sm"], fill=(251, 191, 36))
+        bar_x0 = x0 + 34
+        bar_x1 = x1 - 34
+        bar_y0 = cy - 32
+        bar_y1 = cy + 32
+        seg_w = max(8, (bar_x1 - bar_x0) // 15)
+        ph_colors = [
+            (239, 68, 68), (249, 115, 22), (245, 158, 11), (234, 179, 8), (163, 230, 53),
+            (74, 222, 128), (34, 197, 94), (16, 185, 129), (20, 184, 166), (6, 182, 212),
+            (14, 165, 233), (59, 130, 246), (99, 102, 241), (139, 92, 246), (168, 85, 247),
+        ]
+        for i in range(15):
+            sx = bar_x0 + i * seg_w
+            draw.rounded_rectangle((sx, bar_y0, sx + seg_w - 3, bar_y1), radius=5, fill=ph_colors[i])
+            if i % 2 == 0:
+                draw.text((sx + 2, bar_y1 + 8), str(i), font=fonts["mono_xs"], fill=(203, 213, 225))
+        ph_val = 1.5 + 11.5 * (0.5 + 0.5 * math.sin(t * 1.4))
+        px = int(bar_x0 + (ph_val / 14.0) * (15 * seg_w))
+        draw.polygon([(px, bar_y0 - 6), (px - 12, bar_y0 - 26), (px + 12, bar_y0 - 26)], fill=(255, 255, 255))
+        kind = "AXIT MẠNH" if ph_val < 6.5 else ("TRUNG TÍNH" if ph_val <= 7.5 else "BAZƠ MẠNH")
+        draw.text((x0 + 34, y0 + 78), f"pH = {ph_val:.1f}  ({kind})  |  pH = -log10[H+]", font=fonts["mono_sm"], fill=(255, 255, 255))
+        draw.text((x0 + 34, y1 - 44), "Mỗi bậc pH thay đổi nồng độ ion H+ gấp 10 lần", font=fonts["mono_xs"], fill=(56, 189, 248))
+        return
+
+    draw.text((x0 + 28, y0 + 22), "PHẢN ỨNG HÓA HỌC CÂN BẰNG: 2H2 + O2 -> 2H2O", font=fonts["mono_sm"], fill=(52, 211, 153))
+    prog = min(1.0, max(0.0, t_norm))
+    left_x = int(x0 + w * (0.24 + 0.16 * prog))
+    right_x = int(x0 + w * (0.76 - 0.16 * prog))
+    if prog < 0.65:
+        for dy in (-60, 60):
+            draw.ellipse((left_x - 26, cy + dy - 18, left_x + 2, cy + dy + 10), fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+            draw.ellipse((left_x + 2, cy + dy - 18, left_x + 30, cy + dy + 10), fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+        draw.ellipse((right_x - 36, cy - 26, right_x + 4, cy + 14), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+        draw.ellipse((right_x + 4, cy - 26, right_x + 44, cy + 14), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+        draw.text((x0 + 34, y1 - 44), "4 nguyên tử H + 2 nguyên tử O đang va chạm...", font=fonts["mono_xs"], fill=(251, 191, 36))
+    else:
+        for dx in (-110, 110):
+            mx = cx + dx
+            draw.ellipse((mx - 24, cy - 24, mx + 24, cy + 24), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+            draw.ellipse((mx - 54, cy + 10, mx - 24, cy + 40), fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+            draw.ellipse((mx + 24, cy + 10, mx + 54, cy + 40), fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+            draw.text((mx - 18, cy - 58), "H2O", font=fonts["mono_sm"], fill=(52, 211, 153))
+        draw.text((x0 + 34, y1 - 44), "Bảo toàn khối lượng: 4H + 2O -> 2 phân tử H2O!", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+
+def draw_astronomy_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Astronomy stages:
+      - Scene 0: Animated Solar System inner planets orbiting glowing Sun
+      - Scene 1: Kepler's 2nd Law elliptical orbit (perihelion fast vs aphelion slow)
+      - Scene 2: Escape Velocity comparison (Moon vs Mars vs Earth vs Jupiter)
+    """
+    x0, y0, x1, y1 = rect
+    w = x1 - x0
+    h = y1 - y0
+    stage = int(scene_idx) % 3
+    cx = (x0 + x1) // 2
+    cy = y0 + int(h * 0.52)
+
+    if stage == 0:
+        draw.text((x0 + 28, y0 + 22), "HỆ MẶT TRỜI: QUỸ ĐẠO HÀNH TINH VÒNG TRONG", font=fonts["mono_sm"], fill=(251, 191, 36))
+        sun_r = max(20, int(min(w, h) * 0.06))
+        draw.ellipse((cx - sun_r, cy - sun_r, cx + sun_r, cy + sun_r), fill=(251, 191, 36), outline=(255, 255, 255), width=2)
+        planets = [
+            ("Thủy", 0.13, 3.2, 7, (148, 163, 184)),
+            ("Kim", 0.21, 2.2, 10, (251, 146, 60)),
+            ("Trái Đất", 0.30, 1.5, 11, (56, 189, 248)),
+            ("Sao Hỏa", 0.39, 1.0, 9, (244, 63, 94)),
+        ]
+        base = min(w, h)
+        for name, rf, spd, pr, col in planets:
+            r = int(base * rf)
+            draw.ellipse((cx - r, cy - r, cx + r, cy + r), outline=(51, 65, 85), width=2)
+            ang = t * spd + rf * 10.0
+            px = int(cx + r * math.cos(ang))
+            py = int(cy + r * math.sin(ang))
+            draw.ellipse((px - pr, py - pr, px + pr, py + pr), fill=col, outline=(255, 255, 255), width=2)
+        draw.text((x0 + 28, y1 - 44), "Gần Mặt Trời quay càng nhanh: v = sqrt(GM/r)", font=fonts["mono_xs"], fill=(203, 213, 225))
+        return
+
+    if stage == 1:
+        draw.text((x0 + 28, y0 + 22), "ĐỊNH LUẬT KEPLER II: QUỸ ĐẠO ELIP", font=fonts["mono_sm"], fill=(56, 189, 248))
+        rx = int(w * 0.36)
+        ry = int(h * 0.24)
+        draw.ellipse((cx - rx, cy - ry, cx + rx, cy + ry), outline=(148, 163, 184), width=3)
+        fx = cx - int(rx * 0.45)
+        draw.ellipse((fx - 18, cy - 18, fx + 18, cy + 18), fill=(251, 191, 36), outline=(255, 255, 255), width=2)
+        ang = t * 1.6
+        px = int(cx + rx * math.cos(ang))
+        py = int(cy + ry * math.sin(ang))
+        draw.line((fx, cy, px, py), fill=(56, 189, 248), width=3)
+        draw.ellipse((px - 11, py - 11, px + 11, py + 11), fill=(52, 211, 153), outline=(255, 255, 255), width=2)
+        dist_ratio = math.hypot(px - fx, py - cy) / max(1, rx)
+        spd_lbl = "CẬN NHẬT (NHANH!)" if dist_ratio < 0.85 else "VIỄN NHẬT (CHẬM)"
+        draw.text((x0 + 28, y1 - 44), f"Trạng thái: {spd_lbl} | Quét diện tích bằng nhau", font=fonts["mono_xs"], fill=(52, 211, 153))
+        return
+
+    draw.text((x0 + 28, y0 + 22), "VẬN TỐC THOÁT VŨ TRỤ (km/s)", font=fonts["mono_sm"], fill=(167, 139, 250))
+    bodies = [
+        ("Mặt Trăng", 2.4, (148, 163, 184)),
+        ("Sao Hỏa", 5.0, (244, 63, 94)),
+        ("Trái Đất", 11.2, (56, 189, 248)),
+        ("Sao Mộc", 59.5, (251, 191, 36)),
+    ]
+    prog = min(1.0, 0.25 + t_norm * 0.85)
+    max_bar_w = int(w * 0.54)
+    start_y = y0 + 88
+    step_y = max(56, (h - 150) // 4)
+    for i, (label, vel, col) in enumerate(bodies):
+        by = start_y + i * step_y
+        bw = max(14, int((vel / 60.0) * max_bar_w * prog))
+        draw.text((x0 + 28, by + 6), label, font=fonts["mono_sm"], fill=(226, 232, 240))
+        bx = x0 + int(w * 0.30)
+        draw.rounded_rectangle((bx, by, bx + bw, by + 34), radius=8, fill=col)
+        draw.text((bx + bw + 10, by + 6), f"{vel:.1f} km/s", font=fonts["mono_xs"], fill=col)
+    draw.text((x0 + 28, y1 - 44), "v_escape = sqrt(2GM/R) — Khối lượng càng lớn càng khó thoát", font=fonts["mono_xs"], fill=(203, 213, 225))
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -1523,6 +1692,8 @@ def main() -> None:
         "physics": "KEY: R = v0^2·sin(2θ)/g -> Sao Hỏa xa gấp 2.6x",
         "biology": "KEY: A-T | C-G -> Helicase tách mạch -> Bán bảo toàn",
         "mathematics": "KEY: f'(x) = 2x <-> Tích phân [0..3] = 9.00",
+        "chemistry": "KEY: Bohr 6e- | pH = -log10[H+] | 2H2 + O2 -> 2H2O",
+        "astronomy": "KEY: v = sqrt(GM/r) | Kepler II | v_esc Trái Đất 11.2 km/s",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -1618,6 +1789,10 @@ def main() -> None:
             draw_dna_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "mathematics":
             draw_calculus_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "chemistry":
+            draw_chemistry_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "astronomy":
+            draw_astronomy_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

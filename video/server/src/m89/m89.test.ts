@@ -830,9 +830,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "        v.draw_dna_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "        v.draw_calculus_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "        v.draw_astar_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_8_MODES')",
+      "        v.draw_chemistry_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "        v.draw_astronomy_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_10_MODES')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_8_MODES/);
+    assert.match(out, /OK_ALL_10_MODES/);
   });
 });

@@ -45,7 +45,9 @@ export type ViralVisualMode =
   | "astar"
   | "physics"
   | "biology"
-  | "mathematics";
+  | "mathematics"
+  | "chemistry"
+  | "astronomy";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -67,6 +69,12 @@ export function resolveViralVisualMode(
   }
   if (/merge\s*sort|sắp xếp trộn|sorting/.test(txt)) {
     return { visualMode: "sorting", sortMode: "merge_sort" };
+  }
+  if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt) || domainKind === "chemistry") {
+    return { visualMode: "chemistry", sortMode: "merge_sort" };
+  }
+  if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
+    return { visualMode: "astronomy", sortMode: "merge_sort" };
   }
   if (domainKind === "ai") return { visualMode: "ai", sortMode: "merge_sort" };
   if (domainKind === "cryptography") return { visualMode: "cryptography", sortMode: "merge_sort" };
@@ -176,6 +184,8 @@ export async function renderViralMotionVideoOnly(params: {
       physics: [["TRÁI ĐẤT", "40.8m (g=9.81)"], ["SAO HỎA", "107.8m (g=3.71)"], ["TỈ LỆ", "XA GẤP 2.6x"]],
       biology: [["QUY MÔ", "3 TỶ CẶP BASE"], ["NGUYÊN TẮC", "A-T | C-G"], ["CƠ CHẾ", "Bán bảo toàn"]],
       mathematics: [["HÀM SỐ", "f(x) = x^2"], ["ĐẠO HÀM", "f'(1.5) = 3.0"], ["TÍCH PHÂN", "Area = 9.00"]],
+      chemistry: [["NGUYÊN TỬ", "Bohr 6e-"], ["THANG pH", "0..14 (-log[H+])"], ["PHẢN ỨNG", "2H2+O2->2H2O"]],
+      astronomy: [["QUỸ ĐẠO", "Kepler II"], ["TRÁI ĐẤT", "v_esc 11.2 km/s"], ["SAO MỘC", "v_esc 59.5 km/s"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

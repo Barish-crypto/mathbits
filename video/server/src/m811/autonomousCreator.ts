@@ -28,6 +28,8 @@ import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "
 import { assertTenantOwnership } from "../m89/security.js";
 import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
+import { runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
+import { recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
   M811_ACTIVE_STATES,
@@ -790,6 +792,30 @@ export class M811AutonomousCreatorService {
         }
       }
 
+      let visualFrameQa: M811VisualFrameQaResult | null = null;
+      if (renderedMp4Path && m810Job.experience) {
+        visualFrameQa = await runVisualFrameQa({
+          mp4Path: renderedMp4Path,
+          sceneCount: m810Job.experience.scenes.length,
+          durationSec: m810Job.experience.scenes.reduce((a, s) => a + (s.durationSec || 6), 0),
+        });
+        if (visualFrameQa.warnings.length > 0) {
+          for (const w of visualFrameQa.warnings) job.warnings.push(w);
+        }
+      }
+
+      const knowledgeAndLearning = recordJobToKnowledgeAndLearning({
+        storeDir: this.storeDir,
+        jobId: job.jobId,
+        topic: selection.selectedTopic,
+        domain: selection.domain,
+        coreConcepts: job.research?.establishedFacts ?? [],
+        overallScore: qr?.weightedScore ?? 0,
+        sceneCount: m810Job.experience?.scenes.length ?? 0,
+        totalDurationMs: Number((performance.now() - overallStart).toFixed(2)),
+        visualFrameQa,
+      });
+
       const qualityReportPath = path.join(jobArtifactDir, "quality_and_provenance.json");
       atomicWriteJson(qualityReportPath, {
         schemaVersion: M811_SCHEMA_VERSION,
@@ -801,6 +827,8 @@ export class M811AutonomousCreatorService {
         skillRouting: job.skillRouting,
         modelsExecuted: job.modelsExecuted,
         qualityReport: qr,
+        visualFrameQa,
+        knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
         versionId: job.versionId,
         savedAt: new Date().toISOString(),
