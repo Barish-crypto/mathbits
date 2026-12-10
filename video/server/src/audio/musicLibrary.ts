@@ -359,16 +359,20 @@ export async function copyOrLoopMusicToDuration(
     typeof startOffsetSec === "number" && Number.isFinite(startOffsetSec) && startOffsetSec > 0
       ? Math.min(45, Math.floor(startOffsetSec))
       : 0;
-  const inputArgs = offset > 0
-    ? ["-stream_loop", "-1", "-ss", String(offset), "-i", srcPath]
-    : ["-stream_loop", "-1", "-i", srcPath];
+  // NOTE: `-ss` (input seek) combined with `-stream_loop -1` makes ffmpeg never exit
+  // (observed: process stuck at 100% CPU after the output file was fully written).
+  // Apply the start offset as an `atrim` filter instead; the infinite loop without seek is safe.
+  const offsetFilter = offset > 0 ? `atrim=start=${offset},asetpts=PTS-STARTPTS,` : "";
   await execFileAsync(ffmpeg, [
     "-y",
-    ...inputArgs,
+    "-stream_loop",
+    "-1",
+    "-i",
+    srcPath,
     "-t",
     String(d),
     "-af",
-    `afade=t=in:st=0:d=0.25,afade=t=out:st=${fadeOutSt}:d=1.1,loudnorm=I=-14:TP=-1.5:LRA=11`,
+    `${offsetFilter}afade=t=in:st=0:d=0.25,afade=t=out:st=${fadeOutSt}:d=1.1,loudnorm=I=-14:TP=-1.5:LRA=11`,
     "-c:a",
     "libmp3lame",
     "-q:a",

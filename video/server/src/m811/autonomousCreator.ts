@@ -992,3 +992,8 @@ export function getSharedM811AutonomousCreator(): M811AutonomousCreatorService {
   }
   return sharedM811Service;
 }
+
+/** Test-only: swap the shared service (e.g. isolated storeDir) so suites never depend on real job history. */
+export function setSharedM811AutonomousCreatorForTests(svc: M811AutonomousCreatorService | null): void {
+  sharedM811Service = svc;
+}

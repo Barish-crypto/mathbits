@@ -100,3 +100,9 @@ server/data/quality_probes/vp90_sample/*.png
 server/data/quality_probes/vp90_sample/*.mp4
 server/data/quality_probes/vp90_sample/concat.txt
 !server/data/quality_probes/vp90_sample/final.mp4
+
+# M8.11 autonomous runtime state & one-click artifacts (job JSON, knowledge graph, rendered MP4/cover) - regenerated locally, never commit.
+server/data/m811_autonomous/
+
+# Python bytecode caches.
+__pycache__/

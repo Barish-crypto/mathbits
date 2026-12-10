@@ -500,15 +500,14 @@ export function selectAutonomousTopic(params: {
   if (eligible.length > 0) {
     chosen = eligible[0]!;
   } else {
-    // All topics in catalog already produced — rotate least-recently-used domain cleanly
-    rotationUsed = true;
-    const sortedFallback = [...evaluations].sort((a, b) => {
-      const ca = domainUsageCount.get(a.domain) ?? 0;
-      const cb = domainUsageCount.get(b.domain) ?? 0;
-      if (ca !== cb) return ca - cb;
-      return b.compositeScore - a.compositeScore;
-    });
-    chosen = sortedFallback[0]!;
+    // Pool exhausted: NEVER silently repeat a produced topic (user requirement: no duplicate content).
+    // Fail loudly so the operator adds new topics to the queue instead.
+    const err = new Error(
+      `TOPIC_POOL_EXHAUSTED: all ${evaluations.length} candidates were already produced. ` +
+        `Add new topics to the topic queue (USER_TOPIC_QUEUE) before the next CREATE. No duplicate was generated.`
+    );
+    err.name = "TopicPoolExhaustedError";
+    throw err;
   }
 
   // Consume item if it came from USER_TOPIC_QUEUE or SAVED_BACKLOG

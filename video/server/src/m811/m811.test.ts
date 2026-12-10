@@ -42,6 +42,7 @@ import {
 import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { resolveCoverAccentColor } from "./visualFrameQa.js";
+import { setSharedM811AutonomousCreatorForTests } from "./autonomousCreator.js";
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -434,6 +435,9 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
   });
 
   it("8. Exposes M6.9 API v1 routes with RBAC viewer 403 and strict cross-tenant 403 isolation", async () => {
+    // Isolated store: the shared service must not read the real job history (where the topic pool may be exhausted).
+    const apiStore = tmpDir("m811-api-");
+    setSharedM811AutonomousCreatorForTests(makeService(apiStore));
     const db = new DatabaseSync(":memory:");
     const callApi = async (opts: {
       method: string;
@@ -500,6 +504,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     });
     assert.equal(statusRes.status, 200);
     assert.ok(Number(statusRes.payload.data?.totalCompleted ?? 0) >= 1);
+    setSharedM811AutonomousCreatorForTests(null);
   });
 
   it("9. Verifies Chemistry & Astronomy ontology/research + Knowledge Graph & Learning Memory feedback loop", () => {
@@ -1036,5 +1041,36 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     for (const f of artifactFiles) {
       assert.equal(fs.existsSync(f), true, `Expected valid artifact ${path.basename(f)} to be preserved`);
     }
+  });
+
+  it("16. Pool exhaustion never repeats a produced topic and fails loudly with TopicPoolExhaustedError", () => {
+    const dir = tmpDir("m811-pool-exhaust-");
+    const queuePath = path.join(dir, "queue.json");
+    const produced: Array<{ topic: string; normalizedTopic: string; domain: string }> = [];
+    const seen: string[] = [];
+    let thrown: unknown = null;
+
+    for (let i = 0; i < 60 && thrown === null; i++) {
+      let sel: ReturnType<typeof selectAutonomousTopic> | null = null;
+      try {
+        sel = selectAutonomousTopic({ queuePath, producedTopics: produced });
+      } catch (err) {
+        thrown = err;
+        break;
+      }
+      assert.equal(sel.rotationUsed, false, `Rotation must never be used (pick ${i + 1})`);
+      assert.ok(
+        !seen.includes(sel.normalizedTopic.toLowerCase()),
+        `Duplicate topic "${sel.normalizedTopic}" selected on pick ${i + 1}`
+      );
+      seen.push(sel.normalizedTopic.toLowerCase());
+      produced.push({ topic: sel.selectedTopic, normalizedTopic: sel.normalizedTopic, domain: sel.domain });
+    }
+
+    assert.ok(thrown instanceof Error, "Expected selection to throw once every candidate was already produced");
+    assert.equal((thrown as Error).name, "TopicPoolExhaustedError");
+    assert.match((thrown as Error).message, /TOPIC_POOL_EXHAUSTED/);
+    assert.ok(seen.length >= 30, `Expected at least 30 unique topics before exhaustion, got ${seen.length}`);
+    assert.equal(new Set(seen).size, seen.length, "Every pick before exhaustion must be unique");
   });
 });

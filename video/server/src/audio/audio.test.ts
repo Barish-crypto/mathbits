@@ -455,6 +455,22 @@ describe("musicLibrary", () => {
     assert.equal(r.mood, "epic_trend");
     assert.ok(fs.statSync(r.localPath).size > 16_000);
   });
+
+  it("copyOrLoopMusicToDuration with start offset terminates (no -ss + -stream_loop -1 hang)", async () => {
+    const { copyOrLoopMusicToDuration, listLocalMusicFiles } = await import("./musicLibrary.js");
+    const src = listLocalMusicFiles(path.resolve(process.cwd(), "data/music/incompetech"))[0];
+    assert.ok(src, "expected a bundled incompetech track");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m811-offset-"));
+    const out = path.join(tmp, "offset_bed.mp3");
+    const run = copyOrLoopMusicToDuration(src, out, 10, 24);
+    // Hard bound: the regression was an ffmpeg process that never exited.
+    const timeout = new Promise<never>((_, reject) =>
+      setTimeout(() => reject(new Error("copyOrLoopMusicToDuration did not finish in 90s")), 90_000).unref()
+    );
+    const r = await Promise.race([run, timeout]);
+    assert.equal(r.durationSec, 10);
+    assert.ok(fs.statSync(r.localPath).size > 10_000);
+  });
 });
 
 describe("music_only audio engine", () => {
