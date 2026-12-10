@@ -19,7 +19,11 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 import { handleM69V1Request } from "../m69/router.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
-import { loadLearningDomainStats, recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
+import {
+  loadLearningDomainStats,
+  loadProducedTopicsFromKnowledgeGraph,
+  recordJobToKnowledgeAndLearning,
+} from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
   conductAutonomousResearch,
@@ -568,5 +572,83 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       );
       assert.ok(research.domainVerificationChecks.every((chk) => chk.passed));
     }
+  });
+
+  it("11. Produces 18 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-18-unique-");
+    const queuePath = path.join(dir, "queue.json");
+    const storeDir = path.join(dir, "kg-store");
+
+    const selectedNormalized: string[] = [];
+    const selectedRaw: string[] = [];
+
+    for (let i = 0; i < 18; i++) {
+      // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
+      const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
+      const sel = selectAutonomousTopic({
+        queuePath,
+        producedTopics: kgProduced,
+      });
+
+      assert.equal(sel.trendingClaimed, false);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/18 (selected "${sel.normalizedTopic}")`);
+      assert.ok(
+        !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/18`
+      );
+
+      selectedNormalized.push(sel.normalizedTopic.toLowerCase());
+      selectedRaw.push(sel.selectedTopic);
+
+      // Persist the selected topic into knowledge_graph.json as a completed job would
+      recordJobToKnowledgeAndLearning({
+        storeDir,
+        jobId: `sim_job_${i + 1}`,
+        topic: sel.normalizedTopic,
+        domain: sel.domain,
+        coreConcepts: [`concept_${i + 1}`],
+        overallScore: 92,
+        sceneCount: 3,
+        totalDurationMs: 12000,
+        visualFrameQa: null,
+      });
+    }
+
+    assert.equal(selectedNormalized.length, 18);
+    assert.equal(new Set(selectedNormalized).size, 18, `Expected 18/18 unique topics, got: ${selectedRaw.join(", ")}`);
+
+    // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
+    const isolatedStore = path.join(dir, "kg-isolated");
+    const firstPick = selectAutonomousTopic({
+      queuePath: path.join(dir, "queue-isolated.json"),
+      producedTopics: [],
+    });
+    recordJobToKnowledgeAndLearning({
+      storeDir: isolatedStore,
+      jobId: "kg_only_job_1",
+      topic: firstPick.normalizedTopic,
+      domain: firstPick.domain,
+      coreConcepts: ["core_concept_1"],
+      overallScore: 90,
+      sceneCount: 3,
+      totalDurationMs: 10000,
+      visualFrameQa: null,
+    });
+
+    const kgOnlyProduced = loadProducedTopicsFromKnowledgeGraph(isolatedStore);
+    assert.ok(
+      kgOnlyProduced.some((p) => p.normalizedTopic.toLowerCase() === firstPick.normalizedTopic.toLowerCase()),
+      "Expected persisted topic to be loaded from knowledge_graph.json"
+    );
+
+    const secondPick = selectAutonomousTopic({
+      queuePath: path.join(dir, "queue-isolated.json"),
+      producedTopics: [...[], ...kgOnlyProduced],
+    });
+    assert.notEqual(
+      secondPick.normalizedTopic.toLowerCase(),
+      firstPick.normalizedTopic.toLowerCase(),
+      "Expected loadProducedTopicsFromKnowledgeGraph to prevent repeating topic when job history is empty"
+    );
   });
 });
