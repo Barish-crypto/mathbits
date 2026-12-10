@@ -119,6 +119,7 @@ input int    InpFridayCloseHour       = 21;          // Friday flatten hour (ser
 input bool   InpNewsGuardEnabled      = true;        // News blackout from CSV
 input string InpNewsFile              = "news_blackout.csv";
 input int    InpNewsBlackoutMin       = 30;          // Minutes before/after an event
+input int    InpMaxDataLatencySec     = 30;          // Max quote age in seconds (0 = off)
 
 input group "=== Housekeeping ==="
 input long   InpMagic                 = 20261201;    // Magic number
@@ -664,6 +665,15 @@ bool GuardBlocked(string &reason)
    {
       if(!TerminalInfoInteger(TERMINAL_CONNECTED)) { reason = "not connected"; return true; }
       if(!MQLInfoInteger(MQL_TRADE_ALLOWED)) { reason = "trading not allowed"; return true; }
+      if(InpMaxDataLatencySec > 0)
+      {
+         MqlTick lastTick;
+         if(!SymbolInfoTick(_Symbol, lastTick) || lastTick.time <= 0 ||
+            (TimeCurrent() - lastTick.time) > InpMaxDataLatencySec)
+         {
+            reason = "stale market data"; return true;
+         }
+      }
    }
    return false;
 }

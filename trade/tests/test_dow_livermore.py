@@ -56,6 +56,10 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("if(InpMaxDrawdownPercent <= 0.0 || InpMaxDrawdownPercent > 25.0)", self.src)
         self.assertIn("return INIT_PARAMETERS_INCORRECT;", self.src)
 
+    def test_stale_market_data_guard_blocks_entries(self):
+        self.assertIn("InpMaxDataLatencySec     = 30;", self.src)
+        self.assertIn('reason = "stale market data"; return true;', self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
