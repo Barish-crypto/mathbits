@@ -120,6 +120,7 @@ input bool   InpNewsGuardEnabled      = true;        // News blackout from CSV
 input string InpNewsFile              = "news_blackout.csv";
 input int    InpNewsBlackoutMin       = 30;          // Minutes before/after an event
 input int    InpMaxDataLatencySec     = 30;          // Max quote age in seconds (0 = off)
+input bool   InpAllowRealAccount      = false;       // DEMO-only default: explicit opt-in required for REAL accounts
 
 input group "=== Housekeeping ==="
 input long   InpMagic                 = 20261201;    // Magic number
@@ -1121,6 +1122,13 @@ int OnInit()
    {
       PrintFormat("[INIT] InpMaxDrawdownPercent=%.2f out of safe range (0, 25.0]", InpMaxDrawdownPercent);
       return INIT_PARAMETERS_INCORRECT;
+   }
+   if(!MQLInfoInteger(MQL_TESTER) &&
+      AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL &&
+      !InpAllowRealAccount)
+   {
+      Print("[INIT] REAL account blocked by DEMO-only default (set InpAllowRealAccount=true only after validation)");
+      return INIT_FAILED;
    }
 
    trade.SetExpertMagicNumber((ulong)InpMagic);

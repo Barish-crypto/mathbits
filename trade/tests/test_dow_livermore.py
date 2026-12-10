@@ -60,6 +60,10 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("InpMaxDataLatencySec     = 30;", self.src)
         self.assertIn('reason = "stale market data"; return true;', self.src)
 
+    def test_demo_only_default_blocks_real_account_without_opt_in(self):
+        self.assertIn("InpAllowRealAccount      = false;", self.src)
+        self.assertIn("AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
