@@ -48,6 +48,7 @@ echo [3/4] installing expert and news file...
 copy /y "%EXPERT%.ex5" "%TERM%\MQL5\Experts\%EXPERT%.ex5" >nul
 copy /y "%EXPERT%.mq5" "%TERM%\MQL5\Experts\%EXPERT%.mq5" >nul
 if exist "news_blackout.csv" copy /y "news_blackout.csv" "%TERM%\MQL5\Files\news_blackout.csv" >nul
+python build\system_check.py
 echo   ok
 
 echo [4/4] launching MetaTrader...

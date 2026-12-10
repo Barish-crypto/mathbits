@@ -37,6 +37,7 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("Symbol=XAUUSD", text)
         self.assertIn("Period=H1", text)
         self.assertIn("news_blackout.csv", text)
+        self.assertIn("system_check.py", text)
         self.assertNotIn("timeout /t", text)
 
     def test_breakeven_protection_enabled_at_1r(self):
