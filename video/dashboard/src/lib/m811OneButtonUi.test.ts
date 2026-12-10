@@ -63,6 +63,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-final-result"/);
     assert.match(comp, /data-testid="m811-video-player"/);
     assert.match(comp, /data-testid="m811-history"/);
+    assert.match(comp, /data-testid="m811-history-details"/);
+    assert.match(comp, /<details\b[^>]*data-testid="m811-history-details"[^>]*>/);
+    assert.doesNotMatch(
+      comp,
+      /<details\b[^>]*data-testid="m811-history-details"[^>]*\bopen\b/i,
+      "History <details> must be closed by default (no open attribute)"
+    );
+    assert.match(comp, /<summary\b/);
     assert.match(comp, /data-testid="m811-history-gallery"/);
     assert.match(comp, /data-testid="m811-quick-access-hub"/);
     assert.match(comp, /QUICK_ACCESS_HUB/);

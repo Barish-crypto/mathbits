@@ -653,145 +653,160 @@ export function M811AutonomousCreator() {
         </section>
       )}
 
-      {/* Video Gallery & Autonomous Creation History (zero extra creation buttons) */}
+      {/* Video Gallery & Autonomous Creation History — collapsible <details> (closed by default, zero extra <button> elements) */}
       <section
         data-testid="m811-history"
-        className="ku-card rounded-2xl p-6 space-y-4"
+        className="ku-card rounded-2xl p-6"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-              Recent Videos & Creation History
-            </h2>
-            <p className="text-xs text-slate-500">
-              Verified autonomous runs with inline MP4 preview, music-only track metadata, and direct downloads.
-            </p>
-          </div>
-          <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-            {statusData?.recentHistory.length ?? 0} runs
-          </span>
-        </div>
-
-        {loadingStatus ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
-            {[0, 1].map((idx) => (
-              <div
-                key={idx}
-                className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 space-y-3 animate-pulse"
-              >
-                <div className="h-4 w-2/3 rounded bg-slate-800" />
-                <div className="h-36 rounded-lg bg-slate-800/70" />
-                <div className="h-3 w-1/2 rounded bg-slate-800" />
-              </div>
-            ))}
-          </div>
-        ) : !statusData || statusData.recentHistory.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5">
-            <p className="text-sm font-medium text-slate-300">No autonomous creations yet</p>
-            <p className="text-xs text-slate-500">
-              Click CREATE above to autonomously research, simulate, verify, and render your first music-only video.
-            </p>
-          </div>
-        ) : (
-          <div
-            data-testid="m811-history-gallery"
-            className="grid grid-cols-1 md:grid-cols-2 gap-4"
-          >
-            {statusData.recentHistory.map((item) => {
-              const itemVideo = getValidVideoArtifact(item);
-              const music = getMusicDisplay(item, itemVideo);
-              return (
-                <article
-                  key={item.jobId}
-                  className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-4 flex flex-col justify-between gap-3 hover:border-slate-700 transition"
+        <details data-testid="m811-history-details" className="group">
+          <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
+                Recent Autonomous Creations · Video Gallery
+              </h2>
+              <p className="text-xs text-slate-500">
+                Verified autonomous runs with inline MP4 preview, music-only track metadata, and direct downloads.
+              </p>
+            </div>
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
+                {statusData?.recentHistory.length ?? 0} runs
+              </span>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
+                <span>Click to view</span>
+                <span
+                  aria-hidden="true"
+                  className="inline-block transition-transform duration-200 group-open:rotate-180"
                 >
-                  <div className="space-y-2.5">
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-1">
-                        <h3 className="text-sm font-semibold text-white leading-snug">
-                          {item.topicSelection?.selectedTopic ?? "Autonomous Run"}
-                        </h3>
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          {item.topicSelection?.domain && (
-                            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
-                              {item.topicSelection.domain}
+                  ▾
+                </span>
+              </span>
+            </div>
+          </summary>
+
+          <div className="mt-4 border-t border-slate-800/80 pt-4">
+            {loadingStatus ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+                {[0, 1].map((idx) => (
+                  <div
+                    key={idx}
+                    className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 space-y-3 animate-pulse"
+                  >
+                    <div className="h-4 w-2/3 rounded bg-slate-800" />
+                    <div className="h-36 rounded-lg bg-slate-800/70" />
+                    <div className="h-3 w-1/2 rounded bg-slate-800" />
+                  </div>
+                ))}
+              </div>
+            ) : !statusData || statusData.recentHistory.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5">
+                <p className="text-sm font-medium text-slate-300">No autonomous creations yet</p>
+                <p className="text-xs text-slate-500">
+                  Click CREATE above to autonomously research, simulate, verify, and render your first music-only video.
+                </p>
+              </div>
+            ) : (
+              <div
+                data-testid="m811-history-gallery"
+                className="grid grid-cols-1 md:grid-cols-2 gap-4"
+              >
+                {statusData.recentHistory.map((item) => {
+                  const itemVideo = getValidVideoArtifact(item);
+                  const music = getMusicDisplay(item, itemVideo);
+                  return (
+                    <article
+                      key={item.jobId}
+                      className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-4 flex flex-col justify-between gap-3 hover:border-slate-700 transition"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="min-w-0 space-y-1">
+                            <h3 className="text-sm font-semibold text-white leading-snug">
+                              {item.topicSelection?.selectedTopic ?? "Autonomous Run"}
+                            </h3>
+                            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                              {item.topicSelection?.domain && (
+                                <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
+                                  {item.topicSelection.domain}
+                                </span>
+                              )}
+                              <span className="text-slate-500">{formatIso(item.createdAt)}</span>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                            {item.quality && (
+                              <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                                {item.quality.overallScore}/100
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
+                                item.state === "COMPLETED"
+                                  ? "border-emerald-800/70 bg-emerald-950/40 text-emerald-300"
+                                  : item.state === "FAILED" || item.state === "CANCELLED"
+                                    ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
+                                    : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
+                              }`}
+                            >
+                              {item.state}
                             </span>
-                          )}
-                          <span className="text-slate-500">{formatIso(item.createdAt)}</span>
+                          </div>
                         </div>
-                      </div>
 
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        {item.quality && (
-                          <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                            {item.quality.overallScore}/100
+                        {itemVideo ? (
+                          <div className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md">
+                            <video
+                              controls
+                              playsInline
+                              preload="metadata"
+                              className="h-full w-full object-cover"
+                              src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
+                            />
+                          </div>
+                        ) : null}
+
+                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
+                          <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
+                            {music.title
+                              ? `Music Only · ${music.title}${music.provider ? ` (${music.provider})` : ""}`
+                              : music.provider
+                                ? `Music Only · No Voice (${music.provider})`
+                                : "Music Only · No Voice"}
                           </span>
+                        </div>
+
+                        {item.error && (
+                          <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
+                            {item.error.message}
+                          </p>
                         )}
-                        <span
-                          className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
-                            item.state === "COMPLETED"
-                              ? "border-emerald-800/70 bg-emerald-950/40 text-emerald-300"
-                              : item.state === "FAILED" || item.state === "CANCELLED"
-                                ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
-                                : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
-                          }`}
-                        >
-                          {item.state}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-xs">
+                        <span className="font-mono text-[11px] text-slate-500">
+                          {item.artifacts.length} verified artifact{item.artifacts.length === 1 ? "" : "s"}
+                          {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
                         </span>
+                        {itemVideo ? (
+                          <a
+                            href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
+                            download={itemVideo.fileName}
+                            className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
+                          >
+                            Download MP4
+                          </a>
+                        ) : (
+                          <span className="text-[11px] text-slate-500">No MP4</span>
+                        )}
                       </div>
-                    </div>
-
-                    {itemVideo ? (
-                      <div className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md">
-                        <video
-                          controls
-                          playsInline
-                          preload="metadata"
-                          className="h-full w-full object-cover"
-                          src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
-                        />
-                      </div>
-                    ) : null}
-
-                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
-                      <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
-                        {music.title
-                          ? `Music Only · ${music.title}${music.provider ? ` (${music.provider})` : ""}`
-                          : music.provider
-                            ? `Music Only · No Voice (${music.provider})`
-                            : "Music Only · No Voice"}
-                      </span>
-                    </div>
-
-                    {item.error && (
-                      <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
-                        {item.error.message}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-xs">
-                    <span className="font-mono text-[11px] text-slate-500">
-                      {item.artifacts.length} verified artifact{item.artifacts.length === 1 ? "" : "s"}
-                      {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
-                    </span>
-                    {itemVideo ? (
-                      <a
-                        href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
-                        download={itemVideo.fileName}
-                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
-                      >
-                        Download MP4
-                      </a>
-                    ) : (
-                      <span className="text-[11px] text-slate-500">No MP4</span>
-                    )}
-                  </div>
-                </article>
-              );
-            })}
+                    </article>
+                  );
+                })}
+              </div>
+            )}
           </div>
-        )}
+        </details>
       </section>
 
       {/* Unified Quick Access Hub — pure Next.js <Link> cards (zero extra <button> elements) */}
