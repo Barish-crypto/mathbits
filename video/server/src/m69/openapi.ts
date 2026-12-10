@@ -178,6 +178,17 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "DELETE", path: "/api/v1/experiences/{id}", tag: "UniversalExperience2D3D", summary: "Dispose an M8.3 experience and release cached geometry resources", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/experiences/{id}/control", tag: "UniversalExperience2D3D", summary: "Control M8.3 camera orbit/pan/zoom/presets/section-clip, 2D fallback, exploded view, animations, and M8.2 simulation sync", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/experiences/{id}/render", tag: "UniversalExperience2D3D", summary: "Render an M8.3 Universal Scene to real 3D Z-buffered PNG, 2D SVG fallback, or M4.4 video-compatible adapter JSON", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.4 Interactive Algorithm & Mathematics Lab
+  { method: "GET", path: "/api/v1/lab/algorithms", tag: "AlgorithmMathLab", summary: "List all 36 executable algorithms across Sorting, Searching, Graph, Data Structures, Cryptography, and Optimization", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/algorithms/execute", tag: "AlgorithmMathLab", summary: "Execute a real algorithm with bounded step-by-step trace, operation counts, and independent output verification", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/algorithms/compare", tag: "AlgorithmMathLab", summary: "Compare two or more algorithms side-by-side on identical input with real operation counts and complexity metadata", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/algorithms/benchmark", tag: "AlgorithmMathLab", summary: "Run reproducible Mulberry32-seeded complexity benchmarks across multiple input sizes", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/math/evaluate", tag: "AlgorithmMathLab", summary: "Evaluate interactive mathematical modules across Number Theory, Algebra, Calculus, Probability & Statistics, and Geometry", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/expression/evaluate", tag: "AlgorithmMathLab", summary: "Evaluate mathematical expressions safely via recursive-descent AST parser (zero eval/Function) with optional plot points", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/crypto/inspect", tag: "AlgorithmMathLab", summary: "Inspect real NIST SHA-256 hex/binary hashes, Merkle trees, PoW difficulty targets, hash chains, and educational RSA", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/lab/experiments", tag: "AlgorithmMathLab", summary: "List persisted M8.4 laboratory experiments", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/lab/experiments", tag: "AlgorithmMathLab", summary: "Save an M8.4 laboratory experiment snapshot for replay and export", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/lab/experiments/{id}/export", tag: "AlgorithmMathLab", summary: "Export a saved M8.4 laboratory experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

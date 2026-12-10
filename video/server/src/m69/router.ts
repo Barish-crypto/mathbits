@@ -3418,6 +3418,157 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.4 Interactive Algorithm & Mathematics Lab ─────────────────────────
+    if (path === "/api/v1/lab/algorithms" && method === "GET") {
+      const { listM84Algorithms } = await import("../m84/index.js");
+      const algorithms = listM84Algorithms();
+      sendOk({ algorithms, total: algorithms.length });
+      return true;
+    }
+
+    if (path === "/api/v1/lab/algorithms/execute" && method === "POST") {
+      const { executeM84Algorithm } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.algorithmId !== "string" || !b.algorithmId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: algorithmId", {});
+        return true;
+      }
+      try {
+        const result = executeM84Algorithm(
+          b.algorithmId.trim(),
+          (b.input && typeof b.input === "object" ? b.input : {}) as Record<string, unknown>
+        );
+        sendOk(result);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Algorithm execution error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/algorithms/compare" && method === "POST") {
+      const { compareM84Algorithms } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!Array.isArray(b.algorithmIds) || b.algorithmIds.length < 2) {
+        sendErr("VALIDATION_ERROR", "Provide at least 2 algorithmIds to compare", {});
+        return true;
+      }
+      try {
+        const comparison = compareM84Algorithms({
+          algorithmIds: b.algorithmIds.map(String),
+          input: (b.input && typeof b.input === "object" ? b.input : {}) as Record<string, unknown>,
+        });
+        sendOk(comparison);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Comparison error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/algorithms/benchmark" && method === "POST") {
+      const { benchmarkM84Algorithms } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const bench = benchmarkM84Algorithms({
+          algorithmIds: Array.isArray(b.algorithmIds) ? b.algorithmIds.map(String) : undefined,
+          sizes: Array.isArray(b.sizes) ? b.sizes.map(Number) : undefined,
+          seed: typeof b.seed === "number" ? b.seed : undefined,
+        });
+        sendOk(bench);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Benchmark error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/math/evaluate" && method === "POST") {
+      const { evaluateM84MathModule } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.moduleId !== "string" || !b.moduleId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: moduleId", {});
+        return true;
+      }
+      try {
+        const result = evaluateM84MathModule(
+          b.moduleId.trim(),
+          (b.inputs && typeof b.inputs === "object" ? b.inputs : {}) as Record<string, unknown>
+        );
+        sendOk(result);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Math evaluation error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/expression/evaluate" && method === "POST") {
+      const { evaluateSafeExpression, sampleSafeExpressionPlot } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.expression !== "string" || !b.expression.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: expression", {});
+        return true;
+      }
+      try {
+        const vars = (b.variables && typeof b.variables === "object" ? b.variables : { x: 2 }) as Record<string, number>;
+        const evalRes = evaluateSafeExpression(b.expression, vars);
+        const plot = b.includePlot === true ? sampleSafeExpressionPlot(b.expression, -6, 6, 49) : undefined;
+        sendOk({ ...evalRes, plot });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Unsafe or malformed expression", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/crypto/inspect" && method === "POST") {
+      const { inspectBitcoinCryptoLab } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const lab = inspectBitcoinCryptoLab({
+          inputText: typeof b.inputText === "string" ? b.inputText : undefined,
+          nonce: typeof b.nonce === "number" ? b.nonce : undefined,
+          difficultyZeros: typeof b.difficultyZeros === "number" ? b.difficultyZeros : undefined,
+          transactions: Array.isArray(b.transactions) ? b.transactions.map(String) : undefined,
+          rsaMessage: typeof b.rsaMessage === "number" ? b.rsaMessage : undefined,
+        });
+        sendOk(lab);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Crypto inspection error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/lab/experiments" && method === "GET") {
+      const { defaultM84ExperimentStore } = await import("../m84/index.js");
+      const experiments = defaultM84ExperimentStore.list();
+      sendOk({ experiments, total: experiments.length });
+      return true;
+    }
+
+    if (path === "/api/v1/lab/experiments" && method === "POST") {
+      const { defaultM84ExperimentStore } = await import("../m84/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const exp = defaultM84ExperimentStore.create({
+        name: typeof b.name === "string" ? b.name : "M8.4 Lab Experiment",
+        kind: (b.kind === "comparison" || b.kind === "math" || b.kind === "crypto" || b.kind === "benchmark" ? b.kind : "algorithm"),
+        algorithmIds: Array.isArray(b.algorithmIds) ? b.algorithmIds.map(String) : [],
+        input: (b.input && typeof b.input === "object" ? b.input : {}) as Record<string, unknown>,
+        resultSummary: (b.resultSummary && typeof b.resultSummary === "object" ? b.resultSummary : {}) as Record<string, unknown>,
+      });
+      sendOk(exp, { status: 201 });
+      return true;
+    }
+
+    const m84ExportMatch = /^\/api\/v1\/lab\/experiments\/([a-zA-Z0-9_-]+)\/export$/.exec(path);
+    if (m84ExportMatch && method === "GET") {
+      const { defaultM84ExperimentStore } = await import("../m84/index.js");
+      const fmt = req.query?.format === "csv" ? "csv" : "json";
+      try {
+        const exported = defaultM84ExperimentStore.exportExperiment(m84ExportMatch[1]!, fmt);
+        sendOk(exported);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Experiment not found", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

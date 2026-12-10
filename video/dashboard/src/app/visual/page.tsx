@@ -5,6 +5,7 @@ import { parseFetchJson } from "@/lib/parseFetchJson";
 import { M81InteractiveVisualizationStudio } from "@/components/M81InteractiveVisualizationStudio";
 import { M82InteractiveSimulationLab } from "@/components/M82InteractiveSimulationLab";
 import { M83UniversalExperienceStudio } from "@/components/M83UniversalExperienceStudio";
+import { M84AlgorithmMathLab } from "@/components/M84AlgorithmMathLab";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -116,6 +117,7 @@ export default function VisualPage() {
       <M81InteractiveVisualizationStudio />
       <M82InteractiveSimulationLab />
       <M83UniversalExperienceStudio />
+      <M84AlgorithmMathLab />
 
       {error && (
         <div className="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm">{error}</div>

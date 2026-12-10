@@ -1,0 +1,60 @@
+{
+  "generatedAt": "2026-12-10T03:48:03.155Z",
+  "demoCount": 6,
+  "allVerified": true,
+  "summary": {
+    "sortingSorted": [
+      3,
+      9,
+      10,
+      27,
+      38,
+      43,
+      82
+    ],
+    "benchmarkAtN100": [
+      {
+        "algo": "bubble_sort",
+        "comparisonsAt100": 4944,
+        "durationMs": 8.067
+      },
+      {
+        "algo": "merge_sort",
+        "comparisonsAt100": 541,
+        "durationMs": 0.828
+      },
+      {
+        "algo": "quick_sort",
+        "comparisonsAt100": 561,
+        "durationMs": 0.615
+      }
+    ],
+    "dijkstraPath": [
+      "A",
+      "C",
+      "B",
+      "D",
+      "E"
+    ],
+    "dijkstraDistance": 10,
+    "bstInorder": [
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80
+    ],
+    "safeExprAt4": 21,
+    "quadraticRoots": [
+      1,
+      2
+    ],
+    "derivativeAt1_5": 3.75005,
+    "integralX2_0To3": 9,
+    "sha256Hex": "9911d95584bc4bec7c127392887c0b3d072599b4fbfd25db5fd433fad2c1e195",
+    "merkleRoot": "1ee94fc874daf20c35164b2a6f0844571bcfb2bdf7b1029395ae630806adbb42",
+    "rsaRoundTrip": true
+  }
+}
