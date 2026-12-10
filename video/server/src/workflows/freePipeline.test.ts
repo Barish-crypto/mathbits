@@ -146,10 +146,14 @@ describe("executePipeline freeOnlyLive wiring (mock path still returns agent log
   });
 
   it("explicit topic preservation and async failure error persistence guards are wired", () => {
-    const routesSrc = fs.readFileSync(
-      path.resolve(path.dirname(TEST_DB), "../src/api/routes.ts"),
-      "utf8"
-    );
+    const apiRoutesDir = path.resolve(path.dirname(TEST_DB), "../src/api/routes");
+    const routesFiles = [path.resolve(path.dirname(TEST_DB), "../src/api/routes.ts")];
+    if (fs.existsSync(apiRoutesDir)) {
+      for (const f of fs.readdirSync(apiRoutesDir).sort()) {
+        if (f.endsWith(".ts")) routesFiles.push(path.join(apiRoutesDir, f));
+      }
+    }
+    const routesSrc = routesFiles.map((f) => fs.readFileSync(f, "utf8")).join("\n");
     const liveSrc = fs.readFileSync(
       path.resolve(path.dirname(TEST_DB), "../src/workflows/freeLivePipeline.ts"),
       "utf8"

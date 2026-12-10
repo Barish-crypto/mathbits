@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { buildSafeSvgDataUrl } from "@/lib/svgSafeDataUrl";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 
 interface CameraPreset {
@@ -385,10 +386,12 @@ export function M83UniversalExperienceStudio() {
                     className="w-full h-[380px] object-contain bg-slate-950"
                     draggable={false}
                   />
-                ) : artifact?.svg ? (
-                  <div
-                    className="w-full h-[380px] flex items-center justify-center"
-                    dangerouslySetInnerHTML={{ __html: artifact.svg }}
+                ) : artifact?.svg && buildSafeSvgDataUrl(artifact.svg) ? (
+                  <img
+                    src={buildSafeSvgDataUrl(artifact.svg) ?? undefined}
+                    alt={scene.topic}
+                    className="w-full h-[380px] object-contain bg-slate-950"
+                    draggable={false}
                   />
                 ) : (
                   <div className="h-[380px] flex items-center justify-center text-slate-500 text-xs">

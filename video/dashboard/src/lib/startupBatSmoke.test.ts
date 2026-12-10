@@ -32,7 +32,8 @@ describe("MO-DASHBOARD.bat all-in-one smoke", () => {
     assert.match(src, /BE_LAN/);
     assert.match(src, /Prefer LAN BACKEND_URL/);
     assert.match(src, /FORCE_FE_RESTART/);
-    assert.match(src, /Freeing FE port/);
+    assert.match(src, /Freeing FE port|Ensuring FE port %FE_PORT% is free/);
+    assert.match(src, /Get-NetTCPConnection -LocalPort %FE_PORT%/);
     assert.match(src, /\.epidemic_mcp_api_key/);
     assert.match(src, /EPIDEMIC_SOUND_MCP_API_KEY=/);
     assert.doesNotMatch(src, /MO-FE\.bat|MO-SERVER\.bat|MO-env\.bat/);

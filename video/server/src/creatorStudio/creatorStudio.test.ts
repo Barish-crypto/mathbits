@@ -279,14 +279,24 @@ describe("M27 free-produce entry preserved in source", () => {
       "utf8"
     );
     assert.match(pipeline, /export async function runFreeLivePipeline|freeLivePipeline/);
-    const routes = fs.readFileSync(path.join(HERE, "../api/routes.ts"), "utf8");
+    const routesFiles = [path.join(HERE, "../api/routes.ts")];
+    const routesDir = path.join(HERE, "../api/routes");
+    if (fs.existsSync(routesDir)) {
+      for (const f of fs.readdirSync(routesDir).sort()) {
+        if (f.endsWith(".ts")) routesFiles.push(path.join(routesDir, f));
+      }
+    }
+    const routes = routesFiles.map((f) => fs.readFileSync(f, "utf8")).join("\n");
     assert.match(routes, /\/api\/pipeline\/free-produce/);
     assert.match(routes, /\/api\/creator-studio\/dashboard/);
-    const createPage = fs.readFileSync(
+    const createPages = [
       path.join(HERE, "../../../dashboard/src/app/create/page.tsx"),
-      "utf8"
-    );
-    assert.match(createPage, /free-produce|freeProduce|pipeline\/free-produce/);
+      path.join(HERE, "../../../dashboard/src/app/studio/page.tsx"),
+    ]
+      .filter((p) => fs.existsSync(p))
+      .map((p) => fs.readFileSync(p, "utf8"))
+      .join("\n");
+    assert.match(createPages, /free-produce|freeProduce|pipeline\/free-produce/);
     const studioPage = fs.readFileSync(
       path.join(HERE, "../../../dashboard/src/app/creator-studio/page.tsx"),
       "utf8"
