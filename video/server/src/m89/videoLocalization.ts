@@ -539,11 +539,14 @@ export function splitViralVietnameseCues(
     if (right) chunks.push(right);
   }
 
-  // Merge tiny trailing fragments (< 14 chars) back into previous cue
+  // Merge tiny trailing fragments (< 16 chars) back into previous cue,
+  // but NEVER merge across a completed sentence boundary (! . ?)
   const merged: string[] = [];
   for (const ch of chunks) {
-    if (merged.length > 0 && ch.length < 16 && merged[merged.length - 1]!.length + ch.length + 1 <= maxCharsPerCue + 12) {
-      merged[merged.length - 1] = `${merged[merged.length - 1]} ${ch}`;
+    const prev = merged.length > 0 ? merged[merged.length - 1]! : "";
+    const prevEndsSentence = /[.!?]$/.test(prev);
+    if (merged.length > 0 && !prevEndsSentence && ch.length < 16 && prev.length + ch.length + 1 <= maxCharsPerCue + 12) {
+      merged[merged.length - 1] = `${prev} ${ch}`;
     } else {
       merged.push(ch);
     }
@@ -749,7 +752,12 @@ export function localizeMetricLabel(rawKey: string, locale: M89VideoLocale = DEF
 }
 
 export function localizeMetricValue(rawVal: string, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {
+  const trimmed = rawVal.trim();
+  if (/^-?\d+\.\d{3,}$/.test(trimmed)) {
+    const rounded = Number(trimmed).toFixed(2).replace(/\.?0+$/, "");
+    return rounded;
+  }
   if (locale !== "vi") return rawVal;
-  const key = rawVal.trim().toLowerCase();
+  const key = trimmed.toLowerCase();
   return METRIC_VALUE_LABELS_VI[key] ?? rawVal;
 }

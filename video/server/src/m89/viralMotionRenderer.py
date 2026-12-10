@@ -827,42 +827,191 @@ def draw_dna_stage(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
+    """3 distinct, scientifically accurate 30fps DNA scenes: Helix -> Helicase Fork -> mRNA Ribosome."""
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 36
-    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  CHUỖI XOẮN KÉP DNA 3D (A-T & C-G)", font=fonts["mono_sm"], fill=accent)
 
-    cx = x0 + sw // 2
-    top_y, bot_y = y0 + 96, y1 - 102
-    amp = int(sw * 0.30)
-    phase = t * 2.2
+    stage_titles = [
+        "CẢNH 1  |  CHUỖI XOẮN KÉP DNA  —  LUẬT GHÉP CẶP A-T & C-G",
+        "CẢNH 2  |  HELICASE TÁCH MẠCH  &  DNA POLYMERASE NHÂN ĐÔI",
+        "CẢNH 3  |  PHIÊN MÃ mRNA  ->  DỊCH MÃ CODON THÀNH PROTEIN",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 22),
+        stage_titles[min(scene_idx, len(stage_titles) - 1)],
+        font=fonts["mono_sm"],
+        fill=accent,
+    )
+
     pairs = [("A", "T"), ("T", "A"), ("G", "C"), ("C", "G"), ("A", "T"), ("G", "C"), ("C", "G"), ("T", "A"), ("A", "T"), ("G", "C")]
 
-    s1_pts, s2_pts = [], []
-    for k in range(50):
-        u = k / 49.0
-        yy = int(lerp(top_y, bot_y, u))
-        ang = u * math.pi * 2.5 + phase
-        s1_pts.append((int(cx + math.sin(ang) * amp), yy))
-        s2_pts.append((int(cx - math.sin(ang) * amp), yy))
+    # ------------------------------------------------------------------
+    # SCENE 0: Spinning Double Helix with explicit A-T / C-G base badges
+    # ------------------------------------------------------------------
+    if scene_idx == 0:
+        cx = x0 + sw // 2
+        top_y, bot_y = y0 + 96, y1 - 134
+        amp = int(sw * 0.30)
+        phase = t * 2.2
 
-    for i, (b1, b2) in enumerate(pairs):
-        u = (i + 0.5) / len(pairs)
-        yy = int(lerp(top_y, bot_y, u))
-        ang = u * math.pi * 2.5 + phase
-        px1 = int(cx + math.sin(ang) * amp)
-        px2 = int(cx - math.sin(ang) * amp)
-        c1 = (56, 189, 248) if b1 in ("A", "T") else (52, 211, 153)
-        c2 = (251, 191, 36) if b2 in ("A", "T") else (236, 72, 153)
-        mid_x = (px1 + px2) // 2
-        draw.line([(px1, yy), (mid_x, yy)], fill=c1, width=6)
-        draw.line([(mid_x, yy), (px2, yy)], fill=c2, width=6)
-        draw.ellipse([px1 - 12, yy - 12, px1 + 12, yy + 12], fill=c1)
-        draw.ellipse([px2 - 12, yy - 12, px2 + 12, yy + 12], fill=c2)
+        s1_pts, s2_pts = [], []
+        for k in range(50):
+            u = k / 49.0
+            yy = int(lerp(top_y, bot_y, u))
+            ang = u * math.pi * 2.5 + phase
+            s1_pts.append((int(cx + math.sin(ang) * amp), yy))
+            s2_pts.append((int(cx - math.sin(ang) * amp), yy))
 
-    draw.line(s1_pts, fill=(34, 211, 238), width=7)
-    draw.line(s2_pts, fill=(16, 185, 129), width=7)
-    draw.text((x0 + pad, y1 - 66), "mRNA CODONS:  AUG (Start)  ->  GCC (Ala)  ->  GGU (Gly)", font=fonts["mono_sm"], fill=(110, 231, 183))
+        for i, (b1, b2) in enumerate(pairs):
+            u = (i + 0.5) / len(pairs)
+            yy = int(lerp(top_y, bot_y, u))
+            ang = u * math.pi * 2.5 + phase
+            px1 = int(cx + math.sin(ang) * amp)
+            px2 = int(cx - math.sin(ang) * amp)
+            c1 = (56, 189, 248) if b1 in ("A", "T") else (52, 211, 153)
+            c2 = (251, 191, 36) if b2 in ("A", "T") else (236, 72, 153)
+            mid_x = (px1 + px2) // 2
+            draw.line([(px1, yy), (mid_x, yy)], fill=c1, width=6)
+            draw.line([(mid_x, yy), (px2, yy)], fill=c2, width=6)
+            draw.ellipse([px1 - 14, yy - 14, px1 + 14, yy + 14], fill=c1)
+            draw.ellipse([px2 - 14, yy - 14, px2 + 14, yy + 14], fill=c2)
+            draw.text((px1 - 6, yy - 11), b1, font=fonts["mono_xs"], fill=(2, 6, 23))
+            draw.text((px2 - 6, yy - 11), b2, font=fonts["mono_xs"], fill=(2, 6, 23))
+
+        draw.line(s1_pts, fill=(34, 211, 238), width=7)
+        draw.line(s2_pts, fill=(16, 185, 129), width=7)
+
+        fbox = [x0 + pad, y1 - 108, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(52, 211, 153), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), "A <-> T  (2 liên kết H)    |    C <-> G  (3 liên kết H)", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "2 mạch chạy ngược chiều 5'->3' & 3'->5' giữ cấu trúc cực bền vững!", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # ------------------------------------------------------------------
+    # SCENE 1: Y-Shaped Replication Fork (Helicase unzipping + Polymerase)
+    # ------------------------------------------------------------------
+    elif scene_idx == 1:
+        cx = x0 + sw // 2
+        top_y, bot_y = y0 + 88, y1 - 134
+        # Helicase glides upward from 72% down to 30% as t_norm advances
+        fork_u = lerp(0.74, 0.30, ease_in_out_cubic(t_norm))
+        fork_y = int(lerp(top_y, bot_y, fork_u))
+
+        # Top zipped double-helix section (top_y -> fork_y)
+        amp_top = int(sw * 0.17)
+        s1_top, s2_top = [], []
+        for k in range(28):
+            u = k / 27.0
+            yy = int(lerp(top_y, fork_y, u))
+            ang = u * math.pi * 1.6 + t * 2.0
+            s1_top.append((int(cx + math.sin(ang) * amp_top), yy))
+            s2_top.append((int(cx - math.sin(ang) * amp_top), yy))
+        draw.line(s1_top, fill=(34, 211, 238), width=7)
+        draw.line(s2_top, fill=(16, 185, 129), width=7)
+
+        # Bottom unzipped Y-arms (fork_y -> bot_y): old templates + newly synthesized daughter strands
+        arm_spread = int(sw * 0.34)
+        left_old = [(cx, fork_y), (cx - arm_spread, bot_y)]
+        right_old = [(cx, fork_y), (cx + arm_spread, bot_y)]
+        draw.line(left_old, fill=(34, 211, 238), width=8)
+        draw.line(right_old, fill=(16, 185, 129), width=8)
+
+        # New complementary daughter strands synthesized right behind Helicase
+        synth_u = min(0.95, 0.25 + 0.70 * ease_out_cubic(t_norm))
+        left_new_end = (int(lerp(cx - arm_spread + 34, cx - 22, synth_u)), int(lerp(bot_y, fork_y + 26, synth_u)))
+        right_new_end = (int(lerp(cx + arm_spread - 34, cx + 22, synth_u)), int(lerp(bot_y, fork_y + 26, synth_u)))
+        draw.line([(cx - arm_spread + 34, bot_y), left_new_end], fill=(250, 204, 21), width=7)
+        draw.line([(cx + arm_spread - 34, bot_y), right_new_end], fill=(244, 114, 182), width=7)
+
+        # Base-pair teeth along both newly formed daughter duplexes
+        for j in range(5):
+            fu = (j + 1) / 6.0
+            if fu > synth_u:
+                break
+            lx_o = int(lerp(cx - arm_spread, cx, fu))
+            ly = int(lerp(bot_y, fork_y + 26, fu))
+            draw.line([(lx_o, ly), (lx_o + 32, ly)], fill=(250, 204, 21), width=4)
+            rx_o = int(lerp(cx + arm_spread, cx, fu))
+            draw.line([(rx_o - 32, ly), (rx_o, ly)], fill=(244, 114, 182), width=4)
+
+        # Glowing DNA Polymerase orbs on left & right arms
+        draw.ellipse([left_new_end[0] - 18, left_new_end[1] - 18, left_new_end[0] + 18, left_new_end[1] + 18], fill=(250, 204, 21), outline=(255, 255, 255), width=3)
+        draw.ellipse([right_new_end[0] - 18, right_new_end[1] - 18, right_new_end[0] + 18, right_new_end[1] + 18], fill=(244, 114, 182), outline=(255, 255, 255), width=3)
+        draw.text((x0 + pad, bot_y - 44), "Mạch mới #1", font=fonts["mono_xs"], fill=(250, 204, 21))
+        draw.text((x1 - pad - 150, bot_y - 44), "Mạch mới #2", font=fonts["mono_xs"], fill=(244, 114, 182))
+
+        # Glowing Helicase wedge right at the fork apex
+        pulse = int(4 + 4 * math.sin(t * 9.0))
+        draw.ellipse([cx - 34 - pulse, fork_y - 34 - pulse, cx + 34 + pulse, fork_y + 34 + pulse], outline=(251, 191, 36), width=3)
+        draw.ellipse([cx - 30, fork_y - 30, cx + 30, fork_y + 30], fill=(245, 158, 11), outline=(255, 255, 255), width=3)
+        draw.text((cx + 42, fork_y - 14), "HELICASE (Tách khóa)", font=fonts["bold_xs"], fill=(250, 204, 21))
+
+        fbox = [x0 + pad, y1 - 108, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(250, 204, 21), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), "Cơ chế Bán bảo toàn: 1 mạch gốc + 1 mạch mới song song!", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "DNA Polymerase tự kiểm lỗi -> Tỉ lệ sai sót cực thấp (~10^-9)", font=fonts["mono_xs"], fill=(110, 231, 183))
+
+    # ------------------------------------------------------------------
+    # SCENE 2+: mRNA Codon -> Ribosome Translation -> Amino Acid Chain
+    # ------------------------------------------------------------------
+    else:
+        codons = [
+            ("AUG", "Met", "Start", (56, 189, 248)),
+            ("GCC", "Ala", "Axit amin", (52, 211, 153)),
+            ("GGU", "Gly", "Axit amin", (168, 85, 247)),
+            ("UAA", "STOP", "Kết thúc", (244, 63, 94)),
+        ]
+        active_idx = min(len(codons) - 1, int(t_norm * len(codons)))
+
+        # Top Amino Acid Protein Chain growing left -> right
+        chain_y = y0 + 178
+        gap = 20
+        box_w = int((sw - pad * 2 - gap * (len(codons) - 1)) / len(codons))
+        prev_center = None
+        for i, (cod, aa, role, col) in enumerate(codons):
+            bx = x0 + pad + i * (box_w + gap)
+            cx_i = bx + box_w // 2
+            built = i <= active_idx
+            if prev_center is not None and built:
+                draw.line([prev_center, (cx_i, chain_y)], fill=(148, 163, 184), width=5)
+            if built:
+                rad = 44 if i == active_idx else 36
+                draw.ellipse([cx_i - rad - 6, chain_y - rad - 6, cx_i + rad + 6, chain_y + rad + 6], outline=col, width=3)
+                draw.ellipse([cx_i - rad, chain_y - rad, cx_i + rad, chain_y + rad], fill=col)
+                ab = draw.textbbox((0, 0), aa, font=fonts["bold_sm"])
+                draw.text((cx_i - (ab[2] - ab[0]) // 2, chain_y - 16), aa, font=fonts["bold_sm"], fill=(2, 6, 23))
+            else:
+                draw.ellipse([cx_i - 30, chain_y - 30, cx_i + 30, chain_y + 30], fill=(15, 23, 42), outline=(51, 65, 85), width=2)
+            prev_center = (cx_i, chain_y)
+
+        draw.text((x0 + pad, y0 + 82), "CHUỖI AXIT AMIN (PROTEIN) ĐANG HÌNH THÀNH:", font=fonts["mono_xs"], fill=(110, 231, 183))
+
+        # mRNA Codon boxes + sliding Ribosome scanner frame
+        mrna_y = y0 + 360
+        box_h = 112
+        for i, (cod, aa, role, col) in enumerate(codons):
+            bx = x0 + pad + i * (box_w + gap)
+            is_cur = i == active_idx
+            bg = (16, 40, 64) if is_cur else (15, 23, 42)
+            rim = (250, 204, 21) if is_cur else (col if i < active_idx else (51, 65, 85))
+            if is_cur:
+                draw.rounded_rectangle([bx - 6, mrna_y - 6, bx + box_w + 6, mrna_y + box_h + 6], radius=22, outline=(250, 204, 21), width=4)
+                # Connector arrow upward from Ribosome -> Amino Acid
+                cx_i = bx + box_w // 2
+                draw.line([(cx_i, mrna_y - 12), (cx_i, chain_y + 52)], fill=(250, 204, 21), width=4)
+            draw.rounded_rectangle([bx, mrna_y, bx + box_w, mrna_y + box_h], radius=16, fill=bg, outline=rim, width=3)
+            cb = draw.textbbox((0, 0), cod, font=fonts["bold_md"])
+            draw.text((bx + (box_w - (cb[2] - cb[0])) // 2, mrna_y + 18), cod, font=fonts["bold_md"], fill=(250, 204, 21) if is_cur else (248, 250, 252))
+            rb = draw.textbbox((0, 0), role, font=fonts["mono_xs"])
+            draw.text((bx + (box_w - (rb[2] - rb[0])) // 2, mrna_y + 70), role, font=fonts["mono_xs"], fill=col)
+
+        draw.text((x0 + pad, mrna_y - 36), "MẠCH mRNA  (Đọc từng bộ 3 nucleotide = 1 Codon):", font=fonts["mono_xs"], fill=(125, 211, 252))
+
+        cur_cod, cur_aa, _, _ = codons[active_idx]
+        fbox = [x0 + pad, y1 - 108, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(52, 211, 153), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"RIBOSOME ĐANG DỊCH:  {cur_cod}  ->  {cur_aa}  (Met-Ala-Gly-STOP)", font=fonts["bold_sm"], fill=(52, 211, 153))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "DNA -> mRNA -> Axit amin -> Protein: Luồng thông tin của sự sống!", font=fonts["mono_xs"], fill=(148, 163, 184))
 
 
 def draw_calculus_stage(
