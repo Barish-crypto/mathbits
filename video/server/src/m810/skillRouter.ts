@@ -1,0 +1,618 @@
+/**
+ * M8.10 — Semantic Truth Extractor & Intelligent 17-Skill / M8 Engine Router
+ *
+ * - Consumes canonical M7.9/M7.10/M8.1 semantic understanding as the single source of truth.
+ * - Normalizes both Vietnamese and English topics (including critical "Thuật toán Bitcoin" anti-neural guard).
+ * - Inspects ALL 17 canonical Skills directly on disk (zero duplicate Skills, honest LOCAL_NODE_SPEC_ONLY status).
+ * - Selects ONLY relevant Skills and M8 engines per topic with traceable rationale & parallel dependency groups.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { buildCanonicalSemanticContext } from "../m81/index.js";
+import { planM83RenderMode } from "../m83/index.js";
+import { detectScienceExperimentForTopic } from "../m85/index.js";
+import type { M810RoutingStep, M810SemanticTruth } from "./types.js";
+
+export const CANONICAL_17_SKILLS: ReadonlyArray<{ num: number; skillId: string; specialty: string }> = [
+  { num: 1, skillId: "algorithm-video-creator", specialty: "Video production workflow orchestration" },
+  { num: 2, skillId: "algorithm-researcher", specialty: "Algorithm & scientific knowledge research" },
+  { num: 3, skillId: "algorithm-animator", specialty: "Algorithm state visualization & animation" },
+  { num: 4, skillId: "mathematics-visualizer", specialty: "Mathematical visualization & equations" },
+  { num: 5, skillId: "physics-simulator", specialty: "Physical modeling & numerical simulation" },
+  { num: 6, skillId: "ai-visualization-engineer", specialty: "AI/ML & neural network visualization" },
+  { num: 7, skillId: "3d-motion-designer", specialty: "3D spatial modeling & camera motion" },
+  { num: 8, skillId: "educational-scriptwriter", specialty: "Educational script & narration structure" },
+  { num: 9, skillId: "storyboard-architect", specialty: "Scene planning & visual storytelling" },
+  { num: 10, skillId: "video-rendering-engineer", specialty: "FFmpeg rendering & media encoding" },
+  { num: 11, skillId: "audio-narration-engineer", specialty: "TTS narration, mixing & subtitle sync" },
+  { num: 12, skillId: "scientific-accuracy-fact-checker", specialty: "Scientific & mathematical verification" },
+  { num: 13, skillId: "interactive-learning-experience-designer", specialty: "Interactive experiments, controls & assessments" },
+  { num: 14, skillId: "educational-platform-architect", specialty: "Experience schemas, packaging & platform architecture" },
+  { num: 15, skillId: "supreme-ai-orchestrator", specialty: "Overall multi-skill orchestration & quality gating" },
+  { num: 16, skillId: "universal-debugger", specialty: "Evidence-based root-cause analysis & safe repair" },
+  { num: 17, skillId: "universal-qa-engineer", specialty: "Independent QA validation & acceptance gating" },
+];
+
+function resolveSkillsDir(): string {
+  const candidates = [
+    path.resolve(process.cwd(), "..", ".cursor", "skills"),
+    path.resolve(process.cwd(), ".cursor", "skills"),
+    "C:\\Project\\video\\.cursor\\skills",
+  ];
+  for (const c of candidates) {
+    if (fs.existsSync(c)) return c;
+  }
+  return candidates[0]!;
+}
+
+export function inspectCanonical17SkillsOnDisk(): Array<{
+  num: number;
+  skillId: string;
+  specialty: string;
+  skillFileExists: boolean;
+  executionMode: "LOCAL_NODE_SPEC_ONLY";
+}> {
+  const dir = resolveSkillsDir();
+  return CANONICAL_17_SKILLS.map((s) => ({
+    ...s,
+    skillFileExists: fs.existsSync(path.join(dir, s.skillId, "SKILL.md")),
+    executionMode: "LOCAL_NODE_SPEC_ONLY" as const,
+  }));
+}
+
+function foldTopic(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
+
+/**
+ * Produces the single canonical M8.10 Semantic Truth object used by every downstream stage.
+ * Prevents downstream modules from independently guessing the topic.
+ */
+export function buildM810SemanticTruth(rawTopic: string, language?: string): M810SemanticTruth {
+  const originalTopic = String(rawTopic || "").trim();
+  const f = foldTopic(originalTopic);
+  const detectedLang =
+    language ||
+    (/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(originalTopic) ? "vi" : "en");
+
+  const m81Ctx = buildCanonicalSemanticContext(originalTopic);
+  const m83Plan = planM83RenderMode(m81Ctx);
+
+  // 1. Bitcoin / Proof of Work / SHA-256 (Vietnamese "Thuật toán Bitcoin" & English)
+  if (/bitcoin|proof of work|sha-?256|dao bitcoin|thuat toan bitcoin/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Bitcoin Proof of Work",
+      language: detectedLang,
+      domain: "cryptography",
+      subdomain: "proof_of_work_hashing",
+      coreConcepts: ["SHA-256 Hash Function", "Block Header", "Nonce", "Difficulty Target", "Proof of Work Consensus"],
+      relatedConcepts: ["Avalanche Effect", "Merkle Root", "Hash Verification", "Mining"],
+      conceptDependencies: [
+        { from: "Block Header", to: "SHA-256 Hash Function" },
+        { from: "Nonce", to: "SHA-256 Hash Function" },
+        { from: "SHA-256 Hash Function", to: "Difficulty Target" },
+        { from: "Difficulty Target", to: "Proof of Work Consensus" },
+      ],
+      learningObjectives: [
+        "Explain how SHA-256 maps block header + nonce deterministically into a 256-bit digest (one-way hashing, not encryption).",
+        "Demonstrate how miners iterate the nonce until the double-SHA-256 hash falls below the difficulty target.",
+        "Verify why finding a valid Proof of Work is computationally hard while verification is instantaneous.",
+      ],
+      relevantAlgorithms: ["sim_bitcoin_pow", "crypto_sha256"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Block Header -> Nonce -> SHA-256 Digest Pipeline", "Difficulty Target Comparison Bar"],
+      excludedConcepts: ["neural networks", "neurons", "gradient descent", "backpropagation", "AI model training", "encryption/decryption"],
+      recommendedMode: "2D_WITH_OPTIONAL_3D",
+      confidence: 0.98,
+      evidenceSource: "M7.9/M7.10 + M8.1 canonical semantic context + cryptographic ontology",
+    };
+  }
+
+  // 2. Neural Networks / Forward Propagation
+  if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Neural Network Forward Propagation",
+      language: detectedLang,
+      domain: "ai",
+      subdomain: "feedforward_neural_networks",
+      coreConcepts: ["Input Layer", "Weights & Biases", "Weighted Sum", "Activation Function", "Forward Propagation", "Loss Function"],
+      relatedConcepts: ["Sigmoid / ReLU", "Mean Squared Error", "Gradient Update"],
+      conceptDependencies: [
+        { from: "Input Layer", to: "Weighted Sum" },
+        { from: "Weights & Biases", to: "Weighted Sum" },
+        { from: "Weighted Sum", to: "Activation Function" },
+        { from: "Activation Function", to: "Loss Function" },
+      ],
+      learningObjectives: [
+        "Compute weighted sums z = w·x + b across connected neural layers.",
+        "Observe how non-linear activation functions transform pre-activations into output predictions and MSE loss.",
+      ],
+      relevantAlgorithms: ["sim_neural_network_ff"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Layered Neural Computational Graph", "Weight/Activation Heatmap"],
+      excludedConcepts: ["bitcoin", "sha-256", "blockchain mining", "dna helix"],
+      recommendedMode: "3D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.1 canonical semantic context",
+    };
+  }
+
+  // 3. Genetic Algorithm
+  if (/genetic algorithm|thuat toan di truyen|evolutionary/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Genetic Algorithm",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "evolutionary_optimization",
+      coreConcepts: ["Population", "Chromosome Encoding", "Fitness Function", "Selection", "Crossover", "Mutation"],
+      relatedConcepts: ["Elitism", "Deterministic PRNG Seed", "Generational Convergence"],
+      conceptDependencies: [
+        { from: "Population", to: "Fitness Function" },
+        { from: "Fitness Function", to: "Selection" },
+        { from: "Selection", to: "Crossover" },
+        { from: "Crossover", to: "Mutation" },
+      ],
+      learningObjectives: [
+        "Understand how candidate chromosomes are scored by a fitness function under a deterministic seed.",
+        "Explore how selection, crossover, and mutation evolve higher-fitness solutions across generations.",
+      ],
+      relevantAlgorithms: ["sim_genetic_algorithm", "opt_genetic_algorithm"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Chromosome Population Table", "Generational Fitness Progression Chart"],
+      excludedConcepts: ["bitcoin", "sha-256", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.2 sim_genetic_algorithm ontology",
+    };
+  }
+
+  // 4. A* Pathfinding
+  if (/a\*|astar|pathfinding|duong di ngan nhat/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "A* Pathfinding",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "heuristic_graph_search",
+      coreConcepts: ["Grid Graph", "Nodes & Edges", "Cost g(n)", "Heuristic h(n)", "Priority f(n)=g(n)+h(n)", "Open & Closed Sets"],
+      relatedConcepts: ["Admissible Heuristic", "Obstacle Detour", "Optimal Path Reconstruction"],
+      conceptDependencies: [
+        { from: "Grid Graph", to: "Cost g(n)" },
+        { from: "Cost g(n)", to: "Priority f(n)=g(n)+h(n)" },
+        { from: "Heuristic h(n)", to: "Priority f(n)=g(n)+h(n)" },
+        { from: "Priority f(n)=g(n)+h(n)", to: "Open & Closed Sets" },
+      ],
+      learningObjectives: [
+        "Explain how f(n) = g(n) + h(n) guides A* expansion toward the goal efficiently.",
+        "Observe how obstacle configurations alter explored nodes and the optimal reconstructed path.",
+      ],
+      relevantAlgorithms: ["sim_astar_pathfinding", "a_star"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["2D Grid Graph with Open/Closed Sets & Optimal Path"],
+      excludedConcepts: ["bitcoin", "neural network", "dna"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.2/M8.4 A* ontology",
+    };
+  }
+
+  // 5. DNA Replication
+  if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "DNA Replication",
+      language: detectedLang,
+      domain: "biology",
+      subdomain: "molecular_genetics",
+      coreConcepts: ["DNA Double Helix", "Watson-Crick Base Pairing (A-T, C-G)", "Antiparallel Strands", "Strand Separation", "Semi-Conservative Replication"],
+      relatedConcepts: ["Helicase", "DNA Polymerase", "mRNA Transcription"],
+      conceptDependencies: [
+        { from: "DNA Double Helix", to: "Strand Separation" },
+        { from: "Strand Separation", to: "Watson-Crick Base Pairing (A-T, C-G)" },
+        { from: "Watson-Crick Base Pairing (A-T, C-G)", to: "Semi-Conservative Replication" },
+      ],
+      learningObjectives: [
+        "Verify complementary base pairing (A-T, C-G) along antiparallel DNA strands.",
+        "Trace strand separation and complementary synthesis producing two daughter helices.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["bio_dna_replication"],
+      expectedVisualRepresentations: ["3D DNA Double Helix & Base-Pair Inspector"],
+      excludedConcepts: ["bitcoin", "neural network", "sha-256"],
+      recommendedMode: "3D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.5 bio_dna_replication ontology",
+    };
+  }
+
+  // 6. Photosynthesis
+  if (/photosynthesis|quang hop/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Photosynthesis",
+      language: detectedLang,
+      domain: "biology",
+      subdomain: "plant_biochemistry",
+      coreConcepts: ["Light-Dependent Reactions", "Calvin Cycle", "Chloroplast", "CO2 Concentration", "PAR Light Intensity", "Limiting Factors"],
+      relatedConcepts: ["ATP & NADPH", "Glucose Synthesis", "Oxygen Release"],
+      conceptDependencies: [
+        { from: "PAR Light Intensity", to: "Light-Dependent Reactions" },
+        { from: "CO2 Concentration", to: "Calvin Cycle" },
+        { from: "Light-Dependent Reactions", to: "Calvin Cycle" },
+      ],
+      learningObjectives: [
+        "Explain how light intensity, CO2 concentration, and temperature act as limiting factors in photosynthesis.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["bio_photosynthesis"],
+      expectedVisualRepresentations: ["Photosynthetic Rate vs. PAR Light & CO2 Curve"],
+      excludedConcepts: ["bitcoin", "neural network"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + M8.5 bio_photosynthesis ontology",
+    };
+  }
+
+  // 7. Projectile Motion
+  if (/projectile|nem xien|parabolic motion|ballistic/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Physics Projectile Motion",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "classical_kinematics",
+      coreConcepts: ["Launch Velocity v0", "Launch Angle θ", "Gravitational Acceleration g", "Parabolic Trajectory", "Horizontal Range", "Air Drag"],
+      relatedConcepts: ["RK4 Numerical Integration", "Kinetic & Potential Energy"],
+      conceptDependencies: [
+        { from: "Launch Velocity v0", to: "Parabolic Trajectory" },
+        { from: "Launch Angle θ", to: "Parabolic Trajectory" },
+        { from: "Gravitational Acceleration g", to: "Horizontal Range" },
+      ],
+      learningObjectives: [
+        "Decompose launch velocity into horizontal and vertical components under gravity.",
+        "Verify vacuum range R = v0²·sin(2θ)/g and inspect RK4 trajectory sensitivity to gravity and drag.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["phys_projectile_motion"],
+      expectedVisualRepresentations: ["2D Parabolic Trajectory Plot & Velocity Vectors"],
+      excludedConcepts: ["bitcoin", "neural network", "dna"],
+      recommendedMode: "2D",
+      confidence: 0.98,
+      evidenceSource: "M7.9/M7.10 + M8.5 phys_projectile_motion ontology",
+    };
+  }
+
+  // 8. Newtonian Mechanics / Calculus / Quantum Physics / General Science
+  const sci = detectScienceExperimentForTopic(originalTopic);
+  if (/newton|f=ma|force|mechanics|co hoc/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Newtonian Mechanics",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "newtonian_dynamics",
+      coreConcepts: ["Force (N)", "Mass (kg)", "Acceleration (m/s²)", "Newton's Second Law (F = ma)", "Inertia"],
+      relatedConcepts: ["Momentum", "Friction", "Work & Energy"],
+      conceptDependencies: [
+        { from: "Force (N)", to: "Acceleration (m/s²)" },
+        { from: "Mass (kg)", to: "Acceleration (m/s²)" },
+      ],
+      learningObjectives: ["Relate net force, mass, and acceleration quantitatively using F = ma."],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_newton_second_law"],
+      expectedVisualRepresentations: ["Force Vector & Acceleration Plot"],
+      excludedConcepts: ["bitcoin", "neural network"],
+      recommendedMode: "2D",
+      confidence: 0.95,
+      evidenceSource: "M7.9/M7.10 + M8.5 Newtonian ontology",
+    };
+  }
+
+  if (/calculus|derivative|integral|giai tich|dao ham/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Calculus & Derivatives",
+      language: detectedLang,
+      domain: "mathematics",
+      subdomain: "differential_calculus",
+      coreConcepts: ["Function f(x)", "Derivative f'(x)", "Tangent Slope", "Rate of Change", "Optimization"],
+      relatedConcepts: ["Limits", "Critical Points", "Gradient Descent"],
+      conceptDependencies: [
+        { from: "Function f(x)", to: "Derivative f'(x)" },
+        { from: "Derivative f'(x)", to: "Optimization" },
+      ],
+      learningObjectives: ["Interpret the derivative as instantaneous rate of change and tangent slope."],
+      relevantAlgorithms: ["alg_gradient_descent"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["2D Coordinate Curve with Tangent Line & Slope"],
+      excludedConcepts: ["bitcoin", "dna"],
+      recommendedMode: "2D",
+      confidence: 0.94,
+      evidenceSource: "M7.9/M7.10 + M8.4 mathematics ontology",
+    };
+  }
+
+  if (/quantum|luong tu|wavefunction|schrodinger|uncertainty/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Quantum Physics",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "quantum_mechanics",
+      coreConcepts: ["Wave-Particle Duality", "Probability Density |ψ|²", "Quantized Energy Levels", "Superposition"],
+      relatedConcepts: ["Planck Constant h", "Heisenberg Uncertainty Principle"],
+      conceptDependencies: [
+        { from: "Wave-Particle Duality", to: "Probability Density |ψ|²" },
+        { from: "Probability Density |ψ|²", to: "Quantized Energy Levels" },
+      ],
+      learningObjectives: ["Explain quantized energy states and probabilistic wave descriptions (schematic educational model)."],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      expectedVisualRepresentations: ["Schematic Energy Level & Probability Wave Plot (Approximation Labeled)"],
+      excludedConcepts: ["bitcoin", "neural network"],
+      recommendedMode: "2D",
+      confidence: 0.9,
+      evidenceSource: "M7.9/M7.10 + physics ontology (schematic approximation labeled)",
+    };
+  }
+
+  const mode = m83Plan.recommendedMode === "3d" ? "3D" : m83Plan.recommendedMode === "hybrid_2d_3d" ? "2D_WITH_OPTIONAL_3D" : "2D";
+  return {
+    originalTopic,
+    normalizedTopic: originalTopic,
+    language: detectedLang,
+    domain: sci.domain || m81Ctx.primaryDomain || "science",
+    subdomain: "general_interactive_topic",
+    coreConcepts: m81Ctx.knowledgeConcepts.length > 0 ? m81Ctx.knowledgeConcepts.slice(0, 5) : [originalTopic, "Core Mechanism", "Parameters"],
+    relatedConcepts: ["Interactive Exploration", "Verification"],
+    conceptDependencies: [],
+    learningObjectives: [`Understand the core principles and parameter behavior of ${originalTopic}.`],
+    relevantAlgorithms: sci.modelId ? [] : ["alg_gradient_descent"],
+    relevantScientificModels: sci.modelId ? [sci.modelId] : [],
+    expectedVisualRepresentations: [`Interactive ${mode} Visualization for ${originalTopic}`],
+    excludedConcepts: [],
+    recommendedMode: mode,
+    confidence: 0.85,
+    evidenceSource: "M7.9/M7.10 + M8.1/M8.5 dynamic semantic resolution",
+  };
+}
+
+/**
+ * Builds a topic-adapted, dependency-aware Skill & Engine routing plan reusing ONLY the relevant subset
+ * of the 17 canonical Skills (never a fixed one-size-fits-all chain).
+ */
+export function buildTraceableRoutingPlan(
+  truth: M810SemanticTruth,
+  outputFormat: string = "none"
+): M810RoutingStep[] {
+  const skillsOnDisk = new Map(inspectCanonical17SkillsOnDisk().map((s) => [s.skillId, s.skillFileExists]));
+  const steps: M810RoutingStep[] = [];
+  const add = (
+    stepId: string,
+    concept: string,
+    requiredCapability: string,
+    selectedSkillId: string,
+    selectedEngine: string,
+    dependencies: string[],
+    parallelGroup: number,
+    rationale: string
+  ) => {
+    steps.push({
+      stepId,
+      concept,
+      requiredCapability,
+      selectedSkillId,
+      skillFileExists: Boolean(skillsOnDisk.get(selectedSkillId)),
+      skillExecutionMode: "LOCAL_NODE_SPEC_ONLY",
+      selectedEngine,
+      dependencies,
+      parallelGroup,
+      rationale,
+    });
+  };
+
+  // Group 0: Command & Semantic Research
+  add(
+    "route_orchestrate",
+    truth.normalizedTopic,
+    "Unified pipeline orchestration & dependency scheduling",
+    "supreme-ai-orchestrator",
+    "M8.10 Orchestrator + M7.9/M7.10 Semantic Layer",
+    [],
+    0,
+    "Coordinates semantic truth, skill selection, quality gating, and export without duplicating engines."
+  );
+  add(
+    "route_research",
+    truth.coreConcepts[0] ?? truth.normalizedTopic,
+    "Domain concept decomposition & canonical verification",
+    "algorithm-researcher",
+    "M7.9/M7.10 Semantic Context",
+    ["route_orchestrate"],
+    1,
+    `Extracts verified domain concepts for ${truth.domain}/${truth.subdomain}.`
+  );
+
+  // Group 2: Domain-Specific Specialist Skill + Computational Engine (DYNAMIC per domain!)
+  if (truth.domain === "ai") {
+    add(
+      "route_domain_engine",
+      "Neural Network Forward Propagation",
+      "AI computational graph & forward-pass simulation",
+      "ai-visualization-engineer",
+      "M8.1 + M8.2 sim_neural_network_ff + M8.6 Controller",
+      ["route_research"],
+      2,
+      "Selected AI Visualization Engineer because topic domain is 'ai' requiring layered neuron/weight propagation."
+    );
+  } else if (truth.domain === "physics" || truth.domain === "biology" || truth.domain === "chemistry") {
+    add(
+      "route_domain_engine",
+      truth.relevantScientificModels[0] ?? truth.normalizedTopic,
+      "Scientific law computation & dimensional verification",
+      "physics-simulator",
+      `M8.5 Science Lab (${truth.relevantScientificModels[0] ?? "dynamic"}) + M8.6 Controller`,
+      ["route_research"],
+      2,
+      `Selected Physics/Science Simulator for real numerical equations in domain '${truth.domain}'.`
+    );
+  } else if (truth.domain === "mathematics") {
+    add(
+      "route_domain_engine",
+      truth.normalizedTopic,
+      "Mathematical curve & derivative visualization",
+      "mathematics-visualizer",
+      "M8.4 Algorithm & Math Lab + M8.6 Controller",
+      ["route_research"],
+      2,
+      "Selected Mathematics Visualizer because topic domain is 'mathematics'."
+    );
+  } else {
+    add(
+      "route_domain_engine",
+      truth.relevantAlgorithms[0] ?? truth.normalizedTopic,
+      "Deterministic step-by-step algorithm execution & animation",
+      "algorithm-animator",
+      `M8.2/M8.4 (${truth.relevantAlgorithms[0] ?? "algorithm"}) + M8.6 Controller`,
+      ["route_research"],
+      2,
+      `Selected Algorithm Animator for real algorithmic state execution in domain '${truth.domain}'.`
+    );
+  }
+
+  // Conditional 3D Motion Designer ONLY when M8.3 recommends 3D / optional 3D (avoid unnecessary 3D!)
+  if (truth.recommendedMode === "3D" || truth.recommendedMode === "2D_WITH_OPTIONAL_3D") {
+    add(
+      "route_spatial",
+      truth.expectedVisualRepresentations[0] ?? "Spatial Scene",
+      "3D spatial geometry & camera presets with 2D fallback",
+      "3d-motion-designer",
+      "M8.3 Universal 2D/3D Experience Engine",
+      ["route_research"],
+      2,
+      `Included 3D Motion Designer because M8.3 planned mode '${truth.recommendedMode}' adds pedagogical spatial clarity.`
+    );
+  }
+
+  // Group 2 (Parallel): Script, Storyboard & Interactive Learning Design
+  add(
+    "route_script_storyboard",
+    "Pedagogical Narrative & Scene Plan",
+    "Scene planning, explanations & synchronized narration script",
+    "educational-scriptwriter",
+    "M8.7 Experience Composer + Storyboard",
+    ["route_research"],
+    2,
+    "Structures concept-ordered scenes directly mapped to learning objectives."
+  );
+  add(
+    "route_storyboard",
+    "Visual Composition & Transitions",
+    "Scene layouts & visual-semantic bindings",
+    "storyboard-architect",
+    "M8.7 Multi-Modal Scene Planner",
+    ["route_research"],
+    2,
+    "Ensures every scene serves an explicit learning objective with clean visual layout."
+  );
+  add(
+    "route_interactive_design",
+    "Parameter Controls & Guided Exploration",
+    "Interactive controls, presets & parameter sensitivity",
+    "interactive-learning-experience-designer",
+    "M8.6 Real-Time Parameter & Experiment Controller",
+    ["route_domain_engine"],
+    3,
+    "Binds real model parameters to interactive sliders, step/reset controls, and presets."
+  );
+
+  // Group 3: Audio & Subtitles
+  add(
+    "route_audio_subtitles",
+    "Narration & Synchronized Captions",
+    "Audio track configuration & duration-bounded SRT captions",
+    "audio-narration-engineer",
+    "M8.7 Audio/Subtitle Engine + M14 Subtitle Timing",
+    ["route_script_storyboard"],
+    3,
+    "Synchronizes spoken narration scripts and non-overlapping subtitle cues with scene timeline."
+  );
+
+  // Group 4: Scientific Verification & Quality Gate (Skill 12, Skill 17, Skill 16)
+  add(
+    "route_fact_check",
+    "Scientific & Algorithmic Accuracy",
+    "Independent mathematical, physical & semantic verification",
+    "scientific-accuracy-fact-checker",
+    "M8.8 Quality Engine (Semantic + Scientific + Algorithm Validators)",
+    ["route_interactive_design", "route_audio_subtitles"],
+    4,
+    "Verifies equations, SI units, NIST SHA-256 outputs, and semantic domain isolation."
+  );
+  add(
+    "route_qa_gate",
+    "End-to-End Release Gate",
+    "15-validator modular quality scoring & release gating",
+    "universal-qa-engineer",
+    "M8.8 Interactive Experience Quality Engine",
+    ["route_fact_check"],
+    5,
+    "Enforces evidence-separated scoring and non-overridable critical release gates."
+  );
+  add(
+    "route_safe_repair",
+    "Bounded Defect Repair",
+    "Controlled low-risk automatic repair & revalidation",
+    "universal-debugger",
+    "M8.8 Controlled Repair Loop",
+    ["route_qa_gate"],
+    6,
+    "Applies safe deterministic fixes only when permitted and independently revalidates."
+  );
+
+  // Group 7: Platform Packaging & Video Rendering (ONLY when video/export requested)
+  add(
+    "route_platform_packaging",
+    "Versioning & Multi-Format Delivery",
+    "Immutable experience versioning & portable packaging",
+    "educational-platform-architect",
+    "M8.9 Universal Exporter + M8.10 Version Store",
+    ["route_safe_repair"],
+    7,
+    "Preserves version provenance, reproducibility seeds, and prepares multi-format exports."
+  );
+
+  if (outputFormat === "video_mp4") {
+    add(
+      "route_video_render",
+      "Rendered MP4 Export",
+      "FFmpeg H.264/AAC encoding & FFprobe stream verification",
+      "video-rendering-engineer",
+      "M8.9 Video Exporter (M13–M15 FFmpeg 9.1)",
+      ["route_platform_packaging"],
+      8,
+      "Invoked specifically because user requested video_mp4 output."
+    );
+    add(
+      "route_video_workflow",
+      "Video Production Pipeline",
+      "End-to-end rendered reel packaging",
+      "algorithm-video-creator",
+      "M8.9 MP4 + SRT Pipeline",
+      ["route_video_render"],
+      8,
+      "Finalizes synchronized video artifact with companion SRT captions."
+    );
+  }
+
+  return steps;
+}

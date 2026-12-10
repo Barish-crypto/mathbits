@@ -60,6 +60,7 @@ import {
   type M4M6OptionsState,
 } from "@/components/CreateM4M6Panel";
 import { CreateUnifiedStudio } from "@/components/CreateUnifiedStudio";
+import { M810OneClickExperienceCreator } from "@/components/M810OneClickExperienceCreator";
 
 type CreateForm = {
   topic: string;
@@ -715,6 +716,11 @@ export default function CreatePage() {
           externalAudience={gradeLabel(formData.gradeLevel, uiLang)}
           onSyncTopic={(nextTopic) => setFormData((f) => ({ ...f, topic: nextTopic }))}
         />
+      </div>
+
+      {/* M8.10 One-Click Universal Interactive Experience Creator */}
+      <div className="max-w-6xl mb-8">
+        <M810OneClickExperienceCreator />
       </div>
 
       <section className="max-w-4xl mb-8 space-y-4" aria-labelledby="create-subjects-heading">

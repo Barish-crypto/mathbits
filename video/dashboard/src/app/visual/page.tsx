@@ -11,6 +11,7 @@ import { M86RealtimeExperimentController } from "@/components/M86RealtimeExperim
 import { M87MultiModalExperienceComposer } from "@/components/M87MultiModalExperienceComposer";
 import { M88ExperienceQualityEngine } from "@/components/M88ExperienceQualityEngine";
 import { M89UniversalExperienceExporter } from "@/components/M89UniversalExperienceExporter";
+import { M810OneClickExperienceCreator } from "@/components/M810OneClickExperienceCreator";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -123,6 +124,8 @@ export default function VisualPage() {
       <M82InteractiveSimulationLab />
       <M83UniversalExperienceStudio />
       <M84AlgorithmMathLab />
+      <M810OneClickExperienceCreator />
+
       <M89UniversalExperienceExporter />
 
       <M88ExperienceQualityEngine />

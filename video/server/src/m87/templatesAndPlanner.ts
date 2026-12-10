@@ -558,6 +558,82 @@ export function buildSemanticExperiencePlan(
     };
   }
 
+  // 5b. Genetic Algorithm (deterministic seeded M8.2 sim_genetic_algorithm)
+  if (/genetic algorithm|thuat toan di truyen|evolutionary algorithm/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-ga-1",
+        statement: "Understand chromosome population initialization and objective fitness scoring under a reproducible PRNG seed.",
+        targetConcepts: ["Population", "Fitness Function", "Deterministic Seed"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Inspect initial population chromosomes and average vs. best fitness.",
+      },
+      {
+        objectiveId: "obj-ga-2",
+        statement: "Explore how selection, crossover, and bit-flip mutation drive generational fitness evolution.",
+        targetConcepts: ["Selection", "Crossover", "Mutation"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Vary mutationRate and populationSize and observe generational fitness progression.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "ga_population_fitness",
+        title: "1. Population & Fitness Evaluation",
+        purpose: "Initialize a deterministic seeded population of candidate solutions and score fitness.",
+        objectiveIndex: 0,
+        concepts: ["Population", "Fitness Function", "Deterministic Seed"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "visualization_with_narration",
+        primaryVisualElement: "Chromosome Population & Fitness Distribution",
+        narrationScript:
+          "A genetic algorithm begins with a population of encoded candidate chromosomes evaluated by a fitness function under a reproducible seed.",
+        modelBinding: {
+          modelId: "sim_genetic_algorithm",
+          engineSource: "m82_simulation",
+          initialParameters: { populationSize: 8, mutationRate: 0.12, crossoverRate: 0.85, seed: 42 },
+          recommendedSteps: 1,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["populationSize", "seed"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "ga_selection_crossover_mutation",
+        title: "2. Selection, Crossover & Mutation",
+        purpose: "Demonstrate elitist parent selection, gene recombination, and stochastic bit-flip mutation.",
+        objectiveIndex: 1,
+        concepts: ["Selection", "Crossover", "Mutation"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Evolutionary Generation Step & Crossover/Mutation Lab",
+        narrationScript:
+          "High-fitness parents recombine via crossover while mutation introduces controlled diversity. Adjust population size, crossover rate, and mutation rate to observe real generational evolution.",
+        modelBinding: {
+          modelId: "sim_genetic_algorithm",
+          engineSource: "m82_simulation",
+          initialParameters: { populationSize: 8, mutationRate: 0.15, crossoverRate: 0.9, seed: 42 },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["populationSize", "mutationRate", "crossoverRate", "seed"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Genetic Algorithm — Deterministic Seeded Evolution Lab",
+      description: "Interactive evolutionary optimization connecting real population selection, crossover, mutation, and fitness progression.",
+      domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   // 6. General Science / Math / Algorithm Dynamic Fallback (uses M8.5 science detector or M8.4 gradient descent)
   const detectedScience = detectScienceExperimentForTopic(topic);
   const modelId = detectedScience.modelId || "alg_gradient_descent";

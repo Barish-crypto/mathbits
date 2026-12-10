@@ -4256,6 +4256,182 @@ export async function handleM69V1Request(
       }
     }
 
+    // -------------------------------------------------------------------------
+    // M8.10 — One-Click Universal Experience Creator (M7.9/M7.10 -> 17 Skills -> M8.1-M8.9)
+    // -------------------------------------------------------------------------
+    if (path === "/api/v1/universal-creator/skills" && method === "GET") {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const skills = getSharedM810Creator().listCanonicalSkills();
+      sendOk({ skills, total: skills.length });
+      return true;
+    }
+
+    if (path === "/api/v1/universal-creator/create" && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot initiate creation jobs", {});
+        return true;
+      }
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const job = await getSharedM810Creator().createOneClick({
+          ownerId: user.id,
+          request: {
+            topic: String(b.topic ?? ""),
+            language: typeof b.language === "string" ? b.language : undefined,
+            audienceLevel: b.audienceLevel as any,
+            experienceType: b.experienceType as any,
+            outputFormat: b.outputFormat as any,
+            depth: b.depth as any,
+            seed: typeof b.seed === "number" ? b.seed : undefined,
+            options: (b.options ?? undefined) as any,
+          },
+        });
+        const status = job.status === "COMPLETED" ? 201 : job.status === "BLOCKED" ? 422 : 400;
+        sendOk(job, { status });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "One-click creation failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/universal-creator/jobs" && method === "GET") {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const jobs = getSharedM810Creator().listJobs(user);
+      sendOk({ jobs, total: jobs.length });
+      return true;
+    }
+
+    const m810JobMatch = /^\/api\/v1\/universal-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(cancel|edit|export))?$/.exec(path);
+    if (m810JobMatch) {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const creator = getSharedM810Creator();
+      const jobId = m810JobMatch[1]!;
+      const action = m810JobMatch[2];
+      try {
+        if (!action && method === "GET") {
+          const job = creator.getJob(jobId, user);
+          if (!job) {
+            sendErr("RESOURCE_NOT_FOUND", `Creation job "${jobId}" not found`, {});
+            return true;
+          }
+          sendOk(job);
+          return true;
+        }
+        if (action === "cancel" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot cancel creation jobs", {});
+            return true;
+          }
+          sendOk(creator.cancelJob(jobId, user));
+          return true;
+        }
+        if (action === "edit" && method === "PATCH") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot edit experiences", {});
+            return true;
+          }
+          const b = (req.body ?? {}) as Record<string, unknown>;
+          const updated = creator.editExperienceInJob({
+            jobId,
+            actor: user,
+            sceneId: String(b.sceneId ?? ""),
+            title: typeof b.title === "string" ? b.title : undefined,
+            narrationText: typeof b.narrationText === "string" ? b.narrationText : undefined,
+          });
+          sendOk(updated, { status: updated.status === "BLOCKED" ? 422 : 200 });
+          return true;
+        }
+        if (action === "export" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot export experiences", {});
+            return true;
+          }
+          const b = (req.body ?? {}) as Record<string, unknown>;
+          const expJob = await creator.exportFromJob({
+            jobId,
+            actor: user,
+            formatId: typeof b.formatId === "string" ? (b.formatId as any) : undefined,
+            profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+            options: (b.options ?? {}) as any,
+          });
+          sendOk(expJob, { status: expJob.status === "COMPLETED" ? 201 : 422 });
+          return true;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Operation failed";
+        sendErr(
+          msg.startsWith("PERMISSION_DENIED")
+            ? "PERMISSION_DENIED"
+            : msg.startsWith("RESOURCE_NOT_FOUND")
+              ? "RESOURCE_NOT_FOUND"
+              : "VALIDATION_ERROR",
+          msg,
+          {}
+        );
+        return true;
+      }
+    }
+
+    if (path === "/api/v1/universal-creator/versions" && method === "GET") {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const versions = getSharedM810Creator().listVersions(user);
+      sendOk({ versions, total: versions.length });
+      return true;
+    }
+
+    if (path === "/api/v1/universal-creator/versions/compare" && method === "POST") {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const cmp = getSharedM810Creator().compareVersions(String(b.versionIdA ?? ""), String(b.versionIdB ?? ""), user);
+        sendOk(cmp);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Compare failed";
+        sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "RESOURCE_NOT_FOUND", msg, {});
+      }
+      return true;
+    }
+
+    const m810VerMatch = /^\/api\/v1\/universal-creator\/versions\/([a-zA-Z0-9_-]+)(?:\/(duplicate|restore))?$/.exec(path);
+    if (m810VerMatch) {
+      const { getSharedM810Creator } = await import("../m810/index.js");
+      const creator = getSharedM810Creator();
+      const verId = m810VerMatch[1]!;
+      const action = m810VerMatch[2];
+      try {
+        if (!action && method === "GET") {
+          const v = creator.getVersion(verId, user);
+          if (!v) {
+            sendErr("RESOURCE_NOT_FOUND", `Experience version "${verId}" not found`, {});
+            return true;
+          }
+          sendOk(v);
+          return true;
+        }
+        if (action === "duplicate" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot duplicate versions", {});
+            return true;
+          }
+          sendOk(creator.duplicateVersion(verId, user), { status: 201 });
+          return true;
+        }
+        if (action === "restore" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot restore versions", {});
+            return true;
+          }
+          sendOk(creator.restoreVersion(verId, user), { status: 201 });
+          return true;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Version operation failed";
+        sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "RESOURCE_NOT_FOUND", msg, {});
+        return true;
+      }
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,
