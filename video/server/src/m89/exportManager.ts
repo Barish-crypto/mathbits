@@ -331,6 +331,7 @@ export class M89UniversalExperienceExporter {
           experience: exp,
           outputDir: jobDir,
           options: validatedOptions,
+          recentMusicHistoryPath: path.join(this.exportRootDir, "recent_music_tracks.json"),
           isCancelled: checkCancelled,
         });
         this.transition(job, "PACKAGING", 75, "Finalizing rendered MP4, SRT subtitles, and decoded preview frame");

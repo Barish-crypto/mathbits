@@ -1055,4 +1055,85 @@ describe("M8.9 — Universal Experience Exporter", () => {
       }
     }
   });
+
+  it("17. Persists recent_music_tracks.json (last 12 tracks) and rotates consecutive exports across all 13 real epic tracks without back-to-back repeats", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_music_rot_"));
+    try {
+      const {
+        RECENT_MUSIC_HISTORY_LIMIT,
+        loadRecentMusicTracks,
+        mergeExcludeMusicTracks,
+        recordRecentMusicTrack,
+      } = await import("./videoExporter.js");
+      const { attributionForLocalMusic, pickLocalTrendMusic } = await import("../audio/musicLibrary.js");
+
+      assert.equal(RECENT_MUSIC_HISTORY_LIMIT, 12);
+      const historyPath = path.join(tmpRoot, "recent_music_tracks.json");
+      const musicRoot = path.resolve(process.cwd(), "data", "music");
+
+      // Missing or corrupt file gracefully returns []
+      assert.deepEqual(loadRecentMusicTracks(historyPath), []);
+      fs.writeFileSync(historyPath, "{not-valid-json", "utf8");
+      assert.deepEqual(loadRecentMusicTracks(historyPath), []);
+
+      // Simulate 16 consecutive exports with zero caller-supplied excludeMusicTracks
+      const selectedTitles: string[] = [];
+      const selectedProviders: string[] = [];
+      for (let i = 0; i < 16; i++) {
+        const persisted = loadRecentMusicTracks(historyPath, RECENT_MUSIC_HISTORY_LIMIT);
+        const excludeTracks = mergeExcludeMusicTracks(undefined, persisted, RECENT_MUSIC_HISTORY_LIMIT);
+        const picked = pickLocalTrendMusic(musicRoot, { excludeTracks });
+        assert.ok(picked, `Expected a local epic track on consecutive export #${i + 1}`);
+        const base = path.basename(picked!).toLowerCase();
+        assert.notEqual(
+          base,
+          "epic_trend_mathbits.mp3",
+          `Export #${i + 1} must not fall back to lavfi track while cycling 13 real epic tracks`
+        );
+        const attr = attributionForLocalMusic(picked!);
+        const title = attr.title || path.basename(picked!);
+        assert.ok(
+          attr.provider === "pixabay" || attr.provider === "incompetech",
+          `Export #${i + 1} expected pixabay or incompetech, got ${attr.provider}`
+        );
+
+        if (i > 0) {
+          assert.notEqual(
+            title,
+            selectedTitles[i - 1],
+            `Consecutive exports #${i} and #${i + 1} must never repeat the same track ("${title}")`
+          );
+        }
+
+        selectedTitles.push(title);
+        selectedProviders.push(attr.provider);
+        const updated = recordRecentMusicTrack(title, historyPath, RECENT_MUSIC_HISTORY_LIMIT);
+        assert.ok(updated.length <= RECENT_MUSIC_HISTORY_LIMIT);
+        assert.equal(updated[0], title, "Most recently used track must be stored at index 0");
+      }
+
+      // First 13 consecutive exports must cover all 13 unique real epic tracks (3 Pixabay + 10 Incompetech)
+      const firstCycle = selectedTitles.slice(0, 13);
+      assert.equal(
+        new Set(firstCycle).size,
+        13,
+        `Expected all 13 real epic tracks in first 13 exports, got ${new Set(firstCycle).size}: ${firstCycle.join(", ")}`
+      );
+      assert.equal(selectedProviders.slice(0, 13).filter((p) => p === "pixabay").length, 3);
+      assert.equal(selectedProviders.slice(0, 13).filter((p) => p === "incompetech").length, 10);
+
+      // Export #14 wraps cleanly back to track #1 (never repeating #13)
+      assert.equal(selectedTitles[13], selectedTitles[0]);
+
+      // Merging explicit caller excludes with persisted history keeps newest-first & caps at 12
+      const persistedFinal = loadRecentMusicTracks(historyPath);
+      assert.equal(persistedFinal.length, 12);
+      const merged = mergeExcludeMusicTracks(["Custom Recent Track", persistedFinal[0]!], persistedFinal, 12);
+      assert.equal(merged.length, 12);
+      assert.equal(merged[0], "Custom Recent Track");
+      assert.equal(merged[1], persistedFinal[0]);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
 });

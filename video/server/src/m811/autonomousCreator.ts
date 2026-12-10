@@ -614,7 +614,7 @@ export class M811AutonomousCreatorService {
               j.audioSubtitleStatus?.musicTrackTitle
           )
           .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-          .slice(0, 6)
+          .slice(0, 12)
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
         const mp4Export = await this.m810.exportFromJob({

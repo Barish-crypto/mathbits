@@ -27,6 +27,86 @@ import {
 const FFMPEG = getFFmpegCommand();
 const FFPROBE = getFFprobeCommand();
 
+/** Keep the last 12 tracks so all 13 real epic tracks (3 Pixabay + 10 Incompetech) rotate without repeats. */
+export const RECENT_MUSIC_HISTORY_LIMIT = 12;
+
+export function resolveRecentMusicHistoryPath(customPath?: string): string {
+  if (customPath && customPath.trim()) return path.resolve(customPath.trim());
+  return path.resolve(process.cwd(), "data", "m89_exports", "recent_music_tracks.json");
+}
+
+export function loadRecentMusicTracks(
+  historyPath = resolveRecentMusicHistoryPath(),
+  maxEntries = RECENT_MUSIC_HISTORY_LIMIT
+): string[] {
+  try {
+    if (!fs.existsSync(historyPath)) return [];
+    const parsed = JSON.parse(fs.readFileSync(historyPath, "utf8")) as unknown;
+    const rawList = Array.isArray(parsed)
+      ? parsed
+      : parsed && typeof parsed === "object" && Array.isArray((parsed as { tracks?: unknown[] }).tracks)
+        ? (parsed as { tracks: unknown[] }).tracks
+        : [];
+    const seen = new Set<string>();
+    const out: string[] = [];
+    for (const item of rawList) {
+      if (typeof item !== "string") continue;
+      const trimmed = item.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push(trimmed);
+      if (out.length >= maxEntries) break;
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
+export function mergeExcludeMusicTracks(
+  explicitExcludes?: string[],
+  persistedHistory?: string[],
+  maxEntries = RECENT_MUSIC_HISTORY_LIMIT
+): string[] {
+  const seen = new Set<string>();
+  const merged: string[] = [];
+  for (const list of [explicitExcludes ?? [], persistedHistory ?? []]) {
+    for (const item of list) {
+      if (typeof item !== "string") continue;
+      const trimmed = item.trim();
+      if (!trimmed) continue;
+      const key = trimmed.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      merged.push(trimmed);
+      if (merged.length >= maxEntries) return merged;
+    }
+  }
+  return merged;
+}
+
+export function recordRecentMusicTrack(
+  trackTitleOrName: string,
+  historyPath = resolveRecentMusicHistoryPath(),
+  maxEntries = RECENT_MUSIC_HISTORY_LIMIT
+): string[] {
+  const trimmed = (trackTitleOrName || "").trim();
+  const existing = loadRecentMusicTracks(historyPath, maxEntries);
+  if (!trimmed) return existing;
+  const next = mergeExcludeMusicTracks([trimmed], existing, maxEntries);
+  try {
+    fs.mkdirSync(path.dirname(historyPath), { recursive: true });
+    const tmp = `${historyPath}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(next, null, 2), "utf8");
+    fs.renameSync(tmp, historyPath);
+  } catch {
+    /* best-effort persistence; never block video export */
+  }
+  return next;
+}
+
 function formatMetricValue(val: unknown): string {
   if (typeof val === "number" && Number.isFinite(val)) {
     return Math.abs(val) >= 1000 ? val.toFixed(0) : Number.isInteger(val) ? String(val) : val.toFixed(2);
@@ -90,9 +170,10 @@ export async function renderExperienceToMp4(params: {
   experience: M87ComposedExperience;
   outputDir: string;
   options: M89ExportOptions;
+  recentMusicHistoryPath?: string;
   isCancelled?: () => boolean;
 }): Promise<VideoExportOutput> {
-  const { experience, outputDir, options, isCancelled } = params;
+  const { experience, outputDir, options, recentMusicHistoryPath, isCancelled } = params;
   fs.mkdirSync(outputDir, { recursive: true });
 
   const width = Number(options.width ?? 1920);
@@ -317,10 +398,16 @@ export async function renderExperienceToMp4(params: {
       // Music-only bed (no voice/TTS): prefers local royalty-free Pixabay/epic tracks,
       // rotates away from recently used tracks, and falls back to procedural epic_trend music.
       const musicBedPath = path.join(tempDir, "music_bed.mp3");
+      const musicHistoryPath = resolveRecentMusicHistoryPath(recentMusicHistoryPath);
+      const mergedExcludeTracks = mergeExcludeMusicTracks(
+        options.excludeMusicTracks,
+        loadRecentMusicTracks(musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT),
+        RECENT_MUSIC_HISTORY_LIMIT
+      );
       let musicRes;
       try {
         musicRes = await resolveTrendEpicMusic(musicBedPath, effectiveTotalDurationSec, {
-          excludeTracks: options.excludeMusicTracks,
+          excludeTracks: mergedExcludeTracks,
           seed: experience.experienceId,
         });
       } catch {
@@ -328,6 +415,9 @@ export async function renderExperienceToMp4(params: {
       }
       musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
+      if (musicTrackTitle && musicProvider !== "ffmpeg_local") {
+        recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
+      }
 
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
