@@ -180,18 +180,21 @@ function getValidVideoArtifact(job: M811AutonomousJob | null): M811ArtifactRecor
 }
 
 function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | null): {
-  title: string;
-  provider: string;
+  title: string | null;
+  provider: string | null;
 } {
-  const title =
+  const rawTitle =
     job.audioSubtitleStatus?.musicTrackTitle ||
     videoArt?.mediaDetails?.musicTrackTitle ||
-    "Procedural Ambient Loop";
-  const provider =
+    "";
+  const rawProvider =
     job.audioSubtitleStatus?.musicProvider ||
     videoArt?.mediaDetails?.musicProvider ||
-    "Local Music Engine";
-  return { title, provider };
+    "";
+  return {
+    title: rawTitle.trim() || null,
+    provider: rawProvider.trim() || null,
+  };
 }
 
 function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
@@ -375,6 +378,9 @@ export function M811AutonomousCreator() {
           <span className="rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300">
             Audio: Music Only · No Voice
           </span>
+          <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
+            Brand: MathBits
+          </span>
         </div>
 
         {networkError && (
@@ -530,8 +536,28 @@ export function M811AutonomousCreator() {
                     </p>
                     {currentMusic && (
                       <div className="rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200">
-                        <strong>Audio:</strong> Music Only · No Voice — {currentMusic.title}{" "}
-                        <span className="text-indigo-300/75">({currentMusic.provider})</span>
+                        <strong>Audio:</strong>{" "}
+                        {currentMusic.title ? (
+                          <>
+                            Music Only · No Voice — {currentMusic.title}
+                            {currentMusic.provider ? (
+                              <>
+                                {" "}
+                                <span className="text-indigo-300/75">({currentMusic.provider})</span>
+                              </>
+                            ) : null}
+                          </>
+                        ) : (
+                          <>
+                            Music Only · No Voice
+                            {currentMusic.provider ? (
+                              <>
+                                {" "}
+                                <span className="text-indigo-300/75">({currentMusic.provider})</span>
+                              </>
+                            ) : null}
+                          </>
+                        )}
                       </div>
                     )}
                     {currentJob.performance && (
@@ -550,6 +576,9 @@ export function M811AutonomousCreator() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">Verified Final Video ({videoArtifact.fileName})</span>
+                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
+                        Brand: MathBits
+                      </span>
                       <span className="font-mono text-slate-400">
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
                         {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
@@ -564,16 +593,29 @@ export function M811AutonomousCreator() {
                       Download MP4
                     </a>
                   </div>
-                  <video
-                    data-testid="m811-video-player"
-                    controls
-                    playsInline
-                    preload="metadata"
-                    className="mx-auto w-full max-h-[440px] rounded-lg border border-slate-800 bg-black"
-                    src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
-                  />
+                  <div className="mx-auto w-full max-w-[300px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-lg">
+                    <video
+                      data-testid="m811-video-player"
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="h-full w-full object-cover"
+                      src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
+                    />
+                  </div>
                 </div>
               )}
+
+              {/* Output Folder Path Hint */}
+              <div
+                data-testid="m811-output-folder"
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
+              >
+                <span className="text-slate-400">Output Folder</span>
+                <code className="font-mono text-cyan-300 break-all">
+                  server/data/m811_autonomous/artifacts/{currentJob.jobId}/
+                </code>
+              </div>
 
               {/* Stored Validated Artifacts (read-only informational links — zero extra creation buttons) */}
               {currentJob.artifacts.length > 0 && (
@@ -700,18 +742,24 @@ export function M811AutonomousCreator() {
                     </div>
 
                     {itemVideo ? (
-                      <video
-                        controls
-                        playsInline
-                        preload="metadata"
-                        className="w-full max-h-[220px] rounded-lg border border-slate-800 bg-black"
-                        src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
-                      />
+                      <div className="mx-auto w-full max-w-[240px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-md">
+                        <video
+                          controls
+                          playsInline
+                          preload="metadata"
+                          className="h-full w-full object-cover"
+                          src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
+                        />
+                      </div>
                     ) : null}
 
                     <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
                       <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
-                        Music Only · {music.title} ({music.provider})
+                        {music.title
+                          ? `Music Only · ${music.title}${music.provider ? ` (${music.provider})` : ""}`
+                          : music.provider
+                            ? `Music Only · No Voice (${music.provider})`
+                            : "Music Only · No Voice"}
                       </span>
                     </div>
 
