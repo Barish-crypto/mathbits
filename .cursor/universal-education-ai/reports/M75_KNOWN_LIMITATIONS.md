@@ -1,0 +1,7 @@
+# M7.5 Known Limitations
+
+1. **No GPU 3D PBR / WebGL / Blender Renderer Installed**: Although the host has an `NVIDIA GeForce GTX 1660 (6144 MiB)`, Three.js, WebGL/Playwright, Blender, and Manim are NOT installed (`gpu_webgl_3d_available: false`, `gpu_used: false`). True 3D scenes execute via M4.4's pure-TypeScript CPU Z-buffer software rasterizer (`engine3d.ts` — Lambert/Blinn-Phong + planar shadows, non-PBR).
+2. **Real-World Scientific Footage & Interactive WebGL Embeds Unavailable**: `REAL_FOOTAGE` and live interactive 3D canvases are honestly flagged unsupported in the free local pipeline and degrade cleanly to deterministic 2D/3D procedural graphics.
+3. **Human Aesthetic QC Stays `NOT_VERIFIED`**: Consistent with M4.4 honesty policy, automated visual/scientific checks pass while human aesthetic judgment remains `NOT_VERIFIED` rather than fabricating viewer ratings.
+4. **Silent Visual Clips vs Full Audio-Muxed Videos**: Phase Q standalone M4.4 visual experiment clips (`outputs/m75_experiments/*.mp4`) render video-only tracks (`-an`) to isolate visual direction, motion continuity, and scientific sync verification; full narration + music + subtitle muxing continues to flow through the existing M4.3 / M6.7.1 pipeline without duplication.
+5. **Curated Rich Builders vs Generic Domain Fallback**: Eight flagship STEM visual builders produce rich domain-specific animations; unseen niche topics fall back honestly to M4.4 generic 2D domain boards without fabricating unverified geometry.

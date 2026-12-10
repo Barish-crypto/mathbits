@@ -1,0 +1,556 @@
+{
+  "milestone": "M7.5",
+  "generated_at": "2026-12-10T00:10:03.255Z",
+  "runtime_capabilities": {
+    "captured_at": "2026-12-10T00:09:21.248Z",
+    "platform": "win32-x64",
+    "cpu_cores": {
+      "value": 28,
+      "basis": "MEASURED"
+    },
+    "total_ram_mb": {
+      "value": 65372,
+      "basis": "MEASURED"
+    },
+    "free_ram_mb": {
+      "value": 40538,
+      "basis": "MEASURED"
+    },
+    "gpu_detected": {
+      "value": "NVIDIA GeForce GTX 1660, 6144 MiB",
+      "basis": "MEASURED"
+    },
+    "vram_total_mb": {
+      "value": 6144,
+      "basis": "MEASURED"
+    },
+    "ffmpeg_available": true,
+    "ffprobe_available": true,
+    "nvenc_available": true,
+    "true_3d_cpu_software_available": true,
+    "gpu_webgl_3d_available": false,
+    "svg_2d_available": true,
+    "truetype_font_path": "C:/Windows/Fonts/segoeui.ttf",
+    "active_render_backend": "cpu_software_2d_3d_rgba_ffmpeg",
+    "honest_3d_note": "True 3D uses M4.4 pure-TS CPU Z-buffer rasterizer (Lambert/Blinn-Phong, planar shadows); GPU WebGL/Three.js/Blender are UNSUPPORTED in this runtime."
+  },
+  "total_experiments": 8,
+  "passed_experiments": 8,
+  "distinct_representations": [
+    "MATHEMATICAL_PLOT",
+    "SPATIAL_VISUALIZATION",
+    "BIOLOGICAL_STRUCTURE",
+    "ALGORITHM_SIMULATION",
+    "MOLECULAR_MODEL",
+    "PHYSICAL_SIMULATION"
+  ],
+  "distinct_3d_classifications": [
+    "TRUE_3D_RENDER",
+    "PURE_2D"
+  ],
+  "experiments": [
+    {
+      "experiment_key": "Q-A",
+      "name": "Fourier Series",
+      "topic": "Fourier Series harmonics, wave superposition, and Gibbs convergence limitations",
+      "visual_plan_id": "vdir-1796861361332-63d248",
+      "explanation_id": "expl-1796861361266-869043",
+      "domain": "mathematics",
+      "concept_id": "fourier_series",
+      "visual_style": "MATHEMATICAL_CLARITY",
+      "primary_representation": "MATHEMATICAL_PLOT",
+      "fidelity_class": "QUANTITATIVE_SIMULATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_fourier_series_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861361352-a0db0864",
+      "m64_mp4_artifact_id": "uart-1796861367379-6965f9e0",
+      "m65_claim_ids": [
+        "clm-1796861361344-bec522"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\fourier_series.mp4",
+      "mp4_size_bytes": 3053710,
+      "mp4_sha256": "4637cc3cf47dded7ecb0ac05e6571801a425a9d986382d70ef44296e33ee8e05",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\assets\\svg\\m75-vdir-1796861361332-63d248_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\assets\\svg\\m75-vdir-1796861361332-63d248_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\assets\\svg\\m75-vdir-1796861361332-63d248_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\fourier_series_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-a_fourier_series\\fourier_series_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1629,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 5211,
+        "render_fps": 34.54,
+        "peak_memory_mb": 202,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "Truncated finite partial sum N<=6 for visual clarity",
+        "CPU software 3D Z-buffer (non-PBR)"
+      ],
+      "total_elapsed_ms": 6123
+    },
+    {
+      "experiment_key": "Q-B",
+      "name": "Spacetime Curvature",
+      "topic": "Spacetime curvature in General Relativity and limits of the rubber-sheet analogy",
+      "visual_plan_id": "vdir-1796861367419-6f5622",
+      "explanation_id": "expl-1796861367383-1ca477",
+      "domain": "physics",
+      "concept_id": "spacetime_curvature",
+      "visual_style": "CINEMATIC_DOCUMENTARY",
+      "primary_representation": "SPATIAL_VISUALIZATION",
+      "fidelity_class": "CONCEPTUAL_ILLUSTRATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_spacetime_curvature_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861367429-82c9e0c7",
+      "m64_mp4_artifact_id": "uart-1796861373292-3685abf2",
+      "m65_claim_ids": [
+        "clm-1796861367424-188691"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\spacetime_curvature.mp4",
+      "mp4_size_bytes": 3287853,
+      "mp4_sha256": "bc62ebaf9ddb148ff20051dc7fb6e3c29fbae96f24cc4db7d62f25396c97571d",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\assets\\svg\\m75-vdir-1796861367419-6f5622_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\assets\\svg\\m75-vdir-1796861367419-6f5622_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\assets\\svg\\m75-vdir-1796861367419-6f5622_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\spacetime_curvature_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-b_spacetime_curvature\\spacetime_curvature_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1754,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 5091,
+        "render_fps": 35.36,
+        "peak_memory_mb": 306,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "2D spatial embedding cannot render 4D Lorentzian spacetime metric directly",
+        "CPU software 3D Z-buffer wireframe/solid (non-PBR)"
+      ],
+      "total_elapsed_ms": 5912
+    },
+    {
+      "experiment_key": "Q-C",
+      "name": "Photosynthesis",
+      "topic": "Photosynthesis in chloroplasts: light reactions, ATP/NADPH, and Calvin cycle",
+      "visual_plan_id": "vdir-1796861373334-87df8d",
+      "explanation_id": "expl-1796861373295-fc2d3a",
+      "domain": "biology",
+      "concept_id": "photosynthesis",
+      "visual_style": "NATURALISTIC_SCIENTIFIC",
+      "primary_representation": "BIOLOGICAL_STRUCTURE",
+      "fidelity_class": "CONCEPTUAL_ILLUSTRATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_photosynthesis_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861373343-b17c79bc",
+      "m64_mp4_artifact_id": "uart-1796861378497-fd6cc9cc",
+      "m65_claim_ids": [
+        "clm-1796861373338-ab36f3"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\photosynthesis.mp4",
+      "mp4_size_bytes": 3013858,
+      "mp4_sha256": "a8370f433353487a1ac55acfc8e1de5b8ac83e04d2173771d3a1db01069551e1",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\assets\\svg\\m75-vdir-1796861373334-87df8d_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\assets\\svg\\m75-vdir-1796861373334-87df8d_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\assets\\svg\\m75-vdir-1796861373334-87df8d_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\photosynthesis_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-c_photosynthesis\\photosynthesis_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1607,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 4433,
+        "render_fps": 40.6,
+        "peak_memory_mb": 323,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "Schematic cellular scale (organelle vs molecule sizes not drawn to literal 1:1 physical ratio)",
+        "CPU software 3D Z-buffer (non-PBR)"
+      ],
+      "total_elapsed_ms": 5205
+    },
+    {
+      "experiment_key": "Q-D",
+      "name": "Neural Network Backpropagation",
+      "topic": "Neural network backpropagation, forward pass, loss, gradient flow, and weight updates",
+      "visual_plan_id": "vdir-1796861378532-f723c7",
+      "explanation_id": "expl-1796861378500-5c0b03",
+      "domain": "computer_science",
+      "concept_id": "neural_learning",
+      "visual_style": "FUTURISTIC_EDUCATIONAL",
+      "primary_representation": "ALGORITHM_SIMULATION",
+      "fidelity_class": "QUANTITATIVE_SIMULATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_neural_backprop_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861378543-2aaff8a2",
+      "m64_mp4_artifact_id": "uart-1796861383027-1822ff93",
+      "m65_claim_ids": [
+        "clm-1796861378537-176123"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\neural_learning.mp4",
+      "mp4_size_bytes": 2597007,
+      "mp4_sha256": "59862f06411bbe1c77d7683b4b15ef99c0d5ef4c12be171d3d7dcffeedf7b065",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\assets\\svg\\m75-vdir-1796861378532-f723c7_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\assets\\svg\\m75-vdir-1796861378532-f723c7_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\assets\\svg\\m75-vdir-1796861378532-f723c7_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\neural_learning_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-d_neural_learning\\neural_learning_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1385,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 3785,
+        "render_fps": 47.56,
+        "peak_memory_mb": 332,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "Small toy MLP network used for clarity instead of billion-parameter architectures",
+        "CPU software 3D Z-buffer (non-PBR)"
+      ],
+      "total_elapsed_ms": 4530
+    },
+    {
+      "experiment_key": "Q-E",
+      "name": "Molecular Orbitals",
+      "topic": "Molecular orbitals LCAO bonding sigma and antibonding sigma* electron density",
+      "visual_plan_id": "vdir-1796861383055-93c913",
+      "explanation_id": "expl-1796861383031-b36aea",
+      "domain": "chemistry",
+      "concept_id": "molecular_orbitals",
+      "visual_style": "MOLECULAR_VISUALIZATION",
+      "primary_representation": "MOLECULAR_MODEL",
+      "fidelity_class": "CONCEPTUAL_ILLUSTRATION",
+      "render_3d_classification": "PURE_2D",
+      "m44_builder_id": "m44_molecular_orbitals_2d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861383064-68a3109f",
+      "m64_mp4_artifact_id": "uart-1796861388431-ce77cc98",
+      "m65_claim_ids": [
+        "clm-1796861383060-4ef1cc"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\molecular_orbitals.mp4",
+      "mp4_size_bytes": 3045833,
+      "mp4_sha256": "323b5d87941814890a8570510d7da6b9edd569034dceaef391eae86dcca8fb31",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\assets\\svg\\m75-vdir-1796861383055-93c913_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\assets\\svg\\m75-vdir-1796861383055-93c913_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\assets\\svg\\m75-vdir-1796861383055-93c913_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\molecular_orbitals_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-e_molecular_orbitals\\molecular_orbitals_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1624,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 4669,
+        "render_fps": 38.55,
+        "peak_memory_mb": 315,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "2D nodal cross-section of 3D probability density cloud",
+        "Qualitative LCAO energy splitting rather than full ab-initio Hartree-Fock/DFT solve"
+      ],
+      "total_elapsed_ms": 5405
+    },
+    {
+      "experiment_key": "Q-F",
+      "name": "Projectile Motion",
+      "topic": "Projectile motion trajectory, velocity vectors, gravity acceleration, and energy",
+      "visual_plan_id": "vdir-1796861388463-1e35f8",
+      "explanation_id": "expl-1796861388435-065fe8",
+      "domain": "physics",
+      "concept_id": "projectile_motion",
+      "visual_style": "TECHNICAL_VISUALIZATION",
+      "primary_representation": "PHYSICAL_SIMULATION",
+      "fidelity_class": "QUANTITATIVE_SIMULATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_projectile_motion_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861388471-80d84919",
+      "m64_mp4_artifact_id": "uart-1796861393886-d257bff8",
+      "m65_claim_ids": [
+        "clm-1796861388467-d69aed"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\projectile_motion.mp4",
+      "mp4_size_bytes": 2665696,
+      "mp4_sha256": "b54cb2eb43cd8953ef0f4f5ff4b829d872b213b1e966762c889de988ca9fc872",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\assets\\svg\\m75-vdir-1796861388463-1e35f8_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\assets\\svg\\m75-vdir-1796861388463-1e35f8_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\assets\\svg\\m75-vdir-1796861388463-1e35f8_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\projectile_motion_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-f_projectile_motion\\projectile_motion_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1422,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 4715,
+        "render_fps": 38.18,
+        "peak_memory_mb": 340,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "Ideal vacuum point-mass model (zero aerodynamic drag)",
+        "CPU software 3D Z-buffer (non-PBR)"
+      ],
+      "total_elapsed_ms": 5454
+    },
+    {
+      "experiment_key": "Q-G",
+      "name": "Merge Sort",
+      "topic": "Merge Sort recursive divide and conquer subarray splitting and merging",
+      "visual_plan_id": "vdir-1796861393930-412498",
+      "explanation_id": "expl-1796861393889-ebae29",
+      "domain": "algorithms",
+      "concept_id": "merge_sort",
+      "visual_style": "SCIENTIFIC_MINIMALISM",
+      "primary_representation": "ALGORITHM_SIMULATION",
+      "fidelity_class": "QUANTITATIVE_SIMULATION",
+      "render_3d_classification": "PURE_2D",
+      "m44_builder_id": "m44_merge_sort_2d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861393940-12440430",
+      "m64_mp4_artifact_id": "uart-1796861398436-23946e3b",
+      "m65_claim_ids": [
+        "clm-1796861393935-b267c7"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\merge_sort.mp4",
+      "mp4_size_bytes": 1833625,
+      "mp4_sha256": "b54c8e759bc4e9655a1ec337ed48795e365be0f28a2ea87348b8f968e568611b",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\assets\\svg\\m75-vdir-1796861393930-412498_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\assets\\svg\\m75-vdir-1796861393930-412498_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\assets\\svg\\m75-vdir-1796861393930-412498_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\merge_sort_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-g_merge_sort\\merge_sort_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 978,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 3847,
+        "render_fps": 46.79,
+        "peak_memory_mb": 353,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "7-element array demonstrated for crisp label readability on mobile & desktop screens"
+      ],
+      "total_elapsed_ms": 4550
+    },
+    {
+      "experiment_key": "Q-H",
+      "name": "Electromagnetic Induction",
+      "topic": "Electromagnetic induction: magnetic flux, Faraday law, and Lenz law",
+      "visual_plan_id": "vdir-1796861398482-d17e3b",
+      "explanation_id": "expl-1796861398439-58f8a6",
+      "domain": "physics",
+      "concept_id": "electromagnetic_induction",
+      "visual_style": "TECHNICAL_VISUALIZATION",
+      "primary_representation": "PHYSICAL_SIMULATION",
+      "fidelity_class": "QUANTITATIVE_SIMULATION",
+      "render_3d_classification": "TRUE_3D_RENDER",
+      "m44_builder_id": "m44_em_induction_3d",
+      "quality_score": 0.942,
+      "hard_gate_passed": true,
+      "m62_dag_valid": true,
+      "m64_plan_artifact_id": "uart-1796861398492-8035216a",
+      "m64_mp4_artifact_id": "uart-1796861403252-c49c99b1",
+      "m65_claim_ids": [
+        "clm-1796861398487-9c533b"
+      ],
+      "mp4_path": "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\electromagnetic_induction.mp4",
+      "mp4_size_bytes": 2703859,
+      "mp4_sha256": "e767b69d594be1cf40f9240ddeb53f34fa6b8c2736bab24a405b8b32f896dc6d",
+      "svg_keyframe_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\assets\\svg\\m75-vdir-1796861398482-d17e3b_keyframe_0_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\assets\\svg\\m75-vdir-1796861398482-d17e3b_keyframe_1_v1.svg",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\assets\\svg\\m75-vdir-1796861398482-d17e3b_keyframe_2_v1.svg"
+      ],
+      "png_frame_paths": [
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\electromagnetic_induction_frame_early.png",
+        "C:\\Project\\video\\server\\outputs\\m75_experiments\\q-h_electromagnetic_induction\\electromagnetic_induction_frame_mid.png"
+      ],
+      "ffprobe": {
+        "duration_sec": 15,
+        "width": 1080,
+        "height": 1920,
+        "video_codec": "h264",
+        "fps": 30,
+        "bitrate_kbps": 1442,
+        "frame_count": 450
+      },
+      "scientific_motion_sync": {
+        "ok": true,
+        "errors": [],
+        "checked_samples": 15
+      },
+      "m44_qc_verdict": "NOT_VERIFIED",
+      "render_metrics": {
+        "backend": "cpu_software_2d_3d_rgba_ffmpeg",
+        "render_duration_ms": 4057,
+        "render_fps": 44.37,
+        "peak_memory_mb": 329,
+        "frames_rendered": 180,
+        "frames_from_cache": 0,
+        "gpu_used": false
+      },
+      "limitations": [
+        "Lumped quasi-static coil approximation (neglects radiation/parasitic capacitance)",
+        "CPU software 3D Z-buffer (non-PBR)"
+      ],
+      "total_elapsed_ms": 4816
+    }
+  ]
+}

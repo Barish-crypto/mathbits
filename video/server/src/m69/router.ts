@@ -455,9 +455,10 @@ export async function handleM69V1Request(
         });
         return true;
       }
-      // Enrich plan preview with M7.1 Universal Topic Understanding + M7.4 Adaptive Explanation Plan (non-blocking)
+      // Enrich plan preview with M7.1 Topic Understanding + M7.4 Explanation + M7.5 Visual Director (non-blocking)
       let topic_understanding: unknown = null;
       let explanation_plan: unknown = null;
+      let visual_direction_plan: unknown = null;
       const bodyObj = (req.body || {}) as Record<string, unknown>;
       if (typeof bodyObj.topic === "string" && bodyObj.topic.trim().length > 0) {
         try {
@@ -489,8 +490,23 @@ export async function handleM69V1Request(
         } catch {
           explanation_plan = null;
         }
+        try {
+          const { getSharedM75Engine } = await import("../m75/index.js");
+          const m75 = getSharedM75Engine({ db });
+          const vRes = await m75.generateVisualDirectionPlan({
+            topic: bodyObj.topic,
+            config: typeof bodyObj.visual_config === "object" && bodyObj.visual_config
+              ? (bodyObj.visual_config as any)
+              : undefined,
+            persist: false,
+            owner_id: user.id,
+          });
+          visual_direction_plan = vRes.plan;
+        } catch {
+          visual_direction_plan = null;
+        }
       }
-      sendOk({ ...preview, topic_understanding, explanation_plan });
+      sendOk({ ...preview, topic_understanding, explanation_plan, visual_direction_plan });
       return true;
     }
 
@@ -1193,6 +1209,97 @@ export async function handleM69V1Request(
         });
       } else {
         sendOk({ explanation_plan: lookup.plan });
+      }
+      return true;
+    }
+
+    // ── 3f. M7.5 Autonomous Visual Director API (/api/v1/visual-director/*) ──
+    if (path === "/api/v1/visual-director/capabilities" && method === "GET") {
+      const { probeM75RuntimeCapabilities } = await import("../m75/index.js");
+      const capabilities = await probeM75RuntimeCapabilities();
+      sendOk({ capabilities });
+      return true;
+    }
+
+    if (path === "/api/v1/visual-director/plan" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const persist = body.persist !== false;
+      if (persist && !requireMutatorRole(user, "persist_visual_direction_plan", sendErr)) return true;
+      const topicText = typeof body.topic === "string" ? body.topic.trim() : "";
+      if (!topicText) {
+        sendErr("VALIDATION_ERROR", "topic (non-empty string) is required");
+        return true;
+      }
+      const san = sanitizeUntrustedResearchContent(topicText);
+      if (san.injectionDetected) {
+        sendErr("VALIDATION_ERROR", "Rejected topic containing prompt-injection directives", {
+          matchedRuleIds: san.matchedRuleIds,
+        });
+        return true;
+      }
+      const idempHeader = extractHeader(req.headers, "idempotency-key");
+      const { getSharedM75Engine } = await import("../m75/index.js");
+      const m75 = getSharedM75Engine({ db });
+      try {
+        const resPlan = await m75.generateVisualDirectionPlan({
+          ...(body as any),
+          topic: topicText,
+          owner_id: user.id,
+          persist,
+          idempotency_key:
+            idempHeader ?? (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined),
+        });
+        sendOk(
+          { visual_direction_plan: resPlan.plan, deduplicated: resPlan.deduplicated },
+          { status: persist && !resPlan.deduplicated ? 201 : 200 }
+        );
+      } catch (e) {
+        sendErr("VALIDATION_ERROR", e instanceof Error ? e.message : String(e));
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/visual-director/plans" && method === "GET") {
+      const { getSharedM75Engine } = await import("../m75/index.js");
+      const m75 = getSharedM75Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m75.listVisualPlans(user, 100);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ plans: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1VisualPlanMatch = path.match(/^\/api\/v1\/visual-director\/plans\/([^/]+)(?:\/(quality))?$/);
+    if (v1VisualPlanMatch && method === "GET") {
+      const vpId = decodeURIComponent(v1VisualPlanMatch[1]!);
+      const sub = v1VisualPlanMatch[2];
+      const { isValidSafeId } = await import("../m6/index.js");
+      if (!isValidSafeId(vpId)) {
+        sendErr("VALIDATION_ERROR", "Invalid visual plan ID");
+        return true;
+      }
+      const { getSharedM75Engine } = await import("../m75/index.js");
+      const m75 = getSharedM75Engine({ db });
+      const lookup = m75.getVisualPlanById(vpId, user);
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Visual direction plan not found: ${vpId}`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.plan) {
+        sendErr("PERMISSION_DENIED", `Access denied to visual direction plan: ${vpId}`);
+        return true;
+      }
+      if (sub === "quality") {
+        sendOk({
+          visual_plan_id: lookup.plan.visual_plan_id,
+          status: lookup.plan.status,
+          version: lookup.plan.version,
+          quality_report: lookup.plan.quality_report,
+          refinement_history: lookup.plan.refinement_history,
+          resource_estimates: lookup.plan.resource_estimates,
+        });
+      } else {
+        sendOk({ visual_direction_plan: lookup.plan });
       }
       return true;
     }

@@ -122,6 +122,11 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/explanations/plans/{id}", tag: "Explanations", summary: "Inspect a persisted M7.4 ExplanationPlan with M6.2/M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/explanations/plans/{id}/quality", tag: "Explanations", summary: "Inspect 14-dimension Explanation Quality Report, scientific hard gate, pacing, and refinement history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/explanations/plans/{id}/segments", tag: "Explanations", summary: "Inspect progressive explanation segments and visual recommendations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/visual-director/capabilities", tag: "VisualDirector", summary: "Inspect real probed host rendering capabilities (FFmpeg, CPU 3D Z-buffer, GPU/VRAM, fonts)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/visual-director/plan", tag: "VisualDirector", summary: "Generate an M7.5 VisualDirectionPlan with representation, 2D/3D classification, camera, lighting, motion, assets, and 15-dim quality gate", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "GET", path: "/api/v1/visual-director/plans", tag: "VisualDirector", summary: "List owner-scoped persisted M7.5 VisualDirectionPlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/visual-director/plans/{id}", tag: "VisualDirector", summary: "Inspect a persisted M7.5 VisualDirectionPlan with M6.2/M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/visual-director/plans/{id}/quality", tag: "VisualDirector", summary: "Inspect 15-dimension Visual Quality Report, hard gates, resource downgrades, and refinement history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

@@ -738,4 +738,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Misconception Coverage/);
     assert.match(createStudio, /Important Assumptions &amp; Limitations/);
   });
+
+  it("M7.5 Autonomous Visual Director controls & preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m75-visual-controls/);
+    assert.match(createStudio, /m75-visual-panel/);
+    assert.match(createStudio, /\/api\/v1\/visual-director\/plan/);
+    assert.match(createStudio, /2D \/ 3D \/ Auto/);
+    assert.match(createStudio, /Camera Movement/);
+    assert.match(createStudio, /Diagram Intensity/);
+    assert.match(createStudio, /Color Direction/);
+    assert.match(createStudio, /Visual &amp; Renderer Limitations/);
+  });
 });

@@ -484,6 +484,44 @@ export function CreateUnifiedStudio({
   } | null>(null);
   const [m74Busy, setM74Busy] = useState(false);
 
+  // M7.5 Autonomous Visual Director Controls (Default AUTO + Optional Custom)
+  const [m75ShowControls, setM75ShowControls] = useState(false);
+  const [m75Mode, setM75Mode] = useState<"AUTO" | "CUSTOM">("AUTO");
+  const [m75Style, setM75Style] = useState("SCIENTIFIC_MINIMALISM");
+  const [m75DimPref, setM75DimPref] = useState<"AUTO" | "2D" | "3D">("AUTO");
+  const [m75DiagramIntensity, setM75DiagramIntensity] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
+  const [m75AnimIntensity, setM75AnimIntensity] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
+  const [m75SciDetail, setM75SciDetail] = useState<"CONCEPTUAL" | "STANDARD" | "RIGOROUS">("STANDARD");
+  const [m75CameraMove, setM75CameraMove] = useState<"MINIMAL" | "BALANCED" | "DYNAMIC">("BALANCED");
+  const [m75Complexity, setM75Complexity] = useState<"SIMPLE" | "BALANCED" | "RICH">("BALANCED");
+  const [m75Cinematic, setM75Cinematic] = useState<"LOW" | "MEDIUM" | "HIGH">("MEDIUM");
+  const [m75ColorDir, setM75ColorDir] = useState<"AUTO" | "DARK_HIGH_CONTRAST" | "CLEAN_BRIGHT" | "DOMAIN_NATIVE">("AUTO");
+  const [m75Plan, setM75Plan] = useState<{
+    visual_plan_id: string;
+    topic: string;
+    domain: string;
+    visual_style: string;
+    status: string;
+    representation_decisions: Array<{
+      decision_id: string;
+      concept_name: string;
+      selected_representation: string;
+      render_3d_classification: string;
+      known_limitations: string[];
+    }>;
+    motion_direction: {
+      events: Array<{ motion_id: string; motion_type: string; causality: string; start_sec: number; duration_sec: number }>;
+    };
+    rendering_requirements: {
+      primary_3d_classification: string;
+      m44_scene_builder_id: string;
+      runtime_capabilities: { honest_3d_note: string };
+    };
+    scientific_constraints: string[];
+    quality_report: { scientific_visual_hard_gate_passed: boolean; weighted_score_0_to_1: number };
+  } | null>(null);
+  const [m75Busy, setM75Busy] = useState(false);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -755,6 +793,70 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setM74Busy(false);
+    }
+  };
+
+  const handlePreviewVisualDirection = async () => {
+    setErrorMsg("");
+    if (!topic.trim()) {
+      setErrorMsg(
+        uiLang === "en"
+          ? "Please enter a topic first to preview M7.5 Autonomous Visual Direction."
+          : "Vui lòng nhập chủ đề trước khi xem trước đạo diễn hình ảnh M7.5."
+      );
+      return;
+    }
+    setM75Busy(true);
+    try {
+      const config =
+        m75Mode === "AUTO"
+          ? { mode: "AUTO", aspect_ratio: aspectRatio, target_duration_sec: duration }
+          : {
+              mode: "CUSTOM",
+              visual_style: m75Style,
+              dimension_preference: m75DimPref,
+              diagram_intensity: m75DiagramIntensity,
+              animation_intensity: m75AnimIntensity,
+              scientific_detail: m75SciDetail,
+              camera_movement: m75CameraMove,
+              visual_complexity: m75Complexity,
+              cinematic_intensity: m75Cinematic,
+              color_direction: m75ColorDir,
+              aspect_ratio: aspectRatio,
+              target_duration_sec: duration,
+            };
+      const res = await fetch("/api/v1/visual-director/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          explanation_id: m74Plan?.explanation_id,
+          config,
+          persist: false,
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        success?: boolean;
+        data?: { visual_direction_plan?: typeof m75Plan };
+        error?: { message?: string } | string;
+      }>(res);
+      const plan = parsed.data?.data?.visual_direction_plan ?? null;
+      if (!plan) {
+        const errVal = parsed.data?.error;
+        const msg =
+          typeof errVal === "string"
+            ? errVal
+            : (errVal && typeof errVal.message === "string" ? errVal.message : "") ||
+              `M7.5 visual direction preview failed (${parsed.status})`;
+        setErrorMsg(msg);
+        setM75Plan(null);
+      } else {
+        setM75Plan(plan);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM75Busy(false);
     }
   };
 
@@ -1394,6 +1496,116 @@ export function CreateUnifiedStudio({
           )}
         </div>
 
+        {/* M7.5 Autonomous Visual Director Controls (Default AUTO + Optional Custom) */}
+        <div className="border-t border-gray-800 pt-3 space-y-2" data-testid="m75-visual-controls">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setM75ShowControls((v) => !v)}
+              className="text-xs text-violet-300 hover:underline"
+            >
+              {m75ShowControls
+                ? uiLang === "en" ? "▾ Hide M7.5 Visual Direction Controls" : "▾ Ẩn tùy chọn đạo diễn hình ảnh M7.5"
+                : uiLang === "en" ? "▸ M7.5 Visual Direction Controls (Style, 2D/3D, Camera, Animation, Color)" : "▸ Tùy chọn Đạo diễn Hình ảnh M7.5 (Phong cách, 2D/3D, Camera, Chuyển động)"}
+            </button>
+            <div className="flex items-center gap-2 text-xs">
+              <label className="text-gray-400">Visual Mode:</label>
+              <select
+                value={m75Mode}
+                onChange={(e) => setM75Mode(e.target.value as "AUTO" | "CUSTOM")}
+                className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-white"
+              >
+                <option value="AUTO">AUTO (M7.5 matches runtime capabilities &amp; domain)</option>
+                <option value="CUSTOM">Custom Visual Direction</option>
+              </select>
+            </div>
+          </div>
+          {m75ShowControls && m75Mode === "CUSTOM" && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              <div>
+                <label className="block text-gray-400 mb-1">Visual Style</label>
+                <select value={m75Style} onChange={(e) => setM75Style(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="SCIENTIFIC_MINIMALISM">Scientific Minimalism</option>
+                  <option value="CINEMATIC_DOCUMENTARY">Cinematic Documentary</option>
+                  <option value="TECHNICAL_VISUALIZATION">Technical Visualization</option>
+                  <option value="MATHEMATICAL_CLARITY">Mathematical Clarity</option>
+                  <option value="MOLECULAR_VISUALIZATION">Molecular Visualization</option>
+                  <option value="FUTURISTIC_EDUCATIONAL">Futuristic Educational</option>
+                  <option value="NATURALISTIC_SCIENTIFIC">Naturalistic Scientific</option>
+                  <option value="HIGH_CONTRAST_DARK">High-Contrast Dark</option>
+                  <option value="CLEAN_BRIGHT">Clean Bright</option>
+                  <option value="EDITORIAL_MOTION_GRAPHICS">Editorial Motion Graphics</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">2D / 3D / Auto</label>
+                <select value={m75DimPref} onChange={(e) => setM75DimPref(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="AUTO">Automatic (Simplest Accurate Form)</option>
+                  <option value="2D">2D Diagrams &amp; Motion</option>
+                  <option value="3D">3D (M4.4 CPU Z-Buffer Where Supported)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Camera Movement</label>
+                <select value={m75CameraMove} onChange={(e) => setM75CameraMove(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="MINIMAL">Minimal (Static Clarity)</option>
+                  <option value="BALANCED">Balanced (Purposeful Moves)</option>
+                  <option value="DYNAMIC">Dynamic (Bounded Zoom/Orbit)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Diagram Intensity</label>
+                <select value={m75DiagramIntensity} onChange={(e) => setM75DiagramIntensity(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Animation Intensity</label>
+                <select value={m75AnimIntensity} onChange={(e) => setM75AnimIntensity(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="LOW">Measured</option>
+                  <option value="MEDIUM">Balanced</option>
+                  <option value="HIGH">Dynamic</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Scientific Detail</label>
+                <select value={m75SciDetail} onChange={(e) => setM75SciDetail(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="CONCEPTUAL">Conceptual</option>
+                  <option value="STANDARD">Standard</option>
+                  <option value="RIGOROUS">Rigorous</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Visual Complexity</label>
+                <select value={m75Complexity} onChange={(e) => setM75Complexity(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="SIMPLE">Simple</option>
+                  <option value="BALANCED">Balanced</option>
+                  <option value="RICH">Rich</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Cinematic Intensity</label>
+                <select value={m75Cinematic} onChange={(e) => setM75Cinematic(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="LOW">Low</option>
+                  <option value="MEDIUM">Medium</option>
+                  <option value="HIGH">High</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Color Direction</label>
+                <select value={m75ColorDir} onChange={(e) => setM75ColorDir(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="AUTO">Auto (Domain-Native)</option>
+                  <option value="DARK_HIGH_CONTRAST">High-Contrast Dark</option>
+                  <option value="CLEAN_BRIGHT">Clean Bright</option>
+                  <option value="DOMAIN_NATIVE">Domain Native</option>
+                </select>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Actions: M7.1 Understand Topic + 14. Preview Plan + 15. Submit Video Job */}
         <div className="flex flex-wrap items-center gap-3 pt-1">
           <button
@@ -1409,12 +1621,22 @@ export function CreateUnifiedStudio({
           <button
             type="button"
             onClick={() => void handlePreviewExplanation()}
-            disabled={m74Busy || understandingBusy || planBusy || submitBusy}
+            disabled={m74Busy || m75Busy || understandingBusy || planBusy || submitBusy}
             className="rounded-lg border border-emerald-500/70 bg-emerald-950/50 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:bg-emerald-900/60 disabled:opacity-50"
           >
             {m74Busy
               ? uiLang === "en" ? "Building Explanation…" : "Đang lập kế hoạch giải thích…"
               : uiLang === "en" ? "Preview Explanation (M7.4)" : "Xem trước Giải thích (M7.4)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePreviewVisualDirection()}
+            disabled={m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-violet-500/70 bg-violet-950/50 px-4 py-2.5 text-sm font-medium text-violet-200 hover:bg-violet-900/60 disabled:opacity-50"
+          >
+            {m75Busy
+              ? uiLang === "en" ? "Directing Visuals…" : "Đang lập đạo diễn hình ảnh…"
+              : uiLang === "en" ? "Preview Visual Direction (M7.5)" : "Xem trước Đạo diễn Hình ảnh (M7.5)"}
           </button>
           <button
             type="button"
@@ -1483,6 +1705,44 @@ export function CreateUnifiedStudio({
                 <strong>Important Assumptions &amp; Limitations:</strong> {m74Plan.limitations.join(" | ")}
               </div>
             )}
+          </div>
+        )}
+
+        {/* M7.5 Autonomous Visual Direction Concise Preview */}
+        {m75Plan && (
+          <div
+            data-testid="m75-visual-panel"
+            className="rounded-lg border border-violet-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-900/70 pb-2">
+              <strong className="text-violet-200">
+                M7.5 Autonomous Visual Direction ({m75Plan.visual_style} · {m75Plan.rendering_requirements.primary_3d_classification})
+              </strong>
+              <span className="rounded border border-violet-600/60 bg-violet-950/60 px-2 py-0.5 font-mono text-[10px] text-violet-200">
+                {m75Plan.status} · Visual Gate: {m75Plan.quality_report.scientific_visual_hard_gate_passed ? "PASS" : "BLOCKED"} ({Math.round(m75Plan.quality_report.weighted_score_0_to_1 * 100)}/100)
+              </span>
+            </div>
+            <div className="text-gray-300">
+              <strong>Representation per Concept &amp; 2D/3D Decisions:</strong>
+              <ul className="list-disc pl-5 mt-1 space-y-0.5">
+                {m75Plan.representation_decisions.map((r) => (
+                  <li key={r.decision_id}>
+                    <span className="font-mono text-violet-300">[{r.selected_representation} · {r.render_3d_classification}]</span> {r.concept_name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <div className="text-gray-300">
+              <strong>Major Animation Sequences:</strong>{" "}
+              {m75Plan.motion_direction.events
+                .slice(0, 4)
+                .map((m) => `${m.motion_type} (${m.start_sec}s, ${m.duration_sec}s)`)
+                .join(" → ")}
+            </div>
+            <div className="text-amber-300">
+              <strong>Visual &amp; Renderer Limitations:</strong>{" "}
+              {m75Plan.rendering_requirements.runtime_capabilities.honest_3d_note}
+            </div>
           </div>
         )}
 
