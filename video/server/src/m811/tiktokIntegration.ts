@@ -248,97 +248,173 @@ function buildDomainEducationalHooks(
       `Watch ${localizedTitle} execute live with real numbers!`,
     ];
   }
-  if (/crypto|bitcoin|hash/.test(d) || /bitcoin|sha-?256/i.test(localizedTitle)) {
+
+  // Specific topic hooks MUST run before generic domain fallbacks so newer topics
+  // (Bayes, Fourier, Black Hole, Ideal Gas, Pendulum, Dijkstra, PageRank, Newton)
+  // never inherit another topic's hook from the same domain.
+  if (/bitcoin|sha-?256/i.test(localizedTitle) || /crypto|bitcoin|hash/.test(d)) {
     return [
-      `Vì sao Bitcoin cần thử hàng trăm Nonce chỉ để tìm mã băm SHA-256 hợp lệ?`,
-      `Xem SHA-256 của Bitcoin biến đổi 50% số bit ngay khi bạn đổi Nonce đi 1 đơn vị!`,
+      `Vì sao Bitcoin cần thử hàng tỷ Nonce chỉ để tìm mã băm SHA-256 hợp lệ?`,
+      `Xem mã băm SHA-256 của Bitcoin đảo lộn một nửa số bit chỉ khi đổi Nonce đi 1 đơn vị!`,
     ];
   }
-  if (/ai|neural|machine/.test(d) || /nơ-ron|neural/i.test(localizedTitle)) {
+  if (/nơ-ron|neural/i.test(localizedTitle) || /ai|neural|machine/.test(d)) {
     return [
-      `Mạng nơ-ron biến đầu vào thành dự đoán chính xác sau 24 vòng học như thế nào?`,
+      `Mạng nơ-ron biến đầu vào thành dự đoán chính xác sau 24 vòng huấn luyện như thế nào?`,
       `Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!`,
+    ];
+  }
+  if (/pagerank|page\s*rank/i.test(localizedTitle)) {
+    return [
+      `Thuật toán PageRank giúp Google xếp hạng hàng tỷ trang web trên Internet như thế nào?`,
+      `Bí mật hệ số d = 0.85 và bước đi ngẫu nhiên Markov đứng sau thuật toán PageRank!`,
+    ];
+  }
+  if (/dijkstra/i.test(localizedTitle)) {
+    return [
+      `Thuật toán Dijkstra tìm đường đi ngắn nhất trên đồ thị trọng số dương bằng cách nào?`,
+      `Xem thuật toán Dijkstra nới lỏng từng cạnh đồ thị với độ phức tạp O((V + E) log V) trực quan!`,
     ];
   }
   if (/a\*|astar|tìm đường|pathfinding/i.test(localizedTitle) || /a\*|astar|pathfinding/.test(d)) {
     return [
-      `Thuật toán A* tránh tường vật cản và tìm đường ngắn nhất chỉ trong vài bước như thế nào?`,
-      `Bí mật của hàm f(n) = g(n) + h(n) giúp A* vượt tường tìm đích tối ưu!`,
+      `Thuật toán tìm đường A* tránh tường vật cản và tìm lộ trình ngắn nhất như thế nào?`,
+      `Bí mật của hàm f(n) = g(n) + h(n) giúp thuật toán tìm đường A* vượt vật cản tối ưu!`,
     ];
   }
   if (/binary\s*search|tìm kiếm nhị phân/i.test(localizedTitle)) {
     return [
-      `Tìm đúng 1 phần tử trong 1 TRIỆU số chỉ bằng tối đa 20 bước nhờ Binary Search!`,
-      `Mỗi bước loại bỏ ngay 50% dữ liệu — bí mật tốc độ O(log2 n) của Tìm kiếm nhị phân!`,
+      `Tìm kiếm nhị phân tìm đúng 1 phần tử trong 1 triệu số chỉ sau tối đa 20 bước!`,
+      `Mỗi bước loại bỏ ngay một nửa dữ liệu — bí mật tốc độ O(log2 n) của tìm kiếm nhị phân!`,
     ];
   }
   if (/quick\s*sort|sắp xếp nhanh/i.test(localizedTitle)) {
     return [
-      `QuickSort chia mảng quanh Pivot nhanh thần tốc thế nào — và khi nào nó chậm O(n^2)?`,
-      `Xem QuickSort phân hoạch mảng bằng con trỏ Pivot trong từng bước trực quan!`,
+      `Sắp xếp nhanh QuickSort phân hoạch mảng quanh Pivot qua từng bước đệ quy như thế nào?`,
+      `Xem sắp xếp nhanh QuickSort phân hoạch mảng bằng con trỏ Pivot nhanh thần tốc!`,
     ];
   }
   if (/bubble\s*sort|sắp xếp nổi bọt/i.test(localizedTitle)) {
     return [
-      `Bubble Sort đẩy số lớn nhất nổi dần về cuối mảng từng bước như thế nào?`,
-      `Hiểu ngay độ phức tạp O(n^2) của Bubble Sort qua mô phỏng hoán đổi trực tiếp!`,
+      `Thuật toán sắp xếp nổi bọt Bubble Sort đẩy số lớn nhất về cuối mảng từng bước thế nào?`,
+      `Hiểu ngay độ phức tạp O(n^2) của sắp xếp nổi bọt qua mô phỏng hoán đổi trực tiếp!`,
+    ];
+  }
+  if (/genetic\s*algorithm|di truyền/i.test(localizedTitle)) {
+    return [
+      `Thuật toán di truyền lai ghép và đột biến quần thể để tìm cực trị tối ưu như thế nào?`,
+      `Xem quần thể AI tự tiến hóa qua từng thế hệ chọn lọc tự nhiên ngay trên đồ thị!`,
     ];
   }
   if (/merge\s*sort|sắp xếp trộn|sort/i.test(localizedTitle) || /sort/.test(d)) {
     return [
-      `Vì sao Merge Sort luôn giữ vững tốc độ O(n log n) kể cả với dữ liệu xấu nhất?`,
-      `Xem mảng 8 phần tử tự chia đôi rồi trộn lại chuẩn xác trong từng bước Merge Sort!`,
+      `Vì sao sắp xếp trộn Merge Sort luôn giữ vững tốc độ O(n log n) kể cả với dữ liệu xấu nhất?`,
+      `Xem mảng 8 phần tử tự chia để trị rồi trộn lại chuẩn xác trong từng bước sắp xếp trộn!`,
+    ];
+  }
+  if (/bayes|xác suất/i.test(localizedTitle)) {
+    return [
+      `Định lý Bayes: vì sao xét nghiệm đúng 99/100 ca bệnh hiếm nhưng xác suất mắc thật chỉ 1/6?`,
+      `Hiểu ngay công thức Định lý Bayes P(A|B) và bẫy tỉ lệ nền qua mô phỏng trực quan!`,
+    ];
+  }
+  if (/fourier|phổ tần số/i.test(localizedTitle)) {
+    return [
+      `Biến đổi Fourier tách sóng âm phức tạp thành từng tần số sin thuần khiết như thế nào?`,
+      `Từ nhạc MP3, Wi-Fi 5G đến ảnh MRI — tất cả đều chạy nhờ Biến đổi Fourier O(N log N)!`,
     ];
   }
   if (/giải tích|đạo hàm|tích phân|calculus|derivative|integral/i.test(localizedTitle) || /math|calc/.test(d)) {
     return [
-      `Khi Δx tiến về 0, cát tuyến biến thành tiếp tuyến f'(x) = 2x chính xác như thế nào?`,
-      `Nhìn trực tiếp đạo hàm và tích phân ∫x^2 dx = 9.00 trên cùng một đồ thị sống động!`,
+      `Giải tích trực quan: khi Δx tiến về 0, cát tuyến biến thành tiếp tuyến đạo hàm f'(x) = 2x thế nào?`,
+      `Nhìn trực tiếp đạo hàm f'(x) = 2x và tích phân ∫x^2 dx = 9.00 trên cùng một đồ thị!`,
+    ];
+  }
+  if (/khí lý tưởng|ideal\s*gas|pv\s*=\s*nrt/i.test(localizedTitle)) {
+    return [
+      `Định luật khí lý tưởng PV = nRT: khi tăng nhiệt độ hoặc nén thể tích, áp suất biến đổi ra sao?`,
+      `Xem các phân tử khí va chạm trực tiếp giải thích định luật khí lý tưởng PV = nRT!`,
     ];
   }
   if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(localizedTitle) || /chem/.test(d)) {
     return [
-      `Mỗi bậc trên thang đo pH thay đổi độ axit gấp 10 LẦN — xem mô phỏng Bohr & 2H2 + O2!`,
-      `Từ 4 electron hóa trị của Carbon đến thang đo pH logarit chỉ trong 20 giây!`,
+      `Mỗi bậc trên thang đo pH thay đổi độ axit gấp 10 lần — xem mô phỏng nguyên tử Bohr & 2H2 + O2!`,
+      `Từ 4 electron hóa trị của nguyên tử Carbon đến thang đo pH logarit chỉ trong 20 giây!`,
+    ];
+  }
+  if (/hố đen|black\s*hole|chân trời sự kiện|event\s*horizon|schwarzschild/i.test(localizedTitle)) {
+    return [
+      `Chân trời sự kiện Hố Đen: vượt qua bán kính Schwarzschild r_s = 2GM/c^2, ngay cả ánh sáng cũng không thể thoát!`,
+      `Nếu nén Trái Đất thành Hố Đen, bán kính Schwarzschild chỉ còn 8.87 mm — xem độ giãn thời gian hấp dẫn!`,
     ];
   }
   if (/astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/i.test(localizedTitle) || /astro/.test(d)) {
     return [
-      `Muốn thoát khỏi lực hút Sao Mộc, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
-      `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên màn hình!`,
+      `Muốn thoát khỏi lực hút Sao Mộc trong Hệ Mặt Trời, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
+      `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên quỹ đạo Hệ Mặt Trời!`,
+    ];
+  }
+  if (/con lắc|pendulum/i.test(localizedTitle)) {
+    return [
+      `Dao động con lắc đơn: vì sao chu kỳ T = 2π√(L/g) hoàn toàn không phụ thuộc vào khối lượng quả nặng?`,
+      `Xem động năng và thế năng đổi chỗ liên tục trong dao động con lắc đơn bảo toàn cơ năng!`,
+    ];
+  }
+  if (/newton|cơ học/i.test(localizedTitle)) {
+    return [
+      `Cơ học Newton: chỉ với F = m·a, 3 định luật chuyển động dự đoán từ quả táo rơi đến quỹ đạo vệ tinh!`,
+      `Hiểu trực quan quán tính, gia tốc và phản lực trong cơ học Newton qua mô phỏng sống động!`,
     ];
   }
   if (/ném xiên|projectile|ballistic/i.test(localizedTitle) || /phys/.test(d)) {
     return [
-      `Cùng góc ném 45°, vì sao vật bay xa gấp 2,6 lần trên Sao Hỏa so với Trái Đất?`,
+      `Chuyển động ném xiên góc 45°: vì sao vật bay xa gấp 2.6 lần trên Sao Hỏa so với Trái Đất?`,
       `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
     ];
   }
   if (/photosynthesis|quang hợp/i.test(localizedTitle)) {
     return [
-      `Cây xanh dùng ánh sáng Mặt Trời biến CO2 + nước thành Glucose và Oxy như thế nào?`,
-      `Khám phá cỗ máy quang hợp 6CO2 + 6H2O -> C6H12O6 + 6O2 trong từng tế bào lá!`,
-    ];
-  }
-  if (/genetic\s*algorithm|di truyền/i.test(localizedTitle)) {
-    return [
-      `Thuật toán Di truyền lai ghép & đột biến lời giải để tìm cực trị tối ưu như thế nào?`,
-      `Xem quần thể AI tự tiến hóa qua từng thế hệ chọn lọc tự nhiên ngay trên đồ thị!`,
-    ];
-  }
-  if (/newton|cơ học/i.test(localizedTitle)) {
-    return [
-      `Chỉ với F = m·a, 3 định luật Newton dự đoán chính xác từ quả táo rơi đến quỹ đạo vệ tinh!`,
-      `Hiểu trực quan quán tính, gia tốc và phản lực qua mô phỏng cơ học sống động!`,
+      `Quang hợp ở thực vật: cây xanh dùng ánh sáng Mặt Trời biến CO2 và nước thành Glucose và Oxy thế nào?`,
+      `Khám phá cỗ máy quang hợp 6CO2 + 6H2O -> C6H12O6 + 6O2 trong từng tế bào thực vật!`,
     ];
   }
   if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio/.test(d)) {
     return [
-      `Chuỗi xoắn kép DNA tách mạch và dịch mã bộ ba codon thành axit amin như thế nào?`,
-      `Theo dõi từng cặp bazơ A-T, C-G mở chạc ba tái bản và tạo chuỗi protein thật!`,
+      `Quá trình nhân đôi DNA tách chuỗi xoắn kép và dịch mã bộ ba codon thành axit amin như thế nào?`,
+      `Theo dõi từng cặp bazơ A-T, C-G bắt cặp bổ sung và mở chạc ba nhân đôi DNA thật!`,
     ];
   }
   return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 24 giây!`];
+}
+
+const DOMAIN_HASHTAG_VI: Record<string, string> = {
+  algorithms: "ThuatToan",
+  computer_science: "ThuatToan",
+  cs: "ThuatToan",
+  cryptography: "Bitcoin",
+  ai: "TriTueNhanTao",
+  machine_learning: "TriTueNhanTao",
+  mathematics: "ToanHoc",
+  math: "ToanHoc",
+  physics: "VatLy",
+  biology: "SinhHoc",
+  chemistry: "HoaHoc",
+  astronomy: "ThienVanHoc",
+  earth_space: "ThienVanHoc",
+  science: "KhoaHoc",
+};
+
+export function resolveTikTokDomainHashtag(
+  domain: string,
+  topic = "",
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+): string {
+  const d = domain.toLowerCase().trim();
+  if (locale !== "vi") return d || "STEM";
+  if (d === "cryptography" && !/bitcoin/i.test(topic)) {
+    return "MatMaHoc";
+  }
+  return DOMAIN_HASHTAG_VI[d] ?? "KhoaHoc";
 }
 
 /**
@@ -500,18 +576,7 @@ export async function runM31TikTokIntegration(params: {
   }
 
   // 3. M28 TikTok Distribution Packaging + M30 Distribution Governance (ZERO live publish)
-  const domainHashtagVi: Record<string, string> = {
-    algorithms: "ThuatToan",
-    cryptography: "Bitcoin",
-    ai: "TriTueNhanTao",
-    mathematics: "ToanHoc",
-    physics: "VatLy",
-    biology: "SinhHoc",
-    chemistry: "HoaHoc",
-    astronomy: "ThienVanHoc",
-    earth_space: "ThienVanHoc",
-  };
-  const domTag = domainHashtagVi[params.experience.domain.toLowerCase()] ?? params.experience.domain;
+  const domTag = resolveTikTokDomainHashtag(params.experience.domain, params.experience.topic || localizedTitle, locale);
   const tiktokCap = platformCapabilityRegistry.get("tiktok");
   const tiktokMeta = platformMetadataEngine.buildForPlatform("tiktok", {
     topic: localizedTitle,
@@ -521,7 +586,7 @@ export async function runM31TikTokIntegration(params: {
     hashtags:
       locale === "vi"
         ? ["MathBits", domTag, "HocCungTikTok", "KienThucThuVi", "STEM"]
-        : ["MathBits", params.experience.domain, "education", "tiktokeducation", "STEM"],
+        : ["MathBits", domTag, "education", "tiktokeducation", "STEM"],
   });
 
   const formatChecksPassed: string[] = [];

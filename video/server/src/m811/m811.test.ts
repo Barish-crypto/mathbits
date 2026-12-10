@@ -26,13 +26,17 @@ import {
 } from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
+  AUTONOMOUS_CURATED_CATALOG,
   conductAutonomousResearch,
   isValidM811Transition,
   M811AutonomousCreatorService,
+  resolveTikTokDomainHashtag,
+  runM31TikTokIntegration,
   saveTopicQueueFile,
   selectAutonomousTopic,
   type M811AutonomousJob,
 } from "./index.js";
+import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 
 function tmpDir(prefix: string): string {
@@ -714,6 +718,111 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         `Expected passing check ${c.expectedCheckId} for ${c.topic}`
       );
       assert.ok(research.domainVerificationChecks.every((chk) => chk.passed));
+    }
+  });
+
+  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 22 curated catalog topics", async () => {
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 22, "Expected 22 topics in AUTONOMOUS_CURATED_CATALOG");
+
+    const expectedDomainTag: Record<string, string> = {
+      cryptography: "Bitcoin",
+      ai: "TriTueNhanTao",
+      algorithms: "ThuatToan",
+      biology: "SinhHoc",
+      physics: "VatLy",
+      mathematics: "ToanHoc",
+      chemistry: "HoaHoc",
+      astronomy: "ThienVanHoc",
+    };
+
+    const topicSpecificDescriptionChecks: Record<string, RegExp> = {
+      "Bayes Theorem": /Bayes/i,
+      "Black Hole Event Horizon": /Hố Đen|Schwarzschild/i,
+      "PageRank Algorithm": /PageRank/i,
+      "Fourier Transform": /Fourier/i,
+      "Ideal Gas Law": /PV = nRT|khí lý tưởng/i,
+      "Simple Pendulum": /con lắc/i,
+      "Dijkstra Shortest Path": /Dijkstra/i,
+      "Newtonian Mechanics": /Newton/i,
+      "Atomic Structure and pH Scale": /pH|Bohr|Carbon/i,
+      "Solar System Orbits and Kepler Laws": /Hệ Mặt Trời|Kepler|Sao Mộc/i,
+    };
+
+    const viDiacriticRe = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const truth = buildM810SemanticTruth(entry.topic, entry.language);
+      const research = conductAutonomousResearch(truth);
+      const mockExperience = {
+        title: entry.topic,
+        topic: entry.topic,
+        domain: entry.domain,
+        scenes: [
+          {
+            sceneId: "scene_1",
+            title: entry.topic,
+            purpose: `Explain ${entry.topic}`,
+            durationSec: 8,
+            subtitleCues: [],
+            narration: { text: `Explain ${entry.topic}` },
+          },
+          {
+            sceneId: "scene_2",
+            title: `${entry.topic} mechanism`,
+            purpose: `Mechanism of ${entry.topic}`,
+            durationSec: 8,
+            subtitleCues: [],
+            narration: { text: `Mechanism of ${entry.topic}` },
+          },
+          {
+            sceneId: "scene_3",
+            title: `${entry.topic} summary`,
+            purpose: `Summary of ${entry.topic}`,
+            durationSec: 8,
+            subtitleCues: [],
+            narration: { text: `Summary of ${entry.topic}` },
+          },
+        ],
+        timeline: { totalEstimatedDurationSec: 24 },
+      } as unknown as M87ComposedExperience;
+
+      const integration = await runM31TikTokIntegration({
+        experience: mockExperience,
+        research,
+        locale: "vi",
+      });
+
+      const meta = integration.distribution.tiktokMetadata;
+      const expectedTag = expectedDomainTag[entry.domain];
+      assert.ok(expectedTag, `Missing expected domain tag mapping for domain "${entry.domain}"`);
+      assert.equal(
+        resolveTikTokDomainHashtag(entry.domain, entry.topic, "vi"),
+        expectedTag,
+        `Unexpected resolved domain tag for "${entry.topic}" (${entry.domain})`
+      );
+
+      assert.equal(meta.status, "DERIVED", `Expected DERIVED TikTok metadata for "${entry.topic}"`);
+      assert.ok(meta.title.trim().length > 0 && meta.title.includes("MathBits"), `Invalid title for "${entry.topic}": ${meta.title}`);
+      assert.ok(meta.description.trim().length > 20, `Empty/short description for "${entry.topic}": ${meta.description}`);
+      assert.match(meta.description, viDiacriticRe, `Expected Vietnamese diacritics in description for "${entry.topic}"`);
+
+      assert.ok(meta.hashtags.includes("MathBits"), `Missing #MathBits for "${entry.topic}"`);
+      assert.ok(meta.hashtags.includes("HocCungTikTok"), `Missing #HocCungTikTok for "${entry.topic}"`);
+      assert.ok(meta.hashtags.includes("KienThucThuVi"), `Missing #KienThucThuVi for "${entry.topic}"`);
+      assert.ok(meta.hashtags.includes("STEM"), `Missing #STEM for "${entry.topic}"`);
+      assert.ok(
+        meta.hashtags.includes(expectedTag),
+        `Missing domain hashtag #${expectedTag} for "${entry.topic}" (got: ${meta.hashtags.join(", ")})`
+      );
+
+      const descPattern = topicSpecificDescriptionChecks[entry.topic];
+      if (descPattern) {
+        assert.match(
+          meta.description,
+          descPattern,
+          `Expected topic-specific Vietnamese description matching ${descPattern} for "${entry.topic}", got: ${meta.description}`
+        );
+      }
     }
   });
 });

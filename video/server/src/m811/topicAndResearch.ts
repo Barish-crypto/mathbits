@@ -50,7 +50,7 @@ interface CuratedTopicEntry {
  * Multi-domain verified educational catalog ordered so consecutive autonomous runs
  * naturally span Cryptography/Bitcoin -> AI -> Algorithms -> Biology -> Physics -> Mathematics.
  */
-const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
+export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
   {
     topic: "Bitcoin Proof of Work",
     domain: "cryptography",
