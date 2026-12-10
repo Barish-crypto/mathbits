@@ -2,14 +2,14 @@
 setlocal EnableExtensions
 title MathBits - MO Dashboard
 REM One double-click all-in-one starter (API + dashboard). No split helpers.
-REM MathBits stack: Algorithm Engine → Simulation f(t) → Render → Camera → Export TikTok
+REM MathBits stack: M8.11 Autonomous Creator -> 30fps Viral TikTok Motion Engine -> FFmpeg Full HD 1080p
 REM   API  HOST=0.0.0.0 PORT=3000 (tsx). Health via LAN -- NOT 127.0.0.1:3000
 REM        when Cursor owns loopback :3000/:3001.
 REM   FE   http://127.0.0.1:3002/ with BACKEND_URL=http://LAN_IP:3000
 REM LAN IP is detected (192.168.*) -- not hardcoded.
-REM Audio default: music_only (no TTS / no burn-in captions).
+REM Audio default: music_only (-14 LUFS epic tracks, no voice/TTS).
 
-set "PATH=C:\Program Files\nodejs;%PATH%"
+set "PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%PATH%"
 set "ROOT=C:\Project\video"
 set "DASH=%ROOT%\dashboard"
 set "SERVER=%ROOT%\server"
@@ -35,6 +35,8 @@ set "AUTH_REQUIRED=true"
 set "TEACHER_LIVE=0"
 set "FREE_AUDIO_MODE=music_only"
 set "BRAND_NAME=MathBits"
+set "M89_VIDEO_LOCALE=vi"
+set "M89_DISABLE_VIRAL_ENGINE=0"
 set "MAINTENANCE_MODE=0"
 set "CORS_ORIGIN=http://127.0.0.1:3002"
 set "JWT_SECRET=local-nightly-jwt-secret-ai-reel-2026"
@@ -53,10 +55,11 @@ if defined LAN_IP (
 
 echo.
 echo ========================================
-echo  %BRAND_NAME% - Algorithm Engine -^> TikTok
+echo  %BRAND_NAME% - Viral TikTok STEM Studio (1080p 30fps)
 echo  FE: %FE_URL%
 echo  BE bind: 0.0.0.0:%BE_PORT%
-echo  Brand: %BRAND_NAME% ^| Audio: %FREE_AUDIO_MODE% (no voice / no burn-in loi)
+echo  Brand: %BRAND_NAME% ^| Locale: %M89_VIDEO_LOCALE% ^| Audio: %FREE_AUDIO_MODE% (no voice)
+echo  Maintenance Mode: %MAINTENANCE_MODE%
 echo  BE loopback probe: %BE_LOCAL%/health  (Cursor may own :%BE_PORT%/:3001)
 if defined BE_LAN (
   echo  BE LAN probe: %BE_LAN%/health
@@ -88,6 +91,21 @@ if not defined BACKEND_API_TOKEN (
   echo [ERROR] Token file empty
   pause
   exit /b 1
+)
+
+REM Verify local video toolchain (FFmpeg + Python Pillow/NumPy for 30fps Viral Motion Engine)
+where ffmpeg >nul 2>nul
+if errorlevel 1 (
+  echo [WARN] ffmpeg not found on PATH - video export will fail until ffmpeg is installed.
+) else (
+  echo [OK] FFmpeg ready
+)
+
+python -c "import PIL, numpy" >nul 2>nul
+if errorlevel 1 (
+  echo [WARN] Python PIL/numpy not detected - using FFmpeg lavfi fallback renderer
+) else (
+  echo [OK] Viral 30fps Motion Engine ready ^(Python + Pillow + NumPy^)
 )
 
 set "FREELLM_API_KEY="
@@ -130,13 +148,15 @@ if exist "%PROMPTS_CHAT_KEY_FILE%" (
   echo [..] No prompts.chat MCP key file
 )
 
-REM Always stop stale listeners on BE (:3000) and FE (:3002) so latest source is loaded fresh.
+REM Cleanly stop previous MathBits BE/FE windows & node listeners (without killing Cursor)
 :START_BE
-echo [..] Stopping any stale listeners on BE port %BE_PORT% and FE port %FE_PORT% ...
-powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %BE_PORT%,%FE_PORT% -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+echo [..] Stopping previous MathBits BE/FE windows and stale Node listeners on :%BE_PORT% / :%FE_PORT% ...
+taskkill /FI "WINDOWTITLE eq MathBits-BE*" /T /F >nul 2>nul
+taskkill /FI "WINDOWTITLE eq MathBits-FE*" /T /F >nul 2>nul
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %BE_PORT%,%FE_PORT% -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { $p = Get-Process -Id $_ -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -match '^(node|tsx|cmd)$') { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }" >nul 2>nul
 call :sleep2
 echo [..] Starting %BRAND_NAME% backend on 0.0.0.0:%BE_PORT% (fresh tsx source) ...
-start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
+start "MathBits-BE" /D "%SERVER%" cmd /k "set PATH=C:\Program Files\nodejs;%LOCALAPPDATA%\Microsoft\WindowsApps;%%PATH%%&& set DATABASE_PATH=%DB%&& set COST_MODE=%COST_MODE%&& set AUTO_SEED_DEMO=%AUTO_SEED_DEMO%&& set AUTH_REQUIRED=%AUTH_REQUIRED%&& set TEACHER_LIVE=%TEACHER_LIVE%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BRAND_NAME=%BRAND_NAME%&& set M89_VIDEO_LOCALE=%M89_VIDEO_LOCALE%&& set M89_DISABLE_VIRAL_ENGINE=%M89_DISABLE_VIRAL_ENGINE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set CORS_ORIGIN=%CORS_ORIGIN%&& set JWT_SECRET=%JWT_SECRET%&& set ENCRYPTION_KEY=%ENCRYPTION_KEY%&& set FREELLM_BASE_URL=%FREELLM_BASE_URL%&& set FREELLM_API_KEY=%FREELLM_API_KEY%&& set PIXABAY_API_KEY=%PIXABAY_API_KEY%&& set PEXELS_API_KEY=%PEXELS_API_KEY%&& set EPIDEMIC_SOUND_MCP_API_KEY=%EPIDEMIC_SOUND_MCP_API_KEY%&& set PROMPTS_API_KEY=%PROMPTS_API_KEY%&& set PROVIDER_MODE=%PROVIDER_MODE%&& set LLM_PROVIDER=%LLM_PROVIDER%&& set PORT=%BE_PORT%&& set HOST=0.0.0.0&& npx --yes tsx src/index.ts"
 
 set /a N=0
 :WAIT_BE
@@ -177,11 +197,11 @@ if defined BE_LAN set "BACKEND_LAN_URL=%BE_LAN%"
 
 :START_FE
 echo [..] Ensuring FE port %FE_PORT% is free before fresh start ...
-powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %FE_PORT% -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue }" >nul 2>nul
+powershell -NoProfile -Command "Get-NetTCPConnection -LocalPort %FE_PORT% -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object { $p = Get-Process -Id $_ -ErrorAction SilentlyContinue; if ($p -and $p.ProcessName -match '^(node|tsx|cmd)$') { Stop-Process -Id $_ -Force -ErrorAction SilentlyContinue } }" >nul 2>nul
 call :sleep2
 echo [..] Starting %BRAND_NAME% dashboard %FE_URL% BACKEND_URL=%BACKEND_URL%
-REM next dev keeps site fresh (Algorithm/Simulation copy) without requiring next build.
-start "MathBits-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BRAND_NAME=%BRAND_NAME%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& set BACKEND_LAN_URL=%BACKEND_LAN_URL%&& set LAN_IP=%LAN_IP%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
+REM next dev keeps site fresh without requiring next build.
+start "MathBits-FE" /D "%DASH%" cmd /k "set PATH=C:\Program Files\nodejs;%%PATH%%&& set BRAND_NAME=%BRAND_NAME%&& set FREE_AUDIO_MODE=%FREE_AUDIO_MODE%&& set MAINTENANCE_MODE=%MAINTENANCE_MODE%&& set BACKEND_API_TOKEN=%BACKEND_API_TOKEN%&& set BACKEND_URL=%BACKEND_URL%&& set BACKEND_LAN_URL=%BACKEND_LAN_URL%&& set LAN_IP=%LAN_IP%&& npm run dev -- -p %FE_PORT% -H %FE_HOST%"
 
 set /a N=0
 :WAIT_FE
@@ -196,9 +216,10 @@ exit /b 1
 
 :FE_READY
 echo [OK] Opening %FE_URL%
-echo      Create:    %FE_URL%/create
-echo      Knowledge: %FE_URL%/knowledge
-echo      Jobs:      %FE_URL%/jobs
+echo      Create:   %FE_URL%/create
+echo      Studio:   %FE_URL%/studio
+echo      Jobs:     %FE_URL%/jobs
+echo      Settings: %FE_URL%/settings
 start "" "%FE_URL%"
 call :sleep2
 exit /b 0
