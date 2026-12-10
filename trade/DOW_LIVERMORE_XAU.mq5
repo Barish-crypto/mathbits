@@ -866,6 +866,18 @@ void ManagePosition()
    int dir; double vol, avg, sl; ulong ticket;
    if(!HasPosition(dir, vol, avg, sl, ticket)) return;
 
+   if(InpCloseBeforeWeekend)
+   {
+      MqlDateTime dt;
+      TimeToStruct(TimeCurrent(), dt);
+      if(dt.day_of_week == 5 && dt.hour >= InpFridayCloseHour)
+      {
+         Print("[EXIT] Friday close flatten - closing all");
+         CloseAllPositions("friday close");
+         return;
+      }
+   }
+
    if(g_units == 0)
    {
       // reattached after restart

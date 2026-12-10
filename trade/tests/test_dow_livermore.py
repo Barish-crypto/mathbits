@@ -83,6 +83,9 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("if(GuardBlocked(pyrBlock)) return;", self.src)
         self.assertIn("OrderCalcMargin(addType, _Symbol, addLot, price, addMargin)", self.src)
 
+    def test_friday_close_actually_flattens_open_positions(self):
+        self.assertIn('CloseAllPositions("friday close");', self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
