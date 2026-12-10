@@ -85,58 +85,95 @@ export function resolveLocalMusicDir(): string {
   return path.resolve(process.cwd(), "data", "music");
 }
 
-type PixabayTrackMeta = {
+type LocalTrackCatalogMeta = {
   id: string;
   file: string;
   rootAlias?: string;
   title: string;
   author: string;
   pageUrl?: string;
+  provider?: string;
   license?: string;
+  licenseUrl?: string;
 };
 
-function loadPixabayCatalog(dir = resolveLocalMusicDir()): PixabayTrackMeta[] {
-  const candidates = [
-    path.join(dir, "pixabay", "ATTRIBUTION.json"),
-    path.join(dir, "ATTRIBUTION.json"),
+function loadLocalMusicCatalog(dir = resolveLocalMusicDir()): LocalTrackCatalogMeta[] {
+  const candidates: Array<{ file: string; defaultProvider: string; defaultLicense: string; defaultLicenseUrl: string }> = [
+    {
+      file: path.join(dir, "pixabay", "ATTRIBUTION.json"),
+      defaultProvider: "pixabay",
+      defaultLicense: "Pixabay Content License",
+      defaultLicenseUrl: "https://pixabay.com/service/license-summary/",
+    },
+    {
+      file: path.join(dir, "incompetech", "ATTRIBUTION.json"),
+      defaultProvider: "incompetech",
+      defaultLicense: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      defaultLicenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+    },
+    {
+      file: path.join(dir, "freepd", "ATTRIBUTION.json"),
+      defaultProvider: "freepd",
+      defaultLicense: "CC0 1.0 Public Domain",
+      defaultLicenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
+    },
+    {
+      file: path.join(dir, "ATTRIBUTION.json"),
+      defaultProvider: "pixabay",
+      defaultLicense: "Pixabay Content License",
+      defaultLicenseUrl: "https://pixabay.com/service/license-summary/",
+    },
   ];
-  for (const p of candidates) {
+  const merged: LocalTrackCatalogMeta[] = [];
+  for (const c of candidates) {
     try {
-      if (!fs.existsSync(p)) continue;
-      const raw = JSON.parse(fs.readFileSync(p, "utf8")) as {
+      if (!fs.existsSync(c.file)) continue;
+      const raw = JSON.parse(fs.readFileSync(c.file, "utf8")) as {
+        provider?: string;
         license?: string;
-        tracks?: PixabayTrackMeta[];
+        licenseUrl?: string;
+        tracks?: LocalTrackCatalogMeta[];
       };
       const tracks = Array.isArray(raw.tracks) ? raw.tracks : [];
-      return tracks.map((t) => ({
-        ...t,
-        license: t.license || raw.license || "Pixabay Content License",
-      }));
+      for (const t of tracks) {
+        merged.push({
+          ...t,
+          provider: t.provider || raw.provider || c.defaultProvider,
+          license: t.license || raw.license || c.defaultLicense,
+          licenseUrl: t.licenseUrl || raw.licenseUrl || c.defaultLicenseUrl,
+        });
+      }
     } catch {
       /* try next */
     }
   }
-  return [];
+  return merged;
 }
 
 export function attributionForLocalMusic(filePath: string): AudioAttribution {
   const base = path.basename(filePath);
-  const catalog = loadPixabayCatalog(path.dirname(filePath).endsWith("pixabay")
-    ? path.dirname(path.dirname(filePath))
-    : path.dirname(filePath));
+  const parentName = path.basename(path.dirname(filePath)).toLowerCase();
+  const rootDir =
+    parentName === "pixabay" || parentName === "incompetech" || parentName === "freepd"
+      ? path.dirname(path.dirname(filePath))
+      : path.dirname(filePath);
+  const catalog = loadLocalMusicCatalog(rootDir);
   // Also search default music dir catalog when FREE_MUSIC_DIR points elsewhere.
-  const tracks = catalog.length ? catalog : loadPixabayCatalog();
+  const tracks = catalog.length ? catalog : loadLocalMusicCatalog();
   const hit = tracks.find(
-    (t) => t.file === base || t.rootAlias === base || base.includes(String(t.id || ""))
+    (t) =>
+      t.file === base ||
+      t.rootAlias === base ||
+      (t.id && /^\d{5,}$/.test(String(t.id)) && base.includes(String(t.id)))
   );
   if (hit) {
     return {
-      provider: "pixabay",
+      provider: hit.provider || "pixabay",
       title: hit.title,
       author: hit.author,
       sourceUrl: hit.pageUrl,
       license: hit.license || "Pixabay Content License",
-      licenseUrl: "https://pixabay.com/service/license-summary/",
+      licenseUrl: hit.licenseUrl || "https://pixabay.com/service/license-summary/",
       commercialUse: true,
       fetchedAt: new Date().toISOString(),
     };
@@ -148,6 +185,28 @@ export function attributionForLocalMusic(filePath: string): AudioAttribution {
       author: "Pixabay creator",
       license: "Pixabay Content License",
       licenseUrl: "https://pixabay.com/service/license-summary/",
+      commercialUse: true,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+  if (/incompetech/i.test(base) || /[\\/]incompetech[\\/]/i.test(filePath)) {
+    return {
+      provider: "incompetech",
+      title: base,
+      author: "Kevin MacLeod (incompetech.com)",
+      license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+      commercialUse: true,
+      fetchedAt: new Date().toISOString(),
+    };
+  }
+  if (/freepd/i.test(base) || /[\\/]freepd[\\/]/i.test(filePath)) {
+    return {
+      provider: "freepd",
+      title: base,
+      author: "FreePD (CC0)",
+      license: "CC0 1.0 Public Domain",
+      licenseUrl: "https://creativecommons.org/publicdomain/zero/1.0/",
       commercialUse: true,
       fetchedAt: new Date().toISOString(),
     };
@@ -213,7 +272,8 @@ export function scoreLocalMusic(filePath: string): number {
   const n = path.basename(filePath).toLowerCase();
   const dir = path.dirname(filePath).toLowerCase();
   let s = 0;
-  if (/pixabay/.test(n) || /[\\/]pixabay[\\/]/.test(dir)) s += 8;
+  if (/pixabay/.test(n) || /[\\/]pixabay(?:$|[\\/])/.test(dir)) s += 8;
+  else if (/incompetech|freepd/.test(n) || /[\\/](incompetech|freepd)(?:$|[\\/])/.test(dir)) s += 7;
   if (/epic|cinematic|trailer|hero|powerful|hung|trend|viral|phonk|drift|bass|dramatic|adventure|distant/.test(n))
     s += 5;
   if (/algo|tech|focus|calm|soft|lofi|ambient|mathbits/.test(n)) s -= 1;
@@ -321,7 +381,7 @@ export async function copyOrLoopMusicToDuration(
   const attr = attributionForLocalMusic(srcPath);
   return {
     localPath: outPath,
-    provider: attr.provider === "pixabay" ? "pixabay" : "local_music",
+    provider: attr.provider || "local_music",
     durationSec: d,
     mood: "epic_trend",
     attribution: attr,

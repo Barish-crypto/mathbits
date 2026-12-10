@@ -560,6 +560,57 @@ describe("music_only audio engine", () => {
 
     assert.equal(new Set([title1, title2, title3]).size, 3, `Expected 3 distinct rotated titles, got: ${title1}, ${title2}, ${title3}`);
   });
+
+  it("attributionForLocalMusic & pickLocalTrendMusic rotate across pixabay and incompetech catalogs", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-multi-cat-"));
+    const pixDir = path.join(tmp, "pixabay");
+    const incDir = path.join(tmp, "incompetech");
+    fs.mkdirSync(pixDir, { recursive: true });
+    fs.mkdirSync(incDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pixDir, "ATTRIBUTION.json"),
+      JSON.stringify({
+        license: "Pixabay Content License",
+        tracks: [{ id: "110409", file: "pixabay_universehero_distant_110409.mp3", title: "Distant", author: "UNIVERSEHERO" }],
+      }),
+      "utf8"
+    );
+    fs.writeFileSync(
+      path.join(incDir, "ATTRIBUTION.json"),
+      JSON.stringify({
+        provider: "incompetech",
+        license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+        licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+        tracks: [
+          { id: "inc_1", file: "incompetech_epic_volatile_reaction.mp3", title: "Volatile Reaction", author: "Kevin MacLeod (incompetech.com)" },
+          { id: "inc_2", file: "incompetech_epic_clash_defiant.mp3", title: "Clash Defiant", author: "Kevin MacLeod (incompetech.com)" },
+        ],
+      }),
+      "utf8"
+    );
+    fs.writeFileSync(path.join(pixDir, "pixabay_universehero_distant_110409.mp3"), "aaaa");
+    fs.writeFileSync(path.join(incDir, "incompetech_epic_volatile_reaction.mp3"), "bbbb");
+    fs.writeFileSync(path.join(incDir, "incompetech_epic_clash_defiant.mp3"), "cccc");
+    fs.writeFileSync(path.join(tmp, "epic_trend_mathbits.mp3"), "dddd");
+
+    const { pickLocalTrendMusic, attributionForLocalMusic } = await import("./musicLibrary.js");
+    const p1 = pickLocalTrendMusic(tmp)!;
+    const a1 = attributionForLocalMusic(p1);
+    assert.equal(a1.provider, "pixabay");
+    assert.equal(a1.title, "Distant");
+
+    const p2 = pickLocalTrendMusic(tmp, { excludeTracks: [a1.title!] })!;
+    const a2 = attributionForLocalMusic(p2);
+    assert.equal(a2.provider, "incompetech");
+    assert.equal(a2.commercialUse, true);
+    assert.equal(a2.title, "Clash Defiant");
+
+    const p3 = pickLocalTrendMusic(tmp, { excludeTracks: [a2.title!, a1.title!] })!;
+    const a3 = attributionForLocalMusic(p3);
+    assert.equal(a3.provider, "incompetech");
+    assert.equal(a3.commercialUse, true);
+    assert.equal(a3.title, "Volatile Reaction");
+  });
 });
 
 describe("audioScore constants", () => {
