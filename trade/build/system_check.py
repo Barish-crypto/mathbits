@@ -9,6 +9,7 @@ Usage:
     python build/system_check.py
 """
 import argparse
+import datetime
 import hashlib
 import json
 import os
@@ -22,6 +23,8 @@ DEFAULT_MT5 = os.path.join(
     os.environ.get("APPDATA", ""),
     "MetaQuotes", "Terminal", "D0E8209F77C8CF37AD8BF550E51FF075",
 )
+UTC = datetime.timezone.utc
+SNAPSHOT_MAX_AGE_SEC = 180
 
 
 def sha256_file(path):
@@ -54,10 +57,25 @@ def load_json_safe(path):
         return None
 
 
-def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, snap_path=DEFAULT_SNAP):
+def compute_snapshot_age_sec(snap, now_utc=None):
+    gen = (snap or {}).get("generated_utc")
+    if not gen:
+        return None
+    try:
+        ts = datetime.datetime.fromisoformat(gen)
+        if ts.tzinfo is None:
+            ts = ts.replace(tzinfo=UTC)
+        now = now_utc or datetime.datetime.now(UTC)
+        return max(0, round((now - ts).total_seconds()))
+    except ValueError:
+        return None
+
+
+def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, snap_path=DEFAULT_SNAP, now_utc=None):
     state = load_json_safe(state_path)
     maint = True if not isinstance(state, dict) else bool(state.get("maintenance_mode", True))
     snap = load_json_safe(snap_path) or {}
+    snap_age = compute_snapshot_age_sec(snap, now_utc=now_utc)
     parity = {
         "DOW_LIVERMORE_XAU.ex5": check_file_parity(
             os.path.join(root, "DOW_LIVERMORE_XAU.ex5"),
@@ -77,6 +95,7 @@ def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, sna
         "mt5_connection": snap.get("mt5_connection", "Unavailable"),
         "trade_mode": (snap.get("account") or {}).get("trade_mode", "UNKNOWN"),
         "market_data_status": snap.get("market_data_status", "Unavailable"),
+        "snapshot_age_sec": snap_age,
         "news_control_state": snap.get("news_control_state", "BLOCK_NEW_ENTRIES"),
         "ea_heartbeat": (snap.get("ea_heartbeat") or {}).get("status", "MISSING"),
         "ea_name": (snap.get("ea_heartbeat") or {}).get("ea"),
@@ -85,10 +104,13 @@ def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, sna
     }
 
 
-def is_healthy_for_deploy(rep):
+def is_healthy_for_deploy(rep, max_snap_age_sec=SNAPSHOT_MAX_AGE_SEC):
+    age = rep.get("snapshot_age_sec")
+    snap_fresh = (age is not None and age <= max_snap_age_sec)
     return (
         rep.get("mt5_connection") == "Connected"
         and rep.get("market_data_status") == "Fresh & Synchronized"
+        and snap_fresh
         and all(v == "SYNCED" for v in (rep.get("parity") or {}).values())
     )
 

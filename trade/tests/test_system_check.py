@@ -72,6 +72,7 @@ class SystemCheckTest(unittest.TestCase):
         good = {
             "mt5_connection": "Connected",
             "market_data_status": "Fresh & Synchronized",
+            "snapshot_age_sec": 15,
             "parity": {"a": "SYNCED", "b": "SYNCED"},
         }
         self.assertTrue(self.mod.is_healthy_for_deploy(good))
@@ -79,6 +80,8 @@ class SystemCheckTest(unittest.TestCase):
         self.assertFalse(self.mod.is_healthy_for_deploy(bad_parity))
         bad_data = dict(good, market_data_status="Stale")
         self.assertFalse(self.mod.is_healthy_for_deploy(bad_data))
+        old_snap = dict(good, snapshot_age_sec=600)
+        self.assertFalse(self.mod.is_healthy_for_deploy(old_snap))
 
     def test_main_json_outputs_parseable_payload(self):
         import io
