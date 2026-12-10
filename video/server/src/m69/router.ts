@@ -4067,6 +4067,195 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // -------------------------------------------------------------------------
+    // M8.9 — Universal Experience Exporter (Web, Offline, MP4, PPTX, HTML/PDF, Packages)
+    // -------------------------------------------------------------------------
+    if (path === "/api/v1/exports/formats" && method === "GET") {
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const formats = getSharedM89ExportManager().listFormats();
+      sendOk({ formats, total: formats.length });
+      return true;
+    }
+
+    if (path === "/api/v1/exports/profiles" && method === "GET") {
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const profiles = getSharedM89ExportManager().profiles.list(user.id);
+      sendOk({ profiles, total: profiles.length });
+      return true;
+    }
+
+    if (path === "/api/v1/exports/profiles" && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot create or modify export profiles", {});
+        return true;
+      }
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const prof = getSharedM89ExportManager().profiles.saveProfile({
+          profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+          name: String(b.name ?? ""),
+          description: typeof b.description === "string" ? b.description : undefined,
+          formatId: String(b.formatId ?? "") as any,
+          options: (b.options ?? {}) as any,
+          ownerId: user.id,
+          confirmOverwrite: Boolean(b.confirmOverwrite),
+        });
+        sendOk(prof, { status: 201 });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Failed to save export profile";
+        sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "VALIDATION_ERROR", msg, {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/exports/profiles/restore-defaults" && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot restore default profiles", {});
+        return true;
+      }
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const profiles = getSharedM89ExportManager().profiles.restoreDefaults();
+      sendOk({ profiles, total: profiles.length });
+      return true;
+    }
+
+    const m89ProfDupMatch = /^\/api\/v1\/exports\/profiles\/([a-zA-Z0-9_-]+)\/duplicate$/.exec(path);
+    if (m89ProfDupMatch && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot duplicate export profiles", {});
+        return true;
+      }
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const dup = getSharedM89ExportManager().profiles.duplicateProfile(
+          m89ProfDupMatch[1]!,
+          user.id,
+          typeof b.name === "string" ? b.name : undefined
+        );
+        sendOk(dup, { status: 201 });
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Profile duplication failed", {});
+      }
+      return true;
+    }
+
+    const m89ProfDelMatch = /^\/api\/v1\/exports\/profiles\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (m89ProfDelMatch && method === "DELETE") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot delete export profiles", {});
+        return true;
+      }
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      try {
+        const deleted = getSharedM89ExportManager().profiles.deleteProfile(
+          m89ProfDelMatch[1]!,
+          user.id,
+          user.role === "admin"
+        );
+        sendOk({ profileId: m89ProfDelMatch[1], deleted });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Delete failed";
+        sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "VALIDATION_ERROR", msg, {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/exports/jobs" && method === "GET") {
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const jobs = getSharedM89ExportManager().listJobs(user);
+      sendOk({ jobs, total: jobs.length });
+      return true;
+    }
+
+    if (path === "/api/v1/exports/jobs" && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot initiate export jobs", {});
+        return true;
+      }
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const job = await getSharedM89ExportManager().exportExperience({
+          ownerId: user.id,
+          experience: b.experience && typeof b.experience === "object" ? (b.experience as any) : undefined,
+          experienceId: typeof b.experienceId === "string" ? b.experienceId : undefined,
+          formatId: typeof b.formatId === "string" ? (b.formatId as any) : undefined,
+          profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+          options: (b.options ?? {}) as any,
+        });
+        const httpStatus =
+          job.status === "COMPLETED"
+            ? 201
+            : job.error?.code === "QUALITY_GATE_BLOCKED"
+              ? 422
+              : 400;
+        sendOk(job, { status: httpStatus });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Export execution failed";
+        sendErr(
+          msg.startsWith("RESOURCE_NOT_FOUND") ? "RESOURCE_NOT_FOUND" : "VALIDATION_ERROR",
+          msg,
+          {}
+        );
+      }
+      return true;
+    }
+
+    const m89JobMatch = /^\/api\/v1\/exports\/jobs\/([a-zA-Z0-9_-]+)(?:\/(cancel|download))?$/.exec(path);
+    if (m89JobMatch) {
+      const { getSharedM89ExportManager } = await import("../m89/index.js");
+      const exporter = getSharedM89ExportManager();
+      const jobId = m89JobMatch[1]!;
+      const action = m89JobMatch[2];
+      try {
+        if (!action && method === "GET") {
+          const job = exporter.getJob(jobId, user);
+          if (!job) {
+            sendErr("RESOURCE_NOT_FOUND", `Export job "${jobId}" not found`, {});
+            return true;
+          }
+          sendOk(job);
+          return true;
+        }
+        if (action === "cancel" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot cancel export jobs", {});
+            return true;
+          }
+          const cancelled = exporter.cancelJob(jobId, user);
+          sendOk(cancelled);
+          return true;
+        }
+        if (action === "download" && method === "GET") {
+          const artifactId = typeof req.query?.artifactId === "string" ? req.query.artifactId : undefined;
+          const dl = exporter.resolveAuthorizedDownload({ jobId, artifactId, actor: user });
+          if (typeof res.sendFile === "function") {
+            res.sendFile(dl.filePath, dl.mimeType);
+            return true;
+          }
+          sendOk({
+            jobId,
+            fileName: dl.fileName,
+            mimeType: dl.mimeType,
+            sizeBytes: dl.sizeBytes,
+            ready: true,
+          });
+          return true;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Export job operation failed";
+        const code = msg.startsWith("PERMISSION_DENIED")
+          ? "PERMISSION_DENIED"
+          : msg.startsWith("RESOURCE_NOT_FOUND")
+            ? "RESOURCE_NOT_FOUND"
+            : "VALIDATION_ERROR";
+        sendErr(code, msg, {});
+        return true;
+      }
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

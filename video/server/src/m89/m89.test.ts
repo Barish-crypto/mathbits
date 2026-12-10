@@ -1,0 +1,282 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+
+import { M87ExperienceComposerEngine } from "../m87/index.js";
+import { M88InteractiveExperienceQualityEngine, M88QualityReportStore } from "../m88/index.js";
+import {
+  M89UniversalExperienceExporter,
+  assertSafeRelativeArchivePath,
+  buildZipArchive,
+  detectSecretLeakage,
+  inspectZipArchive,
+  scrubSecretsFromObject,
+} from "./index.js";
+import { handleM69V1Request, type M69ApiResponse } from "../m69/router.js";
+
+async function invokeM69(
+  db: DatabaseSync,
+  method: string,
+  reqPath: string,
+  user: { id: string; role: "admin" | "owner" | "viewer" },
+  body?: Record<string, unknown>
+): Promise<{ status: number; json: Record<string, unknown> }> {
+  let status = 200;
+  let payload: Record<string, unknown> = {};
+  const res: M69ApiResponse = {
+    status(s: number) {
+      status = s;
+      return this;
+    },
+    json(j: unknown) {
+      payload = (j ?? {}) as Record<string, unknown>;
+    },
+  };
+  const handled = await handleM69V1Request(db, { method, path: reqPath, user, body }, res);
+  assert.ok(handled, `Expected M6.9 router to handle ${method} ${reqPath}`);
+  return { status, json: payload };
+}
+
+describe("M8.9 — Universal Experience Exporter", () => {
+  it("1. Exports Interactive Web & Standalone Offline bundles and validates offline execution outside dev server", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_web_"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const qEngine = new M88InteractiveExperienceQualityEngine({
+        reportStore: new M88QualityReportStore(path.join(tmpRoot, "q.json")),
+        composer,
+      });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: tmpRoot, composer, qualityEngine: qEngine });
+
+      const btc = await composer.composeFromTopic({ topic: "Bitcoin Proof of Work" });
+      const webJob = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: btc,
+        formatId: "interactive_web",
+      });
+      assert.equal(webJob.status, "COMPLETED");
+      assert.equal(webJob.validation?.valid, true);
+      assert.equal(webJob.artifacts.length, 1);
+
+      const offJob = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: btc,
+        formatId: "standalone_offline",
+      });
+      assert.equal(offJob.status, "COMPLETED");
+      assert.equal(offJob.validation?.valid, true);
+      assert.ok(offJob.validation?.checksPassed.some((c) => c.includes("NIST FIPS 180-4")));
+      assert.ok(offJob.validation?.checksPassed.some((c) => c.includes("zero external CDN")));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("2. Exports REAL decodable FFmpeg MP4 (9:16 & 16:9) with FFprobe stream verification, audio, subtitles & preview frame", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_vid_"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const qEngine = new M88InteractiveExperienceQualityEngine({
+        reportStore: new M88QualityReportStore(path.join(tmpRoot, "q.json")),
+        composer,
+      });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: tmpRoot, composer, qualityEngine: qEngine });
+
+      const phys = await composer.composeFromTopic({ topic: "Physics Projectile Motion" });
+      const vidJob = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: phys,
+        profileId: "prof_tiktok_vertical",
+      });
+
+      assert.equal(vidJob.status, "COMPLETED");
+      assert.equal(vidJob.validation?.valid, true);
+      assert.equal(vidJob.validation?.metadata.width, 720);
+      assert.equal(vidJob.validation?.metadata.height, 1280);
+      assert.equal(vidJob.validation?.metadata.videoCodec, "h264");
+      assert.equal(vidJob.validation?.metadata.audioCodec, "aac");
+      assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".mp4") && a.sizeBytes > 5000));
+      assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".srt")));
+      assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".png")));
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("3. Exports & independently validates PPTX, HTML Report, PDF 1.4, Structured Package & Source/Asset Package", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_docs_"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const qEngine = new M88InteractiveExperienceQualityEngine({
+        reportStore: new M88QualityReportStore(path.join(tmpRoot, "q.json")),
+        composer,
+      });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: tmpRoot, composer, qualityEngine: qEngine });
+      const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });
+
+      for (const fmt of [
+        "presentation_pptx",
+        "document_html",
+        "document_pdf",
+        "structured_package",
+        "source_asset_package",
+      ] as const) {
+        const job = await exporter.exportExperience({ ownerId: "user-alice", experience: nn, formatId: fmt });
+        assert.equal(job.status, "COMPLETED", `Format ${fmt} failed: ${job.error?.message}`);
+        assert.equal(job.validation?.valid, true, `Validation failed for ${fmt}`);
+        assert.ok(job.artifacts[0]!.sizeBytes > 500);
+      }
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("4. Enforces M8.8 Critical Quality Gates (cannot be bypassed) & Profile CRUD overwrite protection", async () => {
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_gate_"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const qEngine = new M88InteractiveExperienceQualityEngine({
+        reportStore: new M88QualityReportStore(path.join(tmpRoot, "q.json")),
+        composer,
+      });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: tmpRoot, composer, qualityEngine: qEngine });
+
+      // Poison Bitcoin with neural-network substitution -> M8.8 MUST block export even with acknowledgeWarnings=true
+      const badBtc = structuredClone(await composer.composeFromTopic({ topic: "Bitcoin Proof of Work" }));
+      badBtc.scenes[0]!.title = "Neural network gradient descent layer";
+      badBtc.scenes[0]!.visualComposition.primaryVisualElement = "Neuron diagram";
+
+      const blockedJob = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: badBtc,
+        formatId: "interactive_web",
+        options: { acknowledgeWarnings: true },
+      });
+      assert.equal(blockedJob.status, "FAILED");
+      assert.equal(blockedJob.error?.code, "QUALITY_GATE_BLOCKED");
+      assert.equal(blockedJob.artifacts.length, 0);
+
+      // Profile save, duplicate, overwrite guard & delete
+      const custom = exporter.profiles.saveProfile({
+        profileId: "prof_custom_1",
+        name: "My Custom Web",
+        formatId: "interactive_web",
+        ownerId: "user-alice",
+      });
+      assert.equal(custom.profileId, "prof_custom_1");
+      assert.throws(
+        () =>
+          exporter.profiles.saveProfile({
+            profileId: "prof_custom_1",
+            name: "Overwrite Without Confirm",
+            formatId: "interactive_web",
+            ownerId: "user-alice",
+          }),
+        /OVERWRITE_CONFIRMATION_REQUIRED/
+      );
+      const updated = exporter.profiles.saveProfile({
+        profileId: "prof_custom_1",
+        name: "Confirmed Update",
+        formatId: "interactive_web",
+        ownerId: "user-alice",
+        confirmOverwrite: true,
+      });
+      assert.equal(updated.name, "Confirmed Update");
+      const dup = exporter.profiles.duplicateProfile("prof_tiktok_vertical", "user-alice", "My Vertical");
+      assert.equal(dup.formatId, "video_mp4");
+      assert.equal(exporter.profiles.deleteProfile(dup.profileId, "user-alice"), true);
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+
+  it("5. Enforces Security: Zip-Slip rejection, Secret Scrubbing, Size Limits, Cancellation Cleanup & Cross-Tenant 403 via M6.9", async () => {
+    // Zip-Slip & sensitive file blocking
+    assert.throws(() => assertSafeRelativeArchivePath("../etc/passwd"), /SECURITY_PATH_TRAVERSAL/);
+    assert.throws(() => assertSafeRelativeArchivePath("C:\\Windows\\win.ini"), /SECURITY_PATH_TRAVERSAL/);
+    assert.throws(() => assertSafeRelativeArchivePath("config/.env.local"), /SECURITY_SECRET_FILE_BLOCKED/);
+
+    // Secret & internal path scrubbing
+    const scrubbed = scrubSecretsFromObject({
+      topic: "Bitcoin",
+      apiKey: "sk-1234567890abcdefghijklmnop",
+      note: "Stored at C:\\Users\\admin\\secret\\key.txt with Bearer abcdefghijklmnopqrstuvwxyz1234",
+    });
+    assert.equal((scrubbed as any).apiKey, undefined);
+    assert.deepEqual(detectSecretLeakage(JSON.stringify(scrubbed)), []);
+
+    // ZIP round-trip & size cap enforcement
+    const z = buildZipArchive([{ path: "hello.txt", content: "M8.9 verified" }]);
+    const inspected = inspectZipArchive(z);
+    assert.equal(inspected[0]!.content.toString("utf8"), "M8.9 verified");
+    assert.throws(() => buildZipArchive([{ path: "big.bin", content: Buffer.alloc(1024) }], 200), /ARTIFACT_SIZE_EXCEEDED/);
+
+    // Cancellation & cleanup
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "m89_sec_"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const qEngine = new M88InteractiveExperienceQualityEngine({
+        reportStore: new M88QualityReportStore(path.join(tmpRoot, "q.json")),
+        composer,
+      });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: tmpRoot, composer, qualityEngine: qEngine });
+      const exp = await composer.composeFromTopic({ topic: "Bitcoin Proof of Work" });
+
+      const cancelled = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: exp,
+        formatId: "structured_package",
+        simulateCancelAtStage: "RENDERING",
+      });
+      assert.equal(cancelled.status, "CANCELLED");
+      assert.equal(fs.existsSync(path.join(tmpRoot, cancelled.jobId)), false, "Cancelled job dir must be cleaned up");
+
+      // Size-limit failure
+      const oversized = await exporter.exportExperience({
+        ownerId: "user-alice",
+        experience: exp,
+        formatId: "document_html",
+        options: { maxArtifactBytes: 50 },
+      });
+      assert.equal(oversized.status, "FAILED");
+      assert.equal(oversized.error?.code, "ARTIFACT_SIZE_EXCEEDED");
+
+      // Live M6.9 API v1 Multi-Tenant Isolation & RBAC
+      const db = new DatabaseSync(":memory:");
+      const fmtRes = await invokeM69(db, "GET", "/api/v1/exports/formats", { id: "viewer-1", role: "viewer" });
+      assert.equal(fmtRes.status, 200);
+      assert.equal((fmtRes.json.data as { total: number }).total, 8);
+
+      // Viewer cannot initiate export
+      const viewerPost = await invokeM69(db, "POST", "/api/v1/exports/jobs", { id: "viewer-1", role: "viewer" }, {
+        experience: exp,
+        formatId: "document_pdf",
+      });
+      assert.equal(viewerPost.status, 403);
+
+      // Owner Alice exports PDF -> 201
+      const alicePost = await invokeM69(db, "POST", "/api/v1/exports/jobs", { id: "alice", role: "owner" }, {
+        experience: exp,
+        formatId: "document_pdf",
+      });
+      assert.equal(alicePost.status, 201);
+      const jobId = (alicePost.json.data as { jobId: string }).jobId;
+
+      // Cross-tenant Bob trying to inspect or download Alice's export -> 403 PERMISSION_DENIED!
+      const bobGet = await invokeM69(db, "GET", `/api/v1/exports/jobs/${jobId}`, { id: "bob", role: "owner" });
+      assert.equal(bobGet.status, 403);
+      const bobDl = await invokeM69(db, "GET", `/api/v1/exports/jobs/${jobId}/download`, { id: "bob", role: "owner" });
+      assert.equal(bobDl.status, 403);
+
+      // Alice downloading her own validated PDF -> 200
+      const aliceDl = await invokeM69(db, "GET", `/api/v1/exports/jobs/${jobId}/download`, { id: "alice", role: "owner" });
+      assert.equal(aliceDl.status, 200);
+      db.close();
+    } finally {
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
+    }
+  });
+});

@@ -228,6 +228,18 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/quality/evaluate", tag: "InteractiveExperienceQualityEngine", summary: "Run all 15 M8.8 validators with configurable weights and hard critical release gates on a composed experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/quality/repair", tag: "InteractiveExperienceQualityEngine", summary: "Execute bounded automatic safe repair loop with post-repair revalidation while preserving original experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/quality/create-validated", tag: "InteractiveExperienceQualityEngine", summary: "One-click Create workflow with automatic M8.8 quality gate, bounded safe repair, and persisted quality report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.9 Universal Experience Exporter
+  { method: "GET", path: "/api/v1/exports/formats", tag: "UniversalExperienceExporter", summary: "List all 8 supported M8.9 export formats with native/lossy honesty and feature compatibility matrices", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/exports/profiles", tag: "UniversalExperienceExporter", summary: "List default and user-owned reusable M8.9 export profiles", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/exports/profiles", tag: "UniversalExperienceExporter", summary: "Create or update a user-owned export profile (requires confirmOverwrite=true for existing profiles)", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/exports/profiles/{id}/duplicate", tag: "UniversalExperienceExporter", summary: "Duplicate an existing default or user export profile", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "DELETE", path: "/api/v1/exports/profiles/{id}", tag: "UniversalExperienceExporter", summary: "Delete a user-owned export profile (default profiles are protected)", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/exports/profiles/restore-defaults", tag: "UniversalExperienceExporter", summary: "Restore canonical default M8.9 export profiles", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/exports/jobs", tag: "UniversalExperienceExporter", summary: "List owner-scoped M8.9 export jobs and history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/exports/jobs", tag: "UniversalExperienceExporter", summary: "Execute a quality-gated M8.9 export job across Web, Offline, MP4, PPTX, HTML, PDF, Structured, or Source packages", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/exports/jobs/{id}", tag: "UniversalExperienceExporter", summary: "Inspect an authorized M8.9 export job including real stage progress, M8.8 gate snapshot, and validation results", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/exports/jobs/{id}/cancel", tag: "UniversalExperienceExporter", summary: "Safely cancel an authorized M8.9 export job and clean up partial artifacts", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/exports/jobs/{id}/download", tag: "UniversalExperienceExporter", summary: "Download a validated, owner-authorized M8.9 export artifact with path-traversal protection", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

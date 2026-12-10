@@ -1,0 +1,178 @@
+/**
+ * M8.9 — Universal Experience Exporter: Canonical Types & Schemas
+ */
+
+export const M89_SCHEMA_VERSION = "m8.9.v1" as const;
+export const M89_PACKAGE_SCHEMA_VERSION = "m8.9.package.v1" as const;
+
+export type M89ExportFormatId =
+  | "interactive_web"
+  | "standalone_offline"
+  | "video_mp4"
+  | "presentation_pptx"
+  | "document_html"
+  | "document_pdf"
+  | "structured_package"
+  | "source_asset_package";
+
+export type M89SupportLevel = "NATIVE" | "LOSSY_STATIC" | "LOSSY_RENDERED" | "PARTIAL" | "UNSUPPORTED";
+
+export type M89ExportJobStatus =
+  | "QUEUED"
+  | "PREPARING"
+  | "RENDERING"
+  | "PACKAGING"
+  | "VALIDATING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
+
+export type M89VideoAspectRatio = "9:16" | "16:9" | "1:1";
+
+export interface M89ExportOptions {
+  aspectRatio?: M89VideoAspectRatio;
+  width?: number;
+  height?: number;
+  fps?: number;
+  bitrateKbps?: number;
+  includeSubtitles?: boolean;
+  includeAudio?: boolean;
+  includeQualityReport?: boolean;
+  maxArtifactBytes?: number;
+  timeoutMs?: number;
+  /** Only honored for non-critical warnings; critical M8.8 failures can NEVER be bypassed */
+  acknowledgeWarnings?: boolean;
+}
+
+export interface M89FormatDescriptor {
+  formatId: M89ExportFormatId;
+  displayName: string;
+  category:
+    | "interactive_web"
+    | "standalone_offline"
+    | "video"
+    | "presentation"
+    | "educational_document"
+    | "structured_package"
+    | "source_asset_package";
+  fileExtension: string;
+  mimeType: string;
+  supportLevel: M89SupportLevel;
+  interactiveControlsPreserved: boolean;
+  offlineCapable: boolean;
+  supportedFeatures: string[];
+  transformedFeatures: string[];
+  unsupportedFeatures: string[];
+  requiredDependencies: string[];
+  defaultOptions: M89ExportOptions;
+}
+
+export interface M89ExportProfile {
+  profileId: string;
+  name: string;
+  description: string;
+  formatId: M89ExportFormatId;
+  options: M89ExportOptions;
+  isDefault: boolean;
+  ownerId: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface M89ExportArtifactRef {
+  artifactId: string;
+  fileName: string;
+  relativePath: string;
+  /** Internal server storage path (never leaked directly to API clients) */
+  internalPath: string;
+  mimeType: string;
+  sizeBytes: number;
+  sha256: string;
+  entryPoint?: string;
+}
+
+export interface M89ExportValidationResult {
+  valid: boolean;
+  formatId: M89ExportFormatId;
+  validatedAt: string;
+  checksPassed: string[];
+  checksFailed: string[];
+  warnings: string[];
+  metadata: Record<string, unknown>;
+}
+
+export interface M89ExportQualityGateSnapshot {
+  qualityReportId: string;
+  qualitySchemaVersion: string;
+  overallStatus: string;
+  releaseGateDecision: "APPROVED" | "BLOCKED";
+  weightedScore: number;
+  evidenceCoverage: number;
+  criticalIssuesCount: number;
+  warningsCount: number;
+  notTestedCount: number;
+  warningsVisible: string[];
+}
+
+export interface M89ExportJob {
+  schemaVersion: typeof M89_SCHEMA_VERSION;
+  jobId: string;
+  ownerId: string;
+  experienceId: string;
+  experienceVersion: string;
+  topic: string;
+  domain: string;
+  formatId: M89ExportFormatId;
+  profileId?: string;
+  options: M89ExportOptions;
+  status: M89ExportJobStatus;
+  stageHistory: Array<{ status: M89ExportJobStatus; progressPct: number; timestamp: string; message: string }>;
+  progressPct: number;
+  createdAt: string;
+  startedAt?: string;
+  completedAt?: string;
+  durationMs?: number;
+  qualityGate: M89ExportQualityGateSnapshot;
+  artifacts: M89ExportArtifactRef[];
+  validation?: M89ExportValidationResult;
+  error?: { code: string; message: string };
+  cancelledBy?: string;
+}
+
+export interface M89AssetInventoryEntry {
+  assetId: string;
+  relativePath: string;
+  type: "scene_diagram_svg" | "audio_metadata" | "subtitle_srt" | "data_json" | "runtime_js" | "stylesheet_css" | "html" | "report_json" | "readme_md";
+  sizeBytes: number;
+  sha256: string;
+  license: string;
+  origin: string;
+}
+
+export interface M89PackageManifest {
+  packageSchemaVersion: typeof M89_PACKAGE_SCHEMA_VERSION;
+  exporterVersion: typeof M89_SCHEMA_VERSION;
+  exportedAt: string;
+  experienceId: string;
+  experienceVersion: string;
+  topic: string;
+  domain: string;
+  formatId: M89ExportFormatId;
+  qualityReportId: string;
+  qualityGateDecision: "APPROVED" | "BLOCKED";
+  offlineCapabilities: {
+    fullyOfflineCore: boolean;
+    supportedOffline: string[];
+    requiresExternalOrOS: string[];
+  };
+  modelDependencies: Array<{
+    modelId: string;
+    modelVersion: string;
+    engineSource: string;
+  }>;
+  files: Array<{
+    path: string;
+    sizeBytes: number;
+    sha256: string;
+  }>;
+}
