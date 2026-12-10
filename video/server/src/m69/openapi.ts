@@ -147,6 +147,15 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/educational-quality/reports/{id}/objectives", tag: "EducationalQuality", summary: "Inspect Learning Objective traceability & coverage matrix for an M7.9 report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/educational-quality/optimizations", tag: "EducationalQuality", summary: "Inspect owner-scoped bounded optimization & version comparison history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/educational-quality/reports/{id}/review", tag: "EducationalQuality", summary: "Record authentic human review decision (APPROVED/REJECTED/NEEDS_CHANGES) on an M7.9 report", auth: "jwt_required", roles: ["admin", "owner"] },
+  // M7.10 Universal Autonomous Production Intelligence Engine
+  { method: "GET", path: "/api/v1/production-intelligence/capabilities", tag: "ProductionIntelligence", summary: "Probe live host runtime capabilities, CPU/RAM/FFmpeg/TTS availability, and subsystem statuses across M7.1–M7.9", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/production-intelligence/plan", tag: "ProductionIntelligence", summary: "Build a capability-aware, versioned M7.10 ProductionIntelligencePlan unifying M7.1–M7.9 decisions", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "POST", path: "/api/v1/production-intelligence/execute", tag: "ProductionIntelligence", summary: "Execute a checkpointed M7.10 autonomous production run delegating to M7/M4/M6 with scientific hard gating", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/production-intelligence/plans/{id}", tag: "ProductionIntelligence", summary: "Inspect a persisted owner-scoped M7.10 ProductionIntelligencePlan with tenant isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/production-intelligence/runs", tag: "ProductionIntelligence", summary: "List owner-scoped persisted M7.10 production runs", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/production-intelligence/runs/{id}", tag: "ProductionIntelligence", summary: "Inspect a persisted M7.10 production run, checkpoints, artifacts, and quality verdict", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/production-intelligence/runs/{id}/recover", tag: "ProductionIntelligence", summary: "Resume an interrupted M7.10 production run from its last persisted SQLite checkpoint", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/production-intelligence/memory", tag: "ProductionIntelligence", summary: "Inspect versioned, non-mutating M7.10 production intelligence memory observations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

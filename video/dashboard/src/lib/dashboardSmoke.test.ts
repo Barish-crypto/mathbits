@@ -783,4 +783,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Learning Objective Coverage/);
     assert.match(createStudio, /Human Review/);
   });
+
+  it("M7.10 Universal Autonomous Production Intelligence mode & strategy preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m710-mode-select/);
+    assert.match(createStudio, /m710-intelligence-panel/);
+    assert.match(createStudio, /\/api\/v1\/production-intelligence\/plan/);
+    assert.match(createStudio, /Preview Production Intelligence \(M7\.10\)/);
+    assert.match(createStudio, /FULL_AUTONOMOUS/);
+  });
 });

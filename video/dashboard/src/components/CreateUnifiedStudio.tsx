@@ -602,6 +602,28 @@ export function CreateUnifiedStudio({
     unresolvedRisks: string[];
   } | null>(null);
 
+  // M7.10 Universal Autonomous Production Intelligence state
+  const [m710Mode, setM710Mode] = useState<
+    "FAST" | "STANDARD" | "DEEP_RESEARCH" | "SCIENTIFIC_DOCUMENTARY" | "VISUAL_EXPLORATION" | "FULL_AUTONOMOUS"
+  >("STANDARD");
+  const [m710Busy, setM710Busy] = useState(false);
+  const [m710Plan, setM710Plan] = useState<{
+    id: string;
+    productionMode: string;
+    domain: string;
+    status: string;
+    decisionRationale: string;
+    productionTemplate: { templateId: string; reason: string };
+    researchPlan: { depth: string; readiness: string };
+    explanationPlan: { strategy: string };
+    narrativePlan: { structure: string; style: string };
+    visualDirectionPlan: { representations: string[]; resolution: string; aspectRatio: string };
+    simulationPlan: { required: boolean; status: string; honestyNote: string };
+    audioDirectionPlan: { providerSelected: string; musicProfile: string };
+    decisions: Array<{ decisionId: string; category: string; selectedOption: string; reason: string }>;
+    unavailableCapabilities: Array<{ capability: string; status: string; detail: string }>;
+  } | null>(null);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -1099,6 +1121,45 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setM79Busy(false);
+    }
+  };
+
+  const handlePreviewProductionIntelligence = async () => {
+    if (!topic.trim()) {
+      setErrorMsg(
+        uiLang === "en"
+          ? "Enter a topic first to preview M7.10 autonomous production intelligence."
+          : "Nhập chủ đề trước khi xem kế hoạch trí tuệ sản xuất M7.10."
+      );
+      return;
+    }
+    setErrorMsg("");
+    setM710Busy(true);
+    try {
+      const res = await fetch("/api/v1/production-intelligence/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          language,
+          productionMode: m710Mode,
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        data?: { production_plan?: typeof m710Plan };
+        error?: { message?: string };
+      }>(res);
+      const planObj = parsed.data?.data?.production_plan ?? null;
+      if (!planObj) {
+        setErrorMsg(parsed.data?.error?.message || `M7.10 intelligence preview failed (${parsed.status})`);
+        setM710Plan(null);
+      } else {
+        setM710Plan(planObj);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM710Busy(false);
     }
   };
 
@@ -1903,12 +1964,36 @@ export function CreateUnifiedStudio({
           <button
             type="button"
             onClick={() => void handlePreviewQuality()}
-            disabled={m79Busy || m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            disabled={m710Busy || m79Busy || m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
             className="rounded-lg border border-sky-500/70 bg-sky-950/50 px-4 py-2.5 text-sm font-medium text-sky-200 hover:bg-sky-900/60 disabled:opacity-50"
           >
             {m79Busy
               ? uiLang === "en" ? "Evaluating Quality…" : "Đang đánh giá chất lượng M7.9…"
               : uiLang === "en" ? "Evaluate Educational Quality (M7.9)" : "Đánh giá Chất lượng Giáo dục (M7.9)"}
+          </button>
+          <select
+            data-testid="m710-mode-select"
+            aria-label="M7.10 Production Mode"
+            value={m710Mode}
+            onChange={(e) => setM710Mode(e.target.value as typeof m710Mode)}
+            className="rounded-lg border border-violet-500/70 bg-slate-950 px-3 py-2.5 text-xs font-medium text-violet-200"
+          >
+            <option value="FAST">M7.10 Mode: FAST</option>
+            <option value="STANDARD">M7.10 Mode: STANDARD</option>
+            <option value="DEEP_RESEARCH">M7.10 Mode: DEEP_RESEARCH</option>
+            <option value="SCIENTIFIC_DOCUMENTARY">M7.10 Mode: SCIENTIFIC_DOCUMENTARY</option>
+            <option value="VISUAL_EXPLORATION">M7.10 Mode: VISUAL_EXPLORATION</option>
+            <option value="FULL_AUTONOMOUS">M7.10 Mode: FULL_AUTONOMOUS</option>
+          </select>
+          <button
+            type="button"
+            onClick={() => void handlePreviewProductionIntelligence()}
+            disabled={m710Busy || m79Busy || m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-violet-500/70 bg-violet-950/50 px-4 py-2.5 text-sm font-medium text-violet-200 hover:bg-violet-900/60 disabled:opacity-50"
+          >
+            {m710Busy
+              ? uiLang === "en" ? "Planning M7.10 Intelligence…" : "Đang lập trí tuệ M7.10…"
+              : uiLang === "en" ? "Preview Production Intelligence (M7.10)" : "Xem trước Trí tuệ Sản xuất (M7.10)"}
           </button>
           <button
             type="button"
@@ -2303,6 +2388,39 @@ export function CreateUnifiedStudio({
             )}
             <div className="text-amber-300">
               <strong>Unresolved Risks &amp; Honesty:</strong> {m79Report.unresolvedRisks[0]}
+            </div>
+          </div>
+        )}
+
+        {/* M7.10 Universal Autonomous Production Intelligence Panel */}
+        {m710Plan && (
+          <div
+            data-testid="m710-intelligence-panel"
+            className="rounded-lg border border-violet-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-900/60 pb-2">
+              <strong className="text-violet-200">
+                M7.10 Universal Production Intelligence ({m710Plan.productionMode} · {m710Plan.domain})
+              </strong>
+              <span className="font-mono text-[11px] text-violet-300">
+                Status: {m710Plan.status} · Template: {m710Plan.productionTemplate.templateId}
+              </span>
+            </div>
+            <div className="text-gray-200">
+              <strong>Rationale:</strong> {m710Plan.decisionRationale}
+            </div>
+            <div className="text-gray-300">
+              <strong>Strategy:</strong> Research={m710Plan.researchPlan.depth} ({m710Plan.researchPlan.readiness}) · Explanation={m710Plan.explanationPlan.strategy} · Narrative={m710Plan.narrativePlan.structure} · Audio={m710Plan.audioDirectionPlan.providerSelected}/{m710Plan.audioDirectionPlan.musicProfile}
+            </div>
+            <div className="text-gray-300">
+              <strong>Visual &amp; Simulation:</strong> {m710Plan.visualDirectionPlan.representations.join(", ")} ({m710Plan.visualDirectionPlan.resolution}) · Simulation Required={String(m710Plan.simulationPlan.required)} ({m710Plan.simulationPlan.status})
+            </div>
+            <div className="text-gray-300">
+              <strong>Auditable Decisions:</strong>{" "}
+              {m710Plan.decisions.map((d) => `${d.category}: ${d.selectedOption}`).join(" · ")}
+            </div>
+            <div className="text-amber-300">
+              <strong>Capability Honesty:</strong> {m710Plan.simulationPlan.honestyNote}
             </div>
           </div>
         )}

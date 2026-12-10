@@ -1609,6 +1609,145 @@ export async function handleM69V1Request(
       }
     }
 
+    // ── 3j. M7.10 Universal Autonomous Production Intelligence Engine (/api/v1/production-intelligence/*) ─
+    if (path === "/api/v1/production-intelligence/capabilities" && method === "GET") {
+      const { probeProductionCapabilities } = await import("../m710/index.js");
+      const caps = await probeProductionCapabilities();
+      sendOk({ capabilities: caps });
+      return true;
+    }
+
+    if (path === "/api/v1/production-intelligence/plan" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
+      try {
+        const plan = await m710.createProductionPlan(
+          {
+            ...(body as any),
+            topic: body.topic.trim(),
+            ownerId: user.id,
+          },
+          { idempotencyKey: idempKey }
+        );
+        sendOk({ production_plan: plan }, { status: 201 });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.startsWith("SECURITY_REJECTED")) {
+          sendErr("VALIDATION_ERROR", msg);
+        } else {
+          sendErr("INTERNAL_ERROR", msg);
+        }
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/production-intelligence/execute" && method === "POST") {
+      if (!requireMutatorRole(user, "execute_production_intelligence", sendErr)) return true;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      let plan = null;
+      if (typeof body.planId === "string" && body.planId.trim()) {
+        const scope = await loadOwnershipScope();
+        const found = m710.getPlanById(body.planId.trim(), { isAdmin: scope.isAdmin, userId: user.id });
+        if (!found.found) {
+          sendErr("RESOURCE_NOT_FOUND", `Production intelligence plan "${body.planId}" not found`);
+          return true;
+        }
+        if (!found.allowed || !found.plan) {
+          sendErr("PERMISSION_DENIED", `Access denied to production intelligence plan "${body.planId}"`);
+          return true;
+        }
+        plan = found.plan;
+      } else if (typeof body.topic === "string" && body.topic.trim()) {
+        plan = await m710.createProductionPlan({
+          ...(body as any),
+          topic: body.topic.trim(),
+          ownerId: user.id,
+        });
+      } else {
+        sendErr("VALIDATION_ERROR", "Provide either 'planId' or non-empty 'topic'");
+        return true;
+      }
+      const run = await m710.executeProductionRun(plan, {
+        renderRealMp4: body.renderRealMp4 === true,
+      });
+      sendOk({ production_run: run }, { status: 200 });
+      return true;
+    }
+
+    if (path === "/api/v1/production-intelligence/runs" && method === "GET") {
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      const scope = await loadOwnershipScope();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m710.listRuns({ isAdmin: scope.isAdmin, userId: user.id }, 100);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ runs: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/production-intelligence/memory" && method === "GET") {
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      const items = m710.listMemoryObservations(50);
+      sendOk({ memory_observations: items });
+      return true;
+    }
+
+    const v1ProdPlanMatch = path.match(/^\/api\/v1\/production-intelligence\/plans\/([^/]+)$/);
+    if (v1ProdPlanMatch && method === "GET") {
+      const planId = decodeURIComponent(v1ProdPlanMatch[1]!);
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      const scope = await loadOwnershipScope();
+      const lookup = m710.getPlanById(planId, { isAdmin: scope.isAdmin, userId: user.id });
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Production intelligence plan "${planId}" not found`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.plan) {
+        sendErr("PERMISSION_DENIED", `Access denied to production intelligence plan "${planId}"`);
+        return true;
+      }
+      sendOk({ production_plan: lookup.plan });
+      return true;
+    }
+
+    const v1ProdRunMatch = path.match(/^\/api\/v1\/production-intelligence\/runs\/([^/]+)(?:\/(recover))?$/);
+    if (v1ProdRunMatch) {
+      const runId = decodeURIComponent(v1ProdRunMatch[1]!);
+      const sub = v1ProdRunMatch[2];
+      const { getSharedM710Engine } = await import("../m710/index.js");
+      const m710 = getSharedM710Engine({ db });
+      const scope = await loadOwnershipScope();
+      const lookup = m710.getRunById(runId, { isAdmin: scope.isAdmin, userId: user.id });
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Production intelligence run "${runId}" not found`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.run) {
+        sendErr("PERMISSION_DENIED", `Access denied to production intelligence run "${runId}"`);
+        return true;
+      }
+      if (sub === "recover" && method === "POST") {
+        if (!requireMutatorRole(user, "recover_production_run", sendErr)) return true;
+        const recovered = await m710.recoverRun(runId);
+        sendOk({ production_run: recovered });
+        return true;
+      }
+      if (!sub && method === "GET") {
+        sendOk({ production_run: lookup.run });
+        return true;
+      }
+    }
+
     // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
     if (path === "/api/v1/jobs" && method === "POST") {
       if (!requireMutatorRole(user, "create_job", sendErr)) return true;
