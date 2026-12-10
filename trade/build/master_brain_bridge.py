@@ -36,12 +36,18 @@ DEFAULT_SERVER_OFFSET_HOURS = 2
 DEFAULT_NEWS_CSV = os.path.join(ROOT, "news_blackout.csv")
 NEWS_BLACKOUT_MIN = 30
 EA_HEARTBEAT_LIMIT_SEC = 300  # 5 minutes without EA status log update -> STALE
-DEFAULT_EA_LOG_NAME = "DOW_LIVERMORE_XAU_status.log"
+DEFAULT_EA_LOGS = (
+    ("DOW_LIVERMORE_XAU", "DOW_LIVERMORE_XAU_status.log"),
+    ("GOLD_SCALPER_V2", "GOLD_SCALPER_V2.log"),
+)
 
 
-def evaluate_ea_heartbeat(log_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMIT_SEC):
+def evaluate_ea_heartbeat(log_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMIT_SEC, ea_name=None):
     if not log_path or not os.path.exists(log_path):
-        return {"status": "MISSING", "age_sec": None, "last_line": None}
+        res = {"status": "MISSING", "age_sec": None, "last_line": None}
+        if ea_name:
+            res["ea"] = ea_name
+        return res
     try:
         mtime = os.path.getmtime(log_path)
         age_sec = max(0, round(now_utc.timestamp() - mtime))
@@ -53,13 +59,35 @@ def evaluate_ea_heartbeat(log_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMIT_SEC)
                     last_line = line
         if last_line and len(last_line) > 200:
             last_line = last_line[:200]
-        return {
+        res = {
             "status": "ALIVE" if age_sec <= max_age_sec else "STALE",
             "age_sec": age_sec,
             "last_line": last_line,
         }
+        if ea_name:
+            res["ea"] = ea_name
+        return res
     except OSError:
-        return {"status": "MISSING", "age_sec": None, "last_line": None}
+        res = {"status": "MISSING", "age_sec": None, "last_line": None}
+        if ea_name:
+            res["ea"] = ea_name
+        return res
+
+
+def evaluate_all_ea_heartbeats(data_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMIT_SEC):
+    """Inspect all known EA logs in MQL5\\Files and return (freshest, per_ea_map)."""
+    per_ea = {}
+    candidates = []
+    for name, fname in DEFAULT_EA_LOGS:
+        path = os.path.join(data_path, "MQL5", "Files", fname) if data_path else None
+        hb = evaluate_ea_heartbeat(path, now_utc, max_age_sec=max_age_sec, ea_name=name)
+        per_ea[name] = hb
+        if hb["age_sec"] is not None:
+            candidates.append(hb)
+    if not candidates:
+        return {"status": "MISSING", "age_sec": None, "last_line": None, "ea": None}, per_ea
+    freshest = min(candidates, key=lambda item: item["age_sec"])
+    return freshest, per_ea
 
 
 def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS, blackout_min=NEWS_BLACKOUT_MIN):
@@ -246,10 +274,12 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
     sym = api.symbol_info(symbol)
     raw_positions = api.positions_get(symbol=symbol) if hasattr(api, "positions_get") else None
     news_state, news_detail = evaluate_news_csv(news_csv, now, offset)
-    if ea_log is None and term is not None:
-        data_path = getattr(term, "data_path", None)
-        if data_path:
-            ea_log = os.path.join(data_path, "MQL5", "Files", DEFAULT_EA_LOG_NAME)
+    if ea_log is not None:
+        ea_hb = evaluate_ea_heartbeat(ea_log, now)
+        ea_hbs = None
+    else:
+        data_path = getattr(term, "data_path", None) if term is not None else None
+        ea_hb, ea_hbs = evaluate_all_ea_heartbeats(data_path, now)
 
     snap = {
         "generated_utc": now.isoformat(),
@@ -258,9 +288,11 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
         "server_offset_hours": offset,
         "news_control_state": news_state,
         "news_detail": news_detail,
-        "ea_heartbeat": evaluate_ea_heartbeat(ea_log, now),
+        "ea_heartbeat": ea_hb,
         "errors": [],
     }
+    if ea_hbs is not None:
+        snap["ea_heartbeats"] = ea_hbs
     trade_allowed = bool(term.trade_allowed) if term is not None else None
     if info is not None:
         raw_mode = getattr(info, "trade_mode", None)

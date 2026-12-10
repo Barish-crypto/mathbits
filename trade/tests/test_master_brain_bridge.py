@@ -231,6 +231,24 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(snap["account"]["trade_mode"], "DEMO")
         self.assertEqual(self.mod.TRADE_MODE_NAMES[2], "REAL")
 
+    def test_multi_ea_heartbeat_picks_freshest_active_ea(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            files_dir = os.path.join(tmp, "MQL5", "Files")
+            os.makedirs(files_dir)
+            liv = os.path.join(files_dir, "DOW_LIVERMORE_XAU_status.log")
+            gsv = os.path.join(files_dir, "GOLD_SCALPER_V2.log")
+            with open(liv, "w", encoding="utf-8") as h:
+                h.write("liv old\n")
+            with open(gsv, "w", encoding="utf-8") as h:
+                h.write("gsv fresh\n")
+            os.utime(liv, (NOW.timestamp() - 900, NOW.timestamp() - 900))
+            os.utime(gsv, (NOW.timestamp() - 20, NOW.timestamp() - 20))
+            freshest, per_ea = self.mod.evaluate_all_ea_heartbeats(tmp, NOW)
+            self.assertEqual(freshest["ea"], "GOLD_SCALPER_V2")
+            self.assertEqual(freshest["status"], "ALIVE")
+            self.assertEqual(per_ea["DOW_LIVERMORE_XAU"]["status"], "STALE")
+            self.assertEqual(per_ea["GOLD_SCALPER_V2"]["status"], "ALIVE")
+
 
 if __name__ == "__main__":
     unittest.main()
