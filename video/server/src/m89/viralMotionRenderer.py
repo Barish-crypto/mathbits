@@ -1789,6 +1789,79 @@ def draw_genetic_stage(
     draw.text((x0 + pad, y1 - 44), f"Thế hệ #{gens}/40  |  Độ thích nghi đạt {cur_fit}% -> TỐI ƯU!", font=fonts["mono_xs"], fill=(52, 211, 153))
 
 
+def draw_photosynthesis_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Photosynthesis stages:
+      - Scene 0: Sunlight Photons -> Chloroplast splitting H2O into ATP + rising O2 bubbles
+      - Scene 1: Rotating Calvin Cycle fixing CO2 into Glucose (C6H12O6) rings
+      - Scene 2: Balanced Solar Factory 6CO2 + 6H2O -> C6H12O6 + 6O2
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    cx, cy = (x0 + x1) // 2, y0 + int(h * 0.52)
+    stage = int(scene_idx) % 3
+
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "PHA SÁNG: QUANG NĂNG TÁCH NƯỚC H2O -> ATP + O2", font=fonts["mono_sm"], fill=(250, 204, 21))
+        # Sun at top-left
+        sx, sy = x0 + 88, y0 + 115
+        draw.ellipse([sx - 34, sy - 34, sx + 34, sy + 34], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+        # Chloroplast oval in center
+        rx, ry = int(w * 0.24), int(h * 0.17)
+        draw.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=(6, 78, 59), outline=(52, 211, 153), width=4)
+        draw.text((cx - 56, cy - 12), "LỤC LẠP", font=fonts["bold_sm"], fill=(167, 243, 208))
+        # Animated photon rays from sun to chloroplast
+        for i in range(3):
+            p = (t * 0.9 + i * 0.33) % 1.0
+            px = int(lerp(sx + 30, cx - rx // 2, p))
+            py = int(lerp(sy + 20, cy - ry // 2, p))
+            draw.ellipse([px - 8, py - 8, px + 8, py + 8], fill=(250, 204, 21))
+        # Rising O2 bubbles on the right
+        for i in range(4):
+            bp = (t * 0.7 + i * 0.25) % 1.0
+            bx = cx + rx + 42 + (i % 2) * 34
+            by = int(lerp(cy + 40, y0 + 84, bp))
+            draw.ellipse([bx - 16, by - 16, bx + 16, by + 16], fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+            draw.text((bx - 11, by - 9), "O2", font=fonts["mono_xs"], fill=(2, 6, 23))
+        draw.text((x0 + pad, y1 - 44), "Ánh sáng kích thích diệp lục tách H2O, tạo ATP & giải phóng O2!", font=fonts["mono_xs"], fill=(52, 211, 153))
+        return
+
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "CHU TRÌNH CALVIN: CỐ ĐỊNH CO2 -> ĐƯỜNG GLUCOSE", font=fonts["mono_sm"], fill=(52, 211, 153))
+        r_cyc = int(min(w, h) * 0.24)
+        draw.ellipse([cx - r_cyc, cy - r_cyc, cx + r_cyc, cy + r_cyc], outline=(52, 211, 153), width=5)
+        draw.text((cx - 48, cy - 14), "CALVIN", font=fonts["bold_sm"], fill=(255, 255, 255))
+        nodes = [("CO2", (148, 163, 184)), ("ATP", (250, 204, 21)), ("NADPH", (56, 189, 248)), ("C6H12O6", (52, 211, 153))]
+        for i, (lbl, col) in enumerate(nodes):
+            ang = t * 1.1 + i * (math.pi / 2.0)
+            nx = int(cx + r_cyc * math.cos(ang))
+            ny = int(cy + r_cyc * math.sin(ang))
+            draw.rounded_rectangle([nx - 44, ny - 20, nx + 44, ny + 20], radius=10, fill=(15, 23, 42), outline=col, width=3)
+            draw.text((nx - 32, ny - 10), lbl, font=fonts["mono_xs"], fill=col)
+        draw.text((x0 + pad, y1 - 44), "Chu trình Calvin ghép 6 phân tử CO2 thành 1 phân tử đường Glucose!", font=fonts["mono_xs"], fill=(167, 243, 208))
+        return
+
+    # Scene 2: Balanced Golden Equation 6CO2 + 6H2O -> C6H12O6 + 6O2
+    draw.text((x0 + pad, y0 + 22), "PHƯƠNG TRÌNH VÀNG CỦA SỰ SỐNG TRÊN TRÁI ĐẤT", font=fonts["mono_sm"], fill=(52, 211, 153))
+    cards = [
+        ("ĐẦU VÀO", "6 CO2 + 6 H2O + Ánh sáng", (56, 189, 248), y0 + int(h * 0.24)),
+        ("ĐẦU RA", "1 C6H12O6 (Glucose) + 6 O2", (52, 211, 153), y0 + int(h * 0.56)),
+    ]
+    for title, expr, col, cy_box in cards:
+        draw.rounded_rectangle([x0 + pad, cy_box, x1 - pad, cy_box + 96], radius=18, fill=(15, 23, 42), outline=col, width=3)
+        draw.text((x0 + pad + 20, cy_box + 14), title, font=fonts["mono_xs"], fill=(148, 163, 184))
+        draw.text((x0 + pad + 20, cy_box + 44), expr, font=fonts["bold_sm"], fill=col)
+    draw.text((x0 + pad, y1 - 44), "Nhà máy năng lượng mặt trời sạch lớn nhất hành tinh!", font=fonts["mono_xs"], fill=(250, 204, 21))
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -1854,6 +1927,7 @@ def main() -> None:
         "chemistry": "KEY: Bohr 6e- | pH = -log10[H+] | 2H2 + O2 -> 2H2O",
         "astronomy": "KEY: v = sqrt(GM/r) | Kepler II | v_esc Trái Đất 11.2 km/s",
         "genetic": "KEY: Chọn lọc -> Lai ghép -> Đột biến -> Hội tụ tối ưu",
+        "photosynthesis": "KEY: 6CO2 + 6H2O + Ánh sáng -> C6H12O6 + 6O2",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -1962,6 +2036,8 @@ def main() -> None:
             draw_astronomy_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "genetic":
             draw_genetic_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "photosynthesis":
+            draw_photosynthesis_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

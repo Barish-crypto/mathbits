@@ -48,7 +48,8 @@ export type ViralVisualMode =
   | "mathematics"
   | "chemistry"
   | "astronomy"
-  | "genetic";
+  | "genetic"
+  | "photosynthesis";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -61,6 +62,9 @@ export function resolveViralVisualMode(
   }
   if (/genetic\s*algorithm|di truyền/.test(txt)) {
     return { visualMode: "genetic", sortMode: "merge_sort" };
+  }
+  if (/photosynthesis|quang hợp/.test(txt)) {
+    return { visualMode: "photosynthesis", sortMode: "merge_sort" };
   }
   if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
@@ -206,6 +210,7 @@ export async function renderViralMotionVideoOnly(params: {
       chemistry: [["NGUYÊN TỬ", "Bohr 6e-"], ["THANG pH", "0..14 (-log[H+])"], ["PHẢN ỨNG", "2H2+O2->2H2O"]],
       astronomy: [["QUỸ ĐẠO", "Kepler II"], ["TRÁI ĐẤT", "v_esc 11.2 km/s"], ["SAO MỘC", "v_esc 59.5 km/s"]],
       genetic: [["THẾ HỆ", "1 -> 40"], ["CƠ CHẾ", "Lai ghép & Đột biến"], ["FITNESS", "98% Tối ưu"]],
+      photosynthesis: [["ĐẦU VÀO", "6CO2 + 6H2O"], ["NĂNG LƯỢNG", "Quang năng -> ATP"], ["ĐẦU RA", "Glucose + 6O2"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
