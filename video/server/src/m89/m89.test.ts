@@ -752,4 +752,36 @@ describe("M8.9 — Universal Experience Exporter", () => {
       );
     }
   });
+
+  it("14. Viral Motion Engine v2 eliminates opening black frame, separates 4 NN scenes, highlights STEM keywords naturally & prevents compound Vietnamese splits", async () => {
+    const { splitViralVietnameseCues } = await import("./videoLocalization.js");
+    const nnCues = splitViralVietnameseCues(
+      "Vì sao AI vẽ được tranh và viết code như người thật? Tất cả bắt đầu từ 1 nơ-ron tính tổng trọng số rồi đi qua hàm kích hoạt.",
+      6
+    );
+    for (const c of nnCues) {
+      const lastWord = c.text.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+      assert.ok(
+        !["kích", "hàm", "trọng", "mã", "tìm", "sắp"].includes(lastWord),
+        `Compound Vietnamese phrase must never split across cues: "${c.text}"`
+      );
+    }
+
+    const rendererPyPath = path.join(process.cwd(), "src", "m89", "viralMotionRenderer.py");
+    const pySource = fs.readFileSync(rendererPyPath, "utf8");
+    // 1. No opening black fade-in from 0
+    assert.doesNotMatch(pySource, /if\s+t\s*<\s*0\.25[\s\S]{0,120}alpha\s*=\s*t\s*\/\s*0\.25/);
+    // 2 & 3. Distinct 4-scene Neural Network choreography (Forward -> ReLU/Sigmoid -> Error -> Backprop+MSE)
+    assert.match(pySource, /if\s+scene_idx\s*==\s*0:/);
+    assert.match(pySource, /elif\s+scene_idx\s*==\s*1:/);
+    assert.match(pySource, /elif\s+scene_idx\s*==\s*2:/);
+    assert.match(pySource, /ReLU\(z\)/);
+    assert.match(pySource, /Sigmoid/);
+    assert.match(pySource, /MSE LOSS/);
+    // 4. Natural STEM keyword highlighter replaces per-word solid yellow jumping box
+    assert.match(pySource, /def\s+draw_natural_viral_caption/);
+    // 5. Bottom formula/takeaway + progress bar eliminates empty bottom void
+    assert.match(pySource, /key_formula_by_mode/);
+    assert.match(pySource, /KEY:/);
+  });
 });

@@ -1,27 +1,21 @@
 """
-M8.9 Viral TikTok Motion Graphics Renderer (30fps RGB24 -> FFmpeg stdin)
-Produces broadcast-grade 1080x1920 (9:16), 1920x1080 (16:9), or 1080x1080 (1:1)
-educational STEM reels with:
-  - Cinematic dark-studio neon radial glow backdrop + drifting bokeh particles
-  - Scroll-stopper bold Vietnamese hook typography with smooth spring entry
-  - Continuous 30fps domain-accurate animations (real bar swaps, Binary Search
-    pointer glides, pulsing Neural Network signals, Bitcoin SHA-256 avalanche
-    matrix, A* wavefront & laser path, RK4 Mars vs Earth projectile arcs,
-    3D-projected rotating DNA double helix, Calculus secant->tangent + integral)
-  - Sleek horizontal stat pills (no spreadsheet clutter)
-  - Centered TikTok-style bold karaoke word-highlighted captions inside safe zones
+M8.9 Viral TikTok Motion Graphics Renderer v2 (30fps RGB24 -> FFmpeg stdin)
+Upgraded for zero black intro, distinct per-scene animated diagrams, true 30fps
+pulsing neurons/synapses/charts, natural keyword-emphasized captions, and full
+balanced 9:16 vertical composition.
 """
 from __future__ import annotations
 
 import json
 import math
 import os
+import re
 import subprocess
 import sys
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image, ImageDraw, ImageFont
 
 
 def hex_to_rgb(h: str) -> Tuple[int, int, int]:
@@ -35,6 +29,11 @@ def lerp(a: float, b: float, t: float) -> float:
     return a + (b - a) * max(0.0, min(1.0, t))
 
 
+def lerp_rgb(c1: Tuple[int, int, int], c2: Tuple[int, int, int], t: float) -> Tuple[int, int, int]:
+    t = max(0.0, min(1.0, t))
+    return (int(c1[0] + (c2[0] - c1[0]) * t), int(c1[1] + (c2[1] - c1[1]) * t), int(c1[2] + (c2[2] - c1[2]) * t))
+
+
 def ease_out_cubic(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return 1.0 - (1.0 - t) ** 3
@@ -43,13 +42,6 @@ def ease_out_cubic(t: float) -> float:
 def ease_in_out_cubic(t: float) -> float:
     t = max(0.0, min(1.0, t))
     return 4 * t * t * t if t < 0.5 else 1 - ((-2 * t + 2) ** 3) / 2
-
-
-def ease_out_back(t: float) -> float:
-    t = max(0.0, min(1.0, t))
-    c1 = 1.70158
-    c3 = c1 + 1.0
-    return 1.0 + c3 * ((t - 1.0) ** 3) + c1 * ((t - 1.0) ** 2)
 
 
 def load_font(candidates: List[str], size: int) -> ImageFont.FreeTypeFont:
@@ -80,66 +72,53 @@ MONO_FONTS = [
     "/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf",
 ]
 
+KEYWORD_RE = re.compile(
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log)$",
+    re.IGNORECASE,
+)
+
+
+def is_emphasis_word(word: str) -> bool:
+    clean = re.sub(r"^[,.;:!?\"'()—-]+|[,.;:!?\"'()—-]+$", "", word)
+    if not clean:
+        return False
+    if KEYWORD_RE.match(clean):
+        return True
+    if any(ch.isdigit() for ch in clean) and len(clean) >= 2:
+        return True
+    if clean.isupper() and len(clean) >= 2:
+        return True
+    return False
+
 
 def build_backdrop(w: int, h: int, accent: Tuple[int, int, int], accent2: Tuple[int, int, int]) -> Image.Image:
-    """Pre-render deep obsidian-indigo studio backdrop with dual neon radial glow & fine dot grid."""
+    """Pre-render deep obsidian-indigo studio backdrop with dual neon radial glow & subtle dot grid."""
     yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
     xn = xx / float(w)
     yn = yy / float(h)
 
-    # Base vertical dark gradient (#050816 -> #0b1228)
-    r = 5.0 + 9.0 * yn
-    g = 8.0 + 11.0 * yn
-    b = 20.0 + 24.0 * yn
+    r = 6.0 + 10.0 * yn
+    g = 10.0 + 12.0 * yn
+    b = 24.0 + 26.0 * yn
 
-    # Top-left accent radial orb
-    d1 = np.sqrt((xn - 0.18) ** 2 * 1.4 + (yn - 0.14) ** 2 * 2.2)
-    g1 = np.exp(-d1 * d1 * 3.6) * 0.30
+    d1 = np.sqrt((xn - 0.16) ** 2 * 1.4 + (yn - 0.12) ** 2 * 2.2)
+    g1 = np.exp(-d1 * d1 * 3.2) * 0.34
 
-    # Mid-right secondary radial orb
-    d2 = np.sqrt((xn - 0.84) ** 2 * 1.5 + (yn - 0.56) ** 2 * 2.0)
-    g2 = np.exp(-d2 * d2 * 3.4) * 0.24
+    d2 = np.sqrt((xn - 0.85) ** 2 * 1.4 + (yn - 0.52) ** 2 * 2.0)
+    g2 = np.exp(-d2 * d2 * 3.0) * 0.28
 
-    # Bottom subtle ambient lift
-    d3 = np.sqrt((xn - 0.48) ** 2 * 1.2 + (yn - 0.86) ** 2 * 2.8)
-    g3 = np.exp(-d3 * d3 * 4.0) * 0.16
+    d3 = np.sqrt((xn - 0.45) ** 2 * 1.1 + (yn - 0.90) ** 2 * 2.5)
+    g3 = np.exp(-d3 * d3 * 3.2) * 0.24
 
     r = np.clip(r + accent[0] * (g1 + g3) + accent2[0] * g2, 0, 255).astype(np.uint8)
     g = np.clip(g + accent[1] * (g1 + g3) + accent2[1] * g2, 0, 255).astype(np.uint8)
     b = np.clip(b + accent[2] * (g1 + g3) + accent2[2] * g2, 0, 255).astype(np.uint8)
 
     arr = np.stack([r, g, b], axis=-1)
-    # Subtle architectural dot grid every 44px
     step = 44
     grid_mask = ((np.arange(h)[:, None] % step) == 0) & ((np.arange(w)[None, :] % step) == 0)
     arr[grid_mask] = np.clip(arr[grid_mask].astype(np.int16) + 18, 0, 255).astype(np.uint8)
     return Image.fromarray(arr, mode="RGB")
-
-
-def wrap_text_px(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_w: int, max_lines: int) -> List[str]:
-    words = text.strip().split()
-    if not words:
-        return []
-    lines: List[str] = []
-    cur = ""
-    for w in words:
-        cand = f"{cur} {w}".strip()
-        bbox = draw.textbbox((0, 0), cand, font=font)
-        if bbox[2] - bbox[0] <= max_w or not cur:
-            cur = cand
-        else:
-            lines.append(cur)
-            cur = w
-            if len(lines) >= max_lines - 1:
-                # Pack remaining words into last line cleanly
-                idx = words.index(w)
-                break
-    if cur and len(lines) < max_lines:
-        lines.append(cur)
-    # Re-pack cleanly if we broke early
-    if len(lines) == max_lines:
-        return lines
-    return lines[:max_lines]
 
 
 def wrap_lines_exact(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeTypeFont, max_w: int, max_lines: int = 2) -> List[str]:
@@ -178,8 +157,7 @@ def draw_text_shadow(
 
 
 # ---------------------------------------------------------------------------
-# REAL SORTING TRACE GENERATOR (Produces smooth bar swaps for QuickSort /
-# Merge Sort / Bubble Sort so bars ACTUALLY glide and swap at 30fps!)
+# REAL SORTING TRACE GENERATOR
 # ---------------------------------------------------------------------------
 def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]]:
     arr = list(init_vals)
@@ -188,16 +166,7 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
     swaps = 0
 
     def rec(kind: str, i: int, j: int, pivot: int = -1, note: str = "") -> None:
-        events.append({
-            "kind": kind,
-            "i": i,
-            "j": j,
-            "pivot": pivot,
-            "state": list(arr),
-            "comps": comps,
-            "swaps": swaps,
-            "note": note,
-        })
+        events.append({"kind": kind, "i": i, "j": j, "pivot": pivot, "state": list(arr), "comps": comps, "swaps": swaps, "note": note})
 
     if mode == "quick_sort":
         def qsort(lo: int, hi: int) -> None:
@@ -209,7 +178,7 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
             rec("pivot", hi, hi, pivot=hi, note=f"Chọn Pivot = {piv_val}")
             for j in range(lo, hi):
                 comps += 1
-                rec("compare", j, hi, pivot=hi, note=f"So sánh {arr[j]} với Pivot {piv_val}")
+                rec("compare", j, hi, pivot=hi, note=f"So sánh {arr[j]} vs Pivot {piv_val}")
                 if arr[j] <= piv_val:
                     if i != j:
                         swaps += 1
@@ -218,7 +187,7 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
                     i += 1
             if i != hi:
                 swaps += 1
-                rec("swap", i, hi, pivot=i, note=f"Khóa Pivot {piv_val} vào vị trí [{i}]")
+                rec("swap", i, hi, pivot=i, note=f"Khóa Pivot {piv_val} tại [{i}]")
                 arr[i], arr[hi] = arr[hi], arr[i]
             qsort(lo, i - 1)
             qsort(i + 1, hi)
@@ -234,7 +203,6 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
                     rec("swap", j, j + 1, pivot=n - p, note=f"Đổi chỗ {arr[j]} <-> {arr[j+1]}")
                     arr[j], arr[j + 1] = arr[j + 1], arr[j]
     else:
-        # Merge sort bottom-up / top-down recorded as real placement events
         def msort(lo: int, hi: int) -> None:
             nonlocal comps, swaps
             if lo >= hi:
@@ -248,7 +216,7 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
             k = lo
             while li < len(left) and ri < len(right):
                 comps += 1
-                rec("compare", lo + li, mid + 1 + ri, pivot=mid, note=f"Trộn: so sánh {left[li]} vs {right[ri]}")
+                rec("compare", lo + li, mid + 1 + ri, pivot=mid, note=f"Trộn {left[li]} vs {right[ri]}")
                 if left[li] <= right[ri]:
                     arr[k] = left[li]
                     li += 1
@@ -256,30 +224,31 @@ def build_sorting_events(mode: str, init_vals: List[int]) -> List[Dict[str, Any]
                     swaps += 1
                     arr[k] = right[ri]
                     ri += 1
-                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} vào vị trí [{k}]")
+                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} -> [{k}]")
                 k += 1
             while li < len(left):
                 arr[k] = left[li]
                 li += 1
-                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} vào vị trí [{k}]")
+                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} -> [{k}]")
                 k += 1
             while ri < len(right):
                 arr[k] = right[ri]
                 ri += 1
-                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} vào vị trí [{k}]")
+                rec("place", k, mid, pivot=mid, note=f"Đặt {arr[k]} -> [{k}]")
                 k += 1
         msort(0, len(arr) - 1)
 
-    events.append({"kind": "done", "i": -1, "j": -1, "pivot": -1, "state": list(arr), "comps": comps, "swaps": swaps, "note": "HOÀN TẤT — MẢNG ĐÃ TĂNG DẦN!"})
+    events.append({"kind": "done", "i": -1, "j": -1, "pivot": -1, "state": list(arr), "comps": comps, "swaps": swaps, "note": "HOÀN TẤT — MẢNG TĂNG DẦN!"})
     return events
 
 
 # ---------------------------------------------------------------------------
-# DOMAIN HERO STAGE RENDERERS (30fps Continuous Animation!)
+# DOMAIN HERO STAGE RENDERERS (Distinct Per-Scene Views + Dynamic 30fps Motion!)
 # ---------------------------------------------------------------------------
 def draw_sorting_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     global_t_norm: float,
     scene_idx: int,
@@ -289,12 +258,9 @@ def draw_sorting_stage(
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> Tuple[int, int]:
     x0, y0, x1, y1 = rect
-    sw = x1 - x0
-    sh = y1 - y0
+    sw, sh = x1 - x0, y1 - y0
     pad = 36
 
-    # Map global video progress across the real sorting event trace!
-    # Reserve final 18% of video for triumphant emerald sweep
     active_span = 0.82
     ev_count = max(1, len(events) - 1)
     if global_t_norm >= active_span:
@@ -315,60 +281,53 @@ def draw_sorting_stage(
     bar_w = max(28, int((sw - pad * 2 - gap * (n - 1)) / n))
     total_w = n * bar_w + (n - 1) * gap
     start_x = x0 + (sw - total_w) // 2
-    base_y = y1 - 78
-    chart_h = sh - 178
+    base_y = y1 - 86
+    chart_h = sh - 200
 
-    # Top stage live banner
     algo_title = "QUICKSORT  |  PHÂN HOẠCH PIVOT" if sort_mode == "quick_sort" else ("BUBBLE SORT  |  NỔI BỌT CẶP KỀ" if sort_mode == "bubble_sort" else "MERGE SORT  |  CHIA ĐỂ TRỊ O(n log n)")
     draw.text((x0 + pad, y0 + 22), algo_title, font=fonts["mono_sm"], fill=accent)
 
-    # Live step status pill on top right of stage
     note = ev.get("note", "")
     nb = draw.textbbox((0, 0), note, font=fonts["mono_xs"])
     nw = nb[2] - nb[0]
     if x0 + sw - pad - nw > x0 + pad + 260:
         draw.text((x1 - pad - nw, y0 + 24), note, font=fonts["mono_xs"], fill=(251, 191, 36) if sweep_prog == 0 else (52, 211, 153))
 
-    # Subtle horizontal guide lines inside stage
-    for k in range(1, 4):
-        gy = int(base_y - chart_h * (k / 4.0))
+    for k in range(1, 5):
+        gy = int(base_y - chart_h * (k / 5.0))
         draw.line([(x0 + pad, gy), (x1 - pad, gy)], fill=(30, 41, 59), width=1)
 
-    # Compute smooth gliding x positions during swaps!
     is_swap = ev["kind"] == "swap" and ev["i"] != ev["j"]
     ease_s = ease_in_out_cubic(sub_t)
 
-    # If QuickSort has an active pivot, draw a glowing horizontal pivot laser line + clean top-left badge
     piv_idx = ev.get("pivot", -1)
     if sort_mode == "quick_sort" and 0 <= piv_idx < n and sweep_prog == 0:
         piv_h = max(36, int((chart_h * state[piv_idx]) / max_val))
         py = base_y - piv_h
         draw.line([(x0 + pad, py), (x1 - pad, py)], fill=(236, 72, 153), width=3)
-        draw.rounded_rectangle([x0 + pad, y0 + 54, x0 + pad + 168, y0 + 86], radius=10, fill=(131, 24, 67), outline=(236, 72, 153), width=2)
-        draw.text((x0 + pad + 14, y0 + 60), f"PIVOT = {state[piv_idx]}", font=fonts["mono_xs"], fill=(253, 242, 248))
+        draw.rounded_rectangle([x0 + pad, y0 + 54, x0 + pad + 168, y0 + 88], radius=10, fill=(131, 24, 67), outline=(236, 72, 153), width=2)
+        draw.text((x0 + pad + 14, y0 + 61), f"PIVOT = {state[piv_idx]}", font=fonts["mono_xs"], fill=(253, 242, 248))
 
-    # Draw static bars first, then actively swapping bars on top so gliding swaps never clip behind other bars!
     active_set = {ev["i"], ev["j"]} if is_swap else set()
     draw_order = [k for k in range(n) if k not in active_set] + [k for k in range(n) if k in active_set]
 
     for idx_b in draw_order:
         val = state[idx_b]
-        bh = max(36, int((chart_h * val) / max_val))
+        bh = max(40, int((chart_h * val) / max_val))
         bx = float(start_x + idx_b * (bar_w + gap))
         lift = 0.0
 
         if is_swap and idx_b == ev["i"]:
             target_x = float(start_x + ev["j"] * (bar_w + gap))
             bx = lerp(bx, target_x, ease_s)
-            lift = math.sin(ease_s * math.pi) * 28.0
+            lift = math.sin(ease_s * math.pi) * 32.0
         elif is_swap and idx_b == ev["j"]:
             target_x = float(start_x + ev["i"] * (bar_w + gap))
             bx = lerp(bx, target_x, ease_s)
-            lift = -math.sin(ease_s * math.pi) * 16.0
+            lift = -math.sin(ease_s * math.pi) * 18.0
 
         by = base_y - bh - lift
 
-        # Determine neon bar color
         if sweep_prog > 0:
             lit = idx_b <= int(sweep_prog * (n + 1))
             col = (16, 185, 129) if lit else (34, 211, 238)
@@ -390,46 +349,306 @@ def draw_sorting_stage(
             top_col = (96, 165, 250)
 
         ix0, iy0, ix1, iy1 = int(bx), int(by), int(bx + bar_w), int(base_y - lift)
-        # Soft outer neon highlight for active bars
         if (is_swap and idx_b in (ev["i"], ev["j"])) or (sweep_prog > 0 and idx_b <= int(sweep_prog * (n + 1))):
             draw.rounded_rectangle([ix0 - 4, iy0 - 4, ix1 + 4, iy1 + 4], radius=16, outline=top_col, width=3)
 
         draw.rounded_rectangle([ix0, iy0, ix1, iy1], radius=14, fill=col)
-        # Crisp bright top cap
         draw.rounded_rectangle([ix0 + 3, iy0 + 3, ix1 - 3, min(iy1 - 2, iy0 + 12)], radius=6, fill=top_col)
 
-        # Value label right above bar
         v_str = str(val)
         vb = draw.textbbox((0, 0), v_str, font=fonts["mono_md"])
-        vw = vb[2] - vb[0]
-        draw_text_shadow(draw, (ix0 + (bar_w - vw) / 2, iy0 - 36), v_str, fonts["mono_md"], (255, 255, 255), offset=2)
+        draw_text_shadow(draw, (ix0 + (bar_w - (vb[2] - vb[0])) / 2, iy0 - 36), v_str, fonts["mono_md"], (255, 255, 255), offset=2)
 
-        # Index underneath
         idx_str = f"[{idx_b}]"
         ib = draw.textbbox((0, 0), idx_str, font=fonts["mono_xs"])
         draw.text((start_x + idx_b * (bar_w + gap) + (bar_w - (ib[2] - ib[0])) / 2, base_y + 14), idx_str, font=fonts["mono_xs"], fill=(100, 116, 139))
 
-    # Draw glowing swap arc connecting the two swapping bars!
     if is_swap:
         ax0 = start_x + ev["i"] * (bar_w + gap) + bar_w // 2
         ax1 = start_x + ev["j"] * (bar_w + gap) + bar_w // 2
-        lo_x, hi_x = min(ax0, ax1), max(ax0, ax1)
-        draw.arc([lo_x, base_y + 30, hi_x, base_y + 68], start=0, end=180, fill=(251, 191, 36), width=4)
+        draw.arc([min(ax0, ax1), base_y + 32, max(ax0, ax1), base_y + 72], start=0, end=180, fill=(251, 191, 36), width=4)
 
     return ev["comps"], ev["swaps"]
+
+
+def draw_neural_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """
+    4 DISTINCT per-scene Neural Network animations with genuine 30fps motion:
+      - Scene 0: Input -> Hidden Weight Multiplication Beams + live dot-product readout
+      - Scene 1: Animated ReLU(z) vs Sigmoid(z) Activation Function Graph with moving sweep orb
+      - Scene 2: Forward Prediction y^ vs Target y Duel Meters + pulsing MSE Error bracket
+      - Scene 3: Animated Backpropagation Reverse Gradient Waves + Live Descending MSE Loss Curve
+    """
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 36
+
+    if scene_idx == 0:
+        # SCENE 0: INPUTS -> WEIGHTED SYNAPSE BEAMS -> HIDDEN NEURONS (LIVE MULTIPLICATION!)
+        draw.text((x0 + pad, y0 + 22), "CẢNH 1  |  NHÂN TRỌNG SỐ w·x + b THEO THỜI GIAN THỰC", font=fonts["mono_sm"], fill=(56, 189, 248))
+
+        in_x = x0 + int(sw * 0.16)
+        hid_x = x0 + int(sw * 0.56)
+        out_x = x0 + int(sw * 0.86)
+        top_y = y0 + 88
+        net_h = int(sh * 0.62)
+
+        in_vals = [0.85, 0.42, 0.91]
+        weights = [[0.78, -0.34, 0.62], [0.51, 0.93, -0.28], [-0.40, 0.66, 0.84], [0.35, 0.48, 0.72]]
+        in_pts = [(in_x, top_y + int((i + 0.5) * net_h / 3)) for i in range(3)]
+        hid_pts = [(hid_x, top_y + int((j + 0.5) * net_h / 4)) for j in range(4)]
+        out_pts = [(out_x, top_y + int((k + 0.5) * net_h / 2)) for k in range(2)]
+
+        # Continuous global-time signal wave firing from Input -> Hidden -> Output!
+        for i, (ax, ay) in enumerate(in_pts):
+            for j, (bx, by) in enumerate(hid_pts):
+                p = (t * 0.95 + i * 0.23 + j * 0.14) % 1.0
+                active_glow = math.sin(p * math.pi)
+                line_col = lerp_rgb((40, 52, 78), (168, 85, 247), active_glow * 0.95)
+                draw.line([(ax, ay), (bx, by)], fill=line_col, width=4 if active_glow > 0.5 else 2)
+                # Comet trail + glowing orb
+                p0 = max(0.0, p - 0.14)
+                tx0, ty0 = int(lerp(ax, bx, p0)), int(lerp(ay, by, p0))
+                px, py = int(lerp(ax, bx, p)), int(lerp(ay, by, p))
+                draw.line([(tx0, ty0), (px, py)], fill=(192, 132, 252), width=6)
+                draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=(168, 85, 247))
+                draw.ellipse([px - 4, py - 4, px + 4, py + 4], fill=(255, 255, 255))
+
+        for j, (ax, ay) in enumerate(hid_pts):
+            for k, (bx, by) in enumerate(out_pts):
+                p = (t * 0.85 + 0.45 + j * 0.18 + k * 0.25) % 1.0
+                draw.line([(ax, ay), (bx, by)], fill=(38, 56, 86), width=2)
+                px, py = int(lerp(ax, bx, p)), int(lerp(ay, by, p))
+                draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=(56, 189, 248))
+
+        # Pulsing Input Nodes with live values
+        for i, (nx, ny) in enumerate(in_pts):
+            pulse = 0.5 + 0.5 * math.sin(t * 5.2 + i * 1.4)
+            r = int(30 + 6 * pulse)
+            draw.ellipse([nx - r - 8, ny - r - 8, nx + r + 8, ny + r + 8], outline=(56, 189, 248), width=2)
+            draw.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(12, 34, 64), outline=(125, 211, 252), width=4)
+            lbl = f"x{i}"
+            lb = draw.textbbox((0, 0), lbl, font=fonts["mono_sm"])
+            draw.text((nx - (lb[2] - lb[0]) / 2, ny - 14), lbl, font=fonts["mono_sm"], fill=(255, 255, 255))
+            draw.text((nx - 24, ny + r + 6), f"{in_vals[i]:.2f}", font=fonts["mono_xs"], fill=(125, 211, 252))
+
+        # Pulsing Hidden Nodes firing bright when pulses arrive
+        for j, (nx, ny) in enumerate(hid_pts):
+            pulse = 0.5 + 0.5 * math.sin(t * 6.0 - j * 0.9)
+            r = int(28 + 7 * pulse)
+            ring_r = int(r + 6 + 10 * ((t * 1.1 + j * 0.25) % 1.0))
+            draw.ellipse([nx - ring_r, ny - ring_r, nx + ring_r, ny + ring_r], outline=(139, 92, 246), width=2)
+            draw.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(38, 18, 68), outline=(216, 180, 254), width=4)
+            lbl = f"h{j}"
+            lb = draw.textbbox((0, 0), lbl, font=fonts["mono_sm"])
+            draw.text((nx - (lb[2] - lb[0]) / 2, ny - 12), lbl, font=fonts["mono_sm"], fill=(255, 255, 255))
+
+        for k, (nx, ny) in enumerate(out_pts):
+            r = 26
+            draw.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(8, 42, 38), outline=(52, 211, 153), width=4)
+            lbl = f"y{k}"
+            lb = draw.textbbox((0, 0), lbl, font=fonts["mono_sm"])
+            draw.text((nx - (lb[2] - lb[0]) / 2, ny - 12), lbl, font=fonts["mono_sm"], fill=(167, 243, 208))
+
+        # Live animated formula bar at bottom of stage
+        live_z = 0.40 + 0.85 * math.sin(t * 2.1)
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(168, 85, 247), width=2)
+        draw.text((x0 + pad + 24, y1 - 92), f"z = w0·x0 + w1·x1 + w2·x2 + b   =   {live_z:+.2f}", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((x0 + pad + 24, y1 - 54), "Mỗi liên kết nhân trọng số riêng -> lọc đặc trưng đầu vào", font=fonts["mono_xs"], fill=(203, 213, 225))
+
+    elif scene_idx == 1:
+        # SCENE 1: LIVE ANIMATED ReLU(z) vs Sigmoid(z) ACTIVATION CURVE STAGE!
+        draw.text((x0 + pad, y0 + 22), "CẢNH 2  |  HÀM KÍCH HOẠT PHI TUYẾN ReLU(z) & SIGMOID", font=fonts["mono_sm"], fill=(216, 180, 254))
+
+        gx0, gy0 = x0 + pad + 24, y0 + 86
+        gx1, gy1 = x1 - pad - 16, y1 - 160
+        gw, gh = gx1 - gx0, gy1 - gy0
+        cx = gx0 + gw // 2
+        cy = gy0 + int(gh * 0.78)
+
+        # Axes + subtle grid
+        for k in range(-3, 4):
+            xx = cx + int((k / 3.5) * (gw / 2))
+            draw.line([(xx, gy0), (xx, gy1)], fill=(25, 35, 58), width=1)
+        draw.line([(gx0, cy), (gx1, cy)], fill=(148, 163, 184), width=3)
+        draw.line([(cx, gy0), (cx, gy1)], fill=(148, 163, 184), width=3)
+        draw.text((gx1 - 36, cy + 8), "z", font=fonts["mono_sm"], fill=(148, 163, 184))
+        draw.text((cx + 12, gy0 + 4), "a(z)", font=fonts["mono_sm"], fill=(148, 163, 184))
+
+        def z_to_px(zv: float, av: float) -> Tuple[int, int]:
+            px = int(cx + (zv / 3.5) * (gw * 0.48))
+            py = int(cy - (av / 3.2) * (gh * 0.72))
+            return (px, py)
+
+        # Draw Sigmoid curve (scaled x2.2 for visibility)
+        sig_pts = [z_to_px(-3.4 + k * 0.1, (1.0 / (1.0 + math.exp(-(-3.4 + k * 0.1)))) * 2.2) for k in range(69)]
+        draw.line(sig_pts, fill=(56, 189, 248), width=5)
+
+        # Draw ReLU curve: max(0, z)
+        relu_pts = [z_to_px(-3.4 + k * 0.1, max(0.0, -3.4 + k * 0.1)) for k in range(69)]
+        draw.line(relu_pts, fill=(192, 132, 252), width=6)
+
+        # Live sweeping input z moving smoothly back and forth across [-3.0, +3.0]!
+        z_cur = -3.0 + 6.0 * (0.5 - 0.5 * math.cos(t_norm * math.pi * 2.0))
+        relu_val = max(0.0, z_cur)
+        sig_val = 1.0 / (1.0 + math.exp(-z_cur))
+
+        rx, ry = z_to_px(z_cur, relu_val)
+        sx, sy = z_to_px(z_cur, sig_val * 2.2)
+        draw.line([(rx, gy0), (rx, gy1)], fill=(250, 204, 21), width=2)
+
+        # Glowing moving orbs on BOTH curves!
+        pulse = 4 + int(5 * (0.5 + 0.5 * math.sin(t * 10.0)))
+        draw.ellipse([rx - 14 - pulse, ry - 14 - pulse, rx + 14 + pulse, ry + 14 + pulse], outline=(216, 180, 254), width=3)
+        draw.ellipse([rx - 12, ry - 12, rx + 12, ry + 12], fill=(250, 204, 21))
+        draw.ellipse([sx - 10, sy - 10, sx + 10, sy + 10], fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+
+        # Legend pills
+        draw.rounded_rectangle([gx0 + 12, gy0 + 14, gx0 + 250, gy0 + 52], radius=10, fill=(38, 18, 68), outline=(192, 132, 252), width=2)
+        draw.text((gx0 + 24, gy0 + 22), "ReLU = max(0, z)", font=fonts["mono_xs"], fill=(233, 213, 255))
+        draw.rounded_rectangle([gx0 + 12, gy0 + 62, gx0 + 250, gy0 + 100], radius=10, fill=(12, 34, 64), outline=(56, 189, 248), width=2)
+        draw.text((gx0 + 24, gy0 + 70), "Sigmoid = 1/(1+e^-z)", font=fonts["mono_xs"], fill=(186, 230, 253))
+
+        # Live animated readout bar
+        draw.rounded_rectangle([x0 + pad, y1 - 124, x1 - pad, y1 - 26], radius=18, fill=(15, 23, 46), outline=(56, 189, 248), width=2)
+        draw.text((x0 + pad + 24, y1 - 106), f"z = {z_cur:+.2f}   ->   ReLU = {relu_val:.2f}   |   Sigmoid = {sig_val:.2f}", font=fonts["bold_sm"], fill=(250, 204, 21))
+        status = "VÙNG KÍCH HOẠT (> 0): Tín hiệu đi qua mạnh mẽ!" if z_cur > 0 else "VÙNG TẮT (<= 0): ReLU khóa tín hiệu âm về 0!"
+        draw.text((x0 + pad + 24, y1 - 62), status, font=fonts["mono_xs"], fill=(52, 211, 153) if z_cur > 0 else (248, 113, 113))
+
+    elif scene_idx == 2:
+        # SCENE 2: FORWARD PREDICTION y^ vs TARGET y DUEL METERS + PULSING MSE ERROR!
+        draw.text((x0 + pad, y0 + 22), "CẢNH 3  |  SO SÁNH DỰ ĐOÁN y^ vs ĐÁP ÁN THẬT (MSE)", font=fonts["mono_sm"], fill=(52, 211, 153))
+
+        # Animate prediction improving dynamically across the scene (0.28 -> 0.89 toward Target 1.00)
+        yhat = lerp(0.28, 0.89, ease_in_out_cubic(t_norm))
+        target = 1.00
+        mse = (target - yhat) ** 2
+
+        bar_base_y = y1 - 165
+        bar_max_h = sh - 300
+        bar_w = int(sw * 0.22)
+        bx1 = x0 + int(sw * 0.16)
+        bx2 = x0 + int(sw * 0.56)
+
+        # Target meter (fixed 1.00 emerald)
+        th = bar_max_h
+        draw.rounded_rectangle([bx2, bar_base_y - th, bx2 + bar_w, bar_base_y], radius=22, fill=(16, 185, 129), outline=(167, 243, 208), width=3)
+        draw.text((bx2 + 18, bar_base_y - th - 42), "ĐÁP ÁN y = 1.00", font=fonts["mono_sm"], fill=(110, 231, 183))
+
+        # Prediction meter (growing dynamically!)
+        ph = max(48, int(bar_max_h * yhat))
+        pred_col = lerp_rgb((239, 68, 68), (56, 189, 248), yhat)
+        draw.rounded_rectangle([bx1, bar_base_y - ph, bx1 + bar_w, bar_base_y], radius=22, fill=pred_col, outline=(255, 255, 255), width=3)
+        draw.text((bx1 + 6, bar_base_y - ph - 42), f"DỰ ĐOÁN y^ = {yhat:.2f}", font=fonts["mono_sm"], fill=(250, 204, 21))
+
+        # Pulsing crimson error gap bracket between y^ and y!
+        gap_top = bar_base_y - th
+        gap_bot = bar_base_y - ph
+        mid_x = (bx1 + bar_w + bx2) // 2
+        if gap_bot - gap_top > 18:
+            draw.line([(bx1 + bar_w + 12, gap_top), (bx2 - 12, gap_top)], fill=(248, 113, 113), width=2)
+            draw.line([(bx1 + bar_w + 12, gap_bot), (bx2 - 12, gap_bot)], fill=(248, 113, 113), width=2)
+            draw.line([(mid_x, gap_top), (mid_x, gap_bot)], fill=(244, 63, 94), width=5)
+            err_y = (gap_top + gap_bot) // 2 - 20
+            draw.rounded_rectangle([mid_x - 86, err_y, mid_x + 86, err_y + 42], radius=12, fill=(127, 29, 29), outline=(248, 113, 113), width=2)
+            draw.text((mid_x - 70, err_y + 10), f"SAI LỆCH: {target - yhat:.2f}", font=fonts["mono_xs"], fill=(254, 226, 226))
+
+        # Live MSE formula readout box
+        draw.rounded_rectangle([x0 + pad, y1 - 124, x1 - pad, y1 - 26], radius=18, fill=(15, 23, 46), outline=(244, 63, 94) if mse > 0.1 else (52, 211, 153), width=3)
+        draw.text((x0 + pad + 24, y1 - 106), f"MSE = (y - y^)^2  =  ({target:.2f} - {yhat:.2f})^2  =  {mse:.4f}", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((x0 + pad + 24, y1 - 62), "Sai số càng nhỏ => mạng dự đoán càng chính xác!", font=fonts["mono_xs"], fill=(203, 213, 225))
+
+    else:
+        # SCENE 3: TRUE REVERSE BACKPROPAGATION GRADIENT WAVES + ANIMATED MSE DESCENT CURVE!
+        draw.text((x0 + pad, y0 + 22), "CẢNH 4  |  LAN TRUYỀN NGƯỢC & HẠ GRADIENT GIẢM MSE", font=fonts["mono_sm"], fill=(251, 191, 36))
+
+        # Top half: Reverse gradient pulses flowing RIGHT -> LEFT (Output -> Hidden -> Input)!
+        layers = [3, 4, 2]
+        lx = [x0 + int(sw * 0.16), x0 + int(sw * 0.50), x0 + int(sw * 0.84)]
+        net_top = y0 + 74
+        net_h = int(sh * 0.40)
+        pts = [[(lx[li], net_top + int((ni + 0.5) * (net_h / cnt))) for ni in range(cnt)] for li, cnt in enumerate(layers)]
+
+        for li in range(len(layers) - 1, 0, -1):
+            for a_idx, (ax, ay) in enumerate(pts[li]):
+                for b_idx, (bx, by) in enumerate(pts[li - 1]):
+                    # Reverse pulse flowing from layer li -> li-1!
+                    p = (t * 1.15 + a_idx * 0.21 + b_idx * 0.13 + (2 - li) * 0.35) % 1.0
+                    glow = math.sin(p * math.pi)
+                    draw.line([(ax, ay), (bx, by)], fill=lerp_rgb((55, 32, 48), (244, 63, 94), glow), width=3)
+                    p0 = max(0.0, p - 0.15)
+                    tx0, ty0 = int(lerp(ax, bx, p0)), int(lerp(ay, by, p0))
+                    px, py = int(lerp(ax, bx, p)), int(lerp(ay, by, p))
+                    draw.line([(tx0, ty0), (px, py)], fill=(251, 191, 36), width=5)
+                    draw.ellipse([px - 7, py - 7, px + 7, py + 7], fill=(244, 63, 94))
+                    draw.ellipse([px - 3, py - 3, px + 3, py + 3], fill=(255, 255, 255))
+
+        for li, col_pts in enumerate(pts):
+            for ni, (nx, ny) in enumerate(col_pts):
+                pulse = 0.5 + 0.5 * math.sin(t * 7.0 + li + ni)
+                r = int(23 + 5 * pulse)
+                col = lerp_rgb((244, 63, 94), (16, 185, 129), t_norm)
+                draw.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(15, 23, 42), outline=col, width=4)
+                lbl = f"x{ni}" if li == 0 else (f"w{ni}" if li == 1 else "dL")
+                lb = draw.textbbox((0, 0), lbl, font=fonts["mono_xs"])
+                draw.text((nx - (lb[2] - lb[0]) / 2, ny - 10), lbl, font=fonts["mono_xs"], fill=(255, 255, 255))
+
+        # Bottom half: Large dynamic MSE Loss Descent Chart with shaded fill + live Epoch/MSE readout!
+        gx0, gy0 = x0 + pad, y0 + int(sh * 0.54)
+        gx1, gy1 = x1 - pad, y1 - 28
+        draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=20, fill=(8, 13, 28), outline=(52, 211, 153), width=2)
+
+        epoch = max(1, int(lerp(1, 100, ease_out_cubic(t_norm))))
+        cur_loss = 0.68 * math.exp(-3.4 * ease_out_cubic(t_norm)) + 0.018
+        draw.text((gx0 + 22, gy0 + 16), f"EPOCH {epoch:3d}/100   |   MSE LOSS = {cur_loss:.4f} ↓", font=fonts["bold_sm"], fill=(52, 211, 153))
+
+        # Axes inside loss box
+        px0, py0, px1, py1 = gx0 + 36, gy0 + 68, gx1 - 28, gy1 - 36
+        draw.line([(px0, py1), (px1, py1)], fill=(100, 116, 139), width=2)
+        draw.line([(px0, py0), (px0, py1)], fill=(100, 116, 139), width=2)
+
+        steps = 60
+        draw_n = max(2, int(steps * max(0.08, ease_out_cubic(t_norm))))
+        curve_pts = []
+        for k in range(draw_n):
+            u = k / float(steps - 1)
+            cx_p = int(lerp(px0, px1, u))
+            loss_norm = math.exp(-3.4 * u)
+            cy_p = int(lerp(py1 - 10, py0 + 8, loss_norm))
+            curve_pts.append((cx_p, cy_p))
+
+        # Shaded vertical glow bars underneath curve
+        for cx_p, cy_p in curve_pts[::2]:
+            draw.line([(cx_p, cy_p + 4), (cx_p, py1 - 2)], fill=(12, 74, 62), width=4)
+
+        if len(curve_pts) >= 2:
+            draw.line(curve_pts, fill=(52, 211, 153), width=6)
+            hx, hy = curve_pts[-1]
+            draw.line([(hx, py0), (hx, py1)], fill=(250, 204, 21), width=2)
+            draw.ellipse([hx - 13, hy - 13, hx + 13, hy + 13], outline=(110, 231, 183), width=3)
+            draw.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=(250, 204, 21))
 
 
 def draw_binary_search_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
     x0, y0, x1, y1 = rect
-    sw = x1 - x0
-    sh = y1 - y0
+    sw, sh = x1 - x0, y1 - y0
     pad = 36
     arr = [3, 8, 12, 17, 24, 31, 45, 58]
     n = len(arr)
@@ -440,13 +659,13 @@ def draw_binary_search_stage(
 
         gap = 12
         cell_w = max(46, int((sw - pad * 2 - gap * (n - 1)) / n))
-        cell_h = min(140, int(sh * 0.28))
+        cell_h = min(150, int(sh * 0.28))
         row_w = n * cell_w + (n - 1) * gap
         row_x = x0 + (sw - row_w) // 2
         row_y = y0 + int(sh * 0.36)
 
         discard_prog = ease_in_out_cubic((t_norm - 0.35) / 0.45) if scene_idx == 0 else 1.0
-        found_pulse = 0.5 + 0.5 * math.sin(t_norm * math.pi * 6.0)
+        found_pulse = 0.5 + 0.5 * math.sin(t * 8.0)
 
         for i, val in enumerate(arr):
             cx = row_x + i * (cell_w + gap)
@@ -454,48 +673,34 @@ def draw_binary_search_stage(
             is_mid = (scene_idx == 0 and i == 3) or (scene_idx == 1 and i == 5)
             is_found = scene_idx == 1 and i == 5
 
-            dy = int(22 * discard_prog) if (i <= 3 and scene_idx == 0) else (22 if (i <= 3 and scene_idx == 1) else 0)
+            dy = int(24 * discard_prog) if (i <= 3 and scene_idx == 0) else (24 if (i <= 3 and scene_idx == 1) else 0)
             cy = row_y + dy
 
             if is_found:
-                # Pulsing emerald halo
-                halo = int(6 + 8 * found_pulse)
+                halo = int(6 + 9 * found_pulse)
                 draw.rounded_rectangle([cx - halo, cy - halo, cx + cell_w + halo, cy + cell_h + halo], radius=22, outline=(52, 211, 153), width=4)
-                bg = (16, 185, 129)
-                rim = (167, 243, 208)
-                txt_col = (2, 6, 23)
+                bg, rim, txt_col = (16, 185, 129), (167, 243, 208), (2, 6, 23)
             elif is_mid:
-                bg = (245, 158, 11)
-                rim = (254, 240, 138)
-                txt_col = (2, 6, 23)
+                bg, rim, txt_col = (245, 158, 11), (254, 240, 138), (2, 6, 23)
             elif eliminated:
-                bg = (15, 23, 42)
-                rim = (51, 65, 85)
-                txt_col = (71, 85, 105)
+                bg, rim, txt_col = (15, 23, 42), (51, 65, 85), (71, 85, 105)
             else:
-                bg = (14, 58, 96)
-                rim = accent
-                txt_col = (248, 250, 252)
+                bg, rim, txt_col = (14, 58, 96), accent, (248, 250, 252)
 
             draw.rounded_rectangle([cx, cy, cx + cell_w, cy + cell_h], radius=18, fill=bg, outline=rim, width=3)
-
             if eliminated and discard_prog > 0.4:
                 draw.line([(cx + 12, cy + 12), (cx + cell_w - 12, cy + cell_h - 12)], fill=(239, 68, 68), width=3)
 
             vs = str(val)
             vb = draw.textbbox((0, 0), vs, font=fonts["bold_md"])
             draw.text((cx + (cell_w - (vb[2] - vb[0])) / 2, cy + (cell_h - (vb[3] - vb[1])) / 2 - 4), vs, font=fonts["bold_md"], fill=txt_col)
-
             idx_s = f"[{i}]"
             ib = draw.textbbox((0, 0), idx_s, font=fonts["mono_xs"])
             draw.text((cx + (cell_w - (ib[2] - ib[0])) / 2, cy + cell_h + 10), idx_s, font=fonts["mono_xs"], fill=(100, 116, 139))
 
-        # Smoothly gliding LOW / MID / HIGH neon pointer pills
         low_pos = lerp(0.0, 4.0, discard_prog) if scene_idx == 0 else 4.0
         mid_pos = 3.0 if scene_idx == 0 else lerp(3.0, 5.0, ease_out_cubic(min(1.0, t_norm * 2.2)))
-        high_pos = 7.0
-
-        for label, pos_f, pcol in [("LOW", low_pos, accent), ("FOUND!" if scene_idx == 1 else "MID", mid_pos, (52, 211, 153) if scene_idx == 1 else (251, 191, 36)), ("HIGH", high_pos, (167, 139, 250))]:
+        for label, pos_f, pcol in [("LOW", low_pos, accent), ("FOUND!" if scene_idx == 1 else "MID", mid_pos, (52, 211, 153) if scene_idx == 1 else (251, 191, 36)), ("HIGH", 7.0, (167, 139, 250))]:
             px = row_x + int(pos_f * (cell_w + gap) + cell_w // 2)
             lb = draw.textbbox((0, 0), label, font=fonts["mono_xs"])
             lw = lb[2] - lb[0]
@@ -505,109 +710,33 @@ def draw_binary_search_stage(
 
         msg = "arr[3] = 17 < 31  =>  LOẠI BỎ NỬA TRÁI [0..3]!" if scene_idx == 0 else "arr[5] = 31 == 31  =>  KHỚP MỤC TIÊU TẠI [5]!"
         mb = draw.textbbox((0, 0), msg, font=fonts["bold_sm"])
-        draw.rounded_rectangle([x0 + pad, y1 - 88, x1 - pad, y1 - 24], radius=18, fill=(15, 23, 42), outline=(52, 211, 153) if scene_idx == 1 else (251, 191, 36), width=2)
-        draw.text((x0 + (sw - (mb[2] - mb[0])) / 2, y1 - 74), msg, font=fonts["bold_sm"], fill=(52, 211, 153) if scene_idx == 1 else (251, 191, 36))
+        draw.rounded_rectangle([x0 + pad, y1 - 102, x1 - pad, y1 - 30], radius=18, fill=(15, 23, 42), outline=(52, 211, 153) if scene_idx == 1 else (251, 191, 36), width=2)
+        draw.text((x0 + (sw - (mb[2] - mb[0])) / 2, y1 - 84), msg, font=fonts["bold_sm"], fill=(52, 211, 153) if scene_idx == 1 else (251, 191, 36))
     else:
-        # Scene 2: High-impact animated O(n) vs O(log2 n) Speed Race!
         draw.text((x0 + pad, y0 + 24), "CUỘC ĐUA TỐC ĐỘ  |  n = 1,000,000 PHẦN TỬ", font=fonts["mono_sm"], fill=(52, 211, 153))
         max_w = sw - pad * 2
         p_lin = ease_out_cubic(min(1.0, t_norm * 1.15))
         p_bin = ease_out_cubic(min(1.0, t_norm * 2.4))
 
-        # Linear O(n) bar
         by1 = y0 + int(sh * 0.28)
         draw.text((x0 + pad, by1 - 44), "Tuyến tính O(n) — Duyệt từng ô một", font=fonts["bold_sm"], fill=(248, 113, 113))
-        draw.rounded_rectangle([x0 + pad, by1, x0 + pad + max_w, by1 + 64], radius=18, fill=(30, 41, 59))
-        lin_w = max(48, int(max_w * p_lin))
-        draw.rounded_rectangle([x0 + pad, by1, x0 + pad + lin_w, by1 + 64], radius=18, fill=(239, 68, 68))
-        steps_lin = int(1_000_000 * p_lin)
-        draw.text((x0 + pad + 20, by1 + 16), f"{steps_lin:,} bước...", font=fonts["bold_sm"], fill=(255, 255, 255))
+        draw.rounded_rectangle([x0 + pad, by1, x0 + pad + max_w, by1 + 70], radius=18, fill=(30, 41, 59))
+        draw.rounded_rectangle([x0 + pad, by1, x0 + pad + max(48, int(max_w * p_lin)), by1 + 70], radius=18, fill=(239, 68, 68))
+        draw.text((x0 + pad + 20, by1 + 19), f"{int(1_000_000 * p_lin):,} bước...", font=fonts["bold_sm"], fill=(255, 255, 255))
 
-        # Binary O(log n) bar
         by2 = y0 + int(sh * 0.58)
         draw.text((x0 + pad, by2 - 44), "Tìm kiếm nhị phân O(log2 n) — Chia đôi liên tục", font=fonts["bold_sm"], fill=(52, 211, 153))
-        draw.rounded_rectangle([x0 + pad, by2, x0 + pad + max_w, by2 + 64], radius=18, fill=(30, 41, 59))
-        bin_w = max(140, int(max_w * 0.24 * p_bin))
-        draw.rounded_rectangle([x0 + pad, by2, x0 + pad + bin_w, by2 + 64], radius=18, fill=(16, 185, 129))
-        steps_bin = max(1, int(20 * p_bin))
-        draw.text((x0 + pad + 20, by2 + 16), f"CHỈ {steps_bin} BƯỚC!", font=fonts["bold_sm"], fill=(2, 6, 23))
+        draw.rounded_rectangle([x0 + pad, by2, x0 + pad + max_w, by2 + 70], radius=18, fill=(30, 41, 59))
+        draw.rounded_rectangle([x0 + pad, by2, x0 + pad + max(150, int(max_w * 0.26 * p_bin)), by2 + 70], radius=18, fill=(16, 185, 129))
+        draw.text((x0 + pad + 20, by2 + 19), f"CHỈ {max(1, int(20 * p_bin))} BƯỚC!", font=fonts["bold_sm"], fill=(2, 6, 23))
 
-        draw.text((x0 + pad, y1 - 74), "NHANH GẤP 50,000 LẦN KHI n = 1 TRIỆU!", font=fonts["bold_sm"], fill=(251, 191, 36))
-
-
-def draw_neural_stage(
-    draw: ImageDraw.ImageDraw,
-    rect: Tuple[int, int, int, int],
-    t_norm: float,
-    scene_idx: int,
-    accent: Tuple[int, int, int],
-    fonts: Dict[str, ImageFont.FreeTypeFont],
-) -> None:
-    x0, y0, x1, y1 = rect
-    sw, sh = x1 - x0, y1 - y0
-    pad = 36
-    draw.text((x0 + pad, y0 + 22), "MẠNG NƠ-RON  |  LAN TRUYỀN THUẬN & HẠ GRADIENT", font=fonts["mono_sm"], fill=accent)
-
-    layers = [3, 4, 2]
-    lx = [x0 + int(sw * 0.18), x0 + int(sw * 0.50), x0 + int(sw * 0.82)]
-    net_top = y0 + 78
-    net_h = int(sh * 0.52)
-
-    pts: List[List[Tuple[int, int]]] = []
-    for li, cnt in enumerate(layers):
-        col_pts = []
-        for ni in range(cnt):
-            ny = net_top + int((ni + 0.5) * (net_h / cnt))
-            col_pts.append((lx[li], ny))
-        pts.append(col_pts)
-
-    # Draw synapses + moving glowing signal pulses!
-    pulse = (t_norm * 2.2) % 1.0
-    for li in range(len(layers) - 1):
-        for a_idx, (ax, ay) in enumerate(pts[li]):
-            for b_idx, (bx, by) in enumerate(pts[li + 1]):
-                draw.line([(ax, ay), (bx, by)], fill=(51, 65, 85), width=3)
-                # Animated glowing signal orb traveling along synapse
-                p = (pulse + (a_idx * 0.17 + b_idx * 0.11 + li * 0.35)) % 1.0
-                px = int(lerp(ax, bx, p))
-                py = int(lerp(ay, by, p))
-                col = accent if li == 0 else (56, 189, 248)
-                draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=col)
-
-    # Draw glowing neuron nodes
-    for li, col_pts in enumerate(pts):
-        for ni, (nx, ny) in enumerate(col_pts):
-            glow = 0.5 + 0.5 * math.sin(t_norm * 8.0 + li * 1.4 + ni * 0.9)
-            r = 26
-            col = (56, 189, 248) if li == 0 else ((168, 85, 247) if li == 1 else (16, 185, 129))
-            draw.ellipse([nx - r - 5, ny - r - 5, nx + r + 5, ny + r + 5], outline=col, width=2)
-            draw.ellipse([nx - r, ny - r, nx + r, ny + r], fill=(15, 23, 42), outline=col, width=4)
-            lbl = f"x{ni}" if li == 0 else (f"h{ni}" if li == 1 else f"y{ni}")
-            lb = draw.textbbox((0, 0), lbl, font=fonts["mono_xs"])
-            draw.text((nx - (lb[2] - lb[0]) / 2, ny - (lb[3] - lb[1]) / 2 - 2), lbl, font=fonts["mono_xs"], fill=(255, 255, 255))
-
-    # Animated MSE Loss curve at bottom of stage
-    gx0, gy0, gx1, gy1 = x0 + pad, y0 + int(sh * 0.68), x1 - pad, y1 - 36
-    draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=16, fill=(10, 15, 30), outline=(51, 65, 85), width=2)
-    draw.text((gx0 + 16, gy0 + 10), "HÀM MẤT MÁT MSE GIẢM DẦN THEO EPOCH", font=fonts["mono_xs"], fill=(52, 211, 153))
-    steps = 40
-    draw_n = max(2, int(steps * min(1.0, (scene_idx + t_norm) / 3.0)))
-    curve_pts = []
-    for k in range(draw_n):
-        u = k / float(steps - 1)
-        px = int(lerp(gx0 + 24, gx1 - 24, u))
-        loss = math.exp(-3.4 * u)
-        py = int(lerp(gy1 - 18, gy0 + 44, loss))
-        curve_pts.append((px, py))
-    if len(curve_pts) >= 2:
-        draw.line(curve_pts, fill=(52, 211, 153), width=5)
-        lx_p, ly_p = curve_pts[-1]
-        draw.ellipse([lx_p - 8, ly_p - 8, lx_p + 8, ly_p + 8], fill=(251, 191, 36))
+        draw.text((x0 + pad, y1 - 80), "NHANH GẤP 50,000 LẦN KHI n = 1 TRIỆU!", font=fonts["bold_sm"], fill=(251, 191, 36))
 
 
 def draw_crypto_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
@@ -616,22 +745,27 @@ def draw_crypto_stage(
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 36
-    draw.text((x0 + pad, y0 + 22), "BITCOIN SHA-256  |  HIỆU ỨNG TUYẾT LỞ & PROOF-OF-WORK", font=fonts["mono_sm"], fill=accent)
+    locked = scene_idx >= 4 and t_norm > 0.35
+    stage_lbls = [
+        "CẢNH 1  |  CẤU TRÚC KHỐI BITCOIN & TIÊU ĐỀ BLOCK",
+        "CẢNH 2  |  THAY ĐỔI NONCE -> ĐẦU VÀO BIẾN ĐỔI",
+        "CẢNH 3  |  HIỆU ỨNG TUYẾT LỞ SHA-256 (~50% BIT ĐẢO)",
+        "CẢNH 4  |  NGƯỠNG ĐỘ KHÓ (CHUỖI SỐ 0 Ở ĐẦU)",
+        "CẢNH 5  |  KHÓA BLOCK THÀNH CÔNG — XÁC MINH O(1)!",
+    ]
+    draw.text((x0 + pad, y0 + 22), stage_lbls[min(scene_idx, len(stage_lbls) - 1)], font=fonts["mono_sm"], fill=(52, 211, 153) if locked else accent)
 
-    # Spinning nonce counter
-    locked = scene_idx >= 2 and t_norm > 0.45
-    nonce = 42187 if locked else int(10420 + (scene_idx * 9000) + t_norm * 8500)
-    draw.rounded_rectangle([x0 + pad, y0 + 70, x1 - pad, y0 + 150], radius=18, fill=(15, 23, 42), outline=(52, 211, 153) if locked else accent, width=3)
-    ntxt = f"NONCE = {nonce:,}   |   {'KHỐI HỢP LỆ (0000...)' if locked else 'ĐANG DÒ MÃ BĂM...'}"
-    draw.text((x0 + pad + 24, y0 + 95), ntxt, font=fonts["bold_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
+    nonce = 42187 if locked else int(10420 + t * 2400)
+    draw.rounded_rectangle([x0 + pad, y0 + 70, x1 - pad, y0 + 152], radius=18, fill=(15, 23, 42), outline=(52, 211, 153) if locked else accent, width=3)
+    ntxt = f"NONCE = {nonce:,}   |   {'KHỐI HỢP LỆ (0000...)' if locked else 'ĐANG DÒ MÃ BĂM SHA-256...'}"
+    draw.text((x0 + pad + 24, y0 + 96), ntxt, font=fonts["bold_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
 
-    # 8x4 glowing bit avalanche matrix
     cols, rows = 8, 4
     gap = 10
-    grid_top = y0 + 176
+    grid_top = y0 + 180
     cell_w = int((sw - pad * 2 - gap * (cols - 1)) / cols)
-    cell_h = min(74, int((sh - 290 - gap * (rows - 1)) / rows))
-    tick = int(t_norm * 18) if not locked else 999
+    cell_h = min(88, int((sh - 320 - gap * (rows - 1)) / rows))
+    tick = int(t * 14) if not locked else 999
     for r in range(rows):
         for c in range(cols):
             cx = x0 + pad + c * (cell_w + gap)
@@ -639,19 +773,20 @@ def draw_crypto_stage(
             idx = r * cols + c
             is_zero_prefix = locked and idx < 4
             bit = 0 if is_zero_prefix else ((idx * 17 + tick * 7 + scene_idx * 13) % 2)
-            bg = (16, 185, 129) if is_zero_prefix else ((245, 158, 11) if bit == 1 else (30, 41, 59))
+            bg = (16, 185, 129) if is_zero_prefix else ((245, 158, 11) if bit == 1 else (24, 34, 56))
             draw.rounded_rectangle([cx, cy, cx + cell_w, cy + cell_h], radius=12, fill=bg)
             ch = "0" if is_zero_prefix else f"{(idx * 5 + tick) % 16:x}"
             cb = draw.textbbox((0, 0), ch, font=fonts["mono_md"])
             draw.text((cx + (cell_w - (cb[2] - cb[0])) / 2, cy + (cell_h - (cb[3] - cb[1])) / 2 - 2), ch, font=fonts["mono_md"], fill=(2, 6, 23) if (bit == 1 or is_zero_prefix) else (148, 163, 184))
 
-    footer = "SHA-256: 0000a9f4c81e... (KHÓA BLOCK THÀNH CÔNG!)" if locked else "Đổi 1 bit đầu vào => ~50% bit đầu ra đảo ngẫu nhiên!"
-    draw.text((x0 + pad, y1 - 64), footer, font=fonts["mono_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
+    footer = "SHA-256: 0000a9f4c81e... (XÁC MINH CHỈ 1 PHÉP BĂM!)" if locked else "Đổi 1 đơn vị Nonce => ~50% số bit đầu ra đảo ngẫu nhiên!"
+    draw.text((x0 + pad, y1 - 74), footer, font=fonts["mono_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
 
 
 def draw_physics_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
@@ -660,46 +795,33 @@ def draw_physics_stage(
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 40
-    draw.text((x0 + pad, y0 + 22), "QUỸ ĐẠO NÉM XIÊN RK4  |  TRÁI ĐẤT vs SAO HỎA", font=fonts["mono_sm"], fill=accent)
+    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  QUỸ ĐẠO NÉM XIÊN RK4 (TRÁI ĐẤT vs SAO HỎA)", font=fonts["mono_sm"], fill=accent)
 
-    ax0, ay0 = x0 + pad + 16, y0 + 84
-    ax1, ay1 = x1 - pad, y1 - 76
+    ax0, ay0 = x0 + pad + 16, y0 + 88
+    ax1, ay1 = x1 - pad, y1 - 92
     draw.line([(ax0, ay1), (ax1, ay1)], fill=(148, 163, 184), width=3)
     draw.line([(ax0, ay0), (ax0, ay1)], fill=(148, 163, 184), width=3)
+    gw, gh = ax1 - ax0, ay1 - ay0
 
-    gw = ax1 - ax0
-    gh = ay1 - ay0
-
-    # Earth parabola (R=40.8m, H=10.2m scaled inside Mars frame)
-    earth_pts = []
-    for k in range(60):
-        u = k / 59.0
-        px = ax0 + int(gw * 0.38 * u)
-        py = ay1 - int(gh * 0.36 * 4 * u * (1 - u))
-        earth_pts.append((px, py))
+    earth_pts = [(ax0 + int(gw * 0.38 * (k / 59.0)), ay1 - int(gh * 0.36 * 4 * (k / 59.0) * (1 - k / 59.0))) for k in range(60)]
     draw.line(earth_pts, fill=(56, 189, 248), width=5)
 
-    # Mars parabola (R=107.8m, H=27.0m — 2.6x further!)
-    mars_pts = []
     prog_u = ease_out_cubic(t_norm)
     mars_n = max(2, int(80 * prog_u))
-    for k in range(mars_n):
-        u = k / 79.0
-        px = ax0 + int(gw * 0.94 * u)
-        py = ay1 - int(gh * 0.88 * 4 * u * (1 - u))
-        mars_pts.append((px, py))
+    mars_pts = [(ax0 + int(gw * 0.94 * (k / 79.0)), ay1 - int(gh * 0.88 * 4 * (k / 79.0) * (1 - k / 79.0))) for k in range(mars_n)]
     if len(mars_pts) >= 2:
         draw.line(mars_pts, fill=(251, 191, 36), width=6)
         mx, my = mars_pts[-1]
-        draw.ellipse([mx - 14, my - 14, mx + 14, my + 14], fill=(254, 240, 138), outline=(245, 158, 11), width=4)
+        draw.ellipse([mx - 16, my - 16, mx + 16, my + 16], fill=(254, 240, 138), outline=(245, 158, 11), width=4)
 
-    draw.text((ax0 + 24, ay1 - int(gh * 0.42)), "Trái Đất (g=9.81): 40.8m", font=fonts["mono_xs"], fill=(56, 189, 248))
-    draw.text((ax0 + int(gw * 0.44), ay0 + 18), "Sao Hỏa (g=3.71): 107.8m (XA GẤP 2.6x!)", font=fonts["mono_sm"], fill=(251, 191, 36))
+    draw.text((ax0 + 24, ay1 - int(gh * 0.44)), "Trái Đất (g=9.81): 40.8m", font=fonts["mono_xs"], fill=(56, 189, 248))
+    draw.text((ax0 + int(gw * 0.36), ay0 + 18), "Sao Hỏa (g=3.71): 107.8m (XA GẤP 2.6x!)", font=fonts["mono_sm"], fill=(251, 191, 36))
 
 
 def draw_dna_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
@@ -708,13 +830,12 @@ def draw_dna_stage(
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 36
-    draw.text((x0 + pad, y0 + 22), "CHUỖI XOẮN KÉP DNA  |  BẮT CẶP A-T & C-G", font=fonts["mono_sm"], fill=accent)
+    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  CHUỖI XOẮN KÉP DNA 3D (A-T & C-G)", font=fonts["mono_sm"], fill=accent)
 
     cx = x0 + sw // 2
-    top_y = y0 + 90
-    bot_y = y1 - 90
-    amp = int(sw * 0.28)
-    phase = t_norm * math.pi * 2.0 + scene_idx * 1.2
+    top_y, bot_y = y0 + 96, y1 - 102
+    amp = int(sw * 0.30)
+    phase = t * 2.2
     pairs = [("A", "T"), ("T", "A"), ("G", "C"), ("C", "G"), ("A", "T"), ("G", "C"), ("C", "G"), ("T", "A"), ("A", "T"), ("G", "C")]
 
     s1_pts, s2_pts = [], []
@@ -741,12 +862,13 @@ def draw_dna_stage(
 
     draw.line(s1_pts, fill=(34, 211, 238), width=7)
     draw.line(s2_pts, fill=(16, 185, 129), width=7)
-    draw.text((x0 + pad, y1 - 60), "mRNA CODONS:  AUG (Start)  ->  GCC (Ala)  ->  GGU (Gly)", font=fonts["mono_sm"], fill=(110, 231, 183))
+    draw.text((x0 + pad, y1 - 66), "mRNA CODONS:  AUG (Start)  ->  GCC (Ala)  ->  GGU (Gly)", font=fonts["mono_sm"], fill=(110, 231, 183))
 
 
 def draw_calculus_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
@@ -755,10 +877,9 @@ def draw_calculus_stage(
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 40
-    draw.text((x0 + pad, y0 + 22), "GIẢI TÍCH  |  f(x) = x^2  |  TIẾP TUYẾN & TÍCH PHÂN", font=fonts["mono_sm"], fill=accent)
+    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  f(x) = x^2  |  TIẾP TUYẾN & TÍCH PHÂN", font=fonts["mono_sm"], fill=accent)
 
-    ax0, ay0 = x0 + pad + 18, y0 + 84
-    ax1, ay1 = x1 - pad, y1 - 80
+    ax0, ay0, ax1, ay1 = x0 + pad + 18, y0 + 88, x1 - pad, y1 - 92
     gw, gh = ax1 - ax0, ay1 - ay0
     draw.line([(ax0, ay1), (ax1, ay1)], fill=(148, 163, 184), width=3)
     draw.line([(ax0, ay0), (ax0, ay1)], fill=(148, 163, 184), width=3)
@@ -766,36 +887,30 @@ def draw_calculus_stage(
     def to_px(xv: float, yv: float) -> Tuple[int, int]:
         return (int(ax0 + (xv / 3.2) * gw), int(ay1 - (yv / 10.2) * gh))
 
-    # Shaded Riemann bars sweeping across [0..3]
     fill_x = 3.0 * ease_out_cubic(t_norm) if scene_idx >= 2 else 3.0 * 0.45
-    n_bars = 18
-    for k in range(n_bars):
-        xv = (k + 0.5) * (3.0 / n_bars)
+    for k in range(18):
+        xv = (k + 0.5) * (3.0 / 18)
         if xv > fill_x:
             break
-        bx0, by0 = to_px(k * (3.0 / n_bars), xv * xv)
-        bx1, _ = to_px((k + 1) * (3.0 / n_bars), 0)
+        bx0, by0 = to_px(k * (3.0 / 18), xv * xv)
+        bx1, _ = to_px((k + 1) * (3.0 / 18), 0)
         draw.rectangle([bx0 + 2, by0, bx1 - 2, ay1 - 2], fill=(14, 116, 144))
 
-    # Smooth parabola f(x) = x^2
-    pts = [to_px(k * 0.05, (k * 0.05) ** 2) for k in range(63)]
-    draw.line(pts, fill=accent, width=6)
+    draw.line([to_px(k * 0.05, (k * 0.05) ** 2) for k in range(63)], fill=accent, width=6)
 
-    # Shrinking secant -> exact tangent at x0 = 1.5
     x_base = 1.5
     dx = lerp(1.3, 0.02, ease_in_out_cubic(t_norm)) if scene_idx == 0 else 0.01
     slope = ((x_base + dx) ** 2 - x_base ** 2) / max(0.001, dx)
-    p1 = to_px(0.3, x_base ** 2 + slope * (0.3 - x_base))
-    p2 = to_px(2.8, x_base ** 2 + slope * (2.8 - x_base))
-    draw.line([p1, p2], fill=(244, 63, 94), width=5)
+    draw.line([to_px(0.3, x_base ** 2 + slope * (0.3 - x_base)), to_px(2.8, x_base ** 2 + slope * (2.8 - x_base))], fill=(244, 63, 94), width=5)
     pt0 = to_px(x_base, x_base ** 2)
-    draw.ellipse([pt0[0] - 10, pt0[1] - 10, pt0[0] + 10, pt0[1] + 10], fill=(251, 191, 36))
-    draw.text((ax0 + 24, ay0 + 14), f"f'(1.5) = {slope:.2f}  |  ∫_0^3 x^2 dx = 9.00", font=fonts["bold_sm"], fill=(251, 191, 36))
+    draw.ellipse([pt0[0] - 11, pt0[1] - 11, pt0[0] + 11, pt0[1] + 11], fill=(251, 191, 36))
+    draw.text((ax0 + 24, ay0 + 16), f"f'(1.5) = {slope:.2f}  |  ∫_0^3 x^2 dx = 9.00", font=fonts["bold_sm"], fill=(251, 191, 36))
 
 
 def draw_astar_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
+    t: float,
     t_norm: float,
     scene_idx: int,
     accent: Tuple[int, int, int],
@@ -804,12 +919,12 @@ def draw_astar_stage(
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 36
-    draw.text((x0 + pad, y0 + 22), "A* PATHFINDING  |  f(n) = g(n) + h(n) TỐI ƯU", font=fonts["mono_sm"], fill=accent)
+    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  A* PATHFINDING  f(n) = g(n) + h(n)", font=fonts["mono_sm"], fill=accent)
 
     cols, rows = 8, 6
     gap = 10
-    grid_top = y0 + 74
-    cell = min(int((sw - pad * 2 - gap * (cols - 1)) / cols), int((sh - 150 - gap * (rows - 1)) / rows))
+    grid_top = y0 + 78
+    cell = min(int((sw - pad * 2 - gap * (cols - 1)) / cols), int((sh - 160 - gap * (rows - 1)) / rows))
     gw = cols * cell + (cols - 1) * gap
     gx0 = x0 + (sw - gw) // 2
 
@@ -837,13 +952,13 @@ def draw_astar_stage(
                 col = (22, 33, 56)
             draw.rounded_rectangle([cx, cy, cx + cell, cy + cell], radius=12, fill=col)
 
-    draw.text((x0 + pad, y1 - 58), "S(0,0) -> G(7,5)  |  VƯỢT VẬT CẢN TÌM ĐƯỜNG NGẮN NHẤT!", font=fonts["mono_sm"], fill=(251, 191, 36))
+    draw.text((x0 + pad, y1 - 66), "S(0,0) -> G(7,5)  |  VƯỢT VẬT CẢN TÌM ĐƯỜNG NGẮN NHẤT!", font=fonts["mono_sm"], fill=(251, 191, 36))
 
 
 # ---------------------------------------------------------------------------
-# VIRAL TIKTOK KARAOKE CAPTION RENDERER (Centered, Bold, Active-Word Pop!)
+# NATURAL KEYWORD-EMPHASIZED TIKTOK CAPTIONS (NO jarring yellow box on filler words!)
 # ---------------------------------------------------------------------------
-def draw_viral_karaoke_caption(
+def draw_natural_viral_caption(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
     text: str,
@@ -852,27 +967,20 @@ def draw_viral_karaoke_caption(
     font: ImageFont.FreeTypeFont,
 ) -> None:
     x0, y0, x1, y1 = rect
-    cw = x1 - x0
-    ch = y1 - y0
-    # Dark glass pill backing
+    cw, ch = x1 - x0, y1 - y0
     draw.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=(7, 11, 24), outline=(51, 65, 85), width=2)
-    # Subtle glowing top edge
-    draw.rounded_rectangle([x0 + 32, y0, x1 - 32, y0 + 4], radius=2, fill=accent)
+    draw.rounded_rectangle([x0 + 36, y0, x1 - 36, y0 + 4], radius=2, fill=accent)
 
     lines = wrap_lines_exact(draw, text, font, cw - 56, max_lines=2)
     if not lines:
         return
-    all_words = " ".join(lines).split()
-    active_word_idx = min(len(all_words) - 1, max(0, int(cue_progress * len(all_words))))
 
     line_h = font.size + 14
     total_h = len(lines) * line_h
-    start_y = y0 + (ch - total_h) // 2
+    start_y = y0 + (ch - total_h) // 2 - 4
 
-    w_cursor = 0
     for li, line in enumerate(lines):
         words = line.split()
-        # Measure full line width for true centering
         lw = draw.textbbox((0, 0), line, font=font)[2]
         cur_x = x0 + (cw - lw) // 2
         ly = start_y + li * line_h
@@ -881,20 +989,22 @@ def draw_viral_karaoke_caption(
         for w in words:
             wb = draw.textbbox((0, 0), w, font=font)
             ww = wb[2] - wb[0]
-            if w_cursor == active_word_idx:
-                # Bright yellow-gold karaoke highlight pill on active word!
-                draw.rounded_rectangle([cur_x - 8, ly - 4, cur_x + ww + 8, ly + font.size + 8], radius=10, fill=(250, 204, 21))
-                draw.text((cur_x, ly), w, font=font, fill=(9, 13, 28))
-            elif w_cursor < active_word_idx:
-                draw_text_shadow(draw, (cur_x, ly), w, font, (255, 255, 255), offset=2)
+            if is_emphasis_word(w):
+                # Natural high-contrast gold keyword emphasis + crisp accent underline (no jarring box!)
+                draw_text_shadow(draw, (cur_x, ly), w, font, (250, 204, 21), offset=2)
+                draw.line([(cur_x, ly + font.size + 6), (cur_x + ww, ly + font.size + 6)], fill=accent, width=3)
             else:
-                draw_text_shadow(draw, (cur_x, ly), w, font, (203, 213, 225), offset=2)
+                draw_text_shadow(draw, (cur_x, ly), w, font, (248, 250, 252), offset=2)
             cur_x += ww + space_w
-            w_cursor += 1
+
+    # Smooth reading progress bar tucked cleanly along bottom inner edge of caption pill
+    bar_x0, bar_x1, bar_y = x0 + 36, x1 - 36, y1 - 12
+    draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 4], radius=2, fill=(30, 41, 59))
+    draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + max(12, int((bar_x1 - bar_x0) * cue_progress)), bar_y + 4], radius=2, fill=accent)
 
 
 # ---------------------------------------------------------------------------
-# MAIN RENDER LOOP (Streams raw RGB24 frames directly to FFmpeg stdin!)
+# MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
 def main() -> None:
     if len(sys.argv) < 3:
@@ -904,15 +1014,12 @@ def main() -> None:
         spec = json.load(f)
 
     out_mp4 = sys.argv[2]
-    w = int(spec["width"])
-    h = int(spec["height"])
-    fps = int(spec["fps"])
+    w, h, fps = int(spec["width"]), int(spec["height"]), int(spec["fps"])
     bitrate_kbps = int(spec.get("bitrateKbps", 5500))
     is_portrait = h > w
 
     accent = hex_to_rgb(spec.get("accent", "22d3ee"))
     accent2 = hex_to_rgb(spec.get("accentAlt", "38bdf8"))
-    domain_kind = spec.get("domainKind", "algorithms")
     visual_mode = spec.get("visualMode", "sorting")
     sort_mode = spec.get("sortMode", "merge_sort")
     brand_name = spec.get("brandName", "MathBits")
@@ -922,7 +1029,6 @@ def main() -> None:
     total_dur = float(spec["totalDurationSec"])
     total_frames = max(fps, int(round(total_dur * fps)))
 
-    # Load crisp TrueType fonts once
     scale = (w / 1080.0) if is_portrait else (h / 1080.0)
     fonts = {
         "hook": load_font(BOLD_FONTS, max(30, int(48 * scale))),
@@ -936,11 +1042,8 @@ def main() -> None:
     }
 
     backdrop = build_backdrop(w, h, accent, accent2)
-
-    # Precompute sorting events if sorting mode
     sort_events = build_sorting_events(sort_mode, [38, 27, 43, 3, 9, 82, 10, 19]) if visual_mode == "sorting" else []
 
-    # Precompute scene time windows
     scene_windows: List[Tuple[float, float, Dict[str, Any]]] = []
     acc = 0.0
     for sc in scenes:
@@ -948,90 +1051,63 @@ def main() -> None:
         scene_windows.append((acc, acc + d, sc))
         acc += d
 
-    # Deterministic ambient bokeh particles
     rng = np.random.default_rng(42)
     particles = [
-        (float(rng.uniform(0.05, 0.95)), float(rng.uniform(0.0, 1.0)), float(rng.uniform(0.02, 0.06)), int(rng.integers(3, 8)))
-        for _ in range(18)
+        (float(rng.uniform(0.05, 0.95)), float(rng.uniform(0.0, 1.0)), float(rng.uniform(0.025, 0.065)), int(rng.integers(3, 8)))
+        for _ in range(20)
     ]
 
-    # Launch FFmpeg reading raw RGB24 directly from stdin!
+    key_formula_by_mode = {
+        "ai": "KEY: z = Sum(w·x)+b -> ReLU(z) -> Gradient giảm MSE",
+        "binary_search": "KEY: mid = (low+high)/2 -> O(log2 n) <= 20 bước",
+        "cryptography": "KEY: SHA-256(Block+Nonce) < Target -> Xác minh O(1)",
+        "astar": "KEY: f(n) = g(n) + h(n) -> Đường đi ngắn nhất",
+        "physics": "KEY: R = v0^2·sin(2θ)/g -> Sao Hỏa xa gấp 2.6x",
+        "biology": "KEY: A-T | C-G -> Helicase tách mạch -> Bán bảo toàn",
+        "mathematics": "KEY: f'(x) = 2x <-> Tích phân [0..3] = 9.00",
+        "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
+    }
+    takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
+
     ffmpeg_cmd = [
-        "ffmpeg",
-        "-y",
-        "-v",
-        "error",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "-s",
-        f"{w}x{h}",
-        "-r",
-        str(fps),
-        "-i",
-        "pipe:0",
-        "-c:v",
-        "libx264",
-        "-preset",
-        "veryfast",
-        "-profile:v",
-        "high",
-        "-level",
-        "4.1",
-        "-pix_fmt",
-        "yuv420p",
-        "-b:v",
-        f"{bitrate_kbps}k",
-        "-maxrate",
-        f"{int(bitrate_kbps * 1.4)}k",
-        "-bufsize",
-        f"{bitrate_kbps * 2}k",
-        "-an",
-        "-movflags",
-        "+faststart",
-        out_mp4,
+        "ffmpeg", "-y", "-v", "error",
+        "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "pipe:0",
+        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.1",
+        "-pix_fmt", "yuv420p", "-b:v", f"{bitrate_kbps}k", "-maxrate", f"{int(bitrate_kbps * 1.4)}k",
+        "-bufsize", f"{bitrate_kbps * 2}k", "-an", "-movflags", "+faststart", out_mp4,
     ]
     proc = subprocess.Popen(ffmpeg_cmd, stdin=subprocess.PIPE)
     assert proc.stdin is not None
 
-    # Layout coordinates (strictly inside TikTok 9:16 safe zones!)
     pad_x = int(w * (0.055 if is_portrait else 0.045))
-    right_safe_x = int(w * (0.905 if is_portrait else 0.955))
+    right_safe_x = int(w * (0.915 if is_portrait else 0.955))
     content_w = right_safe_x - pad_x
 
     for frame_idx in range(total_frames):
         t = frame_idx / float(fps)
         global_t_norm = min(1.0, t / max(0.001, total_dur))
 
-        # Locate active scene
-        s_idx = 0
-        s_start = 0.0
-        s_dur = total_dur
-        sc = scenes[0]
+        s_idx, s_start, s_dur, sc = 0, 0.0, total_dur, scenes[0]
         for idx_s, (st, en, s_obj) in enumerate(scene_windows):
             if t < en or idx_s == len(scene_windows) - 1:
-                s_idx = idx_s
-                s_start = st
-                s_dur = max(0.1, en - st)
-                sc = s_obj
+                s_idx, s_start, s_dur, sc = idx_s, st, max(0.1, en - st), s_obj
                 break
         t_local = max(0.0, t - s_start)
         t_norm = min(1.0, t_local / s_dur)
-        entry_ease = ease_out_cubic(min(1.0, t_local / 0.45))
+        entry_ease = 1.0 if (s_idx == 0 and t < 0.05) else ease_out_cubic(min(1.0, t_local / 0.35))
 
         img = backdrop.copy()
         draw = ImageDraw.Draw(img)
 
-        # 1. Floating ambient studio particles
+        # 1. Floating ambient bokeh particles
         for px0, py0, spd, rad in particles:
-            px = int(px0 * w + math.sin(t * 1.2 + py0 * 10) * 14)
+            px = int(px0 * w + math.sin(t * 1.4 + py0 * 10) * 16)
             py = int(((py0 - t * spd) % 1.0) * h)
-            draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(30, 58, 95))
+            draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(32, 62, 102))
 
-        # 2. Sleek Top HUD Bar (Domain Pill + MathBits Brand)
-        top_y = int(h * (0.045 if is_portrait else 0.04))
-        pill_h = int(52 * scale)
+        # 2. Sleek Top HUD Bar
+        top_y = int(h * (0.040 if is_portrait else 0.038))
+        pill_h = int(50 * scale)
         badge_txt = f"  {domain_badge}  |  {s_idx + 1}/{len(scenes)}  "
         bb = draw.textbbox((0, 0), badge_txt, font=fonts["mono_sm"])
         bw = bb[2] - bb[0] + 16
@@ -1045,54 +1121,58 @@ def main() -> None:
             draw.rounded_rectangle([bx0, top_y, right_safe_x, top_y + pill_h], radius=24, fill=(15, 23, 42), outline=accent2, width=2)
             draw.text((bx0 + 18, top_y + (pill_h - (brb[3] - brb[1])) // 2 - 2), brand_name, font=fonts["bold_sm"], fill=(255, 255, 255))
 
-        # 3. BIG PUNCHY VIRAL HOOK TITLE (Scene 0 = Scroll-Stopper Hook; later scenes = punchy step title!)
-        hook_y = top_y + pill_h + int(24 * scale) + int((1.0 - entry_ease) * 24)
+        # 3. BIG PUNCHY VIRAL HOOK / SCENE HEADLINE (Instant full visibility at Frame 0!)
+        hook_y = top_y + pill_h + int(20 * scale) + int((1.0 - entry_ease) * 18)
         headline_src = " ".join(hook_lines) if s_idx == 0 else sc.get("title", " ".join(hook_lines))
         h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
         for li, hl in enumerate(h_lines):
             col = (255, 255, 255) if li == 0 else accent
-            draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.18)), hl, fonts["hook"], col, offset=4)
+            draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)
 
-        sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.18) + int(10 * scale)
+        sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.16) + int(8 * scale)
         sub_txt = sc.get("purpose", "")
         if sub_txt:
             s_lines = wrap_lines_exact(draw, sub_txt, fonts["reg_sm"], content_w, max_lines=1)
             if s_lines:
                 draw.text((pad_x, sub_y), s_lines[0], font=fonts["reg_sm"], fill=(203, 213, 225))
 
-        # 4. HERO GLASSMORPHIC ANIMATION STAGE (43% of screen height in 9:16!)
-        stage_top = sub_y + int(44 * scale)
+        # 4. LARGE HERO ANIMATION STAGE (45.5% of screen height on 9:16 — fills mobile screen!)
+        stage_top = sub_y + int(40 * scale)
         if is_portrait:
-            stage_h = int(h * 0.385)
+            stage_h = int(h * 0.455)
             stage_rect = (pad_x, stage_top, right_safe_x, stage_top + stage_h)
         else:
             stage_h = int(h * 0.50)
             stage_rect = (pad_x, stage_top, pad_x + int(content_w * 0.66), stage_top + stage_h)
 
-        # Glassmorphic card with bright neon border
         draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=accent, width=3)
 
         live_comps, live_swaps = 0, 0
         if visual_mode == "binary_search":
-            draw_binary_search_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_binary_search_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "ai":
-            draw_neural_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_neural_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "cryptography":
-            draw_crypto_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_crypto_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "physics":
-            draw_physics_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_physics_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "biology":
-            draw_dna_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_dna_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "mathematics":
-            draw_calculus_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_calculus_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
-            draw_astar_stage(draw, stage_rect, t_norm, s_idx, accent, fonts)
+            draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
-            live_comps, live_swaps = draw_sorting_stage(
-                draw, stage_rect, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts
-            )
+            live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
 
-        # 5. COMPACT GLOWING STAT PILLS (3 clean chips — never ugly admin tables!)
+        # Crisp neon horizontal transition wipe across the stage when entering a new scene!
+        if s_idx > 0 and t_local < 0.28:
+            wp = ease_out_cubic(t_local / 0.28)
+            wx = int(lerp(stage_rect[0], stage_rect[2], wp))
+            draw.line([(wx, stage_rect[1] + 12), (wx, stage_rect[3] - 12)], fill=(255, 255, 255), width=6)
+            draw.line([(max(stage_rect[0], wx - 12), stage_rect[1] + 12), (max(stage_rect[0], wx - 12), stage_rect[3] - 12)], fill=accent, width=10)
+
+        # 5. COMPACT GLOWING STAT PILLS (Snugly positioned right below stage!)
         pills: List[Tuple[str, str]] = list(sc.get("statPills", []))
         if visual_mode == "sorting":
             comp_label = "O(n log n) TB" if sort_mode == "quick_sort" else ("O(n^2)" if sort_mode == "bubble_sort" else "O(n log n)")
@@ -1100,7 +1180,7 @@ def main() -> None:
         pills = pills[:3]
 
         if is_portrait and pills:
-            p_top = stage_rect[3] + 20
+            p_top = stage_rect[3] + 18
             p_h = 84
             p_gap = 12
             p_w = (content_w - p_gap * (len(pills) - 1)) // len(pills)
@@ -1109,7 +1189,8 @@ def main() -> None:
                 draw.rounded_rectangle([px, p_top, px + p_w, p_top + p_h], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
                 draw.rounded_rectangle([px + 12, p_top + 10, px + 16, p_top + p_h - 10], radius=2, fill=accent)
                 draw.text((px + 26, p_top + 12), pk[:14], font=fonts["mono_xs"], fill=(148, 163, 184))
-                draw.text((px + 26, p_top + 38), pv[:16], font=fonts["bold_sm"], fill=(255, 255, 255))
+                draw.text((px + 26, p_top + 40), pv[:16], font=fonts["bold_sm"], fill=(255, 255, 255))
+            cap_top = p_top + p_h + 18
         elif not is_portrait and pills:
             rx0 = stage_rect[2] + 24
             rw = right_safe_x - rx0
@@ -1120,40 +1201,41 @@ def main() -> None:
                 draw.rounded_rectangle([rx0 + 12, py + 14, rx0 + 17, py + ph - 14], radius=2, fill=accent)
                 draw.text((rx0 + 28, py + 18), pk[:18], font=fonts["mono_xs"], fill=(148, 163, 184))
                 draw.text((rx0 + 28, py + 52), pv[:20], font=fonts["bold_md"], fill=(255, 255, 255))
+            cap_top = int(h * 0.78)
+        else:
+            cap_top = stage_rect[3] + 20
 
-        # 6. VIRAL KARAOKE WORD-HIGHLIGHTED CAPTIONS (Strictly inside TikTok safe zone <= 78%!)
+        # 6. NATURAL KEYWORD-EMPHASIZED CAPTIONS (Zero jarring yellow box on filler words!)
         cues = sc.get("cues", [])
         active_cue_txt = sc.get("purpose", "")
         cue_prog = t_norm
         for c in cues:
-            cs = float(c["startSec"])
-            ce = float(c["endSec"])
+            cs, ce = float(c["startSec"]), float(c["endSec"])
             if cs <= t_local <= ce + 0.05:
                 active_cue_txt = c["text"]
                 cue_prog = max(0.0, min(1.0, (t_local - cs) / max(0.1, ce - cs)))
                 break
 
-        cap_top = int(h * (0.645 if is_portrait else 0.78))
-        cap_h = int(h * (0.115 if is_portrait else 0.13))
-        draw_viral_karaoke_caption(draw, (pad_x, cap_top, right_safe_x, cap_top + cap_h), active_cue_txt, cue_prog, accent, fonts["caption"])
+        cap_h = int(h * (0.105 if is_portrait else 0.13))
+        draw_natural_viral_caption(draw, (pad_x, cap_top, right_safe_x, cap_top + cap_h), active_cue_txt, cue_prog, accent, fonts["caption"])
 
-        # 7. Sleek Glowing Progress Bar + Viral CTA Footer (Safe Zone <= 80%)
-        prog_y = cap_top + cap_h + 18
-        draw.rounded_rectangle([pad_x, prog_y, right_safe_x, prog_y + 10], radius=5, fill=(30, 41, 59))
-        fill_w = max(16, int(content_w * global_t_norm))
-        draw.rounded_rectangle([pad_x, prog_y, pad_x + fill_w, prog_y + 10], radius=5, fill=accent)
+        # 7. BALANCED BOTTOM TAKEAWAY & PROGRESS FOOTER (Fills lower space intentionally!)
+        if is_portrait:
+            foot_top = cap_top + cap_h + 18
+            foot_h = 84
+            draw.rounded_rectangle([pad_x, foot_top, right_safe_x, foot_top + foot_h], radius=20, fill=(11, 18, 36), outline=(38, 52, 82), width=2)
+            # Progress bar inside top of takeaway card
+            pb_x0, pb_x1, pb_y = pad_x + 20, right_safe_x - 20, foot_top + 14
+            draw.rounded_rectangle([pb_x0, pb_y, pb_x1, pb_y + 8], radius=4, fill=(30, 41, 59))
+            draw.rounded_rectangle([pb_x0, pb_y, pb_x0 + max(16, int((pb_x1 - pb_x0) * global_t_norm)), pb_y + 8], radius=4, fill=accent)
+            # Key takeaway formula + CTA
+            draw.text((pad_x + 20, foot_top + 36), takeaway_str[:56], font=fonts["mono_xs"], fill=(148, 163, 184) if s_idx < len(scenes) - 1 else (52, 211, 153))
+        else:
+            prog_y = cap_top + cap_h + 12
+            draw.rounded_rectangle([pad_x, prog_y, right_safe_x, prog_y + 8], radius=4, fill=(30, 41, 59))
+            draw.rounded_rectangle([pad_x, prog_y, pad_x + max(16, int(content_w * global_t_norm)), prog_y + 8], radius=4, fill=accent)
 
-        cta_txt = "LƯU LẠI & THEO DÕI MathBits" if s_idx == len(scenes) - 1 else "XEM ĐẾN CUỐI ĐỂ THẤY KẾT QUẢ!"
-        draw.text((pad_x, prog_y + 18), cta_txt, font=fonts["mono_xs"], fill=(52, 211, 153) if s_idx == len(scenes) - 1 else (148, 163, 184))
-
-        # Smooth fade-in on very first 0.25s and fade-out on very last 0.30s
-        if t < 0.25:
-            alpha = t / 0.25
-            img = Image.fromarray((np.asarray(img, dtype=np.float32) * alpha).astype(np.uint8), mode="RGB")
-        elif t > total_dur - 0.30:
-            alpha = max(0.0, (total_dur - t) / 0.30)
-            img = Image.fromarray((np.asarray(img, dtype=np.float32) * alpha).astype(np.uint8), mode="RGB")
-
+        # ZERO BLACK OPENING FADE! Frame 0 is 100% bright & scroll-stopping immediately!
         proc.stdin.write(img.tobytes())
 
     proc.stdin.close()

@@ -462,6 +462,14 @@ const DANGLING_VI_ENDINGS = new Set([
   "tại",
   "vào",
   "trong",
+  "kích",
+  "hàm",
+  "trọng",
+  "mã",
+  "tìm",
+  "sắp",
+  "độ",
+  "số",
 ]);
 
 /**

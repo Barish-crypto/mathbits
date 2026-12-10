@@ -244,6 +244,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 4c. Binary Search
+  if (/binary search|tim kiem nhi phan|chia doi tim kiem/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Binary Search",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "logarithmic_sorted_search",
+      coreConcepts: [
+        "Sorted Array Precondition",
+        "Low, Mid, and High Pointers",
+        "Half-Interval Elimination",
+        "Logarithmic Time Complexity O(log n)",
+      ],
+      relatedConcepts: ["Divide and Conquer", "Midpoint Formula", "Constant Space O(1)"],
+      conceptDependencies: [
+        { from: "Sorted Array Precondition", to: "Low, Mid, and High Pointers" },
+        { from: "Low, Mid, and High Pointers", to: "Half-Interval Elimination" },
+        { from: "Half-Interval Elimination", to: "Logarithmic Time Complexity O(log n)" },
+      ],
+      learningObjectives: [
+        "Verify why Binary Search requires a sorted array to safely discard half the search space each step.",
+        "Trace low, mid, and high pointer updates and confirm O(log n) worst-case comparisons.",
+      ],
+      relevantAlgorithms: ["binary_search"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Sorted Array Cells with Low/Mid/High Pointers & Eliminated Halves"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "projectile gravity", "chemistry"],
+      recommendedMode: "2D",
+      confidence: 0.98,
+      evidenceSource: "M7.9/M7.10 + M8.4 binary search algorithm ontology",
+    };
+  }
+
   // 5. DNA Replication
   if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
     return {
