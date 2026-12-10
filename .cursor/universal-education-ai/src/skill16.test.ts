@@ -26,7 +26,7 @@ test("Skill 16: SKILL.md exists on disk with valid frontmatter and conventions",
 
 test("Skill 16: registered in skills.registry.json and passes audit", () => {
   const reg = loadRegistry();
-  assert.equal(reg.skills.length, 16);
+  assert.equal(reg.skills.length, 17);
   const s16 = reg.skills.find((s) => s.skill_id === "16");
   assert.ok(s16, "Skill 16 must be present in skills.registry.json");
   assert.equal(s16.name, "universal-debugger");

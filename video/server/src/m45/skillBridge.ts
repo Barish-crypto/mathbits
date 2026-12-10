@@ -67,6 +67,43 @@ export function getUniversalDebuggerAssignment(
   };
 }
 
+export const CANONICAL_17_SKILL_IDS = [
+  ...CANONICAL_16_SKILL_IDS,
+  "universal-qa-engineer",
+] as const;
+
+export function auditCanonical17SkillsOnDisk(skillsDir: string = DEFAULT_SKILLS_DIR): {
+  skillsDir: string;
+  totalCanonical: number;
+  presentCount: number;
+  missing: string[];
+} {
+  const missing: string[] = [];
+  for (const id of CANONICAL_17_SKILL_IDS) {
+    const p = path.join(skillsDir, id, "SKILL.md");
+    if (!fs.existsSync(p)) missing.push(id);
+  }
+  return {
+    skillsDir,
+    totalCanonical: CANONICAL_17_SKILL_IDS.length,
+    presentCount: CANONICAL_17_SKILL_IDS.length - missing.length,
+    missing,
+  };
+}
+
+export function getUniversalQaAssignment(
+  executionMode: M45ExecutionMode = "deterministic_rule_engine",
+  skillsDir: string = DEFAULT_SKILLS_DIR
+): M45SkillRoleAssignment {
+  return {
+    role: "Universal QA Engineer",
+    skillId: "universal-qa-engineer",
+    skillPresentOnDisk: fs.existsSync(path.join(skillsDir, "universal-qa-engineer", "SKILL.md")),
+    executionMode,
+    responsibility: "Independent verification of M1–M7.11, generated media, scientific accuracy, security, and UNIVERSAL QA REPORT generation.",
+  };
+}
+
 export function auditCanonicalSkillsOnDisk(skillsDir: string = DEFAULT_SKILLS_DIR): {
   skillsDir: string;
   totalCanonical: number;

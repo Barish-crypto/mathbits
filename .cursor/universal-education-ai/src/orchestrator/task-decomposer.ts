@@ -19,6 +19,7 @@ const ROLE_BY_SKILL: Record<string, AgentRole> = {
   "14": "production",
   "15": "orchestrator",
   "16": "qa",
+  "17": "qa",
 };
 
 export function roleForSkillId(skillId: string): AgentRole {
@@ -41,6 +42,7 @@ export function roleForSkillId(skillId: string): AgentRole {
     "educational-platform-architect": "production",
     "supreme-ai-orchestrator": "orchestrator",
     "universal-debugger": "qa",
+    "universal-qa-engineer": "qa",
   };
   return byName[skillId] || "production";
 }
@@ -67,6 +69,9 @@ function defaultAcceptance(skillId: string, objective: string): string[] {
   }
   if (skillId.startsWith("16") || skillId.includes("universal-debugger")) {
     base.push("Produces structured DEBUG REPORT with runtime evidence, root cause confidence, regression test, and honest final status");
+  }
+  if (skillId.startsWith("17") || skillId.includes("universal-qa-engineer")) {
+    base.push("Produces schema-validated UNIVERSAL QA REPORT with independent evidence and honest final verdict");
   }
   return base;
 }

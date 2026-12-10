@@ -395,7 +395,7 @@ describe("M3 reasoning + integration", () => {
 
   it("M1/M2 compatibility still works", async () => {
     const reg = loadRegistry();
-    assert.equal(reg.skills.length, 16);
+    assert.equal(reg.skills.length, 17);
     const { report } = await runOrchestrator(
       { objective: "Brief merge sort explanation", domain: "algorithm" },
       { forceSequential: true },

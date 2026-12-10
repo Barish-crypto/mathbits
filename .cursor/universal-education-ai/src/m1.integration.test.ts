@@ -25,12 +25,12 @@ before(() => {
 
 describe("M1 registry", () => {
   it("loads exactly 15 canonical skills with unique ids", () => {
-    assert.equal(reg.skills.length, 16);
+    assert.equal(reg.skills.length, 17);
     assert.deepEqual(findRegistryDuplicates(reg), []);
     const ids = reg.skills.map((s) => s.skill_id).sort();
     assert.deepEqual(
       ids,
-      ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16"]
+      ["01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11", "12", "13", "14", "15", "16", "17"]
     );
   });
 
@@ -195,7 +195,7 @@ describe("M1 output contract", () => {
 describe("M1 missing skill / consistency", () => {
   it("scoreSkills returns finite scores for all registry skills", () => {
     const scores = scoreSkills("random unrelated gardening tips", reg);
-    assert.equal(scores.size, 16);
+    assert.equal(scores.size, 17);
     for (const v of scores.values()) assert.ok(Number.isFinite(v));
   });
 

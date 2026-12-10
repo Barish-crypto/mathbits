@@ -110,6 +110,9 @@ export function scoreSkills(request: string, reg: SkillsRegistryFile): Map<strin
   if (/\bdebug\b|\bbug\b|fix\s+bug|root\s*cause|stack\s*trace|exception|regression|deadlock|race\s*condition|memory\s*leak|crash|ffmpeg\s+error|health\s*audit|failure|sua\s*loi|tim\s*bug/.test(t)) {
     boost("16", 7);
   }
+  if (/\bqa\b|quality\s+assurance|acceptance\s+test|release\s+readiness|end-to-end\s+test|media\s+qa|verify\s+fix|independent\s+verif|kiem\s*thu|xac\s*minh/.test(t)) {
+    boost("17", 7);
+  }
   if (/research|paper|history|nguyen cuu|references/.test(t)) {
     boost("02", 4);
   }
@@ -247,6 +250,14 @@ function applyPipelines(
     rationale.push("debug/failure → 16 universal-debugger");
   }
 
+  if (
+    /\bqa\b|quality\s+assurance|acceptance\s+test|release\s+readiness|end-to-end\s+test|media\s+qa|verify\s+fix|independent\s+verif|kiem\s*thu|xac\s*minh/.test(t) ||
+    fold(opts.domain || "") === "qa"
+  ) {
+    selected.add("17");
+    rationale.push("qa/verification → 17 universal-qa-engineer");
+  }
+
   const multi =
     selected.size >= 3 ||
     /full lesson|comprehensive|coordinate|orchestrat|bai hoc|end-to-end|tich hop/.test(t);
@@ -305,6 +316,29 @@ export function routeFailureToDebugger(
     plan.execution_order = topoSort(plan.selected_skills, reg);
     plan.parallel_groups = buildWaves(plan.execution_order, reg);
     plan.rationale.push("failure-fallback → 16 universal-debugger");
+  }
+  return plan;
+}
+
+/**
+ * Route post-fix verification from Skill 16 (universal-debugger) to Skill 17
+ * (universal-qa-engineer) for independent re-testing and regression confirmation.
+ */
+export function routePostFixVerificationToQA(
+  fixContext: {
+    issueId: string;
+    affectedModule: string;
+    summary: string;
+  },
+  reg: SkillsRegistryFile = loadRegistry()
+): RoutePlan {
+  const objective = `Independent QA verification for ${fixContext.issueId} in ${fixContext.affectedModule}: verify fix and regression prevention (${fixContext.summary})`;
+  const plan = routeRequest(objective, reg, { domain: "qa" });
+  if (!plan.selected_skills.includes("17")) {
+    plan.selected_skills.unshift("17");
+    plan.execution_order = topoSort(plan.selected_skills, reg);
+    plan.parallel_groups = buildWaves(plan.execution_order, reg);
+    plan.rationale.push("post-fix-verification → 17 universal-qa-engineer");
   }
   return plan;
 }

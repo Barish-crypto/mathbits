@@ -280,7 +280,7 @@ export function auditSkillsFilesystem(
     missingFolders.length === 0 &&
     missingSkillMd.length === 0 &&
     duplicates.length === 0 &&
-    expected.length === 16;
+    expected.length === 17;
 
   return { expected, present, missingFolders, missingSkillMd, duplicates, extras, ok };
 }

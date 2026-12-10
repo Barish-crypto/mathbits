@@ -938,6 +938,74 @@
       ],
       "folder": "universal-debugger",
       "skill_file": "universal-debugger/SKILL.md"
+    },
+    {
+      "skill_id": "17",
+      "name": "universal-qa-engineer",
+      "description": "Senior-level autonomous quality assurance and software testing expert for Universal Education AI (M1–M7.11).",
+      "responsibilities": [
+        "Independent verification of M1–M7.11 functionality, integration, scientific correctness, generated media, security, and performance",
+        "One-click Create Video acceptance testing and real FFprobe/media inspection",
+        "Coordinate defect lifecycle with Skill 16 (universal-debugger) and produce validated UNIVERSAL QA REPORT outputs"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "scope"
+        ],
+        "properties": {
+          "scope": {
+            "type": "string"
+          },
+          "modules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "mediaPath": {
+            "type": "string"
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "qaReport": {
+            "type": "object"
+          },
+          "finalVerdict": {
+            "type": "string"
+          },
+          "openDefects": {
+            "type": "array"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "qa",
+        "quality assurance",
+        "test",
+        "testing",
+        "verify",
+        "verification",
+        "acceptance",
+        "release readiness",
+        "regression test",
+        "media qa",
+        "end-to-end test",
+        "kiem thu",
+        "xac minh"
+      ],
+      "quality_requirements": [
+        "independent reproducible evidence before PASS verdict",
+        "distinguish automated checks from human visual/audio review",
+        "coordinate defect repair with Skill 16 without circular approval",
+        "structured UNIVERSAL QA REPORT passing schema validation"
+      ],
+      "folder": "universal-qa-engineer",
+      "skill_file": "universal-qa-engineer/SKILL.md"
     }
   ],
   "helper_skills": [
