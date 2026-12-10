@@ -266,7 +266,25 @@ function buildDomainEducationalHooks(
       `Bí mật của hàm f(n) = g(n) + h(n) giúp A* vượt tường tìm đích tối ưu!`,
     ];
   }
-  if (/merge sort|quicksort|bubble sort|sắp xếp|sort/i.test(localizedTitle) || /sort/.test(d)) {
+  if (/binary\s*search|tìm kiếm nhị phân/i.test(localizedTitle)) {
+    return [
+      `Tìm đúng 1 phần tử trong 1 TRIỆU số chỉ bằng tối đa 20 bước nhờ Binary Search!`,
+      `Mỗi bước loại bỏ ngay 50% dữ liệu — bí mật tốc độ O(log2 n) của Tìm kiếm nhị phân!`,
+    ];
+  }
+  if (/quick\s*sort|sắp xếp nhanh/i.test(localizedTitle)) {
+    return [
+      `QuickSort chia mảng quanh Pivot nhanh thần tốc thế nào — và khi nào nó chậm O(n^2)?`,
+      `Xem QuickSort phân hoạch mảng bằng con trỏ Pivot trong từng bước trực quan!`,
+    ];
+  }
+  if (/bubble\s*sort|sắp xếp nổi bọt/i.test(localizedTitle)) {
+    return [
+      `Bubble Sort đẩy số lớn nhất nổi dần về cuối mảng từng bước như thế nào?`,
+      `Hiểu ngay độ phức tạp O(n^2) của Bubble Sort qua mô phỏng hoán đổi trực tiếp!`,
+    ];
+  }
+  if (/merge\s*sort|sắp xếp trộn|sort/i.test(localizedTitle) || /sort/.test(d)) {
     return [
       `Vì sao Merge Sort luôn giữ vững tốc độ O(n log n) kể cả với dữ liệu xấu nhất?`,
       `Xem mảng 8 phần tử tự chia đôi rồi trộn lại chuẩn xác trong từng bước Merge Sort!`,
@@ -278,13 +296,25 @@ function buildDomainEducationalHooks(
       `Nhìn trực tiếp đạo hàm và tích phân ∫x^2 dx = 9.00 trên cùng một đồ thị sống động!`,
     ];
   }
-  if (/ném xiên|projectile|ballistic/i.test(localizedTitle) || /phys|astro/.test(d)) {
+  if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(localizedTitle) || /chem/.test(d)) {
+    return [
+      `Mỗi bậc trên thang đo pH thay đổi độ axit gấp 10 LẦN — xem mô phỏng Bohr & 2H2 + O2!`,
+      `Từ 4 electron hóa trị của Carbon đến thang đo pH logarit chỉ trong 20 giây!`,
+    ];
+  }
+  if (/astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/i.test(localizedTitle) || /astro/.test(d)) {
+    return [
+      `Muốn thoát khỏi lực hút Sao Mộc, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
+      `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên màn hình!`,
+    ];
+  }
+  if (/ném xiên|projectile|ballistic/i.test(localizedTitle) || /phys/.test(d)) {
     return [
       `Cùng góc ném 45°, vì sao vật bay xa gấp 2,6 lần trên Sao Hỏa so với Trái Đất?`,
       `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
     ];
   }
-  if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio|chem/.test(d)) {
+  if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio/.test(d)) {
     return [
       `Chuỗi xoắn kép DNA tách mạch và dịch mã bộ ba codon thành axit amin như thế nào?`,
       `Theo dõi từng cặp bazơ A-T, C-G mở chạc ba tái bản và tạo chuỗi protein thật!`,
@@ -452,13 +482,27 @@ export async function runM31TikTokIntegration(params: {
   }
 
   // 3. M28 TikTok Distribution Packaging + M30 Distribution Governance (ZERO live publish)
+  const domainHashtagVi: Record<string, string> = {
+    algorithms: "ThuatToan",
+    cryptography: "Bitcoin",
+    ai: "TriTueNhanTao",
+    mathematics: "ToanHoc",
+    physics: "VatLy",
+    biology: "SinhHoc",
+    chemistry: "HoaHoc",
+    astronomy: "ThienVanHoc",
+  };
+  const domTag = domainHashtagVi[params.experience.domain.toLowerCase()] ?? params.experience.domain;
   const tiktokCap = platformCapabilityRegistry.get("tiktok");
   const tiktokMeta = platformMetadataEngine.buildForPlatform("tiktok", {
     topic: localizedTitle,
     title: `${localizedTitle} — MathBits`,
     hook: selectedHook.text,
     description: `${selectedHook.text}\n${script.cta}`,
-    hashtags: ["MathBits", params.experience.domain, "education", "tiktokeducation"],
+    hashtags:
+      locale === "vi"
+        ? ["MathBits", domTag, "HocCungTikTok", "KienThucThuVi", "STEM"]
+        : ["MathBits", params.experience.domain, "education", "tiktokeducation", "STEM"],
   });
 
   const formatChecksPassed: string[] = [];
