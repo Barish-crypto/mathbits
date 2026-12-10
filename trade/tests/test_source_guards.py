@@ -263,6 +263,11 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("input bool    InpAllowRealAccount   = false;", self.src)
         self.assertIn("AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL", self.src)
 
+    def test_m1_bar_age_measures_from_bar_close_not_open(self):
+        # iTime(..., PERIOD_M1, 1) returns bar OPEN time; age must be measured from close (open + 60s).
+        self.assertIn("datetime last_bar_close = last_bar + 60;", self.src)
+        self.assertIn("int bar_age = (int)(symbol_time - last_bar_close);", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

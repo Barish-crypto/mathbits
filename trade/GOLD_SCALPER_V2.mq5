@@ -2285,7 +2285,9 @@ private:
       {
          source = 1; lag = -1; allowed = bar_allowed; return false;
       }
-      int bar_age = (int)(symbol_time - last_bar);
+      datetime last_bar_close = last_bar + 60;
+      int bar_age = (int)(symbol_time - last_bar_close);
+      if(bar_age < 0) bar_age = 0;
       if(bar_age > bar_allowed)
       {
          source = 1; lag = bar_age; allowed = bar_allowed; return false;
