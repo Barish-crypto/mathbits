@@ -1103,6 +1103,134 @@ export function buildSemanticExperiencePlan(
   const engineSource: M87SceneModelBinding["engineSource"] =
     modelId === "alg_gradient_descent" ? "m84_algorithm" : "m85_science";
 
+  if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(topic)) {
+    const chemConcepts = ["Bohr Atomic Shells (Carbon Z=6)", "Logarithmic pH Scale", "Balanced Reaction 2H2 + O2 -> 2H2O"];
+    return {
+      semanticContext,
+      title: `${topic} — Atomic Structure & pH Lab`,
+      description: `Interactive 3-scene chemistry experience covering Bohr shells, logarithmic pH 0..14, and 2H2 + O2 -> 2H2O conservation.`,
+      domain: "chemistry",
+      templateId,
+      learningObjectives: [
+        { objectiveId: "obj-chem-1", statement: "Visualize Carbon K/L electron shells (2e-, 4e-).", targetConcepts: [chemConcepts[0]!], masteryClaimAllowed: false, assessmentHint: "Count inner K and outer L valence electrons." },
+        { objectiveId: "obj-chem-2", statement: "Understand 10x [H+] scaling per unit on the pH 0..14 scale.", targetConcepts: [chemConcepts[1]!], masteryClaimAllowed: false, assessmentHint: "Compare pH=2 vs pH=4 acidity." },
+        { objectiveId: "obj-chem-3", statement: "Verify mass conservation in 2H2 + O2 -> 2H2O.", targetConcepts: [chemConcepts[2]!], masteryClaimAllowed: false, assessmentHint: "Count 4 H and 2 O atoms before and after." },
+      ],
+      scenes: [
+        {
+          sceneKey: "chem_bohr_atom",
+          title: "1. Bohr Atomic Model (Carbon Z=6)",
+          purpose: "Show 6p+ nucleus with 2 K-shell and 4 L-shell valence electrons.",
+          objectiveIndex: 0,
+          concepts: [chemConcepts[0]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps Bohr Atomic Orbital Animation",
+          narrationScript: "Carbon has 6 protons, 2 inner K-shell electrons, and 4 valence electrons ready to form covalent bonds.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "chem_ph_scale",
+          title: "2. Logarithmic pH Scale (0..14)",
+          purpose: "Demonstrate 10x change in [H+] per 1-unit shift in pH.",
+          objectiveIndex: 1,
+          concepts: [chemConcepts[1]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "Interactive pH 0..14 Logarithmic Indicator Bar",
+          narrationScript: "Because pH = -log10[H+], every 1-unit decrease makes a solution 10 times more acidic.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "chem_water_reaction",
+          title: "3. Balanced Reaction: 2H2 + O2 -> 2H2O",
+          purpose: "Show atom conservation forming two water molecules.",
+          objectiveIndex: 2,
+          concepts: [chemConcepts[2]!],
+          executionPolicy: "user_controlled",
+          durationSec: 6,
+          layout: "simulation_with_parameter_panel",
+          primaryVisualElement: "Balanced 2H2 + O2 -> 2H2O Molecular Collision Stage",
+          narrationScript: "Four hydrogen atoms and two oxygen atoms recombine into exactly two H2O molecules with mass conserved.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+      ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  if (/astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/i.test(topic)) {
+    const astroConcepts = ["Orbital Speed v = sqrt(GM/r)", "Kepler's Second Law", "Escape Velocity v_esc = sqrt(2GM/R)"];
+    return {
+      semanticContext,
+      title: `${topic} — Solar System & Kepler Lab`,
+      description: `Interactive 3-scene astronomy experience covering planetary orbital velocities, Kepler II equal areas, and escape velocity.`,
+      domain: "astronomy",
+      templateId,
+      learningObjectives: [
+        { objectiveId: "obj-astro-1", statement: "Explain why inner planets orbit faster than outer planets.", targetConcepts: [astroConcepts[0]!], masteryClaimAllowed: false, assessmentHint: "Compare Mercury vs Mars orbital speed." },
+        { objectiveId: "obj-astro-2", statement: "Visualize Kepler's Second Law perihelion speedup.", targetConcepts: [astroConcepts[1]!], masteryClaimAllowed: false, assessmentHint: "Observe speed near Sun vs aphelion." },
+        { objectiveId: "obj-astro-3", statement: "Compare escape velocities across Moon, Mars, Earth, and Jupiter.", targetConcepts: [astroConcepts[2]!], masteryClaimAllowed: false, assessmentHint: "Contrast Earth 11.2 km/s with Jupiter 59.5 km/s." },
+      ],
+      scenes: [
+        {
+          sceneKey: "astro_solar_orbits",
+          title: "1. Inner Solar System Orbits",
+          purpose: "Show Mercury, Venus, Earth, and Mars orbiting at v = sqrt(GM/r).",
+          objectiveIndex: 0,
+          concepts: [astroConcepts[0]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps Inner Solar System Orbital Animation",
+          narrationScript: "Closer planets experience stronger gravity and orbit faster — Mercury completes a year in 88 days.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "astro_kepler_second",
+          title: "2. Kepler's Second Law (Elliptical Orbit)",
+          purpose: "Demonstrate faster motion at perihelion sweeping equal areas in equal time.",
+          objectiveIndex: 1,
+          concepts: [astroConcepts[1]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "Kepler II Elliptical Orbit Visualization",
+          narrationScript: "Planets follow elliptical orbits, accelerating near perihelion so equal areas are swept in equal time.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "astro_escape_velocity",
+          title: "3. Planetary Escape Velocity Comparison",
+          purpose: "Compare escape speeds from Moon 2.4 km/s up to Jupiter 59.5 km/s.",
+          objectiveIndex: 2,
+          concepts: [astroConcepts[2]!],
+          executionPolicy: "user_controlled",
+          durationSec: 6,
+          layout: "simulation_with_parameter_panel",
+          primaryVisualElement: "Planetary Escape Velocity Comparison Chart",
+          narrationScript: "Escaping Earth requires 11.2 km/s, while escaping massive Jupiter requires 59.5 km/s.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+      ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   const concepts =
     semanticContext.knowledgeConcepts.length > 0
       ? semanticContext.knowledgeConcepts.slice(0, 4)
