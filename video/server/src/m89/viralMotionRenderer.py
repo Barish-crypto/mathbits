@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|nash|pareto|tit-for-tat|dilemma|chaos|butterfly|lorenz|lyapunov|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|nash|pareto|tit-for-tat|dilemma|chaos|butterfly|lorenz|lyapunov|rsa|euler|shor|https|modulo|ciphertext|plaintext|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -6123,6 +6123,377 @@ def draw_chaos_stage(
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
+def draw_rsa_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    gold = (250, 204, 21)
+    emerald = (52, 211, 153)
+    rose = (251, 113, 133)
+    violet = (167, 139, 250)
+    slate = (148, 163, 184)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    def safe_arc(box: List[int], start: float, end: float, fill=None, width: int = 2) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        draw.arc([bx0, by0, bx1, by1], start=start, end=end, fill=fill, width=width)
+
+    def draw_padlock(cx: int, cy: int, rad: int, unlocked: float, col: Tuple[int, int, int]) -> None:
+        pulse_r = int(rad * 1.45 + 6 * math.sin(t * 5.0))
+        safe_ellipse([cx - pulse_r, cy - pulse_r, cx + pulse_r, cy + pulse_r], outline=lerp_rgb((24, 38, 68), col, 0.55), width=2)
+        inner_r = int(rad * 1.18 + 3 * math.cos(t * 6.0))
+        safe_ellipse([cx - inner_r, cy - inner_r, cx + inner_r, cy + inner_r], fill=(12, 22, 44), outline=col, width=3)
+
+        lift = int(unlocked * (rad * 0.42))
+        sh_w = int(rad * 0.58)
+        sh_h = int(rad * 0.62)
+        sh_x0 = cx - sh_w // 2 + int(unlocked * 4)
+        sh_x1 = cx + sh_w // 2 + int(unlocked * 4)
+        sh_y0 = cy - int(rad * 0.72) - lift
+        sh_y1 = sh_y0 + sh_h
+        safe_arc([sh_x0, sh_y0, sh_x1, sh_y1], start=180, end=360, fill=col, width=max(3, rad // 7))
+        draw.line([(sh_x0, (sh_y0 + sh_y1) // 2), (sh_x0, cy - int(rad * 0.10) - lift)], fill=col, width=max(3, rad // 7))
+        right_end_y = cy - int(rad * 0.10) - int(unlocked * rad * 0.58)
+        draw.line([(sh_x1, (sh_y0 + sh_y1) // 2), (sh_x1, right_end_y)], fill=col, width=max(3, rad // 7))
+
+        bw = int(rad * 0.96)
+        bh = int(rad * 0.72)
+        bx0 = cx - bw // 2
+        by0 = cy - int(rad * 0.12)
+        safe_round_rect([bx0, by0, bx0 + bw, by0 + bh], radius=max(4, rad // 6), fill=lerp_rgb((15, 23, 42), col, 0.25), outline=col, width=3)
+        kh_y = by0 + bh // 2 - 2
+        safe_ellipse([cx - 5, kh_y - 5, cx + 5, kh_y + 5], fill=col)
+        draw.line([(cx, kh_y + 3), (cx, min(by0 + bh - 6, kh_y + 13))], fill=col, width=3)
+
+    headers = [
+        "CỬA SẬP NGUYÊN TỐ RSA: p × q = N (DỄ NHÂN, KHÓ TÁCH)",
+        "MÃ HÓA KHÓA CÔNG KHAI (e, N): C = M^e mod N",
+        "GIẢI MÃ KHÓA BÍ MẬT (d, N): M = C^d mod N",
+    ]
+    header_col = cyan if scene_idx == 0 else (gold if scene_idx == 1 else emerald)
+    draw.text((x0 + pad, y0 + 16), headers[min(scene_idx, 2)], font=fonts["mono_sm"], fill=header_col)
+
+    compact = sh < 650
+    card_h = 62 if compact else 78
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 130, card_y1 - card_h)
+
+    work_y0 = y0 + 52
+    work_y1 = max(work_y0 + 140, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 4
+    inner_x1 = x1 - pad - 4
+    inner_w = max(240, inner_x1 - inner_x0)
+
+    grid_step = 48
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(14, 23, 44), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(14, 23, 44), width=1)
+
+    tn = max(0.0, min(1.0, t_norm))
+    eased = ease_in_out_cubic(tn)
+    pulse = 0.5 + 0.5 * math.sin(t * 5.4)
+
+    if not compact:
+        main_x0, main_x1 = inner_x0, inner_x1
+        main_y0 = work_y0 + 4
+        main_y1 = work_y0 + int(work_h * 0.64)
+
+        sub_x0, sub_x1 = inner_x0, inner_x1
+        sub_y0 = main_y1 + 12
+        sub_y1 = work_y1 - 4
+    else:
+        split_x = inner_x0 + int(inner_w * 0.62)
+        main_x0, main_x1 = inner_x0, split_x - 10
+        main_y0, main_y1 = work_y0 + 4, work_y1 - 4
+
+        sub_x0, sub_x1 = split_x + 10, inner_x1
+        sub_y0, sub_y1 = work_y0 + 4, work_y1 - 4
+
+    safe_round_rect([main_x0, main_y0, main_x1, main_y1], radius=18, fill=(9, 16, 34), outline=(42, 62, 102), width=2)
+    safe_round_rect([sub_x0, sub_y0, sub_x1, sub_y1], radius=18, fill=(11, 19, 38), outline=(42, 60, 96), width=2)
+
+    mw = max(160, main_x1 - main_x0)
+    mh = max(120, main_y1 - main_y0)
+
+    if scene_idx == 0:
+        sweep_x = int(lerp(main_x0 + 18, main_x1 - 54, tn))
+        safe_round_rect([sweep_x, main_y0 + 10, sweep_x + 36, main_y1 - 10], radius=10, fill=(14, 28, 56))
+
+        draw.text((main_x0 + 16, main_y0 + 10), "BẪY MỘT CHIỀU: NHÂN NGUYÊN TỐ -> MODULUS N", font=fonts["mono_xs"], fill=cyan)
+
+        row1_y = main_y0 + int(mh * 0.28)
+        node_w = min(176, int(mw * 0.25))
+        node_h = 68 if not compact else 56
+
+        shift = int(eased * min(24, mw * 0.035))
+        p_x0 = main_x0 + 18 + shift
+        q_x0 = main_x0 + int(mw * 0.34) - shift // 2
+        n_x0 = main_x1 - node_w - 22
+
+        beam_y = row1_y
+        beam_x_start = p_x0 + node_w
+        beam_x_end = n_x0
+        draw.line([(beam_x_start, beam_y), (beam_x_end, beam_y)], fill=(30, 52, 92), width=4)
+        beam_head = int(lerp(beam_x_start, beam_x_end, tn))
+        draw.line([(beam_x_start, beam_y), (beam_head, beam_y)], fill=cyan, width=5)
+        safe_ellipse([beam_head - 7, beam_y - 7, beam_head + 7, beam_y + 7], fill=cyan_bright, outline=(255, 255, 255), width=2)
+
+        safe_round_rect([p_x0, row1_y - node_h // 2, p_x0 + node_w, row1_y + node_h // 2], radius=14, fill=(14, 32, 60), outline=cyan, width=3)
+        draw.text((p_x0 + 12, row1_y - node_h // 2 + 8), "SỐ NGUYÊN TỐ p", font=fonts["mono_xs"], fill=cyan_bright)
+        draw.text((p_x0 + 14, row1_y - 2), "p = 61", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        mul_x = (p_x0 + node_w + q_x0) // 2
+        safe_ellipse([mul_x - 16, row1_y - 16, mul_x + 16, row1_y + 16], fill=(20, 38, 72), outline=gold, width=2)
+        draw.text((mul_x - 6, row1_y - 12), "×", font=fonts["bold_sm"], fill=gold)
+
+        safe_round_rect([q_x0, row1_y - node_h // 2, q_x0 + node_w, row1_y + node_h // 2], radius=14, fill=(14, 32, 60), outline=violet, width=3)
+        draw.text((q_x0 + 12, row1_y - node_h // 2 + 8), "SỐ NGUYÊN TỐ q", font=fonts["mono_xs"], fill=violet)
+        draw.text((q_x0 + 14, row1_y - 2), "q = 53", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        n_glow = lerp_rgb(gold, (255, 255, 255), 0.35 * pulse)
+        safe_round_rect([n_x0 - 4, row1_y - node_h // 2 - 4, n_x0 + node_w + 4, row1_y + node_h // 2 + 4], radius=16, outline=lerp_rgb((30, 48, 82), gold, 0.4 + 0.5 * tn), width=2)
+        safe_round_rect([n_x0, row1_y - node_h // 2, n_x0 + node_w, row1_y + node_h // 2], radius=14, fill=(38, 28, 14), outline=n_glow, width=3)
+        draw.text((n_x0 + 12, row1_y - node_h // 2 + 8), "MODULUS N = p·q", font=fonts["mono_xs"], fill=gold)
+        draw.text((n_x0 + 14, row1_y - 2), "N = 3233", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        bar_x0 = main_x0 + 20
+        bar_x1 = main_x1 - 20
+        bar_w = max(100, bar_x1 - bar_x0)
+        fwd_y0 = main_y0 + int(mh * 0.54)
+        fwd_h = 34 if not compact else 28
+
+        fwd_prog = min(1.0, ease_out_cubic(min(1.0, tn * 1.45)))
+        draw.text((bar_x0, fwd_y0 - 20), "CHIỀU XUÔI (p × q -> N):  ~0.001 ms  [SIÊU NHANH]", font=fonts["mono_xs"], fill=emerald)
+        safe_round_rect([bar_x0, fwd_y0, bar_x1, fwd_y0 + fwd_h], radius=10, fill=(16, 28, 52), outline=(42, 68, 96), width=1)
+        safe_round_rect([bar_x0 + 2, fwd_y0 + 2, bar_x0 + 2 + max(18, int((bar_w - 4) * fwd_prog)), fwd_y0 + fwd_h - 2], radius=8, fill=emerald)
+        draw.text((bar_x0 + 12, fwd_y0 + (5 if not compact else 3)), f"61 × 53 = 3233   ({int(fwd_prog * 100)}% HOÀN TẤT)", font=fonts["mono_xs"], fill=(8, 12, 24) if fwd_prog > 0.35 else (241, 245, 249))
+
+        rev_y0 = fwd_y0 + fwd_h + (36 if not compact else 28)
+        rev_h = fwd_h
+        if rev_y0 + rev_h < main_y1 - 8:
+            draw.text((bar_x0, rev_y0 - 20), "CHIỀU NGƯỢC (TÁCH N -> p, q):  > 10¹⁵ NĂM  [BẤT KHẢ THI]", font=fonts["mono_xs"], fill=rose)
+            safe_round_rect([bar_x0, rev_y0, bar_x1, rev_y0 + rev_h], radius=10, fill=(32, 14, 24), outline=rose, width=2)
+            scan_frac = 0.5 + 0.45 * math.sin(t * 4.2)
+            scan_cx = int(bar_x0 + 24 + (bar_w - 48) * scan_frac)
+            safe_round_rect([scan_cx - 34, rev_y0 + 3, scan_cx + 34, rev_y0 + rev_h - 3], radius=6, fill=(136, 28, 56))
+            cand_p = 3 + 2 * (int(t * 28) % 24)
+            draw.text((bar_x0 + 12, rev_y0 + (5 if not compact else 3)), f"THỬ TÁCH N / {cand_p} = DƯ...  |  2048-BIT KHÓA CỨNG!", font=fonts["mono_xs"], fill=(254, 205, 211))
+
+    elif scene_idx == 1:
+        draw.text((main_x0 + 16, main_y0 + 10), "LUỒNG MÃ HÓA KHÓA CÔNG KHAI (e=17, N=3233)", font=fonts["mono_xs"], fill=gold)
+
+        flow_y = main_y0 + int(mh * 0.36)
+        box_w = min(170, int(mw * 0.24))
+        box_h = 84 if not compact else 68
+
+        alice_x0 = main_x0 + 18
+        bob_x0 = main_x1 - box_w - 18
+        lock_cx = (main_x0 + main_x1) // 2
+        lock_rad = 34 if not compact else 26
+
+        bus_x0 = alice_x0 + box_w + 6
+        bus_x1 = bob_x0 - 6
+        draw.line([(bus_x0, flow_y), (bus_x1, flow_y)], fill=(34, 52, 88), width=5)
+
+        pkt_x = int(lerp(bus_x0 + 16, bus_x1 - 16, eased))
+        draw.line([(bus_x0, flow_y), (pkt_x, flow_y)], fill=cyan if pkt_x < lock_cx else gold, width=5)
+
+        safe_round_rect([alice_x0, flow_y - box_h // 2, alice_x0 + box_w, flow_y + box_h // 2], radius=14, fill=(12, 30, 56), outline=cyan, width=3)
+        draw.text((alice_x0 + 10, flow_y - box_h // 2 + 8), "ALICE (BẢN RÕ)", font=fonts["mono_xs"], fill=cyan_bright)
+        draw.text((alice_x0 + 12, flow_y - 6), "M = 65 ('A')", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        bob_outline = gold if pkt_x > lock_cx else (71, 85, 105)
+        safe_round_rect([bob_x0, flow_y - box_h // 2, bob_x0 + box_w, flow_y + box_h // 2], radius=14, fill=(38, 28, 12), outline=bob_outline, width=3)
+        draw.text((bob_x0 + 10, flow_y - box_h // 2 + 8), "BẢN MÃ C", font=fonts["mono_xs"], fill=gold)
+        draw.text((bob_x0 + 12, flow_y - 6), "C = 2790", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        unlocked_frac = max(0.0, 1.0 - min(1.0, eased * 2.1))
+        draw_padlock(lock_cx, flow_y, lock_rad, unlocked_frac, gold)
+        pk_lbl = "PUBLIC KEY (17, 3233)"
+        pkb = draw.textbbox((0, 0), pk_lbl, font=fonts["mono_xs"])
+        draw.text((lock_cx - (pkb[2] - pkb[0]) // 2, flow_y - lock_rad - 34), pk_lbl, font=fonts["mono_xs"], fill=gold)
+
+        is_enc = pkt_x >= lock_cx
+        pkt_txt = "C = 2790" if is_enc else "M = 65"
+        pkt_col = gold if is_enc else cyan
+        pb = draw.textbbox((0, 0), pkt_txt, font=fonts["mono_xs"])
+        pw = pb[2] - pb[0] + 20
+        ph = 28
+        px0 = max(bus_x0, min(bus_x1 - pw, pkt_x - pw // 2))
+        py0 = flow_y + lock_rad + 6
+        safe_round_rect([px0, py0, px0 + pw, py0 + ph], radius=9, fill=(18, 28, 52), outline=pkt_col, width=2)
+        draw.text((px0 + 10, py0 + 5), pkt_txt, font=fonts["mono_xs"], fill=pkt_col)
+
+        eve_y0 = main_y0 + int(mh * 0.67)
+        eve_y1 = main_y1 - 12
+        if eve_y1 - eve_y0 >= 44:
+            eve_x0 = main_x0 + 24
+            eve_x1 = main_x1 - 24
+            tap_x = min(bus_x1 - 20, max(lock_cx + 24, pkt_x))
+            for dy in range(flow_y + 10, eve_y0, 12):
+                draw.line([(tap_x, dy), (tap_x, min(eve_y0, dy + 6))], fill=rose, width=2)
+
+            eve_fill = lerp_rgb((28, 12, 24), (56, 16, 32), pulse * 0.6)
+            safe_round_rect([eve_x0, eve_y0, eve_x1, eve_y1], radius=14, fill=eve_fill, outline=rose, width=2)
+            atk_w = int((eve_x1 - eve_x0 - 24) * (0.2 + 0.75 * tn))
+            safe_round_rect([eve_x0 + 12, eve_y1 - 14, eve_x0 + 12 + max(14, atk_w), eve_y1 - 6], radius=4, fill=rose)
+            try_d = 101 + int(t * 73) % 890
+            draw.text((eve_x0 + 14, eve_y0 + 8), f"KẺ TẤN CÔNG BẮT C=2790 -> THỬ TÁCH N=3233 (d?={try_d})", font=fonts["mono_xs"], fill=(254, 205, 211))
+            if eve_y1 - eve_y0 >= 66:
+                draw.text((eve_x0 + 14, eve_y0 + 32), "THẤT BẠI! KHÔNG CÓ KHÓA BÍ MẬT d -> KHÔNG THỂ GIẢI MÃ", font=fonts["mono_xs"], fill=rose)
+
+    else:
+        draw.text((main_x0 + 16, main_y0 + 10), "GIẢI MÃ KHÓA BÍ MẬT (d=2753, N=3233) -> M = 65", font=fonts["mono_xs"], fill=emerald)
+
+        flow_y = main_y0 + int(mh * 0.36)
+        box_w = min(170, int(mw * 0.24))
+        box_h = 84 if not compact else 68
+
+        left_x0 = main_x0 + 18
+        right_x0 = main_x1 - box_w - 18
+        lock_cx = (main_x0 + main_x1) // 2
+        lock_rad = 34 if not compact else 26
+
+        bus_x0 = left_x0 + box_w + 6
+        bus_x1 = right_x0 - 6
+        draw.line([(bus_x0, flow_y), (bus_x1, flow_y)], fill=(34, 52, 88), width=5)
+
+        pkt_x = int(lerp(bus_x0 + 16, bus_x1 - 16, eased))
+        draw.line([(bus_x0, flow_y), (pkt_x, flow_y)], fill=gold if pkt_x < lock_cx else emerald, width=5)
+
+        safe_round_rect([left_x0, flow_y - box_h // 2, left_x0 + box_w, flow_y + box_h // 2], radius=14, fill=(38, 28, 12), outline=gold, width=3)
+        draw.text((left_x0 + 10, flow_y - box_h // 2 + 8), "BẢN MÃ NHẬN", font=fonts["mono_xs"], fill=gold)
+        draw.text((left_x0 + 12, flow_y - 6), "C = 2790", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        unlocked_done = pkt_x >= lock_cx
+        right_fill = lerp_rgb((12, 30, 42), (14, 56, 44), 0.7 if unlocked_done else 0.1)
+        safe_round_rect([right_x0, flow_y - box_h // 2, right_x0 + box_w, flow_y + box_h // 2], radius=14, fill=right_fill, outline=emerald if unlocked_done else slate, width=3)
+        draw.text((right_x0 + 10, flow_y - box_h // 2 + 8), "ĐÃ MỞ KHÓA!", font=fonts["mono_xs"], fill=emerald)
+        draw.text((right_x0 + 12, flow_y - 6), "M = 65 ('A')" if unlocked_done else "M = ???", font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        unlock_prog = ease_out_cubic(min(1.0, max(0.0, (tn - 0.15) / 0.65)))
+        draw_padlock(lock_cx, flow_y, lock_rad, unlock_prog, emerald)
+        pr_lbl = "PRIVATE KEY (2753, 3233)"
+        prb = draw.textbbox((0, 0), pr_lbl, font=fonts["mono_xs"])
+        draw.text((lock_cx - (prb[2] - prb[0]) // 2, flow_y - lock_rad - 34), pr_lbl, font=fonts["mono_xs"], fill=emerald)
+
+        pkt_txt = "M = 65 ✓" if unlocked_done else "C = 2790"
+        pkt_col = emerald if unlocked_done else gold
+        pb = draw.textbbox((0, 0), pkt_txt, font=fonts["mono_xs"])
+        pw = pb[2] - pb[0] + 20
+        ph = 28
+        px0 = max(bus_x0, min(bus_x1 - pw, pkt_x - pw // 2))
+        py0 = flow_y + lock_rad + 6
+        safe_round_rect([px0, py0, px0 + pw, py0 + ph], radius=9, fill=(14, 34, 44), outline=pkt_col, width=2)
+        draw.text((px0 + 10, py0 + 5), pkt_txt, font=fonts["mono_xs"], fill=pkt_col)
+
+        ver_y0 = main_y0 + int(mh * 0.67)
+        ver_y1 = main_y1 - 12
+        if ver_y1 - ver_y0 >= 44:
+            vx0 = main_x0 + 24
+            vx1 = main_x1 - 24
+            safe_round_rect([vx0, ver_y0, vx1, ver_y1], radius=14, fill=(10, 32, 34), outline=emerald, width=2)
+            prog_w = max(16, int((vx1 - vx0 - 24) * eased))
+            safe_round_rect([vx0 + 12, ver_y1 - 14, vx0 + 12 + prog_w, ver_y1 - 6], radius=4, fill=emerald)
+            draw.text((vx0 + 14, ver_y0 + 8), "EULER: 17 × 2753 ≡ 1 (mod 3120) -> 2790^2753 mod 3233 = 65", font=fonts["mono_xs"], fill=(167, 243, 208))
+            if ver_y1 - ver_y0 >= 66:
+                draw.text((vx0 + 14, ver_y0 + 32), "HTTPS / NGÂN HÀNG ĐƯỢC XÁC THỰC AN TOÀN 100%", font=fonts["mono_xs"], fill=emerald)
+
+    draw.text((sub_x0 + 14, sub_y0 + 10), "CẶP KHÓA BẤT ĐỐI XỨNG & ĐỘ AN TOÀN RSA", font=fonts["mono_xs"], fill=header_col)
+
+    sb_x0 = sub_x0 + 14
+    sb_x1 = sub_x1 - 14
+    sb_w = max(100, sb_x1 - sb_x0)
+
+    key_y0 = sub_y0 + 36
+    key_h = 46 if not compact else 54
+    if not compact:
+        half_w = (sb_w - 12) // 2
+        safe_round_rect([sb_x0, key_y0, sb_x0 + half_w, key_y0 + key_h], radius=10, fill=(32, 26, 12), outline=gold, width=2)
+        draw.text((sb_x0 + 10, key_y0 + 6), "PUBLIC KEY (CÔNG KHAI)", font=fonts["mono_xs"], fill=gold)
+        draw.text((sb_x0 + 10, key_y0 + 24), "(e, N) = (17, 3233)", font=fonts["mono_xs"], fill=(255, 255, 255))
+
+        rx0 = sb_x0 + half_w + 12
+        priv_col = emerald if scene_idx >= 2 else rose
+        priv_val = "(d, N) = (2753, 3233)" if scene_idx >= 2 else "(d, N) = [BÍ MẬT]"
+        safe_round_rect([rx0, key_y0, sb_x1, key_y0 + key_h], radius=10, fill=(12, 30, 32) if scene_idx >= 2 else (32, 14, 24), outline=priv_col, width=2)
+        draw.text((rx0 + 10, key_y0 + 6), "PRIVATE KEY (BÍ MẬT)", font=fonts["mono_xs"], fill=priv_col)
+        draw.text((rx0 + 10, key_y0 + 24), priv_val, font=fonts["mono_xs"], fill=(255, 255, 255))
+        meter_y0 = key_y0 + key_h + 14
+    else:
+        safe_round_rect([sb_x0, key_y0, sb_x1, key_y0 + key_h], radius=10, fill=(32, 26, 12), outline=gold, width=2)
+        draw.text((sb_x0 + 10, key_y0 + 6), "PUBLIC (e, N)", font=fonts["mono_xs"], fill=gold)
+        draw.text((sb_x0 + 10, key_y0 + 28), "(17, 3233)", font=fonts["mono_xs"], fill=(255, 255, 255))
+
+        k2_y0 = key_y0 + key_h + 10
+        priv_col = emerald if scene_idx >= 2 else rose
+        priv_val = "(2753, 3233)" if scene_idx >= 2 else "[BÍ MẬT]"
+        safe_round_rect([sb_x0, k2_y0, sb_x1, k2_y0 + key_h], radius=10, fill=(12, 30, 32) if scene_idx >= 2 else (32, 14, 24), outline=priv_col, width=2)
+        draw.text((sb_x0 + 10, k2_y0 + 6), "PRIVATE (d, N)", font=fonts["mono_xs"], fill=priv_col)
+        draw.text((sb_x0 + 10, k2_y0 + 28), priv_val, font=fonts["mono_xs"], fill=(255, 255, 255))
+        meter_y0 = k2_y0 + key_h + 14
+
+    meter_h = 26 if not compact else 24
+    if meter_y0 + meter_h < sub_y1 - 8:
+        safe_round_rect([sb_x0, meter_y0, sb_x1, meter_y0 + meter_h], radius=8, fill=(18, 30, 56), outline=(51, 65, 85), width=1)
+        m_ratio = max(0.08, min(1.0, eased))
+        fill_w = max(16, int((sb_w - 4) * m_ratio))
+        safe_round_rect([sb_x0 + 2, meter_y0 + 2, sb_x0 + 2 + fill_w, meter_y0 + meter_h - 2], radius=6, fill=header_col)
+        m_txt = (
+            f"RSA-2048: ~617 CHỮ SỐ | φ(N)=3120 | {int(m_ratio * 100)}%"
+            if scene_idx == 0
+            else (f"C = 65^17 mod 3233 = 2790  ({int(m_ratio * 100)}%)" if scene_idx == 1 else f"M = 2790^2753 mod 3233 = 65  ({int(m_ratio * 100)}%)")
+        )
+        draw.text((sb_x0 + 10, meter_y0 + 3), m_txt, font=fonts["mono_xs"], fill=(8, 12, 24) if m_ratio > 0.5 else (241, 245, 249))
+
+    safe_round_rect(
+        [inner_x0, card_y0, inner_x1, card_y1],
+        radius=16,
+        fill=(13, 22, 44),
+        outline=header_col,
+        width=2,
+    )
+    if scene_idx == 0:
+        f_line = "p = 61, q = 53  ->  N = p × q = 3233   |   φ(N) = (p-1)(q-1) = 3120"
+        s_line = "CỬA SẬP NGUYÊN TỐ: Nhân xuôi mất 1 mili-giây, tách ngược N mất hàng tỷ năm"
+    elif scene_idx == 1:
+        f_line = "C = M^e mod N  =  65^17 mod 3233  =  2790   |   Public Key (e, N)"
+        s_line = "KHÓA CÔNG KHAI: Ai cũng mã hóa được, nhưng kẻ nghe lén bắt C không thể giải"
+    else:
+        f_line = "M = C^d mod N  =  2790^2753 mod 3233  =  65   |   e·d ≡ 1 (mod φ(N))"
+        s_line = "KHÓA BÍ MẬT: Chỉ chủ nhân giữ d mới mở khóa — lá chắn bảo vệ HTTPS & ngân hàng"
+    draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=header_col)
+    draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -6201,6 +6572,7 @@ def main() -> None:
         "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
         "gametheory": "KEY: Nash: (Phản bội, Phản bội) | Tit-for-Tat -> Hợp tác",
         "chaos": "KEY: δ(t) ≈ δ₀ · e^(λt) | Lorenz Attractor",
+        "rsa": "KEY: C = M^e mod N | M = C^d mod N | N = p × q",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -6347,6 +6719,8 @@ def main() -> None:
             draw_gametheory_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "chaos":
             draw_chaos_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "rsa":
+            draw_rsa_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

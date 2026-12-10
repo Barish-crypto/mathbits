@@ -64,7 +64,8 @@ export type ViralVisualMode =
   | "doubleslit"
   | "transformer"
   | "gametheory"
-  | "chaos";
+  | "chaos"
+  | "rsa";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -72,6 +73,9 @@ export function resolveViralVisualMode(
   domainKind: string
 ): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
   const txt = `${topic} ${title}`.toLowerCase();
+  if (/\brsa\b|public\s*key|khóa công khai|khoa cong khai/.test(txt)) {
+    return { visualMode: "rsa", sortMode: "merge_sort" };
+  }
   if (/chaos|butterfly|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(txt)) {
     return { visualMode: "chaos", sortMode: "merge_sort" };
   }
@@ -331,6 +335,7 @@ export async function renderViralMotionVideoOnly(params: {
       transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song 100%"]],
       gametheory: [["CÂN BẰNG NASH", "(Phản bội, Phản bội)"], ["TỐI ƯU PARETO", "(Hợp tác, Hợp tác)"], ["CHIẾN LƯỢC LẶP", "Tit-for-Tat -> Hợp tác"]],
       chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
+      rsa: [["CỬA SẬP", "N = p × q (2048-bit)"], ["MÃ HÓA", "C = M^e mod N"], ["GIẢI MÃ", "M = C^d mod N"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
