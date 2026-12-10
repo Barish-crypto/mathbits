@@ -270,6 +270,19 @@ class BridgeTest(unittest.TestCase):
             self.assertEqual(calls["n"], 2)
             self.assertTrue(os.path.exists(path))
 
+    def test_risk_budget_check_compares_m1_atr_against_effective_cap(self):
+        ok = self.mod.evaluate_risk_budget(163.82, 350.0)
+        self.assertEqual(ok["effective_cap_usd"], 4.91)
+        self.assertEqual(ok["m1_atr_stop_usd"], 3.5)
+        self.assertTrue(ok["m1_affordable"])
+
+        too_wide = self.mod.evaluate_risk_budget(163.82, 650.0)
+        self.assertFalse(too_wide["m1_affordable"])
+
+        capped = self.mod.evaluate_risk_budget(500.0, 480.0)
+        self.assertEqual(capped["effective_cap_usd"], 5.0)
+        self.assertTrue(capped["m1_affordable"])
+
 
 if __name__ == "__main__":
     unittest.main()

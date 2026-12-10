@@ -128,6 +128,23 @@ def server_to_utc(epoch, offset_hours):
     return datetime.datetime.fromtimestamp(epoch - offset_hours * 3600, UTC)
 
 
+def evaluate_risk_budget(equity, m1_atr_points, risk_pct=3.0, nominal_cap_usd=5.0, min_lot_usd_per_pt=0.01):
+    """Check whether a 0.01-lot 1.0x M1-ATR stop fits inside min(equity*risk%, nominal_cap)."""
+    if equity is None or equity <= 0 or m1_atr_points is None or m1_atr_points <= 0:
+        return {
+            "effective_cap_usd": None,
+            "m1_atr_stop_usd": None,
+            "m1_affordable": None,
+        }
+    cap = round(min(equity * risk_pct / 100.0, nominal_cap_usd), 2)
+    stop_usd = round(m1_atr_points * min_lot_usd_per_pt, 2)
+    return {
+        "effective_cap_usd": cap,
+        "m1_atr_stop_usd": stop_usd,
+        "m1_affordable": stop_usd <= cap,
+    }
+
+
 def evaluate_maintenance_readiness(snap):
     """Evaluate automated Exit Conditions 2-6 for turning OFF Maintenance Mode."""
     blockers = []
@@ -381,6 +398,9 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
         and trade_allowed is True
     )
     snap["monitoring_status"] = "HEALTHY" if healthy else "DEGRADED"
+    m1_atr = (mtf.get("M1") or {}).get("atr14_points")
+    eq = info.equity if info is not None else None
+    snap["risk_budget_check"] = evaluate_risk_budget(eq, m1_atr)
     snap["maintenance_exit_check"] = evaluate_maintenance_readiness(snap)
     return snap
 
