@@ -176,6 +176,13 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(fs.existsSync(cover.filePath), "Expected cover.png to exist on disk");
     const coverSize = fs.statSync(cover.filePath).size;
     assert.ok(coverSize > 5_000, `Expected cover.png size > 5,000 bytes, got ${coverSize}`);
+    const coverHead = fs.readFileSync(cover.filePath).subarray(0, 24);
+    assert.ok(
+      coverHead.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])),
+      "Expected valid PNG magic bytes in cover.png"
+    );
+    assert.equal(coverHead.readUInt32BE(16), 1080, "Expected 1080px width on 9:16 minimalist cover.png");
+    assert.equal(coverHead.readUInt32BE(20), 1920, "Expected 1920px height on 9:16 minimalist cover.png");
     assert.equal(
       fs.readdirSync(path.dirname(mp4.filePath)).filter((f) => f.includes(".tmp.")).length,
       0,

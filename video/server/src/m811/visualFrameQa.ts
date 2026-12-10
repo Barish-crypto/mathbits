@@ -79,11 +79,244 @@ print(json.dumps({
 }))
 `;
 
-export async function generateTikTokCoverImage(mp4Path: string, coverOutPath: string): Promise<boolean> {
+const PY_MINIMAL_COVER_SCRIPT = `
+import base64, json, os, sys
+from PIL import Image, ImageDraw, ImageFont
+
+payload = json.loads(base64.b64decode(sys.argv[1]).decode("utf-8"))
+raw_title = str(payload.get("title") or "MathBits").strip()
+out_path = str(payload["outPath"])
+brand_name = str(payload.get("brandName") or "MathBits").strip()
+
+W, H = 1080, 1920
+TOP_BG = (11, 16, 32)      # #0B1020
+BOT_BG = (17, 26, 50)      # subtle vertical slate-navy gradient
+ACCENT = (56, 189, 248)    # #38BDF8 cyan
+WHITE = (255, 255, 255)    # #FFFFFF
+MUTED = (148, 163, 184)    # #94A3B8
+
+BOLD_FONTS = [
+    "C:/Windows/Fonts/segoeuib.ttf",
+    "C:/Windows/Fonts/arialbd.ttf",
+    "C:/Windows/Fonts/calibrib.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+]
+REG_FONTS = [
+    "C:/Windows/Fonts/segoeui.ttf",
+    "C:/Windows/Fonts/arial.ttf",
+    "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+]
+
+def load_font(candidates, size):
+    for p in candidates:
+        if os.path.exists(p):
+            try:
+                return ImageFont.truetype(p, size)
+            except Exception:
+                pass
+    return ImageFont.load_default()
+
+def shorten_title(text):
+    t = " ".join(text.split())
+    for sep in (" — ", " – ", " | "):
+        if sep in t:
+            head = t.split(sep, 1)[0].strip()
+            if len(head) >= 8:
+                t = head
+                break
+    return t or "MathBits"
+
+def text_width(draw, text, font):
+    bbox = draw.textbbox((0, 0), text, font=font)
+    return bbox[2] - bbox[0]
+
+def balanced_wrap(draw, text, font, max_w, max_lines=3):
+    words = text.split()
+    if not words:
+        return [brand_name]
+    if text_width(draw, text, font) <= max_w:
+        return [text]
+
+    # Try 2-line balanced split first
+    best_2 = None
+    best_2_diff = 10**9
+    for i in range(1, len(words)):
+        l1 = " ".join(words[:i])
+        l2 = " ".join(words[i:])
+        w1 = text_width(draw, l1, font)
+        w2 = text_width(draw, l2, font)
+        if w1 <= max_w and w2 <= max_w:
+            diff = abs(w1 - w2)
+            if diff < best_2_diff:
+                best_2_diff = diff
+                best_2 = [l1, l2]
+    if best_2 is not None:
+        return best_2
+
+    # Try 3-line balanced split
+    if max_lines >= 3 and len(words) >= 3:
+        best_3 = None
+        best_3_score = 10**9
+        for i in range(1, len(words) - 1):
+            l1 = " ".join(words[:i])
+            w1 = text_width(draw, l1, font)
+            if w1 > max_w:
+                break
+            for j in range(i + 1, len(words)):
+                l2 = " ".join(words[i:j])
+                w2 = text_width(draw, l2, font)
+                if w2 > max_w:
+                    break
+                l3 = " ".join(words[j:])
+                w3 = text_width(draw, l3, font)
+                if w3 <= max_w:
+                    score = max(w1, w2, w3) - min(w1, w2, w3)
+                    if score < best_3_score:
+                        best_3_score = score
+                        best_3 = [l1, l2, l3]
+        if best_3 is not None:
+            return best_3
+
+    return None
+
+# 1. Clean vertical slate-navy gradient background (zero clutter)
+img = Image.new("RGB", (W, H), TOP_BG)
+draw = ImageDraw.Draw(img)
+for y in range(H):
+    t = y / float(H - 1)
+    r = int(TOP_BG[0] + (BOT_BG[0] - TOP_BG[0]) * t)
+    g = int(TOP_BG[1] + (BOT_BG[1] - TOP_BG[1]) * t)
+    b = int(TOP_BG[2] + (BOT_BG[2] - TOP_BG[2]) * t)
+    draw.line([(0, y), (W, y)], fill=(r, g, b))
+
+# 2. Huge, bold, centered Vietnamese title (max 3 short lines, generous margins)
+title = shorten_title(raw_title)
+max_text_w = W - 220  # 110px margin each side for tiny thumbnail readability
+chosen_font = None
+chosen_lines = None
+chosen_size = 96
+
+for size in range(108, 62, -4):
+    font = load_font(BOLD_FONTS, size)
+    wrapped = balanced_wrap(draw, title, font, max_text_w, max_lines=3)
+    if wrapped is not None:
+        chosen_font = font
+        chosen_lines = wrapped
+        chosen_size = size
+        break
+
+if chosen_font is None:
+    chosen_size = 64
+    chosen_font = load_font(BOLD_FONTS, chosen_size)
+    words = title.split()
+    lines = []
+    cur = ""
+    for w in words:
+        cand = (cur + " " + w).strip()
+        if text_width(draw, cand, chosen_font) <= max_text_w:
+            cur = cand
+        else:
+            if cur:
+                lines.append(cur)
+            cur = w
+    if cur:
+        lines.append(cur)
+    if len(lines) > 3:
+        lines = lines[:3]
+        while lines[2] and text_width(draw, lines[2] + "…", chosen_font) > max_text_w:
+            lines[2] = lines[2][:-1].rstrip()
+        lines[2] = lines[2] + "…"
+    chosen_lines = lines
+
+line_gap = int(chosen_size * 0.34)
+line_metrics = []
+for line in chosen_lines:
+    bbox = draw.textbbox((0, 0), line, font=chosen_font)
+    line_metrics.append((line, bbox[2] - bbox[0], bbox[3] - bbox[1], bbox[0], bbox[1]))
+
+total_text_h = sum(m[2] for m in line_metrics) + line_gap * (len(line_metrics) - 1)
+
+# Optical vertical center (slightly above geometric midpoint)
+bar_w, bar_h, bar_gap = 120, 6, 48
+block_h = bar_h + bar_gap + total_text_h
+start_y = int((H * 0.48) - (block_h / 2.0))
+
+# 3. Single subtle cyan accent bar (120x6px) above title
+bar_x0 = (W - bar_w) // 2
+bar_y0 = start_y
+draw.rounded_rectangle(
+    [bar_x0, bar_y0, bar_x0 + bar_w, bar_y0 + bar_h],
+    radius=3,
+    fill=ACCENT,
+)
+
+# 4. Crisp white centered title lines
+cur_y = bar_y0 + bar_h + bar_gap
+for line, lw, lh, bx0, by0 in line_metrics:
+    x = int((W - lw) / 2.0) - bx0
+    y = cur_y - by0
+    draw.text((x, y), line, font=chosen_font, fill=WHITE)
+    cur_y += lh + line_gap
+
+# 5. Low-key MathBits watermark at the bottom
+wm_font = load_font(REG_FONTS, 36)
+wm_bbox = draw.textbbox((0, 0), brand_name, font=wm_font)
+wm_w = wm_bbox[2] - wm_bbox[0]
+wm_x = int((W - wm_w) / 2.0) - wm_bbox[0]
+wm_y = H - 170 - wm_bbox[1]
+draw.text((wm_x, wm_y), brand_name, font=wm_font, fill=MUTED)
+
+os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+img.save(out_path, format="PNG", optimize=False)
+`;
+
+function isValidPngFile(filePath: string, minBytes = 2_000): boolean {
+  try {
+    if (!fs.existsSync(filePath)) return false;
+    const stat = fs.statSync(filePath);
+    if (stat.size <= minBytes) return false;
+    const fd = fs.openSync(filePath, "r");
+    const sig = Buffer.alloc(8);
+    fs.readSync(fd, sig, 0, 8, 0);
+    fs.closeSync(fd);
+    return sig.equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+  } catch {
+    return false;
+  }
+}
+
+export async function generateTikTokCoverImage(
+  mp4Path: string,
+  coverOutPath: string,
+  title?: string
+): Promise<boolean> {
+  const outDir = path.dirname(coverOutPath);
+  try {
+    fs.mkdirSync(outDir, { recursive: true });
+    const payloadB64 = Buffer.from(
+      JSON.stringify({
+        title: (title ?? "").trim() || "MathBits",
+        outPath: coverOutPath,
+        brandName: "MathBits",
+      }),
+      "utf8"
+    ).toString("base64");
+
+    await execFileAsync("python", ["-c", PY_MINIMAL_COVER_SCRIPT, payloadB64], {
+      timeout: 15_000,
+      env: { ...process.env, PYTHONUTF8: "1" },
+    });
+
+    if (isValidPngFile(coverOutPath, 5_000)) {
+      return true;
+    }
+  } catch {
+    // Fall back to MP4 frame extraction ONLY if Python/Pillow minimalist cover rendering fails
+  }
+
   if (!mp4Path || !fs.existsSync(mp4Path)) return false;
 
   const ffmpegCmd = getFFmpegCommand();
-  const outDir = path.dirname(coverOutPath);
   const ext = path.extname(coverOutPath) || ".png";
   const base = path.basename(coverOutPath, ext);
   const uniqueTag = `${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
@@ -144,7 +377,7 @@ export async function generateTikTokCoverImage(mp4Path: string, coverOutPath: st
     }
     fs.renameSync(best.path, coverOutPath);
 
-    return fs.existsSync(coverOutPath) && fs.statSync(coverOutPath).size > 2_000;
+    return isValidPngFile(coverOutPath, 2_000);
   } catch {
     return false;
   } finally {

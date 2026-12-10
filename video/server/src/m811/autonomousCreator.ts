@@ -26,6 +26,7 @@ import {
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
+import { localizeTopicTitle } from "../m89/videoLocalization.js";
 import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -802,9 +803,14 @@ export class M811AutonomousCreatorService {
 
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       if (renderedMp4Path && m810Job.experience) {
-        // Generate crisp 9:16 TikTok Cover PNG right inside the same job folder
+        // Generate ultra-minimalist 9:16 TikTok Cover PNG right inside the same job folder
         const coverPath = path.join(jobArtifactDir, "cover.png");
-        const coverOk = await generateTikTokCoverImage(renderedMp4Path, coverPath);
+        const localizedCoverTitle = localizeTopicTitle(
+          m810Job.experience.title,
+          m810Job.experience.topic || selection.selectedTopic,
+          "vi"
+        );
+        const coverOk = await generateTikTokCoverImage(renderedMp4Path, coverPath, localizedCoverTitle);
         if (coverOk) {
           collectedArtifacts.push({
             artifactId: `${job.jobId}_cover_png`,
