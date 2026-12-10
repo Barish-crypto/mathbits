@@ -64,6 +64,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("InpAllowRealAccount      = false;", self.src)
         self.assertIn("AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL", self.src)
 
+    def test_duplicate_instance_lock_acquired_and_released(self):
+        self.assertIn("bool AcquireInstanceLock()", self.src)
+        self.assertIn("if(!AcquireInstanceLock())", self.src)
+        self.assertIn("ReleaseInstanceLock();", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

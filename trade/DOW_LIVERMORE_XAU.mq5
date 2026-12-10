@@ -1064,6 +1064,45 @@ void UpdatePanel()
 //+------------------------------------------------------------------+
 //| Init                                                             |
 //+------------------------------------------------------------------+
+string   g_lockKey = "";
+
+bool IsChartIdOpen(long cid)
+{
+   long cur = ChartFirst();
+   while(cur >= 0)
+   {
+      if(cur == cid) return true;
+      cur = ChartNext(cur);
+   }
+   return false;
+}
+
+bool AcquireInstanceLock()
+{
+   if(MQLInfoInteger(MQL_TESTER)) return true;
+   g_lockKey = StringFormat("DLX_LOCK_%I64d_%I64d_%s", AccountInfoInteger(ACCOUNT_LOGIN), InpMagic, _Symbol);
+   if(StringLen(g_lockKey) > 63)
+      g_lockKey = StringSubstr(g_lockKey, 0, 63);
+   long me = ChartID();
+   if(GlobalVariableCheck(g_lockKey))
+   {
+      long holder = (long)MathRound(GlobalVariableGet(g_lockKey));
+      if(holder != me && holder > 0 && IsChartIdOpen(holder))
+         return false;
+   }
+   GlobalVariableSet(g_lockKey, (double)me);
+   return true;
+}
+
+void ReleaseInstanceLock()
+{
+   if(MQLInfoInteger(MQL_TESTER) || g_lockKey == "") return;
+   if(!GlobalVariableCheck(g_lockKey)) return;
+   long holder = (long)MathRound(GlobalVariableGet(g_lockKey));
+   if(holder == ChartID())
+      GlobalVariableDel(g_lockKey);
+}
+
 int OnInit()
 {
    g_ready = false;
@@ -1128,6 +1167,12 @@ int OnInit()
       !InpAllowRealAccount)
    {
       Print("[INIT] REAL account blocked by DEMO-only default (set InpAllowRealAccount=true only after validation)");
+      return INIT_FAILED;
+   }
+
+   if(!AcquireInstanceLock())
+   {
+      PrintFormat("[INIT] Duplicate EA instance blocked on %s magic=%I64d", _Symbol, InpMagic);
       return INIT_FAILED;
    }
 
@@ -1198,6 +1243,7 @@ int OnInit()
 
 void OnDeinit(const int reason)
 {
+   ReleaseInstanceLock();
    EventKillTimer();
    ObjectsDeleteAll(0, "DLX_");
    ChartRedraw(0);
