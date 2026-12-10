@@ -737,5 +737,19 @@ describe("M8.9 — Universal Experience Exporter", () => {
     assert.match(qsHook, /QuickSort|O\(n\^2\)/i);
     const bsHook = getViralHookLines("Binary Search", "Binary Search", "vi").join(" ");
     assert.match(bsHook, /20 BƯỚC/i);
+
+    const { splitViralVietnameseCues } = await import("./videoLocalization.js");
+    const cues = splitViralVietnameseCues(
+      "Vì sao cả thế giới không thể làm giả dù chỉ 1 đồng Bitcoin? Mọi giao dịch đều bị khóa cứng trong tiêu đề khối bằng hàm băm SHA-256!",
+      6
+    );
+    assert.ok(cues.length >= 2 && cues.length <= 3, "Viral cue splitter should keep 2-3 punchy clauses per 6s scene");
+    for (const c of cues) {
+      const lastWord = c.text.trim().split(/\s+/).pop()?.toLowerCase() ?? "";
+      assert.ok(
+        !["và", "nhưng", "hoặc", "của", "với", "mỗi", "các"].includes(lastWord),
+        `Cue must never end on a dangling conjunction: "${c.text}"`
+      );
+    }
   });
 });

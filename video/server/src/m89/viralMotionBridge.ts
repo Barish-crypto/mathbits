@@ -160,12 +160,25 @@ export async function renderViralMotionVideoOnly(params: {
 
   const scenesPayload = experience.scenes.map((scene, i) => {
     const dur = sceneDurs[i] ?? Math.max(2, Number(scene.durationSec) || 6);
-    const loc = localizeSceneContent(scene, experience, locale);
+    const loc = localizeSceneContent(scene, experience, i, locale);
     const snap = sceneSnapshots?.[i];
     const outputs = snap?.outputs ?? baseOutputs;
-    const statPills: Array<[string, string]> = Object.entries(outputs)
+    // Filter out dry boolean "SAI"/"ĐÚNG" spreadsheet flags and keep punchy numeric/formula chips
+    const rawPills: Array<[string, string]> = Object.entries(outputs)
+      .filter(([k, v]) => !/^(verified|isvalidblock|complementarityverified)$/i.test(k.replace(/[^a-z0-9]/gi, "")) && String(v).toLowerCase() !== "false")
       .slice(0, 3)
       .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(String(v), locale)]);
+    const defaultInsightByMode: Record<ViralVisualMode, Array<[string, string]>> = {
+      binary_search: [["TARGET", "31"], ["n = 1 TRIỆU", "<= 20 BƯỚC"], ["TỐC ĐỘ", "O(log2 n)"]],
+      cryptography: [["HÀM BĂM", "SHA-256"], ["AVALANCHE", "~50% BIT ĐẢO"], ["XÁC MINH", "O(1)"]],
+      ai: [["KÍCH HOẠT", "ReLU / Sigmoid"], ["TỐI ƯU", "Hạ Gradient"], ["MẤT MÁT", "MSE Giảm dần"]],
+      astar: [["CÔNG THỨC", "f = g + h"], ["TỐI ƯU", "Ngắn nhất"], ["ỨNG DỤNG", "Maps & Game"]],
+      physics: [["TRÁI ĐẤT", "40.8m (g=9.81)"], ["SAO HỎA", "107.8m (g=3.71)"], ["TỈ LỆ", "XA GẤP 2.6x"]],
+      biology: [["QUY MÔ", "3 TỶ CẶP BASE"], ["NGUYÊN TẮC", "A-T | C-G"], ["CƠ CHẾ", "Bán bảo toàn"]],
+      mathematics: [["HÀM SỐ", "f(x) = x^2"], ["ĐẠO HÀM", "f'(1.5) = 3.0"], ["TÍCH PHÂN", "Area = 9.00"]],
+      sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
+    };
+    const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
 
     // Scale cues proportionally to rendered scene duration
     const rawDur = Math.max(0.5, Number(scene.durationSec) || dur);

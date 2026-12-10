@@ -213,236 +213,320 @@ interface LocalizedSceneTemplate {
 const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 1. Bitcoin Proof of Work
   btc_block_data: {
-    title: "1. Dữ liệu khối & Gói giao dịch",
-    purpose: "Giới thiệu tiêu đề khối gồm giao dịch, mã băm khối trước và ô Nonce.",
+    title: "1. Vì sao không ai làm giả được Bitcoin?",
+    purpose: "Mọi giao dịch được đóng gói & khóa cứng bằng hàm băm SHA-256.",
     script:
-      "Mỗi khối Bitcoin gom các giao dịch hợp lệ và siêu dữ liệu vào tiêu đề khối. Thợ đào không thể làm giả giao dịch nên phải chuẩn bị dữ liệu này trước khi tìm bằng chứng hợp lệ.",
+      "Vì sao cả thế giới không thể làm giả dù chỉ 1 đồng Bitcoin? Mọi giao dịch đều bị khóa cứng trong tiêu đề khối bằng hàm băm SHA-256!",
   },
   btc_nonce_input: {
-    title: "2. Nonce — Tham số đầu vào biến đổi",
-    purpose: "Minh họa cách tăng số nguyên Nonce làm thay đổi đầu vào SHA-256.",
+    title: "2. Nonce — Chiếc chìa khóa duy nhất",
+    purpose: "Thợ đào chỉ được đổi 1 con số duy nhất để dò mã băm hợp lệ.",
     script:
-      "Nonce là bộ đếm số nguyên mà thợ đào thay đổi ở mỗi lần thử. Chỉ cần đổi Nonce, dữ liệu đầu vào của hàm băm SHA-256 lập tức biến đổi hoàn toàn.",
+      "Thợ đào không được sửa giao dịch — họ chỉ được đổi đúng 1 con số: Nonce! Đổi 1 giá trị thôi, mã băm đầu ra lập tức xoay chuyển hoàn toàn.",
   },
   btc_sha256_hash: {
-    title: "3. Băm SHA-256 kép & Hiệu ứng tuyết lở",
-    purpose: "Thực thi băm SHA-256 kép thực và quan sát chuỗi thập lục phân 64 ký tự.",
+    title: "3. Hiệu ứng tuyết lở SHA-256 kép",
+    purpose: "Đổi đúng 1 bit đầu vào làm đảo ~50% bit đầu ra khó đoán.",
     script:
-      "Đưa tiêu đề khối cùng Nonce qua hàm băm SHA-256 kép tạo ra chuỗi 256-bit xác định. Đổi Nonce đi 1 đơn vị làm đảo khoảng 50% số bit đầu ra một cách khó đoán.",
+      "Hiệu ứng tuyết lở: chỉ đổi 1 đơn vị Nonce, khoảng 50% số bit mã băm đảo lộn ngẫu nhiên! Không thể đoán trước — chỉ có thể thử hàng tỷ lần.",
   },
   btc_target_rejection: {
-    title: "4. Độ khó mục tiêu & Loại bỏ mã băm",
-    purpose: "Giải thích ngưỡng số 0 ở đầu và lý do mã băm không đạt bị loại bỏ.",
+    title: "4. Luật chơi số 0 khắc nghiệt",
+    purpose: "Mã băm phải bắt đầu bằng chuỗi số 0 theo độ khó mạng lưới.",
     script:
-      "Giao thức Bitcoin yêu cầu mã băm nhỏ hơn ngưỡng mục tiêu, thể hiện qua số chữ số 0 ở đầu. Mọi mã băm không đạt ngưỡng này đều bị loại ngay lập tức.",
+      "Luật chơi tàn nhẫn: mã băm bắt buộc phải bắt đầu bằng chuỗi số 0 mục tiêu. Trượt dù chỉ 1 chữ số? Vứt bỏ ngay và thử lại từ đầu!",
   },
   btc_valid_pow_verification: {
-    title: "5. Tìm thấy Proof of Work & Xác minh O(1)",
-    purpose: "Tìm Nonce thỏa mãn độ khó và xác minh lại chỉ với một phép băm SHA-256.",
+    title: "5. Khó đào cực đại — Xác minh 1 giây!",
+    purpose: "Tìm Nonce mất hàng tỷ phép thử, nhưng xác minh chỉ tốn đúng O(1).",
     script:
-      "Khi tìm được Nonce cho mã băm đạt ngưỡng số 0, bằng chứng công việc thành công. Mọi nút mạng xác minh kết quả chỉ bằng một phép băm SHA-256 duy nhất.",
+      "Tìm ra 1 Nonce chuẩn mất hàng tỷ phép thử — nhưng cả mạng lưới Bitcoin kiểm tra lại chỉ tốn đúng 1 phép băm SHA-256 duy nhất!",
   },
 
   // 2. Neural Network Forward Propagation
   nn_inputs_weights: {
-    title: "1. Tầng đầu vào, Trọng số & Độ lệch",
-    purpose: "Nhân đầu vào (x0, x1) với trọng số (w11, w22) và cộng độ lệch b1.",
+    title: "1. AI thực sự 'suy nghĩ' bằng cách nào?",
+    purpose: "Tín hiệu đầu vào nhân với trọng số học được qua từng khớp nối.",
     script:
-      "Mạng nơ-ron truyền thẳng bắt đầu từ các đầu vào số x0 và x1. Mỗi liên kết nhân tín hiệu với trọng số học được rồi cộng độ lệch trước khi vào tầng ẩn.",
+      "AI thực sự suy nghĩ thế nào? Bí mật nằm ở hàng triệu phép nhân trọng số nối giữa các nơ-ron, biến dữ liệu thô thành tín hiệu số!",
   },
   nn_weighted_sum_activation: {
-    title: "2. Tổng trọng số & Hàm kích hoạt phi tuyến",
-    purpose: "Tính z = Sum(w*x) + b và áp dụng hàm kích hoạt ReLU hoặc Sigmoid.",
+    title: "2. Tổng trọng số & Hàm kích hoạt ReLU",
+    purpose: "Tính z = Sum(w*x) + b rồi bẻ cong không gian bằng hàm phi tuyến.",
     script:
-      "Mỗi nơ-ron ẩn cộng tổng các đầu vào có trọng số cùng độ lệch để tạo z, sau đó qua hàm kích hoạt phi tuyến như ReLU hoặc Sigmoid giúp mạng học quan hệ phức tạp.",
+      "Mỗi nơ-ron gom tổng trọng số cộng độ lệch b, rồi đi qua hàm kích hoạt ReLU hoặc Sigmoid để học những quy luật phi tuyến cực phức tạp.",
   },
   nn_forward_loss: {
-    title: "3. Lan truyền thuận & Tính hàm mất mát MSE",
-    purpose: "Lan truyền tầng ẩn tới dự đoán y^ và tính sai số bình phương trung bình MSE.",
+    title: "3. Dự đoán y^ & Đo sai số MSE",
+    purpose: "Đối chiếu dự đoán của mạng với đáp án thật để chấm độ lệch.",
     script:
-      "Lan truyền thuận kết hợp các giá trị kích hoạt tầng ẩn thành dự đoán y^. So sánh y^ với nhãn mục tiêu cho ra hàm mất mát MSE đo lường sai số dự đoán.",
+      "Từ tầng ẩn, mạng xuất ra dự đoán y^ và so trực tiếp với đáp án thật. Sai số bình phương trung bình MSE cho biết AI đang đoán lệch bao xa!",
   },
   nn_training_update: {
-    title: "4. Cập nhật trọng số bằng Hạ gradient",
-    purpose: "Thực hiện các bước huấn luyện điều chỉnh trọng số để giảm mất mát MSE.",
+    title: "4. Hạ Gradient — Cách AI tự thông minh lên",
+    purpose: "Dò theo đạo hàm để điều chỉnh trọng số giảm dần sai số MSE.",
     script:
-      "Trong lúc huấn luyện, đạo hàm theo từng trọng số dẫn đường cho các bước cập nhật theo tốc độ học. Qua từng vòng lặp, trọng số hội tụ giúp hàm mất mát giảm dần.",
+      "Hạ gradient dò theo độ dốc đạo hàm để tinh chỉnh từng trọng số. Sau hàng nghìn vòng lặp, sai số MSE tụt xuống đáy và AI dự đoán cực chuẩn!",
   },
 
   // 3. A* Pathfinding
   astar_grid_heuristic: {
-    title: "1. Điểm đầu, Đích & Hàm f(n) = g(n) + h(n)",
-    purpose: "Kết hợp chi phí đã đi g(n) và ước lượng heuristic hợp lệ h(n).",
+    title: "1. Công thức tìm đường của Google Maps & Game",
+    purpose: "Xếp hạng mọi ô theo f(n) = g(n) + h(n) — vừa ngắn vừa đúng hướng.",
     script:
-      "Thuật toán A* xếp hạng các ô trên lưới theo f(n) = g(n) + h(n), cân bằng giữa quãng đường thực đã đi g(n) và khoảng cách ước lượng hợp lệ h(n) đến đích.",
+      "Google Maps và nhân vật game tìm đường nhanh như chớp nhờ đúng 1 công thức: f(n) = g(n) + h(n) — kết hợp quãng đã đi và hướng tới đích!",
   },
   astar_open_closed_expansion: {
-    title: "2. Mở rộng tập Mở (Open) & tập Đóng (Closed)",
-    purpose: "Duyệt nút có f(n) nhỏ nhất và khôi phục đường đi tối ưu ngắn nhất.",
+    title: "2. Ưu tiên thông minh — Không mò mẫm thừa",
+    purpose: "Luôn mở rộng ô có f(n) nhỏ nhất để chạm đích nhanh nhất.",
     script:
-      "Ở mỗi bước, A* lấy nút có f(n) nhỏ nhất từ tập Mở, chuyển sang tập Đóng và cập nhật các ô lân cận cho đến khi tìm được đường đi ngắn nhất tới đích.",
+      "Thay vì lan tỏa mù quáng mọi hướng, A* luôn chọn ô tiềm năng nhất từ tập Mở và khóa tập Đóng để tìm đường ngắn nhất cực nhanh!",
   },
   astar_obstacle_detour: {
-    title: "3. Vật cản & Tìm đường vòng tối ưu",
-    purpose: "Quan sát A* tự động định tuyến lại khi xuất hiện tường vật cản.",
+    title: "3. Gặp tường chắn? Tự bẻ lái tối ưu!",
+    purpose: "Định tuyến lại ngay lập tức quanh vật cản mà vẫn ngắn nhất.",
     script:
-      "Khi thêm vật cản chặn lối đi trực tiếp, A* mở rộng biên vòng qua chướng ngại vật và tính toán lại ngay lập tức lộ trình ngắn nhất khả thi.",
+      "Khi tường vật cản chặn ngang lối đi, A* lập tức mở rộng biên vòng qua chướng ngại vật và tìm ra lộ trình ngắn nhất khả thi!",
   },
 
   // 4. DNA Replication
   dna_helix_pairing: {
-    title: "1. Chuỗi xoắn kép DNA & Bắt cặp bổ sung",
-    purpose: "Quan sát cấu trúc xoắn kép và nguyên tắc bổ sung Watson-Crick (A-T, C-G).",
+    title: "1. 3 tỷ cặp base DNA ghép đôi tuyệt đối",
+    purpose: "Hai mạch xoắn kép bắt cặp nghiêm ngặt theo luật A-T và C-G.",
     script:
-      "DNA gồm hai mạch xoắn kép ngược chiều liên kết bằng cầu nối hydro theo nguyên tắc bổ sung nghiêm ngặt: Adenin bắt cặp với Timin (A-T), Xitozin với Guanin (C-G).",
+      "Cơ thể bạn chứa 3 TỶ cặp base DNA xoắn kép! Mọi bậc thang đều tuân theo luật ghép đôi tuyệt đối: A luôn đi với T, C luôn đi với G.",
   },
   dna_strand_separation: {
-    title: "2. Tách mạch & Chạc ba tái bản",
-    purpose: "Enzyme helicase tháo xoắn để tổng hợp hai mạch mới theo cơ chế bán bảo toàn.",
+    title: "2. Enzyme Helicase kéo mở khóa DNA",
+    purpose: "Tách mạch khuôn để tổng hợp 2 chuỗi DNA mới theo cơ chế bán bảo toàn.",
     script:
-      "Tại chạc ba tái bản, enzyme helicase tách hai mạch khuôn để DNA polymerase tổng hợp mạch mới theo chiều 5' đến 3' một cách bán bảo toàn.",
+      "Enzyme Helicase kéo mở chuỗi xoắn kép hệt như dây kéo áo! Ngay phía sau, DNA Polymerase lắp ghép 2 mạch mới song song cực chuẩn xác.",
   },
   dna_interactive_translation: {
-    title: "3. Phiên mã mRNA & Dịch mã axit amin",
-    purpose: "Theo dõi trình tự DNA phiên mã sang mRNA và dịch mã bộ ba codon.",
+    title: "3. Từ mã di truyền sang chuỗi sự sống",
+    purpose: "Phiên mã DNA -> mRNA rồi dịch từng bộ ba codon thành axit amin.",
     script:
-      "Từ trình tự mã hóa DNA, tế bào phiên mã thành phân tử mRNA rồi dịch từng bộ ba codon theo bảng mã di truyền chuẩn thành chuỗi axit amin.",
+      "Từ trình tự DNA, tế bào phiên mã sang mRNA rồi dịch từng bộ 3 chữ cái codon thành chuỗi axit amin tạo nên mọi protein trong cơ thể!",
   },
 
   // 5. Physics Projectile Motion
   phys_launch_vectors: {
-    title: "1. Vận tốc đầu, Góc ném & Thành phần vận tốc",
-    purpose: "Phân tích vận tốc theo phương ngang vx = v0 cos(theta) và đứng vy = v0 sin(theta).",
+    title: "1. Vì sao góc 45° ném xa nhất?",
+    purpose: "Vận tốc đầu tách làm 2 trục ngang & dọc hoàn toàn độc lập.",
     script:
-      "Vật ném xiên với vận tốc đầu v0 và góc theta tách thành chuyển động thẳng đều theo phương ngang và biến đổi đều theo phương thẳng đứng dưới trọng trường.",
+      "Cùng 1 lực ném, tại sao góc 45° bay xa nhất? Vì vận tốc tách làm 2 chuyển động độc lập: bay đều theo phương ngang và rơi tự do theo phương dọc!",
   },
   phys_gravity_comparison: {
-    title: "2. Độ nhạy quỹ đạo theo gia tốc trọng trường g",
-    purpose: "So sánh tầm xa và độ cao cực đại bằng bộ giải số RK4 khi g thay đổi.",
+    title: "2. Ném trên Sao Hỏa: Bay xa gấp 2.6 lần!",
+    purpose: "Trọng trường Sao Hỏa (3.71) yếu hơn Trái Đất (9.81) tạo tầm xa khổng lồ.",
     script:
-      "Khi thay đổi gia tốc trọng trường g, ví dụ từ Trái Đất 9.81 m/s^2 sang Sao Hỏa 3.71 m/s^2, bộ giải Runge-Kutta RK4 tính lại tầm xa, độ cao cực đại và thời gian bay.",
+      "Đổi trọng trường từ Trái Đất 9.81 sang Sao Hỏa 3.71 m/s^2: cùng 1 cú ném nhưng bóng bay XA GẤP 2.6 LẦN — đạt tới 107.8 mét!",
   },
   phys_drag_energy: {
-    title: "3. Lực cản không khí & Bảo toàn cơ năng",
-    purpose: "Đối chiếu quỹ đạo parabol chân không với quỹ đạo suy hao do lực cản.",
+    title: "3. Lực cản không khí bẻ cong parabol thế nào?",
+    purpose: "Động năng tiêu hao dần làm quỹ đạo mất đối xứng và rơi sớm hơn.",
     script:
-      "Trong chân không lý tưởng, tổng cơ năng được bảo toàn dọc parabol. Khi có lực cản không khí, động năng tiêu hao dần làm giảm tầm xa và quỹ đạo mất đối xứng.",
+      "Trong chân không, quỹ đạo là parabol đối xứng hoàn hảo. Nhưng ngoài đời thực, lực cản không khí ăn mòn động năng khiến bóng rơi sớm hơn hẳn!",
   },
 
   // 5b. Genetic Algorithm
   ga_population_fitness: {
-    title: "1. Quần thể & Đánh giá độ thích nghi",
-    purpose: "Khởi tạo quần thể lời giải ứng viên và chấm điểm hàm thích nghi.",
+    title: "1. Máy tính giải toán bằng Thuyết Tiến Hóa!",
+    purpose: "Khởi tạo quần thể lời giải và chấm điểm độ thích nghi sinh tồn.",
     script:
-      "Thuật toán di truyền khởi tạo một quần thể các nhiễm sắc thể ứng viên và đánh giá từng cá thể bằng hàm độ thích nghi với hạt giống ngẫu nhiên tái lập được.",
+      "Làm sao máy tính giải bài toán cực khó bằng thuyết tiến hóa? Nó tạo hàng trăm lời giải ứng viên rồi chấm điểm xem cá thể nào sống sót mạnh nhất!",
   },
   ga_selection_crossover_mutation: {
-    title: "2. Chọn lọc, Lai ghép & Đột biến",
-    purpose: "Kết hợp chọn lọc cá thể ưu tú, lai ghép gen và đột biến lật bit.",
+    title: "2. Lai ghép & Đột biến qua từng thế hệ",
+    purpose: "Giữ gen ưu tú, lai ghép chéo và đột biến để tiến tới tối ưu.",
     script:
-      "Các cá thể có độ thích nghi cao được chọn lọc và lai ghép gen, trong khi đột biến tạo đa dạng sinh học giúp quần thể tiến hóa qua nhiều thế hệ.",
+      "Những lời giải xuất sắc nhất được lai ghép gen với nhau, kết hợp đột biến ngẫu nhiên để qua nhiều thế hệ, máy tính tự tiến hóa ra đáp án tối ưu!",
   },
 
   // 5b2. Binary Search
   bs_sorted_halving: {
-    title: "1. Mảng đã sắp xếp & Chia đôi khoảng tìm",
-    purpose: "Kiểm tra phần tử giữa arr[mid] để loại bỏ ngay nửa mảng.",
+    title: "1. Tìm 1 số trong 1 TRIỆU ô mà không cần dò?",
+    purpose: "Điều kiện vàng: mảng đã sắp xếp -> mỗi bước vứt ngay 1 nửa!",
     script:
-      "Tìm kiếm nhị phân yêu cầu mảng đã sắp xếp. Chỉ với một phép so sánh tại phần tử giữa, thuật toán loại bỏ ngay một nửa không gian tìm kiếm.",
+      "Tìm 1 số trong 1 TRIỆU phần tử mà không cần dò từng ô? Bí quyết chỉ có 1: mảng đã sắp xếp cho phép bạn vứt bỏ ngay một nửa sau mỗi bước!",
   },
   bs_mid_compare: {
-    title: "2. Thu hẹp [low..high] & Khóa đúng mục tiêu",
-    purpose: "Dịch low = mid + 1 khi arr[mid] < target đến khi khớp 31.",
+    title: "2. Chặt đôi liên tục — Khóa đích chỉ 2 bước!",
+    purpose: "So sánh arr[3]=17 < 31 -> bỏ toàn bộ nửa trái, trúng ngay 31.",
     script:
-      "Vì arr[3] = 17 nhỏ hơn 31, ta bỏ toàn bộ nửa trái và dịch low sang vị trí 4. Ngay ở bước kế tiếp, mid rơi chính xác vào phần tử 31.",
+      "So sánh phần tử giữa 17 nhỏ hơn 31 — lập tức gạch bỏ toàn bộ nửa trái [0..3]! Ngay bước kế tiếp, con trỏ mid chạm trúng 31 ở vị trí 5!",
   },
   bs_log_complexity: {
-    title: "3. Vì sao O(log n) vượt trội tuyến tính O(n)",
-    purpose: "So sánh tốc độ chia đôi logarit với duyệt tuần tự khi n lớn.",
+    title: "3. Sức mạnh hủy diệt của O(log n)!",
+    purpose: "1.000.000 phần tử: Tuyến tính mất 1 triệu bước — Nhị phân chỉ 20 bước!",
     script:
-      "Mỗi bước giảm một nửa dữ liệu giúp đạt độ phức tạp O(log n). Ngay cả với một triệu phần tử đã sắp xếp, thuật toán chỉ cần tối đa 20 bước.",
+      "Mỗi bước chặt đôi dữ liệu tạo nên sức mạnh O(log n): với 1 TRIỆU phần tử, tìm kiếm nhị phân chỉ cần tối đa đúng 20 bước — nhanh gấp 50.000 lần!",
   },
 
   // 6a. QuickSort
   qs_pivot_partition: {
-    title: "1. Chọn Pivot & Phân hoạch tại chỗ",
-    purpose: "Đưa số nhỏ hơn pivot sang trái, lớn hơn sang phải ngay trong mảng.",
+    title: "1. Chọn Pivot & Phân hoạch siêu tốc tại chỗ",
+    purpose: "Đẩy số nhỏ hơn Pivot sang trái, số lớn hơn sang phải ngay lập tức.",
     script:
-      "QuickSort chọn một phần tử chốt pivot rồi phân hoạch tại chỗ: số nhỏ hơn dạt sang trái, số lớn hơn dạt sang phải.",
+      "QuickSort nhanh thần tốc nhờ 1 mẹo: chọn 1 phần tử chốt Pivot, đẩy hết số nhỏ hơn sang trái và số lớn hơn sang phải ngay trong mảng!",
   },
   qs_recursive_sort: {
-    title: "2. Đệ quy khóa chặt từng vị trí Pivot",
-    purpose: "Mỗi pivot sau phân hoạch đã nằm đúng chỗ cuối cùng mãi mãi.",
+    title: "2. Khóa chặt Pivot — Đệ quy hai nửa",
+    purpose: "Mỗi Pivot sau phân hoạch đã đứng đúng vị trí cuối cùng mãi mãi.",
     script:
-      "Sau mỗi lần phân hoạch, pivot đứng đúng vị trí cuối cùng! QuickSort lặp lại đệ quy trên hai nửa trái phải cực nhanh.",
+      "Xong 1 vòng phân hoạch, Pivot đã đứng đúng vị trí cuối cùng mãi mãi! QuickSort chỉ việc đệ quy tiếp 2 bên cho tới khi cả mảng gọn sạch!",
   },
   qs_complexity_tradeoff: {
-    title: "3. Trung bình O(n log n) vs Bẫy Pivot O(n^2)",
-    purpose: "Cực nhanh thực tế nhưng không ổn định và dễ tụt O(n^2) nếu chọn pivot xấu.",
+    title: "3. Nhanh O(n log n) — Nhưng coi chừng bẫy O(n^2)!",
+    purpose: "Rất tiết kiệm RAM nhưng không ổn định nếu chọn nhầm Pivot xấu.",
     script:
-      "QuickSort trung bình đạt O(n log n) tốn rất ít RAM, nhưng chọn pivot xấu trên mảng đã sắp xếp sẽ rơi vào bẫy O(n^2).",
+      "QuickSort trung bình cực nhanh O(n log n) và ít tốn RAM — nhưng chọn nhầm Pivot xấu trên mảng đã sắp xếp sẽ rơi thẳng xuống bẫy O(n^2)!",
   },
 
   // 6b. Bubble Sort
   bsort_adjacent_swap: {
-    title: "1. So sánh từng cặp kề & Đổi chỗ",
-    purpose: "Nếu phần tử bên trái lớn hơn bên phải thì đổi chỗ ngay lập tức.",
+    title: "1. Thuật toán sắp xếp dễ hiểu nhất thế giới",
+    purpose: "So sánh 2 số đứng kề nhau — bên trái lớn hơn thì đổi chỗ ngay.",
     script:
-      "Bubble Sort duyệt từng cặp phần tử đứng kề nhau và đổi chỗ ngay nếu số bên trái lớn hơn số bên phải.",
+      "Thuật toán sắp xếp dễ hiểu nhất thế giới: cứ so sánh 2 số đứng cạnh nhau, số bên trái lớn hơn thì đổi chỗ ngay lập tức!",
   },
   bsort_pass_bubble: {
-    title: "2. Số lớn nhất nổi bọt về cuối mảng",
-    purpose: "Mỗi vòng lặp khóa chắc phần tử lớn nhất còn lại về phía bên phải.",
+    title: "2. Số lớn nhất tự 'nổi bọt' về cuối mảng",
+    purpose: "Mỗi lượt quét khóa chắc phần tử lớn nhất còn lại về phía phải.",
     script:
-      "Sau mỗi lượt quét, giá trị lớn nhất còn lại sẽ nổi dần sang phải giống như bong bóng trồi lên mặt nước.",
+      "Sau mỗi lượt quét, con số lớn nhất còn lại tự nổi dần về cuối mảng — hệt như bong bóng khí trồi lên mặt nước!",
   },
   bsort_complexity: {
-    title: "3. Đơn giản, ổn định — Nhưng chậm O(n^2)",
-    purpose: "Dễ học và ổn định nhưng quá chậm khi dữ liệu lên hàng nghìn phần tử.",
+    title: "3. Code cực ngắn — Nhưng cái giá là O(n^2)!",
+    purpose: "Ổn định và dễ học nhưng quá chậm khi dữ liệu lên hàng nghìn phần tử.",
     script:
-      "Bubble Sort ổn định và chỉ tốn O(1) bộ nhớ phụ, nhưng độ phức tạp O(n^2) khiến nó rất chậm với mảng lớn.",
+      "Viết code cực ngắn và ổn định, nhưng cái giá là O(n^2): chỉ 10.000 phần tử đã cần tới hàng chục triệu phép so sánh!",
   },
 
   // 6. Merge Sort / Divide & Conquer Sorting
   ms_divide_halves: {
-    title: "1. Chia mảng thành các mảng con",
-    purpose: "Chia đệ quy mảng 8 phần tử thành hai nửa cho đến trường hợp cơ sở 1 phần tử.",
+    title: "1. Vì sao Merge Sort KHÔNG BAO GIỜ rơi bẫy O(n^2)?",
+    purpose: "Luôn chặt đôi mảng đều tăm tắp xuống từng phần tử đơn lẻ.",
     script:
-      "Merge Sort chia mảng chưa sắp xếp thành hai nửa liên tiếp cho đến khi mỗi mảng con chỉ còn đúng một phần tử đã tự sắp xếp.",
+      "Tại sao Merge Sort KHÔNG BAO GIỜ bị tụt xuống O(n^2)? Vì bất kể dữ liệu xấu cỡ nào, nó vẫn luôn chặt đôi mảng đều tăm tắp!",
   },
   ms_sort_subarrays: {
-    title: "2. Trộn tuyến tính hai nửa đã sắp xếp",
-    purpose: "So sánh phần tử đầu hai nửa trái-phải và ghép thành mảng tăng dần O(n).",
+    title: "2. Trộn siêu mượt 2 nửa bằng 2 con trỏ",
+    purpose: "Nhặt số nhỏ hơn ở đầu mỗi nửa — ghép tăng dần chỉ tốn đúng O(n).",
     script:
-      "Ở bước trộn, hai con trỏ so sánh phần tử nhỏ nhất còn lại của nửa trái và nửa phải để đặt từng giá trị theo đúng thứ tự tăng dần.",
+      "Khi ghép ngược lại, 2 con trỏ lần lượt nhặt số nhỏ hơn ở đầu mỗi nửa đã sắp xếp — trộn cực mượt chỉ tốn đúng O(n) thao tác!",
   },
   ms_merge_verify: {
-    title: "3. Đảm bảo O(n log n) & Kiểm chứng thứ tự",
-    purpose: "Hoàn tất phép trộn cấp cao nhất và xác minh toàn bộ mảng tăng dần ổn định.",
+    title: "3. Cam kết O(n log n) & Giữ nguyên thứ tự ổn định",
+    purpose: "Đều đặn log n tầng chia — đảm bảo tốc độ trong MỌI tình huống.",
     script:
-      "Với log n tầng đệ quy và O(n) thao tác mỗi tầng, Merge Sort luôn đảm bảo độ phức tạp O(n log n) trong mọi trường hợp và giữ tính ổn định.",
+      "Với đúng log n tầng chia đều đặn, Merge Sort cam kết O(n log n) trong MỌI trường hợp — đồng thời giữ nguyên thứ tự ổn định!",
   },
 
   // 7. Calculus — Derivatives & Integrals
   calc_secant_limit: {
-    title: "1. Đồ thị f(x) = x^2 & Cát tuyến Δx -> 0",
-    purpose: "Tính tốc độ biến thiên trung bình (f(x0+Δx) - f(x0)) / Δx trên parabol y = x^2.",
+    title: "1. Đạo hàm thực ra siêu dễ hình dung!",
+    purpose: "Kéo 2 điểm cát tuyến sát lại gần 0 trên đường cong f(x) = x^2.",
     script:
-      "Xét đường cong parabol f(x) bằng x bình phương. Cát tuyến nối hai điểm cách nhau Δx cho biết độ dốc trung bình trên đoạn khảo sát.",
+      "Đạo hàm thực ra rất dễ hình dung: kéo 2 điểm cắt đường cong parabol f(x) = x^2 sát lại gần 0 — cát tuyến lập tức xoay thành tiếp tuyến!",
   },
   calc_tangent_slope: {
-    title: "2. Đạo hàm tức thời f'(x0) = 2x0 & Tiếp tuyến",
-    purpose: "Khi Δx tiến về 0, cát tuyến hội tụ thành tiếp tuyến có hệ số góc chính xác f'(x0).",
+    title: "2. Độ dốc tức thời tại đúng 1 khoảnh khắc",
+    purpose: "Tại x = 1.5, độ dốc tiếp tuyến f'(x) = 2x đạt chính xác 3.00.",
     script:
-      "Khi Δx tiến dần về 0, cát tuyến xoay mượt thành đường tiếp tuyến. Tại x0 bằng 1.5, đạo hàm tức thời f'(x0) đạt chính xác 3.00.",
+      "Độ dốc của đường tiếp tuyến f'(x) = 2x chính là tốc độ thay đổi tức thời tại đúng 1 điểm duy nhất! Tại x = 1.5, độ dốc bằng đúng 3.00.",
   },
   calc_simpson_integral: {
-    title: "3. Tích phân xác định & Diện tích dưới đường cong",
-    purpose: "Tính diện tích ∫_0^3 x^2 dx = 9.00 bằng quy tắc cầu phương Simpson.",
+    title: "3. Tích phân — Mảnh ghép ngược hoàn hảo!",
+    purpose: "Ghép vô số dải diện tích dưới f(x) = x^2 trên [0..3] bằng đúng 9.00.",
     script:
-      "Cộng dồn các dải diện tích hẹp dưới đồ thị f(x) từ 0 đến 3 cho ra tích phân xác định. Theo quy tắc Simpson và định lý cơ bản giải tích, diện tích bằng đúng 9.00.",
+      "Còn tích phân là ghép vô số dải mảnh để tính diện tích dưới đường cong: từ 0 đến 3 bằng đúng 9.00 — mảnh ghép ngược hoàn hảo của đạo hàm!",
   },
 };
+
+const DANGLING_VI_ENDINGS = new Set([
+  "và",
+  "hoặc",
+  "nhưng",
+  "nên",
+  "của",
+  "với",
+  "cho",
+  "các",
+  "mỗi",
+  "một",
+  "để",
+  "khi",
+  "là",
+  "ở",
+  "tại",
+  "vào",
+  "trong",
+]);
+
+/**
+ * Splits a Vietnamese educational script into clean, punchy clause-based cues
+ * (never ending a caption card on a dangling conjunction like "hợp lệ và" or "thao tác mỗi").
+ */
+export function splitViralVietnameseCues(
+  script: string,
+  totalDurSec: number,
+  maxCharsPerCue = 68
+): Array<{ text: string; startSec: number; endSec: number }> {
+  const clean = script.replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+
+  // 1. Split first on strong sentence / dramatic pause boundaries (. ! ? —)
+  const rawClauses = clean
+    .split(/(?<=[.!?])\s+|\s+—\s+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+
+  const chunks: string[] = [];
+  for (const clause of rawClauses) {
+    if (clause.length <= maxCharsPerCue) {
+      chunks.push(clause);
+      continue;
+    }
+    // Try splitting on comma / colon first if balanced
+    const subParts = clause.split(/(?<=[,:;])\s+/).map((s) => s.trim()).filter(Boolean);
+    if (subParts.length > 1 && subParts.every((p) => p.length <= maxCharsPerCue && p.length >= 14)) {
+      chunks.push(...subParts);
+      continue;
+    }
+    // Otherwise split cleanly near midpoint avoiding dangling Vietnamese conjunctions
+    const words = clause.split(" ");
+    let splitIdx = Math.ceil(words.length / 2);
+    while (splitIdx > 2 && DANGLING_VI_ENDINGS.has(words[splitIdx - 1]!.toLowerCase().replace(/[,:;.!?]+$/, ""))) {
+      splitIdx--;
+    }
+    const left = words.slice(0, splitIdx).join(" ").trim();
+    const right = words.slice(splitIdx).join(" ").trim();
+    if (left) chunks.push(left);
+    if (right) chunks.push(right);
+  }
+
+  // Merge tiny trailing fragments (< 14 chars) back into previous cue
+  const merged: string[] = [];
+  for (const ch of chunks) {
+    if (merged.length > 0 && ch.length < 16 && merged[merged.length - 1]!.length + ch.length + 1 <= maxCharsPerCue + 12) {
+      merged[merged.length - 1] = `${merged[merged.length - 1]} ${ch}`;
+    } else {
+      merged.push(ch);
+    }
+  }
+
+  const weights = merged.map((c) => Math.max(8, c.length));
+  const totalW = weights.reduce((a, b) => a + b, 0);
+  let cursor = 0;
+  return merged.map((text, idx) => {
+    const share = idx === merged.length - 1 ? totalDurSec - cursor : Number(((weights[idx]! / totalW) * totalDurSec).toFixed(3));
+    const startSec = Number(cursor.toFixed(3));
+    const endSec = Number(Math.min(totalDurSec, cursor + Math.max(0.8, share)).toFixed(3));
+    cursor = endSec;
+    return { text, startSec, endSec };
+  });
+}
 
 function extractSceneKey(sceneId: string): string | null {
   const m = /-sc-\d+-(.+)$/.exec(sceneId);
@@ -498,11 +582,7 @@ export function localizeSceneContent(
   let subtitleCues = scene.subtitleCues;
   if (localizedScript) {
     const safeDur = Math.max(1.5, Number(scene.durationSec) || 6);
-    const rawCues = buildVoiceSyncedSubtitles(localizedScript, safeDur, {
-      maxChars: 68,
-      minCueSec: 1.4,
-      maxCueSec: 4.5,
-    });
+    const rawCues = splitViralVietnameseCues(localizedScript, safeDur, 68);
     const clamped = clampSubtitleCuesToMediaCap(rawCues, safeDur);
     let prevEnd = 0;
     const rebuilt: M87SubtitleCueRecord[] = [];
