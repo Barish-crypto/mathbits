@@ -97,8 +97,30 @@ def server_to_utc(epoch, offset_hours):
     return datetime.datetime.fromtimestamp(epoch - offset_hours * 3600, UTC)
 
 
-def unavailable(reason, now):
+def evaluate_maintenance_readiness(snap):
+    """Evaluate automated Exit Conditions 2-6 for turning OFF Maintenance Mode."""
+    blockers = []
+    if snap.get("mt5_connection") != "Connected":
+        blockers.append(f"mt5_connection={snap.get('mt5_connection')}")
+    if snap.get("market_data_status") != "Fresh & Synchronized":
+        blockers.append(f"market_data_status={snap.get('market_data_status')}")
+    if snap.get("news_control_state") not in ("NORMAL", "REDUCE_RISK"):
+        blockers.append(f"news_control_state={snap.get('news_control_state')}")
+    if snap.get("monitoring_status") != "HEALTHY":
+        blockers.append(f"monitoring_status={snap.get('monitoring_status')}")
+    if snap.get("reconciliation_status") != "MATCHED":
+        blockers.append(f"reconciliation_status={snap.get('reconciliation_status')}")
+    acct = snap.get("account") or {}
+    if acct.get("trade_allowed") is not True or (acct.get("equity") or 0) <= 0:
+        blockers.append("risk_engine_or_account_not_ready")
     return {
+        "ready_for_user_disable": len(blockers) == 0,
+        "blockers": blockers,
+    }
+
+
+def unavailable(reason, now):
+    snap = {
         "generated_utc": now.isoformat(),
         "mt5_connection": "Unavailable",
         "market_data_status": "Unavailable",
@@ -107,6 +129,8 @@ def unavailable(reason, now):
         "news_control_state": "BLOCK_NEW_ENTRIES",
         "errors": [reason],
     }
+    snap["maintenance_exit_check"] = evaluate_maintenance_readiness(snap)
+    return snap
 
 
 def collect(
@@ -262,6 +286,7 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
         snap["market_data_status"] = "Unavailable"
         snap["monitoring_status"] = "DEGRADED"
         snap["errors"].append(f"symbol {symbol} unavailable")
+        snap["maintenance_exit_check"] = evaluate_maintenance_readiness(snap)
         return snap
 
     tick_lag = (now - server_to_utc(tick.time, offset)).total_seconds()
@@ -319,6 +344,7 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
         and trade_allowed is True
     )
     snap["monitoring_status"] = "HEALTHY" if healthy else "DEGRADED"
+    snap["maintenance_exit_check"] = evaluate_maintenance_readiness(snap)
     return snap
 
 

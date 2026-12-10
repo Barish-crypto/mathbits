@@ -209,6 +209,23 @@ class BridgeTest(unittest.TestCase):
             snap = self.mod.collect(FakeApi(), now=NOW, ea_log=log_path)
             self.assertEqual(snap["ea_heartbeat"]["status"], "STALE")
 
+    def test_maintenance_readiness_passes_only_when_all_automated_gates_pass(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = os.path.join(tmp, "news.csv")
+            with open(csv_path, "w", encoding="ascii") as handle:
+                handle.write("2026.12.11 15:00\n")
+            ok_snap = self.mod.collect(FakeApi(tick_lag=5, m1_age=30), now=NOW, news_csv=csv_path)
+            self.assertTrue(ok_snap["maintenance_exit_check"]["ready_for_user_disable"])
+            self.assertEqual(ok_snap["maintenance_exit_check"]["blockers"], [])
+
+            stale_snap = self.mod.collect(FakeApi(tick_lag=45, m1_age=30), now=NOW, news_csv=csv_path)
+            self.assertFalse(stale_snap["maintenance_exit_check"]["ready_for_user_disable"])
+            self.assertTrue(any("market_data_status" in b for b in stale_snap["maintenance_exit_check"]["blockers"]))
+
+        down_snap = self.mod.collect(None, now=NOW)
+        self.assertFalse(down_snap["maintenance_exit_check"]["ready_for_user_disable"])
+        self.assertTrue(any("mt5_connection" in b for b in down_snap["maintenance_exit_check"]["blockers"]))
+
 
 if __name__ == "__main__":
     unittest.main()
