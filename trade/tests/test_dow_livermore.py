@@ -91,6 +91,18 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("allClosed = false;", self.src)
         self.assertIn("if(allClosed)", self.src)
 
+    def test_backtest_ini_exists_and_pins_safe_defaults(self):
+        ini = os.path.join(ROOT, "backtests", "DOW_LIVERMORE_XAU.XAUUSD.H1.ini")
+        with open(ini, "r", encoding="ascii") as f:
+            text = f.read()
+        self.assertIn("Expert=DOW_LIVERMORE_XAU.ex5", text)
+        self.assertIn("Symbol=XAUUSD", text)
+        self.assertIn("Period=H1", text)
+        self.assertIn("Deposit=100", text)
+        self.assertIn("InpRiskPercent=3.0", text)
+        self.assertIn("InpAllowUnaffordable=false", text)
+        self.assertIn("InpBreakEvenEnabled=true", text)
+
 
 if __name__ == "__main__":
     unittest.main()
