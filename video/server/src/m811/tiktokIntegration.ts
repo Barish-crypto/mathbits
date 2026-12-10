@@ -509,6 +509,7 @@ export async function runM31TikTokIntegration(params: {
     biology: "SinhHoc",
     chemistry: "HoaHoc",
     astronomy: "ThienVanHoc",
+    earth_space: "ThienVanHoc",
   };
   const domTag = domainHashtagVi[params.experience.domain.toLowerCase()] ?? params.experience.domain;
   const tiktokCap = platformCapabilityRegistry.get("tiktok");
