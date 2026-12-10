@@ -450,7 +450,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 8. Chemistry — Atomic Structure, pH Scale & Balanced Reaction
   chem_bohr_atom: {
     title: "1. Bên trong nguyên tử Carbon có gì?",
-    purpose: "Lớp K có 2 electron, lớp ngoài cùng L có 4 electron hóa trị quay quanh hạt nhân 6p+.",
+    purpose: "Lớp K có 2e-, lớp ngoài L có 4e- hóa trị quanh hạt nhân 6p+.",
     script:
       "Mọi sự sống đều xoay quanh nguyên tử Carbon! Hạt nhân mang 6 proton, lớp trong giữ 2 electron còn lớp ngoài có đúng 4 electron hóa trị sẵn sàng liên kết.",
   },
@@ -462,7 +462,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   },
   chem_water_reaction: {
     title: "3. Phản ứng cân bằng: 2H2 + O2 tạo ra 2H2O",
-    purpose: "Bảo toàn nguyên tử tuyệt đối: 4 nguyên tử H kết hợp 2 nguyên tử O thành 2 phân tử nước.",
+    purpose: "Bảo toàn nguyên tử: 4 nguyên tử H và 2 O tạo thành 2 phân tử nước.",
     script:
       "Khi 2 phân tử Hydro va chạm 1 phân tử Oxy, không một nguyên tử nào biến mất — 4 Hydro và 2 Oxy tái cấu trúc thành đúng 2 phân tử nước H2O!",
   },
@@ -470,7 +470,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 9. Astronomy — Solar System, Kepler II & Escape Velocity
   astro_solar_orbits: {
     title: "1. Tại sao hành tinh gần Mặt Trời quay siêu nhanh?",
-    purpose: "Theo v = sqrt(GM/r), Sao Thủy và Sao Kim quay nhanh hơn hẳn Trái Đất và Sao Hỏa.",
+    purpose: "Theo v = sqrt(GM/r), Sao Thủy & Sao Kim quay nhanh hơn Trái Đất.",
     script:
       "Trong Hệ Mặt Trời, hành tinh càng gần Mặt Trời chịu lực hấp dẫn càng mạnh nên phải quay càng nhanh — Sao Thủy hoàn thành 1 năm chỉ trong 88 ngày!",
   },
@@ -510,7 +510,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 11. Genetic Algorithm — Population, Crossover & Mutation
   genalg_population: {
     title: "1. Quần thể AI khởi tạo ngẫu nhiên trăm lời giải",
-    purpose: "Mỗi cá thể mang một bộ gen tham số và được chấm điểm thích nghi (Fitness).",
+    purpose: "Mỗi cá thể mang một bộ gen tham số và được chấm điểm thích nghi.",
     script:
       "Thuật toán Di truyền bắt đầu bằng hàng trăm lời giải ngẫu nhiên! Mỗi cá thể đều được chấm điểm thích nghi để xem ai tiến gần mục tiêu nhất.",
   },
@@ -530,13 +530,13 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 12. Newtonian Mechanics — Inertia, F=ma & Action-Reaction
   newton_first_law: {
     title: "1. Định luật I — Quán tính giữ nguyên trạng thái!",
-    purpose: "Vật đứng yên sẽ đứng yên mãi, vật chuyển động sẽ đi thẳng đều nếu tổng lực bằng 0.",
+    purpose: "Vật giữ nguyên trạng thái đứng yên hay thẳng đều khi tổng lực = 0.",
     script:
       "Ngoài không gian không có ma sát, một vệ tinh đẩy nhẹ 1 lần sẽ bay thẳng mãi mãi — đó chính là định luật Quán tính của Isaac Newton!",
   },
   newton_second_law: {
     title: "2. Công thức kinh điển F = m · a quyết định gia tốc!",
-    purpose: "Lực càng lớn vật tăng tốc càng nhanh; khối lượng càng lớn vật càng khó đổi vận tốc.",
+    purpose: "Lực càng lớn gia tốc càng nhanh; khối lượng lớn càng khó đổi tốc.",
     script:
       "Công thức nổi tiếng nhất vật lý cổ điển: F bằng m nhân a! Muốn phóng tên lửa nặng hàng trăm tấn lên quỹ đạo, động cơ phải tạo lực đẩy khổng lồ.",
   },
@@ -582,7 +582,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   },
   fourier_fft_world: {
     title: "3. Thuật toán FFT O(N log N) vận hành cả thế giới!",
-    purpose: "Từ Wi-Fi, 5G, MP3 đến máy chụp MRI đều chạy nhờ Fast Fourier Transform.",
+    purpose: "Từ Wi-Fi, 5G, MP3 đến máy chụp MRI đều chạy nhờ thuật toán FFT.",
     script:
       "Nhờ thuật toán FFT giảm tốc độ từ O(N^2) xuống O(N log N), Biến đổi Fourier đang âm thầm vận hành cả Wi-Fi, 5G, nhạc MP3 lẫn máy chụp MRI!",
   },
@@ -602,7 +602,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   },
   idealgas_real_limits: {
     title: "3. Chuẩn 22.4 Lít/mol & Giới hạn của khí thực",
-    purpose: "1 mol khí lý tưởng ở điều kiện chuẩn chiếm 22.414 L; áp suất cực cao cần hiệu chỉnh.",
+    purpose: "1 mol khí chuẩn chiếm 22.414 L; áp suất cực cao cần hiệu chỉnh.",
     script:
       "Ở điều kiện chuẩn, 1 mol khí lý tưởng luôn chiếm đúng 22.414 lít — nhưng khi nén ở áp suất cực lớn gần hóa lỏng, khí thực sẽ lệch khỏi PV = nRT!",
   },
@@ -630,7 +630,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 17. Bayes Theorem — Base Rate Fallacy, Posterior Update & Real-World Applications
   bayes_prior_trap: {
     title: "1. Xét nghiệm chuẩn 99% — Nhưng dương tính chỉ 16.7%?!",
-    purpose: "Bẫy tỉ lệ nền (Base Rate Fallacy): bệnh hiếm 1% khiến số ca dương tính giả áp đảo.",
+    purpose: "Bẫy tỉ lệ nền: bệnh hiếm 1% khiến số ca dương tính giả áp đảo.",
     script:
       "Xét nghiệm chính xác 99% báo bạn dương tính — xác suất mắc bệnh có phải 99% không? KHÔNG! Nếu bệnh chỉ chiếm 1% dân số, xác suất thật chỉ khoảng 16.7%!",
   },
@@ -650,13 +650,13 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 18. Black Hole Event Horizon — Schwarzschild Radius, Time Dilation & Spaghettification
   bh_schwarzschild_radius: {
     title: "1. Ranh giới không lối về — Chân trời sự kiện!",
-    purpose: "Tại bán kính Schwarzschild r_s = 2GM/c^2, vận tốc thoát chạm ngưỡng tốc độ ánh sáng c.",
+    purpose: "Tại r_s = 2GM/c^2, vận tốc thoát chạm ngưỡng tốc độ ánh sáng c.",
     script:
       "Chân trời sự kiện là ranh giới không thể quay đầu của Hố Đen! Tại bán kính Schwarzschild r_s = 2GM/c^2, ngay cả ánh sáng 300.000 km/giây cũng không thể thoát ra!",
   },
   bh_time_dilation: {
     title: "2. Nén Trái Đất thành Hố Đen? Nhỏ hơn viên bi!",
-    purpose: "Mặt Trời nén còn 2.95 km, Trái Đất chỉ 8.87 mm — còn thời gian gần r_s chậm gần như đứng yên.",
+    purpose: "Mặt Trời nén còn 2.95 km, Trái Đất 8.87 mm — thời gian gần r_s chậm hẳn.",
     script:
       "Nén toàn bộ Trái Đất thành Hố Đen, nó chỉ nhỏ đúng 8.87 milimét! Càng tiến sát ranh giới này, lực hấp dẫn bẻ cong không-thời gian khiến đồng hồ chạy chậm gần như đứng yên!",
   },
@@ -670,19 +670,19 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 19. PageRank Algorithm — Link Votes, Random Surfer d=0.85 & Power Iteration
   pr_link_votes: {
     title: "1. Bí mật giúp Google thống trị cả Internet!",
-    purpose: "Mỗi đường link là 1 phiếu bầu — nhưng phiếu từ trang uy tín có giá trị gấp trăm lần.",
+    purpose: "Mỗi liên kết là 1 phiếu bầu — phiếu từ trang uy tín có giá trị hơn.",
     script:
-      "Làm sao Google biết trang web nào đáng tin nhất giữa hàng tỷ website? PageRank coi mỗi đường link là 1 phiếu bầu — nhưng phiếu từ trang uy tín nặng ký hơn gấp nhiều lần!",
+      "Làm sao Google biết trang web nào đáng tin nhất giữa hàng tỷ trang web? PageRank coi mỗi liên kết là 1 phiếu bầu — nhưng phiếu từ trang uy tín nặng ký hơn gấp nhiều lần!",
   },
   pr_damping_surfer: {
     title: "2. Người lướt web ngẫu nhiên & Hệ số d = 0.85",
-    purpose: "85% bấm link tiếp theo, 15% nhảy ngẫu nhiên giúp tránh bẫy vòng lặp vô tận.",
+    purpose: "85% bấm liên kết tiếp theo, 15% nhảy ngẫu nhiên để tránh vòng lặp vô tận.",
     script:
-      "Thuật toán mô phỏng người lướt web ngẫu nhiên với hệ số d = 0.85: 85% bấm link tiếp theo và 15% nhảy sang trang bất kỳ để không bao giờ bị kẹt trong ngõ cụt!",
+      "Thuật toán mô phỏng người lướt web ngẫu nhiên với hệ số d = 0.85: 85% bấm liên kết tiếp theo và 15% nhảy sang trang bất kỳ để không bao giờ bị kẹt trong ngõ cụt!",
   },
   pr_power_iteration: {
     title: "3. Lặp lũy thừa hội tụ Vector riêng ổn định!",
-    purpose: "Cập nhật PR(u) = (1-d)/N + d·Sum(PR(v)/L(v)) qua vài chục vòng lặp là hội tụ chuẩn xác.",
+    purpose: "Lặp PR(u) = (1-d)/N + d·Sum(PR(v)/L(v)) vài chục vòng là hội tụ chuẩn.",
     script:
       "Chỉ cần chạy lặp lũy thừa công thức PR(u) qua vài chục vòng, điểm xếp hạng cả mạng lưới tự hội tụ về một phân bố dừng duy nhất của chuỗi Markov!",
   },
@@ -948,7 +948,7 @@ const METRIC_KEY_LABELS_VI: Record<string, string> = {
   singlesha256: "SHA-256 ĐƠN",
   leadingzeros: "SỐ 0 Ở ĐẦU",
   isvalidblock: "KHỐI HỢP LỆ",
-  avalanchebitschanged: "BIT ĐỔI (AVALANCHE)",
+  avalanchebitschanged: "BIT ĐỔI (TUYẾT LỞ)",
   attemptschecked: "LẦN THỬ",
   epoch: "KỶ HUẤN LUYỆN",
   z10: "TỔNG TRỌNG SỐ z1",
@@ -962,8 +962,8 @@ const METRIC_KEY_LABELS_VI: Record<string, string> = {
   bestbits: "CHUỖI GEN TỐI ƯU",
   mutationsapplied: "SỐ ĐỘT BIẾN",
   searchstatus: "TRẠNG THÁI TÌM",
-  opensetcount: "TẬP MỞ (OPEN)",
-  closedsetcount: "TẬP ĐÓNG (CLOSED)",
+  opensetcount: "TẬP MỞ",
+  closedsetcount: "TẬP ĐÓNG",
   currentnode: "NÚT HIỆN TẠI",
   pathlength: "ĐỘ DÀI ĐƯỜNG ĐI",
   pathcost: "CHI PHÍ ĐƯỜNG ĐI",

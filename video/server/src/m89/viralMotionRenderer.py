@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|fitness|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -1516,30 +1516,42 @@ def draw_natural_viral_caption(
     draw.rounded_rectangle([x0, y0, x1, y1], radius=26, fill=(7, 11, 24), outline=(51, 65, 85), width=2)
     draw.rounded_rectangle([x0 + 36, y0, x1 - 36, y0 + 4], radius=2, fill=accent)
 
-    lines = wrap_lines_exact(draw, text, font, cw - 56, max_lines=2)
+    cap_font = font
+    max_cap_w = cw - 56
+    orig_norm = " ".join(text.strip().split())
+    lines = wrap_lines_exact(draw, text, cap_font, max_cap_w, max_lines=2)
+    # Gracefully step down font size if a long Vietnamese caption would drop words beyond 2 lines
+    if lines and " ".join(lines) != orig_norm and cap_font.size > 24:
+        for sz in range(cap_font.size - 3, 23, -3):
+            cand_font = load_font(BOLD_FONTS, sz)
+            cand_lines = wrap_lines_exact(draw, text, cand_font, max_cap_w, max_lines=2)
+            cap_font = cand_font
+            lines = cand_lines
+            if " ".join(lines) == orig_norm:
+                break
     if not lines:
         return
 
-    line_h = font.size + 14
+    line_h = cap_font.size + 14
     total_h = len(lines) * line_h
     start_y = y0 + (ch - total_h) // 2 - 4
 
     for li, line in enumerate(lines):
         words = line.split()
-        lw = draw.textbbox((0, 0), line, font=font)[2]
+        lw = draw.textbbox((0, 0), line, font=cap_font)[2]
         cur_x = x0 + (cw - lw) // 2
         ly = start_y + li * line_h
-        space_w = draw.textbbox((0, 0), " ", font=font)[2]
+        space_w = draw.textbbox((0, 0), " ", font=cap_font)[2]
 
         for w in words:
-            wb = draw.textbbox((0, 0), w, font=font)
+            wb = draw.textbbox((0, 0), w, font=cap_font)
             ww = wb[2] - wb[0]
             if is_emphasis_word(w):
                 # Natural high-contrast gold keyword emphasis + crisp accent underline (no jarring box!)
-                draw_text_shadow(draw, (cur_x, ly), w, font, (250, 204, 21), offset=2)
-                draw.line([(cur_x, ly + font.size + 6), (cur_x + ww, ly + font.size + 6)], fill=accent, width=3)
+                draw_text_shadow(draw, (cur_x, ly), w, cap_font, (250, 204, 21), offset=2)
+                draw.line([(cur_x, ly + cap_font.size + 6), (cur_x + ww, ly + cap_font.size + 6)], fill=accent, width=3)
             else:
-                draw_text_shadow(draw, (cur_x, ly), w, font, (248, 250, 252), offset=2)
+                draw_text_shadow(draw, (cur_x, ly), w, cap_font, (248, 250, 252), offset=2)
             cur_x += ww + space_w
 
     # Smooth reading progress bar tucked cleanly along bottom inner edge of caption pill
@@ -3798,10 +3810,10 @@ def main() -> None:
         "photosynthesis": "KEY: 6CO2 + 6H2O + Ánh sáng -> C6H12O6 + 6O2",
         "newton": "KEY: ΣF=0 (Quán tính) | F = m·a | F_phản = -F_đẩy",
         "fourier": "KEY: F(ω) = ∫ f(t)·e^(-iωt) dt  |  FFT: O(N log N)",
-        "pendulum": "KEY: T = 2π·√(L/g)  |  KE + PE = Const (Bảo toàn cơ năng)",
+        "pendulum": "KEY: T = 2π·√(L/g)  |  Động năng + Thế năng = Hằng số",
         "idealgas": "KEY: PV = nRT  |  Nén V giảm -> P tăng | T tăng -> Phân tử bay nhanh",
         "blackhole": "KEY: Rs = 2GM / c²  |  Trái Đất: 8.87mm  |  τ = t·√(1 - Rs/r)",
-        "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Prior -> Likelihood -> Posterior",
+        "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Tiên nghiệm -> Hậu nghiệm",
         "pagerank": "KEY: PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti)  |  d = 0.85",
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
@@ -3862,8 +3874,14 @@ def main() -> None:
 
         # 3. BIG PUNCHY VIRAL HOOK / SCENE HEADLINE (Instant full visibility at Frame 0!)
         hook_y = top_y + pill_h + int(20 * scale) + int((1.0 - entry_ease) * 18)
-        headline_src = " ".join(hook_lines) if s_idx == 0 else sc.get("title", " ".join(hook_lines))
-        h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
+        if s_idx == 0 and len(hook_lines) == 2 and all(
+            hl.strip() and draw.textbbox((0, 0), hl.strip(), font=fonts["hook"])[2] <= content_w
+            for hl in hook_lines
+        ):
+            h_lines = [hl.strip() for hl in hook_lines]
+        else:
+            headline_src = " ".join(hook_lines) if s_idx == 0 else sc.get("title", " ".join(hook_lines))
+            h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
         for li, hl in enumerate(h_lines):
             col = (255, 255, 255) if li == 0 else accent
             draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)

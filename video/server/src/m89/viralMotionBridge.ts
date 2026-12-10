@@ -128,13 +128,13 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
   const txt = `${topic} ${title}`.toLowerCase();
   if (locale === "vi") {
     if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
-      return ["QuickSort nhanh thần tốc...", "nhưng 1 sai lầm làm nó chậm O(n^2)!"];
+      return ["QuickSort nhanh thần tốc...", "nhưng 1 lỗi làm nó chậm O(n^2)!"];
     }
     if (/merge\s*sort|sắp xếp trộn/.test(txt)) {
       return ["Tại sao Merge Sort KHÔNG BAO GIỜ", "rơi vào bẫy O(n^2)?"];
     }
     if (/bubble\s*sort|sắp xếp nổi bọt/.test(txt)) {
-      return ["Bubble Sort nổi bọt thế nào?", "Vì sao dev ít dùng cho mảng lớn?"];
+      return ["Bubble Sort nổi bọt thế nào?", "Vì sao chậm với mảng dữ liệu lớn?"];
     }
     if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
       return ["1 TRIỆU phần tử — Tìm đúng", "chỉ trong 20 BƯỚC?!"];
@@ -149,7 +149,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
       return ["Google Maps tìm đường ngắn nhất", "giữa TRIỆU ngã tư nhờ Dijkstra!"];
     }
     if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
-      return ["Cách Google Maps & Game tìm", "đường ngắn nhất trong 1ms!"];
+      return ["Cách Google Maps & trò chơi tìm", "đường ngắn nhất trong 1ms!"];
     }
     if (/pendulum|con lắc/.test(txt)) {
       return ["Quả nặng gấp 10 lần — Con lắc", "có lắc nhanh hơn KHÔNG?!"];
@@ -253,25 +253,25 @@ export async function renderViralMotionVideoOnly(params: {
       .slice(0, 3)
       .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(String(v), locale)]);
     const defaultInsightByMode: Record<ViralVisualMode, Array<[string, string]>> = {
-      binary_search: [["TARGET", "31"], ["n = 1 TRIỆU", "<= 20 BƯỚC"], ["TỐC ĐỘ", "O(log2 n)"]],
-      cryptography: [["HÀM BĂM", "SHA-256"], ["AVALANCHE", "~50% BIT ĐẢO"], ["XÁC MINH", "O(1)"]],
+      binary_search: [["MỤC TIÊU", "31"], ["n = 1 TRIỆU", "<= 20 BƯỚC"], ["TỐC ĐỘ", "O(log2 n)"]],
+      cryptography: [["HÀM BĂM", "SHA-256"], ["TUYẾT LỞ", "~50% BIT ĐẢO"], ["XÁC MINH", "O(1)"]],
       ai: [["KÍCH HOẠT", "ReLU / Sigmoid"], ["TỐI ƯU", "Hạ Gradient"], ["MẤT MÁT", "MSE Giảm dần"]],
-      astar: [["CÔNG THỨC", "f = g + h"], ["TỐI ƯU", "Ngắn nhất"], ["ỨNG DỤNG", "Maps & Game"]],
+      astar: [["CÔNG THỨC", "f = g + h"], ["TỐI ƯU", "Ngắn nhất"], ["ỨNG DỤNG", "Bản đồ & Trò chơi"]],
       physics: [["TRÁI ĐẤT", "40.8m (g=9.81)"], ["SAO HỎA", "107.8m (g=3.71)"], ["TỈ LỆ", "XA GẤP 2.6x"]],
       biology: [["QUY MÔ", "3 TỶ CẶP BASE"], ["NGUYÊN TẮC", "A-T | C-G"], ["CƠ CHẾ", "Bán bảo toàn"]],
-      mathematics: [["HÀM SỐ", "f(x) = x^2"], ["ĐẠO HÀM", "f'(1.5) = 3.0"], ["TÍCH PHÂN", "Area = 9.00"]],
+      mathematics: [["HÀM SỐ", "f(x) = x^2"], ["ĐẠO HÀM", "f'(1.5) = 3.0"], ["TÍCH PHÂN", "Diện tích 9.00"]],
       chemistry: [["NGUYÊN TỬ", "Bohr 6e-"], ["THANG pH", "0..14 (-log[H+])"], ["PHẢN ỨNG", "2H2+O2->2H2O"]],
       astronomy: [["QUỸ ĐẠO", "Kepler II"], ["TRÁI ĐẤT", "v_esc 11.2 km/s"], ["SAO MỘC", "v_esc 59.5 km/s"]],
-      genetic: [["THẾ HỆ", "1 -> 40"], ["CƠ CHẾ", "Lai ghép & Đột biến"], ["FITNESS", "98% Tối ưu"]],
+      genetic: [["THẾ HỆ", "1 -> 40"], ["CƠ CHẾ", "Lai ghép & Đột biến"], ["THÍCH NGHI", "98% Tối ưu"]],
       photosynthesis: [["ĐẦU VÀO", "6CO2 + 6H2O"], ["NĂNG LƯỢNG", "Quang năng -> ATP"], ["ĐẦU RA", "Glucose + 6O2"]],
       newton: [["ĐỊNH LUẬT I", "ΣF = 0 (Quán tính)"], ["ĐỊNH LUẬT II", "F = m · a"], ["ĐỊNH LUẬT III", "Phản lực tên lửa"]],
       fourier: [["PHÂN RÃ", "f1 + 3f1 + 5f1"], ["BIẾN ĐỔI", "Thời gian -> Tần số"], ["TỐC ĐỘ FFT", "O(N log N)"]],
-      pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "KE + PE = Const"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
+      pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "Cơ năng không đổi"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
       idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
       blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
       bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
       pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
-      dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Min-Heap Priority"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
+      dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

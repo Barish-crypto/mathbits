@@ -1031,4 +1031,28 @@ describe("M8.9 — Universal Experience Exporter", () => {
       }
     }
   });
+
+  it("16. Guarantees every topic in the 22-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line) with zero 9:16 mobile clipping", async () => {
+    const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
+    const { getViralHookLines } = await import("./viralMotionBridge.js");
+
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 22, "Autonomous curated catalog must contain 22 topics");
+
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const hooks = getViralHookLines(entry.topic, entry.topic, "vi");
+      assert.equal(
+        hooks.length,
+        2,
+        `Catalog topic "${entry.topic}" must return exactly 2 Vietnamese hook lines, got ${JSON.stringify(hooks)}`
+      );
+      for (let i = 0; i < hooks.length; i++) {
+        const line = hooks[i]!.trim();
+        assert.ok(line.length > 0, `Catalog topic "${entry.topic}" hook line ${i + 1} must be non-empty`);
+        assert.ok(
+          line.length <= 38,
+          `Catalog topic "${entry.topic}" hook line ${i + 1} exceeds 38 chars (${line.length}): "${line}"`
+        );
+      }
+    }
+  });
 });
