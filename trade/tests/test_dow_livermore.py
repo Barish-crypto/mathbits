@@ -45,6 +45,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("InpBreakEvenBufferPts    = 10;", self.src)
         self.assertIn("if(InpBreakEvenEnabled && rMult >= InpBreakEvenR)", self.src)
 
+    def test_news_guard_fails_closed_when_calendar_missing_or_expired(self):
+        self.assertNotIn("if(!InpNewsGuardEnabled || g_newsCount == 0) return false;", self.src)
+        self.assertIn("if(g_newsCount == 0) return true;", self.src)
+        self.assertIn("if(!hasFuture) return true;", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

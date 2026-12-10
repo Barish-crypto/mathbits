@@ -534,7 +534,7 @@ void LoadNews()
    int h = FileOpen(InpNewsFile, FILE_READ | FILE_TXT | FILE_ANSI);
    if(h == INVALID_HANDLE)
    {
-      PrintFormat("[NEWS] cannot open %s (err %d) - guard inactive", InpNewsFile, GetLastError());
+      PrintFormat("[NEWS] cannot open %s (err %d) - fail-closed: entries blocked", InpNewsFile, GetLastError());
       return;
    }
    while(!FileIsEnding(h))
@@ -557,14 +557,18 @@ void LoadNews()
 
 bool InNewsBlackout()
 {
-   if(!InpNewsGuardEnabled || g_newsCount == 0) return false;
+   if(!InpNewsGuardEnabled) return false;
+   if(g_newsCount == 0) return true; // fail-closed when news calendar is missing/empty
    datetime now = TimeCurrent();
+   bool hasFuture = false;
    for(int i = 0; i < g_newsCount; i++)
    {
+      if(g_newsTime[i] >= now) hasFuture = true;
       if(now >= g_newsTime[i] - InpNewsBlackoutMin * 60 &&
          now <= g_newsTime[i] + InpNewsBlackoutMin * 60)
          return true;
    }
+   if(!hasFuture) return true; // fail-closed when calendar has expired
    return false;
 }
 
