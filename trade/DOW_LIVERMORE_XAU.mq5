@@ -1097,6 +1097,22 @@ int OnInit()
       return INIT_FAILED;
    }
 
+   if(InpRiskPercent <= 0.0 || InpRiskPercent > 3.0)
+   {
+      PrintFormat("[INIT] InpRiskPercent=%.2f out of safe range (0, 3.0]", InpRiskPercent);
+      return INIT_PARAMETERS_INCORRECT;
+   }
+   if(InpDailyLossPercent <= 0.0 || InpDailyLossPercent > 10.0)
+   {
+      PrintFormat("[INIT] InpDailyLossPercent=%.2f out of safe range (0, 10.0]", InpDailyLossPercent);
+      return INIT_PARAMETERS_INCORRECT;
+   }
+   if(InpMaxDrawdownPercent <= 0.0 || InpMaxDrawdownPercent > 25.0)
+   {
+      PrintFormat("[INIT] InpMaxDrawdownPercent=%.2f out of safe range (0, 25.0]", InpMaxDrawdownPercent);
+      return INIT_PARAMETERS_INCORRECT;
+   }
+
    trade.SetExpertMagicNumber((ulong)InpMagic);
    trade.SetDeviationInPoints(20);
    trade.SetTypeFillingBySymbol(_Symbol);

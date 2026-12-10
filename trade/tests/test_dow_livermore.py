@@ -50,6 +50,12 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("if(g_newsCount == 0) return true;", self.src)
         self.assertIn("if(!hasFuture) return true;", self.src)
 
+    def test_oninit_rejects_unsafe_risk_parameters(self):
+        self.assertIn("if(InpRiskPercent <= 0.0 || InpRiskPercent > 3.0)", self.src)
+        self.assertIn("if(InpDailyLossPercent <= 0.0 || InpDailyLossPercent > 10.0)", self.src)
+        self.assertIn("if(InpMaxDrawdownPercent <= 0.0 || InpMaxDrawdownPercent > 25.0)", self.src)
+        self.assertIn("return INIT_PARAMETERS_INCORRECT;", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
