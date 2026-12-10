@@ -88,6 +88,9 @@ def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFS
     return "NORMAL", f"next event {min(future).strftime('%Y.%m.%d %H:%M')} server time"
 
 
+TRADE_MODE_NAMES = {0: "DEMO", 1: "CONTEST", 2: "REAL"}
+
+
 def mask_login(login):
     text = str(login)
     return "****" + text[-4:] if len(text) > 4 else "****"
@@ -260,9 +263,11 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
     }
     trade_allowed = bool(term.trade_allowed) if term is not None else None
     if info is not None:
+        raw_mode = getattr(info, "trade_mode", None)
         snap["account"] = {
             "login_masked": mask_login(info.login),
             "server": info.server,
+            "trade_mode": TRADE_MODE_NAMES.get(raw_mode, "UNKNOWN"),
             "currency": info.currency,
             "balance": info.balance,
             "equity": info.equity,
@@ -369,8 +374,9 @@ def main(argv=None):
         snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv, ea_log=args.ea_log)
         write_snapshot(snap, args.out)
         ea_st = snap.get("ea_heartbeat", {}).get("status", "N/A")
+        mode = snap.get("account", {}).get("trade_mode", "UNKNOWN")
         print(
-            f"{snap['mt5_connection']} | data={snap['market_data_status']} "
+            f"{snap['mt5_connection']} | mode={mode} | data={snap['market_data_status']} "
             f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} "
             f"| ea={ea_st} -> {args.out}"
         )

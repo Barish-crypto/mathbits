@@ -18,7 +18,7 @@ UTC = datetime.timezone.utc
 NOW = datetime.datetime(2026, 12, 10, 13, 0, 0, tzinfo=UTC)
 OFFSET = 2
 
-Account = namedtuple("Account", "login server currency balance equity margin_free")
+Account = namedtuple("Account", "login server currency balance equity margin_free trade_mode", defaults=(0,))
 Terminal = namedtuple("Terminal", "trade_allowed")
 Tick = namedtuple("Tick", "time bid ask")
 SymInfo = namedtuple("SymInfo", "point")
@@ -225,6 +225,11 @@ class BridgeTest(unittest.TestCase):
         down_snap = self.mod.collect(None, now=NOW)
         self.assertFalse(down_snap["maintenance_exit_check"]["ready_for_user_disable"])
         self.assertTrue(any("mt5_connection" in b for b in down_snap["maintenance_exit_check"]["blockers"]))
+
+    def test_account_trade_mode_is_reported(self):
+        snap = self.mod.collect(FakeApi(), now=NOW)
+        self.assertEqual(snap["account"]["trade_mode"], "DEMO")
+        self.assertEqual(self.mod.TRADE_MODE_NAMES[2], "REAL")
 
 
 if __name__ == "__main__":
