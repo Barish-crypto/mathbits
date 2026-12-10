@@ -774,4 +774,13 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Background Music Style/);
     assert.match(createStudio, /Audio Quality Profile/);
   });
+
+  it("M7.9 Universal Educational Quality Optimization preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m79-quality-panel/);
+    assert.match(createStudio, /\/api\/v1\/educational-quality\/evaluate/);
+    assert.match(createStudio, /Evaluate Educational Quality \(M7\.9\)/);
+    assert.match(createStudio, /Learning Objective Coverage/);
+    assert.match(createStudio, /Human Review/);
+  });
 });

@@ -138,6 +138,15 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/audio-intelligence/execute", tag: "AudioIntelligence", summary: "Synthesize real narration, procedural music/SFX, FFmpeg EBU R128 mixing, timeline sync check, and bounded refinement", auth: "jwt_required", roles: ["admin", "owner"] },
   { method: "GET", path: "/api/v1/audio-intelligence/plans", tag: "AudioIntelligence", summary: "List persisted M7.8 AudioDirectionPlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
   { method: "GET", path: "/api/v1/audio-intelligence/plans/{id}", tag: "AudioIntelligence", summary: "Inspect a persisted M7.8 AudioDirectionPlan and measured execution/QC/sync result", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M7.9 Universal Educational Quality Optimization Engine
+  { method: "POST", path: "/api/v1/educational-quality/evaluate", tag: "EducationalQuality", summary: "Evaluate 10 independent educational quality dimensions with scientific hard gating, learning objective traceability, and FFprobe media integrity", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "POST", path: "/api/v1/educational-quality/optimize", tag: "EducationalQuality", summary: "Run bounded multi-objective educational repair with regression rollback and evidence-backed version comparison", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/educational-quality/reports", tag: "EducationalQuality", summary: "List owner-scoped persisted M7.9 EducationalQualityReport records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/educational-quality/reports/{id}", tag: "EducationalQuality", summary: "Inspect a persisted M7.9 EducationalQualityReport with tenant isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/educational-quality/reports/{id}/findings", tag: "EducationalQuality", summary: "Inspect structured findings and root-cause diagnoses for an M7.9 report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/educational-quality/reports/{id}/objectives", tag: "EducationalQuality", summary: "Inspect Learning Objective traceability & coverage matrix for an M7.9 report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/educational-quality/optimizations", tag: "EducationalQuality", summary: "Inspect owner-scoped bounded optimization & version comparison history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/educational-quality/reports/{id}/review", tag: "EducationalQuality", summary: "Record authentic human review decision (APPROVED/REJECTED/NEEDS_CHANGES) on an M7.9 report", auth: "jwt_required", roles: ["admin", "owner"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

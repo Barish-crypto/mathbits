@@ -586,6 +586,22 @@ export function CreateUnifiedStudio({
     limitations: string[];
   } | null>(null);
 
+  // M7.9 Educational Quality Evaluation & Optimization state
+  const [m79Busy, setM79Busy] = useState(false);
+  const [m79Report, setM79Report] = useState<{
+    id: string;
+    version: number;
+    overallStatus: string;
+    statusRationale: string;
+    evaluationDimensions: Record<string, { status: string; score: number | null }>;
+    objectiveCoverageMatrix: Array<{ objectiveId: string; statement: string; status: string }>;
+    criticalFindings: Array<{ code: string; description: string; affectedSegmentOrTimestamp: string }>;
+    majorDefects: Array<{ code: string; description: string; affectedSegmentOrTimestamp: string }>;
+    optimizationRecommendations: Array<{ priority: number; category: string; action: string }>;
+    humanReview: { status: string; requiredCategories: string[] };
+    unresolvedRisks: string[];
+  } | null>(null);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -1032,6 +1048,57 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setM78Busy(false);
+    }
+  };
+
+  const handlePreviewQuality = async () => {
+    if (!topic.trim()) {
+      setErrorMsg(uiLang === "en" ? "Enter a topic first to run M7.9 educational quality check." : "Nhập chủ đề trước khi đánh giá chất lượng giáo dục M7.9.");
+      return;
+    }
+    setErrorMsg("");
+    setM79Busy(true);
+    try {
+      const res = await fetch("/api/v1/educational-quality/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          targetAudience: "general_learners",
+          learningObjectives: [
+            {
+              objectiveId: "lo-1",
+              statement: `Understand the core scientific mechanism of ${topic.trim()}`,
+              requiredConcepts: [topic.trim().split(/\s+/)[0] || "concept"],
+              essential: true,
+            },
+          ],
+          explanationSegments: [
+            {
+              segmentId: "seg-preview-1",
+              title: `Core Mechanism of ${topic.trim()}`,
+              text: `This educational preview explains ${topic.trim()} with explicit assumptions, step-by-step definitions, and verifiable scientific boundaries.`,
+              hasExample: true,
+              caveats: ["Preview evaluation prior to full render; MP4 technical delivery remains NOT_VERIFIED until rendered."],
+            },
+          ],
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        data?: { quality_report?: typeof m79Report };
+        error?: { message?: string };
+      }>(res);
+      const rep = parsed.data?.data?.quality_report ?? null;
+      if (!rep) {
+        setErrorMsg(parsed.data?.error?.message || `M7.9 quality check failed (${parsed.status})`);
+        setM79Report(null);
+      } else {
+        setM79Report(rep);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM79Busy(false);
     }
   };
 
@@ -1826,12 +1893,22 @@ export function CreateUnifiedStudio({
           <button
             type="button"
             onClick={() => void handlePreviewAudio()}
-            disabled={m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            disabled={m79Busy || m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
             className="rounded-lg border border-emerald-500/70 bg-emerald-950/50 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:bg-emerald-900/60 disabled:opacity-50"
           >
             {m78Busy
               ? uiLang === "en" ? "Planning Audio…" : "Đang lập âm thanh M7.8…"
               : uiLang === "en" ? "Preview Adaptive Audio (M7.8)" : "Xem trước Âm thanh Thích ứng (M7.8)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePreviewQuality()}
+            disabled={m79Busy || m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-sky-500/70 bg-sky-950/50 px-4 py-2.5 text-sm font-medium text-sky-200 hover:bg-sky-900/60 disabled:opacity-50"
+          >
+            {m79Busy
+              ? uiLang === "en" ? "Evaluating Quality…" : "Đang đánh giá chất lượng M7.9…"
+              : uiLang === "en" ? "Evaluate Educational Quality (M7.9)" : "Đánh giá Chất lượng Giáo dục (M7.9)"}
           </button>
           <button
             type="button"
@@ -2185,6 +2262,47 @@ export function CreateUnifiedStudio({
             </div>
             <div className="text-amber-300">
               <strong>Audio Limitations &amp; Fallback:</strong> Fallback chain [{m78Plan.providerSelection.fallbackChain.join(" → ") || "none"}] · {m78Plan.limitations[0]}
+            </div>
+          </div>
+        )}
+
+        {/* M7.9 Educational Quality Evaluation & Optimization Panel */}
+        {m79Report && (
+          <div
+            data-testid="m79-quality-panel"
+            className="rounded-lg border border-sky-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sky-900/60 pb-2">
+              <strong className="text-sky-200">
+                M7.9 Educational Quality Evaluation (v{m79Report.version} · 10 Dimensions)
+              </strong>
+              <span className="font-mono text-[11px] text-sky-300">
+                Status: {m79Report.overallStatus} · Human Review: {m79Report.humanReview.status}
+              </span>
+            </div>
+            <div className="text-gray-200">
+              <strong>Verdict Rationale:</strong> {m79Report.statusRationale}
+            </div>
+            <div className="text-gray-300">
+              <strong>Dimensions:</strong>{" "}
+              {Object.entries(m79Report.evaluationDimensions)
+                .map(([k, v]) => `${k}: ${v.status}${v.score !== null ? ` (${v.score})` : ""}`)
+                .join(" · ")}
+            </div>
+            <div className="text-gray-300">
+              <strong>Learning Objective Coverage:</strong>{" "}
+              {m79Report.objectiveCoverageMatrix.map((o) => `${o.objectiveId}: ${o.status}`).join(" · ")}
+            </div>
+            {(m79Report.criticalFindings.length > 0 || m79Report.majorDefects.length > 0) && (
+              <div className="text-rose-300">
+                <strong>Blockers &amp; Major Defects:</strong>{" "}
+                {[...m79Report.criticalFindings, ...m79Report.majorDefects]
+                  .map((f) => `[${f.code} @ ${f.affectedSegmentOrTimestamp}] ${f.description}`)
+                  .join(" | ")}
+              </div>
+            )}
+            <div className="text-amber-300">
+              <strong>Unresolved Risks &amp; Honesty:</strong> {m79Report.unresolvedRisks[0]}
             </div>
           </div>
         )}

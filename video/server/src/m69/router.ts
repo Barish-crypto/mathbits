@@ -1490,6 +1490,125 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── 3i. M7.9 Universal Educational Quality Optimization Engine (/api/v1/educational-quality/*) ─
+    if (path === "/api/v1/educational-quality/evaluate" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const { getSharedM79Engine } = await import("../m79/index.js");
+      const m79 = getSharedM79Engine({ db });
+      const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
+      const report = await m79.evaluate(
+        {
+          ...(body as any),
+          topic: body.topic.trim(),
+          ownerId: user.id,
+          learningObjectives: Array.isArray(body.learningObjectives) ? body.learningObjectives : [],
+        },
+        { idempotencyKey: idempKey }
+      );
+      sendOk({ quality_report: report }, { status: 201 });
+      return true;
+    }
+
+    if (path === "/api/v1/educational-quality/optimize" && method === "POST") {
+      if (!requireMutatorRole(user, "optimize_educational_quality", sendErr)) return true;
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const { getSharedM79Engine } = await import("../m79/index.js");
+      const m79 = getSharedM79Engine({ db });
+      const optRes = await m79.optimize(
+        {
+          ...(body as any),
+          topic: body.topic.trim(),
+          ownerId: user.id,
+          learningObjectives: Array.isArray(body.learningObjectives) ? body.learningObjectives : [],
+        },
+        { maxIterations: typeof body.maxIterations === "number" ? body.maxIterations : 2 }
+      );
+      sendOk({ optimization: optRes }, { status: 200 });
+      return true;
+    }
+
+    if (path === "/api/v1/educational-quality/reports" && method === "GET") {
+      const { getSharedM79Engine } = await import("../m79/index.js");
+      const m79 = getSharedM79Engine({ db });
+      const scope = await loadOwnershipScope();
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m79.listReports({ ownerScope: { isAdmin: scope.isAdmin, userId: user.id }, limit: 100 });
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ reports: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    if (path === "/api/v1/educational-quality/optimizations" && method === "GET") {
+      const { getSharedM79Engine } = await import("../m79/index.js");
+      const m79 = getSharedM79Engine({ db });
+      const scope = await loadOwnershipScope();
+      const items = m79.listOptimizations({ isAdmin: scope.isAdmin, userId: user.id });
+      sendOk({ optimizations: items });
+      return true;
+    }
+
+    const v1EduQualMatch = path.match(/^\/api\/v1\/educational-quality\/reports\/([^/]+)(?:\/(findings|objectives|review))?$/);
+    if (v1EduQualMatch) {
+      const reportId = decodeURIComponent(v1EduQualMatch[1]!);
+      const sub = v1EduQualMatch[2];
+      const { getSharedM79Engine } = await import("../m79/index.js");
+      const m79 = getSharedM79Engine({ db });
+      const scope = await loadOwnershipScope();
+      const lookup = m79.getReportById(reportId, { isAdmin: scope.isAdmin, userId: user.id });
+      if (!lookup.found) {
+        sendErr("RESOURCE_NOT_FOUND", `Educational quality report "${reportId}" not found`);
+        return true;
+      }
+      if (!lookup.allowed || !lookup.report) {
+        sendErr("PERMISSION_DENIED", `Access denied to educational quality report "${reportId}"`);
+        return true;
+      }
+      if (sub === "review" && method === "POST") {
+        if (!requireMutatorRole(user, "submit_human_review", sendErr)) return true;
+        const body = (req.body || {}) as Record<string, unknown>;
+        const decision = body.decision;
+        if (decision !== "APPROVED" && decision !== "REJECTED" && decision !== "NEEDS_CHANGES") {
+          sendErr("VALIDATION_ERROR", "decision must be APPROVED, REJECTED, or NEEDS_CHANGES");
+          return true;
+        }
+        const updated = m79.submitHumanReview({
+          reportId,
+          reviewerId: user.id,
+          decision,
+          notes: typeof body.notes === "string" ? body.notes : undefined,
+        });
+        sendOk({ quality_report: updated });
+        return true;
+      }
+      if (method === "GET") {
+        if (sub === "findings") {
+          sendOk({
+            reportId,
+            criticalFindings: lookup.report.criticalFindings,
+            majorDefects: lookup.report.majorDefects,
+            warnings: lookup.report.warnings,
+            rootCauseDiagnoses: lookup.report.rootCauseDiagnoses,
+          });
+        } else if (sub === "objectives") {
+          sendOk({
+            reportId,
+            objectiveCoverageMatrix: lookup.report.objectiveCoverageMatrix,
+          });
+        } else {
+          sendOk({ quality_report: lookup.report });
+        }
+        return true;
+      }
+    }
+
     // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
     if (path === "/api/v1/jobs" && method === "POST") {
       if (!requireMutatorRole(user, "create_job", sendErr)) return true;

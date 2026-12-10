@@ -1,0 +1,1821 @@
+{
+  "generatedAt": "2026-12-10T01:17:25.763Z",
+  "totalExperiments": 10,
+  "verifiedImprovementCount": 10,
+  "realMp4EvaluatedCount": 4,
+  "results": [
+    {
+      "code": "A",
+      "slug": "fourier_series",
+      "topic": "Fourier Series",
+      "originalReportId": "m79-rep-e82b3d26f5",
+      "finalReportId": "m79-rep-e0d2a66a11",
+      "beforeStatus": "BLOCKED",
+      "afterStatus": "APPROVED",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE",
+        "MISSING_ESSENTIAL_CAVEAT",
+        "MISSING_SUMMARY_RECAP"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 85,
+          "afterScore": 100,
+          "deltaScore": 15,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "BLOCKED",
+          "afterStatus": "PASS",
+          "beforeScore": 50,
+          "afterScore": 100,
+          "deltaScore": 50,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "WARNING",
+          "afterStatus": "PASS",
+          "beforeScore": 78,
+          "afterScore": 90,
+          "deltaScore": 12,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-a1",
+          "statement": "Decompose periodic waves into sine and cosine harmonics",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "Fourier",
+            "harmonics"
+          ],
+          "explanationSegmentIds": [
+            "seg-a1"
+          ],
+          "claimIds": [
+            "c-a1"
+          ],
+          "scriptSegmentIds": [
+            "sc-a1"
+          ],
+          "storyboardSceneIds": [
+            "sc-a1"
+          ],
+          "visualAssetRefs": [
+            "m78:A_fourier_series/final_with_audio.mp4"
+          ],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-14.7s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        },
+        {
+          "objectiveId": "lo-a2",
+          "statement": "Explain Gibbs phenomenon near discontinuities",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "discontinuity",
+            "Gibbs"
+          ],
+          "explanationSegmentIds": [
+            "seg-repair-lo-a2"
+          ],
+          "claimIds": [],
+          "scriptSegmentIds": [
+            "sc-repair-lo-a2"
+          ],
+          "storyboardSceneIds": [
+            "sc-repair-lo-a2"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "14.7s-18.7s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": {
+        "mp4Path": "C:\\Project\\video\\server\\data\\m78_live_experiments\\A_fourier_series\\final_with_audio.mp4",
+        "mp4Exists": true,
+        "mp4Sha256": "f8ab6e818323982507bb9d103d5bd9bc1cfd996f9b0f77c6a5f0b1ba3eda8e46",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "durationSec": 14.7,
+        "corrupted": false
+      },
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 3,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-e82b3d26f5",
+          "afterReportId": "m79-rep-e0d2a66a11",
+          "repairsApplied": [
+            {
+              "category": "expand_learning_objective",
+              "target": "lo-a2",
+              "reason": "Learning objective \"Explain Gibbs phenomenon near discontinuities\" is NOT_COVERED: Required concepts [discontinuity, Gibbs] absent from explanation and script",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_caveats",
+              "target": "explanationSegments",
+              "reason": "Explanation omits model assumptions or scientific limitations/caveats",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_narrative_resolution",
+              "target": "narrative",
+              "reason": "Video lacks a closing summary/recap reinforcing key learning objectives",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "APPROVED",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 3 defect(s) [MISSING_ESSENTIAL_LEARNING_OBJECTIVE, MISSING_ESSENTIAL_CAVEAT, MISSING_SUMMARY_RECAP] with 0 new defects (BLOCKED -> APPROVED)."
+    },
+    {
+      "code": "B",
+      "slug": "spacetime_curvature",
+      "topic": "Spacetime Curvature",
+      "originalReportId": "m79-rep-85dae87acd",
+      "finalReportId": "m79-rep-69fee8fefa",
+      "beforeStatus": "BLOCKED",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISLEADING_ANALOGY",
+        "MISSING_ESSENTIAL_CAVEAT",
+        "UNANSWERED_CENTRAL_QUESTION",
+        "MISSING_SUMMARY_RECAP"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "BLOCKED",
+          "afterStatus": "PASS",
+          "beforeScore": 55,
+          "afterScore": 100,
+          "deltaScore": 45,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 53,
+          "afterScore": 90,
+          "deltaScore": 37,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-b1",
+          "statement": "Distinguish the 2D rubber-sheet analogy from 4D spacetime geodesics",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "geodesic",
+            "spacetime"
+          ],
+          "explanationSegmentIds": [
+            "seg-b1"
+          ],
+          "claimIds": [
+            "c-b1"
+          ],
+          "scriptSegmentIds": [
+            "sc-b1"
+          ],
+          "storyboardSceneIds": [
+            "sc-b1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-14.5s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 4,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-85dae87acd",
+          "afterReportId": "m79-rep-69fee8fefa",
+          "repairsApplied": [
+            {
+              "category": "replace_misleading_analogy",
+              "target": "seg-b1",
+              "reason": "Analogy presented without clear scope boundary or treated literally: \"A heavy bowling ball depressing a stretched rubber sheet\"",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_caveats",
+              "target": "explanationSegments",
+              "reason": "Explanation omits model assumptions or scientific limitations/caveats",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_narrative_resolution",
+              "target": "narrative",
+              "reason": "Central question \"Why do planets orbit in curved paths?\" is never explicitly answered",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_narrative_resolution",
+              "target": "narrative",
+              "reason": "Video lacks a closing summary/recap reinforcing key learning objectives",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 4 defect(s) [MISLEADING_ANALOGY, MISSING_ESSENTIAL_CAVEAT, UNANSWERED_CENTRAL_QUESTION, MISSING_SUMMARY_RECAP] with 0 new defects (BLOCKED -> PARTIAL)."
+    },
+    {
+      "code": "C",
+      "slug": "photosynthesis",
+      "topic": "Photosynthesis",
+      "originalReportId": "m79-rep-9fe294f391",
+      "finalReportId": "m79-rep-2ad03c9ce2",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "APPROVED",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISSING_ESSENTIAL_CAVEAT",
+        "SUBTITLE_TOO_SHORT_TO_READ",
+        "MISSING_SUMMARY_RECAP"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 85,
+          "afterScore": 100,
+          "deltaScore": 15,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "WARNING",
+          "afterStatus": "PASS",
+          "beforeScore": 78,
+          "afterScore": 90,
+          "deltaScore": 12,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 76,
+          "afterScore": 94,
+          "deltaScore": 18,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-c1",
+          "statement": "Trace light-dependent splitting of water and O2 release",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "chlorophyll",
+            "water",
+            "ATP"
+          ],
+          "explanationSegmentIds": [
+            "seg-c1"
+          ],
+          "claimIds": [],
+          "scriptSegmentIds": [
+            "sc-c1"
+          ],
+          "storyboardSceneIds": [
+            "sc-c1"
+          ],
+          "visualAssetRefs": [
+            "m78:C_photosynthesis/final_with_audio.mp4"
+          ],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-18.4s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        },
+        {
+          "objectiveId": "lo-c2",
+          "statement": "Explain Calvin cycle carbon fixation into glucose",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "Calvin cycle",
+            "CO2",
+            "glucose"
+          ],
+          "explanationSegmentIds": [
+            "seg-c1"
+          ],
+          "claimIds": [],
+          "scriptSegmentIds": [
+            "sc-c1"
+          ],
+          "storyboardSceneIds": [
+            "sc-c1"
+          ],
+          "visualAssetRefs": [
+            "m78:C_photosynthesis/final_with_audio.mp4"
+          ],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-18.4s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": {
+        "mp4Path": "C:\\Project\\video\\server\\data\\m78_live_experiments\\C_photosynthesis\\final_with_audio.mp4",
+        "mp4Exists": true,
+        "mp4Sha256": "fb3c14353ae7b0bf6190de6775d84bb4a313eb13ca722caa52d39c8d6d85d571",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "durationSec": 18.4,
+        "corrupted": false
+      },
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 3,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-9fe294f391",
+          "afterReportId": "m79-rep-2ad03c9ce2",
+          "repairsApplied": [
+            {
+              "category": "add_caveats",
+              "target": "explanationSegments",
+              "reason": "Explanation omits model assumptions or scientific limitations/caveats",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "fix_subtitle_timing",
+              "target": "sc-c1",
+              "reason": "Subtitle cue \"Chlorophyll splits water into oxygen, AT\" displays for only 0.45s (118 chars/s)",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_narrative_resolution",
+              "target": "narrative",
+              "reason": "Video lacks a closing summary/recap reinforcing key learning objectives",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "APPROVED",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 3 defect(s) [MISSING_ESSENTIAL_CAVEAT, SUBTITLE_TOO_SHORT_TO_READ, MISSING_SUMMARY_RECAP] with 0 new defects (NEEDS_REVISION -> APPROVED)."
+    },
+    {
+      "code": "D",
+      "slug": "neural_network_backpropagation",
+      "topic": "Neural Network Backpropagation",
+      "originalReportId": "m79-rep-26bf1f1229",
+      "finalReportId": "m79-rep-1d70536920",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "NARRATION_TOO_FAST"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "PARTIAL",
+          "afterStatus": "PARTIAL",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 72,
+          "afterScore": 92,
+          "deltaScore": 20,
+          "improvementKind": "MEASURED_IMPROVEMENT"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-d1",
+          "statement": "Apply the chain rule to compute weight gradients",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "chain rule",
+            "gradient"
+          ],
+          "explanationSegmentIds": [
+            "seg-d1"
+          ],
+          "claimIds": [
+            "c-d1"
+          ],
+          "scriptSegmentIds": [
+            "sc-d1"
+          ],
+          "storyboardSceneIds": [
+            "sc-d1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [
+            "m76:mlp_backprop_step"
+          ],
+          "videoTimestamps": [
+            "0.0s-14.7s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 1,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-26bf1f1229",
+          "afterReportId": "m79-rep-1d70536920",
+          "repairsApplied": [
+            {
+              "category": "slow_narration_pacing",
+              "target": "audio.measuredWpm",
+              "reason": "Narration speed (196 WPM) is too fast for educational comprehension of complex concepts",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 1 defect(s) [NARRATION_TOO_FAST] with 0 new defects (NEEDS_REVISION -> PARTIAL)."
+    },
+    {
+      "code": "E",
+      "slug": "molecular_orbitals",
+      "topic": "Molecular Orbitals",
+      "originalReportId": "m79-rep-2cd2452a2c",
+      "finalReportId": "m79-rep-f73b024307",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISSING_ESSENTIAL_CAVEAT",
+        "UNREADABLE_VISUAL_LABELS"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 85,
+          "afterScore": 100,
+          "deltaScore": 15,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 77,
+          "afterScore": 92,
+          "deltaScore": 15,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-e1",
+          "statement": "Explain bonding and antibonding orbitals via LCAO wave functions",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "bonding",
+            "antibonding",
+            "wave function"
+          ],
+          "explanationSegmentIds": [
+            "seg-e1"
+          ],
+          "claimIds": [
+            "c-e1"
+          ],
+          "scriptSegmentIds": [
+            "sc-e1"
+          ],
+          "storyboardSceneIds": [
+            "sc-e1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-18.2s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 2,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-2cd2452a2c",
+          "afterReportId": "m79-rep-f73b024307",
+          "repairsApplied": [
+            {
+              "category": "add_caveats",
+              "target": "explanationSegments",
+              "reason": "Explanation omits model assumptions or scientific limitations/caveats",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "fix_visual_labels",
+              "target": "sc-e1",
+              "reason": "Scene sc-e1 has unreadable or overlapping visual labels",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 2 defect(s) [MISSING_ESSENTIAL_CAVEAT, UNREADABLE_VISUAL_LABELS] with 0 new defects (NEEDS_REVISION -> PARTIAL)."
+    },
+    {
+      "code": "F",
+      "slug": "electromagnetic_induction",
+      "topic": "Electromagnetic Induction",
+      "originalReportId": "m79-rep-9447efb6b6",
+      "finalReportId": "m79-rep-7aaa1778c3",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "APPROVED_WITH_WARNINGS",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISSING_PHYSICAL_UNIT"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 85,
+          "afterScore": 100,
+          "deltaScore": 15,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "PARTIAL",
+          "afterStatus": "PARTIAL",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-f1",
+          "statement": "Relate induced EMF to rate of change of magnetic flux (Faraday & Lenz)",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "magnetic flux",
+            "Faraday",
+            "Lenz"
+          ],
+          "explanationSegmentIds": [
+            "seg-f1"
+          ],
+          "claimIds": [],
+          "scriptSegmentIds": [
+            "sc-f1"
+          ],
+          "storyboardSceneIds": [
+            "sc-f1"
+          ],
+          "visualAssetRefs": [
+            "m78:F_electromagnetic_induction/final_with_audio.mp4"
+          ],
+          "simulationRefs": [
+            "m76:faraday_coil_flux"
+          ],
+          "videoTimestamps": [
+            "0.0s-18.1s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": {
+        "mp4Path": "C:\\Project\\video\\server\\data\\m78_live_experiments\\F_electromagnetic_induction\\final_with_audio.mp4",
+        "mp4Exists": true,
+        "mp4Sha256": "7fc9a8df71f964dbd721bdb09beb733f066953ff81b61ce0682e4f5646e82b1b",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "durationSec": 18.1,
+        "corrupted": false
+      },
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 1,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-9447efb6b6",
+          "afterReportId": "m79-rep-7aaa1778c3",
+          "repairsApplied": [
+            {
+              "category": "add_si_units",
+              "target": "seg-f1",
+              "reason": "Equation or physical quantity missing SI units: EMF = -N * dPhi/dt",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "APPROVED_WITH_WARNINGS",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 1 defect(s) [MISSING_PHYSICAL_UNIT] with 0 new defects (NEEDS_REVISION -> APPROVED_WITH_WARNINGS)."
+    },
+    {
+      "code": "G",
+      "slug": "evolution",
+      "topic": "Evolution by Natural Selection",
+      "originalReportId": "m79-rep-75095e4c28",
+      "finalReportId": "m79-rep-e57e5aee08",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "SUBTITLE_TOO_SHORT_TO_READ",
+        "MISSING_SUMMARY_RECAP"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "WARNING",
+          "afterStatus": "PASS",
+          "beforeScore": 78,
+          "afterScore": 90,
+          "deltaScore": 12,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 76,
+          "afterScore": 94,
+          "deltaScore": 18,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-g1",
+          "statement": "Explain how heritable variation and differential survival shift population traits over geological timescales",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "heritable variation",
+            "differential survival",
+            "generations"
+          ],
+          "explanationSegmentIds": [
+            "seg-g1"
+          ],
+          "claimIds": [
+            "c-g1"
+          ],
+          "scriptSegmentIds": [
+            "sc-g1"
+          ],
+          "storyboardSceneIds": [
+            "sc-g1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-17.5s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 2,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-75095e4c28",
+          "afterReportId": "m79-rep-e57e5aee08",
+          "repairsApplied": [
+            {
+              "category": "fix_subtitle_timing",
+              "target": "sc-g1",
+              "reason": "Subtitle cue \"Natural selection shifts heritable trait\" displays for only 0.40s (180 chars/s)",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_narrative_resolution",
+              "target": "narrative",
+              "reason": "Video lacks a closing summary/recap reinforcing key learning objectives",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 2 defect(s) [SUBTITLE_TOO_SHORT_TO_READ, MISSING_SUMMARY_RECAP] with 0 new defects (NEEDS_REVISION -> PARTIAL)."
+    },
+    {
+      "code": "H",
+      "slug": "merge_sort",
+      "topic": "Merge Sort",
+      "originalReportId": "m79-rep-5b64d385ff",
+      "finalReportId": "m79-rep-03242d7121",
+      "beforeStatus": "BLOCKED",
+      "afterStatus": "APPROVED_WITH_WARNINGS",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "VISUAL_CONTRADICTS_NARRATION"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "BLOCKED",
+          "afterStatus": "PASS",
+          "beforeScore": 57,
+          "afterScore": 92,
+          "deltaScore": 35,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "PARTIAL",
+          "afterStatus": "PARTIAL",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-h1",
+          "statement": "Trace divide-and-conquer splitting and linear-time merging for O(n log n) complexity",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "divide",
+            "merge",
+            "O(n log n)"
+          ],
+          "explanationSegmentIds": [
+            "seg-h1"
+          ],
+          "claimIds": [
+            "c-h1"
+          ],
+          "scriptSegmentIds": [
+            "sc-h1"
+          ],
+          "storyboardSceneIds": [
+            "sc-h1"
+          ],
+          "visualAssetRefs": [
+            "m78:H_merge_sort/final_with_audio.mp4"
+          ],
+          "simulationRefs": [
+            "m76:merge_sort_trace"
+          ],
+          "videoTimestamps": [
+            "0.0s-14.2s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": {
+        "mp4Path": "C:\\Project\\video\\server\\data\\m78_live_experiments\\H_merge_sort\\final_with_audio.mp4",
+        "mp4Exists": true,
+        "mp4Sha256": "909702e40c210f14dac1fe64fdb8b2cf76c0ac0fe9f2e510877186aa80677f6e",
+        "videoCodec": "h264",
+        "audioCodec": "aac",
+        "width": 1280,
+        "height": 720,
+        "fps": 30,
+        "durationSec": 14.2,
+        "corrupted": false
+      },
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 1,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-5b64d385ff",
+          "afterReportId": "m79-rep-03242d7121",
+          "repairsApplied": [
+            {
+              "category": "align_visual_scene",
+              "target": "sc-h1",
+              "reason": "Scene sc-h1 visual representation contradicts spoken narration",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "APPROVED_WITH_WARNINGS",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 1 defect(s) [VISUAL_CONTRADICTS_NARRATION] with 0 new defects (BLOCKED -> APPROVED_WITH_WARNINGS)."
+    },
+    {
+      "code": "I",
+      "slug": "projectile_motion",
+      "topic": "Projectile Motion",
+      "originalReportId": "m79-rep-a2f5001a49",
+      "finalReportId": "m79-rep-36ad0b4492",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "MISSING_PHYSICAL_UNIT",
+        "MISSING_ESSENTIAL_CAVEAT"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 70,
+          "afterScore": 100,
+          "deltaScore": 30,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "PARTIAL",
+          "afterStatus": "PARTIAL",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-i1",
+          "statement": "Separate independent horizontal and vertical motion under constant gravity",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "horizontal",
+            "vertical",
+            "gravity"
+          ],
+          "explanationSegmentIds": [
+            "seg-i1"
+          ],
+          "claimIds": [
+            "c-i1"
+          ],
+          "scriptSegmentIds": [
+            "sc-i1"
+          ],
+          "storyboardSceneIds": [
+            "sc-i1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [
+            "m76:rk4_projectile"
+          ],
+          "videoTimestamps": [
+            "0.0s-12.0s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 2,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-a2f5001a49",
+          "afterReportId": "m79-rep-36ad0b4492",
+          "repairsApplied": [
+            {
+              "category": "add_si_units",
+              "target": "seg-i1",
+              "reason": "Equation or physical quantity missing SI units: y(t) = v0y*t - 0.5*g*t^2",
+              "caveatsPreserved": true
+            },
+            {
+              "category": "add_caveats",
+              "target": "explanationSegments",
+              "reason": "Explanation omits model assumptions or scientific limitations/caveats",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 2 defect(s) [MISSING_PHYSICAL_UNIT, MISSING_ESSENTIAL_CAVEAT] with 0 new defects (NEEDS_REVISION -> PARTIAL)."
+    },
+    {
+      "code": "J",
+      "slug": "information_theory_entropy",
+      "topic": "Information Theory and Entropy",
+      "originalReportId": "m79-rep-f3a267b4cd",
+      "finalReportId": "m79-rep-a79138d17c",
+      "beforeStatus": "NEEDS_REVISION",
+      "afterStatus": "PARTIAL",
+      "iterationsExecuted": 1,
+      "resolvedDefectCodes": [
+        "ENTROPY_DOMAIN_AMBIGUITY"
+      ],
+      "newDefectCodes": [],
+      "netImprovementVerified": true,
+      "dimensionChanges": [
+        {
+          "dimension": "scientific_accuracy",
+          "beforeStatus": "FAIL",
+          "afterStatus": "PASS",
+          "beforeScore": 78,
+          "afterScore": 100,
+          "deltaScore": 22,
+          "improvementKind": "RUBRIC_BASED_IMPROVEMENT"
+        },
+        {
+          "dimension": "learning_objective_coverage",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 100,
+          "afterScore": 100,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "explanation_clarity",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 95,
+          "afterScore": 95,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audience_alignment",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "narrative_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 90,
+          "afterScore": 90,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "visual_educational_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "simulation_quality",
+          "beforeStatus": "NOT_APPLICABLE",
+          "afterStatus": "NOT_APPLICABLE",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "audio_narration_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 92,
+          "afterScore": 92,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "subtitle_accessibility_quality",
+          "beforeStatus": "PASS",
+          "afterStatus": "PASS",
+          "beforeScore": 94,
+          "afterScore": 94,
+          "deltaScore": 0,
+          "improvementKind": "UNKNOWN"
+        },
+        {
+          "dimension": "technical_delivery_quality",
+          "beforeStatus": "NOT_VERIFIED",
+          "afterStatus": "NOT_VERIFIED",
+          "beforeScore": null,
+          "afterScore": null,
+          "deltaScore": null,
+          "improvementKind": "UNKNOWN"
+        }
+      ],
+      "objectiveCoverageAfter": [
+        {
+          "objectiveId": "lo-j1",
+          "statement": "Define Shannon entropy in bits and distinguish it from thermodynamic entropy",
+          "essential": true,
+          "status": "FULLY_COVERED",
+          "matchedConcepts": [
+            "Shannon",
+            "bits",
+            "thermodynamic"
+          ],
+          "explanationSegmentIds": [
+            "seg-j1",
+            "seg-entropy-distinction"
+          ],
+          "claimIds": [
+            "c-j1"
+          ],
+          "scriptSegmentIds": [
+            "sc-j1"
+          ],
+          "storyboardSceneIds": [
+            "sc-j1"
+          ],
+          "visualAssetRefs": [],
+          "simulationRefs": [],
+          "videoTimestamps": [
+            "0.0s-14.0s"
+          ],
+          "qcFindingIds": [],
+          "keywordOnlyWarning": false,
+          "reason": "All required concepts explained substantively and linked to visual/example artifacts"
+        }
+      ],
+      "measuredMediaSummary": null,
+      "humanReviewStatus": "NOT_REQUIRED",
+      "beforeFindingsCount": 1,
+      "afterFindingsCount": 0,
+      "history": [
+        {
+          "iteration": 1,
+          "beforeReportId": "m79-rep-f3a267b4cd",
+          "afterReportId": "m79-rep-a79138d17c",
+          "repairsApplied": [
+            {
+              "category": "clarify_domain_terminology",
+              "target": "explanationSegments",
+              "reason": "Conflates Shannon information entropy with thermodynamic entropy without distinguishing definitions/units",
+              "caveatsPreserved": true
+            }
+          ],
+          "tradeOffDecision": "Prioritized scientific accuracy, caveat preservation, and essential learning objective coverage over shortening duration.",
+          "revalidationStatus": "PARTIAL",
+          "revertedDueToRegression": false
+        }
+      ],
+      "comparisonSummary": "Resolved 1 defect(s) [ENTROPY_DOMAIN_AMBIGUITY] with 0 new defects (NEEDS_REVISION -> PARTIAL)."
+    }
+  ]
+}
