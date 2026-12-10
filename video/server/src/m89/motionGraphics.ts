@@ -245,35 +245,55 @@ export function resolveDomainTheme(
       cardBg: "0x0f172a",
     };
   }
-  if (/physics|projectile|orbit|gravity|wave|quantum|astronomy|planet|optics|mechanics|vật lý|thiên văn|ném xiên/.test(d)) {
-    const badgeKey: VisualDomainBadgeKey = /astronomy|planet|orbit|thiên văn|quỹ đạo hành tinh/.test(d)
-      ? "astronomy"
-      : "physics";
-    return {
-      kind: "physics",
-      badgeKey,
-      badge: resolveDomainBadgeLabel(badgeKey, locale),
-      gradStart: "0x061224",
-      gradEnd: "0x0c2d48",
-      accent: "38bdf8",
-      accentAlt: "818cf8",
-      cardBg: "0x0b1a2e",
-    };
+  if (/physics|projectile|orbit|gravity|wave|quantum|astronomy|planet|kepler|solar|optics|mechanics|vật lý|thiên văn|hệ mặt trời|ném xiên/.test(d)) {
+    const isAstro = /astronomy|planet|orbit|kepler|solar|thiên văn|hệ mặt trời|quỹ đạo hành tinh/.test(d);
+    const badgeKey: VisualDomainBadgeKey = isAstro ? "astronomy" : "physics";
+    return isAstro
+      ? {
+          kind: "physics",
+          badgeKey,
+          badge: resolveDomainBadgeLabel(badgeKey, locale),
+          gradStart: "0x08071a",
+          gradEnd: "0x1e1145",
+          accent: "fbbf24",
+          accentAlt: "a78bfa",
+          cardBg: "0x120f2c",
+        }
+      : {
+          kind: "physics",
+          badgeKey,
+          badge: resolveDomainBadgeLabel(badgeKey, locale),
+          gradStart: "0x061224",
+          gradEnd: "0x0c2d48",
+          accent: "38bdf8",
+          accentAlt: "818cf8",
+          cardBg: "0x0b1a2e",
+        };
   }
-  if (/biology|chemistry|dna|cell|molecule|atom|genetics|enzyme|protein|sinh học|hóa học|quang hợp/.test(d)) {
-    const badgeKey: VisualDomainBadgeKey = /chemistry|molecule|atom|hóa học|phản ứng/.test(d)
-      ? "chemistry"
-      : "biology";
-    return {
-      kind: "biology",
-      badgeKey,
-      badge: resolveDomainBadgeLabel(badgeKey, locale),
-      gradStart: "0x051914",
-      gradEnd: "0x064e3b",
-      accent: "10b981",
-      accentAlt: "34d399",
-      cardBg: "0x08201a",
-    };
+  if (/biology|chemistry|dna|cell|molecule|atom|bohr|\bph\b|acid|genetics|enzyme|protein|sinh học|hóa học|nguyên tử|quang hợp/.test(d)) {
+    const isChem = /chemistry|molecule|atom|bohr|\bph\b|acid|hóa học|nguyên tử|phản ứng/.test(d);
+    const badgeKey: VisualDomainBadgeKey = isChem ? "chemistry" : "biology";
+    return isChem
+      ? {
+          kind: "biology",
+          badgeKey,
+          badge: resolveDomainBadgeLabel(badgeKey, locale),
+          gradStart: "0x06151c",
+          gradEnd: "0x162447",
+          accent: "2dd4bf",
+          accentAlt: "f472b6",
+          cardBg: "0x0c1e2e",
+        }
+      : {
+          kind: "biology",
+          badgeKey,
+          badge: resolveDomainBadgeLabel(badgeKey, locale),
+          gradStart: "0x051914",
+          gradEnd: "0x064e3b",
+          accent: "10b981",
+          accentAlt: "34d399",
+          cardBg: "0x08201a",
+        };
   }
   if (/math|calculus|derivative|integral|algebra|geometry|matrix|fourier|trigonometry|toán học|giải tích/.test(d)) {
     return {
