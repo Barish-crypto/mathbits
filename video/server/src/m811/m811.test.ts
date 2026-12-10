@@ -137,6 +137,11 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(res.job.quality?.criticalFailureCount, 0);
     assert.equal(res.job.performance?.externalPaidApiCalls, 0);
     assert.equal(res.job.performance?.providerPolicy, "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH");
+    assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");
+    assert.equal(res.job.audioSubtitleStatus.voiceUsed, false);
+    assert.equal(res.job.audioSubtitleStatus.narrationTracks, 0);
+    assert.equal(res.job.audioSubtitleStatus.status, "MUSIC_ONLY");
+    assert.ok(res.job.audioSubtitleStatus.musicTrackTitle);
 
     const mp4 = res.job.artifacts.find((a) => a.kind === "video_mp4");
     assert.ok(mp4, "Expected real validated video_mp4 artifact");
@@ -146,6 +151,9 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(mp4.mediaDetails?.height, 1280);
     assert.ok((mp4.mediaDetails?.durationSec ?? 0) >= 3);
     assert.equal(mp4.mediaDetails?.frameDecoded, true);
+    assert.equal(mp4.mediaDetails?.audioMode, "music_only");
+    assert.equal(mp4.mediaDetails?.voiceUsed, false);
+    assert.ok(mp4.mediaDetails?.musicTrackTitle);
     assert.ok(fs.existsSync(mp4.filePath));
     assert.equal(mp4.jobId, res.job.jobId);
 
@@ -243,7 +251,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       skillRouting: [],
       modelsExecuted: [],
       sceneCount: 0,
-      audioSubtitleStatus: { narrationTracks: 0, subtitleCues: 0, status: "NOT_GENERATED" },
+      audioSubtitleStatus: {
+        audioMode: "music_only",
+        voiceUsed: false,
+        musicTrackTitle: null,
+        musicProvider: null,
+        narrationTracks: 0,
+        subtitleCues: 0,
+        status: "NOT_GENERATED",
+      },
       quality: null,
       artifacts: [],
       performance: null,

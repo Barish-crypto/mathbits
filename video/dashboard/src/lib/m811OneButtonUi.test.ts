@@ -65,12 +65,30 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history"/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
     assert.match(comp, /Idempotency-Key/);
+    assert.match(comp, /Music Only/i);
+    assert.match(comp, /No Voice/i);
   });
 
-  it("AppNav strips competing header buttons on / and /create while preserving admin navigation", () => {
-    const nav = readSrc("components/AppNav.tsx");
+  it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {
+    const rawNav = readSrc("components/AppNav.tsx");
+    const nav = rawNav.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
     assert.match(nav, /Zero-Configuration Mode/);
+    assert.match(nav, /STUDIO_MODULE_NAV/);
+    assert.match(nav, /MORE_MODULES_NAV/);
+    assert.match(nav, /data-testid="m811-module-nav"/);
+
+    // Extract the / and /create branch of AppNav and verify it renders ZERO <button>, <input>, <select>, or <form>
+    const m811BranchMatch = nav.match(
+      /if\s*\(\s*pathname === "\/" \|\| pathname === "\/create"\s*\)\s*\{([\s\S]*?)\n  \}/
+    );
+    assert.ok(m811BranchMatch, "Expected / and /create branch in AppNav.tsx");
+    const m811Branch = m811BranchMatch[1];
+    assert.doesNotMatch(m811Branch, /<button\b/i, "AppNav on / and /create must render zero <button> elements");
+    assert.doesNotMatch(m811Branch, /<input\b/i, "AppNav on / and /create must render zero <input> elements");
+    assert.doesNotMatch(m811Branch, /<select\b/i, "AppNav on / and /create must render zero <select> elements");
+    assert.doesNotMatch(m811Branch, /<form\b/i, "AppNav on / and /create must render zero <form> elements");
+    assert.match(m811Branch, /<Link\b/, "AppNav on / and /create must use Next <Link> elements");
   });
 
   it("Admin / developer creation studios remain preserved at /studio, /studio-home, and /visual", () => {

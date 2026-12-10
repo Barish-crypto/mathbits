@@ -98,6 +98,8 @@ describe("M8.9 — Universal Experience Exporter", () => {
       assert.equal(vidJob.validation?.metadata.height, 1280);
       assert.equal(vidJob.validation?.metadata.videoCodec, "h264");
       assert.equal(vidJob.validation?.metadata.audioCodec, "aac");
+      assert.equal(vidJob.validation?.metadata.audioMode, "music_only");
+      assert.equal(vidJob.validation?.metadata.voiceUsed, false);
       assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".mp4") && a.sizeBytes > 5000));
       assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".srt")));
       assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".png")));

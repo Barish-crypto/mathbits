@@ -71,7 +71,7 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
       "Vertical 9:16, Landscape 16:9, and Square 1:1 profiles",
       "Configurable resolution, frame rate (24/30 fps), and video bitrate",
       "Real experience scene states, model readouts & safe-zone framing",
-      "Synchronized AAC stereo audio track & companion SRT subtitle file",
+      "Synchronized AAC stereo background music (music-only default, no voice/TTS) & companion SRT subtitle file",
       "Independent FFprobe + frame-decode stream validation",
     ],
     transformedFeatures: [
@@ -89,6 +89,7 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
       bitrateKbps: 1800,
       includeSubtitles: true,
       includeAudio: true,
+      audioMode: "music_only",
     },
   },
   {
@@ -255,6 +256,13 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
     if (!Number.isFinite(bitrate) || bitrate < 300 || bitrate > 20000) {
       throw new Error(`VALIDATION_ERROR: Video bitrateKbps must be between 300 and 20000 (got ${bitrate}).`);
     }
+    const audioMode = merged.audioMode ?? "music_only";
+    if (audioMode !== "music_only" && audioMode !== "voice_and_music") {
+      throw new Error(
+        `VALIDATION_ERROR: Unsupported audioMode "${audioMode}". Expected music_only or voice_and_music.`
+      );
+    }
+    merged.audioMode = audioMode;
   }
   return merged;
 }

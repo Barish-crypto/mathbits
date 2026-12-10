@@ -51,7 +51,48 @@ export const OPS: NavLink[] = [
   { href: "/analytics", label: "Analytics" },
 ];
 
-export const NAV_GROUPS = { PRIMARY, DISCOVER, KNOWLEDGE, PRODUCE, INTELLIGENCE, OPS };
+/**
+ * Clean link-only navigation for reaching all studios & modules from / and /create
+ * (rendered as pure <Link> / <a> elements so the M8.11 1-button CREATE rule is preserved).
+ */
+export const STUDIO_MODULE_NAV: NavLink[] = [
+  { href: "/studio", label: "Studio" },
+  { href: "/studio-home", label: "Studio Home" },
+  { href: "/jobs", label: "Jobs" },
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/knowledge", label: "Knowledge" },
+  { href: "/rendering", label: "Rendering" },
+  { href: "/qa", label: "QA" },
+  { href: "/m6", label: "M6" },
+  { href: "/settings", label: "Settings" },
+];
+
+/** Additional studio & subsystem deep links accessible from the "Modules" disclosure menu. */
+export const MORE_MODULES_NAV: NavLink[] = [
+  { href: "/m43", label: "M4.3 Orchestrator" },
+  { href: "/m45", label: "M4.5 AI Director" },
+  { href: "/m5", label: "M5 Intelligence" },
+  { href: "/visual", label: "Visual Studio" },
+  { href: "/audio", label: "Audio" },
+  { href: "/publishing", label: "Publishing" },
+  { href: "/production-qa", label: "Production QA" },
+  { href: "/analytics", label: "Analytics" },
+  { href: "/virtual-studio", label: "Virtual Studio" },
+  { href: "/research", label: "Research" },
+  { href: "/graph", label: "Graph" },
+  { href: "/teacher", label: "Teacher" },
+];
+
+export const NAV_GROUPS = {
+  PRIMARY,
+  DISCOVER,
+  KNOWLEDGE,
+  PRODUCE,
+  INTELLIGENCE,
+  OPS,
+  STUDIO_MODULE_NAV,
+  MORE_MODULES_NAV,
+};
 
 /** Learning-product vanity routes — not primary. */
 export const UNAVAILABLE_PRODUCT_ROUTES = [

@@ -185,9 +185,14 @@ export function M810OneClickExperienceCreator() {
     <section className="rounded-2xl border border-indigo-500/40 bg-slate-950/90 p-5 text-slate-100 shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
         <div>
-          <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-semibold text-indigo-300">
-            M8.10 One-Click Universal Experience Creator
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded bg-indigo-500/20 px-2 py-0.5 text-xs font-semibold text-indigo-300">
+              M8.10 One-Click Universal Experience Creator
+            </span>
+            <span className="rounded border border-indigo-900/60 bg-indigo-950/50 px-2 py-0.5 text-[11px] font-medium text-indigo-200">
+              Audio: Music Only · No Voice
+            </span>
+          </div>
           <h2 className="mt-1 text-xl font-bold text-white">
             Enter Any Topic → Complete Validated Interactive Experience
           </h2>

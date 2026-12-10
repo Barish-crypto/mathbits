@@ -157,6 +157,10 @@ export interface M811ArtifactRecord {
     videoCodec?: string;
     audioCodec?: string;
     frameDecoded?: boolean;
+    audioMode?: "music_only" | "voice_and_music";
+    voiceUsed?: boolean;
+    musicTrackTitle?: string;
+    musicProvider?: string;
   };
   createdAt: string;
 }
@@ -196,9 +200,13 @@ export interface M811AutonomousJob {
   }>;
   sceneCount: number;
   audioSubtitleStatus: {
+    audioMode?: "music_only" | "voice_and_music";
+    voiceUsed?: boolean;
+    musicTrackTitle?: string | null;
+    musicProvider?: string | null;
     narrationTracks: number;
     subtitleCues: number;
-    status: "READY" | "DEGRADED_OPTIONAL_AUDIO" | "NOT_GENERATED";
+    status: "MUSIC_ONLY" | "READY" | "DEGRADED_OPTIONAL_AUDIO" | "NOT_GENERATED";
   };
   quality: M811QualitySummary | null;
   artifacts: M811ArtifactRecord[];

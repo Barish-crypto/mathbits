@@ -347,6 +347,9 @@ export class M89UniversalExperienceExporter {
           expectedHeight: videoOut.height,
           expectedDurationSec: videoOut.expectedDurationSec,
           expectAudio: validatedOptions.includeAudio !== false,
+          audioMode: videoOut.audioMode,
+          musicTrackTitle: videoOut.musicTrackTitle,
+          musicProvider: videoOut.musicProvider,
         });
       } else if (formatId === "presentation_pptx") {
         const { buffer } = buildPptxArchive({ experience: exp, qualityReport: qReport });

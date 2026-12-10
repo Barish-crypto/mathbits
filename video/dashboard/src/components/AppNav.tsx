@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LangSwitch } from "@/components/LangSwitch";
+import { MORE_MODULES_NAV, STUDIO_MODULE_NAV } from "@/lib/navGroups";
 import { primaryNav, uiCopy } from "@/lib/uiLocale";
 import { useUiLang } from "@/lib/useUiLang";
 
@@ -45,19 +47,58 @@ export function AppNav() {
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
 
-  // M8.11: Normal user-facing website (/ and /create) exposes ONLY the single CREATE button —
-  // no competing header buttons, selectors, or navigation clutter.
+  // M8.11: Normal user-facing website (/ and /create) keeps ONLY the single CREATE <button>
+  // in the hero — header uses pure <Link> (<a>) and native <details> so users can reach every
+  // studio/module without adding any competing <button>, <input>, or <select>.
   if (pathname === "/" || pathname === "/create") {
     return (
       <header className="sticky top-0 z-50 border-b border-ku-border bg-ku-bg/85 backdrop-blur-md">
-        <div className="ku-container flex items-center justify-between gap-3 py-3">
-          <div className="shrink-0">
-            <div className="ku-display text-lg sm:text-xl text-ku-text">MathBits</div>
+        <div className="ku-container flex flex-wrap items-center justify-between gap-3 py-3">
+          <Link href="/" className="shrink-0 group">
+            <div className="ku-display text-lg sm:text-xl text-ku-text group-hover:text-ku-accentText transition">
+              MathBits
+            </div>
             <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
               Autonomous Universal Creator · M8.11
             </div>
-          </div>
-          <span className="text-xs text-ku-faint">Zero-Configuration Mode</span>
+          </Link>
+
+          <nav
+            data-testid="m811-module-nav"
+            className="flex flex-wrap items-center gap-1 min-w-0"
+            aria-label="Platform Modules"
+          >
+            {STUDIO_MODULE_NAV.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition whitespace-nowrap"
+              >
+                {l.label}
+              </Link>
+            ))}
+
+            <details className="relative">
+              <summary className="list-none cursor-pointer rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition whitespace-nowrap select-none">
+                Modules ▾
+              </summary>
+              <div className="absolute right-0 mt-2 w-52 rounded-xl border border-ku-border bg-ku-elevated p-2 shadow-2xl z-50 flex flex-col gap-0.5">
+                {MORE_MODULES_NAV.map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    className="rounded-lg px-2.5 py-1.5 text-xs text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition"
+                  >
+                    {l.label}
+                  </Link>
+                ))}
+              </div>
+            </details>
+          </nav>
+
+          <span className="hidden xl:inline-block text-[11px] text-ku-faint whitespace-nowrap">
+            Zero-Configuration Mode
+          </span>
         </div>
       </header>
     );
@@ -66,38 +107,60 @@ export function AppNav() {
   return (
     <header className="sticky top-0 z-50 border-b border-ku-border bg-ku-bg/85 backdrop-blur-md">
       <div className="ku-container flex items-center justify-between gap-3 py-3">
-        <a href="/" className="shrink-0 group">
+        <Link href="/" className="shrink-0 group">
           <div className="ku-display text-lg sm:text-xl text-ku-text group-hover:text-ku-accentText transition">
             MathBits
           </div>
           <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
             {uiCopy.nav(lang, "tagline")}
           </div>
-        </a>
+        </Link>
 
         <nav
           className="hidden lg:flex items-center gap-1 min-w-0"
           aria-label={lang === "en" ? "Primary" : "Điều hướng chính"}
         >
           {links.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
               className="rounded-lg px-2.5 py-2 text-sm text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition whitespace-nowrap"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
+          <Link
+            href="/studio"
+            className="rounded-lg px-2.5 py-2 text-sm text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition whitespace-nowrap"
+          >
+            Studio
+          </Link>
+          <details className="relative">
+            <summary className="list-none cursor-pointer rounded-lg px-2.5 py-2 text-sm text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition whitespace-nowrap select-none">
+              {lang === "en" ? "Modules ▾" : "Phân hệ ▾"}
+            </summary>
+            <div className="absolute right-0 mt-2 w-56 rounded-xl border border-ku-border bg-ku-elevated p-2 shadow-2xl z-50 grid grid-cols-1 gap-0.5 max-h-[70vh] overflow-y-auto">
+              {[...STUDIO_MODULE_NAV, ...MORE_MODULES_NAV].map((l) => (
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="rounded-lg px-2.5 py-1.5 text-xs text-ku-muted hover:text-ku-text hover:bg-ku-surface2 transition"
+                >
+                  {l.label}
+                </Link>
+              ))}
+            </div>
+          </details>
         </nav>
 
         <div className="flex items-center gap-2">
           <LangSwitch lang={lang} onChange={setLang} compact />
-          <a
+          <Link
             href="/create"
             className="hidden sm:inline-flex rounded-lg bg-ku-accent text-ku-bg px-3 py-2 text-sm font-semibold hover:brightness-110 min-h-[40px] items-center"
           >
             {uiCopy.nav(lang, "createCta")}
-          </a>
+          </Link>
           <button
             type="button"
             className="lg:hidden rounded-lg border border-ku-border px-3 py-2 text-sm text-ku-text min-h-[44px]"
@@ -116,6 +179,15 @@ export function AppNav() {
           className="lg:hidden border-t border-ku-border bg-ku-elevated px-4 py-4 space-y-4"
         >
           <LinkRow links={links} onNavigate={() => setMobileOpen(false)} />
+          <div className="border-t border-ku-border pt-3">
+            <p className="mb-2 text-[11px] uppercase tracking-wider text-ku-faint">
+              {lang === "en" ? "Studios & Modules" : "Studio & Phân hệ"}
+            </p>
+            <LinkRow
+              links={[...STUDIO_MODULE_NAV, ...MORE_MODULES_NAV]}
+              onNavigate={() => setMobileOpen(false)}
+            />
+          </div>
         </div>
       ) : null}
     </header>

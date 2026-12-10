@@ -9,10 +9,11 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import type { M87ComposedExperience } from "../m87/types.js";
-import type { M89ExportOptions, M89ExportValidationResult } from "./types.js";
+import type { M89AudioMode, M89ExportOptions, M89ExportValidationResult } from "./types.js";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { trackedExecFile } from "../utils/trackedExec.js";
 import { formatSrtTimestamp } from "../utils/srtTime.js";
+import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 
 const FFMPEG = getFFmpegCommand();
@@ -65,6 +66,9 @@ export interface VideoExportOutput {
   width: number;
   height: number;
   fps: number;
+  audioMode: M89AudioMode;
+  musicTrackTitle?: string;
+  musicProvider?: string;
 }
 
 /**
@@ -138,16 +142,12 @@ export async function renderExperienceToMp4(params: {
         }
       }
 
-      const freq = 220 + i * 55; // Gentle harmonic cue tone per scene when TTS WAV isn't materialized
       const args = [
         "-y",
         "-f",
         "lavfi",
         "-i",
         `color=c=0x${bg}:s=${width}x${height}:r=${fps}:d=${dur.toFixed(2)}`,
-        ...(options.includeAudio !== false
-          ? ["-f", "lavfi", "-i", `sine=frequency=${freq}:sample_rate=44100:duration=${dur.toFixed(2)}`]
-          : []),
         "-vf",
         filters.join(","),
         "-c:v",
@@ -158,9 +158,7 @@ export async function renderExperienceToMp4(params: {
         "yuv420p",
         "-b:v",
         `${bitrateKbps}k`,
-        ...(options.includeAudio !== false
-          ? ["-af", "volume=0.06,afade=t=in:d=0.15,afade=t=out:st=" + Math.max(0.2, dur - 0.2).toFixed(2) + ":d=0.15", "-c:a", "aac", "-b:a", "128k", "-ac", "2"]
-          : ["-an"]),
+        "-an",
         "-movflags",
         "+faststart",
         segPath,
@@ -181,12 +179,68 @@ export async function renderExperienceToMp4(params: {
       "utf8"
     );
 
+    const audioMode: M89AudioMode = options.audioMode ?? "music_only";
     const mp4Path = path.join(outputDir, "experience.mp4");
-    await trackedExecFile(
-      FFMPEG,
-      ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c", "copy", "-movflags", "+faststart", mp4Path],
-      { timeout: timeoutMs }
-    );
+    let musicTrackTitle: string | undefined;
+    let musicProvider: string | undefined;
+
+    if (options.includeAudio !== false) {
+      const videoOnlyPath = path.join(tempDir, "video_only.mp4");
+      await trackedExecFile(
+        FFMPEG,
+        ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c:v", "copy", "-an", videoOnlyPath],
+        { timeout: timeoutMs }
+      );
+
+      // Music-only bed (no voice/TTS): prefers local royalty-free Pixabay/epic tracks,
+      // rotates away from recently used tracks, and falls back to procedural epic_trend music.
+      const musicBedPath = path.join(tempDir, "music_bed.mp3");
+      let musicRes;
+      try {
+        musicRes = await resolveTrendEpicMusic(musicBedPath, totalDurationSec, {
+          excludeTracks: options.excludeMusicTracks,
+          seed: experience.experienceId,
+        });
+      } catch {
+        musicRes = await renderMoodMusic(musicBedPath, "epic_trend", totalDurationSec);
+      }
+      musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
+      musicProvider = musicRes.provider;
+
+      await trackedExecFile(
+        FFMPEG,
+        [
+          "-y",
+          "-i",
+          videoOnlyPath,
+          "-i",
+          musicRes.localPath,
+          "-map",
+          "0:v:0",
+          "-map",
+          "1:a:0",
+          "-c:v",
+          "copy",
+          "-c:a",
+          "aac",
+          "-b:a",
+          "192k",
+          "-ac",
+          "2",
+          "-shortest",
+          "-movflags",
+          "+faststart",
+          mp4Path,
+        ],
+        { timeout: timeoutMs }
+      );
+    } else {
+      await trackedExecFile(
+        FFMPEG,
+        ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c", "copy", "-movflags", "+faststart", mp4Path],
+        { timeout: timeoutMs }
+      );
+    }
 
     let srtPath: string | undefined;
     if (options.includeSubtitles !== false) {
@@ -213,6 +267,9 @@ export async function renderExperienceToMp4(params: {
       width,
       height,
       fps,
+      audioMode,
+      musicTrackTitle,
+      musicProvider,
     };
   } finally {
     // Always clean up temporary scene segment files
@@ -235,6 +292,9 @@ export async function validateExportedMp4(params: {
   expectedHeight: number;
   expectedDurationSec: number;
   expectAudio: boolean;
+  audioMode?: M89AudioMode;
+  musicTrackTitle?: string;
+  musicProvider?: string;
 }): Promise<M89ExportValidationResult> {
   const checksPassed: string[] = [];
   const checksFailed: string[] = [];
@@ -282,6 +342,10 @@ export async function validateExportedMp4(params: {
   metadata.height = vStream?.height ?? null;
   metadata.rFrameRate = vStream?.r_frame_rate ?? null;
   metadata.audioCodec = aStream?.codec_name ?? null;
+  metadata.audioMode = params.audioMode ?? "music_only";
+  metadata.voiceUsed = (params.audioMode ?? "music_only") !== "music_only";
+  if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
+  if (params.musicProvider) metadata.musicProvider = params.musicProvider;
 
   if (vStream && vStream.width === params.expectedWidth && vStream.height === params.expectedHeight) {
     checksPassed.push(`FFprobe verified video stream ${vStream.codec_name} at ${vStream.width}x${vStream.height} (${vStream.r_frame_rate})`);
@@ -297,7 +361,8 @@ export async function validateExportedMp4(params: {
 
   if (params.expectAudio) {
     if (aStream && aStream.codec_name) {
-      checksPassed.push(`FFprobe verified audio stream ${aStream.codec_name} (${aStream.channels ?? 2}ch)`);
+      const trackLabel = params.musicTrackTitle ? ` · music-only "${params.musicTrackTitle}" (${params.musicProvider ?? "local"})` : "";
+      checksPassed.push(`FFprobe verified audio stream ${aStream.codec_name} (${aStream.channels ?? 2}ch${trackLabel})`);
     } else {
       checksFailed.push("Expected audio stream missing from MP4");
     }

@@ -36,6 +36,10 @@ interface M811ArtifactRecord {
     videoCodec?: string;
     audioCodec?: string;
     frameDecoded?: boolean;
+    audioMode?: string;
+    voiceUsed?: boolean;
+    musicTrackTitle?: string;
+    musicProvider?: string;
   };
 }
 
@@ -79,6 +83,10 @@ interface M811AutonomousJob {
   }>;
   sceneCount: number;
   audioSubtitleStatus: {
+    audioMode?: string;
+    voiceUsed?: boolean;
+    musicTrackTitle?: string | null;
+    musicProvider?: string | null;
     narrationTracks: number;
     subtitleCues: number;
     status: string;
@@ -325,6 +333,9 @@ export function M811AutonomousCreator() {
           <span className="rounded-full border border-emerald-900/60 bg-emerald-950/40 px-3 py-1 text-emerald-300">
             Local / Free Policy · $0 Paid APIs
           </span>
+          <span className="rounded-full border border-indigo-900/60 bg-indigo-950/40 px-3 py-1 text-indigo-300">
+            Audio: Music Only · No Voice
+          </span>
         </div>
 
         {networkError && (
@@ -459,7 +470,10 @@ export function M811AutonomousCreator() {
                     <p className="text-slate-400">
                       <strong>Skills Routed:</strong> {currentJob.skillRouting.length} ·{" "}
                       <strong>Scenes:</strong> {currentJob.sceneCount} ·{" "}
-                      <strong>Subtitles:</strong> {currentJob.audioSubtitleStatus.subtitleCues} cues
+                      <strong>Audio:</strong> Music Only (No Voice)
+                      {currentJob.audioSubtitleStatus.musicTrackTitle
+                        ? ` · ${currentJob.audioSubtitleStatus.musicTrackTitle}`
+                        : ""}
                     </p>
                     {currentJob.performance && (
                       <p className="text-slate-500">

@@ -304,6 +304,10 @@ export class M811AutonomousCreatorService {
       modelsExecuted: [],
       sceneCount: 0,
       audioSubtitleStatus: {
+        audioMode: "music_only",
+        voiceUsed: false,
+        musicTrackTitle: null,
+        musicProvider: null,
         narrationTracks: 0,
         subtitleCues: 0,
         status: "NOT_GENERATED",
@@ -492,14 +496,16 @@ export class M811AutonomousCreatorService {
         const totalCues = m810Job.experience.scenes.reduce((n, sc) => n + sc.subtitleCues.length, 0);
         const audioStage = m810Job.stages.find((s) => s.stageId === "audio_subtitle_generation");
         job.audioSubtitleStatus = {
-          narrationTracks: m810Job.experience.scenes.filter((sc) => sc.narrationSegments.length > 0).length,
+          audioMode: "music_only",
+          voiceUsed: false,
+          musicTrackTitle: null,
+          musicProvider: null,
+          narrationTracks: 0,
           subtitleCues: totalCues,
           status:
             audioStage?.status === "COMPLETED_WITH_WARNING"
               ? "DEGRADED_OPTIONAL_AUDIO"
-              : totalCues > 0
-                ? "READY"
-                : "NOT_GENERATED",
+              : "MUSIC_ONLY",
         };
       }
       job.versionId = m810Job.versionId ?? null;
@@ -575,7 +581,23 @@ export class M811AutonomousCreatorService {
       if (produceVideo) {
         stageStart = performance.now();
         if (this.checkCancelled(job, stageStart)) return job;
-        this.transition(job, "RENDERING", stageStart, "Rendering real 9:16 vertical MP4 via local FFmpeg & validating with FFprobe");
+        this.transition(
+          job,
+          "RENDERING",
+          stageStart,
+          "Rendering real 9:16 vertical MP4 (music-only, no voice) via local FFmpeg & validating with FFprobe"
+        );
+
+        const recentMusicTracks = [...this.jobs.values()]
+          .filter(
+            (j) =>
+              j.tenantId === job.tenantId &&
+              j.state === "COMPLETED" &&
+              j.audioSubtitleStatus?.musicTrackTitle
+          )
+          .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+          .slice(0, 6)
+          .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
         const mp4Export = await this.m810.exportFromJob({
           jobId: job.m810JobId!,
@@ -589,6 +611,8 @@ export class M811AutonomousCreatorService {
             bitrateKbps: 1800,
             includeSubtitles: true,
             includeAudio: true,
+            audioMode: "music_only",
+            excludeMusicTracks: recentMusicTracks,
             acknowledgeWarnings: true,
           },
         });
@@ -603,6 +627,17 @@ export class M811AutonomousCreatorService {
         }
 
         const valMeta = (mp4Export.validation?.metadata ?? {}) as Record<string, unknown>;
+        job.audioSubtitleStatus.audioMode = "music_only";
+        job.audioSubtitleStatus.voiceUsed = false;
+        job.audioSubtitleStatus.narrationTracks = 0;
+        job.audioSubtitleStatus.status = "MUSIC_ONLY";
+        if (typeof valMeta.musicTrackTitle === "string" && valMeta.musicTrackTitle.length > 0) {
+          job.audioSubtitleStatus.musicTrackTitle = valMeta.musicTrackTitle;
+        }
+        if (typeof valMeta.musicProvider === "string" && valMeta.musicProvider.length > 0) {
+          job.audioSubtitleStatus.musicProvider = valMeta.musicProvider;
+        }
+
         for (const art of mp4Export.artifacts) {
           let srcPath = art.internalPath;
           if (!srcPath || !fs.existsSync(srcPath)) {
@@ -645,6 +680,12 @@ export class M811AutonomousCreatorService {
                     videoCodec: String(valMeta.videoCodec ?? "h264"),
                     audioCodec: String(valMeta.audioCodec ?? "aac"),
                     frameDecoded: Boolean(valMeta.frameDecoded ?? true),
+                    audioMode: "music_only",
+                    voiceUsed: false,
+                    musicTrackTitle:
+                      typeof valMeta.musicTrackTitle === "string" ? valMeta.musicTrackTitle : undefined,
+                    musicProvider:
+                      typeof valMeta.musicProvider === "string" ? valMeta.musicProvider : undefined,
                   }
                 : undefined,
             createdAt: new Date().toISOString(),
