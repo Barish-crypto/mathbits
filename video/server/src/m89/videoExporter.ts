@@ -15,28 +15,18 @@ import { trackedExecFile } from "../utils/trackedExec.js";
 import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
+import { buildSceneMotionGraphics } from "./motionGraphics.js";
 
 const FFMPEG = getFFmpegCommand();
 const FFPROBE = getFFprobeCommand();
 
-function padHexColor(idx: number): string {
-  const palette = ["0f172a", "111827", "0c192c", "131b2e", "101e2b"];
-  return palette[idx % palette.length]!;
-}
-
-function accentHexColor(domain: string): string {
-  switch (domain) {
-    case "cryptography":
-      return "f59e0b";
-    case "ai":
-      return "8b5cf6";
-    case "physics":
-      return "38bdf8";
-    case "biology":
-      return "10b981";
-    default:
-      return "22d3ee";
+function formatMetricValue(val: unknown): string {
+  if (typeof val === "number" && Number.isFinite(val)) {
+    return Math.abs(val) >= 1000 ? val.toFixed(0) : Number.isInteger(val) ? String(val) : val.toFixed(2);
   }
+  if (typeof val === "boolean") return val ? "TRUE" : "FALSE";
+  const str = String(val ?? "-");
+  return str.length > 13 ? `${str.slice(0, 10)}...` : str;
 }
 
 export function buildExperienceSrt(exp: M87ComposedExperience): string {
@@ -100,56 +90,49 @@ export async function renderExperienceToMp4(params: {
 
   try {
     const segmentPaths: string[] = [];
-    const accent = accentHexColor(experience.domain);
     const activeSess = experience.activeControllerSessionId
       ? experience.controllerSessions[experience.activeControllerSessionId]
       : undefined;
-    const outputEntries = Object.entries(activeSess?.outputs ?? {}).slice(0, 4);
+    const rawMetrics: Array<[string, string]> = Object.entries(activeSess?.outputs ?? {})
+      .slice(0, 4)
+      .map(([k, v]) => [k.replace(/_/g, " ").slice(0, 18), formatMetricValue(v)]);
 
+    if (rawMetrics.length < 2) {
+      rawMetrics.push(["LEVEL", experience.audienceLevel.toUpperCase()]);
+      rawMetrics.push(["SCENES", String(experience.scenes.length)]);
+    }
+
+    let elapsedSec = 0;
     for (let i = 0; i < experience.scenes.length; i++) {
       if (isCancelled?.()) {
         throw new Error("EXPORT_CANCELLED: Video rendering cancelled before scene " + (i + 1));
       }
+      const scene = experience.scenes[i]!;
       const dur = sceneDurs[i]!;
-      const bg = padHexColor(i);
       const segPath = path.join(tempDir, `scene_${i}.mp4`);
 
-      // Build deterministic visual bars representing real scene progress & computed numeric metrics (drawbox-only so zero Fontconfig failure on Windows)
-      const topSafeH = Math.floor(height * 0.1);
-      const botSafeH = Math.floor(height * 0.14);
-      const barBaseY = Math.floor(height * 0.34);
-      const barStep = Math.floor(height * 0.11);
-      const filters: string[] = [
-        `drawbox=x=0:y=0:w=${width}:h=${topSafeH}:color=0x000000@0.28:t=fill`,
-        `drawbox=x=0:y=${height - botSafeH}:w=${width}:h=${botSafeH}:color=0x000000@0.35:t=fill`,
-        // Scene header accent bar
-        `drawbox=x=${Math.floor(width * 0.08)}:y=${topSafeH + 18}:w=${Math.floor(width * 0.84)}:h=8:color=0x${accent}@0.95:t=fill`,
-        // Animated timeline progress bar across scene duration
-        `drawbox=x=${Math.floor(width * 0.08)}:y=${height - botSafeH - 22}:w='max(12,floor(${Math.floor(width * 0.84)}*min(1,t/${dur.toFixed(2)})))':h=10:color=0x${accent}@0.95:t=fill`,
-      ];
-
-      // Add real computed output visualization bars from M8.6 controller session
-      const barCount = Math.max(2, outputEntries.length);
-      for (let b = 0; b < barCount; b++) {
-        const rawVal = outputEntries[b]?.[1];
-        const num = typeof rawVal === "number" && Number.isFinite(rawVal) ? Math.abs(rawVal) : (i + b + 1) * 17;
-        const frac = 0.25 + ((num % 70) / 100);
-        const bw = Math.max(40, Math.floor(width * 0.72 * Math.min(0.95, frac)));
-        const y = barBaseY + b * barStep;
-        if (y + 28 < height - botSafeH - 36) {
-          filters.push(`drawbox=x=${Math.floor(width * 0.14)}:y=${y}:w=${Math.floor(width * 0.72)}:h=24:color=0x1e293b@0.85:t=fill`);
-          filters.push(`drawbox=x=${Math.floor(width * 0.14)}:y=${y}:w=${bw}:h=24:color=0x${accent}@0.82:t=fill`);
-        }
-      }
+      const { lavfiSource, vf } = buildSceneMotionGraphics({
+        experience,
+        scene,
+        sceneIndex: i,
+        totalScenes: experience.scenes.length,
+        sceneDurationSec: dur,
+        sceneStartOffsetSec: elapsedSec,
+        totalDurationSec,
+        width,
+        height,
+        fps,
+        metrics: rawMetrics,
+      });
 
       const args = [
         "-y",
         "-f",
         "lavfi",
         "-i",
-        `color=c=0x${bg}:s=${width}x${height}:r=${fps}:d=${dur.toFixed(2)}`,
+        lavfiSource,
         "-vf",
-        filters.join(","),
+        vf,
         "-c:v",
         "libx264",
         "-preset",
@@ -166,6 +149,7 @@ export async function renderExperienceToMp4(params: {
 
       await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
       segmentPaths.push(segPath);
+      elapsedSec += dur;
     }
 
     if (isCancelled?.()) {
