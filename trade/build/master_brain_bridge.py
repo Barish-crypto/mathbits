@@ -385,12 +385,21 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
     return snap
 
 
-def write_snapshot(snap, path=OUT):
+def write_snapshot(snap, path=OUT, retries=3, retry_delay=0.05):
     os.makedirs(os.path.dirname(path), exist_ok=True)
-    tmp = path + ".tmp"
+    tmp = f"{path}.{os.getpid()}.tmp"
     with open(tmp, "w", encoding="utf-8", newline="\n") as handle:
         json.dump(snap, handle, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    last_err = None
+    for attempt in range(max(1, retries)):
+        try:
+            os.replace(tmp, path)
+            return
+        except PermissionError as exc:
+            last_err = exc
+            if attempt + 1 < retries:
+                time.sleep(retry_delay)
+    raise last_err
 
 
 def main(argv=None):
@@ -403,15 +412,23 @@ def main(argv=None):
     parser.add_argument("--loop-sec", type=int, default=0, help="If > 0, repeat every N seconds.")
     args = parser.parse_args(argv)
     while True:
-        snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv, ea_log=args.ea_log)
-        write_snapshot(snap, args.out)
-        ea_st = snap.get("ea_heartbeat", {}).get("status", "N/A")
-        mode = snap.get("account", {}).get("trade_mode", "UNKNOWN")
-        print(
-            f"{snap['mt5_connection']} | mode={mode} | data={snap['market_data_status']} "
-            f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} "
-            f"| ea={ea_st} -> {args.out}"
-        )
+        try:
+            snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv, ea_log=args.ea_log)
+            write_snapshot(snap, args.out)
+            ea_st = snap.get("ea_heartbeat", {}).get("status", "N/A")
+            mode = snap.get("account", {}).get("trade_mode", "UNKNOWN")
+            print(
+                f"{snap['mt5_connection']} | mode={mode} | data={snap['market_data_status']} "
+                f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} "
+                f"| ea={ea_st} -> {args.out}",
+                flush=True,
+            )
+        except KeyboardInterrupt:
+            return 0
+        except Exception as exc:
+            print(f"ERROR: bridge tick failed: {exc}", file=sys.stderr, flush=True)
+            if args.loop_sec <= 0:
+                return 1
         if args.loop_sec <= 0:
             break
         time.sleep(args.loop_sec)

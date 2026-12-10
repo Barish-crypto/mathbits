@@ -249,6 +249,27 @@ class BridgeTest(unittest.TestCase):
             self.assertEqual(per_ea["DOW_LIVERMORE_XAU"]["status"], "STALE")
             self.assertEqual(per_ea["GOLD_SCALPER_V2"]["status"], "ALIVE")
 
+    def test_write_snapshot_retries_transient_permission_error(self):
+        snap = self.mod.collect(None, now=NOW)
+        orig_replace = os.replace
+        calls = {"n": 0}
+
+        def flaky_replace(src, dst):
+            calls["n"] += 1
+            if calls["n"] < 2:
+                raise PermissionError("file busy")
+            return orig_replace(src, dst)
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "market_snapshot.json")
+            self.mod.os.replace = flaky_replace
+            try:
+                self.mod.write_snapshot(snap, path, retries=3, retry_delay=0.0)
+            finally:
+                self.mod.os.replace = orig_replace
+            self.assertEqual(calls["n"], 2)
+            self.assertTrue(os.path.exists(path))
+
 
 if __name__ == "__main__":
     unittest.main()
