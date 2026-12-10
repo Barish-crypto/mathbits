@@ -5430,7 +5430,7 @@ def draw_transformer_stage(
         f_line = "Score(i,j) = (Q_i · K_jᵀ) / √d_k   ->   Σ softmax = 1.00"
         s_line = "CHIA √d_k ổn định gradient -> Softmax khuếch đại từ khóa liên quan nhất"
     else:
-        f_line = "MultiHead(Q,K,V) = Concat(head₁..head₄)·Wᴼ  |  Song song 100%"
+        f_line = "MultiHead(Q,K,V) = Concat(head₁..head₄)·Wᴼ  |  Song song"
         s_line = "4 ĐẦU CHÚ Ý nhìn cùng lúc ngữ pháp, ngữ nghĩa & tham chiếu xa trên toàn câu"
     draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=cyan_bright if scene_idx < 2 else violet)
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))

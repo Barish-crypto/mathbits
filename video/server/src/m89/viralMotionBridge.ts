@@ -156,6 +156,17 @@ export function resolveViralVisualMode(
   return { visualMode: "sorting", sortMode: "merge_sort" };
 }
 
+/**
+ * Simulation outputs (epoch, z10, a10…) are bound to the feed-forward NN model.
+ * A Transformer scene is not bound to that model, so its stat chips must come
+ * from the curated defaults instead of showing "KỶ HUẤN LUYỆN" / "TỔNG TRỌNG SỐ".
+ */
+const MODES_WITHOUT_SIMULATION_STAT_PILLS: ReadonlySet<ViralVisualMode> = new Set<ViralVisualMode>(["transformer"]);
+
+export function shouldUseSimulationStatPills(visualMode: ViralVisualMode, rawPillCount: number): boolean {
+  return !MODES_WITHOUT_SIMULATION_STAT_PILLS.has(visualMode) && rawPillCount >= 2;
+}
+
 export function getViralHookLines(topic: string, title: string, locale: M89VideoLocale): string[] {
   const txt = `${topic} ${title}`.toLowerCase();
   if (locale === "vi") {
@@ -332,13 +343,13 @@ export async function renderViralMotionVideoOnly(params: {
       crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
       quantum: [["TRẠNG THÁI", "|Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
       doubleslit: [["CÔNG THỨC", "d · sin(θ) = m · λ"], ["CƯỜNG ĐỘ", "I = I₀ cos²(Δφ/2)"], ["QUAN SÁT", "Sóng <-> 2 vạch"]],
-      transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song 100%"]],
+      transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song"]],
       gametheory: [["CÂN BẰNG NASH", "(Phản bội, Phản bội)"], ["TỐI ƯU PARETO", "(Hợp tác, Hợp tác)"], ["CHIẾN LƯỢC LẶP", "Tit-for-Tat -> Hợp tác"]],
       chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
       rsa: [["CỬA SẬP", "N = p × q (2048-bit)"], ["MÃ HÓA", "C = M^e mod N"], ["GIẢI MÃ", "M = C^d mod N"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
-    const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
+    const statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
 
     // Scale cues proportionally to rendered scene duration
     const rawDur = Math.max(0.5, Number(scene.durationSec) || dur);

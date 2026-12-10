@@ -797,22 +797,19 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
 
   // 25. Neural Attention Transformer — Q/K/V, Scaled Dot-Product & Multi-Head Attention
   tf_qkv_tokens: {
-    title: "1. Bí mật giúp ChatGPT hiểu ngữ cảnh cả câu!",
+    title: "1. Bí mật giúp AI hiểu ngữ cảnh cả câu!",
     purpose: "Mỗi từ biến thành 3 vector Query (Q), Key (K) và Value (V).",
-    script:
-      "Làm sao ChatGPT hiểu ngay đại từ trong câu đang chỉ ai? Kiến trúc Transformer biến mỗi từ thành 3 vector: Query để hỏi, Key để khớp và Value chứa nghĩa!",
+    script: "Mỗi từ thành 3 vector: Query để hỏi, Key để khớp và Value chứa nghĩa!",
   },
   tf_scaled_attention: {
     title: "2. Công thức vàng: softmax(Q·K^T / √d_k) · V",
     purpose: "Chấm điểm mức độ liên quan giữa mọi cặp từ rồi chia √d_k ổn định gradient.",
-    script:
-      "Tích vô hướng Q nhân K^T đo độ liên quan giữa mọi cặp từ trong câu, chia cho √d_k để tránh bão hòa softmax rồi nhân với V tạo biểu diễn giàu ngữ cảnh!",
+    script: "Q nhân K đo độ liên quan giữa các từ. Chia √d_k để softmax ổn định, rồi nhân V!",
   },
   tf_multihead_llm: {
     title: "3. Multi-Head Attention — Xử lý song song siêu tốc!",
     purpose: "Nhiều đầu chú ý đọc đồng thời ngữ pháp, ngữ nghĩa thay vì tuần tự như RNN.",
-    script:
-      "Multi-Head Attention chạy nhiều đầu chú ý song song cùng lúc để bắt cả ngữ pháp lẫn ý nghĩa xa nhau — tạo bước nhảy vọt cho mọi mô hình ngôn ngữ lớn!",
+    script: "Nhiều đầu chú ý chạy song song bắt cả ngữ pháp lẫn ý nghĩa xa nhau, nền tảng của LLM!",
   },
 
   // 26. RSA Public Key Encryption — Prime Trapdoor, Public/Private Keys & HTTPS
