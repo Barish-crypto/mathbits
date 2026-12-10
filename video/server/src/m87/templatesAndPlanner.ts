@@ -142,7 +142,7 @@ function fold(s: string): string {
 }
 
 export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicFolded: string): M87TemplateId {
-  if (/bitcoin|proof of work|sha-?256|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
+  if (/bitcoin|proof of work|sha-?256|\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
     return "algorithm_explanation";
   }
   if (/neural|transformer|attention|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
@@ -151,7 +151,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(topicFolded)) {
     return "biology_lesson";
   }
-  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep/.test(topicFolded)) {
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep|chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(topicFolded)) {
     return "physics_experiment";
   }
   if (/solar system|orbit|kepler|planet|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
@@ -185,6 +185,113 @@ export function buildSemanticExperiencePlan(
   const templateId = selectTemplateForSemanticContext(semanticContext, f);
   const m83Plan = planM83RenderMode(semanticContext);
   const m83Rationale = Array.isArray(m83Plan.rationale) ? m83Plan.rationale.join(" ") : String(m83Plan.rationale);
+
+  // 1a. RSA Public Key Encryption — 3-scene blueprint (aligns rsa_* localization)
+  if (/\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|ma\s*hoa\s*rsa/.test(f)) {
+    const rsaConcepts = [
+      "Prime Factorization Trapdoor n = p·q",
+      "Euler's Totient φ(n) = (p-1)(q-1) & Key Pair (e, d)",
+      "Modular Exponentiation c = m^e mod n & HTTPS",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-rsa-1",
+        statement: "Explain the prime factorization trapdoor: multiplying p·q = n is instant while factoring 2048-bit n is classically intractable.",
+        targetConcepts: [rsaConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Contrast microsecond multiplication of two 1024-bit primes against classical factoring cost.",
+      },
+      {
+        objectiveId: "obj-rsa-2",
+        statement: "Derive RSA public key (e, n) and private key (d, n) from φ(n) = (p-1)(q-1) using modular inverse e·d ≡ 1 (mod φ(n)).",
+        targetConcepts: [rsaConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify e·d mod φ(n) = 1 for textbook primes p = 61, q = 53, e = 17, d = 2753.",
+      },
+      {
+        objectiveId: "obj-rsa-3",
+        statement: "Apply modular exponentiation c = m^e mod n to encrypt messages and m = c^d mod n to decrypt securely in TLS/HTTPS.",
+        targetConcepts: [rsaConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how anyone can lock with public (e, n) while only the private key d unlocks m.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "rsa_trapdoor_primes",
+        title: "1. Prime Factorization Trapdoor: Easy Forward, Hard Reverse",
+        purpose: "Show why multiplying two large primes p·q = n is instantaneous while factoring n classically takes billions of years.",
+        objectiveIndex: 0,
+        concepts: [rsaConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Asymmetric Prime Multiplication (p × q = n) vs Classical Factorization Wall",
+        narrationScript:
+          "Multiplying two massive prime numbers p and q to get n takes a millionth of a second, yet factoring a 2048-bit modulus n back into p and q would take classical supercomputers billions of years.",
+        modelBinding: {
+          modelId: "sim_bitcoin_pow",
+          engineSource: "m82_simulation",
+          initialParameters: { nonce: 0, difficultyZeros: 1, miningAttemptLimit: 100 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["nonce", "difficultyZeros"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "rsa_public_private_keys",
+        title: "2. Public Padlock (e, n) & Private Key (d, n)",
+        purpose: "Show Euler's totient φ(n) = (p-1)(q-1) generating modular inverse keys e·d ≡ 1 (mod φ(n)).",
+        objectiveIndex: 1,
+        concepts: [rsaConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Public Key (e, n) Encryption c = m^e mod n & Private Key d Inversion",
+        narrationScript:
+          "Using Euler's totient phi of n equals p minus 1 times q minus 1, RSA creates a public padlock e, n anyone can use to lock c = m^e mod n, while only the secret inverse d opens it.",
+        modelBinding: {
+          modelId: "sim_bitcoin_pow",
+          engineSource: "m82_simulation",
+          initialParameters: { nonce: 7, difficultyZeros: 1, miningAttemptLimit: 100 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["nonce", "difficultyZeros"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "rsa_modular_https",
+        title: "3. Securing HTTPS, Banking & the Quantum Frontier",
+        purpose: "Demonstrate private-key decryption m = c^d mod n powering TLS, digital signatures, and Shor's algorithm context.",
+        objectiveIndex: 2,
+        concepts: [rsaConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "HTTPS TLS Handshake Decryption m = c^d mod n & Post-Quantum Roadmap",
+        narrationScript:
+          "Every HTTPS handshake and digital signature relies on modular exponentiation m = c^d mod n to keep banking and messages private across public networks, until future quantum computers challenge factorization.",
+        modelBinding: {
+          modelId: "sim_bitcoin_pow",
+          engineSource: "m82_simulation",
+          initialParameters: { nonce: 17, difficultyZeros: 1, miningAttemptLimit: 100 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["nonce", "difficultyZeros"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "RSA Public Key Encryption — Prime Trapdoor & Modular Exponentiation",
+      description: "Interactive 3-scene cryptography lesson covering n = p·q prime factorization asymmetry, Euler's totient φ(n), and c = m^e mod n / m = c^d mod n.",
+      domain: "cryptography",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
 
   // 1. Bitcoin Proof of Work (strict cryptographic sequence — ZERO neural network leakage)
   if (/bitcoin|proof of work|dao bitcoin|thuat toan bitcoin/.test(f)) {
@@ -1896,6 +2003,113 @@ export function buildSemanticExperiencePlan(
       semanticContext,
       title: "Double Slit Experiment — Wave-Particle Duality & Decoherence",
       description: "Interactive 3-scene quantum physics lesson covering d·sin(θ)=m·λ interference fringes, |ψ1+ψ2|² superposition, and which-path decoherence.",
+      domain: "physics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4l. Chaos Theory Butterfly Effect — 3-scene blueprint (aligns chaos_* localization)
+  if (/chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(f)) {
+    const chaosConcepts = [
+      "Deterministic Chaos & Initial Condition Sensitivity",
+      "Lorenz Strange Attractor (σ=10, ρ=28, β=8/3)",
+      "Positive Lyapunov Exponent λ > 0 & Weather Horizon",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-chaos-1",
+        statement: "Explain how deterministic nonlinear equations with zero randomness produce wildly diverging trajectories from 0.0001 initial differences.",
+        targetConcepts: [chaosConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Contrast deterministic chaos against stochastic random noise.",
+      },
+      {
+        objectiveId: "obj-chaos-2",
+        statement: "Describe the 3D Lorenz strange attractor (σ=10, ρ=28, β=8/3) whose bounded butterfly-wing trajectories never repeat or intersect.",
+        targetConcepts: [chaosConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how trajectories switch unpredictably between the two butterfly lobes.",
+      },
+      {
+        objectiveId: "obj-chaos-3",
+        statement: "Quantify exponential divergence |δ(t)| ≈ |δ₀|·e^(λt) with positive Lyapunov exponent λ > 0 and its ~2-week weather forecast limit.",
+        targetConcepts: [chaosConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Note that improving measurement precision by 10x adds only a fixed constant to the predictability horizon.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "chaos_butterfly_sensitivity",
+        title: "1. Deterministic Chaos & 0.0001 Initial Sensitivity",
+        purpose: "Show two nearly identical initial states diverging dramatically under exact deterministic equations.",
+        objectiveIndex: 0,
+        concepts: [chaosConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Dual Trajectories Starting Δx₀ = 0.0001 Apart Diverging Over Time",
+        narrationScript:
+          "Chaos is not randomness. Even when exact differential equations govern every step, a tiny 0.0001 difference in initial conditions causes two trajectories to split completely apart — the Butterfly Effect.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 45, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "chaos_lorenz_attractor",
+        title: "2. The Lorenz Strange Attractor (σ=10, ρ=28, β=8/3)",
+        purpose: "Visualize Edward Lorenz's 3-equation atmospheric convection system tracing a fractal butterfly attractor.",
+        objectiveIndex: 1,
+        concepts: [chaosConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "3D Lorenz Butterfly Attractor Phase-Space Orbit",
+        narrationScript:
+          "Meteorologist Edward Lorenz discovered that three simple convection equations with sigma 10, rho 28, and beta 8 thirds trace a bounded butterfly-shaped strange attractor that never repeats or intersects.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 1.5, angleDeg: 60, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "chaos_lyapunov_horizon",
+        title: "3. Positive Lyapunov Exponent & Weather Forecast Horizon",
+        purpose: "Explain exponential error growth |δ(t)| ≈ |δ₀|·e^(λt) imposing a hard ~2-week atmospheric limit.",
+        objectiveIndex: 2,
+        concepts: [chaosConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Exponential Error Divergence e^(λt) vs Finite Predictability Horizon",
+        narrationScript:
+          "Because a positive Lyapunov exponent amplifies microscopic errors exponentially as e to the lambda t, even the fastest supercomputers face a hard predictability horizon of about two weeks for exact weather.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2.5, angleDeg: 75, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Chaos Theory Butterfly Effect — Lorenz Attractor & Lyapunov Horizon",
+      description: "Interactive 3-scene physics lesson covering deterministic chaos, the Lorenz strange attractor (σ=10, ρ=28, β=8/3), and exponential Lyapunov divergence.",
       domain: "physics",
       templateId,
       learningObjectives: objectives,

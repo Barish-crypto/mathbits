@@ -1100,6 +1100,8 @@ describe("M8.9 — Universal Experience Exporter", () => {
       ["Game Theory Prisoner Dilemma", "mathematics"],
       ["Double Slit Experiment", "physics"],
       ["Neural Attention Transformer", "ai"],
+      ["RSA Public Key Encryption", "cryptography"],
+      ["Chaos Theory Butterfly Effect", "physics"],
     ];
     for (const [topic, domain] of poolTopics) {
       const hooks = getViralHookLines(topic, topic, "vi");
@@ -1125,6 +1127,8 @@ describe("M8.9 — Universal Experience Exporter", () => {
       { topic: "Game Theory Prisoner Dilemma", domain: "mathematics", expectedTokens: [/phản bội|im lặng|thưởng phạt/i, /Cân bằng Nash|chiến lược trội/i, /Tit-for-Tat|lặp lại/i] },
       { topic: "Double Slit Experiment", domain: "physics", expectedTokens: [/hai khe|vân.*giao thoa|d·sin/i, /\|ψ1 \+ ψ2\|²|sóng xác suất/i, /cảm biến|máy dò|2 vạch/i] },
       { topic: "Neural Attention Transformer", domain: "ai", expectedTokens: [/Transformer|Query|Key|Value/i, /softmax|√d_k|K\^T/i, /Multi-Head Attention|song song/i] },
+      { topic: "RSA Public Key Encryption", domain: "cryptography", expectedTokens: [/nguyên tố|2048 bit|p·q/i, /Euler|φ\(n\)|c = m\^e mod n/i, /HTTPS|m = c\^d mod n|Shor/i] },
+      { topic: "Chaos Theory Butterfly Effect", domain: "physics", expectedTokens: [/0\.0001|Cánh bướm|tất định/i, /Lorenz|σ=10|ρ=28/i, /Lyapunov|e\^\(λt\)|2 tuần/i] },
     ];
     for (const item of curatedWaveTopics) {
       const mockExp = {
@@ -1158,11 +1162,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
     }
   });
 
-  it("16. Guarantees every topic in the 28-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50 & 55 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
+  it("16. Guarantees every topic in the 30-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50, 55 & 59 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
     const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
     const { getViralHookLines } = await import("./viralMotionBridge.js");
 
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 28, "Autonomous curated catalog must contain 28 topics");
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 30, "Autonomous curated catalog must contain 30 topics");
 
     const strict34Topics = new Set([
       "Fibonacci and Golden Ratio",
@@ -1171,6 +1175,8 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "Game Theory Prisoner Dilemma",
       "Double Slit Experiment",
       "Neural Attention Transformer",
+      "RSA Public Key Encryption",
+      "Chaos Theory Butterfly Effect",
     ]);
 
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {

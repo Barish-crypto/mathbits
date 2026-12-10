@@ -163,6 +163,12 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
       return ["1 TRIỆU phần tử — Tìm đúng", "chỉ trong 20 BƯỚC?!"];
     }
+    if (/\brsa\b|public\s*key|asymmetric\s*encrypt|khóa công khai|khoa cong khai/.test(txt)) {
+      return ["Nhân 2 số nguyên tố mất 1 giây —", "Tách ngược RSA tốn HÀNG TỶ NĂM?!"];
+    }
+    if (/chaos\s*theory|butterfly\s*effect|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(txt)) {
+      return ["Sai số 0.0001 — Dự báo thời tiết", "vỡ vụn bởi Hiệu ứng Cánh bướm?!"];
+    }
     if (/bitcoin|sha-?256|proof of work|blockchain/.test(txt)) {
       return ["Đổi đúng 1 KÝ TỰ — Toàn bộ", "mã băm Bitcoin nổ tung!"];
     }

@@ -250,8 +250,14 @@ function buildDomainEducationalHooks(
   }
 
   // Specific topic hooks MUST run before generic domain fallbacks so newer topics
-  // (Bayes, Fourier, Black Hole, Ideal Gas, Pendulum, Dijkstra, PageRank, Newton)
+  // (Bayes, Fourier, Black Hole, Ideal Gas, Pendulum, Dijkstra, PageRank, Newton, RSA, Chaos)
   // never inherit another topic's hook from the same domain.
+  if (/\brsa\b|khóa công khai|public\s*key/i.test(localizedTitle)) {
+    return [
+      `Mã hóa Khóa Công khai RSA: vì sao nhân 2 số nguyên tố p × q chỉ mất 1 giây nhưng tách ngược tốn hàng tỷ năm?`,
+      `Giải mã công thức c = m^e mod n và m = c^d mod n của RSA — chiếc khiên bảo vệ HTTPS và cả Internet!`,
+    ];
+  }
   if (/bitcoin|sha-?256/i.test(localizedTitle) || /crypto|bitcoin|hash/.test(d)) {
     return [
       `Vì sao Bitcoin cần thử hàng tỷ Nonce chỉ để tìm mã băm SHA-256 hợp lệ?`,
@@ -370,6 +376,12 @@ function buildDomainEducationalHooks(
     return [
       `Muốn thoát khỏi lực hút Sao Mộc trong Hệ Mặt Trời, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
       `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên quỹ đạo Hệ Mặt Trời!`,
+    ];
+  }
+  if (/hỗn loạn|cánh bướm|chaos|butterfly|lorenz/i.test(localizedTitle)) {
+    return [
+      `Hiệu ứng Cánh bướm & Hệ Lorenz: vì sao sai số 0.0001 làm dự báo thời tiết đảo lộn sau 2 tuần?`,
+      `Giải mã Lý thuyết Hỗn loạn, Hấp dẫn tử Lorenz (σ=10, ρ=28, β=8/3) và số mũ Lyapunov dương!`,
     ];
   }
   if (/hai khe|khe kép|double\s*slit|two\s*slit/i.test(localizedTitle)) {

@@ -607,15 +607,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("11. Produces 28 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
-    const dir = tmpDir("m811-28-unique-");
+  it("11. Produces 30 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-30-unique-");
     const queuePath = path.join(dir, "queue.json");
     const storeDir = path.join(dir, "kg-store");
 
     const selectedNormalized: string[] = [];
     const selectedRaw: string[] = [];
 
-    for (let i = 0; i < 28; i++) {
+    for (let i = 0; i < 30; i++) {
       // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
       const sel = selectAutonomousTopic({
@@ -624,10 +624,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       assert.equal(sel.trendingClaimed, false);
-      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/28 (selected "${sel.normalizedTopic}")`);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/30 (selected "${sel.normalizedTopic}")`);
       assert.ok(
         !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
-        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/28`
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/30`
       );
 
       selectedNormalized.push(sel.normalizedTopic.toLowerCase());
@@ -647,8 +647,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
     }
 
-    assert.equal(selectedNormalized.length, 28);
-    assert.equal(new Set(selectedNormalized).size, 28, `Expected 28/28 unique topics, got: ${selectedRaw.join(", ")}`);
+    assert.equal(selectedNormalized.length, 30);
+    assert.equal(new Set(selectedNormalized).size, 30, `Expected 30/30 unique topics, got: ${selectedRaw.join(", ")}`);
 
     // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
     const isolatedStore = path.join(dir, "kg-isolated");
@@ -763,6 +763,20 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         expectedCheckId: "ai_transformer_scaled_dot_product_attention",
         factPattern: /softmax\(\(Q K\^T\) \/ sqrt\(d_k\)\)|Multi-Head Attention/i,
       },
+      {
+        topic: "RSA Public Key Encryption",
+        expectedNormalized: "RSA Public Key Encryption",
+        expectedDomain: "cryptography",
+        expectedCheckId: "crypto_rsa_prime_factorization_modular",
+        factPattern: /phi\(n\) = \(p - 1\)\(q - 1\)|c = m\^e mod n|factorization/i,
+      },
+      {
+        topic: "Chaos Theory Butterfly Effect",
+        expectedNormalized: "Chaos Theory Butterfly Effect",
+        expectedDomain: "physics",
+        expectedCheckId: "phys_chaos_lorenz_lyapunov",
+        factPattern: /Lorenz|sigma = 10|Lyapunov|Butterfly Effect/i,
+      },
     ];
 
     for (const c of cases) {
@@ -785,8 +799,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 28 curated catalog topics", async () => {
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 28, "Expected 28 topics in AUTONOMOUS_CURATED_CATALOG");
+  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 30 curated catalog topics", async () => {
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 30, "Expected 30 topics in AUTONOMOUS_CURATED_CATALOG");
 
     const expectedDomainTag: Record<string, string> = {
       cryptography: "Bitcoin",
@@ -816,6 +830,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       "Game Theory Prisoner Dilemma": /Lý thuyết Trò chơi|Cân bằng Nash|Tù nhân/i,
       "Double Slit Experiment": /Thí nghiệm Hai Khe|giao thoa|sóng-hạt/i,
       "Neural Attention Transformer": /Transformer|Self-Attention|Multi-Head/i,
+      "RSA Public Key Encryption": /RSA|số nguyên tố|m\^e mod n/i,
+      "Chaos Theory Butterfly Effect": /Hiệu ứng Cánh bướm|Lorenz|Lyapunov/i,
     };
 
     const viDiacriticRe = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
@@ -863,7 +879,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       const meta = integration.distribution.tiktokMetadata;
-      const expectedTag = expectedDomainTag[entry.domain];
+      const expectedTag =
+        entry.domain === "cryptography" && !/bitcoin/i.test(entry.topic)
+          ? "MatMaHoc"
+          : expectedDomainTag[entry.domain];
       assert.ok(expectedTag, `Missing expected domain tag mapping for domain "${entry.domain}"`);
       assert.equal(
         resolveTikTokDomainHashtag(entry.domain, entry.topic, "vi"),

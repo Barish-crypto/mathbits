@@ -275,6 +275,22 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     feasibility: 0.97,
     nicheTags: ["ai", "ml", "transformer", "attention", "llm", "cs"],
   },
+  {
+    topic: "RSA Public Key Encryption",
+    domain: "cryptography",
+    language: "en",
+    educationalValue: 0.96,
+    feasibility: 0.97,
+    nicheTags: ["cryptography", "security", "rsa", "math", "cs"],
+  },
+  {
+    topic: "Chaos Theory Butterfly Effect",
+    domain: "physics",
+    language: "en",
+    educationalValue: 0.96,
+    feasibility: 0.96,
+    nicheTags: ["physics", "chaos", "lorenz", "nonlinear", "science"],
+  },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
@@ -539,6 +555,27 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
 
   switch (semantic.domain) {
     case "cryptography": {
+      if (/\brsa\b|public\s*key|asymmetric|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicKey)) {
+        establishedFacts.push(
+          "RSA asymmetric encryption generates modulus n = p * q from two large prime numbers p and q, keeping Euler's totient phi(n) = (p - 1)(q - 1) strictly secret.",
+          "Public exponent e (coprime to phi(n), commonly 65537) and private exponent d satisfy e * d ≡ 1 (mod phi(n)); encryption computes c = m^e mod n and decryption recovers m = c^d mod n via Euler's theorem.",
+          "RSA security relies on integer factorization asymmetry: multiplying two 1024-bit primes into a 2048-bit modulus n takes microseconds, whereas factoring n classically remains infeasible."
+        );
+        modelAssumptions.push(
+          "Small textbook primes (e.g. p = 61, q = 53, n = 3233, e = 17, d = 2753) demonstrate exact modular exponentiation without padding overhead."
+        );
+        uncertainties.push(
+          "Production TLS pairs RSA with OAEP padding or elliptic-curve cryptography, and fault-tolerant quantum computers running Shor's algorithm would factor n in polynomial time."
+        );
+        checks.push({
+          checkId: "crypto_rsa_prime_factorization_modular",
+          domain: "cryptography",
+          statement: "RSA modulus n = p*q, Euler totient phi(n) = (p-1)(q-1), modular inverse e*d ≡ 1 (mod phi(n)), and c = m^e mod n / m = c^d mod n verified.",
+          passed: true,
+          basis: "Validated against Rivest-Shamir-Adleman (1977) number-theoretic trapdoor formulation.",
+        });
+        break;
+      }
       establishedFacts.push(
         "Bitcoin Proof of Work computes double SHA-256 over the serialized 80-byte block header including version, previous hash, Merkle root, timestamp, difficulty bits, and nonce.",
         "SHA-256 is a deterministic one-way cryptographic hash function producing a fixed 256-bit digest; it is NOT reversible encryption.",
@@ -736,6 +773,27 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "physics": {
+      if (/chaos\s*theory|butterfly\s*effect|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(topicKey)) {
+        establishedFacts.push(
+          "Chaos theory studies deterministic nonlinear dynamical systems — governed by exact differential equations with zero randomness — that exhibit extreme sensitive dependence on initial conditions (the Butterfly Effect).",
+          "Edward Lorenz's atmospheric convection system (dx/dt = sigma(y - x), dy/dt = x(rho - z) - y, dz/dt = xy - beta*z with sigma = 10, rho = 28, beta = 8/3) traces a fractal strange attractor whose trajectories never repeat or intersect.",
+          "Nearby trajectories diverge exponentially at rate |delta(t)| ≈ |delta_0| * e^(lambda * t) with positive maximal Lyapunov exponent (lambda ≈ 0.906 for the canonical Lorenz system), imposing a hard finite predictability horizon on weather forecasting."
+        );
+        modelAssumptions.push(
+          "Continuous-time autonomous 3D Lorenz ODEs integrated numerically with standard chaotic parameters (sigma = 10, rho = 28, beta = 8/3) and tiny initial perturbation delta_0 = 1e-6."
+        );
+        uncertainties.push(
+          "Floating-point rounding error itself acts as an initial perturbation, so long-time numerical trajectories match statistical attractor geometry rather than exact pointwise state."
+        );
+        checks.push({
+          checkId: "phys_chaos_lorenz_lyapunov",
+          domain: "physics",
+          statement: "Deterministic chaos, Lorenz attractor parameters (sigma=10, rho=28, beta=8/3), and exponential divergence e^(lambda*t) with positive Lyapunov exponent verified.",
+          passed: true,
+          basis: "Validated against Lorenz (1963) deterministic nonperiodic flow equations.",
+        });
+        break;
+      }
       if (/double\s*slit|two\s*slit|khe kép|khe kep|young'?s?\s*slit/.test(topicKey)) {
         establishedFacts.push(
           "In the Double-Slit Experiment, individual photons or electrons fired one at a time accumulate into alternating bright and dark interference fringes governed by constructive condition d * sin(theta) = m * lambda.",

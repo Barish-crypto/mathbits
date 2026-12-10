@@ -260,6 +260,44 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       }
     });
 
+    it("Wave-59 topics (RSA Public Key Encryption, Chaos Theory Butterfly Effect) use curated 3-scene blueprints aligned with videoLocalization keys", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const cases = [
+        {
+          topic: "RSA Public Key Encryption",
+          expectedDomain: "cryptography",
+          expectedTemplate: "algorithm_explanation",
+          expectedModelId: "sim_bitcoin_pow",
+          expectedKeys: ["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"],
+        },
+        {
+          topic: "Chaos Theory Butterfly Effect",
+          expectedDomain: "physics",
+          expectedTemplate: "physics_experiment",
+          expectedModelId: "phys_pendulum",
+          expectedKeys: ["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"],
+        },
+      ] as const;
+
+      for (const tc of cases) {
+        const exp = await composer.composeFromTopic({ topic: tc.topic });
+        assert.equal(exp.validation.valid, true, `Expected valid experience for "${tc.topic}"`);
+        assert.equal(exp.domain, tc.expectedDomain);
+        assert.equal(exp.templateId, tc.expectedTemplate);
+        assert.equal(exp.scenes.length, 3, `Expected 3 curated scenes for "${tc.topic}"`);
+        for (const key of tc.expectedKeys) {
+          assert.ok(
+            exp.scenes.some((s) => s.sceneId.includes(key)),
+            `Missing curated scene key ${key} in sceneId for "${tc.topic}"`
+          );
+        }
+        assert.ok(
+          exp.scenes.every((s) => s.modelBinding?.modelId === tc.expectedModelId),
+          `Expected all scenes for "${tc.topic}" to bind to ${tc.expectedModelId}`
+        );
+      }
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });

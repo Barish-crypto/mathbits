@@ -194,6 +194,8 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /fibonacci|golden\s*ratio|ty le vang/, title: "Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618 trong Tự nhiên" },
   { pattern: /crispr|cas9|gene\s*edit|chinh sua gen/, title: "CRISPR-Cas9 — Chiếc kéo Sinh học Chỉnh sửa Gen" },
   { pattern: /game\s*theory|prisoner\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi/, title: "Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân" },
+  { pattern: /\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai/, title: "Mã hóa Khóa Công khai RSA — Bí mật Bảo vệ cả Internet" },
+  { pattern: /chaos\s*theory|butterfly\s*effect|lorenz\s*attractor|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/, title: "Lý thuyết Hỗn loạn & Hiệu ứng Cánh bướm — Hệ Lorenz" },
 ];
 
 export function localizeTopicTitle(
@@ -812,6 +814,46 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Multi-Head Attention chạy nhiều đầu chú ý song song cùng lúc để bắt cả ngữ pháp lẫn ý nghĩa xa nhau — tạo bước nhảy vọt cho mọi mô hình ngôn ngữ lớn!",
   },
+
+  // 26. RSA Public Key Encryption — Prime Trapdoor, Public/Private Keys & HTTPS
+  rsa_trapdoor_primes: {
+    title: "1. Phép nhân 1 giây — Tách ngược mất hàng tỷ năm!",
+    purpose: "Nhân 2 số nguyên tố lớn p × q = n cực dễ, nhưng phân tích ngược n bất khả thi.",
+    script:
+      "Nhân hai số nguyên tố khổng lồ p và q thành n = p·q chỉ tốn 1 phần triệu giây — nhưng cho trước n 2048 bit rồi tách ngược lại p và q sẽ khiến siêu máy tính mất hàng tỷ năm!",
+  },
+  rsa_public_private_keys: {
+    title: "2. Ổ khóa Công khai (e, n) & Chìa Bí mật (d, n)",
+    purpose: "Từ hàm Euler φ(n) = (p-1)(q-1), chọn e và d thỏa e·d ≡ 1 (mod φ(n)).",
+    script:
+      "Từ hàm Euler φ(n) = (p-1)(q-1), RSA tạo ra 2 khóa: Khóa công khai (e, n) gửi khắp thế giới để khóa tin bằng c = m^e mod n, nhưng chỉ Khóa bí mật d thỏa e·d ≡ 1 (mod φ(n)) mới mở được!",
+  },
+  rsa_modular_https: {
+    title: "3. Chiếc khiên HTTPS bảo vệ ngân hàng & cả Internet!",
+    purpose: "Giải mã m = c^d mod n bảo mật giao dịch TLS, chữ ký số và đối mặt kỷ nguyên lượng tử.",
+    script:
+      "Mỗi khi bạn mở trang HTTPS hay chuyển khoản ngân hàng, phép tính m = c^d mod n của RSA âm thầm bảo vệ dữ liệu — cho đến khi máy tính lượng tử với thuật toán Shor thách thức nó!",
+  },
+
+  // 27. Chaos Theory Butterfly Effect — Deterministic Sensitivity, Lorenz Attractor & Lyapunov Horizon
+  chaos_butterfly_sensitivity: {
+    title: "1. Sai số 0.0001 — Kết quả khác nhau 1 trời 1 vực!",
+    purpose: "Hệ tất định phi tuyến nhạy cảm cực độ với điều kiện ban đầu (Hiệu ứng Cánh bướm).",
+    script:
+      "Hỗn loạn KHÔNG phải là ngẫu nhiên! Ngay cả khi phương trình hoàn toàn chính xác, chỉ cần sai số ban đầu 0.0001 thôi, hai quỹ đạo sẽ tách xa nhau hoàn toàn — đó là Hiệu ứng Cánh bướm!",
+  },
+  chaos_lorenz_attractor: {
+    title: "2. Hấp dẫn tử Lorenz — Đôi cánh bướm toán học!",
+    purpose: "Hệ 3 phương trình vi phân Lorenz (σ=10, ρ=28, β=8/3) vẽ quỹ đạo không bao giờ lặp lại.",
+    script:
+      "Nhà khí tượng Edward Lorenz phát hiện hệ 3 phương trình với σ=10, ρ=28, β=8/3 tạo nên Hấp dẫn tử Lorenz hình đôi cánh bướm: quỹ đạo bị giam mãi trong vùng hữu hạn nhưng chẳng bao giờ lặp lại!",
+  },
+  chaos_lyapunov_horizon: {
+    title: "3. Vì sao dự báo thời tiết không thể chuẩn sau 2 tuần?",
+    purpose: "Số mũ Lyapunov dương λ > 0 khiến sai số phóng đại theo hàm mũ e^(λt).",
+    script:
+      "Vì số mũ Lyapunov λ dương khiến sai số nhỏ nhất phóng đại theo hàm mũ e^(λt), ngay cả siêu máy tính mạnh nhất cũng không thể dự báo chính xác từng cơn bão quá 2 tuần!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -989,7 +1031,11 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(topicProbe)
+    /\brsa\b|public\s*key|asymmetric\s*encrypt|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicProbe)
+      ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][sceneIndex % 3] ?? null)
+      : /chaos\s*theory|butterfly\s*effect|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(topicProbe)
+        ? (["chaos_butterfly_sensitivity", "chaos_lorenz_attractor", "chaos_lyapunov_horizon"][sceneIndex % 3] ?? null)
+        : /game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(topicProbe)
       ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][sceneIndex % 3] ?? null)
       : /double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(topicProbe)
         ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][sceneIndex % 3] ?? null)

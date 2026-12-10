@@ -84,6 +84,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
   const m81Ctx = buildCanonicalSemanticContext(originalTopic);
   const m83Plan = planM83RenderMode(m81Ctx);
 
+  // 1b. RSA Public Key Encryption (asymmetric cryptography — distinct from SHA-256 PoW)
+  if (/\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|ma\s*hoa\s*rsa/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "RSA Public Key Encryption",
+      language: detectedLang,
+      domain: "cryptography",
+      subdomain: "asymmetric_public_key_cryptography",
+      coreConcepts: [
+        "Prime Factorization & Modulus n = p·q",
+        "Euler's Totient φ(n) = (p-1)(q-1)",
+        "Public Key (e, n) & Private Key (d, n) where e·d ≡ 1 (mod φ(n))",
+        "Modular Exponentiation c = m^e mod n & m = c^d mod n",
+      ],
+      relatedConcepts: ["Trapdoor One-Way Function", "HTTPS / TLS Security", "Digital Signatures", "2048-bit RSA"],
+      conceptDependencies: [
+        { from: "Prime Factorization & Modulus n = p·q", to: "Euler's Totient φ(n) = (p-1)(q-1)" },
+        { from: "Euler's Totient φ(n) = (p-1)(q-1)", to: "Public Key (e, n) & Private Key (d, n) where e·d ≡ 1 (mod φ(n))" },
+        { from: "Public Key (e, n) & Private Key (d, n) where e·d ≡ 1 (mod φ(n))", to: "Modular Exponentiation c = m^e mod n & m = c^d mod n" },
+      ],
+      learningObjectives: [
+        "Explain why multiplying two large primes p·q = n is effortless while factoring n classically is intractable.",
+        "Trace RSA key generation, public-key encryption c = m^e mod n, and private-key decryption m = c^d mod n.",
+      ],
+      relevantAlgorithms: ["sim_bitcoin_pow", "crypto_sha256"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Prime Factorization Trapdoor & Public/Private Modular Exponentiation Pipeline"],
+      excludedConcepts: ["neural networks", "neurons", "gradient descent", "dna helix"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.1 canonical semantic context + RSA asymmetric cryptography ontology",
+    };
+  }
+
   // 1. Bitcoin / Proof of Work / SHA-256 (Vietnamese "Thuật toán Bitcoin" & English)
   if (/bitcoin|proof of work|sha-?256|dao bitcoin|thuat toan bitcoin/.test(f)) {
     return {
@@ -845,6 +879,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.96,
       evidenceSource: "M7.9/M7.10 + astronomy ontology (Kepler / Newtonian gravitation)",
+    };
+  }
+
+  if (/chaos\s*theory|butterfly\s*effect|lorenz\s*attractor|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Chaos Theory Butterfly Effect",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "nonlinear_dynamics_and_chaos",
+      coreConcepts: [
+        "Deterministic Chaos (Nonlinear ODEs Without Randomness)",
+        "Sensitive Dependence on Initial Conditions (Butterfly Effect)",
+        "Lorenz Strange Attractor (σ=10, ρ=28, β=8/3)",
+        "Positive Lyapunov Exponent λ > 0 & Predictability Horizon",
+      ],
+      relatedConcepts: ["Phase Space Trajectory", "Double Pendulum", "Weather Forecast Horizon"],
+      conceptDependencies: [
+        { from: "Deterministic Chaos (Nonlinear ODEs Without Randomness)", to: "Sensitive Dependence on Initial Conditions (Butterfly Effect)" },
+        { from: "Sensitive Dependence on Initial Conditions (Butterfly Effect)", to: "Lorenz Strange Attractor (σ=10, ρ=28, β=8/3)" },
+        { from: "Lorenz Strange Attractor (σ=10, ρ=28, β=8/3)", to: "Positive Lyapunov Exponent λ > 0 & Predictability Horizon" },
+      ],
+      learningObjectives: [
+        "Distinguish deterministic chaos from randomness by showing how tiny initial differences diverge exponentially via e^(λt).",
+        "Interpret the Lorenz strange attractor (σ=10, ρ=28, β=8/3) and why positive Lyapunov exponents limit weather forecasting.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      expectedVisualRepresentations: ["Lorenz Strange Attractor & Dual Diverging Trajectories with Lyapunov Growth"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "pure randomness"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + nonlinear dynamics & Lorenz chaos ontology",
     };
   }
 
