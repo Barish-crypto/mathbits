@@ -6740,6 +6740,17 @@ def main() -> None:
             pills = [("SO SÁNH", str(live_comps)), ("ĐỔI CHỖ", str(live_swaps)), ("TỐC ĐỘ", comp_label)]
         pills = pills[:3]
 
+        def fit_single_line_px(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
+            s = str(txt or "").strip()
+            if not s:
+                return ""
+            if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
+                return s
+            ell = "…"
+            while len(s) > 1 and draw.textbbox((0, 0), s + ell, font=fnt)[2] > max_w:
+                s = s[:-1]
+            return s + ell
+
         if is_portrait and pills:
             p_top = stage_rect[3] + 18
             p_h = 84
@@ -6750,8 +6761,8 @@ def main() -> None:
                 draw.rounded_rectangle([px, p_top, px + p_w, p_top + p_h], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
                 draw.rounded_rectangle([px + 12, p_top + 10, px + 16, p_top + p_h - 10], radius=2, fill=accent)
                 max_pill_txt_w = max(40, p_w - 36)
-                pk_fit = (wrap_lines_exact(draw, pk, fonts["mono_xs"], max_pill_txt_w, max_lines=1) or [pk[:14]])[0]
-                pv_fit = (wrap_lines_exact(draw, pv, fonts["bold_sm"], max_pill_txt_w, max_lines=1) or [pv[:16]])[0]
+                pk_fit = fit_single_line_px(pk, fonts["mono_xs"], max_pill_txt_w)
+                pv_fit = fit_single_line_px(pv, fonts["bold_sm"], max_pill_txt_w)
                 draw.text((px + 26, p_top + 12), pk_fit, font=fonts["mono_xs"], fill=(148, 163, 184))
                 draw.text((px + 26, p_top + 40), pv_fit, font=fonts["bold_sm"], fill=(255, 255, 255))
             cap_top = p_top + p_h + 18
@@ -6759,12 +6770,13 @@ def main() -> None:
             rx0 = stage_rect[2] + 24
             rw = right_safe_x - rx0
             ph = (stage_h - 24) // max(1, len(pills))
+            max_ls_txt_w = max(40, rw - 40)
             for pi, (pk, pv) in enumerate(pills):
                 py = stage_top + pi * (ph + 12)
                 draw.rounded_rectangle([rx0, py, rx0 + rw, py + ph], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
                 draw.rounded_rectangle([rx0 + 12, py + 14, rx0 + 17, py + ph - 14], radius=2, fill=accent)
-                draw.text((rx0 + 28, py + 18), pk[:18], font=fonts["mono_xs"], fill=(148, 163, 184))
-                draw.text((rx0 + 28, py + 52), pv[:20], font=fonts["bold_md"], fill=(255, 255, 255))
+                draw.text((rx0 + 28, py + 18), fit_single_line_px(pk, fonts["mono_xs"], max_ls_txt_w), font=fonts["mono_xs"], fill=(148, 163, 184))
+                draw.text((rx0 + 28, py + 52), fit_single_line_px(pv, fonts["bold_md"], max_ls_txt_w), font=fonts["bold_md"], fill=(255, 255, 255))
             cap_top = int(h * 0.78)
         else:
             cap_top = stage_rect[3] + 20

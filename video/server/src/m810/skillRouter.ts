@@ -1005,12 +1005,32 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // Wave 48 domain classification so newly added STEM topics never silently fall back to physics/projectile KPIs
+  const wave48Domain =
+    /huffman|bloom\s*filter/.test(f)
+      ? "algorithms"
+      : /monte\s*carlo|euler'?s?\s*identity/.test(f)
+        ? "mathematics"
+        : /gradient\s*descent|k-?means|unsupervised\s*cluster/.test(f)
+          ? "ai"
+          : /action\s*potential|neuron\s*action/.test(f)
+            ? "biology"
+            : /catalyst|activation\s*energy/.test(f)
+              ? "chemistry"
+              : /gravitational\s*lensing/.test(f)
+                ? "astronomy"
+                : /diffie-?hellman|key\s*exchange/.test(f)
+                  ? "cryptography"
+                  : /doppler\s*effect|time\s*dilation|special\s*relativity/.test(f)
+                    ? "physics"
+                    : null;
+
   const mode = m83Plan.recommendedMode === "3d" ? "3D" : m83Plan.recommendedMode === "hybrid_2d_3d" ? "2D_WITH_OPTIONAL_3D" : "2D";
   return {
     originalTopic,
     normalizedTopic: originalTopic,
     language: detectedLang,
-    domain: sci.domain || m81Ctx.primaryDomain || "science",
+    domain: wave48Domain || sci.domain || m81Ctx.primaryDomain || "science",
     subdomain: "general_interactive_topic",
     coreConcepts: m81Ctx.knowledgeConcepts.length > 0 ? m81Ctx.knowledgeConcepts.slice(0, 5) : [originalTopic, "Core Mechanism", "Parameters"],
     relatedConcepts: ["Interactive Exploration", "Verification"],

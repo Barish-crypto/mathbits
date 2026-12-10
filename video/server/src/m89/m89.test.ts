@@ -1204,11 +1204,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
     }
   });
 
-  it("16. Guarantees every topic in the 30-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50, 55 & 59 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
+  it("16. Guarantees every topic in the 42-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50, 55 & 59 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
     const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
     const { getViralHookLines } = await import("./viralMotionBridge.js");
 
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 30, "Autonomous curated catalog must contain 30 topics");
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 42, "Autonomous curated catalog must contain 42 topics");
 
     const strict34Topics = new Set([
       "Fibonacci and Golden Ratio",

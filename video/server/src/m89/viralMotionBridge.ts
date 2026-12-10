@@ -170,6 +170,43 @@ export function shouldUseSimulationStatPills(visualMode: ViralVisualMode, rawPil
 export function getViralHookLines(topic: string, title: string, locale: M89VideoLocale): string[] {
   const txt = `${topic} ${title}`.toLowerCase();
   if (locale === "vi") {
+    // Wave 48 — +12 STEM topics (each line <= 34 chars for zero 9:16 mobile clipping)
+    if (/huffman/.test(txt)) {
+      return ["Cách ZIP nén file nhỏ đi 50%", "mà KHÔNG MẤT 1 BIT nào: Huffman!"];
+    }
+    if (/bloom\s*filter/.test(txt)) {
+      return ["Kiểm tra 1 TỶ tài khoản trong 1ms", "bằng mảng bit: Bloom Filter!"];
+    }
+    if (/monte\s*carlo/.test(txt)) {
+      return ["Ném phi tiêu NGẪU NHIÊN lại", "tính ra số Pi: Monte Carlo!"];
+    }
+    if (/euler'?s?\s*identity|beautiful\s*equation/.test(txt)) {
+      return ["Phương trình đẹp nhất Toán học:", "e^(iπ) + 1 = 0 nối 5 hằng số!"];
+    }
+    if (/doppler/.test(txt)) {
+      return ["Vì sao còi xe cứu thương đổi giọng", "khi chạy ngang? Hiệu ứng Doppler!"];
+    }
+    if (/time\s*dilation|special\s*relativity/.test(txt)) {
+      return ["Bay gần tốc độ ánh sáng —", "Thời gian TRÔI CHẬM LẠI thế nào?"];
+    }
+    if (/gradient\s*descent/.test(txt)) {
+      return ["Cách AI tự học từ sai số:", "Thuật toán leo dốc Gradient!"];
+    }
+    if (/k-?means|unsupervised\s*cluster/.test(txt)) {
+      return ["Không cần nhãn — AI tự gom nhóm", "dữ liệu bằng K-Means thế nào?"];
+    }
+    if (/action\s*potential|neuron\s*action/.test(txt)) {
+      return ["Não phát xung điện 100 m/s", "nhờ kênh ion Na+/K+ thế nào?"];
+    }
+    if (/catalyst|activation\s*energy/.test(txt)) {
+      return ["Chất xúc tác tăng tốc phản ứng", "gấp TRIỆU lần mà không hao hụt!"];
+    }
+    if (/gravitational\s*lensing/.test(txt)) {
+      return ["Thiên hà bẻ cong ánh sáng như", "thấu kính khổng lồ trong vũ trụ!"];
+    }
+    if (/diffie-?hellman/.test(txt)) {
+      return ["Tạo chung MẬT KHẨU BÍ MẬT", "giữa nơi công cộng: Diffie-Hellman!"];
+    }
     if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
       return ["QuickSort nhanh thần tốc...", "nhưng 1 lỗi làm nó chậm O(n^2)!"];
     }
