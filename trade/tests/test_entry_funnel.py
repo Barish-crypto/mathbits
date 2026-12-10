@@ -39,6 +39,7 @@ class FunnelTest(unittest.TestCase):
         self.assertEqual(ef.group_of("M1 ATR 700.0 points outside [20, 600]"), "Volatility")
         self.assertEqual(ef.group_of("Market data stale: symbol time lag 1260 s"), "Data")
         self.assertEqual(ef.group_of("Waiting for an M5 liquidity sweep"), "Setup")
+        self.assertEqual(ef.group_of("Livermore setup rejected: D1/H1 trend neutral"), "Livermore")
 
     def test_counts_only_the_last_session(self):
         lines = [

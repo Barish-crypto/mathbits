@@ -32,6 +32,7 @@ OUT = os.path.join(ROOT, "backtests", "reports", "funnel.md")
 
 # Grouped so the report answers "which layer costs me the most" at a glance.
 GROUPS = (
+    ("Livermore", ("Livermore", "pivotal", "pivot breakout")),
     ("Chain", ("M1 BOS", "M1 retest", "M1 confirmation", "pullback")),
     ("Setup", ("sweep", "setup level", "Setup expired")),
     ("Money", ("Min lot loss", "Risk budget", "exceeds budget")),
