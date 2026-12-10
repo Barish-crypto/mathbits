@@ -139,6 +139,12 @@ class GoldBatTest(unittest.TestCase):
         self.assertGreater(1.5 * 3.771, budget)
         self.assertLess(0.6 * 7.86, budget)
 
+    def test_no_timeout_command_that_breaks_redirection(self):
+        """timeout /t fails with 'Input redirection is not supported' in non-interactive shells."""
+        self.assertNotIn("timeout /t", self.text)
+        self.assertIn("ping -n 7 127.0.0.1 >nul", self.text)
+        self.assertIn("ping -n 3 127.0.0.1 >nul", self.text)
+
 
 if __name__ == "__main__":
     unittest.main()

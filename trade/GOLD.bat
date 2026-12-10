@@ -47,7 +47,7 @@ if not exist "Trade.mqh" (
   goto END
 )
 "%MT5%\MetaEditor64.exe" /compile:"%CD%\%EXPERT%.mq5" /log:"%CD%\compile_gsv2.log" >nul 2>&1
-timeout /t 6 >nul
+ping -n 7 127.0.0.1 >nul
 powershell -NoProfile -Command "$t = Get-Content -LiteralPath 'compile_gsv2.log' -Encoding Unicode -Raw; if ($t -notmatch 'Result: 0 errors') { exit 1 }"
 if errorlevel 1 (
   echo   ERROR: compile failed. See compile_gsv2.log
@@ -449,7 +449,7 @@ echo [5/5] launching MetaTrader...
 >>"%CD%\startup.ini" echo Period=M1
 >>"%CD%\startup.ini" echo ExpertParameters=%PRESET%
 taskkill /f /im terminal64.exe >nul 2>&1
-timeout /t 2 >nul
+ping -n 3 127.0.0.1 >nul
 start "" "%MT5%\terminal64.exe" /config:"%CD%\startup.ini"
 echo.
 echo   Chart: XAUUSD M1
