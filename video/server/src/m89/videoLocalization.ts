@@ -179,6 +179,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /ideal gas|khi ly tuong/, title: "Định luật khí lý tưởng — Phương trình PV = nRT" },
   { pattern: /quantum|wave particle duality/, title: "Lưỡng tính sóng-hạt trong Vật lý lượng tử" },
   { pattern: /solar system|kepler|planetary orbit/, title: "Hệ Mặt Trời — Quỹ đạo hành tinh theo Kepler" },
+  { pattern: /atomic structure|ph scale|bohr|chemistry/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
   { pattern: /sha-?256|cryptographic hash/, title: "Hàm băm mật mã SHA-256 & Hiệu ứng tuyết lở" },
   { pattern: /chemical kinetics|reaction rate|arrhenius/, title: "Động hóa học — Tốc độ phản ứng & Phương trình Arrhenius" },
   { pattern: /acid base|ph titration/, title: "Cân bằng axit-bazơ & Thang đo pH" },
@@ -442,6 +443,46 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Còn tích phân là ghép vô số dải mảnh để tính diện tích dưới đường cong: từ 0 đến 3 bằng đúng 9.00 — mảnh ghép ngược hoàn hảo của đạo hàm!",
   },
+
+  // 8. Chemistry — Atomic Structure, pH Scale & Balanced Reaction
+  chem_bohr_atom: {
+    title: "1. Bên trong nguyên tử Carbon có gì?",
+    purpose: "Lớp K có 2 electron, lớp ngoài cùng L có 4 electron hóa trị quay quanh hạt nhân 6p+.",
+    script:
+      "Mọi sự sống đều xoay quanh nguyên tử Carbon! Hạt nhân mang 6 proton, lớp trong giữ 2 electron còn lớp ngoài có đúng 4 electron hóa trị sẵn sàng liên kết.",
+  },
+  chem_ph_scale: {
+    title: "2. Bí mật thang đo pH — Mỗi bậc gấp 10 lần!",
+    purpose: "pH = -log10[H+]: từ axit mạnh (0..6) qua trung tính (7) đến bazơ mạnh (8..14).",
+    script:
+      "Thang đo pH từ 0 đến 14 chạy theo hàm logarit! Nghĩa là mỗi khi pH giảm 1 đơn vị, độ axit trong dung dịch lập tức tăng vọt GẤP 10 LẦN!",
+  },
+  chem_water_reaction: {
+    title: "3. Phản ứng cân bằng: 2H2 + O2 tạo ra 2H2O",
+    purpose: "Bảo toàn nguyên tử tuyệt đối: 4 nguyên tử H kết hợp 2 nguyên tử O thành 2 phân tử nước.",
+    script:
+      "Khi 2 phân tử Hydro va chạm 1 phân tử Oxy, không một nguyên tử nào biến mất — 4 Hydro và 2 Oxy tái cấu trúc thành đúng 2 phân tử nước H2O!",
+  },
+
+  // 9. Astronomy — Solar System, Kepler II & Escape Velocity
+  astro_solar_orbits: {
+    title: "1. Tại sao hành tinh gần Mặt Trời quay siêu nhanh?",
+    purpose: "Theo v = sqrt(GM/r), Sao Thủy và Sao Kim quay nhanh hơn hẳn Trái Đất và Sao Hỏa.",
+    script:
+      "Trong Hệ Mặt Trời, hành tinh càng gần Mặt Trời chịu lực hấp dẫn càng mạnh nên phải quay càng nhanh — Sao Thủy hoàn thành 1 năm chỉ trong 88 ngày!",
+  },
+  astro_kepler_second: {
+    title: "2. Định luật Kepler II — Quỹ đạo Elip tăng tốc!",
+    purpose: "Hành tinh đi qua điểm Cận Nhật cực nhanh và chậm lại khi ra xa điểm Viễn Nhật.",
+    script:
+      "Các hành tinh không quay tròn mà đi theo quỹ đạo Elip! Càng tiến sát điểm Cận Nhật, nó càng tăng tốc vọt lên để quét diện tích bằng nhau trong thời gian bằng nhau.",
+  },
+  astro_escape_velocity: {
+    title: "3. Vận tốc thoát vũ trụ: Trái Đất vs Sao Mộc!",
+    purpose: "Trái Đất cần 11.2 km/s, nhưng thoát khỏi Sao Mộc cần tới 59.5 km/s!",
+    script:
+      "Để tên lửa thoát khỏi lực hút Trái Đất cần đạt 11.2 km mỗi giây — còn trên Sao Mộc khổng lồ, con số đó tăng vọt lên tới 59.5 km mỗi giây!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -597,8 +638,17 @@ export function localizeSceneContent(
   let purpose = scene.purpose || scene.conceptsCovered.slice(0, 3).join(" | ");
   let localizedScript: string | null = null;
 
-  if (key && SCENE_TEMPLATES_VI_BY_KEY[key]) {
-    const tpl = SCENE_TEMPLATES_VI_BY_KEY[key]!;
+  const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
+  const domainFallbackKey =
+    /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
+      ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+      : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
+        ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+        : null;
+  const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
+
+  if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {
+    const tpl = SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]!;
     title = tpl.title;
     purpose = tpl.purpose;
     localizedScript = tpl.script;

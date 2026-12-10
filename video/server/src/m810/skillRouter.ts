@@ -414,6 +414,80 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  if (/chem|atom|molecule|acid|base|\bph\b|hoa hoc|nguyen tu|phan tu/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Atomic Structure and pH Scale",
+      language: detectedLang,
+      domain: "chemistry",
+      subdomain: "atomic_and_acid_base_chemistry",
+      coreConcepts: [
+        "Bohr Atomic Shells (K=2e-, L=4e- for Carbon Z=6)",
+        "Logarithmic pH Scale (pH = -log10[H+])",
+        "Acidic (<7), Neutral (=7), Basic (>7) Solutions",
+        "Conservation of Mass in Balanced Reactions (2H2 + O2 -> 2H2O)",
+      ],
+      relatedConcepts: ["Valence Electrons", "Hydrogen Ion Concentration", "Stoichiometry"],
+      conceptDependencies: [
+        { from: "Bohr Atomic Shells (K=2e-, L=4e- for Carbon Z=6)", to: "Conservation of Mass in Balanced Reactions (2H2 + O2 -> 2H2O)" },
+        { from: "Logarithmic pH Scale (pH = -log10[H+])", to: "Acidic (<7), Neutral (=7), Basic (>7) Solutions" },
+      ],
+      learningObjectives: [
+        "Visualize K/L electron shells in a Carbon atom and explain how 4 valence electrons form chemical bonds.",
+        "Explain why each 1-unit change on the pH scale corresponds to a 10x change in [H+] concentration.",
+        "Verify atom conservation in the balanced synthesis reaction 2H2 + O2 -> 2H2O.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "chem_reaction_kinetics"],
+      expectedVisualRepresentations: [
+        "30fps Bohr Atomic Orbital Animation",
+        "Interactive pH 0..14 Logarithmic Indicator Bar",
+        "Balanced 2H2 + O2 -> 2H2O Molecular Collision Stage",
+      ],
+      excludedConcepts: ["bitcoin", "neural network", "sorting"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + chemistry ontology (Bohr / pH / stoichiometry)",
+    };
+  }
+
+  if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thien van|he mat troi|hanh tinh|ho den/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Solar System Orbits and Kepler Laws",
+      language: detectedLang,
+      domain: "astronomy",
+      subdomain: "orbital_mechanics_and_planetary_science",
+      coreConcepts: [
+        "Orbital Velocity v = sqrt(GM/r) (Inner Planets Orbit Faster)",
+        "Kepler's Second Law (Equal Areas Swept in Equal Times)",
+        "Perihelion Speedup vs Aphelion Slowdown",
+        "Planetary Escape Velocity v_esc = sqrt(2GM/R)",
+      ],
+      relatedConcepts: ["Gravitational Constant G", "Elliptical Orbits", "Earth 11.2 km/s vs Jupiter 59.5 km/s"],
+      conceptDependencies: [
+        { from: "Orbital Velocity v = sqrt(GM/r) (Inner Planets Orbit Faster)", to: "Kepler's Second Law (Equal Areas Swept in Equal Times)" },
+        { from: "Kepler's Second Law (Equal Areas Swept in Equal Times)", to: "Planetary Escape Velocity v_esc = sqrt(2GM/R)" },
+      ],
+      learningObjectives: [
+        "Explain why inner planets like Mercury orbit faster than outer planets like Mars.",
+        "Visualize Kepler's Second Law showing faster orbital motion near perihelion than aphelion.",
+        "Compare escape velocities across Moon (2.4 km/s), Mars (5.0 km/s), Earth (11.2 km/s), and Jupiter (59.5 km/s).",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_orbital_kepler"],
+      expectedVisualRepresentations: [
+        "30fps Inner Solar System Orbital Animation",
+        "Kepler II Elliptical Orbit Speedup Visualization",
+        "Planetary Escape Velocity Comparison Chart",
+      ],
+      excludedConcepts: ["bitcoin", "neural network", "sorting"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + astronomy ontology (Kepler / Newtonian gravitation)",
+    };
+  }
+
   if (/quantum|luong tu|wavefunction|schrodinger|uncertainty/.test(f)) {
     return {
       originalTopic,
