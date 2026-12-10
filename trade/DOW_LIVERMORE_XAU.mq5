@@ -483,6 +483,7 @@ void ModifyAllStops(double newSL)
 
 void CloseAllPositions(string why)
 {
+   bool allClosed = true;
    for(int i = PositionsTotal() - 1; i >= 0; i--)
    {
       ulong t = PositionGetTicket(i);
@@ -496,8 +497,17 @@ void CloseAllPositions(string why)
       {
          LogTrade("CLOSE", why, vol, px, profit);
       }
+      else
+      {
+         allClosed = false;
+         PrintFormat("[CLOSE] failed ticket=%I64u ret=%d (%s)", t,
+                     trade.ResultRetcode(), trade.ResultRetcodeDescription());
+      }
    }
-   g_units = 0; g_baseLot = 0; g_initRisk = 0; g_lastAdd = 0; g_entryAvg = 0; g_posDir = 0;
+   if(allClosed)
+   {
+      g_units = 0; g_baseLot = 0; g_initRisk = 0; g_lastAdd = 0; g_entryAvg = 0; g_posDir = 0;
+   }
 }
 
 //+------------------------------------------------------------------+

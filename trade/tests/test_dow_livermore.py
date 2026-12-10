@@ -86,6 +86,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
     def test_friday_close_actually_flattens_open_positions(self):
         self.assertIn('CloseAllPositions("friday close");', self.src)
 
+    def test_close_all_positions_resets_state_only_when_all_closed(self):
+        self.assertIn("bool allClosed = true;", self.src)
+        self.assertIn("allClosed = false;", self.src)
+        self.assertIn("if(allClosed)", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
