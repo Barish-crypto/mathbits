@@ -139,6 +139,38 @@ const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     feasibility: 0.98,
     nicheTags: ["sorting", "algorithms", "cryptography", "vi"],
   },
+  {
+    topic: "Binary Search",
+    domain: "algorithms",
+    language: "en",
+    educationalValue: 0.95,
+    feasibility: 0.98,
+    nicheTags: ["algorithms", "search", "cs"],
+  },
+  {
+    topic: "QuickSort",
+    domain: "algorithms",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.98,
+    nicheTags: ["sorting", "algorithms", "cs"],
+  },
+  {
+    topic: "Atomic Structure and pH Scale",
+    domain: "chemistry",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.96,
+    nicheTags: ["chemistry", "atoms", "ph", "science"],
+  },
+  {
+    topic: "Solar System Orbits and Kepler Laws",
+    domain: "astronomy",
+    language: "en",
+    educationalValue: 0.95,
+    feasibility: 0.96,
+    nicheTags: ["astronomy", "solar_system", "kepler", "space"],
+  },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {

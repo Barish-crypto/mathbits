@@ -117,6 +117,12 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/calculus|derivative|integral|giải tích|đạo hàm/.test(txt)) {
       return ["Đạo hàm & Tích phân thực chất", "là 2 mặt của cùng 1 đồng xu!"];
     }
+    if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt)) {
+      return ["Mỗi bậc pH thay đổi độ axit", "GẤP 10 LẦN — Bạn có biết?!"];
+    }
+    if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt)) {
+      return ["Muốn thoát khỏi lực hút Sao Mộc?", "Tên lửa phải bay 59.5 km/GIÂY!"];
+    }
   }
   const localized = localizeTopicTitle(topic, title, locale);
   return [localized];
