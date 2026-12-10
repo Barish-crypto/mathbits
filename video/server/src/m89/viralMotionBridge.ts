@@ -114,6 +114,15 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/dna|adn|helix|nhân đôi/.test(txt)) {
       return ["3 TỶ cặp base DNA tự nhân đôi", "gần như KHÔNG SAI SÓT!"];
     }
+    if (/photosynthesis|quang hợp/.test(txt)) {
+      return ["Cây xanh biến ÁNH SÁNG + CO2", "thành OXY & ĐƯỜNG bằng cách nào?"];
+    }
+    if (/genetic\s*algorithm|di truyền/.test(txt)) {
+      return ["AI tiến hóa lời giải tối ưu", "y hệt CHỌN LỌC TỰ NHIÊN!"];
+    }
+    if (/newton|định luật newton|cơ học/.test(txt)) {
+      return ["Chỉ 3 định luật F = m·a mà giải", "được cả TÊN LỬA lẫn QUỸ ĐẠO!"];
+    }
     if (/calculus|derivative|integral|giải tích|đạo hàm/.test(txt)) {
       return ["Đạo hàm & Tích phân thực chất", "là 2 mặt của cùng 1 đồng xu!"];
     }

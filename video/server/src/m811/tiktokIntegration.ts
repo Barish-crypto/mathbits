@@ -314,6 +314,24 @@ function buildDomainEducationalHooks(
       `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
     ];
   }
+  if (/photosynthesis|quang hợp/i.test(localizedTitle)) {
+    return [
+      `Cây xanh dùng ánh sáng Mặt Trời biến CO2 + nước thành Glucose và Oxy như thế nào?`,
+      `Khám phá cỗ máy quang hợp 6CO2 + 6H2O -> C6H12O6 + 6O2 trong từng tế bào lá!`,
+    ];
+  }
+  if (/genetic\s*algorithm|di truyền/i.test(localizedTitle)) {
+    return [
+      `Thuật toán Di truyền lai ghép & đột biến lời giải để tìm cực trị tối ưu như thế nào?`,
+      `Xem quần thể AI tự tiến hóa qua từng thế hệ chọn lọc tự nhiên ngay trên đồ thị!`,
+    ];
+  }
+  if (/newton|cơ học/i.test(localizedTitle)) {
+    return [
+      `Chỉ với F = m·a, 3 định luật Newton dự đoán chính xác từ quả táo rơi đến quỹ đạo vệ tinh!`,
+      `Hiểu trực quan quán tính, gia tốc và phản lực qua mô phỏng cơ học sống động!`,
+    ];
+  }
   if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio/.test(d)) {
     return [
       `Chuỗi xoắn kép DNA tách mạch và dịch mã bộ ba codon thành axit amin như thế nào?`,
