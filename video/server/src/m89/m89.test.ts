@@ -102,7 +102,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
       assert.equal(vidJob.validation?.metadata.audioMode, "music_only");
       assert.equal(vidJob.validation?.metadata.voiceUsed, false);
       assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".mp4") && a.sizeBytes > 5000));
-      assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".srt")));
+      const srtArt = vidJob.artifacts.find((a) => a.fileName.endsWith(".srt"));
+      assert.ok(srtArt);
+      const srtContent = fs.readFileSync(path.join(tmpRoot, srtArt.relativePath), "utf8");
+      assert.match(srtContent, /Vật ném xiên|trọng trường|quỹ đạo/i, "Expected Vietnamese SRT captions by default");
+      assert.doesNotMatch(srtContent, /A projectile launched/i, "SRT should not contain untranslated English narration");
       assert.ok(vidJob.artifacts.some((a) => a.fileName.endsWith(".png")));
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
@@ -328,5 +332,69 @@ describe("M8.9 — Universal Experience Exporter", () => {
       brandName: "off",
     });
     assert.doesNotMatch(vfOff, /text='MathBits'/);
+  });
+
+  it("7. Renders full Vietnamese on-screen text by default (LĨNH VỰC / CẢNH, localized titles, captions & metrics) with zero English header labels", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const cases = [
+      { topic: "Bitcoin Proof of Work", expectedBadge: "MẬT MÃ", expectedTitlePart: "Bitcoin" },
+      { topic: "Neural Network Forward Propagation", expectedBadge: "TRÍ TUỆ NHÂN TẠO", expectedTitlePart: "mạng nơ-ron" },
+      { topic: "A* Pathfinding", expectedBadge: "THUẬT TOÁN", expectedTitlePart: "A*" },
+      { topic: "DNA Replication", expectedBadge: "SINH HỌC", expectedTitlePart: "Nhân đôi DNA" },
+      { topic: "Projectile Motion", expectedBadge: "VẬT LÝ", expectedTitlePart: "ném xiên" },
+      { topic: "Calculus Derivatives and Integrals", expectedBadge: "TOÁN HỌC", expectedTitlePart: "Giải tích" },
+    ];
+
+    const forbiddenEnglishHeaders = [
+      /\bSCENE \d+\/\d+/,
+      /\bCRYPTOGRAPHY\b/,
+      /\bALGORITHMS\b/,
+      /\bPHYSICS\b/,
+      /\bBIOLOGY\b/,
+      /\bMATHEMATICS\b/,
+      /\bAI & ML\b/,
+      /LIVE EXECUTION TRACE/,
+      /HASH PIPELINE/,
+      /NEURAL FORWARD PASS/,
+      /DYNAMICAL TRAJECTORY/,
+      /MOLECULAR STRUCTURE/,
+      /FUNCTION CURVE/,
+    ];
+
+    for (const c of cases) {
+      const exp = await composer.composeFromTopic({ topic: c.topic });
+      const scene = exp.scenes[0]!;
+      const res = buildSceneMotionGraphics({
+        experience: exp,
+        scene,
+        sceneIndex: 0,
+        totalScenes: exp.scenes.length,
+        sceneDurationSec: 4,
+        sceneStartOffsetSec: 0,
+        totalDurationSec: 12,
+        width: 720,
+        height: 1280,
+        fps: 24,
+        metrics: [
+          ["LEVEL", "INTERMEDIATE"],
+          ["SCENES", String(exp.scenes.length)],
+          ["isValidBlock", "TRUE"],
+        ],
+      });
+
+      const joined = res.renderedTexts.join(" ").replace(/\s+/g, " ");
+      assert.ok(joined.includes("LĨNH VỰC"), `Expected LĨNH VỰC header in ${c.topic}, got: ${joined}`);
+      assert.ok(joined.includes("CẢNH 1/"), `Expected CẢNH 1/N header in ${c.topic}, got: ${joined}`);
+      assert.ok(joined.includes(c.expectedBadge), `Expected Vietnamese badge ${c.expectedBadge} in ${c.topic}`);
+      assert.ok(joined.includes(c.expectedTitlePart), `Expected Vietnamese title part "${c.expectedTitlePart}" in ${c.topic}`);
+      assert.ok(joined.includes("CẤP ĐỘ"), `Expected localized metric label CẤP ĐỘ in ${c.topic}`);
+      assert.ok(joined.includes("TRUNG CẤP"), `Expected localized metric value TRUNG CẤP in ${c.topic}`);
+      assert.ok(joined.includes("ĐÚNG"), `Expected localized boolean value ĐÚNG in ${c.topic}`);
+      assert.ok(joined.includes("MathBits"), `Expected MathBits brand badge to remain intact in ${c.topic}`);
+
+      for (const rx of forbiddenEnglishHeaders) {
+        assert.doesNotMatch(joined, rx, `Found forbidden English header ${rx} in Vietnamese output for ${c.topic}`);
+      }
+    }
   });
 });

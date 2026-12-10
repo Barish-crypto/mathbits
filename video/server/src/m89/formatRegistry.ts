@@ -90,6 +90,7 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
       includeSubtitles: true,
       includeAudio: true,
       audioMode: "music_only",
+      locale: "vi",
     },
   },
   {
@@ -263,6 +264,11 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
       );
     }
     merged.audioMode = audioMode;
+    const locale = merged.locale ?? "vi";
+    if (locale !== "vi" && locale !== "en") {
+      throw new Error(`VALIDATION_ERROR: Unsupported locale "${locale}". Expected vi or en.`);
+    }
+    merged.locale = locale;
   }
   return merged;
 }

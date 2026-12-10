@@ -2,11 +2,27 @@
  * M8.9 — Domain-Aware FFmpeg Motion Graphics Builder
  *
  * Generates rich, animated, broadcast-grade FFmpeg filtergraphs for 9:16, 16:9, and 1:1
- * educational videos using native FFmpeg 9.1 `gradients`, `drawbox`, `drawtext`, and `fade`
+ * educational videos using native FFmpeg `gradients`, `drawbox`, `drawtext`, and `fade`
  * with Windows Segoe UI / Consolas fonts (zero external npm dependencies).
+ *
+ * Supports full Vietnamese localization (default `vi`) and UTF-8 `textfile=` rendering
+ * so Vietnamese diacritics and punctuation render cleanly without filtergraph escaping issues.
  */
 import fs from "node:fs";
+import path from "node:path";
 import type { M87ComposedExperience, M87ComposedScene } from "../m87/types.js";
+import {
+  DEFAULT_M89_VIDEO_LOCALE,
+  formatHeaderPillText,
+  getCenterpieceStrings,
+  localizeMetricLabel,
+  localizeMetricValue,
+  localizeSceneContent,
+  localizeTopicTitle,
+  resolveDomainBadgeLabel,
+  type M89VideoLocale,
+  type VisualDomainBadgeKey,
+} from "./videoLocalization.js";
 
 export type VisualDomainKind =
   | "algorithms"
@@ -18,6 +34,7 @@ export type VisualDomainKind =
 
 export interface DomainTheme {
   kind: VisualDomainKind;
+  badgeKey: VisualDomainBadgeKey;
   badge: string;
   gradStart: string;
   gradEnd: string;
@@ -90,13 +107,27 @@ function escapeFontArg(fontPath: string): string {
   return fontPath.replace(/\\/g, "/").replace(/^([A-Za-z]):/, "$1\\:");
 }
 
-export function sanitizeDrawtext(input: string, maxLen = 84): string {
-  let out = input.replace(
-    /[₀-₉₊₋⁰¹²³⁴-⁹⁺⁻—–→←·•’‘“”×÷≈≤≥≠πθλΔΣ]/g,
-    (ch) => UNICODE_REPLACEMENTS[ch] ?? ch
-  );
-  out = out
+function normalizeMathGlyphs(input: string): string {
+  return input
+    .replace(
+      /[₀-₉₊₋⁰¹²³⁴-⁹⁺⁻—–→←·•’‘“”×÷≈≤≥≠πθλΔΣ]/g,
+      (ch) => UNICODE_REPLACEMENTS[ch] ?? ch
+    )
     .replace(/[\r\n]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim();
+}
+
+export function sanitizeTextfileContent(input: string, maxLen = 84): string {
+  let out = normalizeMathGlyphs(input);
+  if (out.length > maxLen) {
+    out = out.slice(0, Math.max(8, maxLen - 3)).trimEnd() + "...";
+  }
+  return out;
+}
+
+export function sanitizeDrawtext(input: string, maxLen = 84): string {
+  let out = normalizeMathGlyphs(input)
     .replace(/\\/g, "")
     .replace(/'/g, "")
     .replace(/:\s*/g, " - ")
@@ -134,12 +165,18 @@ export function wrapTextLines(text: string, maxCharsPerLine: number, maxLines: n
   return lines.slice(0, maxLines);
 }
 
-export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
+export function resolveDomainTheme(
+  domain: string,
+  topic = "",
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+): DomainTheme {
+  const t = topic.toLowerCase();
   const d = `${domain} ${topic}`.toLowerCase();
-  if (/crypto|bitcoin|hash|sha-?256|blockchain|cipher|rsa|aes/.test(d)) {
+  if (/crypto|bitcoin|hash|sha-?256|blockchain|cipher|rsa|aes|mật mã/.test(d)) {
     return {
       kind: "cryptography",
-      badge: "CRYPTOGRAPHY",
+      badgeKey: "cryptography",
+      badge: resolveDomainBadgeLabel("cryptography", locale),
       gradStart: "0x0b0a1a",
       gradEnd: "0x1e1b4b",
       accent: "f59e0b",
@@ -147,10 +184,11 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
       cardBg: "0x0f172a",
     };
   }
-  if (/\bai\b|neural|machine learning|deep learning|transformer|llm|backprop|gradient/.test(d)) {
+  if (/\bai\b|neural|machine learning|deep learning|transformer|llm|backprop|gradient|nơ-ron|trí tuệ nhân tạo/.test(d)) {
     return {
       kind: "ai",
-      badge: "AI & ML",
+      badgeKey: "ai",
+      badge: resolveDomainBadgeLabel("ai", locale),
       gradStart: "0x0c0a1d",
       gradEnd: "0x2e1065",
       accent: "a855f7",
@@ -158,10 +196,26 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
       cardBg: "0x131126",
     };
   }
-  if (/physics|projectile|orbit|gravity|wave|quantum|astronomy|planet|optics|mechanics/.test(d)) {
+  if (/calculus|derivative|integral|algebra|geometry|matrix|fourier|trigonometry|toán học|giải tích/.test(t)) {
+    return {
+      kind: "mathematics",
+      badgeKey: "mathematics",
+      badge: resolveDomainBadgeLabel("mathematics", locale),
+      gradStart: "0x081120",
+      gradEnd: "0x1e293b",
+      accent: "22d3ee",
+      accentAlt: "a78bfa",
+      cardBg: "0x0f172a",
+    };
+  }
+  if (/physics|projectile|orbit|gravity|wave|quantum|astronomy|planet|optics|mechanics|vật lý|thiên văn|ném xiên/.test(d)) {
+    const badgeKey: VisualDomainBadgeKey = /astronomy|planet|orbit|thiên văn|quỹ đạo hành tinh/.test(d)
+      ? "astronomy"
+      : "physics";
     return {
       kind: "physics",
-      badge: /astronomy|planet|orbit/.test(d) ? "ASTRONOMY" : "PHYSICS",
+      badgeKey,
+      badge: resolveDomainBadgeLabel(badgeKey, locale),
       gradStart: "0x061224",
       gradEnd: "0x0c2d48",
       accent: "38bdf8",
@@ -169,10 +223,14 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
       cardBg: "0x0b1a2e",
     };
   }
-  if (/biology|chemistry|dna|cell|molecule|atom|genetics|enzyme|protein/.test(d)) {
+  if (/biology|chemistry|dna|cell|molecule|atom|genetics|enzyme|protein|sinh học|hóa học|quang hợp/.test(d)) {
+    const badgeKey: VisualDomainBadgeKey = /chemistry|molecule|atom|hóa học|phản ứng/.test(d)
+      ? "chemistry"
+      : "biology";
     return {
       kind: "biology",
-      badge: /chemistry|molecule|atom/.test(d) ? "CHEMISTRY" : "BIOLOGY",
+      badgeKey,
+      badge: resolveDomainBadgeLabel(badgeKey, locale),
       gradStart: "0x051914",
       gradEnd: "0x064e3b",
       accent: "10b981",
@@ -180,10 +238,11 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
       cardBg: "0x08201a",
     };
   }
-  if (/math|calculus|derivative|integral|algebra|geometry|matrix|fourier|trigonometry/.test(d)) {
+  if (/math|calculus|derivative|integral|algebra|geometry|matrix|fourier|trigonometry|toán học|giải tích/.test(d)) {
     return {
       kind: "mathematics",
-      badge: "MATHEMATICS",
+      badgeKey: "mathematics",
+      badge: resolveDomainBadgeLabel("mathematics", locale),
       gradStart: "0x081120",
       gradEnd: "0x1e293b",
       accent: "22d3ee",
@@ -193,7 +252,8 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
   }
   return {
     kind: "algorithms",
-    badge: "ALGORITHMS",
+    badgeKey: "algorithms",
+    badge: resolveDomainBadgeLabel("algorithms", locale),
     gradStart: "0x09111f",
     gradEnd: "0x172554",
     accent: "22d3ee",
@@ -202,7 +262,15 @@ export function resolveDomainTheme(domain: string, topic = ""): DomainTheme {
   };
 }
 
+interface DrawTextContext {
+  sceneIndex: number;
+  textfileDir?: string;
+  counter: number;
+  renderedTexts: string[];
+}
+
 function drawTextFilter(
+  ctx: DrawTextContext,
   fontPath: string | null,
   text: string,
   opts: {
@@ -212,15 +280,33 @@ function drawTextFilter(
     fontcolor: string;
     shadow?: boolean;
     enable?: string;
+    maxLen?: number;
   }
 ): string | null {
   if (!fontPath) return null;
-  const clean = sanitizeDrawtext(text);
-  if (!clean) return null;
+  const maxLen = opts.maxLen ?? 84;
+  let textArg: string;
+  let finalRendered: string;
+
+  if (ctx.textfileDir) {
+    finalRendered = sanitizeTextfileContent(text, maxLen);
+    if (!finalRendered) return null;
+    fs.mkdirSync(ctx.textfileDir, { recursive: true });
+    const filePath = path.join(ctx.textfileDir, `dt_s${ctx.sceneIndex}_${ctx.counter++}.txt`);
+    fs.writeFileSync(filePath, finalRendered, "utf8");
+    textArg = `textfile='${escapeFontArg(filePath)}'`;
+  } else {
+    finalRendered = sanitizeDrawtext(text, maxLen);
+    if (!finalRendered) return null;
+    textArg = `text='${finalRendered}'`;
+  }
+
+  ctx.renderedTexts.push(finalRendered);
+
   const parts = [
     `fontfile='${escapeFontArg(fontPath)}'`,
     "expansion=none",
-    `text='${clean}'`,
+    textArg,
     `x=${opts.x}`,
     `y=${opts.y}`,
     `fontsize=${Math.max(12, Math.round(opts.fontsize))}`,
@@ -243,7 +329,9 @@ interface StageRect {
 }
 
 function buildDomainCenterpiece(params: {
+  ctx: DrawTextContext;
   theme: DomainTheme;
+  locale: M89VideoLocale;
   stage: StageRect;
   dur: number;
   sceneIndex: number;
@@ -251,9 +339,10 @@ function buildDomainCenterpiece(params: {
   fontBold: string | null;
   fontMono: string | null;
 }): string[] {
-  const { theme, stage, dur, sceneIndex, fontBold, fontMono } = params;
+  const { ctx, theme, locale, stage, dur, sceneIndex, fontBold, fontMono } = params;
   const f: string[] = [];
   const dStr = dur.toFixed(2);
+  const cp = getCenterpieceStrings(locale);
 
   // Stage glass card + subtle accent top border + inner grid
   f.push(`drawbox=x=${stage.x}:y=${stage.y}:w=${stage.w}:h=${stage.h}:color=${theme.cardBg}@0.82:t=fill`);
@@ -270,11 +359,11 @@ function buildDomainCenterpiece(params: {
   const innerW = Math.round(stage.w * 0.88);
   const innerY = stage.y + Math.round(stage.h * 0.16);
   const innerH = Math.round(stage.h * 0.72);
-  const labelSize = Math.max(13, Math.round(stage.h * 0.055));
+  const labelSize = Math.max(13, Math.round(stage.h * 0.052));
 
   switch (theme.kind) {
     case "algorithms": {
-      const lbl = drawTextFilter(fontMono, "LIVE EXECUTION TRACE | O(n log n)", {
+      const lbl = drawTextFilter(ctx, fontMono, cp.algorithmsHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -318,7 +407,7 @@ function buildDomainCenterpiece(params: {
     }
 
     case "mathematics": {
-      const lbl = drawTextFilter(fontMono, "FUNCTION CURVE | f(x) & TANGENT", {
+      const lbl = drawTextFilter(ctx, fontMono, cp.mathematicsHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -356,7 +445,8 @@ function buildDomainCenterpiece(params: {
     }
 
     case "physics": {
-      const lbl = drawTextFilter(fontMono, "DYNAMICAL TRAJECTORY | ORBIT & VELOCITY", {
+      const header = theme.badgeKey === "astronomy" ? cp.astronomyHeader : cp.physicsHeader;
+      const lbl = drawTextFilter(ctx, fontMono, header, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -394,7 +484,7 @@ function buildDomainCenterpiece(params: {
     }
 
     case "cryptography": {
-      const lbl = drawTextFilter(fontMono, "HASH PIPELINE | SHA-256 ROUNDS", {
+      const lbl = drawTextFilter(ctx, fontMono, cp.cryptographyHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -406,16 +496,16 @@ function buildDomainCenterpiece(params: {
       const boxH = Math.round(innerH * 0.42);
       const boxY = innerY + Math.round(innerH * 0.16);
       const gap = Math.round((innerW - boxW * 3) / 2);
-      const labels = ["INPUT", "ROUNDS", "DIGEST"];
+      const labels = cp.cryptoStages;
 
       for (let i = 0; i < 3; i++) {
         const bx = innerX + i * (boxW + gap);
         f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=0x1e293b@0.92:t=fill`);
         f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=0x${theme.accent}@0.8:t=2`);
-        const t = drawTextFilter(fontBold, labels[i]!, {
-          x: bx + Math.round(boxW * 0.16),
+        const t = drawTextFilter(ctx, fontBold, labels[i]!, {
+          x: `${bx}+(${boxW}-text_w)/2`,
           y: boxY + Math.round(boxH * 0.36),
-          fontsize: Math.max(14, Math.round(boxH * 0.24)),
+          fontsize: Math.max(13, Math.round(boxH * 0.22)),
           fontcolor: "0xffffff",
         });
         if (t) f.push(t);
@@ -431,18 +521,23 @@ function buildDomainCenterpiece(params: {
       f.push(
         `drawbox=x='${innerX}+floor(${Math.max(1, innerW - pktW)}*mod(t*0.65,1))':y=${boxY + boxH + 14}:w=${pktW}:h=8:color=0x${theme.accent}@0.98:t=fill`
       );
-      const digest = drawTextFilter(fontMono, `0000a9f3e7c1...9b4${sceneIndex}d2 (VERIFIED)`, {
-        x: innerX,
-        y: boxY + boxH + 30,
-        fontsize: Math.max(13, labelSize),
-        fontcolor: `0x${theme.accentAlt}`,
-      });
+      const digest = drawTextFilter(
+        ctx,
+        fontMono,
+        `0000a9f3e7c1...9b4${sceneIndex}d2 ${cp.cryptoVerifiedSuffix}`,
+        {
+          x: innerX,
+          y: boxY + boxH + 30,
+          fontsize: Math.max(13, labelSize),
+          fontcolor: `0x${theme.accentAlt}`,
+        }
+      );
       if (digest) f.push(digest);
       break;
     }
 
     case "ai": {
-      const lbl = drawTextFilter(fontMono, "NEURAL FORWARD PASS | LAYERS & WEIGHTS", {
+      const lbl = drawTextFilter(ctx, fontMono, cp.aiHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -497,7 +592,8 @@ function buildDomainCenterpiece(params: {
     }
 
     case "biology": {
-      const lbl = drawTextFilter(fontMono, "MOLECULAR STRUCTURE | DYNAMIC BONDS", {
+      const header = theme.badgeKey === "chemistry" ? cp.chemistryHeader : cp.biologyHeader;
+      const lbl = drawTextFilter(ctx, fontMono, header, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
         fontsize: labelSize,
@@ -552,11 +648,16 @@ export interface SceneFilterGraphInput {
   fps: number;
   metrics: Array<[string, string]>;
   brandName?: string;
+  /** Video UI/caption locale (defaults to "vi" — Vietnamese). */
+  locale?: M89VideoLocale;
+  /** Optional directory for UTF-8 drawtext `textfile=` files (recommended for FFmpeg execution). */
+  textfileDir?: string;
 }
 
 export interface SceneFilterGraphResult {
   lavfiSource: string;
   vf: string;
+  renderedTexts: string[];
 }
 
 /**
@@ -577,7 +678,18 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     metrics,
   } = input;
 
-  const theme = resolveDomainTheme(experience.domain, `${experience.topic} ${experience.title}`);
+  const locale: M89VideoLocale = input.locale ?? DEFAULT_M89_VIDEO_LOCALE;
+  const ctx: DrawTextContext = {
+    sceneIndex,
+    textfileDir: input.textfileDir,
+    counter: 0,
+    renderedTexts: [],
+  };
+
+  const theme = resolveDomainTheme(experience.domain, `${experience.topic} ${experience.title}`, locale);
+  const localizedTitle = localizeTopicTitle(experience.title || experience.topic, experience.topic, locale);
+  const localizedScene = localizeSceneContent(scene, experience, sceneIndex, locale);
+
   const fontBold = resolveFontPath("bold");
   const fontReg = resolveFontPath("regular");
   const fontMono = resolveFontPath("mono");
@@ -600,7 +712,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   filters.push(`drawbox=x=0:y=0:w=${width}:h=${topBarH}:color=0x000000@0.28:t=fill`);
   filters.push(`drawbox=x=0:y=${height - botBarH}:w=${width}:h=${botBarH}:color=0x000000@0.35:t=fill`);
 
-  // Header pill: DOMAIN | SCENE i/N (left) + Brand badge (right)
+  // Header pill: LĨNH VỰC: <DOMAIN> | CẢNH i/N (left) + Brand badge (right)
   const pillY = Math.round(height * (isPortrait ? 0.045 : 0.035));
   const pillH = Math.max(28, Math.round(height * (isPortrait ? 0.032 : 0.052)));
   const brandLabel = resolveBrandName(input.brandName);
@@ -608,33 +720,34 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const brandFontSize = Math.max(13, Math.round(pillH * 0.48));
   const brandW = brandLabel
     ? Math.min(
-        Math.round(contentW * (isPortrait ? 0.32 : 0.22)),
+        Math.round(contentW * (isPortrait ? 0.30 : 0.22)),
         Math.max(108, Math.round(brandLabel.length * brandFontSize * 0.68) + 32)
       )
     : 0;
   const maxPillW = brandLabel ? Math.max(180, contentW - brandW - brandGap) : contentW;
-  const pillW = Math.min(maxPillW, Math.round(width * (isPortrait ? 0.60 : 0.36)));
+  const pillW = Math.min(maxPillW, Math.round(width * (isPortrait ? 0.68 : 0.48)));
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=${pillW}:h=${pillH}:color=0x0f172a@0.85:t=fill`);
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
 
-  const pillFontSize = Math.max(13, Math.round(pillH * 0.46));
-  const pillText = drawTextFilter(
-    fontMono,
-    `${theme.badge} | SCENE ${sceneIndex + 1}/${totalScenes}`,
-    {
-      x: padX + 16,
-      y: pillY + Math.round((pillH - pillFontSize) / 2),
-      fontsize: pillFontSize,
-      fontcolor: `0x${theme.accent}`,
-    }
+  const pillLabel = formatHeaderPillText(theme.badge, sceneIndex, totalScenes, locale);
+  const basePillFontSize = Math.max(13, Math.round(pillH * 0.46));
+  const fittedPillFontSize = Math.max(
+    12,
+    Math.min(basePillFontSize, Math.floor((pillW - 26) / Math.max(1, pillLabel.length * 0.58)))
   );
+  const pillText = drawTextFilter(ctx, fontMono, pillLabel, {
+    x: padX + 14,
+    y: pillY + Math.round((pillH - fittedPillFontSize) / 2),
+    fontsize: fittedPillFontSize,
+    fontcolor: `0x${theme.accent}`,
+  });
   if (pillText) filters.push(pillText);
 
   if (brandLabel && brandW > 0) {
     const brandX = padX + contentW - brandW;
     filters.push(`drawbox=x=${brandX}:y=${pillY}:w=${brandW}:h=${pillH}:color=0x0f172a@0.90:t=fill`);
     filters.push(`drawbox=x=${brandX + brandW - 5}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
-    const brandDt = drawTextFilter(fontBold, brandLabel, {
+    const brandDt = drawTextFilter(ctx, fontBold, brandLabel, {
       x: `${brandX}+(${brandW}-text_w)/2`,
       y: pillY + Math.round((pillH - brandFontSize) / 2),
       fontsize: brandFontSize,
@@ -645,11 +758,11 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   }
 
   // Topic Title (bold, wrapped)
-  const titleFontSize = Math.max(24, Math.round((isPortrait ? width : height) * (isPortrait ? 0.054 : 0.052)));
+  const titleFontSize = Math.max(24, Math.round((isPortrait ? width : height) * (isPortrait ? 0.050 : 0.050)));
   const titleY = pillY + pillH + Math.round(height * 0.018);
-  const titleLines = wrapTextLines(experience.title || experience.topic, isPortrait ? 26 : 44, 2);
+  const titleLines = wrapTextLines(localizedTitle, isPortrait ? 28 : 46, 2);
   titleLines.forEach((line, idx) => {
-    const dt = drawTextFilter(fontBold, line, {
+    const dt = drawTextFilter(ctx, fontBold, line, {
       x: padX,
       y: titleY + idx * Math.round(titleFontSize * 1.18),
       fontsize: titleFontSize,
@@ -662,7 +775,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   // Scene headline + takeaway
   const sceneTitleY = titleY + titleLines.length * Math.round(titleFontSize * 1.18) + Math.round(height * 0.01);
   const sceneFontSize = Math.max(16, Math.round(titleFontSize * 0.62));
-  const sceneDt = drawTextFilter(fontBold, scene.title || `Step ${sceneIndex + 1}`, {
+  const sceneDt = drawTextFilter(ctx, fontBold, localizedScene.title, {
     x: padX,
     y: sceneTitleY,
     fontsize: sceneFontSize,
@@ -670,19 +783,25 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   });
   if (sceneDt) filters.push(sceneDt);
 
-  const purposeText = sanitizeDrawtext(
-    scene.purpose || scene.conceptsCovered.slice(0, 3).join(" | "),
-    isPortrait ? 54 : 88
+  const purposeText = (ctx.textfileDir ? sanitizeTextfileContent : sanitizeDrawtext)(
+    localizedScene.purpose,
+    isPortrait ? 60 : 94
   );
   const purposeSize = Math.max(14, Math.round(sceneFontSize * 0.78));
   const purposeY = sceneTitleY + Math.round(sceneFontSize * 1.25);
-  const purposeDt = drawTextFilter(fontReg, purposeText, {
+  const purposeDt = drawTextFilter(ctx, fontReg, purposeText, {
     x: padX,
     y: purposeY,
     fontsize: purposeSize,
     fontcolor: "0xcbd5e1",
+    maxLen: isPortrait ? 60 : 94,
   });
   if (purposeDt) filters.push(purposeDt);
+
+  // Localize metric cards
+  const localizedMetrics: Array<[string, string]> = metrics
+    .slice(0, 4)
+    .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(v, locale)]);
 
   // Responsive stage + metrics layout
   const stageTop = purposeY + Math.round(purposeSize * 1.55);
@@ -693,7 +812,9 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const stageH = Math.max(180, Math.round(height * 0.30));
     filters.push(
       ...buildDomainCenterpiece({
+        ctx,
         theme,
+        locale,
         stage: { x: padX, y: stageTop, w: contentW, h: stageH },
         dur: sceneDurationSec,
         sceneIndex,
@@ -708,11 +829,11 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const availH = Math.max(90, captionTop - metricsTop - Math.round(height * 0.02));
     const cardGap = 12;
     const cols = 2;
-    const rows = metrics.length > 2 ? 2 : 1;
+    const rows = localizedMetrics.length > 2 ? 2 : 1;
     const cardW = Math.floor((contentW - cardGap * (cols - 1)) / cols);
     const cardH = Math.min(92, Math.floor((availH - cardGap * (rows - 1)) / rows));
 
-    metrics.slice(0, 4).forEach(([k, v], idx) => {
+    localizedMetrics.forEach(([k, v], idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const cx = padX + col * (cardW + cardGap);
@@ -720,16 +841,16 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       if (cy + cardH <= captionTop - 8) {
         filters.push(`drawbox=x=${cx}:y=${cy}:w=${cardW}:h=${cardH}:color=0x0f172a@0.82:t=fill`);
         filters.push(`drawbox=x=${cx}:y=${cy}:w=4:h=${cardH}:color=0x${theme.accent}@0.9:t=fill`);
-        const kDt = drawTextFilter(fontMono, k.toUpperCase(), {
+        const kDt = drawTextFilter(ctx, fontMono, k, {
           x: cx + 14,
           y: cy + 10,
           fontsize: Math.max(12, Math.round(cardH * 0.18)),
           fontcolor: "0x94a3b8",
         });
-        const vDt = drawTextFilter(fontBold, v, {
+        const vDt = drawTextFilter(ctx, fontBold, v, {
           x: cx + 14,
           y: cy + Math.round(cardH * 0.42),
-          fontsize: Math.max(16, Math.round(cardH * 0.30)),
+          fontsize: Math.max(16, Math.round(cardH * 0.28)),
           fontcolor: "0xffffff",
         });
         if (kDt) filters.push(kDt);
@@ -742,7 +863,9 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const stageW = Math.round(contentW * 0.60);
     filters.push(
       ...buildDomainCenterpiece({
+        ctx,
         theme,
+        locale,
         stage: { x: padX, y: stageTop, w: stageW, h: bodyH },
         dur: sceneDurationSec,
         sceneIndex,
@@ -754,24 +877,24 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
 
     const rightX = padX + stageW + 18;
     const rightW = contentW - stageW - 18;
-    const count = Math.max(1, Math.min(4, metrics.length));
+    const count = Math.max(1, Math.min(4, localizedMetrics.length));
     const cardGap = 10;
     const cardH = Math.floor((bodyH - cardGap * (count - 1)) / count);
 
-    metrics.slice(0, 4).forEach(([k, v], idx) => {
+    localizedMetrics.forEach(([k, v], idx) => {
       const cy = stageTop + idx * (cardH + cardGap);
       filters.push(`drawbox=x=${rightX}:y=${cy}:w=${rightW}:h=${cardH}:color=0x0f172a@0.82:t=fill`);
       filters.push(`drawbox=x=${rightX}:y=${cy}:w=4:h=${cardH}:color=0x${theme.accent}@0.9:t=fill`);
-      const kDt = drawTextFilter(fontMono, k.toUpperCase(), {
+      const kDt = drawTextFilter(ctx, fontMono, k, {
         x: rightX + 14,
         y: cy + Math.max(6, Math.round(cardH * 0.14)),
-        fontsize: Math.max(12, Math.round(cardH * 0.2)),
+        fontsize: Math.max(12, Math.round(cardH * 0.19)),
         fontcolor: "0x94a3b8",
       });
-      const vDt = drawTextFilter(fontBold, v, {
+      const vDt = drawTextFilter(ctx, fontBold, v, {
         x: rightX + 14,
         y: cy + Math.round(cardH * 0.46),
-        fontsize: Math.max(16, Math.round(cardH * 0.3)),
+        fontsize: Math.max(16, Math.round(cardH * 0.28)),
         fontcolor: "0xffffff",
       });
       if (kDt) filters.push(kDt);
@@ -779,14 +902,14 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     });
   }
 
-  // Synced on-screen captions from scene.subtitleCues
+  // Synced on-screen captions from localized scene.subtitleCues
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${contentW}:h=${captionH}:color=0x020617@0.78:t=fill`);
   filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${contentW}:h=2:color=0x${theme.accent}@0.45:t=fill`);
 
   const cues =
-    scene.subtitleCues.length > 0
-      ? scene.subtitleCues
-      : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || scene.title }];
+    localizedScene.subtitleCues.length > 0
+      ? localizedScene.subtitleCues
+      : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || localizedScene.title }];
 
   const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.22 : 0.28)));
   const maxCapChars = isPortrait ? 38 : 72;
@@ -796,7 +919,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const cEnd = Math.max(cStart + 0.3, Math.min(sceneDurationSec, Number(cue.endSec) || sceneDurationSec));
     const lines = wrapTextLines(cue.text, maxCapChars, 2);
     lines.forEach((line, li) => {
-      const dt = drawTextFilter(fontReg, line, {
+      const dt = drawTextFilter(ctx, fontReg, line, {
         x: padX + 18,
         y: captionTop + Math.round(captionH * 0.2) + li * Math.round(capFontSize * 1.28),
         fontsize: capFontSize,
@@ -815,12 +938,12 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     `drawbox=x=${padX}:y=${progY}:w='max(12,floor(${contentW}*min(1,(${startOffStr}+t)/${totalDurStr})))':h=${progH}:color=0x${theme.accent}@0.98:t=fill`
   );
 
-  // Subtle footer brand signature below progress bar
+  // Subtle footer brand signature below progress bar (MathBits stays untranslated)
   if (brandLabel) {
     const footerSize = Math.max(12, Math.round(botBarH * 0.18));
     const footerTop = progY + progH;
     const footerY = footerTop + Math.max(4, Math.round((height - footerTop - footerSize) / 2));
-    const footerDt = drawTextFilter(fontMono, brandLabel, {
+    const footerDt = drawTextFilter(ctx, fontMono, brandLabel, {
       x: `${padX + contentW}-text_w`,
       y: Math.min(height - footerSize - 4, footerY),
       fontsize: footerSize,
@@ -838,5 +961,6 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   return {
     lavfiSource,
     vf: filters.join(","),
+    renderedTexts: ctx.renderedTexts,
   };
 }

@@ -612,6 +612,7 @@ export class M811AutonomousCreatorService {
             includeSubtitles: true,
             includeAudio: true,
             audioMode: "music_only",
+            locale: "vi",
             excludeMusicTracks: recentMusicTracks,
             acknowledgeWarnings: true,
           },

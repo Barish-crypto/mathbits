@@ -29,6 +29,7 @@ export type M89ExportJobStatus =
 
 export type M89VideoAspectRatio = "9:16" | "16:9" | "1:1";
 export type M89AudioMode = "music_only" | "voice_and_music";
+export type M89VideoLocaleOption = "vi" | "en";
 
 export interface M89ExportOptions {
   aspectRatio?: M89VideoAspectRatio;
@@ -40,6 +41,8 @@ export interface M89ExportOptions {
   includeAudio?: boolean;
   /** Audio policy for rendered video (defaults to "music_only": real background music, no voice/TTS). */
   audioMode?: M89AudioMode;
+  /** On-screen text & subtitle locale for rendered video (defaults to "vi" — Vietnamese). */
+  locale?: M89VideoLocaleOption;
   /** Optional recently used music track titles/basenames to rotate away from. */
   excludeMusicTracks?: string[];
   includeQualityReport?: boolean;

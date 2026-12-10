@@ -159,6 +159,12 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
 
     const offline = res.job.artifacts.find((a) => a.kind === "standalone_offline");
     assert.ok(offline && offline.validationStatus === "VALID");
+
+    const srt = res.job.artifacts.find((a) => a.kind === "subtitle_srt");
+    assert.ok(srt && fs.existsSync(srt.filePath), "Expected validated subtitle_srt artifact");
+    const srtText = fs.readFileSync(srt.filePath, "utf8");
+    assert.match(srtText, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, "Expected Vietnamese diacritics in autonomous video SRT");
+    assert.doesNotMatch(srtText, /\bSCENE \d+\/\d+\b/, "No English SCENE header labels allowed");
   });
 
   it("5. Atomic creation lock prevents duplicate jobs on rapid double-clicks & Idempotency-Key replays cleanly", async () => {

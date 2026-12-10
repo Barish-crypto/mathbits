@@ -4,6 +4,8 @@ export * from "./zipArchive.js";
 export * from "./formatRegistry.js";
 export * from "./profileRegistry.js";
 export * from "./videoExporter.js";
+export * from "./videoLocalization.js";
+export * from "./motionGraphics.js";
 export * from "./generators.js";
 export * from "./validators.js";
 export * from "./exportManager.js";

@@ -16,6 +16,11 @@ import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
+import {
+  DEFAULT_M89_VIDEO_LOCALE,
+  localizeSceneContent,
+  type M89VideoLocale,
+} from "./videoLocalization.js";
 
 const FFMPEG = getFFmpegCommand();
 const FFPROBE = getFFprobeCommand();
@@ -29,13 +34,18 @@ function formatMetricValue(val: unknown): string {
   return str.length > 13 ? `${str.slice(0, 10)}...` : str;
 }
 
-export function buildExperienceSrt(exp: M87ComposedExperience): string {
+export function buildExperienceSrt(
+  exp: M87ComposedExperience,
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+): string {
   const lines: string[] = [];
   let cueIndex = 1;
   let globalOffset = 0;
 
-  for (const scene of exp.scenes) {
-    for (const cue of scene.subtitleCues) {
+  for (let i = 0; i < exp.scenes.length; i++) {
+    const scene = exp.scenes[i]!;
+    const localized = localizeSceneContent(scene, exp, i, locale);
+    for (const cue of localized.subtitleCues) {
       const start = Math.max(0, globalOffset + cue.startSec);
       const end = Math.max(start + 0.3, globalOffset + Math.min(scene.durationSec, cue.endSec));
       lines.push(String(cueIndex++));
@@ -78,6 +88,7 @@ export async function renderExperienceToMp4(params: {
   const height = Number(options.height ?? 720);
   const fps = Number(options.fps ?? 24);
   const bitrateKbps = Number(options.bitrateKbps ?? 1800);
+  const locale: M89VideoLocale = options.locale ?? DEFAULT_M89_VIDEO_LOCALE;
   const timeoutMs = Number(options.timeoutMs ?? DEFAULT_EXPORT_TIMEOUT_MS);
   const maxBytes = Number(options.maxArtifactBytes ?? DEFAULT_MAX_ARTIFACT_BYTES);
 
@@ -111,6 +122,7 @@ export async function renderExperienceToMp4(params: {
       const dur = sceneDurs[i]!;
       const segPath = path.join(tempDir, `scene_${i}.mp4`);
 
+      const textfileDir = path.join(tempDir, `dt_scene_${i}`);
       const { lavfiSource, vf } = buildSceneMotionGraphics({
         experience,
         scene,
@@ -123,6 +135,8 @@ export async function renderExperienceToMp4(params: {
         height,
         fps,
         metrics: rawMetrics,
+        locale,
+        textfileDir,
       });
 
       const args = [
@@ -229,7 +243,7 @@ export async function renderExperienceToMp4(params: {
     let srtPath: string | undefined;
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");
-      fs.writeFileSync(srtPath, buildExperienceSrt(experience), "utf8");
+      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale), "utf8");
     }
 
     // Extract a real representative decoded frame to verify full video decodability
