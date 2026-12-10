@@ -65,12 +65,12 @@ input ENUM_TIMEFRAMES InpEntryTF      = PERIOD_H1;   // Entry / pivotal point ti
 input int    InpSwingLeft             = 3;           // Swing pivot bars to the left
 input int    InpSwingRight            = 3;           // Swing pivot bars to the right (confirmation)
 input int    InpTrendConfirmBars      = 2;           // Confirmed reversals before the primary flips
-input ENUM_SEC_MODE InpSecMode        = SEC_NOTOPPOSE; // Secondary trend rule
+input ENUM_SEC_MODE InpSecMode        = SEC_OFF;       // Secondary trend rule
 
 input group "=== Livermore: pivotal point ==="
-input int    InpPivotLookback         = 20;          // Bars in the pivotal range (N-bar extreme)
-input double InpBreakBufferATR        = 0.10;        // Breakout buffer in ATR
-input double InpVolMult               = 1.05;        // Breakout volume vs average (Livermore: tape confirms)
+input int    InpPivotLookback         = 10;          // Bars in the pivotal range (N-bar extreme)
+input double InpBreakBufferATR        = 0.00;        // Breakout buffer in ATR
+input double InpVolMult               = 1.00;        // Breakout volume vs average (Livermore: tape confirms)
 input int    InpVolMAPeriod           = 20;          // Volume average period
 input bool   InpUseBoxFilter          = false;       // Extra: require a compressed box before the break
 input int    InpBoxLookback           = 10;          // Box lookback when the box filter is on

@@ -20,6 +20,12 @@ class DowLivermoreGuardTest(unittest.TestCase):
     def test_news_guard_is_enabled_by_default(self):
         self.assertIn("InpNewsGuardEnabled      = true;", self.src)
 
+    def test_relaxed_pivotal_entry_defaults(self):
+        self.assertIn("InpSecMode        = SEC_OFF;", self.src)
+        self.assertIn("InpPivotLookback         = 10;", self.src)
+        self.assertIn("InpBreakBufferATR        = 0.00;", self.src)
+        self.assertIn("InpVolMult               = 1.00;", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
