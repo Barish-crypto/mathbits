@@ -59,7 +59,8 @@ export type ViralVisualMode =
   | "pagerank"
   | "dijkstra"
   | "fibonacci"
-  | "crispr";
+  | "crispr"
+  | "quantum";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -67,6 +68,9 @@ export function resolveViralVisualMode(
   domainKind: string
 ): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
   const txt = `${topic} ${title}`.toLowerCase();
+  if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
+    return { visualMode: "quantum", sortMode: "merge_sort" };
+  }
   if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
     return { visualMode: "binary_search", sortMode: "merge_sort" };
   }
@@ -195,7 +199,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
       return ["Dãy Fibonacci & Tỷ lệ Vàng 1.618:", "Mật mã ẩn giấu khắp tự nhiên!"];
     }
-    if (/entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(txt)) {
+    if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
       return ["2 hạt cách nhau CẢ THIÊN HÀ", "vẫn đồng bộ tức thì nhờ lượng tử?"];
     }
     if (/bayes|bayesian|định lý bayes|xác suất có điều kiện/.test(txt)) {
@@ -291,6 +295,7 @@ export async function renderViralMotionVideoOnly(params: {
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],
       crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
+      quantum: [["TRẠNG THÁI", "|Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

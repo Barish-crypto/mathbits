@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -4501,6 +4501,327 @@ def draw_crispr_stage(
 
 
 # ---------------------------------------------------------------------------
+# QUANTUM ENTANGLEMENT STAGE (Superposition Qubits, Correlation Wave, Collapse & CHSH Bell Gauge)
+# ---------------------------------------------------------------------------
+def draw_quantum_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    violet = (167, 139, 250)
+    violet_deep = (124, 58, 237)
+    magenta = (244, 114, 182)
+    emerald = (52, 211, 153)
+    gold = (250, 204, 21)
+    rose = (251, 113, 133)
+    slate_line = (30, 44, 78)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    headers = [
+        "VƯỚNG VÍU LƯỢNG TỬ: CẶP QUBIT A-B CHỒNG CHẤT |Ψ⁻⟩",
+        "ĐO LƯỜNG SỤP ĐỔ HÀM SÓNG & VI PHẠM BẤT ĐẲNG THỨC BELL",
+        "MẬT MÃ LƯỢNG TỬ QKD: ĐỒNG BỘ TỨC THÌ, KHÔNG VƯỢT C",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 16),
+        headers[min(scene_idx, 2)],
+        font=fonts["mono_sm"],
+        fill=violet if scene_idx == 0 else (cyan if scene_idx == 1 else emerald),
+    )
+
+    compact = sh < 650
+    card_h = 66 if compact else 80
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 140, card_y1 - card_h)
+
+    gauge_h = 74 if compact else 98
+    gauge_y1 = card_y0 - 12
+    gauge_y0 = max(y0 + 110, gauge_y1 - gauge_h)
+
+    work_y0 = y0 + 54
+    work_y1 = max(work_y0 + 100, gauge_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 8
+    inner_x1 = x1 - pad - 8
+    inner_w = max(160, inner_x1 - inner_x0)
+
+    # Subtle quantum space-time grid + animated starfield dots
+    grid_step = 52
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(15, 24, 46), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(15, 24, 46), width=1)
+
+    for st_i in range(18):
+        stx = int(inner_x0 + ((st_i * 173 + t * (28 + (st_i % 5) * 9)) % max(10, inner_w)))
+        sty = int(work_y0 + ((st_i * 97 + math.sin(t * 1.6 + st_i) * 26) % max(10, work_h)))
+        sr = 2 if st_i % 3 != 0 else 3
+        col_st = violet if st_i % 2 == 0 else cyan
+        safe_ellipse([stx - sr, sty - sr, stx + sr, sty + sr], fill=lerp_rgb((30, 41, 72), col_st, 0.45 + 0.45 * math.sin(t * 4.0 + st_i)))
+
+    # Qubit A (left) and Qubit B (right) geometry
+    q_cy = work_y0 + int(work_h * 0.52)
+    q_r = max(46, min(int(work_h * 0.30), int(inner_w * 0.145), 118))
+    qa_cx = inner_x0 + q_r + int(inner_w * 0.05)
+    qb_cx = inner_x1 - q_r - int(inner_w * 0.05)
+    mid_x = (qa_cx + qb_cx) // 2
+
+    # Periodic measurement collapse cycle:
+    # Superposition spin -> sharp measurement trigger -> locked opposite spins (|↑⟩ vs |↓⟩)
+    cycle_speed = 0.48 if scene_idx == 0 else (0.58 if scene_idx == 1 else 0.52)
+    cycle_val = t * cycle_speed
+    cycle_idx = int(math.floor(cycle_val))
+    cycle_p = cycle_val - cycle_idx
+    collapsed = cycle_p >= 0.48
+    collapse_age = max(0.0, (cycle_p - 0.48) / 0.52) if collapsed else 0.0
+    a_is_up = (cycle_idx % 2 == 0)
+
+    # 1) Multi-harmonic violet-cyan quantum correlation wave linking Qubit A and Qubit B
+    wave_x0 = qa_cx + q_r - 10
+    wave_x1 = qb_cx - q_r + 10
+    wave_span = max(40, wave_x1 - wave_x0)
+    wave_amp = max(24, min(int(q_r * 0.82), int(work_h * 0.28)))
+
+    if wave_x1 > wave_x0 + 10:
+        n_pts = 72
+        harm_layers = [
+            (1.0, 2.0, 5.2, 0.0, violet_deep, 8),
+            (0.85, 3.0, -6.8, 0.9, violet, 5),
+            (0.65, 5.0, 8.4, 1.8, cyan, 4),
+            (0.45, 7.0, -10.5, 2.5, cyan_bright if collapsed else magenta, 2),
+        ]
+        # Background interference halo band
+        band_amp = int(wave_amp * (0.45 + 0.18 * math.sin(t * 7.0)))
+        safe_round_rect(
+            [wave_x0, q_cy - band_amp, wave_x1, q_cy + band_amp],
+            radius=max(8, band_amp // 2),
+            fill=(18, 20, 48) if not collapsed else (16, 32, 58),
+            outline=None,
+        )
+
+        for amp_k, freq_k, spd_k, ph_k, col_k, w_k in harm_layers:
+            pts = []
+            for i in range(n_pts):
+                u = i / float(n_pts - 1)
+                env = math.sin(u * math.pi)
+                xx = int(lerp(wave_x0, wave_x1, u))
+                # Multi-harmonic superposition wave (tightens into sharp synchronized soliton when collapsed)
+                collapse_boost = 1.22 if collapsed else 1.0
+                yy = q_cy + int(
+                    env
+                    * wave_amp
+                    * amp_k
+                    * collapse_boost
+                    * (
+                        0.68 * math.sin(u * math.pi * freq_k + t * spd_k + ph_k)
+                        + 0.32 * math.cos(u * math.pi * (freq_k * 2.0 + 1.0) - t * spd_k * 1.3)
+                    )
+                )
+                pts.append((xx, max(work_y0 + 8, min(work_y1 - 8, yy))))
+            if len(pts) >= 2:
+                draw.line(pts, fill=col_k, width=w_k)
+
+        # Animated correlation photon pulses streaming in both directions along the bridge
+        for p_i in range(4):
+            pu = (t * 0.95 + p_i * 0.25) % 1.0
+            dir_u = pu if p_i % 2 == 0 else (1.0 - pu)
+            px = int(lerp(wave_x0, wave_x1, dir_u))
+            env = math.sin(dir_u * math.pi)
+            py = q_cy + int(env * wave_amp * 0.55 * math.sin(dir_u * math.pi * 3.0 + t * 6.5))
+            pr = 7 if not collapsed else 9
+            pcol = cyan_bright if p_i % 2 == 0 else violet
+            safe_ellipse([px - pr - 4, py - pr - 4, px + pr + 4, py + pr + 4], outline=pcol, width=2)
+            safe_ellipse([px - pr, py - pr, px + pr, py + pr], fill=(255, 255, 255), outline=pcol, width=2)
+
+        # Instantaneous collapse shock-beam locking A <-> B
+        if collapsed:
+            beam_p = ease_out_cubic(min(1.0, collapse_age * 2.4))
+            bx_r = int(lerp(wave_x0, wave_x1, beam_p))
+            draw.line([(wave_x0, q_cy), (bx_r, q_cy)], fill=cyan_bright, width=6)
+            draw.line([(wave_x0, q_cy), (bx_r, q_cy)], fill=(255, 255, 255), width=2)
+
+        # Scene 2+: synchronized QKD key bits ribbon above the bridge
+        if scene_idx >= 2:
+            bits_a = "10110100"
+            bits_b = "01001011"
+            shift_idx = int(t * 2.5) % len(bits_a)
+            shown_a = bits_a[shift_idx:] + bits_a[:shift_idx]
+            shown_b = bits_b[shift_idx:] + bits_b[:shift_idx]
+            qkd_y = max(work_y0 + 6, q_cy - wave_amp - 42)
+            safe_round_rect([mid_x - 148, qkd_y, mid_x + 148, qkd_y + 30], radius=12, fill=(10, 32, 46), outline=emerald, width=2)
+            draw.text((mid_x - 134, qkd_y + 5), f"QKD KEY A:{shown_a[:5]} | B:{shown_b[:5]}", font=fonts["mono_xs"], fill=emerald)
+        else:
+            lbl_y = max(work_y0 + 6, q_cy - wave_amp - 36)
+            badge_txt = "SỤP ĐỔ TỨC THÌ: KHÓA SPIN!" if collapsed else "CHỒNG CHẤT |Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"
+            b_col = gold if collapsed else violet
+            b_fill = (44, 32, 10) if collapsed else (26, 18, 54)
+            bw_half = min(int(wave_span * 0.48), 185)
+            safe_round_rect([mid_x - bw_half, lbl_y, mid_x + bw_half, lbl_y + 30], radius=12, fill=b_fill, outline=b_col, width=2)
+            draw.text((mid_x - bw_half + 12, lbl_y + 5), badge_txt[:34], font=fonts["mono_xs"], fill=b_col)
+
+    # 2) Helper to draw glowing Bloch-sphere Qubit A or B
+    def draw_qubit(cx: int, cy: int, radius: int, label: str, spin_up: bool, is_left: bool) -> None:
+        primary_col = cyan if is_left else magenta
+        state_col = emerald if spin_up else rose
+
+        # Expanding measurement collapse shockwave rings
+        if collapsed:
+            for ring_i in range(2):
+                rp = (collapse_age * 1.4 + ring_i * 0.35) % 1.0
+                rr = int(radius + rp * (54 if not compact else 36))
+                rcol = lerp_rgb(state_col, (14, 24, 52), rp)
+                safe_ellipse([cx - rr, cy - rr, cx + rr, cy + rr], outline=rcol, width=3)
+
+        # Pulsing outer quantum aura rings
+        pulse_r = int(8 + 6 * math.sin(t * 6.5 + (0.0 if is_left else math.pi)))
+        safe_ellipse([cx - radius - pulse_r - 8, cy - radius - pulse_r - 8, cx + radius + pulse_r + 8, cy + radius + pulse_r + 8], outline=(46, 36, 98), width=2)
+        safe_ellipse([cx - radius - pulse_r, cy - radius - pulse_r, cx + radius + pulse_r, cy + radius + pulse_r], outline=state_col if collapsed else violet, width=3)
+
+        # Core Bloch sphere body
+        sphere_fill = (12, 26, 54) if is_left else (30, 16, 50)
+        safe_ellipse([cx - radius, cy - radius, cx + radius, cy + radius], fill=sphere_fill, outline=primary_col, width=3)
+
+        # Rotating 3D Bloch equator & meridian ellipses (gives strong smooth 30fps rotation!)
+        eq_ry = max(8, int(radius * (0.28 + 0.14 * math.sin(t * 2.8 + (0.0 if is_left else 1.5)))))
+        safe_ellipse([cx - radius + 4, cy - eq_ry, cx + radius - 4, cy + eq_ry], outline=lerp_rgb(primary_col, (30, 41, 82), 0.35), width=2)
+        mer_rx = max(8, int(abs(math.cos(t * 2.4 + (0.0 if is_left else math.pi * 0.5))) * (radius - 6)))
+        safe_ellipse([cx - mer_rx, cy - radius + 4, cx + mer_rx, cy + radius - 4], outline=lerp_rgb(violet, (30, 41, 82), 0.3), width=2)
+
+        # Orbiting probability electron/phase dot on Bloch surface
+        orb_ang = t * (4.6 if not collapsed else 2.2) * (1.0 if is_left else -1.0)
+        ox = int(cx + math.cos(orb_ang) * (radius - 6))
+        oy = int(cy + math.sin(orb_ang) * eq_ry)
+        safe_ellipse([ox - 7, oy - 7, ox + 7, oy + 7], fill=(255, 255, 255), outline=primary_col, width=2)
+
+        # Spin state vector arrow inside Bloch sphere
+        vec_len = int(radius * 0.72)
+        if not collapsed:
+            # Spinning in superposition (opposite phase between A and B)
+            spin_ang = t * 5.4 + (0.0 if is_left else math.pi)
+            vx = int(cx + math.cos(spin_ang) * vec_len * 0.82)
+            vy = int(cy + math.sin(spin_ang) * vec_len)
+            # Ghost opposite vector to emphasize superposition |↑⟩ + |↓⟩
+            gx = int(cx - math.cos(spin_ang) * vec_len * 0.65)
+            gy = int(cy - math.sin(spin_ang) * vec_len * 0.8)
+            draw.line([(cx, cy), (gx, gy)], fill=lerp_rgb(violet, (20, 30, 60), 0.45), width=3)
+            draw.line([(cx, cy), (vx, vy)], fill=cyan_bright if is_left else violet, width=6)
+            safe_ellipse([vx - 8, vy - 8, vx + 8, vy + 8], fill=(255, 255, 255), outline=primary_col, width=2)
+            state_txt = "|↑⟩+|↓⟩"
+            state_badge_col = violet
+        else:
+            # Collapsed & locked strictly to |↑⟩ or |↓⟩
+            vy = cy - vec_len if spin_up else cy + vec_len
+            vx = cx
+            draw.line([(cx, cy + (vec_len // 2 if spin_up else -vec_len // 2)), (vx, vy)], fill=state_col, width=7)
+            # Crisp arrowhead
+            ah = 14
+            if spin_up:
+                draw.polygon([(vx, vy - 6), (vx - ah, vy + ah), (vx + ah, vy + ah)], fill=state_col)
+            else:
+                draw.polygon([(vx, vy + 6), (vx - ah, vy - ah), (vx + ah, vy - ah)], fill=state_col)
+            safe_ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=(255, 255, 255))
+            state_txt = "|↑⟩ UP" if spin_up else "|↓⟩ DOWN"
+            state_badge_col = state_col
+
+        # Scene 1: animated measurement laser probe aiming at Qubit A/B
+        if scene_idx == 1:
+            det_y = max(work_y0 + 4, cy - radius - 26)
+            beam_col = gold if collapsed else cyan
+            draw.line([(cx, det_y), (cx, cy - radius + 2)], fill=beam_col, width=4 if collapsed else 2)
+            safe_round_rect([cx - 48, det_y - 22, cx + 48, det_y + 2], radius=8, fill=(24, 34, 62), outline=beam_col, width=2)
+            draw.text((cx - 38, det_y - 19), f"ĐO {label}", font=fonts["mono_xs"], fill=beam_col)
+
+        # Qubit title & live state pill below sphere
+        lbl_top = min(work_y1 - 30, cy + radius + 12)
+        safe_round_rect([cx - 72, lbl_top, cx + 72, lbl_top + 28], radius=10, fill=(14, 22, 44), outline=state_badge_col, width=2)
+        draw.text((cx - 62, lbl_top + 4), f"QUBIT {label}: {state_txt}", font=fonts["mono_xs"], fill=state_badge_col)
+
+    draw_qubit(qa_cx, q_cy, q_r, "A", a_is_up, True)
+    draw_qubit(qb_cx, q_cy, q_r, "B", not a_is_up, False)
+
+    # 3) Live Bell-Inequality CHSH Gauge (Classical S <= 2 vs Quantum S = 2√2 ≈ 2.83 > 2)
+    safe_round_rect([x0 + pad, gauge_y0, x1 - pad, gauge_y1], radius=16, fill=(12, 20, 42), outline=violet if not collapsed else gold, width=2)
+    gx0 = x0 + pad + 20
+    gx1 = x1 - pad - 20
+    gw = max(120, gx1 - gx0)
+
+    # Live CHSH S value oscillating smoothly up to Tsirelson bound 2*sqrt(2) ≈ 2.828
+    chsh_base = 2.15 + 0.678 * ease_out_cubic(min(1.0, t_norm * 1.25))
+    chsh_s = min(2.828, chsh_base + 0.08 * math.sin(t * 5.2)) if scene_idx == 0 else (
+        2.828 if collapsed else (2.45 + 0.35 * math.sin(t * 4.5))
+    )
+    chsh_max = 3.2
+
+    draw.text(
+        (gx0, gauge_y0 + 8),
+        f"BẤT ĐẲNG THỨC BELL (CHSH): S = {chsh_s:.2f}  |  ĐỈNH LƯỢNG TỬ 2√2 ≈ 2.83 > 2",
+        font=fonts["mono_sm"] if not compact else fonts["mono_xs"],
+        fill=gold if chsh_s > 2.0 else cyan,
+    )
+
+    bar_y0 = gauge_y0 + (42 if not compact else 34)
+    bar_h = 22 if not compact else 18
+    bar_y1 = min(gauge_y1 - 12, bar_y0 + bar_h)
+    safe_round_rect([gx0, bar_y0, gx1, bar_y1], radius=10, fill=(22, 32, 58), outline=slate_line, width=1)
+
+    # Classical limit zone (0..2.0) and Quantum violation fill (2.0..2.83)
+    lim2_x = gx0 + int(gw * (2.0 / chsh_max))
+    cur_x = gx0 + int(gw * max(0.05, min(1.0, chsh_s / chsh_max)))
+    safe_round_rect([gx0 + 2, bar_y0 + 2, min(lim2_x, cur_x), bar_y1 - 2], radius=8, fill=(56, 189, 248))
+    if cur_x > lim2_x + 4:
+        viol_col = gold if math.sin(t * 8.0) > 0.0 else violet
+        safe_round_rect([lim2_x, bar_y0 + 2, cur_x, bar_y1 - 2], radius=8, fill=viol_col)
+
+    # Vertical dashed/neon marker at Classical Limit S = 2.0
+    draw.line([(lim2_x, bar_y0 - 4), (lim2_x, bar_y1 + 4)], fill=rose, width=3)
+    # Marker at Tsirelson Quantum Bound 2√2 ≈ 2.83
+    q_max_x = gx0 + int(gw * (2.828 / chsh_max))
+    draw.line([(q_max_x, bar_y0 - 4), (q_max_x, bar_y1 + 4)], fill=emerald, width=3)
+
+    if not compact:
+        draw.text((lim2_x - 52, bar_y1 + 4), "Cổ điển <= 2", font=fonts["mono_xs"], fill=rose)
+        draw.text((max(gx0, q_max_x - 46), bar_y1 + 4), "2√2 ≈ 2.83", font=fonts["mono_xs"], fill=emerald)
+        draw.text((gx0, bar_y1 + 4), "E(a,b) = -cos(θ)", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # 4) Bottom narrative card
+    safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan if scene_idx != 1 else gold, width=2)
+    if scene_idx == 0:
+        c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2"
+        c_sub = "Trước khi đo, cả hai đều chồng chất — đo A lập tức xác định spin ngược của B"
+    elif scene_idx == 1:
+        c_title = "Thí nghiệm Bell chứng minh CHSH S = 2√2 ≈ 2.83 > 2 (Nobel Vật lý 2022)"
+        c_sub = "Bác bỏ biến ẩn cục bộ của Einstein: tương quan lượng tử vượt giới hạn cổ điển"
+    else:
+        c_title = "Ứng dụng QKD: Tạo khóa bí mật tuyệt đối, nghe lén phá vỡ vướng víu ngay"
+        c_sub = "Kết quả mỗi hạt vẫn ngẫu nhiên -> Không truyền tin vượt tốc độ ánh sáng c"
+    draw.text((x0 + pad + 18, card_y0 + 10), c_title, font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=(224, 242, 254))
+    draw.text((x0 + pad + 18, card_y0 + (44 if not compact else 36)), c_sub, font=fonts["mono_xs"], fill=(148, 163, 184))
+
+
+# ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
 def main() -> None:
@@ -4576,6 +4897,7 @@ def main() -> None:
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
         "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
+        "quantum": "KEY: |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2 | Bell S = 2√2 > 2",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -4712,6 +5034,8 @@ def main() -> None:
             draw_fibonacci_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "crispr":
             draw_crispr_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "quantum":
+            draw_quantum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
