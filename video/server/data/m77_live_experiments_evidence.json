@@ -1,0 +1,873 @@
+{
+  "schemaVersion": "m7.7.live-experiments.v1",
+  "executedAt": "2026-12-10T00:50:30.751Z",
+  "experimentCount": 8,
+  "realMp4Count": 4,
+  "experiments": [
+    {
+      "key": "A",
+      "topic": "Fourier Series",
+      "variantCount": 3,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Mathematical Discovery (MATHEMATICAL_DERIVATION_NARRATIVE / MATHEMATICAL_JOURNEY) because it passed all scientific & evidence hard gates with 16/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Mathematical Discovery",
+          "planId": "m77-plan-1796863801245-1a1aef",
+          "narrativeStructure": "MATHEMATICAL_DERIVATION_NARRATIVE",
+          "narrativeStyle": "MATHEMATICAL_JOURNEY",
+          "whyGenerated": "Step-by-step orthogonal harmonic derivation with convergence bounds.",
+          "strengths": [
+            "Structure MATHEMATICAL_DERIVATION_NARRATIVE fits mathematics",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_fourier_partial_sum_evaluator)"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Visual Mystery",
+          "planId": "m77-plan-1796863801313-e30030",
+          "narrativeStructure": "MYSTERY_INVESTIGATION_DISCOVERY",
+          "narrativeStyle": "MYSTERY_AND_DISCOVERY",
+          "whyGenerated": "Curiosity-led square-wave paradox resolved through progressive superposition.",
+          "strengths": [
+            "Structure MYSTERY_INVESTIGATION_DISCOVERY fits mathematics",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_fourier_partial_sum_evaluator)"
+          ],
+          "weaknesses": [
+            "Requires strict hook validation so curiosity never turns into hype"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        },
+        {
+          "variantId": "var-3",
+          "label": "Scientific Documentary",
+          "planId": "m77-plan-1796863801747-5f5627",
+          "narrativeStructure": "DOCUMENTARY_EXPLANATION",
+          "narrativeStyle": "SCIENTIFIC_DOCUMENTARY",
+          "whyGenerated": "Measured documentary narrative emphasizing Dirichlet conditions and Gibbs limits.",
+          "strengths": [
+            "Structure DOCUMENTARY_EXPLANATION fits mathematics",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_fourier_partial_sum_evaluator)"
+          ],
+          "weaknesses": [
+            "Calmer opening pace may be slower for ultra-short feeds"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863801245-1a1aef",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 16,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [
+        {
+          "momentId": "m77-sim-fourier-beat-3",
+          "beatId": "beat-3",
+          "topicConcept": "fourier_series",
+          "solverUsed": "deterministic_fourier_partial_sum_evaluator",
+          "m76Status": "PARTIAL",
+          "computedSummary": {
+            "waveform": "odd_square_wave",
+            "rmse_1_harmonic": 0.4306,
+            "rmse_5_harmonics": 0.1891,
+            "rmse_15_harmonics": 0.0951,
+            "gibbs_overshoot_limit_pct": 8.95
+          },
+          "outputHash": "0a83aa7a53a1aa0fe4e0f14658f3a1522eff9e1a92a188fdfc78ca74b804a72c",
+          "limitationNote": "Finite partial sums converge in L2 mean-square sense; ~9% Gibbs overshoot persists near jump discontinuities.",
+          "isObservationNotModel": false
+        }
+      ],
+      "renderEvidence": {
+        "mp4Path": "C:\\Project\\video\\server\\outputs\\m77_experiments\\a_fourier_series\\fourier_series.mp4",
+        "mp4Sha256": "ab0db1ad407b20dcf674fae30aaa179b817f9462c2912f6d803456db950a1d00",
+        "mp4SizeBytes": 3287336,
+        "ffprobe": {
+          "duration_sec": 15,
+          "width": 1080,
+          "height": 1920,
+          "video_codec": "h264",
+          "fps": 30,
+          "bitrate_kbps": 1753,
+          "frame_count": 450
+        },
+        "framePngPaths": [
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\a_fourier_series\\fourier_series_frame_early.png",
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\a_fourier_series\\fourier_series_frame_mid.png"
+        ],
+        "scientificMotionSyncOk": true,
+        "m44QcVerdict": "NOT_VERIFIED",
+        "m64VideoArtifactId": "uart-1796863812291-0ef899ce",
+        "m44BuilderId": "m44_fourier_series_3d",
+        "render3dClassification": "TRUE_3D_RENDER"
+      },
+      "limitations": [
+        "Finite partial sums do not eliminate Gibbs overshoot at jump discontinuities.",
+        "Visualized wave is a periodic 1D mathematical function, not a noisy physical sensor recording.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "B",
+      "topic": "Spacetime Curvature",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Investigation & Analogy Limits (MYTH_EVIDENCE_CORRECTION / INVESTIGATIVE) because it passed all scientific & evidence hard gates with 15/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Investigation & Analogy Limits",
+          "planId": "m77-plan-1796863812371-ff7426",
+          "narrativeStructure": "MYTH_EVIDENCE_CORRECTION",
+          "narrativeStyle": "INVESTIGATIVE",
+          "whyGenerated": "Directly corrects the rubber-sheet misconception while preserving geometric intuition.",
+          "strengths": [
+            "Structure MYTH_EVIDENCE_CORRECTION fits astronomy_cosmology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Cinematic Science Documentary",
+          "planId": "m77-plan-1796863812427-653b3c",
+          "narrativeStructure": "MYSTERY_INVESTIGATION_DISCOVERY",
+          "narrativeStyle": "SCIENTIFIC_DOCUMENTARY",
+          "whyGenerated": "Follows massless light deflection into 4D Lorentzian spacetime caveats.",
+          "strengths": [
+            "Structure MYSTERY_INVESTIGATION_DISCOVERY fits astronomy_cosmology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Calmer opening pace may be slower for ultra-short feeds"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863812371-ff7426",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 15,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [],
+      "renderEvidence": {
+        "mp4Path": "C:\\Project\\video\\server\\outputs\\m77_experiments\\b_spacetime_curvature\\spacetime_curvature.mp4",
+        "mp4Sha256": "2a51c9b34ac2b6d594e384678f552050264d529d1d1bd2a9fbe913051b3384c8",
+        "mp4SizeBytes": 3439344,
+        "ffprobe": {
+          "duration_sec": 15,
+          "width": 1080,
+          "height": 1920,
+          "video_codec": "h264",
+          "fps": 30,
+          "bitrate_kbps": 1834,
+          "frame_count": 450
+        },
+        "framePngPaths": [
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\b_spacetime_curvature\\spacetime_curvature_frame_early.png",
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\b_spacetime_curvature\\spacetime_curvature_frame_mid.png"
+        ],
+        "scientificMotionSyncOk": true,
+        "m44QcVerdict": "NOT_VERIFIED",
+        "m64VideoArtifactId": "uart-1796863818959-1ed702f4",
+        "m44BuilderId": "m44_spacetime_curvature_3d",
+        "render3dClassification": "TRUE_3D_RENDER"
+      },
+      "limitations": [
+        "Visualization uses a 2D Flamm-like embedding analogy, not full 4D Einstein field tensor integration.",
+        "Rubber-sheet analogy omits time-dilation curvature, which dominates weak-field Newtonian gravity.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "C",
+      "topic": "Photosynthesis",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Journey Through the Chloroplast (JOURNEY_THROUGH_SYSTEM / NARRATIVE_SCIENCE) because it passed all scientific & evidence hard gates with 15/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Journey Through the Chloroplast",
+          "planId": "m77-plan-1796863819026-0c95fd",
+          "narrativeStructure": "JOURNEY_THROUGH_SYSTEM",
+          "narrativeStyle": "NARRATIVE_SCIENCE",
+          "whyGenerated": "Follows photon energy sequentially from thylakoid to stroma.",
+          "strengths": [
+            "Structure JOURNEY_THROUGH_SYSTEM fits biology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Mechanism-First Explainer",
+          "planId": "m77-plan-1796863819080-8a63f9",
+          "narrativeStructure": "CAUSE_EFFECT_CONSEQUENCE",
+          "narrativeStyle": "EDUCATIONAL_EXPLAINER",
+          "whyGenerated": "Links light reactions causally to ATP/NADPH and Calvin carbon fixation.",
+          "strengths": [
+            "Structure CAUSE_EFFECT_CONSEQUENCE fits biology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863819026-0c95fd",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 15,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [],
+      "renderEvidence": null,
+      "limitations": [
+        "Schematic chloroplast journey omits photorespiration and detailed multi-subunit photosystem crystal structures.",
+        "Visualized molecular rates are illustrative, not a live kinetic biochemistry simulation.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "D",
+      "topic": "Neural Network Backpropagation",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Failure -> Debugging -> Learning (FAILURE_DEBUGGING_UNDERSTANDING / ENGINEERING_CASE_STUDY) because it passed all scientific & evidence hard gates with 16/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Failure -> Debugging -> Learning",
+          "planId": "m77-plan-1796863819138-c85325",
+          "narrativeStructure": "FAILURE_DEBUGGING_UNDERSTANDING",
+          "narrativeStyle": "ENGINEERING_CASE_STUDY",
+          "whyGenerated": "Frames backprop as systematic credit-assignment debugging with real computed loss/FD check.",
+          "strengths": [
+            "Structure FAILURE_DEBUGGING_UNDERSTANDING fits computer_science_ai",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_backprop_with_central_fd_check (m76-ts))"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Technical Deep Dive",
+          "planId": "m77-plan-1796863819194-55d74c",
+          "narrativeStructure": "PROBLEM_MECHANISM_SOLUTION",
+          "narrativeStyle": "TECHNICAL_DEEP_DIVE",
+          "whyGenerated": "Focuses on chain-rule calculus and finite-difference gradient tolerance.",
+          "strengths": [
+            "Structure PROBLEM_MECHANISM_SOLUTION fits computer_science_ai",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_backprop_with_central_fd_check (m76-ts))"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863819138-c85325",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 16,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [
+        {
+          "momentId": "m77-sim-backprop-beat-3",
+          "beatId": "beat-3",
+          "topicConcept": "neural_network_backpropagation",
+          "solverUsed": "deterministic_backprop_with_central_fd_check (m76-ts)",
+          "m76Status": "PARTIAL",
+          "computedSummary": {
+            "epochs": 25,
+            "learning_rate": 0.25,
+            "initial_loss": 0.025748,
+            "final_loss": 0.000006,
+            "loss_reduction_pct": 99.98,
+            "finite_diff_grad_rel_err": 3.11e-10
+          },
+          "outputHash": "59e802dd8d7f6afd7fa04950d3cdb2403668622795c695ee25f781fe2d277595",
+          "limitationNote": "Toy 1-2-1 deterministic MLP computed locally to verify chain-rule gradients (FD rel err < 1e-6); NOT a production LLM training run. Full M7.6 engine is PARTIAL.",
+          "isObservationNotModel": false
+        }
+      ],
+      "renderEvidence": {
+        "mp4Path": "C:\\Project\\video\\server\\outputs\\m77_experiments\\d_neural_backpropagation\\neural_learning.mp4",
+        "mp4Sha256": "44a3077c59dbf44bc80a7952b580e615811c83afa3f20b98ecad25e7bb116e64",
+        "mp4SizeBytes": 2681449,
+        "ffprobe": {
+          "duration_sec": 15,
+          "width": 1080,
+          "height": 1920,
+          "video_codec": "h264",
+          "fps": 30,
+          "bitrate_kbps": 1430,
+          "frame_count": 450
+        },
+        "framePngPaths": [
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\d_neural_backpropagation\\neural_learning_frame_early.png",
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\d_neural_backpropagation\\neural_learning_frame_mid.png"
+        ],
+        "scientificMotionSyncOk": true,
+        "m44QcVerdict": "NOT_VERIFIED",
+        "m64VideoArtifactId": "uart-1796863824471-60842e1f",
+        "m44BuilderId": "m44_neural_backprop_3d",
+        "render3dClassification": "TRUE_3D_RENDER"
+      },
+      "limitations": [
+        "Local deterministic computation trains a minimal 1-2-1 sigmoid MLP to verify exact gradients (not a production deep LLM).",
+        "Full M7.6 simulation engine is PARTIAL; computation runs directly via M7.7 deterministic verifier.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "E",
+      "topic": "Molecular Orbitals",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Conceptual Quantum Mystery (MICRO_TO_MACRO_SCALE / MYSTERY_AND_DISCOVERY) because it passed all scientific & evidence hard gates with 15/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Conceptual Quantum Mystery",
+          "planId": "m77-plan-1796863824540-a9f754",
+          "narrativeStructure": "MICRO_TO_MACRO_SCALE",
+          "narrativeStyle": "MYSTERY_AND_DISCOVERY",
+          "whyGenerated": "Connects microscopic 1s wave interference to macroscopic H2 vs He2 stability.",
+          "strengths": [
+            "Structure MICRO_TO_MACRO_SCALE fits astronomy_cosmology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Requires strict hook validation so curiosity never turns into hype"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Bonding vs Antibonding Comparison",
+          "planId": "m77-plan-1796863824594-d9826e",
+          "narrativeStructure": "COMPARISON_DIFFERENCE_INSIGHT",
+          "narrativeStyle": "CONCEPTUAL_VISUALIZATION",
+          "whyGenerated": "Contrasts sigma constructive overlap against sigma* nodal plane.",
+          "strengths": [
+            "Structure COMPARISON_DIFFERENCE_INSIGHT fits astronomy_cosmology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863824540-a9f754",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 15,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [],
+      "renderEvidence": null,
+      "limitations": [
+        "No ab initio quantum chemistry solver (PySCF/Gaussian/RDKit) is installed locally; orbital plots use analytical 2D LCAO slices.",
+        "Orbital lobes depict probability density/phase, not solid physical shells or classical orbits.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "F",
+      "topic": "Evolution",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Observation, Inference & Timescale (OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT / INVESTIGATIVE) because it passed all scientific & evidence hard gates with 15/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Observation, Inference & Timescale",
+          "planId": "m77-plan-1796863824652-206781",
+          "narrativeStructure": "OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT",
+          "narrativeStyle": "INVESTIGATIVE",
+          "whyGenerated": "Separates direct short-term selection experiments from phylogenetic deep-time inference.",
+          "strengths": [
+            "Structure OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT fits biology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Myth vs Evidence Documentary",
+          "planId": "m77-plan-1796863824706-e97b8e",
+          "narrativeStructure": "MYTH_EVIDENCE_CORRECTION",
+          "narrativeStyle": "SCIENTIFIC_DOCUMENTARY",
+          "whyGenerated": "Corrects goal-directed individual myths and highlights genetic drift alongside selection.",
+          "strengths": [
+            "Structure MYTH_EVIDENCE_CORRECTION fits biology",
+            "15/16 evaluation dimensions PASS",
+            "Clear progressive visual storyboarding"
+          ],
+          "weaknesses": [
+            "Calmer opening pace may be slower for ultra-short feeds"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "LOW_2D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863824652-206781",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 15,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [],
+      "renderEvidence": null,
+      "limitations": [
+        "Conceptual evolutionary narrative; does not run a calibrated multi-locus genomic simulation.",
+        "Selection is not the sole evolutionary mechanism—genetic drift, gene flow, and mutation also operate.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "G",
+      "topic": "Electromagnetic Induction",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Prediction -> RK4 Simulation -> Verification (PREDICTION_SIMULATION_VERIFICATION / EXPERIMENTAL) because it passed all scientific & evidence hard gates with 16/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Prediction -> RK4 Simulation -> Verification",
+          "planId": "m77-plan-1796863824762-cd60e7",
+          "narrativeStructure": "PREDICTION_SIMULATION_VERIFICATION",
+          "narrativeStyle": "EXPERIMENTAL",
+          "whyGenerated": "Tests Faraday's law prediction against live RK4 ODE integration and Lenz's sign.",
+          "strengths": [
+            "Structure PREDICTION_SIMULATION_VERIFICATION fits physics",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (m76/numericalMethods.ts:stepFixedOde(RK4))"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Observation -> Law -> Consequence",
+          "planId": "m77-plan-1796863824818-6ee3f7",
+          "narrativeStructure": "OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT",
+          "narrativeStyle": "EDUCATIONAL_EXPLAINER",
+          "whyGenerated": "Explains static vs moving magnet paradox cleanly for learners.",
+          "strengths": [
+            "Structure OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT fits physics",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (m76/numericalMethods.ts:stepFixedOde(RK4))"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863824762-cd60e7",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 16,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [
+        {
+          "momentId": "m77-sim-em-beat-3",
+          "beatId": "beat-3",
+          "topicConcept": "electromagnetic_induction",
+          "solverUsed": "m76/numericalMethods.ts:stepFixedOde(RK4)",
+          "m76Status": "PARTIAL",
+          "computedSummary": {
+            "solver": "RK4 (m76/numericalMethods.ts)",
+            "dt_sec": 0.005,
+            "steps": 200,
+            "peak_emf_volts": 7.5398,
+            "analytical_peak_emf_volts": 7.5398,
+            "peak_induced_current_amps": 0.7536,
+            "rel_emf_error": 0
+          },
+          "outputHash": "c221aa75f9e89022403e118b0d9c14d36dff589c2c7a33f2bc9069ffa138f441",
+          "limitationNote": "Idealized lumped RL coil in spatially uniform sinusoidal B-field; neglects eddy currents and radiation. Uses m76/numericalMethods.ts RK4 directly (full M7.6 engine is PARTIAL).",
+          "isObservationNotModel": false
+        }
+      ],
+      "renderEvidence": {
+        "mp4Path": "C:\\Project\\video\\server\\outputs\\m77_experiments\\g_electromagnetic_induction\\electromagnetic_induction.mp4",
+        "mp4Sha256": "687fa31e4edc61f85770e84d545a44668db52b0b5fd39cbfe659f8a143ca67a8",
+        "mp4SizeBytes": 2911251,
+        "ffprobe": {
+          "duration_sec": 15,
+          "width": 1080,
+          "height": 1920,
+          "video_codec": "h264",
+          "fps": 30,
+          "bitrate_kbps": 1553,
+          "frame_count": 450
+        },
+        "framePngPaths": [
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\g_electromagnetic_induction\\electromagnetic_induction_frame_early.png",
+          "C:\\Project\\video\\server\\outputs\\m77_experiments\\g_electromagnetic_induction\\electromagnetic_induction_frame_mid.png"
+        ],
+        "scientificMotionSyncOk": true,
+        "m44QcVerdict": "NOT_VERIFIED",
+        "m64VideoArtifactId": "uart-1796863830635-24df454b",
+        "m44BuilderId": "m44_em_induction_3d",
+        "render3dClassification": "TRUE_3D_RENDER"
+      },
+      "limitations": [
+        "Lumped-element RL ODE neglects distributed capacitance, core hysteresis, and eddy currents.",
+        "Full M7.6 simulation engine is PARTIAL; RK4 solver executes directly via `m76/numericalMethods.ts`.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    },
+    {
+      "key": "H",
+      "topic": "Merge Sort",
+      "variantCount": 2,
+      "selectedVariantId": "var-1",
+      "selectionEvidence": "Selected Problem -> Mechanism -> Solution (PROBLEM_MECHANISM_SOLUTION / TECHNICAL_DEEP_DIVE) because it passed all scientific & evidence hard gates with 16/16 PASS dimensions and zero factual violations.",
+      "variants": [
+        {
+          "variantId": "var-1",
+          "label": "Problem -> Mechanism -> Solution",
+          "planId": "m77-plan-1796863830689-ea5615",
+          "narrativeStructure": "PROBLEM_MECHANISM_SOLUTION",
+          "narrativeStyle": "TECHNICAL_DEEP_DIVE",
+          "whyGenerated": "Solves O(n^2) scaling using divide-and-conquer invariants and deterministic trace.",
+          "strengths": [
+            "Structure PROBLEM_MECHANISM_SOLUTION fits computer_science_ai",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_merge_sort_trace)"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        },
+        {
+          "variantId": "var-2",
+          "label": "Simple to Complex Recursion",
+          "planId": "m77-plan-1796863830745-66727f",
+          "narrativeStructure": "SIMPLE_TO_COMPLEX_SYSTEM",
+          "narrativeStyle": "EDUCATIONAL_EXPLAINER",
+          "whyGenerated": "Builds from length-1 sorted leaves up to full O(n log n) merge.",
+          "strengths": [
+            "Structure SIMPLE_TO_COMPLEX_SYSTEM fits computer_science_ai",
+            "16/16 evaluation dimensions PASS",
+            "Backed by real computed solver (deterministic_merge_sort_trace)"
+          ],
+          "weaknesses": [
+            "Higher conceptual density requires steady equation pauses"
+          ],
+          "unresolvedRisks": [
+            "Audience engagement/retention is NOT_VERIFIED without real viewer telemetry.",
+            "Full M7.6 simulation engine is PARTIAL."
+          ],
+          "metrics": {
+            "evidenceIntegrityPassed": true,
+            "scientificIntegrityStatus": "PASS",
+            "learningObjectiveCoverage": 1,
+            "coherenceStatus": "PASS",
+            "audienceSuitability": "PASS",
+            "visualFeasibility": "PASS",
+            "estimatedDurationSec": 60,
+            "productionResourceTier": "MODERATE_CPU_3D"
+          }
+        }
+      ],
+      "winningPlanId": "m77-plan-1796863830689-ea5615",
+      "validationStatus": "VALIDATED",
+      "factualIntegrityPassed": true,
+      "checkedStatements": 4,
+      "evaluationOverall": "PASS",
+      "evaluationPassCount": 16,
+      "m43ScriptSegments": 4,
+      "m43StoryboardScenes": 4,
+      "simulationMoments": [
+        {
+          "momentId": "m77-sim-mergesort-beat-3",
+          "beatId": "beat-3",
+          "topicConcept": "merge_sort",
+          "solverUsed": "deterministic_merge_sort_trace",
+          "m76Status": "PARTIAL",
+          "computedSummary": {
+            "input_length": 8,
+            "comparisons": 17,
+            "n_log2_n_bound": 24,
+            "sorted_output": "3,9,10,19,27,38,43,82",
+            "invariant_sorted_verified": 1
+          },
+          "outputHash": "c2bfdd5c81d49b6a758b604dfa0c6ababd9cf8bc22f6869862a4749561dd2214",
+          "limitationNote": "Deterministic execution trace on n=8 array; O(n log n) worst-case bound requires O(n) auxiliary merge memory.",
+          "isObservationNotModel": false
+        }
+      ],
+      "renderEvidence": null,
+      "limitations": [
+        "Standard array Merge Sort requires O(n) extra memory (not in-place).",
+        "Asymptotic O(n log n) hides constant factors; small arrays often run faster with insertion sort.",
+        "Audience retention / engagement metrics are NOT_VERIFIED (no fabricated viewer data)."
+      ]
+    }
+  ]
+}

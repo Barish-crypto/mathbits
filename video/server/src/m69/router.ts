@@ -506,7 +506,30 @@ export async function handleM69V1Request(
           visual_direction_plan = null;
         }
       }
-      sendOk({ ...preview, topic_understanding, explanation_plan, visual_direction_plan });
+      let narrative_plan: unknown = null;
+      if (typeof bodyObj.topic === "string" && bodyObj.topic.trim()) {
+        try {
+          const { getSharedM77Engine } = await import("../m77/index.js");
+          const m77 = getSharedM77Engine({ db });
+          const nc = typeof bodyObj.narrative_config === "object" && bodyObj.narrative_config
+            ? (bodyObj.narrative_config as Record<string, unknown>)
+            : {};
+          narrative_plan = await m77.generateNarrativePlan({
+            topic: bodyObj.topic,
+            language: typeof bodyObj.language === "string" ? bodyObj.language : "en",
+            durationPreset: typeof nc.durationPreset === "string" ? (nc.durationPreset as any) : "60s",
+            narrativeStyle: typeof nc.narrativeStyle === "string" ? (nc.narrativeStyle as any) : undefined,
+            narrativeStructure: typeof nc.narrativeStructure === "string" ? (nc.narrativeStructure as any) : undefined,
+            hookType: typeof nc.hookType === "string" ? (nc.hookType as any) : undefined,
+            personaId: typeof nc.personaId === "string" ? (nc.personaId as any) : undefined,
+            ownerId: user.id,
+            persist: false,
+          });
+        } catch {
+          narrative_plan = null;
+        }
+      }
+      sendOk({ ...preview, topic_understanding, explanation_plan, visual_direction_plan, narrative_plan });
       return true;
     }
 
@@ -1301,6 +1324,98 @@ export async function handleM69V1Request(
       } else {
         sendOk({ visual_direction_plan: lookup.plan });
       }
+      return true;
+    }
+
+    // ── 3g. M7.7 Universal Narrative & Storytelling API (/api/v1/narrative/*) ──
+    if (path === "/api/v1/narrative/structures" && method === "GET") {
+      const { M77_STORY_STRUCTURES, M77_STORYTELLING_STYLES, M77_PERSONAS } = await import("../m77/index.js");
+      sendOk({
+        structures: Object.values(M77_STORY_STRUCTURES),
+        styles: Object.values(M77_STORYTELLING_STYLES),
+        personas: Object.values(M77_PERSONAS),
+      });
+      return true;
+    }
+
+    if (path === "/api/v1/narrative/plan" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      const persist = body.persist !== false;
+      if (persist && !requireMutatorRole(user, "persist_narrative_plan", sendErr)) return true;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const { getSharedM77Engine } = await import("../m77/index.js");
+      const m77 = getSharedM77Engine({ db });
+      const idempKey = extractHeader(req.headers, "idempotency-key") || (typeof body.idempotency_key === "string" ? body.idempotency_key : undefined);
+      const plan = await m77.generateNarrativePlan({
+        topic: body.topic.trim(),
+        language: typeof body.language === "string" ? body.language : "en",
+        audience: typeof body.audience === "string" ? body.audience : undefined,
+        durationPreset: typeof body.durationPreset === "string" ? (body.durationPreset as any) : undefined,
+        targetDurationSec: typeof body.targetDurationSec === "number" ? body.targetDurationSec : undefined,
+        narrativeStyle: typeof body.narrativeStyle === "string" ? (body.narrativeStyle as any) : undefined,
+        narrativeStructure: typeof body.narrativeStructure === "string" ? (body.narrativeStructure as any) : undefined,
+        hookType: typeof body.hookType === "string" ? (body.hookType as any) : undefined,
+        personaId: typeof body.personaId === "string" ? (body.personaId as any) : undefined,
+        parentPlanId: typeof body.parentPlanId === "string" ? body.parentPlanId : undefined,
+        ownerId: user.id,
+        idempotencyKey: idempKey,
+        persist,
+      });
+      sendOk({ narrative_plan: plan }, { status: persist ? 201 : 200 });
+      return true;
+    }
+
+    if (path === "/api/v1/narrative/variants" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const persist = body.persist === true;
+      if (persist && !requireMutatorRole(user, "persist_narrative_variants", sendErr)) return true;
+      const { getSharedM77Engine } = await import("../m77/index.js");
+      const m77 = getSharedM77Engine({ db });
+      const cmp = await m77.compareNarrativeVariants({
+        topic: body.topic.trim(),
+        language: typeof body.language === "string" ? body.language : "en",
+        audience: typeof body.audience === "string" ? body.audience : undefined,
+        durationPreset: typeof body.durationPreset === "string" ? (body.durationPreset as any) : "60s",
+        ownerId: user.id,
+        persist,
+      });
+      sendOk({ comparison: cmp.report, plans: cmp.plans });
+      return true;
+    }
+
+    if (path === "/api/v1/narrative/plans" && method === "GET") {
+      const { getSharedM77Engine } = await import("../m77/index.js");
+      const m77 = getSharedM77Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const scope = await loadOwnershipScope();
+      const all = m77.listNarrativePlans({
+        ownerScope: { isAdmin: scope.isAdmin, userId: user.id },
+        limit: 100,
+      });
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ plans: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1NarrativeMatch = path.match(/^\/api\/v1\/narrative\/plans\/([^/]+)$/);
+    if (v1NarrativeMatch && method === "GET") {
+      const { getSharedM77Engine } = await import("../m77/index.js");
+      const m77 = getSharedM77Engine({ db });
+      const scope = await loadOwnershipScope();
+      const planId = decodeURIComponent(v1NarrativeMatch[1]!);
+      const found = m77.getNarrativePlan(planId, { isAdmin: scope.isAdmin, userId: user.id });
+      if (!found) {
+        sendErr("RESOURCE_NOT_FOUND", `Narrative plan "${planId}" not found or access denied`);
+        return true;
+      }
+      sendOk({ narrative_plan: found });
       return true;
     }
 

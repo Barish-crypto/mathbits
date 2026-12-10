@@ -750,4 +750,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Color Direction/);
     assert.match(createStudio, /Visual &amp; Renderer Limitations/);
   });
+
+  it("M7.7 Universal Narrative & Storytelling controls & preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m77-narrative-controls/);
+    assert.match(createStudio, /m77-narrative-panel/);
+    assert.match(createStudio, /\/api\/v1\/narrative\/plan/);
+    assert.match(createStudio, /\/api\/v1\/narrative\/variants/);
+    assert.match(createStudio, /Narrative Style/);
+    assert.match(createStudio, /Story Structure/);
+    assert.match(createStudio, /Duration Adaptation/);
+    assert.match(createStudio, /Compare Narrative Variants/);
+  });
 });

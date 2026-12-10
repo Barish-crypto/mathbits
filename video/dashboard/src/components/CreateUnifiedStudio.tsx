@@ -522,6 +522,37 @@ export function CreateUnifiedStudio({
   } | null>(null);
   const [m75Busy, setM75Busy] = useState(false);
 
+  // M7.7 Universal Narrative & Storytelling Intelligence Controls (Default AUTO)
+  const [m77ShowControls, setM77ShowControls] = useState(false);
+  const [m77Mode, setM77Mode] = useState<"AUTO" | "CUSTOM">("AUTO");
+  const [m77Style, setM77Style] = useState("EDUCATIONAL_EXPLAINER");
+  const [m77Structure, setM77Structure] = useState("AUTO");
+  const [m77HookType, setM77HookType] = useState("AUTO");
+  const [m77Persona, setM77Persona] = useState("AUTO");
+  const [m77DurationPreset, setM77DurationPreset] = useState<"30s" | "60s" | "3m" | "5m" | "10m" | "long_form">("60s");
+  const [m77CompareVariants, setM77CompareVariants] = useState(false);
+  const [m77Plan, setM77Plan] = useState<{
+    id: string;
+    topic: string;
+    narrativeStructure: string;
+    narrativeStyle: string;
+    centralQuestion: string;
+    validationStatus: string;
+    openingHook: { hookType: string; text: string };
+    persona: { label: string };
+    estimatedDuration: number;
+    evaluation: { overallStatus: string; hardGatesPassed: boolean; passCount: number };
+    factualIntegrity: { passed: boolean; checkedStatementCount: number };
+    narrativeBeats: Array<{ beatId: string; role: string; title: string; estimatedDurationSec: number }>;
+    limitations: string[];
+  } | null>(null);
+  const [m77VariantSummary, setM77VariantSummary] = useState<{
+    selectedVariantId: string | null;
+    selectionEvidence: string;
+    variants: Array<{ variantId: string; label: string; narrativeStructure: string; narrativeStyle: string }>;
+  } | null>(null);
+  const [m77Busy, setM77Busy] = useState(false);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -857,6 +888,70 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setM75Busy(false);
+    }
+  };
+
+  const handlePreviewNarrative = async () => {
+    if (!topic.trim()) {
+      setErrorMsg(uiLang === "en" ? "Enter a topic before previewing narrative plan." : "Vui lòng nhập chủ đề trước.");
+      return;
+    }
+    setErrorMsg(null);
+    setM77Busy(true);
+    try {
+      const endpoint = m77CompareVariants ? "/api/v1/narrative/variants" : "/api/v1/narrative/plan";
+      const payload =
+        m77Mode === "AUTO"
+          ? { topic: topic.trim(), language, durationPreset: m77DurationPreset, persist: false }
+          : {
+              topic: topic.trim(),
+              language,
+              durationPreset: m77DurationPreset,
+              narrativeStyle: m77Style,
+              narrativeStructure: m77Structure === "AUTO" ? undefined : m77Structure,
+              hookType: m77HookType === "AUTO" ? undefined : m77HookType,
+              personaId: m77Persona === "AUTO" ? undefined : m77Persona,
+              persist: false,
+            };
+      const res = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const parsed = await parseFetchJson<{
+        success?: boolean;
+        data?: {
+          narrative_plan?: typeof m77Plan;
+          comparison?: typeof m77VariantSummary;
+          plans?: Array<NonNullable<typeof m77Plan>>;
+        };
+        error?: { message?: string } | string;
+      }>(res);
+      if (m77CompareVariants) {
+        const cmp = parsed.data?.data?.comparison ?? null;
+        const firstPlan = parsed.data?.data?.plans?.[0] ?? null;
+        if (!cmp || !firstPlan) {
+          setErrorMsg(`M7.7 narrative variant preview failed (${parsed.status})`);
+          setM77Plan(null);
+          setM77VariantSummary(null);
+        } else {
+          setM77VariantSummary(cmp);
+          setM77Plan(firstPlan);
+        }
+      } else {
+        const plan = parsed.data?.data?.narrative_plan ?? null;
+        if (!plan) {
+          setErrorMsg(`M7.7 narrative preview failed (${parsed.status})`);
+          setM77Plan(null);
+        } else {
+          setM77VariantSummary(null);
+          setM77Plan(plan);
+        }
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM77Busy(false);
     }
   };
 
@@ -1640,6 +1735,16 @@ export function CreateUnifiedStudio({
           </button>
           <button
             type="button"
+            onClick={() => void handlePreviewNarrative()}
+            disabled={m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-amber-500/70 bg-amber-950/50 px-4 py-2.5 text-sm font-medium text-amber-200 hover:bg-amber-900/60 disabled:opacity-50"
+          >
+            {m77Busy
+              ? uiLang === "en" ? "Planning Narrative…" : "Đang lập cấu trúc kể chuyện…"
+              : uiLang === "en" ? "Preview Narrative (M7.7)" : "Xem trước Kể chuyện (M7.7)"}
+          </button>
+          <button
+            type="button"
             onClick={() => void handlePreviewPlan()}
             disabled={planBusy || submitBusy}
             className="rounded-lg border border-cyan-500/70 bg-cyan-950/50 px-4 py-2.5 text-sm font-medium text-cyan-200 hover:bg-cyan-900/60 disabled:opacity-50"
@@ -1742,6 +1847,146 @@ export function CreateUnifiedStudio({
             <div className="text-amber-300">
               <strong>Visual &amp; Renderer Limitations:</strong>{" "}
               {m75Plan.rendering_requirements.runtime_capabilities.honest_3d_note}
+            </div>
+          </div>
+        )}
+
+        {/* M7.7 Universal Narrative & Storytelling Controls */}
+        <div className="border-t border-gray-800 pt-3 space-y-2" data-testid="m77-narrative-controls">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setM77ShowControls((v) => !v)}
+              className="text-xs text-amber-300 hover:underline"
+            >
+              {m77ShowControls
+                ? uiLang === "en" ? "▾ Hide M7.7 Narrative & Storytelling Controls" : "▾ Ẩn tùy chọn kể chuyện M7.7"
+                : uiLang === "en" ? "▸ M7.7 Narrative & Storytelling Controls (Style, Structure, Hook, Persona, Duration, Variants)" : "▸ Tùy chọn Kể chuyện M7.7 (Phong cách, Cấu trúc, Hook, Thời lượng)"}
+            </button>
+            <div className="flex items-center gap-2 text-xs">
+              <label className="text-gray-400">Narrative Mode:</label>
+              <select
+                value={m77Mode}
+                onChange={(e) => setM77Mode(e.target.value as "AUTO" | "CUSTOM")}
+                className="rounded border border-gray-700 bg-gray-950 px-2 py-1 text-white"
+              >
+                <option value="AUTO">AUTO (Domain-adaptive structure &amp; verified hooks)</option>
+                <option value="CUSTOM">Custom Narrative Controls</option>
+              </select>
+            </div>
+          </div>
+          {m77ShowControls && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs pt-1">
+              <div>
+                <label className="block text-gray-400 mb-1">Narrative Style</label>
+                <select value={m77Style} onChange={(e) => setM77Style(e.target.value)} disabled={m77Mode === "AUTO"} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50">
+                  <option value="EDUCATIONAL_EXPLAINER">Educational Explainer</option>
+                  <option value="SCIENTIFIC_DOCUMENTARY">Scientific Documentary</option>
+                  <option value="CINEMATIC_SCIENCE">Cinematic Science</option>
+                  <option value="MYSTERY_AND_DISCOVERY">Mystery and Discovery</option>
+                  <option value="INVESTIGATIVE">Investigative</option>
+                  <option value="HISTORICAL_SCIENCE">Historical Science</option>
+                  <option value="EXPERIMENTAL">Experimental</option>
+                  <option value="MATHEMATICAL_JOURNEY">Mathematical Journey</option>
+                  <option value="ENGINEERING_CASE_STUDY">Engineering Case Study</option>
+                  <option value="TECHNICAL_DEEP_DIVE">Technical Deep Dive</option>
+                  <option value="CONCEPTUAL_VISUALIZATION">Conceptual Visualization</option>
+                  <option value="NARRATIVE_SCIENCE">Narrative Science</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Story Structure</label>
+                <select value={m77Structure} onChange={(e) => setM77Structure(e.target.value)} disabled={m77Mode === "AUTO"} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50">
+                  <option value="AUTO">Auto-select (15 Structures)</option>
+                  <option value="MYSTERY_INVESTIGATION_DISCOVERY">Mystery → Investigation → Discovery</option>
+                  <option value="QUESTION_EXPLORATION_ANSWER">Question → Exploration → Answer</option>
+                  <option value="PROBLEM_MECHANISM_SOLUTION">Problem → Mechanism → Solution</option>
+                  <option value="OBSERVATION_HYPOTHESIS_EXPERIMENT_RESULT">Observation → Hypothesis → Experiment → Result</option>
+                  <option value="HISTORICAL_DISCOVERY_JOURNEY">Historical Discovery Journey</option>
+                  <option value="MYTH_EVIDENCE_CORRECTION">Myth → Evidence → Correction</option>
+                  <option value="JOURNEY_THROUGH_SYSTEM">Journey Through a System</option>
+                  <option value="FAILURE_DEBUGGING_UNDERSTANDING">Failure → Debugging → Understanding</option>
+                  <option value="PREDICTION_SIMULATION_VERIFICATION">Prediction → Simulation → Verification</option>
+                  <option value="MATHEMATICAL_DERIVATION_NARRATIVE">Mathematical Derivation Narrative</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Duration Adaptation</label>
+                <select value={m77DurationPreset} onChange={(e) => setM77DurationPreset(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="30s">30 seconds (Compact + Caveats Preserved)</option>
+                  <option value="60s">60 seconds (Short-Form Explainer)</option>
+                  <option value="3m">3 minutes</option>
+                  <option value="5m">5 minutes</option>
+                  <option value="10m">10 minutes</option>
+                  <option value="long_form">Long-form (15m+)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Hook Style</label>
+                <select value={m77HookType} onChange={(e) => setM77HookType(e.target.value)} disabled={m77Mode === "AUTO"} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50">
+                  <option value="AUTO">Auto Truthful Hook</option>
+                  <option value="INTRIGUING_QUESTION">Intriguing Question</option>
+                  <option value="COUNTERINTUITIVE_FACT">Counterintuitive Fact</option>
+                  <option value="VISUAL_MYSTERY">Visual Mystery</option>
+                  <option value="REAL_WORLD_PROBLEM">Real-World Problem</option>
+                  <option value="SCIENTIFIC_PREDICTION">Scientific Prediction</option>
+                  <option value="MATHEMATICAL_PARADOX">Mathematical Paradox</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-400 mb-1">Narrator Persona</label>
+                <select value={m77Persona} onChange={(e) => setM77Persona(e.target.value)} disabled={m77Mode === "AUTO"} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50">
+                  <option value="AUTO">Auto Persona</option>
+                  <option value="NEUTRAL_SCIENTIFIC_NARRATOR">Neutral Scientific Narrator</option>
+                  <option value="CURIOUS_INVESTIGATOR">Curious Investigator</option>
+                  <option value="DOCUMENTARY_NARRATOR">Documentary Narrator</option>
+                  <option value="EXPERIMENTAL_GUIDE">Experimental Guide</option>
+                  <option value="HISTORICAL_GUIDE">Historical Guide</option>
+                  <option value="TECHNICAL_INSTRUCTOR">Technical Instructor</option>
+                </select>
+              </div>
+              <div className="flex items-end">
+                <label className="inline-flex items-center gap-2 text-gray-300">
+                  <input type="checkbox" checked={m77CompareVariants} onChange={(e) => setM77CompareVariants(e.target.checked)} />
+                  <span>Compare Narrative Variants</span>
+                </label>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* M7.7 Narrative Preview Panel */}
+        {m77Plan && (
+          <div
+            data-testid="m77-narrative-panel"
+            className="rounded-lg border border-amber-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-900/60 pb-2">
+              <strong className="text-amber-200">
+                M7.7 Universal Narrative Plan ({m77Plan.narrativeStructure} · {m77Plan.narrativeStyle})
+              </strong>
+              <span className="font-mono text-[11px] text-amber-300">
+                {m77Plan.validationStatus} · Hard Gates: {m77Plan.evaluation.hardGatesPassed ? "PASS" : "BLOCKED"} ({m77Plan.evaluation.passCount}/16)
+              </span>
+            </div>
+            <div className="text-gray-200">
+              <strong>Central Question:</strong> {m77Plan.centralQuestion}
+            </div>
+            <div className="text-gray-300">
+              <strong>Validated Hook ({m77Plan.openingHook.hookType}):</strong> {m77Plan.openingHook.text}
+            </div>
+            <div className="text-gray-300">
+              <strong>Narrative Beats ({m77Plan.estimatedDuration}s · {m77Plan.persona.label}):</strong>{" "}
+              {m77Plan.narrativeBeats.map((b) => `${b.role}: ${b.title} (${b.estimatedDurationSec}s)`).join(" → ")}
+            </div>
+            {m77VariantSummary && (
+              <div className="text-emerald-300">
+                <strong>Variant Comparison ({m77VariantSummary.variants.length} variants):</strong> {m77VariantSummary.selectionEvidence}
+              </div>
+            )}
+            <div className="text-amber-300">
+              <strong>Factual Integrity &amp; Limitations:</strong>{" "}
+              {m77Plan.factualIntegrity.checkedStatementCount} statements verified · {m77Plan.limitations[0]}
             </div>
           </div>
         )}

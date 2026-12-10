@@ -1,0 +1,7 @@
+# M7.7 Known Limitations
+
+1. **M7.6 Simulation Engine Prerequisite is `PARTIAL`:** As audited in `M77_ARCHITECTURE_AUDIT.md`, `server/src/m76/` currently contains `types.ts` and `numericalMethods.ts` (audited solvers) without a completed `simulationEngine.ts` or `/api/v1/simulations/*` API. M7.7 honestly marks `integrationStatus.m76SimulationEngine = "PARTIAL"`, calls real deterministic solvers (`m76/numericalMethods.ts` RK4 + local backprop/FD check + deterministic Fourier/Merge Sort traces) directly, and never fabricates missing M7.6 outputs.
+2. **Audience Retention / Engagement Metrics are `NOT_VERIFIED`:** No real viewer telemetry exists in local execution; `audienceEngagementMetrics` is explicitly reported as `"NOT_VERIFIED_NO_REAL_VIEWER_DATA"`.
+3. **Host-Mediated Multi-Agent Receipts Empty in Local Node Execution:** `provenance.hostMediatedAgentReceipts` remains `[]` unless an external host orchestrator supplies real receipts (per M2.1/M2.2 honesty policy).
+4. **Live Experiment MP4s are Visual-Only M4.4 Clips:** The 4 live MP4 renders (`outputs/m77_experiments/*.mp4`) validate visual direction, motion sync, FFprobe compliance, and SHA256 integrity via M7.5/M4.4; full TTS voiceover + music + subtitle muxing flows through the existing M4.3/M6.7.1 pipeline when executed via Create jobs.
+5. **Pre-Existing Unrelated TypeScript Error in `m71.test.ts`:** `server/src/m71/m71.test.ts:280` has one pre-existing TS2322 type mismatch outside M7.7; all M7.7 (`src/m77/*`) and M6.9 (`src/m69/*`) files typecheck with **0 errors**.

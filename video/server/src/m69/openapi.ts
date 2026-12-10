@@ -127,6 +127,11 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/visual-director/plans", tag: "VisualDirector", summary: "List owner-scoped persisted M7.5 VisualDirectionPlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
   { method: "GET", path: "/api/v1/visual-director/plans/{id}", tag: "VisualDirector", summary: "Inspect a persisted M7.5 VisualDirectionPlan with M6.2/M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/visual-director/plans/{id}/quality", tag: "VisualDirector", summary: "Inspect 15-dimension Visual Quality Report, hard gates, resource downgrades, and refinement history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/narrative/structures", tag: "Narrative", summary: "List M7.7 15 universal story structures, 12 storytelling styles, and 6 narrator personas", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/narrative/plan", tag: "Narrative", summary: "Generate a validated M7.7 NarrativePlan with hook validation, 10-rule factual integrity gate, multi-duration adaptation, M4.3 script/storyboard, and 16-dim evaluation", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
+  { method: "POST", path: "/api/v1/narrative/variants", tag: "Narrative", summary: "Generate and compare multiple distinct M7.7 narrative variants with evidence-backed selection", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/narrative/plans", tag: "Narrative", summary: "List owner-scoped persisted M7.7 NarrativePlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/narrative/plans/{id}", tag: "Narrative", summary: "Inspect a persisted M7.7 NarrativePlan with factual integrity report, evaluation, and M4.3 script/storyboard", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
