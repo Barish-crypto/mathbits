@@ -130,6 +130,8 @@ interface M811StatusPayload {
   providerPolicy: string;
   skillsAvailableCount: number;
   recentHistory: M811AutonomousJob[];
+  maintenanceMode?: boolean;
+  maintenanceMessage?: string | null;
 }
 
 const ACTIVE_STATES = new Set<M811JobState>([
@@ -325,6 +327,7 @@ export function M811AutonomousCreator() {
   const visitedStates = new Set<M811JobState>(
     currentJob ? [...currentJob.stateHistory.map((h) => h.to), currentJob.state] : []
   );
+  const isMaintenance = Boolean(statusData?.maintenanceMode);
   const videoArtifact = getValidVideoArtifact(currentJob);
   const currentMusic = currentJob ? getMusicDisplay(currentJob, videoArtifact) : null;
 
@@ -346,12 +349,24 @@ export function M811AutonomousCreator() {
           </p>
         </div>
 
+        {isMaintenance && (
+          <div
+            role="status"
+            data-testid="m811-maintenance-banner"
+            className="mx-auto max-w-2xl rounded-xl border border-amber-500/50 bg-amber-950/50 px-4 py-3 text-sm text-amber-200"
+          >
+            <strong>Maintenance Mode:</strong>{" "}
+            {statusData?.maintenanceMessage ||
+              "Hệ thống đang trong chế độ bảo trì. Tạm khóa tạo video mới."}
+          </div>
+        )}
+
         <div className="pt-1">
           <button
             type="button"
             data-testid="m811-create-button"
             onClick={handleCreateClick}
-            disabled={submitting || isRunning}
+            disabled={submitting || isRunning || isMaintenance}
             className="inline-flex min-w-[240px] sm:min-w-[260px] items-center justify-center rounded-xl bg-cyan-400 px-10 py-5 text-xl font-bold tracking-[0.18em] text-slate-950 shadow-[0_12px_36px_rgba(34,211,238,0.28)] transition hover:bg-cyan-300 hover:shadow-[0_14px_42px_rgba(34,211,238,0.38)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             CREATE
@@ -364,7 +379,7 @@ export function M811AutonomousCreator() {
           className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-300"
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
-            STATUS: {isRunning ? currentJob?.state : statusData?.systemState ?? "IDLE"}
+            STATUS: {isMaintenance ? "MAINTENANCE" : isRunning ? currentJob?.state : statusData?.systemState ?? "IDLE"}
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
             Completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>

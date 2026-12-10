@@ -4,6 +4,19 @@
 import { extractHeader } from "../contracts.js";
 import type { M69RouteContext, M69SubRouterModule } from "./types.js";
 
+export function isMaintenanceModeEnabled(): boolean {
+  const raw = String(process.env.MAINTENANCE_MODE ?? "").trim().toLowerCase();
+  return raw === "1" || raw === "true" || raw === "on" || raw === "yes";
+}
+
+export function getMaintenanceMessage(): string {
+  const custom = String(process.env.MAINTENANCE_MESSAGE ?? "").trim();
+  return (
+    custom ||
+    "Hệ thống đang trong chế độ bảo trì (Maintenance Mode). Tạm khóa tạo video mới."
+  );
+}
+
 export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promise<boolean> {
   const { req, res, path, method, user, query, sendOk, sendErr } = ctx;
 
@@ -569,11 +582,20 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
   // ── M8.11: Zero-Configuration One-Click Autonomous Creator (/api/v1/autonomous-creator/*) ──
   if (path === "/api/v1/autonomous-creator/status" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
-    sendOk(getSharedM811AutonomousCreator().getStatus(user.id));
+    const maint = isMaintenanceModeEnabled();
+    sendOk({
+      ...getSharedM811AutonomousCreator().getStatus(user.id),
+      maintenanceMode: maint,
+      maintenanceMessage: maint ? getMaintenanceMessage() : null,
+    });
     return true;
   }
 
   if (path === "/api/v1/autonomous-creator/create" && method === "POST") {
+    if (isMaintenanceModeEnabled()) {
+      sendErr("SERVICE_UNAVAILABLE", getMaintenanceMessage(), { maintenanceMode: true });
+      return true;
+    }
     if (user.role === "viewer") {
       sendErr("PERMISSION_DENIED", "Viewers cannot trigger autonomous creation", {});
       return true;
