@@ -196,6 +196,11 @@ function getValidVideoArtifact(job: M811AutonomousJob | null): M811ArtifactRecor
   return job.artifacts.find((a) => a.kind === "video_mp4" && a.validationStatus === "VALID") ?? null;
 }
 
+function getValidCoverArtifact(job: M811AutonomousJob | null): M811ArtifactRecord | null {
+  if (!job) return null;
+  return job.artifacts.find((a) => a.kind === "cover_image" && a.validationStatus === "VALID") ?? null;
+}
+
 function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | null): {
   title: string | null;
   provider: string | null;
@@ -395,6 +400,7 @@ export function M811AutonomousCreator() {
     PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ?? currentJob?.state ?? "Running";
   const formattedElapsed = `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
   const videoArtifact = getValidVideoArtifact(currentJob);
+  const coverArt = getValidCoverArtifact(currentJob);
   const currentMusic = currentJob ? getMusicDisplay(currentJob, videoArtifact) : null;
 
   return (
@@ -776,32 +782,57 @@ export function M811AutonomousCreator() {
                       >
                         Download MP4
                       </a>
-                      {(() => {
-                        const coverArt = currentJob.artifacts.find(
-                          (a) => a.kind === "cover_image" && a.validationStatus === "VALID"
-                        );
-                        if (!coverArt) return null;
-                        return (
-                          <a
-                            href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            download={coverArt.fileName}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
-                          >
-                            Download Cover PNG
-                          </a>
-                        );
-                      })()}
+                      {coverArt && (
+                        <a
+                          href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
+                          download={coverArt.fileName}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
+                        >
+                          Download Cover PNG
+                        </a>
+                      )}
                     </div>
                   </div>
-                  <div className="mx-auto w-full max-w-[300px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-lg">
-                    <video
-                      data-testid="m811-video-player"
-                      controls
-                      playsInline
-                      preload="metadata"
-                      className="h-full w-full object-cover"
-                      src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
-                    />
+                  <div className="flex flex-col sm:flex-row items-center sm:items-start justify-center gap-5 pt-1">
+                    <div className="w-full max-w-[300px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-lg">
+                      <video
+                        data-testid="m811-video-player"
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="h-full w-full object-cover"
+                        src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
+                      />
+                    </div>
+                    {coverArt && (
+                      <div
+                        data-testid="m811-cover-preview"
+                        className="flex flex-col items-center gap-2 w-full max-w-[200px] shrink-0"
+                      >
+                        <a
+                          href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
+                            alt="Ảnh bìa TikTok (cover.png)"
+                            loading="lazy"
+                            className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
+                          />
+                        </a>
+                        <div className="text-center space-y-0.5">
+                          <div className="text-xs font-medium text-emerald-200">
+                            Ảnh bìa TikTok (cover.png)
+                          </div>
+                          <div className="font-mono text-[10px] text-slate-400">
+                            9:16 · {formatBytes(coverArt.bytes)}
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
               )}
