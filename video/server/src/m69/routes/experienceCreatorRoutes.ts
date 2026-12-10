@@ -1,0 +1,676 @@
+/**
+ * M6.9 Sub-Router — M8.7–M8.11 Experience Composer, Quality Engine, Universal Exporter & One-Click Creators.
+ */
+import { extractHeader } from "../contracts.js";
+import type { M69RouteContext, M69SubRouterModule } from "./types.js";
+
+export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promise<boolean> {
+  const { req, res, path, method, user, query, sendOk, sendErr } = ctx;
+
+  // M8.7 — Multi-Modal Experience Composer (Unified Semantic + Timeline + Audio/Subtitles + M8.6 Controls)
+  // -------------------------------------------------------------------------
+  if (path === "/api/v1/composer/templates" && method === "GET") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const templates = getSharedM87Composer().listTemplates();
+    sendOk({ templates, total: templates.length });
+    return true;
+  }
+
+  if (path === "/api/v1/composer/experiences" && method === "GET") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const experiences = getSharedM87Composer().listExperiences();
+    sendOk({ experiences, total: experiences.length });
+    return true;
+  }
+
+  if (path === "/api/v1/composer/create" && method === "POST") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const exp = await getSharedM87Composer().composeFromTopic({
+        topic: String(b.topic ?? ""),
+        audienceLevel:
+          b.audienceLevel === "beginner" || b.audienceLevel === "advanced"
+            ? b.audienceLevel
+            : "intermediate",
+        simulateAudioFailure: Boolean(b.simulateAudioFailure),
+        simulateModelFailure: Boolean(b.simulateModelFailure),
+      });
+      sendOk(exp, { status: 201 });
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience composition failed", {});
+    }
+    return true;
+  }
+
+  const m87ExpMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)$/.exec(path);
+  if (m87ExpMatch && method === "GET") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const exp = getSharedM87Composer().getExperience(m87ExpMatch[1]!);
+    if (!exp) {
+      sendErr("RESOURCE_NOT_FOUND", `Composed experience "${m87ExpMatch[1]}" not found`, {});
+      return true;
+    }
+    sendOk(exp);
+    return true;
+  }
+
+  if (m87ExpMatch && method === "DELETE") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const removed = getSharedM87Composer().deleteExperience(m87ExpMatch[1]!);
+    sendOk({ experienceId: m87ExpMatch[1], disposed: removed });
+    return true;
+  }
+
+  if (m87ExpMatch && method === "PATCH") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const updated = getSharedM87Composer().editExperience(m87ExpMatch[1]!, b as any);
+      sendOk(updated);
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience edit failed", {});
+    }
+    return true;
+  }
+
+  const m87TimelineMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)\/timeline$/.exec(path);
+  if (m87TimelineMatch && method === "POST") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const updated = getSharedM87Composer().controlTimeline(m87TimelineMatch[1]!, b as any);
+      sendOk(updated);
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Timeline command failed", {});
+    }
+    return true;
+  }
+
+  const m87InteractMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)\/interact$/.exec(path);
+  if (m87InteractMatch && method === "POST") {
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const updated = getSharedM87Composer().interactWithExperience(m87InteractMatch[1]!, b as any);
+      sendOk(updated);
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience interaction failed", {});
+    }
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // M8.8 — Interactive Experience Quality Engine (15 Validators, Scoring, Hard Gates & Bounded Repair)
+  // -------------------------------------------------------------------------
+  if (path === "/api/v1/quality/validators" && method === "GET") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const validators = getSharedM88QualityEngine().listValidators();
+    sendOk({ validators, total: validators.length });
+    return true;
+  }
+
+  if (path === "/api/v1/quality/reports" && method === "GET") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const expId = typeof req.query?.experienceId === "string" ? req.query.experienceId : undefined;
+    const reports = getSharedM88QualityEngine().listReports(expId);
+    sendOk({ reports, total: reports.length });
+    return true;
+  }
+
+  const m88RepMatch = /^\/api\/v1\/quality\/reports\/([a-zA-Z0-9_-]+)$/.exec(path);
+  if (m88RepMatch && method === "GET") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const rep = getSharedM88QualityEngine().getReport(m88RepMatch[1]!);
+    if (!rep) {
+      sendErr("RESOURCE_NOT_FOUND", `Quality report "${m88RepMatch[1]}" not found`, {});
+      return true;
+    }
+    sendOk(rep);
+    return true;
+  }
+
+  if (path === "/api/v1/quality/evaluate" && method === "POST") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const exp =
+        b.experience && typeof b.experience === "object"
+          ? (b.experience as any)
+          : typeof b.experienceId === "string"
+            ? getSharedM87Composer().getExperience(b.experienceId)
+            : undefined;
+      if (!exp) {
+        sendErr("RESOURCE_NOT_FOUND", "Provide either a valid experienceId or experience object", {});
+        return true;
+      }
+      const report = getSharedM88QualityEngine().evaluateExperience(exp, {
+        validationContext: { customWeights: b.customWeights as any },
+      });
+      sendOk(report);
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Quality evaluation failed", {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/quality/repair" && method === "POST") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const { getSharedM87Composer } = await import("../../m87/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const exp =
+        b.experience && typeof b.experience === "object"
+          ? (b.experience as any)
+          : typeof b.experienceId === "string"
+            ? getSharedM87Composer().getExperience(b.experienceId)
+            : undefined;
+      if (!exp) {
+        sendErr("RESOURCE_NOT_FOUND", "Provide either a valid experienceId or experience object", {});
+        return true;
+      }
+      const repaired = getSharedM88QualityEngine().validateAndRepair(exp, {
+        maxIterations: typeof b.maxIterations === "number" ? b.maxIterations : 3,
+        validationContext: { customWeights: b.customWeights as any },
+      });
+      sendOk(repaired);
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Quality repair failed", {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/quality/create-validated" && method === "POST") {
+    const { getSharedM88QualityEngine } = await import("../../m88/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const result = await getSharedM88QualityEngine().createValidatedExperience({
+        topic: String(b.topic ?? ""),
+        audienceLevel:
+          b.audienceLevel === "beginner" || b.audienceLevel === "advanced"
+            ? b.audienceLevel
+            : "intermediate",
+        autoRepair: b.autoRepair !== false,
+        customWeights: b.customWeights as any,
+      });
+      sendOk(result, { status: result.blockedByReleaseGate ? 422 : 201 });
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Validated experience creation failed", {});
+    }
+    return true;
+  }
+
+  // -------------------------------------------------------------------------
+  // M8.9 — Universal Experience Exporter (Web, Offline, MP4, PPTX, HTML/PDF, Packages)
+  // -------------------------------------------------------------------------
+  if (path === "/api/v1/exports/formats" && method === "GET") {
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const formats = getSharedM89ExportManager().listFormats();
+    sendOk({ formats, total: formats.length });
+    return true;
+  }
+
+  if (path === "/api/v1/exports/profiles" && method === "GET") {
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const profiles = getSharedM89ExportManager().profiles.list(user.id);
+    sendOk({ profiles, total: profiles.length });
+    return true;
+  }
+
+  if (path === "/api/v1/exports/profiles" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot create or modify export profiles", {});
+      return true;
+    }
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const prof = getSharedM89ExportManager().profiles.saveProfile({
+        profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+        name: String(b.name ?? ""),
+        description: typeof b.description === "string" ? b.description : undefined,
+        formatId: String(b.formatId ?? "") as any,
+        options: (b.options ?? {}) as any,
+        ownerId: user.id,
+        confirmOverwrite: Boolean(b.confirmOverwrite),
+      });
+      sendOk(prof, { status: 201 });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to save export profile";
+      sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "VALIDATION_ERROR", msg, {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/exports/profiles/restore-defaults" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot restore default profiles", {});
+      return true;
+    }
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const profiles = getSharedM89ExportManager().profiles.restoreDefaults();
+    sendOk({ profiles, total: profiles.length });
+    return true;
+  }
+
+  const m89ProfDupMatch = /^\/api\/v1\/exports\/profiles\/([a-zA-Z0-9_-]+)\/duplicate$/.exec(path);
+  if (m89ProfDupMatch && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot duplicate export profiles", {});
+      return true;
+    }
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const dup = getSharedM89ExportManager().profiles.duplicateProfile(
+        m89ProfDupMatch[1]!,
+        user.id,
+        typeof b.name === "string" ? b.name : undefined
+      );
+      sendOk(dup, { status: 201 });
+    } catch (err) {
+      sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Profile duplication failed", {});
+    }
+    return true;
+  }
+
+  const m89ProfDelMatch = /^\/api\/v1\/exports\/profiles\/([a-zA-Z0-9_-]+)$/.exec(path);
+  if (m89ProfDelMatch && method === "DELETE") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot delete export profiles", {});
+      return true;
+    }
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    try {
+      const deleted = getSharedM89ExportManager().profiles.deleteProfile(
+        m89ProfDelMatch[1]!,
+        user.id,
+        user.role === "admin"
+      );
+      sendOk({ profileId: m89ProfDelMatch[1], deleted });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Delete failed";
+      sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "VALIDATION_ERROR", msg, {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/exports/jobs" && method === "GET") {
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const jobs = getSharedM89ExportManager().listJobs(user);
+    sendOk({ jobs, total: jobs.length });
+    return true;
+  }
+
+  if (path === "/api/v1/exports/jobs" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot initiate export jobs", {});
+      return true;
+    }
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const job = await getSharedM89ExportManager().exportExperience({
+        ownerId: user.id,
+        experience: b.experience && typeof b.experience === "object" ? (b.experience as any) : undefined,
+        experienceId: typeof b.experienceId === "string" ? b.experienceId : undefined,
+        formatId: typeof b.formatId === "string" ? (b.formatId as any) : undefined,
+        profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+        options: (b.options ?? {}) as any,
+      });
+      const httpStatus =
+        job.status === "COMPLETED"
+          ? 201
+          : job.error?.code === "QUALITY_GATE_BLOCKED"
+            ? 422
+            : 400;
+      sendOk(job, { status: httpStatus });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Export execution failed";
+      sendErr(
+        msg.startsWith("RESOURCE_NOT_FOUND") ? "RESOURCE_NOT_FOUND" : "VALIDATION_ERROR",
+        msg,
+        {}
+      );
+    }
+    return true;
+  }
+
+  const m89JobMatch = /^\/api\/v1\/exports\/jobs\/([a-zA-Z0-9_-]+)(?:\/(cancel|download))?$/.exec(path);
+  if (m89JobMatch) {
+    const { getSharedM89ExportManager } = await import("../../m89/index.js");
+    const exporter = getSharedM89ExportManager();
+    const jobId = m89JobMatch[1]!;
+    const action = m89JobMatch[2];
+    try {
+      if (!action && method === "GET") {
+        const job = exporter.getJob(jobId, user);
+        if (!job) {
+          sendErr("RESOURCE_NOT_FOUND", `Export job "${jobId}" not found`, {});
+          return true;
+        }
+        sendOk(job);
+        return true;
+      }
+      if (action === "cancel" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot cancel export jobs", {});
+          return true;
+        }
+        const cancelled = exporter.cancelJob(jobId, user);
+        sendOk(cancelled);
+        return true;
+      }
+      if (action === "download" && method === "GET") {
+        const artifactId = typeof req.query?.artifactId === "string" ? req.query.artifactId : undefined;
+        const dl = exporter.resolveAuthorizedDownload({ jobId, artifactId, actor: user });
+        if (typeof res.sendFile === "function") {
+          res.sendFile(dl.filePath, dl.mimeType);
+          return true;
+        }
+        sendOk({
+          jobId,
+          fileName: dl.fileName,
+          mimeType: dl.mimeType,
+          sizeBytes: dl.sizeBytes,
+          ready: true,
+        });
+        return true;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Export job operation failed";
+      const code = msg.startsWith("PERMISSION_DENIED")
+        ? "PERMISSION_DENIED"
+        : msg.startsWith("RESOURCE_NOT_FOUND")
+          ? "RESOURCE_NOT_FOUND"
+          : "VALIDATION_ERROR";
+      sendErr(code, msg, {});
+      return true;
+    }
+  }
+
+  // -------------------------------------------------------------------------
+  // M8.10 — One-Click Universal Experience Creator (M7.9/M7.10 -> 17 Skills -> M8.1-M8.9)
+  // -------------------------------------------------------------------------
+  if (path === "/api/v1/universal-creator/skills" && method === "GET") {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const skills = getSharedM810Creator().listCanonicalSkills();
+    sendOk({ skills, total: skills.length });
+    return true;
+  }
+
+  if (path === "/api/v1/universal-creator/create" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot initiate creation jobs", {});
+      return true;
+    }
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const job = await getSharedM810Creator().createOneClick({
+        ownerId: user.id,
+        request: {
+          topic: String(b.topic ?? ""),
+          language: typeof b.language === "string" ? b.language : undefined,
+          audienceLevel: b.audienceLevel as any,
+          experienceType: b.experienceType as any,
+          outputFormat: b.outputFormat as any,
+          depth: b.depth as any,
+          seed: typeof b.seed === "number" ? b.seed : undefined,
+          options: (b.options ?? undefined) as any,
+        },
+      });
+      const status = job.status === "COMPLETED" ? 201 : job.status === "BLOCKED" ? 422 : 400;
+      sendOk(job, { status });
+    } catch (err) {
+      sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "One-click creation failed", {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/universal-creator/jobs" && method === "GET") {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const jobs = getSharedM810Creator().listJobs(user);
+    sendOk({ jobs, total: jobs.length });
+    return true;
+  }
+
+  const m810JobMatch = /^\/api\/v1\/universal-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(cancel|edit|export))?$/.exec(path);
+  if (m810JobMatch) {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const creator = getSharedM810Creator();
+    const jobId = m810JobMatch[1]!;
+    const action = m810JobMatch[2];
+    try {
+      if (!action && method === "GET") {
+        const job = creator.getJob(jobId, user);
+        if (!job) {
+          sendErr("RESOURCE_NOT_FOUND", `Creation job "${jobId}" not found`, {});
+          return true;
+        }
+        sendOk(job);
+        return true;
+      }
+      if (action === "cancel" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot cancel creation jobs", {});
+          return true;
+        }
+        sendOk(creator.cancelJob(jobId, user));
+        return true;
+      }
+      if (action === "edit" && method === "PATCH") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot edit experiences", {});
+          return true;
+        }
+        const b = (req.body ?? {}) as Record<string, unknown>;
+        const updated = creator.editExperienceInJob({
+          jobId,
+          actor: user,
+          sceneId: String(b.sceneId ?? ""),
+          title: typeof b.title === "string" ? b.title : undefined,
+          narrationText: typeof b.narrationText === "string" ? b.narrationText : undefined,
+        });
+        sendOk(updated, { status: updated.status === "BLOCKED" ? 422 : 200 });
+        return true;
+      }
+      if (action === "export" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot export experiences", {});
+          return true;
+        }
+        const b = (req.body ?? {}) as Record<string, unknown>;
+        const expJob = await creator.exportFromJob({
+          jobId,
+          actor: user,
+          formatId: typeof b.formatId === "string" ? (b.formatId as any) : undefined,
+          profileId: typeof b.profileId === "string" ? b.profileId : undefined,
+          options: (b.options ?? {}) as any,
+        });
+        sendOk(expJob, { status: expJob.status === "COMPLETED" ? 201 : 422 });
+        return true;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Operation failed";
+      sendErr(
+        msg.startsWith("PERMISSION_DENIED")
+          ? "PERMISSION_DENIED"
+          : msg.startsWith("RESOURCE_NOT_FOUND")
+            ? "RESOURCE_NOT_FOUND"
+            : "VALIDATION_ERROR",
+        msg,
+        {}
+      );
+      return true;
+    }
+  }
+
+  if (path === "/api/v1/universal-creator/versions" && method === "GET") {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const versions = getSharedM810Creator().listVersions(user);
+    sendOk({ versions, total: versions.length });
+    return true;
+  }
+
+  if (path === "/api/v1/universal-creator/versions/compare" && method === "POST") {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    try {
+      const cmp = getSharedM810Creator().compareVersions(String(b.versionIdA ?? ""), String(b.versionIdB ?? ""), user);
+      sendOk(cmp);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Compare failed";
+      sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "RESOURCE_NOT_FOUND", msg, {});
+    }
+    return true;
+  }
+
+  const m810VerMatch = /^\/api\/v1\/universal-creator\/versions\/([a-zA-Z0-9_-]+)(?:\/(duplicate|restore))?$/.exec(path);
+  if (m810VerMatch) {
+    const { getSharedM810Creator } = await import("../../m810/index.js");
+    const creator = getSharedM810Creator();
+    const verId = m810VerMatch[1]!;
+    const action = m810VerMatch[2];
+    try {
+      if (!action && method === "GET") {
+        const v = creator.getVersion(verId, user);
+        if (!v) {
+          sendErr("RESOURCE_NOT_FOUND", `Experience version "${verId}" not found`, {});
+          return true;
+        }
+        sendOk(v);
+        return true;
+      }
+      if (action === "duplicate" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot duplicate versions", {});
+          return true;
+        }
+        sendOk(creator.duplicateVersion(verId, user), { status: 201 });
+        return true;
+      }
+      if (action === "restore" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot restore versions", {});
+          return true;
+        }
+        sendOk(creator.restoreVersion(verId, user), { status: 201 });
+        return true;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Version operation failed";
+      sendErr(msg.startsWith("PERMISSION_DENIED") ? "PERMISSION_DENIED" : "RESOURCE_NOT_FOUND", msg, {});
+      return true;
+    }
+  }
+
+  // ── M8.11: Zero-Configuration One-Click Autonomous Creator (/api/v1/autonomous-creator/*) ──
+  if (path === "/api/v1/autonomous-creator/status" && method === "GET") {
+    const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+    sendOk(getSharedM811AutonomousCreator().getStatus(user.id));
+    return true;
+  }
+
+  if (path === "/api/v1/autonomous-creator/create" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot trigger autonomous creation", {});
+      return true;
+    }
+    const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
+    try {
+      const result = await getSharedM811AutonomousCreator().triggerAutonomousCreate({
+        tenantId: user.id,
+        ownerId: user.id,
+        idempotencyKey: idempKey,
+        async: b.sync === true ? false : true,
+        produceVideo: b.produceVideo === false ? false : true,
+      });
+      sendOk(result, { status: result.deduplicated ? 200 : 202 });
+    } catch (err) {
+      sendErr("INTERNAL_ERROR", err instanceof Error ? err.message : "Autonomous creation failed", {});
+    }
+    return true;
+  }
+
+  if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
+    const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+    const jobs = getSharedM811AutonomousCreator().listJobs(user.id);
+    sendOk({ jobs, total: jobs.length });
+    return true;
+  }
+
+  const m811JobMatch = /^\/api\/v1\/autonomous-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(video|download|cancel|retry))?$/.exec(path);
+  if (m811JobMatch) {
+    const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
+    const svc = getSharedM811AutonomousCreator();
+    const jobId = m811JobMatch[1]!;
+    const action = m811JobMatch[2];
+    try {
+      if (!action && method === "GET") {
+        sendOk(svc.getJob(jobId, user.id));
+        return true;
+      }
+      if (action === "video" && method === "GET") {
+        const mp4 = svc.getJobVideoArtifact(jobId, user.id);
+        if (typeof res.sendFile === "function") {
+          res.sendFile(mp4.filePath, "video/mp4");
+          return true;
+        }
+        sendOk({ jobId, fileName: mp4.fileName, bytes: mp4.bytes, sha256: mp4.sha256, ready: true });
+        return true;
+      }
+      if (action === "download" && method === "GET") {
+        const artifactId = typeof req.query?.artifactId === "string" ? req.query.artifactId : "";
+        const job = svc.getJob(jobId, user.id);
+        const targetId = artifactId || job.artifacts[0]?.artifactId || "";
+        const art = svc.getJobArtifactFile(jobId, targetId, user.id);
+        if (typeof res.sendFile === "function") {
+          res.sendFile(art.filePath, art.mimeType);
+          return true;
+        }
+        sendOk({ jobId, artifactId: art.artifactId, fileName: art.fileName, bytes: art.bytes, sha256: art.sha256 });
+        return true;
+      }
+      if (action === "cancel" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot cancel autonomous jobs", {});
+          return true;
+        }
+        sendOk(svc.cancelJob(jobId, user.id));
+        return true;
+      }
+      if (action === "retry" && method === "POST") {
+        if (user.role === "viewer") {
+          sendErr("PERMISSION_DENIED", "Viewers cannot retry autonomous jobs", {});
+          return true;
+        }
+        const b = (req.body ?? {}) as Record<string, unknown>;
+        const retried = await svc.retryJob(jobId, user.id, { async: b.sync === true ? false : true });
+        sendOk(retried, { status: 202 });
+        return true;
+      }
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Autonomous job operation failed";
+      const code = msg.startsWith("PERMISSION_DENIED")
+        ? "PERMISSION_DENIED"
+        : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")
+          ? "RESOURCE_NOT_FOUND"
+          : "VALIDATION_ERROR";
+      sendErr(code, msg, {});
+      return true;
+    }
+  }
+
+
+  return false;
+}
+
+export const experienceCreatorSubRouter: M69SubRouterModule = {
+  id: "m69.routes.experience-creator",
+  domain: "experience_creator_m87_m811",
+  handler: handleExperienceCreatorRoutes,
+};

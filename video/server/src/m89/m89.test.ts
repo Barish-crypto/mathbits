@@ -665,4 +665,18 @@ describe("M8.9 — Universal Experience Exporter", () => {
       );
     }
   });
+
+  it("11. Registers all 6 pluggable domain centerpiece renderers with unique IDs and deterministic resolution", async () => {
+    const { DOMAIN_CENTERPIECE_RENDERERS, resolveDomainCenterpieceRenderer } = await import("./motionGraphics.js");
+    assert.equal(DOMAIN_CENTERPIECE_RENDERERS.length, 6);
+    const ids = new Set(DOMAIN_CENTERPIECE_RENDERERS.map((r) => r.id));
+    assert.equal(ids.size, 6, "Domain centerpiece renderer IDs must be unique");
+
+    const expectedKinds = ["algorithms", "mathematics", "physics", "cryptography", "ai", "biology"] as const;
+    for (const kind of expectedKinds) {
+      const resolved = resolveDomainCenterpieceRenderer(kind);
+      assert.equal(resolved.domainKind, kind);
+      assert.equal(typeof resolved.render, "function");
+    }
+  });
 });

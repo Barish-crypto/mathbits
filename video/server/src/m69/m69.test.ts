@@ -491,4 +491,29 @@ describe("M6.9 — Real-Time Event Bus (Ordering, Replay, Ownership, Dedupe & Ba
     assert.equal(r.body.data.transport, "polling");
     assert.equal(r.body.data.sseEndpoint, "/api/v1/events/stream");
   });
+
+  it("registers all 6 modular domain sub-routers with unique IDs and canonical 404 fallback", async () => {
+    const { M69_SUB_ROUTERS } = await import("./router.js");
+    assert.equal(M69_SUB_ROUTERS.length, 6);
+    const ids = new Set(M69_SUB_ROUTERS.map((r) => r.id));
+    assert.equal(ids.size, M69_SUB_ROUTERS.length, "Sub-router IDs must be unique");
+    const domains = M69_SUB_ROUTERS.map((r) => r.domain);
+    assert.deepEqual(domains, [
+      "platform_meta",
+      "intelligence_m7",
+      "jobs_batches_workflows",
+      "artifacts_knowledge_observability",
+      "interactive_labs_m81_m86",
+      "experience_creator_m87_m811",
+    ]);
+
+    const notFound = await invoke({
+      method: "GET",
+      path: "/api/v1/nonexistent-modular-route-check",
+      user: ownerA,
+    });
+    assert.equal(notFound.status, 404);
+    assert.equal(notFound.body.success, false);
+    assert.equal(notFound.body.error.code, "RESOURCE_NOT_FOUND");
+  });
 });
