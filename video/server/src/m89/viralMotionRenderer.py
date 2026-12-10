@@ -2520,6 +2520,291 @@ def draw_idealgas_stage(
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_blackhole_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """Dedicated 30fps Black Hole & Event Horizon visualization:
+    Animated glowing golden-orange/amber swirling accretion disk with orbiting relativistic
+    plasma particles, pitch-black Schwarzschild event horizon core ringed by a bright cyan/gold
+    photon ring, gravitational-lensing light-bending arcs, and live clock/time-dilation indicator
+    across both 9:16 and 16:9 layouts.
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 24
+    is_tall = h > w * 0.72
+    stage = int(scene_idx) % 3
+
+    headers = [
+        ("HỐ ĐEN & CHÂN TRỜI SỰ KIỆN: Rs = 2GM / c²", (251, 191, 36)),
+        ("GIÃN NỞ THỜI GIAN HẤP DẪN: τ = t · √(1 - Rs/r)", (34, 211, 238)),
+        ("BẺ CONG ÁNH SÁNG & LỰC THỦY TRIỀU HẤP DẪN", (251, 146, 60)),
+    ]
+    hdr_txt, hdr_col = headers[stage]
+    draw.text((x0 + pad, y0 + 18), hdr_txt, font=fonts["mono_xs"], fill=hdr_col)
+
+    # Responsive viewport: Black Hole canvas + live Time-Dilation / Clock indicator panel
+    if is_tall:
+        vx0 = x0 + pad
+        vx1 = x1 - pad
+        vy0 = y0 + 56
+        vy1 = y0 + int(h * 0.65)
+        panel_rect = (x0 + pad, vy1 + 14, x1 - pad, y1 - 54)
+    else:
+        vx0 = x0 + pad
+        vx1 = x0 + int(w * 0.60)
+        vy0 = y0 + 54
+        vy1 = y1 - 54
+        panel_rect = (vx1 + 18, y0 + 54, x1 - pad, y1 - 54)
+
+    vw = max(120, vx1 - vx0)
+    vh = max(120, vy1 - vy0)
+    draw.rounded_rectangle([vx0, vy0, vx1, vy1], radius=18, fill=(5, 8, 18), outline=(45, 58, 86), width=2)
+
+    cx = (vx0 + vx1) // 2
+    cy = (vy0 + vy1) // 2
+    base_dim = min(vw, vh)
+
+    # Event horizon & accretion disk geometry
+    eh_r = max(24, int(base_dim * (0.165 if is_tall else 0.175)))
+    disk_rx = max(eh_r + 36, min(int(vw * 0.44), int(eh_r * 2.85)))
+    disk_ry = max(18, int(disk_rx * 0.29))
+
+    # 1. Animated deep-space starfield & curved spacetime grid ripples
+    for si in range(28):
+        ang_s = si * 2.399963 + 0.3
+        dist_f = 0.28 + ((si * 37) % 70) / 100.0
+        sx = int(cx + math.cos(ang_s + t * 0.08 * (1 if si % 2 == 0 else -1)) * (vw * 0.47 * dist_f))
+        sy = int(cy + math.sin(ang_s + t * 0.08 * (1 if si % 2 == 0 else -1)) * (vh * 0.45 * dist_f))
+        if vx0 + 6 < sx < vx1 - 6 and vy0 + 6 < sy < vy1 - 6:
+            if math.hypot(sx - cx, sy - cy) > eh_r + 14:
+                twinkle = 0.5 + 0.5 * math.sin(t * 4.5 + si * 1.7)
+                scol = lerp_rgb((71, 85, 105), (226, 232, 240), twinkle)
+                sr = 2 if twinkle > 0.65 else 1
+                draw.ellipse([sx - sr, sy - sr, sx + sr, sy + sr], fill=scol)
+
+    # Animated radial gravitational-well contour rings (pulsing inward toward event horizon)
+    for ri in range(4):
+        phase = (1.0 - ((t * 0.45 + ri * 0.25) % 1.0))
+        gr_x = int(eh_r + 12 + phase * (vw * 0.36))
+        gr_y = int(eh_r + 10 + phase * (vh * 0.34))
+        gx0 = max(vx0 + 4, cx - gr_x)
+        gy0 = max(vy0 + 4, cy - gr_y)
+        gx1 = min(vx1 - 4, cx + gr_x)
+        gy1 = min(vy1 - 4, cy + gr_y)
+        if gx1 > gx0 + 4 and gy1 > gy0 + 4:
+            gcol = lerp_rgb((18, 28, 52), (56, 189, 248), (1.0 - phase) * 0.42)
+            draw.ellipse([gx0, gy0, gx1, gy1], outline=gcol, width=1)
+
+    # 2. Gravitational-lensing light-bending arcs (top & bottom lensed halo of backside disk + photon rays)
+    lens_pulse = 0.5 + 0.5 * math.sin(t * 3.2)
+    lens_radii = [
+        (int(eh_r * 1.42), int(eh_r * 1.32), (251, 146, 60), 4),
+        (int(eh_r * 1.66), int(eh_r * 1.54), (245, 158, 11), 3),
+        (int(eh_r * 1.92), int(eh_r * 1.76), (56, 189, 248) if stage != 0 else (217, 119, 6), 2),
+    ]
+    for l_idx, (lrx, lry, lcol, lw) in enumerate(lens_radii):
+        lx0 = max(vx0 + 4, cx - lrx)
+        ly0 = max(vy0 + 4, cy - lry)
+        lx1 = min(vx1 - 4, cx + lrx)
+        ly1 = min(vy1 - 4, cy + lry)
+        if lx1 > lx0 + 8 and ly1 > ly0 + 8:
+            shimmer = (t * 70.0 + l_idx * 42.0) % 360.0
+            # Upper gravitationally lensed Einstein arch
+            draw.arc([lx0, ly0, lx1, ly1], start=192 + (l_idx * 4), end=348 - (l_idx * 4), fill=lcol, width=lw)
+            # Moving bright relativistic lensing streak gliding across upper arch
+            arc_s = 200 + int((shimmer * 0.35) % 105)
+            draw.arc([lx0, ly0, lx1, ly1], start=arc_s, end=min(352, arc_s + 38), fill=(254, 240, 138), width=lw + 1)
+            # Lower gravitationally lensed arch (inverted backside image)
+            draw.arc([lx0, ly0, lx1, ly1], start=18 + (l_idx * 4), end=162 - (l_idx * 4), fill=lerp_rgb(lcol, (180, 83, 9), 0.35), width=max(2, lw - 1))
+
+    # Animated bent starlight photon trajectories curving past the black hole
+    n_rays = 6 if stage == 2 else 4
+    for ray_i in range(n_rays):
+        side = -1 if ray_i % 2 == 0 else 1
+        impact_b = eh_r * (1.35 + (ray_i // 2) * 0.42)
+        pts: List[Tuple[int, int]] = []
+        steps = 22
+        for k in range(steps + 1):
+            u = -1.0 + 2.0 * (k / float(steps))
+            rx_p = cx + u * (vw * 0.45)
+            # Deflection pulls ray sharply inward near x = cx (gravitational lensing bend)
+            bend = (eh_r * 0.62) / (1.0 + (u * 2.6) ** 2)
+            ry_p = cy + side * (impact_b - bend * (1.0 + 0.25 * math.sin(t * 2.5 + ray_i)))
+            if vx0 + 4 <= rx_p <= vx1 - 4 and vy0 + 4 <= ry_p <= vy1 - 4:
+                pts.append((int(rx_p), int(ry_p)))
+        if len(pts) >= 2:
+            ray_col = (56, 189, 248) if (stage == 2 or ray_i % 2 == 0) else (251, 191, 36)
+            draw.line(pts, fill=lerp_rgb((30, 41, 59), ray_col, 0.55 if stage != 2 else 0.82), width=2)
+            # Glowing photon packet racing along the bent light ray
+            p_prog = (t * (0.65 + 0.14 * ray_i) + ray_i * 0.27) % 1.0
+            p_idx = min(len(pts) - 1, int(p_prog * (len(pts) - 1)))
+            ppx, ppy = pts[p_idx]
+            pr_dot = 5 if stage == 2 else 4
+            draw.ellipse([ppx - pr_dot, ppy - pr_dot, ppx + pr_dot, ppy + pr_dot], fill=(255, 255, 255), outline=ray_col, width=2)
+
+    # 3. Back half of glowing golden-orange/amber swirling accretion disk (behind event horizon)
+    n_bands = 7
+    for bi in range(n_bands, 0, -1):
+        frac = bi / float(n_bands)
+        rx_b = int(lerp(eh_r * 1.18, disk_rx, frac))
+        ry_b = max(10, int(lerp(eh_r * 0.34, disk_ry, frac)))
+        bx0, by0, bx1, by1 = max(vx0 + 4, cx - rx_b), max(vy0 + 4, cy - ry_b), min(vx1 - 4, cx + rx_b), min(vy1 - 4, cy + ry_b)
+        if bx1 > bx0 + 6 and by1 > by0 + 6:
+            band_col = lerp_rgb((254, 240, 138), (194, 65, 12), frac)
+            draw.arc([bx0, by0, bx1, by1], start=180, end=360, fill=band_col, width=max(3, int(7 - frac * 3)))
+            # Swirling hot plasma filament on back disk
+            swirl_a = 185 + int((t * (110.0 + (n_bands - bi) * 26.0) + bi * 31) % 140)
+            draw.arc([bx0, by0, bx1, by1], start=swirl_a, end=min(358, swirl_a + 32), fill=(255, 237, 213), width=max(2, int(5 - frac * 2)))
+
+    # 4. Pitch-black Schwarzschild Event Horizon core + bright cyan/gold photon ring
+    # Outer golden-amber glow halo around photon sphere
+    halo_r = eh_r + int(7 + 3 * lens_pulse)
+    draw.ellipse([cx - halo_r, cy - halo_r, cx + halo_r, cy + halo_r], fill=(28, 18, 12), outline=(251, 146, 60), width=4)
+    # Bright cyan/gold photon ring
+    pr_r = eh_r + 3
+    ring_col = lerp_rgb((253, 224, 71), (34, 211, 238), 0.55 if stage == 1 else (0.35 + 0.25 * math.sin(t * 4.0)))
+    draw.ellipse([cx - pr_r, cy - pr_r, cx + pr_r, cy + pr_r], fill=(2, 4, 10), outline=ring_col, width=4)
+    # Rotating relativistic hot-spot arc along photon ring
+    hot_a = int((t * 165.0) % 360.0)
+    draw.arc([cx - pr_r - 1, cy - pr_r - 1, cx + pr_r + 1, cy + pr_r + 1], start=hot_a, end=(hot_a + 70) % 360, fill=(255, 255, 255), width=3)
+    # Pitch-black Event Horizon interior
+    inner_eh = max(12, eh_r - 2)
+    draw.ellipse([cx - inner_eh, cy - inner_eh, cx + inner_eh, cy + inner_eh], fill=(2, 4, 10), outline=(56, 189, 248) if stage == 1 else (251, 191, 36), width=2)
+    # Crisp Rs radius vector inside event horizon
+    rs_ang = -0.55 + 0.15 * math.sin(t * 2.0)
+    rs_ex = int(cx + inner_eh * math.cos(rs_ang))
+    rs_ey = int(cy + inner_eh * math.sin(rs_ang))
+    draw.line([(cx, cy), (rs_ex, rs_ey)], fill=(34, 211, 238), width=2)
+    draw.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=(255, 255, 255))
+    draw.text((cx - 12, cy + 6), "Rs", font=fonts["mono_xs"], fill=(34, 211, 238))
+
+    # 5. Front half of swirling accretion disk (passes IN FRONT of pitch-black core!)
+    for bi in range(n_bands, 0, -1):
+        frac = bi / float(n_bands)
+        rx_f = int(lerp(eh_r * 1.15, disk_rx, frac))
+        ry_f = max(10, int(lerp(eh_r * 0.34, disk_ry, frac)))
+        fx0, fy0, fx1, fy1 = max(vx0 + 4, cx - rx_f), max(vy0 + 4, cy - ry_f), min(vx1 - 4, cx + rx_f), min(vy1 - 4, cy + ry_f)
+        if fx1 > fx0 + 6 and fy1 > fy0 + 6:
+            # Left side Doppler-boosted golden-white; right side deep amber-orange
+            band_col = lerp_rgb((254, 240, 138), (234, 88, 12), frac)
+            draw.arc([fx0, fy0, fx1, fy1], start=0, end=180, fill=band_col, width=max(4, int(8 - frac * 3)))
+            # Fast swirling bright plasma arc along front disk
+            swirl_f = int((t * (145.0 + (n_bands - bi) * 32.0) + bi * 47) % 145)
+            draw.arc([fx0, fy0, fx1, fy1], start=swirl_f, end=min(178, swirl_f + 36), fill=(255, 251, 235), width=max(2, int(5 - frac * 2)))
+
+    # 6. Orbiting relativistic plasma particles with motion trails (36 particles -> high 30fps motion delta)
+    n_plasma = 36
+    for pi in range(n_plasma):
+        orbit_f = 0.14 + (pi % 9) * 0.105
+        prx = lerp(eh_r * 1.24, disk_rx * 1.03, orbit_f)
+        pry = lerp(eh_r * 0.38, disk_ry * 1.05, orbit_f)
+        # Inner particles orbit faster (Keplerian omega ~ r^-1.5)
+        omega = 3.8 / max(0.35, orbit_f ** 0.85)
+        ang_now = pi * 1.37 + t * omega
+        ang_prev = ang_now - 0.24
+        px_now = int(cx + math.cos(ang_now) * prx)
+        py_now = int(cy + math.sin(ang_now) * pry)
+        px_prev = int(cx + math.cos(ang_prev) * prx)
+        py_prev = int(cy + math.sin(ang_prev) * pry)
+        # Skip particles hidden behind the black hole core on the back half
+        is_back = math.sin(ang_now) < 0.0
+        if is_back and math.hypot(px_now - cx, py_now - cy) < eh_r + 2:
+            continue
+        if vx0 + 5 < px_now < vx1 - 5 and vy0 + 5 < py_now < vy1 - 5:
+            # Doppler beaming: approaching left side is hotter bright gold/cyan; receding right side is amber-orange
+            doppler = max(0.0, min(1.0, (cx - px_now) / max(1.0, disk_rx) * 0.5 + 0.5))
+            pcol = lerp_rgb((249, 115, 22), (254, 240, 138), doppler)
+            if pi % 6 == 0:
+                pcol = lerp_rgb(pcol, (34, 211, 238), 0.55)
+            draw.line([(px_prev, py_prev), (px_now, py_now)], fill=pcol, width=3 if not is_back else 2)
+            pr_sz = (5 if doppler > 0.65 else 4) if not is_back else 3
+            draw.ellipse([px_now - pr_sz, py_now - pr_sz, px_now + pr_sz, py_now + pr_sz], fill=(255, 255, 255) if doppler > 0.72 else pcol)
+
+    # Scene 2 extra: relativistic polar jet / tidal spaghettification probe
+    if stage == 2:
+        jet_h = int(vh * (0.34 + 0.08 * math.sin(t * 5.0)))
+        for sgn in (-1, 1):
+            jy_end = max(vy0 + 8, min(vy1 - 8, cy + sgn * jet_h))
+            draw.line([(cx, cy + sgn * (eh_r + 4)), (cx, jy_end)], fill=(56, 189, 248), width=4)
+            draw.line([(cx, cy + sgn * (eh_r + 4)), (cx, jy_end)], fill=(224, 242, 254), width=2)
+
+    # 7. Live Clock & Gravitational Time-Dilation Indicator Panel
+    px0, py0, px1, py1 = panel_rect
+    pw, ph = max(80, px1 - px0), max(80, py1 - py0)
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=16, fill=(11, 19, 36), outline=(51, 65, 85), width=2)
+
+    # Oscillating probe radius r/Rs -> live gravitational time-dilation factor sqrt(1 - Rs/r)
+    r_over_rs = 1.08 + 1.12 * (0.5 + 0.5 * math.sin(t * 1.65 + stage * 1.1))
+    dilation = math.sqrt(max(0.02, 1.0 - 1.0 / r_over_rs))
+    ang_far = t * 4.2 - math.pi / 2.0
+    ang_near = (t * 4.2 * dilation) - math.pi / 2.0
+
+    def _draw_clock(ccx: int, ccy: int, cr: int, hand_ang: float, rim_col: Tuple[int, int, int], lbl: str, val_txt: str) -> None:
+        cr = max(18, cr)
+        draw.ellipse([ccx - cr, ccy - cr, ccx + cr, ccy + cr], fill=(8, 14, 28), outline=rim_col, width=3)
+        # 12 tick marks
+        for tk in range(12):
+            ta = tk * (math.pi / 6.0)
+            tx0 = int(ccx + (cr - 5) * math.cos(ta))
+            ty0 = int(ccy + (cr - 5) * math.sin(ta))
+            tx1 = int(ccx + (cr - 2) * math.cos(ta))
+            ty1 = int(ccy + (cr - 2) * math.sin(ta))
+            draw.line([(tx0, ty0), (tx1, ty1)], fill=(148, 163, 184), width=1)
+        # Animated sweep hand + trail arc
+        hx = int(ccx + (cr - 7) * math.cos(hand_ang))
+        hy = int(ccy + (cr - 7) * math.sin(hand_ang))
+        draw.line([(ccx, ccy), (hx, hy)], fill=rim_col, width=3)
+        draw.ellipse([ccx - 3, ccy - 3, ccx + 3, ccy + 3], fill=(255, 255, 255))
+        if ccx + cr + 12 < px1 - 8:
+            draw.text((ccx + cr + 10, ccy - 18), lbl, font=fonts["mono_xs"], fill=rim_col)
+            draw.text((ccx + cr + 10, ccy + 4), val_txt, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+    if is_tall:
+        draw.text((px0 + 16, py0 + 10), f"GIÃN NỞ THỜI GIAN TRỰC TIẾP  |  r = {r_over_rs:.2f} Rs  |  τ = {dilation:.2f}t", font=fonts["mono_xs"], fill=(251, 191, 36))
+        clk_r = max(20, min(34, (ph - 84) // 2))
+        clk_y = py0 + 44 + clk_r
+        _draw_clock(px0 + 24 + clk_r, clk_y, clk_r, ang_far, (34, 211, 238), "XA HỐ ĐEN (r=∞)", "1.00x chuẩn")
+        _draw_clock(px0 + pw // 2 + 12 + clk_r, clk_y, clk_r, ang_near, (251, 146, 60), f"GẦN Rs ({r_over_rs:.2f}Rs)", f"{dilation:.2f}x chậm!")
+        # Bottom dilation bar
+        bar_y0 = max(clk_y + clk_r + 12, py1 - 28)
+        bar_y1 = min(py1 - 10, bar_y0 + 16)
+        if bar_y1 > bar_y0 + 4:
+            bx_l, bx_r = px0 + 16, px1 - 16
+            draw.rounded_rectangle([bx_l, bar_y0, bx_r, bar_y1], radius=6, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+            fw = max(12, int((bx_r - bx_l) * dilation))
+            draw.rounded_rectangle([bx_l, bar_y0, min(bx_r, bx_l + fw), bar_y1], radius=6, fill=lerp_rgb((244, 63, 94), (34, 211, 238), dilation))
+    else:
+        draw.text((px0 + 14, py0 + 12), "GIÃN NỞ THỜI GIAN", font=fonts["mono_xs"], fill=(251, 191, 36))
+        draw.text((px0 + 14, py0 + 36), f"r = {r_over_rs:.2f} Rs | τ = {dilation:.2f}t", font=fonts["mono_xs"], fill=(203, 213, 225))
+        clk_r = max(20, min(36, (ph - 150) // 4))
+        c1_y = py0 + 76 + clk_r
+        c2_y = min(py1 - 56 - clk_r, c1_y + clk_r * 2 + 24)
+        _draw_clock(px0 + 20 + clk_r, c1_y, clk_r, ang_far, (34, 211, 238), "XA (r=∞)", "1.00x")
+        if c2_y > c1_y + clk_r:
+            _draw_clock(px0 + 20 + clk_r, c2_y, clk_r, ang_near, (251, 146, 60), "GẦN Rs", f"{dilation:.2f}x")
+        bar_y0 = py1 - 32
+        bar_y1 = py1 - 14
+        if bar_y1 > bar_y0 + 4:
+            bx_l, bx_r = px0 + 14, px1 - 14
+            draw.rounded_rectangle([bx_l, bar_y0, bx_r, bar_y1], radius=6, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+            fw = max(12, int((bx_r - bx_l) * dilation))
+            draw.rounded_rectangle([bx_l, bar_y0, min(bx_r, bx_l + fw), bar_y1], radius=6, fill=lerp_rgb((244, 63, 94), (34, 211, 238), dilation))
+
+    footers = [
+        "Rs = 2GM / c² — Nén Trái Đất thành Hố Đen: bán kính chỉ còn 8.87mm!",
+        "Càng gần Chân trời sự kiện Rs, đồng hồ chạy càng chậm: τ = t·√(1 - Rs/r)!",
+        "Không gian-thời gian uốn cong mạnh bẻ gập tia sáng tạo thành Vòng Photon rực sáng!",
+    ]
+    draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -2590,6 +2875,7 @@ def main() -> None:
         "fourier": "KEY: F(ω) = ∫ f(t)·e^(-iωt) dt  |  FFT: O(N log N)",
         "pendulum": "KEY: T = 2π·√(L/g)  |  KE + PE = Const (Bảo toàn cơ năng)",
         "idealgas": "KEY: PV = nRT  |  Nén V giảm -> P tăng | T tăng -> Phân tử bay nhanh",
+        "blackhole": "KEY: Rs = 2GM / c²  |  Trái Đất: 8.87mm  |  τ = t·√(1 - Rs/r)",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -2708,6 +2994,8 @@ def main() -> None:
             draw_pendulum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "idealgas":
             draw_idealgas_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "blackhole":
+            draw_blackhole_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

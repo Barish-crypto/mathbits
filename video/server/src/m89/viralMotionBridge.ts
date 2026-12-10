@@ -53,7 +53,8 @@ export type ViralVisualMode =
   | "newton"
   | "fourier"
   | "pendulum"
-  | "idealgas";
+  | "idealgas"
+  | "blackhole";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -96,6 +97,9 @@ export function resolveViralVisualMode(
   }
   if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt) || domainKind === "chemistry") {
     return { visualMode: "chemistry", sortMode: "merge_sort" };
+  }
+  if (/black\s*hole|hố đen|ho den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
+    return { visualMode: "blackhole", sortMode: "merge_sort" };
   }
   if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
@@ -252,6 +256,7 @@ export async function renderViralMotionVideoOnly(params: {
       fourier: [["PHÂN RÃ", "f1 + 3f1 + 5f1"], ["BIẾN ĐỔI", "Thời gian -> Tần số"], ["TỐC ĐỘ FFT", "O(N log N)"]],
       pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "KE + PE = Const"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
       idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
+      blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
