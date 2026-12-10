@@ -47,7 +47,8 @@ export type ViralVisualMode =
   | "biology"
   | "mathematics"
   | "chemistry"
-  | "astronomy";
+  | "astronomy"
+  | "genetic";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -57,6 +58,9 @@ export function resolveViralVisualMode(
   const txt = `${topic} ${title}`.toLowerCase();
   if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
     return { visualMode: "binary_search", sortMode: "merge_sort" };
+  }
+  if (/genetic\s*algorithm|di truyền/.test(txt)) {
+    return { visualMode: "genetic", sortMode: "merge_sort" };
   }
   if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
@@ -201,6 +205,7 @@ export async function renderViralMotionVideoOnly(params: {
       mathematics: [["HÀM SỐ", "f(x) = x^2"], ["ĐẠO HÀM", "f'(1.5) = 3.0"], ["TÍCH PHÂN", "Area = 9.00"]],
       chemistry: [["NGUYÊN TỬ", "Bohr 6e-"], ["THANG pH", "0..14 (-log[H+])"], ["PHẢN ỨNG", "2H2+O2->2H2O"]],
       astronomy: [["QUỸ ĐẠO", "Kepler II"], ["TRÁI ĐẤT", "v_esc 11.2 km/s"], ["SAO MỘC", "v_esc 59.5 km/s"]],
+      genetic: [["THẾ HỆ", "1 -> 40"], ["CƠ CHẾ", "Lai ghép & Đột biến"], ["FITNESS", "98% Tối ưu"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

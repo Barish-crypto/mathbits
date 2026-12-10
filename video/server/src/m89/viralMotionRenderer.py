@@ -1698,6 +1698,97 @@ def draw_astronomy_stage(
     draw.text((x0 + 28, y1 - 44), "v_escape = sqrt(2GM/R) — Khối lượng càng lớn càng khó thoát", font=fonts["mono_xs"], fill=(203, 213, 225))
 
 
+def draw_genetic_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Genetic Algorithm stages:
+      - Scene 0: Random Population Chromosome Matrix + Live Fitness Bars
+      - Scene 1: Parent Selection, Crossover Split & Glowing Mutation Spark
+      - Scene 2: Generation 1..40 Fitness Convergence Curve to Optimum
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    stage = int(scene_idx) % 3
+
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "QUẦN THỂ GEN & ĐIỂM THÍCH NGHI (FITNESS)", font=fonts["mono_sm"], fill=accent)
+        rows = 5
+        row_h = max(46, (h - 140) // rows)
+        base_fits = [0.42, 0.89, 0.61, 0.94, 0.35]
+        for r in range(rows):
+            ry = y0 + 76 + r * row_h
+            fit = min(0.99, base_fits[r] + 0.04 * math.sin(t * 2.0 + r))
+            elite = fit >= 0.85
+            draw.text((x0 + pad, ry + 8), f"ID#{r + 1}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (148, 163, 184))
+            # 8-bit chromosome boxes
+            gx0 = x0 + pad + 72
+            bit_w = max(24, min(42, (w - 290) // 8))
+            for b in range(8):
+                bit = (r * 7 + b * 3 + int(t * 2)) % 2 if not elite else ((r + b) % 2)
+                bx = gx0 + b * (bit_w + 4)
+                col = (16, 185, 129) if (elite and bit == 1) else ((56, 189, 248) if bit == 1 else (30, 41, 59))
+                draw.rounded_rectangle([bx, ry + 2, bx + bit_w, ry + 34], radius=6, fill=col)
+                draw.text((bx + bit_w // 2 - 5, ry + 8), str(bit), font=fonts["mono_xs"], fill=(2, 6, 23) if bit == 1 else (148, 163, 184))
+            draw.text((x1 - pad - 115, ry + 8), f"Fit {fit:.2f}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (251, 191, 36))
+        draw.text((x0 + pad, y1 - 44), "Giữ lại cá thể ưu tú (Fit >= 0.85) để truyền gen sang đời sau!", font=fonts["mono_xs"], fill=(52, 211, 153))
+        return
+
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "LAI GHÉP (CROSSOVER) & ĐỘT BIẾN (MUTATION)", font=fonts["mono_sm"], fill=(251, 191, 36))
+        p1 = [1, 0, 1, 1, 0, 1, 0, 1]
+        p2 = [0, 1, 0, 0, 1, 0, 1, 1]
+        mut_idx = 5
+        child = p1[:4] + p2[4:]
+        if t_norm > 0.55:
+            child[mut_idx] = 1 - child[mut_idx]
+        bit_w = max(32, min(64, (w - pad * 2 - 140) // 8))
+        gx0 = x0 + pad + 115
+        rows_data = [
+            ("CHA #2", p1, (56, 189, 248), y0 + int(h * 0.22)),
+            ("MẸ  #4", p2, (167, 139, 250), y0 + int(h * 0.42)),
+            ("CON MỚI", child, (52, 211, 153), y0 + int(h * 0.66)),
+        ]
+        for lbl, bits, col, ry in rows_data:
+            draw.text((x0 + pad, ry + 12), lbl, font=fonts["mono_sm"], fill=col)
+            for b, val in enumerate(bits):
+                bx = gx0 + b * (bit_w + 6)
+                is_mut = (lbl == "CON MỚI" and b == mut_idx and t_norm > 0.55)
+                fill_c = (244, 63, 94) if is_mut else (col if val == 1 else (30, 41, 59))
+                draw.rounded_rectangle([bx, ry, bx + bit_w, ry + 48], radius=10, fill=fill_c, outline=(255, 255, 255) if is_mut else col, width=3 if is_mut else 1)
+                draw.text((bx + bit_w // 2 - 6, ry + 13), str(val), font=fonts["mono_sm"], fill=(255, 255, 255) if (is_mut or val == 0) else (2, 6, 23))
+        split_x = gx0 + 4 * (bit_w + 6) - 3
+        draw.line([(split_x, y0 + int(h * 0.18)), (split_x, y0 + int(h * 0.80))], fill=(251, 191, 36), width=3)
+        draw.text((x0 + pad, y1 - 44), "Đột biến 1 bit đỏ giúp AI thoát khỏi cực trị cục bộ!", font=fonts["mono_xs"], fill=(244, 63, 94))
+        return
+
+    # Scene 2: Generation 1..40 Convergence Curve
+    draw.text((x0 + pad, y0 + 22), "ĐƯỜNG CONG HỘI TỤ FITNESS (THẾ HỆ 1 -> 40)", font=fonts["mono_sm"], fill=(52, 211, 153))
+    px0, py0, px1, py1 = x0 + pad + 26, y0 + 84, x1 - pad - 16, y1 - 88
+    draw.line([(px0, py1), (px1, py1)], fill=(148, 163, 184), width=3)
+    draw.line([(px0, py0), (px0, py1)], fill=(148, 163, 184), width=3)
+    gens = max(2, int(2 + 38 * min(1.0, t_norm * 1.15)))
+    pts = []
+    for g in range(gens):
+        frac = g / 39.0
+        fit_val = 0.25 + 0.73 * (1.0 - math.exp(-frac * 4.2))
+        cx = int(px0 + frac * (px1 - px0))
+        cy = int(py1 - fit_val * (py1 - py0))
+        pts.append((cx, cy))
+    for i in range(len(pts) - 1):
+        draw.line([pts[i], pts[i + 1]], fill=(52, 211, 153), width=5)
+    lx, ly = pts[-1]
+    draw.ellipse([lx - 9, ly - 9, lx + 9, ly + 9], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+    cur_fit = 25 + int(73 * (1.0 - math.exp(-(gens / 39.0) * 4.2)))
+    draw.text((x0 + pad, y1 - 44), f"Thế hệ #{gens}/40  |  Độ thích nghi đạt {cur_fit}% -> TỐI ƯU!", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -1762,6 +1853,7 @@ def main() -> None:
         "mathematics": "KEY: f'(x) = 2x <-> Tích phân [0..3] = 9.00",
         "chemistry": "KEY: Bohr 6e- | pH = -log10[H+] | 2H2 + O2 -> 2H2O",
         "astronomy": "KEY: v = sqrt(GM/r) | Kepler II | v_esc Trái Đất 11.2 km/s",
+        "genetic": "KEY: Chọn lọc -> Lai ghép -> Đột biến -> Hội tụ tối ưu",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -1868,6 +1960,8 @@ def main() -> None:
             draw_chemistry_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astronomy":
             draw_astronomy_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "genetic":
+            draw_genetic_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
