@@ -1,0 +1,181 @@
+{
+  "schemaVersion": "m8.11.demo.v1",
+  "generatedAt": "2026-12-10T05:04:45.813Z",
+  "totalAutonomousRuns": 5,
+  "allCompleted": true,
+  "distinctDomainsCovered": [
+    "cryptography",
+    "algorithms",
+    "ai",
+    "physics",
+    "biology"
+  ],
+  "validMp4Count": 5,
+  "externalPaidApiCalls": 0,
+  "demos": [
+    {
+      "run": 1,
+      "jobId": "m811_job_1796879072747_77ec2e",
+      "selectedTopic": "Bitcoin Proof of Work",
+      "domain": "cryptography",
+      "sourcePriority": "AUTONOMOUS_CURATED_CATALOG",
+      "state": "COMPLETED",
+      "modelsExecuted": [
+        "m82_simulation:sim_bitcoin_pow"
+      ],
+      "skillsRoutedCount": 12,
+      "sceneCount": 5,
+      "subtitleCues": 21,
+      "qualityDecision": "APPROVED",
+      "qualityScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "repairsApplied": 0,
+      "mp4File": "experience.mp4",
+      "mp4Bytes": 559774,
+      "mp4Resolution": "720x1280",
+      "mp4DurationSec": 30.02322,
+      "mp4FrameDecoded": true,
+      "offlinePackageBytes": 28294,
+      "durationMs": 4100.75,
+      "memoryRssMb": 113.36,
+      "paidApiCalls": 0
+    },
+    {
+      "run": 2,
+      "jobId": "m811_job_1796879076852_a36918",
+      "selectedTopic": "A* Pathfinding",
+      "domain": "algorithms",
+      "sourcePriority": "AUTONOMOUS_CURATED_CATALOG",
+      "state": "COMPLETED",
+      "modelsExecuted": [
+        "m82_simulation:sim_astar_pathfinding"
+      ],
+      "skillsRoutedCount": 11,
+      "sceneCount": 3,
+      "subtitleCues": 12,
+      "qualityDecision": "APPROVED",
+      "qualityScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "repairsApplied": 0,
+      "mp4File": "experience.mp4",
+      "mp4Bytes": 338283,
+      "mp4Resolution": "720x1280",
+      "mp4DurationSec": 18.02322,
+      "mp4FrameDecoded": true,
+      "offlinePackageBytes": 23769,
+      "durationMs": 1949.67,
+      "memoryRssMb": 115.96,
+      "paidApiCalls": 0
+    },
+    {
+      "run": 3,
+      "jobId": "m811_job_1796879078817_367304",
+      "selectedTopic": "Neural Network Forward Propagation",
+      "domain": "ai",
+      "sourcePriority": "AUTONOMOUS_CURATED_CATALOG",
+      "state": "COMPLETED",
+      "modelsExecuted": [
+        "m82_simulation:sim_neural_network_ff"
+      ],
+      "skillsRoutedCount": 12,
+      "sceneCount": 4,
+      "subtitleCues": 18,
+      "qualityDecision": "APPROVED",
+      "qualityScore": 97.3,
+      "evidenceCoverage": 0.921,
+      "repairsApplied": 0,
+      "mp4File": "experience.mp4",
+      "mp4Bytes": 447496,
+      "mp4Resolution": "720x1280",
+      "mp4DurationSec": 24.02322,
+      "mp4FrameDecoded": true,
+      "offlinePackageBytes": 26347,
+      "durationMs": 2502.86,
+      "memoryRssMb": 115.67,
+      "paidApiCalls": 0
+    },
+    {
+      "run": 4,
+      "jobId": "m811_job_1796879081323_bceaab",
+      "selectedTopic": "Projectile Motion",
+      "domain": "physics",
+      "sourcePriority": "AUTONOMOUS_CURATED_CATALOG",
+      "state": "COMPLETED",
+      "modelsExecuted": [
+        "m85_science:phys_projectile_motion"
+      ],
+      "skillsRoutedCount": 11,
+      "sceneCount": 3,
+      "subtitleCues": 14,
+      "qualityDecision": "APPROVED",
+      "qualityScore": 98.3,
+      "evidenceCoverage": 0.946,
+      "repairsApplied": 0,
+      "mp4File": "experience.mp4",
+      "mp4Bytes": 342321,
+      "mp4Resolution": "720x1280",
+      "mp4DurationSec": 18.02322,
+      "mp4FrameDecoded": true,
+      "offlinePackageBytes": 25635,
+      "durationMs": 1997.4,
+      "memoryRssMb": 130.89,
+      "paidApiCalls": 0
+    },
+    {
+      "run": 5,
+      "jobId": "m811_job_1796879083324_b638c4",
+      "selectedTopic": "DNA Replication",
+      "domain": "biology",
+      "sourcePriority": "AUTONOMOUS_CURATED_CATALOG",
+      "state": "COMPLETED",
+      "modelsExecuted": [
+        "m85_science:bio_dna_replication"
+      ],
+      "skillsRoutedCount": 12,
+      "sceneCount": 3,
+      "subtitleCues": 14,
+      "qualityDecision": "APPROVED",
+      "qualityScore": 98.3,
+      "evidenceCoverage": 0.946,
+      "repairsApplied": 0,
+      "mp4File": "experience.mp4",
+      "mp4Bytes": 345837,
+      "mp4Resolution": "720x1280",
+      "mp4DurationSec": 18.02322,
+      "mp4FrameDecoded": true,
+      "offlinePackageBytes": 23198,
+      "durationMs": 2026.3,
+      "memoryRssMb": 130.57,
+      "paidApiCalls": 0
+    }
+  ],
+  "controlledDefects": [
+    {
+      "name": "bitcoin_neural_poison",
+      "topic": "Thuật toán Bitcoin",
+      "state": "FAILED",
+      "errorCode": "QUALITY_GATE_BLOCKED",
+      "releaseDecision": "BLOCKED",
+      "repairsApplied": 0,
+      "artifactsReleased": 0
+    },
+    {
+      "name": "subtitle_overflow",
+      "topic": "DNA Replication",
+      "state": "COMPLETED",
+      "errorCode": null,
+      "releaseDecision": "APPROVED",
+      "repairsApplied": 2,
+      "artifactsReleased": 2
+    },
+    {
+      "name": "invalid_si_unit",
+      "topic": "Projectile Motion",
+      "state": "COMPLETED",
+      "errorCode": null,
+      "releaseDecision": "APPROVED",
+      "repairsApplied": 1,
+      "artifactsReleased": 2
+    }
+  ]
+}

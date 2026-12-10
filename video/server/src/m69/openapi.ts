@@ -253,6 +253,14 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/universal-creator/versions/{id}/duplicate", tag: "OneClickUniversalExperienceCreator", summary: "Duplicate an immutable experience version cleanly", auth: "jwt_required", roles: ["admin", "owner"] },
   { method: "POST", path: "/api/v1/universal-creator/versions/{id}/restore", tag: "OneClickUniversalExperienceCreator", summary: "Restore a previous validated version as a new immutable version", auth: "jwt_required", roles: ["admin", "owner"] },
   { method: "POST", path: "/api/v1/universal-creator/versions/compare", tag: "OneClickUniversalExperienceCreator", summary: "Compare two owner-authorized experience versions side-by-side", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/autonomous-creator/status", tag: "ZeroConfigAutonomousCreator", summary: "Get minimal system status, active job, and informational creation history for M8.11", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/autonomous-creator/create", tag: "ZeroConfigAutonomousCreator", summary: "Zero-configuration single-click CREATE trigger with atomic per-tenant lock & idempotency", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/autonomous-creator/jobs", tag: "ZeroConfigAutonomousCreator", summary: "List tenant-scoped M8.11 autonomous creation jobs", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}", tag: "ZeroConfigAutonomousCreator", summary: "Inspect M8.11 autonomous job state machine, topic rationale, research, quality & artifacts", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}/video", tag: "ZeroConfigAutonomousCreator", summary: "Stream validated MP4 video artifact for an authorized M8.11 job", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/autonomous-creator/jobs/{id}/download", tag: "ZeroConfigAutonomousCreator", summary: "Download a validated SHA-256 verified M8.11 job artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/cancel", tag: "ZeroConfigAutonomousCreator", summary: "Cancel an active M8.11 autonomous creation job", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "POST", path: "/api/v1/autonomous-creator/jobs/{id}/retry", tag: "ZeroConfigAutonomousCreator", summary: "Safely retry a FAILED M8.11 autonomous creation job (bounded retries)", auth: "jwt_required", roles: ["admin", "owner"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

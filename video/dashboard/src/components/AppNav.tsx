@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
+import { usePathname } from "next/navigation";
 import { LangSwitch } from "@/components/LangSwitch";
 import { primaryNav, uiCopy } from "@/lib/uiLocale";
 import { useUiLang } from "@/lib/useUiLang";
@@ -29,6 +30,7 @@ function LinkRow({
 }
 
 export function AppNav() {
+  const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const mobileId = useId();
   const [lang, setLang] = useUiLang();
@@ -42,6 +44,24 @@ export function AppNav() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [mobileOpen]);
+
+  // M8.11: Normal user-facing website (/ and /create) exposes ONLY the single CREATE button —
+  // no competing header buttons, selectors, or navigation clutter.
+  if (pathname === "/" || pathname === "/create") {
+    return (
+      <header className="sticky top-0 z-50 border-b border-ku-border bg-ku-bg/85 backdrop-blur-md">
+        <div className="ku-container flex items-center justify-between gap-3 py-3">
+          <div className="shrink-0">
+            <div className="ku-display text-lg sm:text-xl text-ku-text">MathBits</div>
+            <div className="hidden sm:block text-[10px] uppercase tracking-[0.18em] text-ku-faint">
+              Autonomous Universal Creator · M8.11
+            </div>
+          </div>
+          <span className="text-xs text-ku-faint">Zero-Configuration Mode</span>
+        </div>
+      </header>
+    );
+  }
 
   return (
     <header className="sticky top-0 z-50 border-b border-ku-border bg-ku-bg/85 backdrop-blur-md">

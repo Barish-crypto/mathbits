@@ -57,8 +57,8 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("analysis/page.tsx"), /formatOptionalMetric\(coverage\.sampleCount\)/);
   });
 
-  it("Create form requires topic field (smoke)", () => {
-    const create = read("create/page.tsx");
+  it("Create studio form requires topic field (smoke — preserved at /studio)", () => {
+    const create = read("studio/page.tsx");
     assert.match(create, /topic/i);
     assert.match(create, /required|trim\(\)|!topic|Topic/i);
     assert.match(create, /FREE_PRODUCE_ACCEPT_TIMEOUT_MS|freeProduceProgressHint|async: true/);
@@ -160,14 +160,14 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("Home/Settings/Analysis use parseFetchJson", () => {
-    assert.match(read("page.tsx"), /parseFetchJson/);
+    assert.match(read("studio-home/page.tsx"), /parseFetchJson/);
     assert.match(read("dashboard/page.tsx"), /parseFetchJson/);
     assert.match(read("settings/page.tsx"), /parseFetchJson/);
     assert.match(read("analysis/page.tsx"), /parseFetchJson/);
   });
 
-  it("Home is MathBits visualize → TikTok (learning hubs not primary)", () => {
-    const home = read("page.tsx");
+  it("Home studio is MathBits visualize → TikTok (learning hubs not primary)", () => {
+    const home = read("studio-home/page.tsx");
     assert.match(home, /useUiLang|uiCopy\.home/);
     assert.match(home, /\/api\/stats/);
     assert.match(home, /CREATE_SUBJECT_GROUPS|ALGORITHM_TOPIC_SUGGESTIONS|create\?topic=/);
@@ -180,7 +180,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(locale, /1 board|single-board|một board/i);
     assert.match(locale, /15–120s|20–25s|20-25s|không hook/i);
     assert.match(locale, /UI_LANG_STORAGE_KEY|primaryNav/);
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(
       create,
       /CREATE_SUBJECT_GROUPS|ALGORITHM_TOPIC_SUGGESTIONS|music_only|1 board|single-board|free-produce/i
@@ -222,7 +222,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("Create meta + topic suggestions have no 15s framing", () => {
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(create, /uiCopy\.create.*metaLine|metaLine/);
     assert.doesNotMatch(create, /15\s*giây|15s\b/);
     const navGroups = read("../lib/navGroups.ts");
@@ -326,7 +326,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("Create/Settings clear brand pack state on load error", () => {
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(create, /setBrand\(null\)/);
     assert.match(create, /setPick\(null\)/);
     assert.match(create, /setBrandList\(\[\]\)/);
@@ -392,17 +392,17 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("Settings lastSuccessAt Date.parse finite (home dropped provider table)", () => {
-    assert.doesNotMatch(read("page.tsx"), /lastSuccessAt/);
+    assert.doesNotMatch(read("studio-home/page.tsx"), /lastSuccessAt/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(p\.lastSuccessAt\)\)/);
   });
 
   it("Settings cooldownUntil Date.parse finite (home dropped provider table)", () => {
-    assert.doesNotMatch(read("page.tsx"), /cooldownUntil/);
+    assert.doesNotMatch(read("studio-home/page.tsx"), /cooldownUntil/);
     assert.match(read("settings/page.tsx"), /Number\.isFinite\(Date\.parse\(imageQ\.cooldownUntil\)\)/);
   });
 
   it("Home no longer mounts free-provider spend board", () => {
-    const home = read("page.tsx");
+    const home = read("studio-home/page.tsx");
     assert.doesNotMatch(home, /spentCents|Free Providers|preferPollinations/);
     assert.match(home, /\/api\/stats/);
     const settings = read("settings/page.tsx");
@@ -438,7 +438,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(m43, /\/api\/m43\/domains/);
     assert.match(m43, /Number\.isFinite/);
     assert.match(m43, /params\.get\("jobId"\)/);
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(create, /evidenceMode/);
     assert.match(create, /\/api\/m43\/jobs/);
     assert.match(create, /\/m43\?jobId=/);
@@ -576,12 +576,12 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /EXPERIMENTAL/);
     assert.match(panel, /UNSUPPORTED/);
     assert.match(panel, /Adaptive Production Plan Preview/);
-    assert.match(read("page.tsx"), /href="\/m6"/);
+    assert.match(read("studio-home/page.tsx"), /href="\/m6"/);
   });
 
   it("Create page integrates full M4 (M4.1–M4.5) & M6 (M6.1–M6.7) engines", () => {
     assert.match(read("api/m6/multijob/jobs/route.ts"), /\/api\/m6\/multijob\/jobs/);
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(create, /CreateM4M6Panel/);
     assert.match(create, /\/api\/m43\/jobs/);
     assert.match(create, /\/api\/m45\/jobs/);
@@ -606,7 +606,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("api/create/jobs/[id]/action/route.ts"), /\/action/);
     assert.match(read("api/create/jobs/[id]/video/route.ts"), /\/video/);
     assert.match(read("api/create/jobs/[id]/download/route.ts"), /\/download/);
-    const create = read("create/page.tsx");
+    const create = read("studio/page.tsx");
     assert.match(create, /CreateUnifiedStudio/);
     const studio = read("../components/CreateUnifiedStudio.tsx");
     assert.match(studio, /\/api\/create\/capabilities/);

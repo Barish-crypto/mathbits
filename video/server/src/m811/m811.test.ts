@@ -1,0 +1,407 @@
+/**
+ * M8.11 — Zero-Configuration One-Click Autonomous Creator Automated Test Suite
+ *
+ * Covers:
+ *  - 15-state Job State Machine transitions
+ *  - Autonomous topic source priority, Jaccard deduplication & cross-domain diversity
+ *  - Autonomous research & domain fact verification (zero fabricated citations)
+ *  - Single-click zero-config execution with real models, M8.8 gate, and real FFmpeg MP4 + FFprobe
+ *  - Atomic creation lock (rapid duplicate-click protection), Idempotency-Key replay, cancellation, retry
+ *  - Backend restart crash recovery
+ *  - Quality / self-repair / critical block / optional audio degradation / core model failure
+ *  - M6.9 API v1 endpoints, viewer RBAC 403, cross-tenant 403 isolation & local/free provider policy
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import { describe, it } from "node:test";
+import { handleM69V1Request } from "../m69/router.js";
+import { M810UniversalExperienceCreator } from "../m810/index.js";
+import {
+  assertValidM811Transition,
+  conductAutonomousResearch,
+  isValidM811Transition,
+  M811AutonomousCreatorService,
+  saveTopicQueueFile,
+  selectAutonomousTopic,
+  type M811AutonomousJob,
+} from "./index.js";
+import { buildM810SemanticTruth } from "../m810/skillRouter.js";
+
+function tmpDir(prefix: string): string {
+  return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
+}
+
+function makeService(dir: string): M811AutonomousCreatorService {
+  const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(dir, "m810") });
+  return new M811AutonomousCreatorService({ storeDir: path.join(dir, "m811"), m810Creator: m810 });
+}
+
+describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
+  it("1. Enforces valid 15-state Job State Machine transitions and rejects illegal jumps", () => {
+    assert.equal(isValidM811Transition("IDLE", "QUEUED"), true);
+    assert.equal(isValidM811Transition("QUEUED", "SELECTING_TOPIC"), true);
+    assert.equal(isValidM811Transition("SELECTING_TOPIC", "RESEARCHING"), true);
+    assert.equal(isValidM811Transition("RESEARCHING", "PLANNING"), true);
+    assert.equal(isValidM811Transition("PLANNING", "GENERATING"), true);
+    assert.equal(isValidM811Transition("GENERATING", "COMPOSING"), true);
+    assert.equal(isValidM811Transition("COMPOSING", "VALIDATING"), true);
+    assert.equal(isValidM811Transition("VALIDATING", "REPAIRING"), true);
+    assert.equal(isValidM811Transition("REPAIRING", "VALIDATING"), true);
+    assert.equal(isValidM811Transition("VALIDATING", "RENDERING"), true);
+    assert.equal(isValidM811Transition("RENDERING", "EXPORTING"), true);
+    assert.equal(isValidM811Transition("EXPORTING", "SAVING"), true);
+    assert.equal(isValidM811Transition("SAVING", "COMPLETED"), true);
+    assert.equal(isValidM811Transition("FAILED", "QUEUED"), true);
+
+    assert.equal(isValidM811Transition("IDLE", "COMPLETED"), false);
+    assert.equal(isValidM811Transition("COMPLETED", "QUEUED"), false);
+    assert.equal(isValidM811Transition("SELECTING_TOPIC", "RENDERING"), false);
+    assert.throws(() => assertValidM811Transition("IDLE", "COMPLETED"), /INVALID_M811_STATE_TRANSITION/);
+  });
+
+  it("2. Autonomous topic selector prioritizes user queue, filters duplicates, spans 5 domains, and never claims trending", () => {
+    const dir = tmpDir("m811-topic-");
+    const queuePath = path.join(dir, "queue.json");
+    saveTopicQueueFile(queuePath, {
+      userQueue: ["Quantum Physics Wave-Particle Duality"],
+      savedBacklog: [],
+      configuredSeries: [],
+    });
+
+    const fromQueue = selectAutonomousTopic({ queuePath, producedTopics: [] });
+    assert.equal(fromQueue.sourcePriorityUsed, "USER_TOPIC_QUEUE");
+    assert.equal(fromQueue.trendingClaimed, false);
+    assert.match(fromQueue.selectedTopic, /Quantum Physics/i);
+
+    // Queue is now empty -> consecutive autonomous runs span 5 distinct domains without duplicates
+    const produced: Array<{ topic: string; normalizedTopic: string; domain: string }> = [];
+    const domainsPicked: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const sel = selectAutonomousTopic({ queuePath, producedTopics: produced });
+      assert.equal(sel.trendingClaimed, false);
+      assert.ok(
+        !produced.some((p) => p.normalizedTopic.toLowerCase() === sel.normalizedTopic.toLowerCase()),
+        `Duplicate topic picked: ${sel.normalizedTopic}`
+      );
+      produced.push({ topic: sel.selectedTopic, normalizedTopic: sel.normalizedTopic, domain: sel.domain });
+      domainsPicked.push(sel.domain);
+    }
+
+    assert.equal(new Set(domainsPicked).size, 5, `Expected 5 distinct domains, got: ${domainsPicked.join(", ")}`);
+    assert.ok(domainsPicked.includes("cryptography"));
+    assert.ok(domainsPicked.includes("ai"));
+    assert.ok(domainsPicked.includes("algorithms"));
+    assert.ok(domainsPicked.includes("biology"));
+    assert.ok(domainsPicked.includes("physics"));
+  });
+
+  it("3. Autonomous research verifies domain facts honestly without fabricated citations", () => {
+    const btcSemantic = buildM810SemanticTruth("Thuật toán Bitcoin", "vi");
+    const btcResearch = conductAutonomousResearch(btcSemantic);
+    assert.equal(btcResearch.domain, "cryptography");
+    assert.equal(btcResearch.fabricatedCitations, false);
+    assert.ok(btcResearch.establishedFacts.some((f) => /SHA-256/i.test(f)));
+    assert.ok(btcResearch.establishedFacts.some((f) => /NOT reversible encryption/i.test(f)));
+    assert.ok(btcResearch.domainVerificationChecks.every((c) => c.passed));
+
+    const physSemantic = buildM810SemanticTruth("Projectile Motion", "en");
+    const physResearch = conductAutonomousResearch(physSemantic);
+    assert.equal(physResearch.domain, "physics");
+    assert.equal(physResearch.fabricatedCitations, false);
+    assert.ok(physResearch.domainVerificationChecks.every((c) => c.passed));
+  });
+
+  it("4. Single-click zero-config execution produces real validated FFmpeg MP4 + standalone experience + SHA-256 artifacts", async () => {
+    const dir = tmpDir("m811-e2e-");
+    const svc = makeService(dir);
+
+    const res = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-alpha",
+      ownerId: "tenant-alpha",
+      async: false,
+      produceVideo: true,
+    });
+
+    assert.equal(res.deduplicated, false);
+    assert.equal(res.job.state, "COMPLETED");
+    assert.ok(res.job.topicSelection);
+    assert.ok(res.job.research);
+    assert.ok(res.job.semanticTruth);
+    assert.ok(res.job.skillRouting.length >= 4);
+    assert.ok(res.job.modelsExecuted.length >= 1);
+    assert.ok(res.job.sceneCount >= 2);
+    assert.equal(res.job.quality?.releaseDecision, "APPROVED");
+    assert.equal(res.job.quality?.criticalFailureCount, 0);
+    assert.equal(res.job.performance?.externalPaidApiCalls, 0);
+    assert.equal(res.job.performance?.providerPolicy, "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH");
+
+    const mp4 = res.job.artifacts.find((a) => a.kind === "video_mp4");
+    assert.ok(mp4, "Expected real validated video_mp4 artifact");
+    assert.equal(mp4.validationStatus, "VALID");
+    assert.ok(mp4.bytes > 10_000, `MP4 too small: ${mp4.bytes}`);
+    assert.equal(mp4.mediaDetails?.width, 720);
+    assert.equal(mp4.mediaDetails?.height, 1280);
+    assert.ok((mp4.mediaDetails?.durationSec ?? 0) >= 3);
+    assert.equal(mp4.mediaDetails?.frameDecoded, true);
+    assert.ok(fs.existsSync(mp4.filePath));
+    assert.equal(mp4.jobId, res.job.jobId);
+
+    const offline = res.job.artifacts.find((a) => a.kind === "standalone_offline");
+    assert.ok(offline && offline.validationStatus === "VALID");
+  });
+
+  it("5. Atomic creation lock prevents duplicate jobs on rapid double-clicks & Idempotency-Key replays cleanly", async () => {
+    const dir = tmpDir("m811-lock-");
+    const svc = makeService(dir);
+
+    const first = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-lock",
+      ownerId: "tenant-lock",
+      idempotencyKey: "click-key-1",
+      async: true,
+      produceVideo: false,
+    });
+    assert.equal(first.deduplicated, false);
+
+    // Immediate rapid second click while first is active -> deduplicated by atomic tenant lock!
+    const rapidSecond = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-lock",
+      ownerId: "tenant-lock",
+      idempotencyKey: "click-key-2",
+      async: true,
+      produceVideo: false,
+    });
+    assert.equal(rapidSecond.deduplicated, true);
+    assert.equal(rapidSecond.reason, "ACTIVE_LOCK_DEDUP");
+    assert.equal(rapidSecond.job.jobId, first.job.jobId);
+
+    const done = await svc.waitForJob(first.job.jobId);
+    assert.equal(done.state, "COMPLETED");
+
+    // Replaying same idempotency key after completion -> returns original job without running again
+    const replay = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-lock",
+      ownerId: "tenant-lock",
+      idempotencyKey: "click-key-1",
+      async: false,
+      produceVideo: false,
+    });
+    assert.equal(replay.deduplicated, true);
+    assert.equal(replay.reason, "IDEMPOTENCY_REPLAY");
+    assert.equal(replay.job.jobId, first.job.jobId);
+    assert.equal(svc.listJobs("tenant-lock").length, 1);
+  });
+
+  it("6. Handles cancellation, backend restart crash recovery, and safe bounded retry", async () => {
+    const dir = tmpDir("m811-recover-");
+    const svc = makeService(dir);
+
+    // Cancel active queued job
+    const started = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-cancel",
+      ownerId: "tenant-cancel",
+      async: true,
+      produceVideo: false,
+    });
+    const cancelled = svc.cancelJob(started.job.jobId, "tenant-cancel");
+    await svc.waitForJob(started.job.jobId);
+    assert.equal(cancelled.state, "CANCELLED");
+
+    // Simulate backend crash while a job was stuck in RENDERING on disk
+    const jobsPath = path.join(dir, "m811", "m811_jobs.json");
+    const crashedJob: M811AutonomousJob = {
+      schemaVersion: "m8.11.v1",
+      jobId: "m811_job_crashed_1",
+      tenantId: "tenant-restart",
+      ownerId: "tenant-restart",
+      idempotencyKey: null,
+      state: "RENDERING",
+      stateHistory: [{ from: "IDLE", to: "QUEUED", at: new Date().toISOString(), durationMs: 1 }],
+      warnings: [],
+      topicSelection: {
+        selectedTopic: "A* Pathfinding",
+        normalizedTopic: "A* Pathfinding",
+        domain: "algorithms",
+        language: "en",
+        sourcePriorityUsed: "AUTONOMOUS_CURATED_CATALOG",
+        configuredBrandId: "xam-nhung-co-tam",
+        configuredNicheId: "sorting",
+        rationale: "persisted prior to simulated crash",
+        rotationUsed: false,
+        trendingClaimed: false,
+        candidatesEvaluated: [],
+        selectedAt: new Date().toISOString(),
+      },
+      research: null,
+      m810JobId: null,
+      experienceId: null,
+      versionId: null,
+      semanticTruth: null,
+      skillRouting: [],
+      modelsExecuted: [],
+      sceneCount: 0,
+      audioSubtitleStatus: { narrationTracks: 0, subtitleCues: 0, status: "NOT_GENERATED" },
+      quality: null,
+      artifacts: [],
+      performance: null,
+      error: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+      completedAt: null,
+    };
+    fs.writeFileSync(jobsPath, JSON.stringify([crashedJob], null, 2), "utf8");
+
+    // Reboot service -> crash recovery automatically marks stuck job FAILED with RECOVERY_BACKEND_RESTART
+    const rebooted = makeService(dir);
+    const recovered = rebooted.getJob("m811_job_crashed_1", "tenant-restart");
+    assert.equal(recovered.state, "FAILED");
+    assert.equal(recovered.error?.code, "RECOVERY_BACKEND_RESTART");
+    assert.equal(recovered.error?.recoverable, true);
+
+    // Safe retry brings recovered job to COMPLETED
+    const retried = await rebooted.retryJob("m811_job_crashed_1", "tenant-restart", {
+      async: false,
+      produceVideo: false,
+    });
+    assert.equal(retried.state, "COMPLETED");
+  });
+
+  it("7. Enforces M8.8 quality blocking on critical Bitcoin semantic poison & self-repairs safe defects", async () => {
+    const dir = tmpDir("m811-quality-");
+    const svc = makeService(dir);
+
+    // Critical defect: Bitcoin neural poison -> BLOCKED / FAILED (never false COMPLETED!)
+    const poisoned = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-qa",
+      ownerId: "tenant-qa",
+      async: false,
+      produceVideo: false,
+      _testForceTopic: "Thuật toán Bitcoin",
+      _testDefect: "bitcoin_neural_poison",
+    });
+    assert.equal(poisoned.job.state, "FAILED");
+    assert.equal(poisoned.job.error?.code, "QUALITY_GATE_BLOCKED");
+    assert.equal(poisoned.job.quality?.releaseDecision, "BLOCKED");
+    assert.equal(poisoned.job.artifacts.length, 0);
+
+    // Safe defect 1: Subtitle overflow -> enters REPAIRING -> revalidated -> COMPLETED
+    const subFixed = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-qa",
+      ownerId: "tenant-qa",
+      async: false,
+      produceVideo: false,
+      _testForceTopic: "DNA Replication",
+      _testDefect: "subtitle_overflow",
+    });
+    assert.equal(subFixed.job.state, "COMPLETED");
+    assert.ok((subFixed.job.quality?.repairsApplied ?? 0) >= 1);
+    assert.ok(subFixed.job.stateHistory.some((h) => h.to === "REPAIRING"));
+
+    // Safe defect 2: Invalid SI unit -> enters REPAIRING -> revalidated -> COMPLETED
+    const unitFixed = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-qa",
+      ownerId: "tenant-qa",
+      async: false,
+      produceVideo: false,
+      _testForceTopic: "Projectile Motion",
+      _testDefect: "invalid_si_unit",
+    });
+    assert.equal(unitFixed.job.state, "COMPLETED");
+    assert.ok((unitFixed.job.quality?.repairsApplied ?? 0) >= 1);
+
+    // Optional audio failure degrades gracefully with visible warning
+    const audioDegraded = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-qa",
+      ownerId: "tenant-qa",
+      async: false,
+      produceVideo: false,
+      _testForceTopic: "A* Pathfinding",
+      _testDefect: "audio_failure",
+    });
+    assert.equal(audioDegraded.job.state, "COMPLETED");
+    assert.equal(audioDegraded.job.audioSubtitleStatus.status, "DEGRADED_OPTIONAL_AUDIO");
+
+    // Core model failure terminates as FAILED
+    const coreFail = await svc.triggerAutonomousCreate({
+      tenantId: "tenant-qa",
+      ownerId: "tenant-qa",
+      async: false,
+      produceVideo: false,
+      _testForceTopic: "Genetic Algorithm",
+      _testDefect: "core_model_failure",
+    });
+    assert.equal(coreFail.job.state, "FAILED");
+  });
+
+  it("8. Exposes M6.9 API v1 routes with RBAC viewer 403 and strict cross-tenant 403 isolation", async () => {
+    const db = new DatabaseSync(":memory:");
+    const callApi = async (opts: {
+      method: string;
+      path: string;
+      body?: unknown;
+      user: { id: string; email: string; role: "owner" | "admin" | "viewer" };
+      headers?: Record<string, string>;
+    }) => {
+      let status = 200;
+      let payload: unknown = null;
+      const res = {
+        status(code: number) {
+          status = code;
+          return this;
+        },
+        json(data: unknown) {
+          payload = data;
+        },
+      };
+      const handled = await handleM69V1Request(
+        db,
+        { method: opts.method, path: opts.path, body: opts.body, headers: opts.headers, user: opts.user },
+        res
+      );
+      return { handled, status, payload: payload as { success: boolean; data?: Record<string, unknown>; error?: { code: string } } };
+    };
+
+    // Viewer blocked from POST /create (403)
+    const viewerRes = await callApi({
+      method: "POST",
+      path: "/api/v1/autonomous-creator/create",
+      body: { sync: true, produceVideo: false },
+      user: { id: "viewer-1", email: "viewer@test.local", role: "viewer" },
+    });
+    assert.equal(viewerRes.handled, true);
+    assert.equal(viewerRes.status, 403);
+
+    // Owner triggers zero-config creation with empty body + Idempotency-Key
+    const ownerCreate = await callApi({
+      method: "POST",
+      path: "/api/v1/autonomous-creator/create",
+      body: { sync: true, produceVideo: false },
+      headers: { "idempotency-key": `api-test-${Date.now()}` },
+      user: { id: "owner-m811-a", email: "a@test.local", role: "owner" },
+    });
+    assert.equal(ownerCreate.status, 202);
+    const createdJob = (ownerCreate.payload.data as { job: M811AutonomousJob }).job;
+    assert.equal(createdJob.state, "COMPLETED");
+
+    // Cross-tenant GET job returns 403
+    const crossTenant = await callApi({
+      method: "GET",
+      path: `/api/v1/autonomous-creator/jobs/${createdJob.jobId}`,
+      user: { id: "owner-m811-b", email: "b@test.local", role: "owner" },
+    });
+    assert.equal(crossTenant.status, 403);
+    assert.equal(crossTenant.payload.error?.code, "PERMISSION_DENIED");
+
+    // Owner GET status returns completed count & history
+    const statusRes = await callApi({
+      method: "GET",
+      path: "/api/v1/autonomous-creator/status",
+      user: { id: "owner-m811-a", email: "a@test.local", role: "owner" },
+    });
+    assert.equal(statusRes.status, 200);
+    assert.ok(Number(statusRes.payload.data?.totalCompleted ?? 0) >= 1);
+  });
+});

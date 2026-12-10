@@ -1,0 +1,84 @@
+/**
+ * M8.11 — Non-Negotiable One-Button Website UI Acceptance Tests
+ *
+ * Verifies every normal user-facing creation page (/ and /create) exposes:
+ *  - EXACTLY ONE <button> labeled CREATE
+ *  - ZERO topic inputs, prompt textareas, model/skill/agent/engine/template/format selectors
+ *  - ZERO competing Start/Generate/Render/Publish/Export creation buttons
+ *  - Informational status, live stage progress, verified MP4 preview, error banner & history
+ *  - Preserved admin/developer studio routes (/studio, /studio-home, /visual)
+ */
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const srcRoot = path.resolve(here, "..");
+
+function readSrc(rel: string): string {
+  return fs.readFileSync(path.join(srcRoot, rel), "utf8");
+}
+
+describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => {
+  it("Root (/) and /create render ONLY M811AutonomousCreator with zero forms/inputs", () => {
+    const rootPage = readSrc("app/page.tsx");
+    const createPage = readSrc("app/create/page.tsx");
+
+    for (const [name, content] of [
+      ["/", rootPage],
+      ["/create", createPage],
+    ] as const) {
+      assert.match(content, /M811AutonomousCreator/, `${name} must mount M811AutonomousCreator`);
+      assert.doesNotMatch(content, /<input\b/i, `${name} must not render <input>`);
+      assert.doesNotMatch(content, /<textarea\b/i, `${name} must not render <textarea>`);
+      assert.doesNotMatch(content, /<select\b/i, `${name} must not render <select>`);
+      assert.doesNotMatch(content, /<form\b/i, `${name} must not render <form>`);
+      assert.doesNotMatch(content, /CreateUnifiedStudio|M810OneClickExperienceCreator/, `${name} must not mount competing creation studios`);
+    }
+  });
+
+  it("M811AutonomousCreator renders EXACTLY ONE <button> labeled CREATE and ZERO configuration controls", () => {
+    const rawComp = readSrc("components/M811AutonomousCreator.tsx");
+    const comp = rawComp.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+    const buttonMatches = comp.match(/<button\b/gi) ?? [];
+    assert.equal(buttonMatches.length, 1, `Expected EXACTLY 1 <button>, found ${buttonMatches.length}`);
+    assert.match(comp, /data-testid="m811-create-button"/);
+    assert.match(comp, />\s*CREATE\s*<\/button>/);
+
+    // Zero form/input/selector controls
+    assert.doesNotMatch(comp, /<input\b/i);
+    assert.doesNotMatch(comp, /<textarea\b/i);
+    assert.doesNotMatch(comp, /<select\b/i);
+    assert.doesNotMatch(comp, /<form\b/i);
+
+    // Zero competing creation/export/render buttons
+    assert.doesNotMatch(comp, />\s*(Start|Generate|Render|Publish|Export|Retry|Cancel)\s*<\/button>/i);
+
+    // Informational-only displays present
+    assert.match(comp, /data-testid="m811-system-status"/);
+    assert.match(comp, /data-testid="m811-job-progress"/);
+    assert.match(comp, /data-testid="m811-final-result"/);
+    assert.match(comp, /data-testid="m811-video-player"/);
+    assert.match(comp, /data-testid="m811-history"/);
+    assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
+    assert.match(comp, /Idempotency-Key/);
+  });
+
+  it("AppNav strips competing header buttons on / and /create while preserving admin navigation", () => {
+    const nav = readSrc("components/AppNav.tsx");
+    assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
+    assert.match(nav, /Zero-Configuration Mode/);
+  });
+
+  it("Admin / developer creation studios remain preserved at /studio, /studio-home, and /visual", () => {
+    assert.ok(fs.existsSync(path.join(srcRoot, "app/studio/page.tsx")));
+    assert.ok(fs.existsSync(path.join(srcRoot, "app/studio-home/page.tsx")));
+    assert.ok(fs.existsSync(path.join(srcRoot, "app/visual/page.tsx")));
+    const studio = readSrc("app/studio/page.tsx");
+    assert.match(studio, /CreateUnifiedStudio/);
+    assert.match(studio, /M810OneClickExperienceCreator/);
+  });
+});

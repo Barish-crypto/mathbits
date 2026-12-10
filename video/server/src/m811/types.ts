@@ -1,0 +1,243 @@
+/**
+ * M8.11 — Zero-Configuration One-Click Autonomous Creator Types & Job State Machine
+ */
+import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
+
+export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
+
+export type M811JobState =
+  | "IDLE"
+  | "QUEUED"
+  | "SELECTING_TOPIC"
+  | "RESEARCHING"
+  | "PLANNING"
+  | "GENERATING"
+  | "COMPOSING"
+  | "VALIDATING"
+  | "REPAIRING"
+  | "RENDERING"
+  | "EXPORTING"
+  | "SAVING"
+  | "COMPLETED"
+  | "FAILED"
+  | "CANCELLED";
+
+export const M811_ACTIVE_STATES: ReadonlySet<M811JobState> = new Set([
+  "QUEUED",
+  "SELECTING_TOPIC",
+  "RESEARCHING",
+  "PLANNING",
+  "GENERATING",
+  "COMPOSING",
+  "VALIDATING",
+  "REPAIRING",
+  "RENDERING",
+  "EXPORTING",
+  "SAVING",
+]);
+
+export const M811_TERMINAL_STATES: ReadonlySet<M811JobState> = new Set([
+  "COMPLETED",
+  "FAILED",
+  "CANCELLED",
+]);
+
+export const M811_VALID_TRANSITIONS: Record<M811JobState, ReadonlyArray<M811JobState>> = {
+  IDLE: ["QUEUED"],
+  QUEUED: ["SELECTING_TOPIC", "FAILED", "CANCELLED"],
+  SELECTING_TOPIC: ["RESEARCHING", "FAILED", "CANCELLED"],
+  RESEARCHING: ["PLANNING", "FAILED", "CANCELLED"],
+  PLANNING: ["GENERATING", "FAILED", "CANCELLED"],
+  GENERATING: ["COMPOSING", "FAILED", "CANCELLED"],
+  COMPOSING: ["VALIDATING", "FAILED", "CANCELLED"],
+  VALIDATING: ["REPAIRING", "RENDERING", "EXPORTING", "FAILED", "CANCELLED"],
+  REPAIRING: ["VALIDATING", "RENDERING", "EXPORTING", "FAILED", "CANCELLED"],
+  RENDERING: ["EXPORTING", "FAILED", "CANCELLED"],
+  EXPORTING: ["SAVING", "FAILED", "CANCELLED"],
+  SAVING: ["COMPLETED", "FAILED", "CANCELLED"],
+  COMPLETED: [],
+  FAILED: ["QUEUED"],
+  CANCELLED: [],
+};
+
+export function isValidM811Transition(from: M811JobState, to: M811JobState): boolean {
+  return M811_VALID_TRANSITIONS[from]?.includes(to) ?? false;
+}
+
+export function assertValidM811Transition(from: M811JobState, to: M811JobState): void {
+  if (!isValidM811Transition(from, to)) {
+    throw new Error(`INVALID_M811_STATE_TRANSITION: ${from} -> ${to}`);
+  }
+}
+
+export type M811TopicSourcePriority =
+  | "USER_TOPIC_QUEUE"
+  | "SAVED_BACKLOG"
+  | "CONFIGURED_SERIES"
+  | "BRAND_NICHE_CANDIDATES"
+  | "AUTONOMOUS_CURATED_CATALOG";
+
+export interface M811TopicCandidateEvaluation {
+  topic: string;
+  normalizedTopic: string;
+  domain: string;
+  source: M811TopicSourcePriority;
+  educationalValue: number;
+  nicheRelevance: number;
+  feasibility: number;
+  maxSimilarityToProduced: number;
+  compositeScore: number;
+  rejectedReason: string | null;
+}
+
+export interface M811TopicSelectionRecord {
+  selectedTopic: string;
+  normalizedTopic: string;
+  domain: string;
+  language: string;
+  sourcePriorityUsed: M811TopicSourcePriority;
+  configuredBrandId: string;
+  configuredNicheId: string | null;
+  rationale: string;
+  rotationUsed: boolean;
+  trendingClaimed: false;
+  candidatesEvaluated: M811TopicCandidateEvaluation[];
+  selectedAt: string;
+}
+
+export interface M811DomainVerificationCheck {
+  checkId: string;
+  domain: string;
+  statement: string;
+  passed: boolean;
+  basis: string;
+}
+
+export interface M811ResearchRecord {
+  topic: string;
+  domain: string;
+  establishedFacts: string[];
+  modelAssumptions: string[];
+  uncertainties: string[];
+  sourceProvenance: Array<{
+    sourceId: string;
+    kind: "local_fact_bank" | "canonical_semantic_model" | "verified_simulation_engine" | "brand_niche_corpus";
+    label: string;
+    consulted: boolean;
+  }>;
+  domainVerificationChecks: M811DomainVerificationCheck[];
+  fabricatedCitations: false;
+  completedAt: string;
+}
+
+export interface M811StateTransitionEntry {
+  from: M811JobState;
+  to: M811JobState;
+  at: string;
+  durationMs: number;
+  detail?: string;
+}
+
+export interface M811ArtifactRecord {
+  artifactId: string;
+  jobId: string;
+  kind: "video_mp4" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
+  fileName: string;
+  filePath: string;
+  mimeType: string;
+  bytes: number;
+  sha256: string;
+  validationStatus: "VALID" | "INVALID";
+  validationChecks: string[];
+  mediaDetails?: {
+    width?: number;
+    height?: number;
+    durationSec?: number;
+    fps?: number;
+    videoCodec?: string;
+    audioCodec?: string;
+    frameDecoded?: boolean;
+  };
+  createdAt: string;
+}
+
+export interface M811QualitySummary {
+  reportId: string;
+  overallScore: number;
+  evidenceCoverage: number;
+  releaseDecision: "APPROVED" | "APPROVED_WITH_WARNINGS" | "BLOCKED";
+  criticalFailureCount: number;
+  warningCount: number;
+  repairsApplied: number;
+  repairIterations: number;
+  revalidated: boolean;
+}
+
+export interface M811AutonomousJob {
+  schemaVersion: typeof M811_SCHEMA_VERSION;
+  jobId: string;
+  tenantId: string;
+  ownerId: string;
+  idempotencyKey: string | null;
+  state: M811JobState;
+  stateHistory: M811StateTransitionEntry[];
+  warnings: string[];
+  topicSelection: M811TopicSelectionRecord | null;
+  research: M811ResearchRecord | null;
+  m810JobId: string | null;
+  experienceId: string | null;
+  versionId: string | null;
+  semanticTruth: M810SemanticTruth | null;
+  skillRouting: M810RoutingStep[];
+  modelsExecuted: Array<{
+    engine: string;
+    modelId: string;
+    outputsPreview: Record<string, unknown>;
+  }>;
+  sceneCount: number;
+  audioSubtitleStatus: {
+    narrationTracks: number;
+    subtitleCues: number;
+    status: "READY" | "DEGRADED_OPTIONAL_AUDIO" | "NOT_GENERATED";
+  };
+  quality: M811QualitySummary | null;
+  artifacts: M811ArtifactRecord[];
+  performance: {
+    totalDurationMs: number;
+    stageDurationsMs: Record<string, number>;
+    memoryRssMb: number;
+    heapUsedMb: number;
+    providerPolicy: "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH";
+    externalPaidApiCalls: number;
+    estimatedPaidCostUsd: number;
+  } | null;
+  error: {
+    code: string;
+    message: string;
+    stage: M811JobState;
+    recoverable: boolean;
+  } | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface M811TriggerOptions {
+  tenantId: string;
+  ownerId: string;
+  idempotencyKey?: string;
+  /** Default true for UI responsiveness; false or waitForCompletion for synchronous runs/tests */
+  async?: boolean;
+  /** Production profile defaults to real vertical 9:16 MP4 + standalone offline package */
+  produceVideo?: boolean;
+  /** Optional internal/test defect injector (never exposed in normal user UI) */
+  _testDefect?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit" | "audio_failure" | "core_model_failure";
+  /** Optional internal/test topic override for deterministic controlled-defect tests (never exposed in UI) */
+  _testForceTopic?: string;
+}
+
+export interface M811TriggerResult {
+  job: M811AutonomousJob;
+  deduplicated: boolean;
+  reason: "CREATED" | "ACTIVE_LOCK_DEDUP" | "IDEMPOTENCY_REPLAY";
+}

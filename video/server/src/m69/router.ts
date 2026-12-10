@@ -4432,6 +4432,105 @@ export async function handleM69V1Request(
       }
     }
 
+    // ── M8.11: Zero-Configuration One-Click Autonomous Creator (/api/v1/autonomous-creator/*) ──
+    if (path === "/api/v1/autonomous-creator/status" && method === "GET") {
+      const { getSharedM811AutonomousCreator } = await import("../m811/index.js");
+      sendOk(getSharedM811AutonomousCreator().getStatus(user.id));
+      return true;
+    }
+
+    if (path === "/api/v1/autonomous-creator/create" && method === "POST") {
+      if (user.role === "viewer") {
+        sendErr("PERMISSION_DENIED", "Viewers cannot trigger autonomous creation", {});
+        return true;
+      }
+      const { getSharedM811AutonomousCreator } = await import("../m811/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
+      try {
+        const result = await getSharedM811AutonomousCreator().triggerAutonomousCreate({
+          tenantId: user.id,
+          ownerId: user.id,
+          idempotencyKey: idempKey,
+          async: b.sync === true ? false : true,
+          produceVideo: b.produceVideo === false ? false : true,
+        });
+        sendOk(result, { status: result.deduplicated ? 200 : 202 });
+      } catch (err) {
+        sendErr("INTERNAL_ERROR", err instanceof Error ? err.message : "Autonomous creation failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/autonomous-creator/jobs" && method === "GET") {
+      const { getSharedM811AutonomousCreator } = await import("../m811/index.js");
+      const jobs = getSharedM811AutonomousCreator().listJobs(user.id);
+      sendOk({ jobs, total: jobs.length });
+      return true;
+    }
+
+    const m811JobMatch = /^\/api\/v1\/autonomous-creator\/jobs\/([a-zA-Z0-9_-]+)(?:\/(video|download|cancel|retry))?$/.exec(path);
+    if (m811JobMatch) {
+      const { getSharedM811AutonomousCreator } = await import("../m811/index.js");
+      const svc = getSharedM811AutonomousCreator();
+      const jobId = m811JobMatch[1]!;
+      const action = m811JobMatch[2];
+      try {
+        if (!action && method === "GET") {
+          sendOk(svc.getJob(jobId, user.id));
+          return true;
+        }
+        if (action === "video" && method === "GET") {
+          const mp4 = svc.getJobVideoArtifact(jobId, user.id);
+          if (typeof res.sendFile === "function") {
+            res.sendFile(mp4.filePath, "video/mp4");
+            return true;
+          }
+          sendOk({ jobId, fileName: mp4.fileName, bytes: mp4.bytes, sha256: mp4.sha256, ready: true });
+          return true;
+        }
+        if (action === "download" && method === "GET") {
+          const artifactId = typeof req.query?.artifactId === "string" ? req.query.artifactId : "";
+          const job = svc.getJob(jobId, user.id);
+          const targetId = artifactId || job.artifacts[0]?.artifactId || "";
+          const art = svc.getJobArtifactFile(jobId, targetId, user.id);
+          if (typeof res.sendFile === "function") {
+            res.sendFile(art.filePath, art.mimeType);
+            return true;
+          }
+          sendOk({ jobId, artifactId: art.artifactId, fileName: art.fileName, bytes: art.bytes, sha256: art.sha256 });
+          return true;
+        }
+        if (action === "cancel" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot cancel autonomous jobs", {});
+            return true;
+          }
+          sendOk(svc.cancelJob(jobId, user.id));
+          return true;
+        }
+        if (action === "retry" && method === "POST") {
+          if (user.role === "viewer") {
+            sendErr("PERMISSION_DENIED", "Viewers cannot retry autonomous jobs", {});
+            return true;
+          }
+          const b = (req.body ?? {}) as Record<string, unknown>;
+          const retried = await svc.retryJob(jobId, user.id, { async: b.sync === true ? false : true });
+          sendOk(retried, { status: 202 });
+          return true;
+        }
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "Autonomous job operation failed";
+        const code = msg.startsWith("PERMISSION_DENIED")
+          ? "PERMISSION_DENIED"
+          : msg.includes("NOT_FOUND") || msg.includes("NOT_AVAILABLE")
+            ? "RESOURCE_NOT_FOUND"
+            : "VALIDATION_ERROR";
+        sendErr(code, msg, {});
+        return true;
+      }
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,
