@@ -1419,6 +1419,77 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── 3h. M7.8 Universal Adaptive Audio Intelligence Engine API (/api/v1/audio-intelligence/*) ─
+    if (path === "/api/v1/audio-intelligence/capabilities" && method === "GET") {
+      const { getSharedM78Engine } = await import("../m78/index.js");
+      const m78 = getSharedM78Engine({ db });
+      const refresh = query.refresh === "true";
+      const capabilities = await m78.getCapabilities(refresh);
+      sendOk({ capabilities });
+      return true;
+    }
+
+    if (path === "/api/v1/audio-intelligence/plan" && method === "POST") {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (typeof body.topic !== "string" || !body.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required non-empty 'topic' string");
+        return true;
+      }
+      const { getSharedM78Engine } = await import("../m78/index.js");
+      const m78 = getSharedM78Engine({ db });
+      const plan = await m78.createPlan(body as any);
+      sendOk({ audio_plan: plan }, { status: 201 });
+      return true;
+    }
+
+    if (path === "/api/v1/audio-intelligence/execute" && method === "POST") {
+      if (!requireMutatorRole(user, "execute_audio_plan", sendErr)) return true;
+      const body = (req.body || {}) as Record<string, unknown>;
+      const { getSharedM78Engine } = await import("../m78/index.js");
+      const m78 = getSharedM78Engine({ db });
+      let plan =
+        typeof body.planId === "string" && body.planId.trim()
+          ? m78.getPlanById(body.planId.trim())?.plan ?? null
+          : null;
+      if (!plan) {
+        if (typeof body.topic !== "string" || !body.topic.trim()) {
+          sendErr("VALIDATION_ERROR", "Provide either an existing 'planId' or a non-empty 'topic'");
+          return true;
+        }
+        plan = await m78.createPlan(body as any);
+      }
+      const result = await m78.executePlan(plan, {
+        maxRefinementRetries:
+          typeof body.maxRefinementRetries === "number" ? body.maxRefinementRetries : 2,
+      });
+      sendOk({ audio_result: result }, { status: result.status === "COMPLETED" ? 200 : 202 });
+      return true;
+    }
+
+    if (path === "/api/v1/audio-intelligence/plans" && method === "GET") {
+      const { getSharedM78Engine } = await import("../m78/index.js");
+      const m78 = getSharedM78Engine({ db });
+      const { limit, offset } = parseBoundedPagination(query, { limit: 25, maxLimit: 100 });
+      const all = m78.listPlans(100);
+      const paged = paginateSlice(all, limit, offset);
+      sendOk({ plans: paged.items }, { pagination: paged.pagination });
+      return true;
+    }
+
+    const v1AudioPlanMatch = path.match(/^\/api\/v1\/audio-intelligence\/plans\/([^/]+)$/);
+    if (v1AudioPlanMatch && method === "GET") {
+      const { getSharedM78Engine } = await import("../m78/index.js");
+      const m78 = getSharedM78Engine({ db });
+      const planId = decodeURIComponent(v1AudioPlanMatch[1]!);
+      const found = m78.getPlanById(planId);
+      if (!found) {
+        sendErr("RESOURCE_NOT_FOUND", `Audio plan "${planId}" not found`);
+        return true;
+      }
+      sendOk({ audio_plan: found.plan, audio_result: found.result });
+      return true;
+    }
+
     // ── 4. Unified Jobs API (Phase D) ────────────────────────────────────
     if (path === "/api/v1/jobs" && method === "POST") {
       if (!requireMutatorRole(user, "create_job", sendErr)) return true;

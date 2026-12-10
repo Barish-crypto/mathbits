@@ -762,4 +762,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Duration Adaptation/);
     assert.match(createStudio, /Compare Narrative Variants/);
   });
+
+  it("M7.8 Universal Adaptive Audio Intelligence controls & preview integrated into CreateUnifiedStudio", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    assert.match(createStudio, /m78-audio-controls/);
+    assert.match(createStudio, /m78-audio-panel/);
+    assert.match(createStudio, /\/api\/v1\/audio-intelligence\/plan/);
+    assert.match(createStudio, /TTS Provider \(Live Probed\)/);
+    assert.match(createStudio, /Narration Style/);
+    assert.match(createStudio, /Speech Pace/);
+    assert.match(createStudio, /Background Music Style/);
+    assert.match(createStudio, /Audio Quality Profile/);
+  });
 });

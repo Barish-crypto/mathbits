@@ -553,6 +553,39 @@ export function CreateUnifiedStudio({
   } | null>(null);
   const [m77Busy, setM77Busy] = useState(false);
 
+  // M7.8 Adaptive Audio Intelligence controls (strictly mapped to implemented backend capabilities)
+  const [m78ShowControls, setM78ShowControls] = useState(false);
+  const [m78NarrationEnabled, setM78NarrationEnabled] = useState(true);
+  const [m78Provider, setM78Provider] = useState<"auto" | "edge_tts" | "sapi_tts">("auto");
+  const [m78DeliveryStyle, setM78DeliveryStyle] = useState("neutral_educational");
+  const [m78SpeechPace, setM78SpeechPace] = useState<"slow" | "normal" | "brisk">("normal");
+  const [m78MusicEnabled, setM78MusicEnabled] = useState(true);
+  const [m78MusicStyle, setM78MusicStyle] = useState("calm_educational");
+  const [m78SfxEnabled, setM78SfxEnabled] = useState(true);
+  const [m78VoiceOnly, setM78VoiceOnly] = useState(false);
+  const [m78AudioDesc, setM78AudioDesc] = useState(false);
+  const [m78QualityProfile, setM78QualityProfile] = useState("educational_standard");
+  const [m78Busy, setM78Busy] = useState(false);
+  const [m78Plan, setM78Plan] = useState<{
+    id: string;
+    status: string;
+    language: string;
+    narrationStyle: string;
+    deliveryStyle: string;
+    durationSec: number;
+    providerSelection: {
+      selectedProvider: string;
+      selectedVoice: { voiceId: string; locale: string } | null;
+      fallbackChain: string[];
+      capabilityStatus: string;
+    };
+    musicDirection: { profile: string; enabled: boolean; deliberateNoMusic: boolean; licenseStatus: string };
+    soundDesignDirection: { enabled: boolean; sonificationCount: number; illustrativeCount: number };
+    mixingProfile: { profileId: string; targetIntegratedLufs: number; maxTruePeakDbtp: number };
+    pronunciationProfile: { appliedEntries: Array<{ originalTerm: string; spokenForm: string }>; reviewRequired: boolean };
+    limitations: string[];
+  } | null>(null);
+
   const [planPreview, setPlanPreview] = useState<PlanPreviewData | null>(null);
   const [planBusy, setPlanBusy] = useState(false);
   const [understandingPlan, setUnderstandingPlan] = useState<M71UnderstandingPlanView | null>(null);
@@ -952,6 +985,53 @@ export function CreateUnifiedStudio({
       setErrorMsg(err instanceof Error ? err.message : String(err));
     } finally {
       setM77Busy(false);
+    }
+  };
+
+  const handlePreviewAudio = async () => {
+    if (!topic.trim()) {
+      setErrorMsg(uiLang === "en" ? "Enter a topic first to preview M7.8 adaptive audio." : "Nhập chủ đề trước khi xem trước âm thanh M7.8.");
+      return;
+    }
+    setErrorMsg("");
+    setM78Busy(true);
+    try {
+      const res = await fetch("/api/v1/audio-intelligence/plan", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          topic: topic.trim(),
+          language,
+          controls: {
+            narrationEnabled: m78NarrationEnabled,
+            language,
+            preferredProvider: m78Provider,
+            narrationStyle: m78DeliveryStyle,
+            speechPace: m78SpeechPace,
+            backgroundMusicEnabled: m78MusicEnabled,
+            musicStyle: m78MusicStyle,
+            soundEffectsEnabled: m78SfxEnabled,
+            voiceOnlyMode: m78VoiceOnly,
+            audioDescriptionEnabled: m78AudioDesc,
+            audioQualityProfile: m78QualityProfile,
+          },
+        }),
+      });
+      const parsed = await parseFetchJson<{
+        data?: { audio_plan?: typeof m78Plan };
+        error?: { message?: string };
+      }>(res);
+      const plan = parsed.data?.data?.audio_plan ?? null;
+      if (!plan) {
+        setErrorMsg(parsed.data?.error?.message || `M7.8 audio preview failed (${parsed.status})`);
+        setM78Plan(null);
+      } else {
+        setM78Plan(plan);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : String(err));
+    } finally {
+      setM78Busy(false);
     }
   };
 
@@ -1736,12 +1816,22 @@ export function CreateUnifiedStudio({
           <button
             type="button"
             onClick={() => void handlePreviewNarrative()}
-            disabled={m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            disabled={m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
             className="rounded-lg border border-amber-500/70 bg-amber-950/50 px-4 py-2.5 text-sm font-medium text-amber-200 hover:bg-amber-900/60 disabled:opacity-50"
           >
             {m77Busy
               ? uiLang === "en" ? "Planning Narrative…" : "Đang lập cấu trúc kể chuyện…"
               : uiLang === "en" ? "Preview Narrative (M7.7)" : "Xem trước Kể chuyện (M7.7)"}
+          </button>
+          <button
+            type="button"
+            onClick={() => void handlePreviewAudio()}
+            disabled={m78Busy || m77Busy || m75Busy || m74Busy || understandingBusy || planBusy || submitBusy}
+            className="rounded-lg border border-emerald-500/70 bg-emerald-950/50 px-4 py-2.5 text-sm font-medium text-emerald-200 hover:bg-emerald-900/60 disabled:opacity-50"
+          >
+            {m78Busy
+              ? uiLang === "en" ? "Planning Audio…" : "Đang lập âm thanh M7.8…"
+              : uiLang === "en" ? "Preview Adaptive Audio (M7.8)" : "Xem trước Âm thanh Thích ứng (M7.8)"}
           </button>
           <button
             type="button"
@@ -1987,6 +2077,114 @@ export function CreateUnifiedStudio({
             <div className="text-amber-300">
               <strong>Factual Integrity &amp; Limitations:</strong>{" "}
               {m77Plan.factualIntegrity.checkedStatementCount} statements verified · {m77Plan.limitations[0]}
+            </div>
+          </div>
+        )}
+
+        {/* M7.8 Universal Adaptive Audio Intelligence Controls */}
+        <div className="border-t border-gray-800 pt-3 space-y-2" data-testid="m78-audio-controls">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => setM78ShowControls((v) => !v)}
+              className="text-xs font-medium text-emerald-300 hover:text-emerald-200"
+            >
+              {m78ShowControls
+                ? "▾ M7.8 Adaptive Audio Controls (Voice · Pacing · Music · SFX · Quality)"
+                : "▸ M7.8 Adaptive Audio Controls (Probed TTS · Speech-First Mixing · Accessibility)"}
+            </button>
+          </div>
+          {m78ShowControls && (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-lg border border-emerald-900/60 bg-slate-950/70 p-3 text-xs">
+              <div>
+                <label className="block text-gray-300 mb-1">TTS Provider (Live Probed)</label>
+                <select value={m78Provider} onChange={(e) => setM78Provider(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="auto">Auto (edge_tts → local SAPI fallback)</option>
+                  <option value="edge_tts">edge_tts (Neural, online)</option>
+                  <option value="sapi_tts">sapi_tts (Windows SAPI offline en-US)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-300 mb-1">Narration Style</label>
+                <select value={m78DeliveryStyle} onChange={(e) => setM78DeliveryStyle(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="neutral_educational">Neutral Educational</option>
+                  <option value="scientific_documentary">Scientific Documentary</option>
+                  <option value="mathematical_explanation">Mathematical Explanation</option>
+                  <option value="technical_lecture">Technical Lecture</option>
+                  <option value="experimental_guide">Experimental Guide</option>
+                  <option value="calm_instructional">Calm Instructional</option>
+                  <option value="conversational_explanation">Conversational Explanation</option>
+                  <option value="curious_discovery">Curious Discovery</option>
+                  <option value="childrens_educational">Children&apos;s Educational</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-300 mb-1">Speech Pace</label>
+                <select value={m78SpeechPace} onChange={(e) => setM78SpeechPace(e.target.value as any)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="slow">Slow (125 WPM · high technical density)</option>
+                  <option value="normal">Normal (132–142 WPM)</option>
+                  <option value="brisk">Brisk (160 WPM)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-300 mb-1">Background Music Style</label>
+                <select value={m78MusicStyle} onChange={(e) => setM78MusicStyle(e.target.value)} disabled={m78VoiceOnly || !m78MusicEnabled} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white disabled:opacity-50">
+                  <option value="calm_educational">Calm Educational (FFmpeg local)</option>
+                  <option value="minimal_ambient">Minimal Ambient</option>
+                  <option value="documentary">Documentary</option>
+                  <option value="scientific_technology">Scientific Technology</option>
+                  <option value="experimental">Experimental</option>
+                  <option value="curious_exploration">Curious Exploration</option>
+                  <option value="no_music">No Music (Deliberate NO_MUSIC)</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-gray-300 mb-1">Audio Quality Profile</label>
+                <select value={m78QualityProfile} onChange={(e) => setM78QualityProfile(e.target.value)} className="w-full rounded border border-gray-700 bg-gray-950 px-2 py-1.5 text-white">
+                  <option value="educational_standard">Educational Standard (-16 LUFS)</option>
+                  <option value="documentary">Documentary (-16 LUFS)</option>
+                  <option value="technical_lecture">Technical Lecture (-16 LUFS, -22dB duck)</option>
+                  <option value="short_form">Short-form (-14 LUFS)</option>
+                  <option value="voice_only">Voice-Only (-16 LUFS)</option>
+                  <option value="accessibility_focused">Accessibility-Focused (-24dB duck)</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap items-center gap-3 pt-4 text-gray-200">
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={m78NarrationEnabled} onChange={(e) => setM78NarrationEnabled(e.target.checked)} /> Narration</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={m78MusicEnabled} onChange={(e) => setM78MusicEnabled(e.target.checked)} /> Music</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={m78SfxEnabled} onChange={(e) => setM78SfxEnabled(e.target.checked)} /> SFX</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={m78VoiceOnly} onChange={(e) => setM78VoiceOnly(e.target.checked)} /> Voice-only</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={m78AudioDesc} onChange={(e) => setM78AudioDesc(e.target.checked)} /> Audio Desc</label>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* M7.8 Adaptive Audio Preview Panel */}
+        {m78Plan && (
+          <div
+            data-testid="m78-audio-panel"
+            className="rounded-lg border border-emerald-700/80 bg-slate-950/90 p-4 text-xs space-y-2"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-900/60 pb-2">
+              <strong className="text-emerald-200">
+                M7.8 Adaptive Audio Direction Plan ({m78Plan.narrationStyle} · {m78Plan.language})
+              </strong>
+              <span className="font-mono text-[11px] text-emerald-300">
+                {m78Plan.status} · Provider: {m78Plan.providerSelection.selectedProvider} ({m78Plan.providerSelection.selectedVoice?.voiceId || "none"})
+              </span>
+            </div>
+            <div className="text-gray-200">
+              <strong>Delivery &amp; Mixing:</strong> {m78Plan.deliveryStyle} · Mix {m78Plan.mixingProfile.profileId} ({m78Plan.mixingProfile.targetIntegratedLufs} LUFS, TP ≤ {m78Plan.mixingProfile.maxTruePeakDbtp} dBTP)
+            </div>
+            <div className="text-gray-300">
+              <strong>Music &amp; Sound Design:</strong> {m78Plan.musicDirection.profile} ({m78Plan.musicDirection.licenseStatus}) · Sonification cues: {m78Plan.soundDesignDirection.sonificationCount} · Illustrative cues: {m78Plan.soundDesignDirection.illustrativeCount}
+            </div>
+            <div className="text-gray-300">
+              <strong>Pronunciation Rules:</strong> {m78Plan.pronunciationProfile.appliedEntries.length} scientific rules matched · Human review required: {m78Plan.pronunciationProfile.reviewRequired ? "YES" : "NO"}
+            </div>
+            <div className="text-amber-300">
+              <strong>Audio Limitations &amp; Fallback:</strong> Fallback chain [{m78Plan.providerSelection.fallbackChain.join(" → ") || "none"}] · {m78Plan.limitations[0]}
             </div>
           </div>
         )}

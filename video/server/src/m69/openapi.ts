@@ -132,6 +132,12 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/narrative/variants", tag: "Narrative", summary: "Generate and compare multiple distinct M7.7 narrative variants with evidence-backed selection", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/narrative/plans", tag: "Narrative", summary: "List owner-scoped persisted M7.7 NarrativePlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
   { method: "GET", path: "/api/v1/narrative/plans/{id}", tag: "Narrative", summary: "Inspect a persisted M7.7 NarrativePlan with factual integrity report, evaluation, and M4.3 script/storyboard", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M7.8 Universal Adaptive Audio Intelligence Engine
+  { method: "GET", path: "/api/v1/audio-intelligence/capabilities", tag: "AudioIntelligence", summary: "Probe live host TTS providers, installed voices, supported languages, and unsupported capabilities", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/audio-intelligence/plan", tag: "AudioIntelligence", summary: "Plan an M7.8 AudioDirectionPlan with capability-aware voice selection, scientific pronunciation, adaptive pacing, licensed music/SFX, and authoritative timeline bounds", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/audio-intelligence/execute", tag: "AudioIntelligence", summary: "Synthesize real narration, procedural music/SFX, FFmpeg EBU R128 mixing, timeline sync check, and bounded refinement", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/audio-intelligence/plans", tag: "AudioIntelligence", summary: "List persisted M7.8 AudioDirectionPlan records", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/audio-intelligence/plans/{id}", tag: "AudioIntelligence", summary: "Inspect a persisted M7.8 AudioDirectionPlan and measured execution/QC/sync result", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
