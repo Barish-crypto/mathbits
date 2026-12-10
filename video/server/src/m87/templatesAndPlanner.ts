@@ -142,7 +142,7 @@ function fold(s: string): string {
 }
 
 export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicFolded: string): M87TemplateId {
-  if (/bitcoin|proof of work|sha-?256|a\*|astar|pathfinding|dijkstra|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
+  if (/bitcoin|proof of work|sha-?256|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
     return "algorithm_explanation";
   }
   if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
@@ -154,13 +154,13 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt/.test(topicFolded)) {
     return "physics_experiment";
   }
-  if (/solar system|orbit|kepler|planet/.test(topicFolded)) {
+  if (/solar system|orbit|kepler|planet|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
     return "spatial_3d_exploration";
   }
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
     return "chemistry_demonstration";
   }
-  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|math/.test(topicFolded)) {
+  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|math/.test(topicFolded)) {
     return "mathematics_lesson";
   }
   const d = ctx.primaryDomain.toLowerCase();
@@ -920,6 +920,333 @@ export function buildSemanticExperiencePlan(
       title: "Fourier Transform — Signal Decomposition, Spectrum & FFT",
       description: "Interactive 3-scene mathematics lesson linking time-domain signals, complex frequency projection, and O(N log N) FFT.",
       domain: "mathematics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4e. Bayes Theorem — 3-scene blueprint (aligns bayes_* localization)
+  if (/bayes|bayesian|dinh\s*ly\s*bayes/.test(f)) {
+    const bayesConcepts = [
+      "Base Rate Fallacy & Prior P(A)",
+      "Bayes Posterior Update P(A|B) = P(B|A)·P(A) / P(B)",
+      "Real-World Bayesian Inference (AI, Spam, Medicine)",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-bayes-1",
+        statement: "Explain why a low base rate P(A) causes false positives to dominate even for a 99% accurate test.",
+        targetConcepts: [bayesConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare true positives against false positives when prevalence is 1%.",
+      },
+      {
+        objectiveId: "obj-bayes-2",
+        statement: "Compute posterior probability P(A|B) = P(B|A)·P(A) / P(B) by combining prior belief with new evidence.",
+        targetConcepts: [bayesConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify how normalizing by total evidence P(B) updates the posterior.",
+      },
+      {
+        objectiveId: "obj-bayes-3",
+        statement: "Apply sequential Bayesian updating to spam filtering, medical diagnostics, and autonomous AI systems.",
+        targetConcepts: [bayesConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how repeated independent evidence sharpens posterior confidence.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "bayes_prior_trap",
+        title: "1. Base Rate Fallacy & Prior Probability P(A)",
+        purpose: "Demonstrate how a 1% base rate makes a 99% accurate positive test only ~16.7% likely to be true.",
+        objectiveIndex: 0,
+        concepts: [bayesConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Base Rate Contingency Matrix & False-Positive Trap Breakdown",
+        narrationScript:
+          "If a 99 percent accurate test comes back positive, is your chance of having the disease 99 percent? No — when the base rate is 1 percent, false positives outnumber true positives.",
+        modelBinding: {
+          modelId: "sim_probability_sampling",
+          engineSource: "m82_simulation",
+          initialParameters: { mutationRate: 0.05, seed: 42 },
+          recommendedSteps: 2,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mutationRate", "seed"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bayes_formula_update",
+        title: "2. Bayes Formula: P(A|B) = P(B|A)·P(A) / P(B)",
+        purpose: "Combine prior P(A) with likelihood P(B|A) normalized by marginal evidence P(B).",
+        objectiveIndex: 1,
+        concepts: [bayesConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Interactive Prior-to-Posterior Bayesian Update Readout",
+        narrationScript:
+          "Bayes Theorem multiplies the prior probability P of A by the likelihood P of B given A, then divides by total evidence P of B to produce an exact posterior.",
+        modelBinding: {
+          modelId: "sim_probability_sampling",
+          engineSource: "m82_simulation",
+          initialParameters: { mutationRate: 0.15, seed: 42 },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mutationRate", "seed"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bayes_real_world",
+        title: "3. Bayesian Updating in AI, Spam Filters & Medicine",
+        purpose: "Show how sequential evidence updates beliefs in real-world probabilistic systems.",
+        objectiveIndex: 2,
+        concepts: [bayesConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Sequential Evidence Belief Convergence Plot",
+        narrationScript:
+          "From email spam filters and clinical diagnostics to self-driving perception and modern AI, Bayesian inference continuously updates probabilities as new evidence arrives.",
+        modelBinding: {
+          modelId: "sim_probability_sampling",
+          engineSource: "m82_simulation",
+          initialParameters: { mutationRate: 0.25, seed: 108 },
+          recommendedSteps: 6,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mutationRate", "seed"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Bayes Theorem — Base Rate Fallacy & Posterior Updating",
+      description: "Interactive 3-scene probability lesson covering base-rate priors, Bayes posterior formula, and real-world Bayesian inference.",
+      domain: "mathematics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4f. Black Hole Event Horizon — 3-scene blueprint (aligns bh_* localization)
+  if (/black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(f)) {
+    const bhConcepts = [
+      "Schwarzschild Radius r_s = 2GM/c^2",
+      "Gravitational Time Dilation Near r_s",
+      "Tidal Gradient & Spaghettification",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-bh-1",
+        statement: "Relate central mass M to the Schwarzschild event horizon radius r_s = 2GM/c^2 where escape speed reaches c.",
+        targetConcepts: [bhConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify how increasing starMassSolar scales gravitational pull and horizon radius.",
+      },
+      {
+        objectiveId: "obj-bh-2",
+        statement: "Interpret extreme gravitational time dilation and Earth/Sun Schwarzschild compression scales.",
+        targetConcepts: [bhConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare the Sun's 2.95 km Schwarzschild radius against Earth's 8.87 mm radius.",
+      },
+      {
+        objectiveId: "obj-bh-3",
+        statement: "Explain how steep radial gravity gradients across an infalling body produce tidal spaghettification.",
+        targetConcepts: [bhConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how reducing orbital distance intensifies the radial gravitational gradient.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "bh_schwarzschild_radius",
+        title: "1. Event Horizon & Schwarzschild Radius r_s = 2GM/c^2",
+        purpose: "Define the point-of-no-return boundary where escape velocity equals the speed of light c.",
+        objectiveIndex: 0,
+        concepts: [bhConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "3D Black Hole Accretion Disk & Schwarzschild Radius Boundary",
+        narrationScript:
+          "The event horizon is a black hole's boundary of no return. At the Schwarzschild radius r_s equals 2 G M over c squared, even light cannot escape.",
+        modelBinding: {
+          modelId: "space_planetary_orbit",
+          engineSource: "m85_science",
+          initialParameters: { semiMajorAU: 1.0, eccentricity: 0.1, starMassSolar: 3.0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["starMassSolar", "semiMajorAU"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bh_time_dilation",
+        title: "2. Extreme Compression & Gravitational Time Dilation",
+        purpose: "Contrast Earth's 8.87 mm and the Sun's 2.95 km horizon scales alongside slowing clocks near r_s.",
+        objectiveIndex: 1,
+        concepts: [bhConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Spacetime Curvature Well & Clock Dilation Comparator",
+        narrationScript:
+          "Compressing Earth into a black hole shrinks it to 8.87 millimeters. Near that horizon, curved spacetime slows an infalling clock nearly to a standstill for distant observers.",
+        modelBinding: {
+          modelId: "space_planetary_orbit",
+          engineSource: "m85_science",
+          initialParameters: { semiMajorAU: 0.5, eccentricity: 0.35, starMassSolar: 4.5 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["starMassSolar", "eccentricity"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bh_spaghettification",
+        title: "3. Tidal Force Gradient & Spaghettification",
+        purpose: "Visualize extreme differential gravity stretching infalling matter along the radial axis.",
+        objectiveIndex: 2,
+        concepts: [bhConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Radial Tidal Stretching & Eccentric Periapsis Dive",
+        narrationScript:
+          "Close to a black hole, gravity pulls vastly harder on your feet than your head. That steep tidal gradient stretches matter into a thin stream called spaghettification.",
+        modelBinding: {
+          modelId: "space_planetary_orbit",
+          engineSource: "m85_science",
+          initialParameters: { semiMajorAU: 0.35, eccentricity: 0.65, starMassSolar: 5.0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["starMassSolar", "semiMajorAU", "eccentricity"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Black Hole Event Horizon — Schwarzschild Radius & Spacetime",
+      description: "Interactive 3-scene astrophysics exploration covering Schwarzschild radius, gravitational time dilation, and tidal spaghettification.",
+      domain: "astronomy",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4g. PageRank Algorithm — 3-scene blueprint (aligns pr_* localization)
+  if (/pagerank|page\s*rank|xep\s*hang\s*trang/.test(f)) {
+    const prConcepts = [
+      "Weighted Hyperlink Votes",
+      "Random Surfer & Damping Factor d = 0.85",
+      "Power Iteration & Markov Stationary Eigenvector",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-pr-1",
+        statement: "Model web pages as a directed graph where incoming links act as authority-weighted votes.",
+        targetConcepts: [prConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Explain why a link from a high-authority hub transfers more rank than many low-rank links.",
+      },
+      {
+        objectiveId: "obj-pr-2",
+        statement: "Incorporate the random surfer damping factor d = 0.85 to escape dangling nodes and spider traps.",
+        targetConcepts: [prConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify the 85% link-follow vs 15% random-teleport transition split.",
+      },
+      {
+        objectiveId: "obj-pr-3",
+        statement: "Trace power iteration of PR(u) = (1-d)/N + d·Sum(PR(v)/L(v)) converging to a unique stationary vector.",
+        targetConcepts: [prConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how repeated matrix-vector updates stabilize page rank scores.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "pr_link_votes",
+        title: "1. Web Graph & Authority-Weighted Link Votes",
+        purpose: "Represent hyperlinks as directed endorsements weighted by the source page's own importance.",
+        objectiveIndex: 0,
+        concepts: [prConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Directed Web Graph with Authority-Weighted Incoming Links",
+        narrationScript:
+          "How did Google rank billions of web pages? PageRank treats every hyperlink as a vote, where endorsements from already-trusted pages carry far greater weight.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "" },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "pr_damping_surfer",
+        title: "2. Random Surfer Model & Damping Factor d = 0.85",
+        purpose: "Combine 85% link traversal with 15% random teleportation to eliminate dead-end traps.",
+        objectiveIndex: 1,
+        concepts: [prConcepts[1]!],
+        executionPolicy: "algorithm_driven",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Random Surfer Transition Graph (d = 0.85 Follow / 0.15 Teleport)",
+        narrationScript:
+          "PageRank models a random surfer with damping factor d equal to 0.85: 85 percent of clicks follow an outgoing link, while 15 percent jump to a random page to escape dead ends.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "2:1,2:2,4:2,4:3" },
+          recommendedSteps: 10,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["obstacles", "goalX"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "pr_power_iteration",
+        title: "3. Power Iteration & Markov Stationary Convergence",
+        purpose: "Iterate PR(u) = (1-d)/N + d·Sum(PR(v)/L(v)) until global rankings converge.",
+        objectiveIndex: 2,
+        concepts: [prConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Power Iteration Rank Convergence & Stationary Distribution",
+        narrationScript:
+          "Running power iteration on PR of u over a few dozen rounds converges every node to the unique principal eigenvector and stationary distribution of the Markov web graph.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "2:0,2:1,2:2,4:3,4:4" },
+          recommendedSteps: 18,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "obstacles"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "PageRank Algorithm — Link Votes, Random Surfer & Power Iteration",
+      description: "Interactive 3-scene algorithm walkthrough covering weighted web-graph votes, d=0.85 random surfer teleportation, and Markov power iteration.",
+      domain: "algorithms",
       templateId,
       learningObjectives: objectives,
       scenes,

@@ -118,6 +118,58 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       }
     });
 
+    it("Wave-37 topics (Bayes Theorem, Black Hole Event Horizon, DNA Replication, PageRank Algorithm) use curated 3-scene blueprints aligned with videoLocalization keys", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const cases = [
+        {
+          topic: "Bayes Theorem",
+          expectedDomain: "mathematics",
+          expectedTemplate: "mathematics_lesson",
+          expectedModelId: "sim_probability_sampling",
+          expectedKeys: ["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"],
+        },
+        {
+          topic: "Black Hole Event Horizon",
+          expectedDomain: "astronomy",
+          expectedTemplate: "spatial_3d_exploration",
+          expectedModelId: "space_planetary_orbit",
+          expectedKeys: ["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"],
+        },
+        {
+          topic: "DNA Replication",
+          expectedDomain: "biology",
+          expectedTemplate: "biology_lesson",
+          expectedModelId: "bio_dna_replication",
+          expectedKeys: ["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"],
+        },
+        {
+          topic: "PageRank Algorithm",
+          expectedDomain: "algorithms",
+          expectedTemplate: "algorithm_explanation",
+          expectedModelId: "sim_network_routing",
+          expectedKeys: ["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"],
+        },
+      ] as const;
+
+      for (const tc of cases) {
+        const exp = await composer.composeFromTopic({ topic: tc.topic });
+        assert.equal(exp.validation.valid, true, `Expected valid experience for "${tc.topic}"`);
+        assert.equal(exp.domain, tc.expectedDomain);
+        assert.equal(exp.templateId, tc.expectedTemplate);
+        assert.equal(exp.scenes.length, 3, `Expected 3 curated scenes for "${tc.topic}"`);
+        for (const key of tc.expectedKeys) {
+          assert.ok(
+            exp.scenes.some((s) => s.sceneId.includes(key)),
+            `Missing curated scene key ${key} in sceneId for "${tc.topic}"`
+          );
+        }
+        assert.ok(
+          exp.scenes.every((s) => s.modelBinding?.modelId === tc.expectedModelId),
+          `Expected all scenes for "${tc.topic}" to bind to ${tc.expectedModelId}`
+        );
+      }
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });
