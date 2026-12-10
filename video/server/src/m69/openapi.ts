@@ -161,6 +161,15 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/visualizations/create", tag: "InteractiveVisualization", summary: "Create a semantic-driven M8.1 interactive visualization experience from canonical M7.9/M7.10 context", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/visualizations/interact", tag: "InteractiveVisualization", summary: "Apply an interactive command (step, parameter adjust, mine nonce, next generation, zoom/pan, reset) to an M8.1 experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/visualizations/validate", tag: "InteractiveVisualization", summary: "Run the M8.1 Semantic Accuracy Validator gate reusing M7.9 rules against a visualization scene", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.2 Interactive Simulation Engine
+  { method: "GET", path: "/api/v1/simulations/registry", tag: "InteractiveSimulation", summary: "List all 15 M8.2 semantic-driven simulation type definitions, parameters, and transition rules", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/simulations/sessions", tag: "InteractiveSimulation", summary: "Initialize a deterministic M8.2 simulation session synchronized with M8.1 visualization and M7.9 validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/simulations/sessions/{id}", tag: "InteractiveSimulation", summary: "Inspect current state, transitions, outputs, and synchronized M8.1 scene for a simulation session", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/simulations/sessions/{id}/control", tag: "InteractiveSimulation", summary: "Control simulation runtime (step_forward, step_backward, run_steps, pause, resume, cancel, reset, replay, update_parameters)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/simulations/experiments", tag: "InteractiveSimulation", summary: "List saved M8.2 simulation experiments", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/simulations/experiments", tag: "InteractiveSimulation", summary: "Create, execute, and persist a reproducible M8.2 simulation experiment", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/simulations/experiments/compare", tag: "InteractiveSimulation", summary: "Compare two M8.2 simulation experiments side-by-side with parameter and output deltas", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/simulations/experiments/{id}/export", tag: "InteractiveSimulation", summary: "Export an M8.2 simulation experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

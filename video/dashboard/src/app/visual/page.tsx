@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { parseFetchJson } from "@/lib/parseFetchJson";
 import { M81InteractiveVisualizationStudio } from "@/components/M81InteractiveVisualizationStudio";
+import { M82InteractiveSimulationLab } from "@/components/M82InteractiveSimulationLab";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -112,6 +113,7 @@ export default function VisualPage() {
       </div>
 
       <M81InteractiveVisualizationStudio />
+      <M82InteractiveSimulationLab />
 
       {error && (
         <div className="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm">{error}</div>

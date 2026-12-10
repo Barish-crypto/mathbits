@@ -284,6 +284,70 @@ export function buildCanonicalSemanticContext(
     };
   }
 
+  // 3.5. A* PATHFINDING
+  if (/\ba\*|\ba[\s-]*star|pathfinding|tim duong|heuristic search/.test(folded)) {
+    return {
+      schemaVersion: "m7.9_m8.1.v1",
+      sourceEngine: "m7.9_m7.10_canonical",
+      originalTopic: rawTopic,
+      normalizedConceptId: "a_star_pathfinding",
+      primaryDomain: "graph_algorithms",
+      secondaryDomains: ["computer_science", "artificial_intelligence"],
+      educationalObjective: "Understand how A* pathfinding combines actual path cost g(n) and admissible heuristic h(n) via f(n)=g(n)+h(n) using open and closed sets to find an optimal path around obstacles.",
+      knowledgeConcepts: [
+        "Grid",
+        "Start point",
+        "Goal point",
+        "Obstacles",
+        "Open set",
+        "Closed set",
+        "Heuristic",
+        "Path reconstruction",
+      ],
+      conceptDependencies: [
+        { from: "Start point", to: "Open set", relation: "initializes" },
+        { from: "Heuristic", to: "Open set", relation: "prioritizes_f_score" },
+        { from: "Open set", to: "Closed set", relation: "expands_lowest_f" },
+        { from: "Closed set", to: "Path reconstruction", relation: "backtracks_to_goal" },
+      ],
+      scientificMechanisms: [
+        "Evaluates candidate nodes by f(n) = g(n) + h(n) where g(n) is exact cost from start and h(n) is admissible heuristic to goal",
+        "Expands lowest-f node from Open Set, relaxes walkable neighbors avoiding Obstacles, and moves expanded nodes to Closed Set",
+        "Reconstructs shortest path by following parent pointers from Goal back to Start once Goal is expanded",
+      ],
+      requiredObjects: [
+        "Grid",
+        "Start Node",
+        "Goal Node",
+        "Obstacle Cells",
+        "Open Set Frontier",
+        "Closed Set Visited",
+        "Reconstructed Path",
+      ],
+      objectRelationships: [
+        { from: "Start Node", to: "Open Set Frontier", relationship: "seeds_frontier", mechanism: "Start node initializes Open Set with g=0 and f=h(start)" },
+        { from: "Open Set Frontier", to: "Closed Set Visited", relationship: "expands_best_node", mechanism: "Lowest f(n) node is popped from Open Set and committed to Closed Set" },
+        { from: "Closed Set Visited", to: "Reconstructed Path", relationship: "reconstructs_optimal_path", mechanism: "Parent pointers trace optimal path from Goal back to Start" },
+      ],
+      accuracyConstraints: [
+        "Must compute exact g(n), h(n), and f(n) = g(n) + h(n) for every explored cell",
+        "Reconstructed path must never pass through obstacles and must terminate cleanly if goal is unreachable",
+      ],
+      excludedConcepts: [
+        "SHA-256",
+        "Proof of Work",
+        "Blockchain",
+        "Backpropagation",
+        "Genetic crossover",
+      ],
+      supportingEvidence: [
+        "Hart, Nilsson & Raphael (1968): A Formal Basis for the Heuristic Determination of Minimum Cost Paths",
+      ],
+      semanticConfidence: 0.97,
+      visualizationType: "algorithm",
+    };
+  }
+
   // Fallback for other well-known educational domains (math, physics, biology, chemistry, etc.)
   let vizType: M81VisualizationType = "abstract_conceptual";
   let primaryDomain = "general_science";

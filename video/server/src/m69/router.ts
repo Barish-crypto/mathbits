@@ -3211,6 +3211,118 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.2 Interactive Simulation Engine ─────────────────────────────────
+    if (path === "/api/v1/simulations/registry" && method === "GET") {
+      const { listM82SimulationDefinitions } = await import("../m82/index.js");
+      const definitions = listM82SimulationDefinitions();
+      sendOk({ simulations: definitions, total: definitions.length });
+      return true;
+    }
+
+    if (path === "/api/v1/simulations/sessions" && method === "POST") {
+      const { getSharedM82Runtime } = await import("../m82/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const topic = typeof b.topic === "string" ? b.topic : "";
+      const session = getSharedM82Runtime().createSession({
+        topic,
+        parameters: (b.parameters && typeof b.parameters === "object" ? b.parameters : undefined) as Record<string, number | string | boolean> | undefined,
+        seed: typeof b.seed === "number" ? b.seed : undefined,
+        maxSteps: typeof b.maxSteps === "number" ? b.maxSteps : undefined,
+        speedMs: typeof b.speedMs === "number" ? b.speedMs : undefined,
+        semanticContext: (b.semanticContext && typeof b.semanticContext === "object" ? b.semanticContext : undefined) as any,
+      });
+      if (!session.validation.passed) {
+        sendErr("SCIENTIFIC_VALIDATION_BLOCKED", session.validation.summary, { session }, 422);
+        return true;
+      }
+      sendOk(session, { status: 201 });
+      return true;
+    }
+
+    const simSessionMatch = /^\/api\/v1\/simulations\/sessions\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (simSessionMatch && method === "GET") {
+      const { getSharedM82Runtime } = await import("../m82/index.js");
+      const found = getSharedM82Runtime().getSession(simSessionMatch[1]!);
+      if (!found) {
+        sendErr("RESOURCE_NOT_FOUND", `Simulation session ${simSessionMatch[1]} not found`, {});
+        return true;
+      }
+      sendOk(found);
+      return true;
+    }
+
+    const simControlMatch = /^\/api\/v1\/simulations\/sessions\/([a-zA-Z0-9_-]+)\/control$/.exec(path);
+    if (simControlMatch && method === "POST") {
+      const { getSharedM82Runtime } = await import("../m82/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!b.action || typeof b.action !== "string") {
+        sendErr("VALIDATION_ERROR", "Missing required field: action", {});
+        return true;
+      }
+      try {
+        const updated = getSharedM82Runtime().controlSession(simControlMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Session not found", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/simulations/experiments" && method === "GET") {
+      const { getSharedM82ExperimentManager } = await import("../m82/index.js");
+      const experiments = getSharedM82ExperimentManager().listExperiments(50);
+      sendOk({ experiments, total: experiments.length });
+      return true;
+    }
+
+    if (path === "/api/v1/simulations/experiments" && method === "POST") {
+      const { getSharedM82ExperimentManager } = await import("../m82/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const topic = typeof b.topic === "string" ? b.topic : "";
+      if (!topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: topic", {});
+        return true;
+      }
+      const record = getSharedM82ExperimentManager().createAndRunExperiment({
+        name: typeof b.name === "string" ? b.name : undefined,
+        topic,
+        parameters: (b.parameters && typeof b.parameters === "object" ? b.parameters : undefined) as Record<string, number | string | boolean> | undefined,
+        seed: typeof b.seed === "number" ? b.seed : undefined,
+        steps: typeof b.steps === "number" ? b.steps : undefined,
+      });
+      sendOk(record, { status: 201 });
+      return true;
+    }
+
+    if (path === "/api/v1/simulations/experiments/compare" && method === "POST") {
+      const { getSharedM82ExperimentManager } = await import("../m82/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.leftId !== "string" || typeof b.rightId !== "string") {
+        sendErr("VALIDATION_ERROR", "Missing required fields: leftId and rightId", {});
+        return true;
+      }
+      try {
+        const comparison = getSharedM82ExperimentManager().compareExperiments(b.leftId, b.rightId);
+        sendOk(comparison);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Experiment not found", {});
+      }
+      return true;
+    }
+
+    const expExportMatch = /^\/api\/v1\/simulations\/experiments\/([a-zA-Z0-9_-]+)\/export$/.exec(path);
+    if (expExportMatch && method === "GET") {
+      const { getSharedM82ExperimentManager } = await import("../m82/index.js");
+      const format = req.query?.format === "csv" ? "csv" : "json";
+      try {
+        const exported = getSharedM82ExperimentManager().exportExperiment(expExportMatch[1]!, format);
+        sendOk(exported);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Experiment not found", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,
