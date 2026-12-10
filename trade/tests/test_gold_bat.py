@@ -145,6 +145,11 @@ class GoldBatTest(unittest.TestCase):
         self.assertIn("ping -n 7 127.0.0.1 >nul", self.text)
         self.assertIn("ping -n 3 127.0.0.1 >nul", self.text)
 
+    def test_presets_pin_v635_and_demo_only_default(self):
+        self.assertEqual(self.text.count("GOLD_SCALPER_V2 v6.35"), 5)
+        self.assertNotIn("GOLD_SCALPER_V2 v6.34", self.text)
+        self.assertEqual(self.text.count("InpAllowRealAccount=false"), 5)
+
 
 if __name__ == "__main__":
     unittest.main()

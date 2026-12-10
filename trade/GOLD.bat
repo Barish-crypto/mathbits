@@ -68,7 +68,7 @@ echo   ok
 echo   News calendar has known events only. Top it up before live trading.
 
 echo [4/5] writing presets...
-> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.34 - 100 USD account - SAFE profile
+> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; GOLD_SCALPER_V2 v6.35 - 100 USD account - SAFE profile
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; Single order. 5 USD nominal cap; the effective budget is 3%% of equity (3.00 USD at 100 USD).
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; DCA and fallback off. Daily profit is a pause ceiling, not an order to trade.
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo ; News calendar has known events only. Top it up before live trading.
@@ -137,12 +137,13 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpMaxPriceJumpPct=2.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpRetryMaxAttempts=3
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpAllowRealAccount=false
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_100.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.34 - 100 USD account - BASKET profile
+> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; GOLD_SCALPER_V2 v6.35 - 100 USD account - BASKET profile
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; 5 orders of 0.01 lot. Basket stop is 15 percent of balance.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; This is NOT the 3%% equity single-order budget. Use only if that loss is acceptable.
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo ; Fully guarded: risk halt, spread, ATR, session hours and news.
@@ -211,12 +212,13 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpMaxPriceJumpPct=2.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpRetryMaxAttempts=3
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpAllowRealAccount=false
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketEnabled=true
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_BASKET.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.34 - DEMO ONLY - SMOKE profile
+> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; GOLD_SCALPER_V2 v6.35 - DEMO ONLY - SMOKE profile
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Same guards as SAFE, except news guard is OFF for a short demo check.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo ; Do not use this preset for live trading.
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRiskPercent=3.0
@@ -283,13 +285,14 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpMaxPriceJumpPct=2.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpRetryMaxAttempts=3
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpAllowRealAccount=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpNewsGuardEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketOrders=5
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_SMOKE.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; GOLD_SCALPER_V2 v6.34 - DEMO ONLY - FAST profile (UNVALIDATED)
+> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; GOLD_SCALPER_V2 v6.35 - DEMO ONLY - FAST profile (UNVALIDATED)
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; Same money guards as SAFE. The difference is how easily a setup qualifies.
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; Stop 0.6xATR, BOS 3 bars, retest tolerance 40 pt, body 0.10, no pullback wait.
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo ; The 9 USD daily loss halt still ends the day after roughly two losses.
@@ -349,6 +352,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpMaxPriceJumpPct=2.0
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetryMaxAttempts=3
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpAllowRealAccount=false
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpATRMultiplier=0.6
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBOSLookback=3
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpRetestTolerancePts=40
@@ -364,7 +368,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketLot=0.01
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketLossPercent=15.0
 >> "%TERM%\MQL5\Presets\GSV2_FAST.set" echo InpBasketProfitOverCost=0.20
-> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo ; GOLD_SCALPER_V2 v6.34 - 100 USD account - SAFE-PLUS profile
+> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo ; GOLD_SCALPER_V2 v6.35 - 100 USD account - SAFE-PLUS profile
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo ; Identical to SAFE except the pullback switch is off: entry fires on the
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo ; confirmation candle instead of waiting one more M1 bar to pull back.
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo ; Money guards, sweep/BOS/retest chain, ATR stop and caps are unchanged.
@@ -434,6 +438,7 @@ echo [4/5] writing presets...
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpMaxPriceJumpPct=2.0
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpRetryMaxAttempts=3
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpSafeModeRecoverSec=60
+>> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpAllowRealAccount=false
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpPullbackRequired=false
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpBasketEnabled=false
 >> "%TERM%\MQL5\Presets\GSV2_PB_OFF.set" echo InpBasketOrders=5
