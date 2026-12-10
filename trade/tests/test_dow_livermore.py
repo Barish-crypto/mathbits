@@ -39,6 +39,12 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("news_blackout.csv", text)
         self.assertNotIn("timeout /t", text)
 
+    def test_breakeven_protection_enabled_at_1r(self):
+        self.assertIn("InpBreakEvenEnabled      = true;", self.src)
+        self.assertIn("InpBreakEvenR            = 1.0;", self.src)
+        self.assertIn("InpBreakEvenBufferPts    = 10;", self.src)
+        self.assertIn("if(InpBreakEvenEnabled && rMult >= InpBreakEvenR)", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

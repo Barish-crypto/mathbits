@@ -84,6 +84,9 @@ input double InpBarBufferATR          = 0.15;        // Buffer beyond the breako
 input double InpMinStopATR            = 0.30;        // Minimum stop distance in ATR
 input double InpTrailStartR           = 2.0;         // Start trailing after N x R
 input double InpTrailBufferATR        = 0.30;        // Trail buffer beyond the secondary swing, in ATR
+input bool   InpBreakEvenEnabled      = true;        // Move stop to break-even once probe proves itself
+input double InpBreakEvenR            = 1.0;         // Trigger break-even at N x R
+input int    InpBreakEvenBufferPts    = 10;          // Lock-in buffer beyond average entry, in points
 input bool   InpExitOnTrendBreak      = true;        // Close all when the PRIMARY trend flips
 input int    InpATRPeriod             = 14;          // ATR period
 
@@ -846,6 +849,14 @@ void ManagePosition()
    if(g_initRisk <= 0) return;
 
    double rMult = dir * (price - avg) / g_initRisk;
+
+   // --- protect winning probe: move stop to break-even at +1R --------
+   if(InpBreakEvenEnabled && rMult >= InpBreakEvenR)
+   {
+      double beSL = avg + dir * (InpBreakEvenBufferPts * g_point);
+      if((dir > 0 && beSL < price) || (dir < 0 && beSL > price))
+         ModifyAllStops(beSL);
+   }
 
    // --- trail on secondary structure: Livermore sits tight -----------
    if(rMult >= InpTrailStartR)
