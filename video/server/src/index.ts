@@ -419,10 +419,12 @@ async function main() {
     }
   }
 
-  // M18 Autonomous Ops: always start for heartbeat / stall visibility (does not produce videos).
-  {
+  // M18 Autonomous Ops: heartbeat / stall visibility (can be disabled via M18_OPS_ENABLED=0 for lightweight local mode).
+  if (process.env.M18_OPS_ENABLED !== "0") {
     const { autonomousOperationsCore } = await import("./ops/autonomousOperationsCore.js");
     autonomousOperationsCore.start();
+  } else {
+    logger.info("M18_OPS_ENABLED=0 — skipping background ops heartbeat loop");
   }
 
   logger.info("Server ready");

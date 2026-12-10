@@ -38,12 +38,12 @@ export class M88QualityReportStore {
 
   public append(report: M88QualityReport): M88QualityReport {
     this.reports.push(structuredClone(report));
-    if (this.reports.length > 300) {
-      this.reports = this.reports.slice(this.reports.length - 300);
+    if (this.reports.length > 60) {
+      this.reports = this.reports.slice(this.reports.length - 60);
     }
     try {
       fs.mkdirSync(path.dirname(this.filePath), { recursive: true });
-      fs.writeFileSync(this.filePath, JSON.stringify(this.reports, null, 2), "utf8");
+      fs.writeFileSync(this.filePath, JSON.stringify(this.reports), "utf8");
     } catch {
       // Non-fatal safeguard
     }
