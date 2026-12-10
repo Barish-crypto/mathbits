@@ -100,16 +100,20 @@ def main(argv=None):
     parser.add_argument("--snap", default=DEFAULT_SNAP)
     parser.add_argument("--strict", action="store_true",
                         help="exit non-zero if MT5 is not fresh/connected or any deploy file is out of sync")
+    parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     args = parser.parse_args(argv)
     rep = collect_report(mt5_dir=args.mt5_dir, state_path=args.state, snap_path=args.snap)
-    print(
-        f"Maintenance={'ON' if rep['maintenance_mode'] else 'OFF'} "
-        f"(exit_ready={rep['maintenance_exit_ready']}) | "
-        f"MT5={rep['mt5_connection']} ({rep['trade_mode']}) | "
-        f"Data={rep['market_data_status']} | News={rep['news_control_state']} | "
-        f"EA={rep['ea_heartbeat']} ({rep['ea_name']})"
-    )
-    print("Deploy parity:", ", ".join(f"{k}={v}" for k, v in rep["parity"].items()))
+    if args.json:
+        print(json.dumps(rep, ensure_ascii=False, indent=2))
+    else:
+        print(
+            f"Maintenance={'ON' if rep['maintenance_mode'] else 'OFF'} "
+            f"(exit_ready={rep['maintenance_exit_ready']}) | "
+            f"MT5={rep['mt5_connection']} ({rep['trade_mode']}) | "
+            f"Data={rep['market_data_status']} | News={rep['news_control_state']} | "
+            f"EA={rep['ea_heartbeat']} ({rep['ea_name']})"
+        )
+        print("Deploy parity:", ", ".join(f"{k}={v}" for k, v in rep["parity"].items()))
     if args.strict and not is_healthy_for_deploy(rep):
         return 1
     return 0

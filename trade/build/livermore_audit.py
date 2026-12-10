@@ -10,6 +10,7 @@ Usage:
 """
 import argparse
 import collections
+import json
 import os
 import sys
 
@@ -135,11 +136,16 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Audit DOW_LIVERMORE_XAU trade CSV and status log.")
     parser.add_argument("--csv", default=DEFAULT_CSV)
     parser.add_argument("--log", default=DEFAULT_LOG)
+    parser.add_argument("--json", action="store_true", help="emit machine-readable JSON")
     args = parser.parse_args(argv)
 
     trades = parse_trade_csv(args.csv)
     m = compute_metrics(trades)
     skips = parse_skip_reasons(args.log)
+
+    if args.json:
+        print(json.dumps({"metrics": m, "skip_reasons": skips}, ensure_ascii=False, indent=2))
+        return 0
 
     print(
         f"Closed={m['count']} | W/L={m['wins']}/{m['losses']} ({m['win_rate']}%) "

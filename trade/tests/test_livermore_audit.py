@@ -67,6 +67,18 @@ class LivermoreAuditTest(unittest.TestCase):
         self.assertEqual(self.mod.compute_metrics([])["count"], 0)
         self.assertEqual(self.mod.parse_skip_reasons(None), {})
 
+    def test_main_json_outputs_parseable_payload(self):
+        import io
+        import json
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = self.mod.main(["--csv", "", "--log", "", "--json"])
+        self.assertEqual(rc, 0)
+        payload = json.loads(buf.getvalue())
+        self.assertEqual(payload["metrics"]["count"], 0)
+        self.assertEqual(payload["skip_reasons"], {})
+
 
 if __name__ == "__main__":
     unittest.main()

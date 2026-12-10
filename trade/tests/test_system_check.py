@@ -80,6 +80,18 @@ class SystemCheckTest(unittest.TestCase):
         bad_data = dict(good, market_data_status="Stale")
         self.assertFalse(self.mod.is_healthy_for_deploy(bad_data))
 
+    def test_main_json_outputs_parseable_payload(self):
+        import io
+        from contextlib import redirect_stdout
+        with tempfile.TemporaryDirectory() as tmp:
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = self.mod.main(["--mt5-dir", tmp, "--state", os.path.join(tmp, "s"), "--snap", os.path.join(tmp, "n"), "--json"])
+            self.assertEqual(rc, 0)
+            payload = json.loads(buf.getvalue())
+            self.assertTrue(payload["maintenance_mode"])
+            self.assertIn("parity", payload)
+
 
 if __name__ == "__main__":
     unittest.main()
