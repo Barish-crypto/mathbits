@@ -67,6 +67,7 @@ Execute these steps in order:
 
 1. **System & Safety Pre-Check**
    - Read `C:\Project\.cursor\state\gold_master_brain_state.json` first. If `maintenance_mode` is `true` (or the file is unreadable), apply the **Maintenance Mode** rules below.
+   - Read `C:\Project\.cursor\state\market_snapshot.json` (written by `trade/build/master_brain_bridge.py`, read-only). Use its `mt5_connection`, `market_data_status`, `account`, and `price` fields. If it is missing or `market_data_status` is not `Fresh & Synchronized`, treat data as unavailable and keep Master Decision = `WAIT`. Never infer prices from memory.
    - Verify `gold-trading-monitor-recovery` health (`MT5` connection, data freshness, bridge/EA heartbeat) and `gold-news-event-risk-control` automation state (`NORMAL`, `REDUCE_RISK`, `BLOCK_NEW_ENTRIES`, `EMERGENCY_LOCK`). If locked or degraded, halt new entries immediately.
 
 2. **Collect & Synthesize Multi-Perspective Intelligence**

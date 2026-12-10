@@ -1,0 +1,156 @@
+"""The Master Brain bridge must be read-only and fail safe.
+
+It reads MT5 state into a snapshot file. These tests pin three things: it never
+touches an order API, it reports Unavailable instead of guessing when MT5 is
+down, and it marks data Stale when the tick or the last closed M1 bar is old.
+"""
+import datetime
+import importlib.util
+import json
+import os
+import tempfile
+import unittest
+from collections import namedtuple
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+MODULE = os.path.join(ROOT, "build", "master_brain_bridge.py")
+UTC = datetime.timezone.utc
+NOW = datetime.datetime(2026, 12, 10, 13, 0, 0, tzinfo=UTC)
+OFFSET = 2
+
+Account = namedtuple("Account", "login server currency balance equity margin_free")
+Terminal = namedtuple("Terminal", "trade_allowed")
+Tick = namedtuple("Tick", "time bid ask")
+SymInfo = namedtuple("SymInfo", "point")
+READ_ONLY = {
+    "initialize", "shutdown", "last_error", "account_info", "terminal_info",
+    "symbol_info_tick", "symbol_info", "copy_rates_from_pos",
+}
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("master_brain_bridge", MODULE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def to_server_epoch(utc_dt):
+    return int(utc_dt.timestamp()) + OFFSET * 3600
+
+
+class FakeApi:
+    TIMEFRAME_M1, TIMEFRAME_M5, TIMEFRAME_M15 = 1, 5, 15
+    TIMEFRAME_H1, TIMEFRAME_H4, TIMEFRAME_D1 = 16385, 16388, 16408
+    PERIODS = {1: 60, 5: 300, 15: 900, 16385: 3600, 16388: 14400, 16408: 86400}
+
+    def __init__(self, ok=True, tick_lag=5, m1_age=30, login=5059836009):
+        self.ok = ok
+        self.tick_lag = tick_lag
+        self.m1_age = m1_age
+        self.login = login
+        self.calls = []
+        self.shut = False
+
+    def _log(self, name):
+        self.calls.append(name)
+
+    def initialize(self):
+        self._log("initialize")
+        return self.ok
+
+    def last_error(self):
+        self._log("last_error")
+        return (-10003, "IPC initialize failed")
+
+    def shutdown(self):
+        self._log("shutdown")
+        self.shut = True
+
+    def account_info(self):
+        self._log("account_info")
+        return Account(self.login, "Broker-Demo", "USD", 100.0, 100.0, 90.0)
+
+    def terminal_info(self):
+        self._log("terminal_info")
+        return Terminal(True)
+
+    def symbol_info(self, symbol):
+        self._log("symbol_info")
+        return SymInfo(0.01)
+
+    def symbol_info_tick(self, symbol):
+        self._log("symbol_info_tick")
+        return Tick(to_server_epoch(NOW - datetime.timedelta(seconds=self.tick_lag)), 2400.10, 2400.25)
+
+    def copy_rates_from_pos(self, symbol, timeframe, start, count):
+        self._log("copy_rates_from_pos")
+        period = self.PERIODS[timeframe]
+        age = self.m1_age if timeframe == self.TIMEFRAME_M1 else 30
+        close_utc = NOW - datetime.timedelta(seconds=age)
+        open_epoch = to_server_epoch(close_utc - datetime.timedelta(seconds=period))
+        return [{"time": open_epoch}]
+
+
+class BridgeTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.mod = load_module()
+
+    def test_no_package_reports_unavailable(self):
+        snap = self.mod.collect(None, now=NOW)
+        self.assertEqual(snap["mt5_connection"], "Unavailable")
+        self.assertEqual(snap["market_data_status"], "Unavailable")
+        self.assertIn("not installed", snap["errors"][0])
+
+    def test_terminal_down_reports_unavailable_with_error_code(self):
+        api = FakeApi(ok=False)
+        snap = self.mod.collect(api, now=NOW)
+        self.assertEqual(snap["mt5_connection"], "Unavailable")
+        self.assertIn("IPC initialize failed", snap["errors"][0])
+        self.assertNotIn("account", snap)
+
+    def test_fresh_when_tick_and_m1_bar_within_limits(self):
+        snap = self.mod.collect(FakeApi(tick_lag=5, m1_age=30), now=NOW)
+        self.assertEqual(snap["market_data_status"], "Fresh & Synchronized")
+        self.assertEqual(snap["stale_reasons"], [])
+        self.assertEqual(snap["price"]["spread_points"], 15)
+
+    def test_stale_when_tick_lag_over_30_seconds(self):
+        snap = self.mod.collect(FakeApi(tick_lag=45, m1_age=30), now=NOW)
+        self.assertEqual(snap["market_data_status"], "Stale")
+        self.assertTrue(any("tick lag" in r for r in snap["stale_reasons"]))
+
+    def test_stale_when_last_closed_m1_bar_over_90_seconds(self):
+        snap = self.mod.collect(FakeApi(tick_lag=5, m1_age=120), now=NOW)
+        self.assertEqual(snap["market_data_status"], "Stale")
+        self.assertTrue(any("M1 bar" in r for r in snap["stale_reasons"]))
+
+    def test_login_is_masked_and_only_read_calls_are_made(self):
+        api = FakeApi()
+        snap = self.mod.collect(api, now=NOW)
+        self.assertEqual(snap["account"]["login_masked"], "****6009")
+        self.assertNotIn("5059836009", json.dumps(snap))
+        self.assertTrue(set(api.calls) <= READ_ONLY, set(api.calls) - READ_ONLY)
+        self.assertTrue(api.shut, "shutdown must run after reading")
+
+    def test_module_source_references_no_order_api(self):
+        with open(MODULE, encoding="utf-8") as handle:
+            source = handle.read()
+        for forbidden in ("order_send", "order_check", "OrderSend", "positions_get", "order_calc"):
+            self.assertNotIn(forbidden, source)
+
+    def test_snapshot_written_as_utf8_json_without_bom(self):
+        snap = self.mod.collect(None, now=NOW)
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "nested", "market_snapshot.json")
+            self.mod.write_snapshot(snap, path)
+            with open(path, "rb") as handle:
+                raw = handle.read()
+        self.assertFalse(raw.startswith(b"\xef\xbb\xbf"))
+        self.assertNotIn(b"\x00", raw)
+        self.assertEqual(json.loads(raw.decode("utf-8"))["mt5_connection"], "Unavailable")
+
+
+if __name__ == "__main__":
+    unittest.main()
