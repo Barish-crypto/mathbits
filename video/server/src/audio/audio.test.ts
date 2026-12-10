@@ -611,6 +611,47 @@ describe("music_only audio engine", () => {
     assert.equal(a3.commercialUse, true);
     assert.equal(a3.title, "Volatile Reaction");
   });
+
+  it("pickLocalTrendMusic covers all 13 real epic tracks (3 Pixabay + 10 Incompetech) with zero repeats before touching lavfi fallback", async () => {
+    const musicRoot = path.resolve(process.cwd(), "data", "music");
+    const { pickLocalTrendMusic, attributionForLocalMusic } = await import("./musicLibrary.js");
+
+    const avoid: string[] = [];
+    const pickedPaths: string[] = [];
+    const pickedProviders: string[] = [];
+
+    for (let i = 0; i < 13; i++) {
+      const picked = pickLocalTrendMusic(musicRoot, { excludeTracks: avoid });
+      assert.ok(picked, `Expected track on pick #${i + 1}`);
+      const base = path.basename(picked!).toLowerCase();
+      assert.notEqual(
+        base,
+        "epic_trend_mathbits.mp3",
+        `Pick #${i + 1} fell back to lavfi track before exhausting all 13 real epic tracks`
+      );
+      const attr = attributionForLocalMusic(picked!);
+      assert.ok(
+        attr.provider === "pixabay" || attr.provider === "incompetech",
+        `Pick #${i + 1} expected pixabay or incompetech, got ${attr.provider} (${base})`
+      );
+      assert.equal(attr.commercialUse, true);
+
+      pickedPaths.push(picked!);
+      pickedProviders.push(attr.provider);
+      // Record newest-first history using attribution title (matching production callers)
+      avoid.unshift(attr.title || path.basename(picked!));
+    }
+
+    assert.equal(
+      new Set(pickedPaths).size,
+      13,
+      `Expected 13 unique real epic tracks, got ${new Set(pickedPaths).size}`
+    );
+    const pixabayCount = pickedProviders.filter((p) => p === "pixabay").length;
+    const incompetechCount = pickedProviders.filter((p) => p === "incompetech").length;
+    assert.equal(pixabayCount, 3, `Expected 3 Pixabay tracks, got ${pixabayCount}`);
+    assert.equal(incompetechCount, 10, `Expected 10 Incompetech tracks, got ${incompetechCount}`);
+  });
 });
 
 describe("audioScore constants", () => {
