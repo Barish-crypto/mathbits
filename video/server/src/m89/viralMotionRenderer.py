@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -4070,6 +4070,436 @@ def draw_fibonacci_stage(
     draw.text((x0 + pad, y1 - 44), foot_note, font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_crispr_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps CRISPR-Cas9 gene editing scenes:
+    Scene 0: Animated DNA double helix (A-T / C-G) + glowing Cas9/sgRNA scanning to PAM (NGG)
+    Scene 1: R-loop unwinding + crisp neon double-strand cut pulse at -3bp upstream of PAM
+    Scene 2+: Glowing emerald repaired gene insertion (HDR) & ligation wave across 9:16 & 16:9
+    """
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 32
+
+    cyan = (34, 211, 238)
+    sky = (56, 189, 248)
+    emerald = (16, 185, 129)
+    emerald_bright = (52, 211, 153)
+    gold = (250, 204, 21)
+    amber = (245, 158, 11)
+    rose = (244, 63, 94)
+    magenta = (236, 72, 153)
+    violet = (139, 92, 246)
+    indigo_fill = (24, 28, 62)
+
+    stage_titles = [
+        "CẢNH 1  |  CRISPR-Cas9 + sgRNA DÒ TÌM MỤC TIÊU PAM (NGG)",
+        "CẢNH 2  |  Cas9 MỞ XOẮN & CẮT ĐỨT MẠCH KÉP DNA (DSB)",
+        "CẢNH 3  |  SỬA CHỮA HDR  —  CHÈN ĐOẠN GEN LÀNH VÀO DNA",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 20),
+        stage_titles[min(scene_idx, len(stage_titles) - 1)],
+        font=fonts["mono_sm"],
+        fill=accent,
+    )
+
+    compact = sh < 650
+    card_h = 68 if compact else 84
+    card_y1 = y1 - 16
+    card_y0 = max(y0 + 140, card_y1 - card_h)
+    work_y0 = y0 + 60
+    work_y1 = max(work_y0 + 100, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    helix_x0 = x0 + pad + 10
+    helix_x1 = x1 - pad - 10
+    helix_w = max(120, helix_x1 - helix_x0)
+    cy = work_y0 + int(work_h * 0.54)
+    amp = max(34, min(int(work_h * 0.21), 108))
+
+    # 16 base pairs with explicit PAM NGG at indices 11..13 (A-T, G-C, G-C)
+    pairs = [
+        ("A", "T"), ("G", "C"), ("C", "G"), ("T", "A"),
+        ("A", "T"), ("C", "G"), ("G", "C"), ("T", "A"),
+        ("A", "T"), ("G", "C"), ("T", "A"), ("A", "T"),
+        ("G", "C"), ("G", "C"), ("C", "G"), ("T", "A"),
+    ]
+    pam_start_idx = 11  # N=A (11), G (12), G (13)
+    cut_idx = 8         # -3bp upstream of PAM
+
+    def base_color(b: str) -> Tuple[int, int, int]:
+        if b == "A":
+            return sky
+        if b == "T":
+            return gold
+        if b == "C":
+            return emerald_bright
+        return magenta
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    # Subtle bio-lab grid backdrop inside work area
+    grid_step = 48
+    for gx in range(helix_x0, helix_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(16, 26, 48), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(helix_x0, gy), (helix_x1, gy)], fill=(16, 26, 48), width=1)
+
+    phase = t * 2.8
+
+    # ------------------------------------------------------------------
+    # SCENE 0: Spinning Double Helix + Glowing Cas9/sgRNA scanning to PAM NGG
+    # ------------------------------------------------------------------
+    if scene_idx == 0:
+        scan_u = lerp(0.18, 0.72, ease_in_out_cubic(t_norm))
+        cas_cx = int(lerp(helix_x0, helix_x1, scan_u))
+        cas_rx = max(72, min(int(helix_w * 0.145), 130))
+        cas_ry = max(62, min(int(amp * 1.38), int(work_h * 0.36)))
+
+        # Glowing Cas9 enzyme complex aura + bilobed molecular body (drawn behind helix front strand)
+        aura_pulse = int(6 + 5 * math.sin(t * 7.5))
+        safe_ellipse([cas_cx - cas_rx - aura_pulse - 10, cy - cas_ry - aura_pulse - 8, cas_cx + cas_rx + aura_pulse + 10, cy + cas_ry + aura_pulse + 8], outline=(67, 56, 202), width=2)
+        safe_ellipse([cas_cx - cas_rx - aura_pulse, cy - cas_ry - aura_pulse, cas_cx + cas_rx + aura_pulse, cy + cas_ry + aura_pulse], outline=violet, width=3)
+        safe_ellipse([cas_cx - cas_rx, cy - cas_ry, cas_cx + cas_rx, cy + cas_ry], fill=indigo_fill, outline=(167, 139, 250), width=3)
+        # Inner Cas9 lobe highlight
+        safe_ellipse([cas_cx - int(cas_rx * 0.72), cy - int(cas_ry * 0.78), cas_cx + int(cas_rx * 0.72), cy - int(cas_ry * 0.08)], fill=(36, 38, 86), outline=(124, 58, 237), width=1)
+
+        # Animated DNA double helix strands
+        s1_pts, s2_pts = [], []
+        samples = 72
+        for k in range(samples):
+            u = k / float(samples - 1)
+            xx = int(lerp(helix_x0, helix_x1, u))
+            ang = u * math.pi * 3.2 + phase
+            # Slight local bubble widening inside Cas9 complex
+            dist_cas = abs(xx - cas_cx) / max(1.0, float(cas_rx))
+            bubble = max(0.0, 1.0 - dist_cas * dist_cas) * 0.24
+            y_off = math.sin(ang) * amp * (1.0 + bubble)
+            s1_pts.append((xx, int(cy - y_off)))
+            s2_pts.append((xx, int(cy + y_off)))
+
+        # Draw A-T / C-G base pair rungs + nucleotide badges
+        pam_x_min, pam_x_max = helix_x1, helix_x0
+        for i, (b1, b2) in enumerate(pairs):
+            u = (i + 0.5) / float(len(pairs))
+            xx = int(lerp(helix_x0, helix_x1, u))
+            ang = u * math.pi * 3.2 + phase
+            dist_cas = abs(xx - cas_cx) / max(1.0, float(cas_rx))
+            bubble = max(0.0, 1.0 - dist_cas * dist_cas) * 0.24
+            y_off = math.sin(ang) * amp * (1.0 + bubble)
+            py1 = int(cy - y_off)
+            py2 = int(cy + y_off)
+            mid_y = (py1 + py2) // 2
+            is_pam = pam_start_idx <= i <= pam_start_idx + 2
+            if is_pam:
+                pam_x_min = min(pam_x_min, xx)
+                pam_x_max = max(pam_x_max, xx)
+            c1 = gold if is_pam else base_color(b1)
+            c2 = amber if is_pam else base_color(b2)
+            draw.line([(xx, py1), (xx, mid_y)], fill=c1, width=5 if is_pam else 4)
+            draw.line([(xx, mid_y), (xx, py2)], fill=c2, width=5 if is_pam else 4)
+            rad = 12 if not compact else 10
+            safe_ellipse([xx - rad, py1 - rad, xx + rad, py1 + rad], fill=c1, outline=(255, 255, 255) if is_pam else None, width=2 if is_pam else 1)
+            safe_ellipse([xx - rad, py2 - rad, xx + rad, py2 + rad], fill=c2, outline=(255, 255, 255) if is_pam else None, width=2 if is_pam else 1)
+            if not compact or i % 2 == 0 or is_pam:
+                draw.text((xx - 5, py1 - 9), b1, font=fonts["mono_xs"], fill=(2, 6, 23))
+                draw.text((xx - 5, py2 - 9), b2, font=fonts["mono_xs"], fill=(2, 6, 23))
+
+        draw.line(s1_pts, fill=cyan, width=6)
+        draw.line(s2_pts, fill=emerald, width=6)
+
+        # Cyan sgRNA guide strand gliding inside Cas9 with hairpin scaffold loop
+        sg_x0 = max(helix_x0 + 10, cas_cx - int(cas_rx * 0.85))
+        sg_x1 = min(helix_x1 - 10, cas_cx + int(cas_rx * 0.65))
+        sg_pts = []
+        for k in range(24):
+            su = k / 23.0
+            sxx = int(lerp(sg_x0, sg_x1, su))
+            syy = int(cy - amp * 0.34 + math.sin(su * math.pi * 2.0 + t * 5.0) * 10)
+            sg_pts.append((sxx, syy))
+        if len(sg_pts) >= 2:
+            draw.line(sg_pts, fill=(165, 243, 252), width=8)
+            draw.line(sg_pts, fill=cyan, width=4)
+        # sgRNA hairpin loop protruding upward from Cas9
+        loop_cx = sg_pts[-1][0]
+        loop_top = max(work_y0 + 10, cy - cas_ry - 24)
+        loop_pts = [
+            sg_pts[-1],
+            (loop_cx + 16, int(lerp(sg_pts[-1][1], loop_top, 0.5))),
+            (loop_cx + 6, loop_top),
+            (loop_cx - 14, loop_top + 6),
+            (loop_cx - 10, sg_pts[-1][1] - 12),
+        ]
+        draw.line(loop_pts, fill=cyan, width=5)
+
+        # Animated scan beam from Cas9 toward PAM NGG
+        pam_mid_x = (pam_x_min + pam_x_max) // 2
+        if cas_cx < pam_mid_x:
+            beam_x = int(lerp(cas_cx + 20, pam_mid_x, (t * 1.8) % 1.0))
+            draw.line([(cas_cx + 18, cy), (pam_mid_x, cy)], fill=(56, 189, 248), width=2)
+            safe_ellipse([beam_x - 7, cy - 7, beam_x + 7, cy + 7], fill=(255, 255, 255), outline=cyan, width=2)
+
+        # PAM NGG pulsing target bracket & badge
+        pam_pad = 16
+        pam_box = [pam_x_min - pam_pad, cy - amp - 24, pam_x_max + pam_pad, cy + amp + 24]
+        pam_col = (255, 255, 255) if math.sin(t * 9.0) > 0.3 else gold
+        safe_round_rect(pam_box, radius=14, outline=pam_col, width=3)
+        pam_lbl_y = max(work_y0 + 4, pam_box[1] - 32)
+        safe_round_rect([pam_box[0] - 8, pam_lbl_y, pam_box[2] + 8, pam_lbl_y + 28], radius=10, fill=(48, 34, 8), outline=gold, width=2)
+        draw.text((pam_box[0] + 2, pam_lbl_y + 4), "PAM: NGG", font=fonts["mono_xs"], fill=gold)
+
+        # Cas9 + sgRNA labels
+        cas_lbl_y = max(work_y0 + 6, cy - cas_ry - 34)
+        safe_round_rect([cas_cx - 88, cas_lbl_y, cas_cx + 88, cas_lbl_y + 28], radius=12, fill=(38, 26, 78), outline=(167, 139, 250), width=2)
+        draw.text((cas_cx - 72, cas_lbl_y + 4), "Cas9 + sgRNA", font=fonts["mono_xs"], fill=(224, 231, 255))
+
+        # Bottom summary card
+        safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan, width=2)
+        draw.text((x0 + pad + 20, card_y0 + 10), "sgRNA 20nt dẫn đường Cas9 quét chính xác tới trình tự PAM (5'-NGG-3')", font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=gold)
+        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "A-T (xanh/vàng)  |  C-G (ngọc/hồng)  —  Khớp bổ sung mới kích hoạt cắt DNA", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # ------------------------------------------------------------------
+    # SCENE 1: R-loop Unwinding & Crisp Neon Double-Strand Cut Pulse (DSB)
+    # ------------------------------------------------------------------
+    elif scene_idx == 1:
+        cut_p = ease_in_out_cubic(t_norm)
+        cut_x = int(lerp(helix_x0, helix_x1, (cut_idx + 0.5) / float(len(pairs))))
+        pam_x = int(lerp(helix_x0, helix_x1, (pam_start_idx + 1.0) / float(len(pairs))))
+
+        # Recoil separation once cut triggers around t_norm >= 0.30
+        recoil = ease_out_cubic(max(0.0, (t_norm - 0.28) / 0.72))
+        sep_px = int(recoil * min(44, int(helix_w * 0.048)))
+
+        # Glowing Cas9 catalytic shell centered over cut site
+        cas_rx = max(92, min(int(helix_w * 0.18), 165))
+        cas_ry = max(70, min(int(amp * 1.48), int(work_h * 0.40)))
+        safe_ellipse([cut_x - cas_rx, cy - cas_ry, cut_x + cas_rx, cy + cas_ry], fill=(28, 18, 48), outline=rose, width=3)
+
+        # Draw left & right DNA segments with clean cleavage gap at cut_x
+        def draw_helix_segment(u_start: float, u_end: float, x_shift: int) -> None:
+            pts1, pts2 = [], []
+            n_seg = 36
+            for k in range(n_seg):
+                u = lerp(u_start, u_end, k / float(n_seg - 1))
+                xx = int(lerp(helix_x0, helix_x1, u)) + x_shift
+                ang = u * math.pi * 3.2 + phase * 0.85
+                # R-loop bubble widens near cut_x
+                near = max(0.0, 1.0 - abs(u - (cut_idx + 0.5) / float(len(pairs))) / 0.22)
+                y_off = (math.sin(ang) * (1.0 - 0.45 * near) + (0.85 if math.sin(ang) >= 0 else -0.85) * 0.45 * near) * amp
+                pts1.append((xx, int(cy - abs(y_off) if near > 0.35 else cy - y_off)))
+                pts2.append((xx, int(cy + abs(y_off) if near > 0.35 else cy + y_off)))
+            if len(pts1) >= 2:
+                draw.line(pts1, fill=cyan, width=6)
+                draw.line(pts2, fill=emerald, width=6)
+
+        cut_u = (cut_idx + 0.5) / float(len(pairs))
+        draw_helix_segment(0.0, max(0.05, cut_u - 0.025), -sep_px)
+        draw_helix_segment(min(0.95, cut_u + 0.025), 1.0, sep_px)
+
+        # Base-pair rungs on both halves
+        for i, (b1, b2) in enumerate(pairs):
+            if i == cut_idx:
+                continue
+            u = (i + 0.5) / float(len(pairs))
+            shift = -sep_px if i < cut_idx else sep_px
+            xx = int(lerp(helix_x0, helix_x1, u)) + shift
+            if xx < helix_x0 or xx > helix_x1:
+                continue
+            ang = u * math.pi * 3.2 + phase * 0.85
+            near = max(0.0, 1.0 - abs(u - cut_u) / 0.22)
+            y_off = (math.sin(ang) * (1.0 - 0.45 * near) + (0.85 if math.sin(ang) >= 0 else -0.85) * 0.45 * near) * amp
+            py1 = int(cy - abs(y_off) if near > 0.35 else cy - y_off)
+            py2 = int(cy + abs(y_off) if near > 0.35 else cy + y_off)
+            is_pam = pam_start_idx <= i <= pam_start_idx + 2
+            c1 = gold if is_pam else base_color(b1)
+            c2 = amber if is_pam else base_color(b2)
+            draw.line([(xx, py1), (xx, (py1 + py2) // 2)], fill=c1, width=4)
+            draw.line([(xx, (py1 + py2) // 2), (xx, py2)], fill=c2, width=4)
+            rad = 10
+            safe_ellipse([xx - rad, py1 - rad, xx + rad, py1 + rad], fill=c1)
+            safe_ellipse([xx - rad, py2 - rad, xx + rad, py2 + rad], fill=c2)
+
+        # Hybridized cyan sgRNA strand inside the R-loop
+        sg_y = cy - int(amp * 0.22)
+        draw.line([(cut_x - int(cas_rx * 0.72), sg_y), (cut_x + int(cas_rx * 0.52), sg_y)], fill=(165, 243, 252), width=7)
+        draw.line([(cut_x - int(cas_rx * 0.72), sg_y), (cut_x + int(cas_rx * 0.52), sg_y)], fill=cyan, width=3)
+
+        # Converging HNH (top) & RuvC (bottom) catalytic scissor blades
+        blade_gap = int(lerp(amp * 1.15, 14, min(1.0, cut_p * 1.5)))
+        top_blade_y = cy - blade_gap
+        bot_blade_y = cy + blade_gap
+        draw.polygon([(cut_x - 20, top_blade_y - 24), (cut_x + 20, top_blade_y - 24), (cut_x, top_blade_y)], fill=rose, outline=(255, 255, 255))
+        draw.polygon([(cut_x - 20, bot_blade_y + 24), (cut_x + 20, bot_blade_y + 24), (cut_x, bot_blade_y)], fill=magenta, outline=(255, 255, 255))
+        draw.text((cut_x + 26, top_blade_y - 26), "HNH", font=fonts["mono_xs"], fill=(254, 205, 211))
+        draw.text((cut_x + 26, bot_blade_y + 8), "RuvC", font=fonts["mono_xs"], fill=(251, 207, 232))
+
+        # Crisp neon double-strand cut pulse (expanding rings + vertical plasma cut flash + sparks)
+        pulse_wave = (t * 2.6) % 1.0
+        for ring_i in range(3):
+            rp = (pulse_wave + ring_i * 0.33) % 1.0
+            rr = max(14, int(18 + rp * min(135, amp * 1.45)))
+            rcol = lerp_rgb((255, 255, 255), rose if ring_i % 2 == 0 else cyan, rp)
+            safe_ellipse([cut_x - rr, cy - rr, cut_x + rr, cy + rr], outline=rcol, width=4 if rp < 0.45 else 2)
+
+        # Vertical neon cleavage flash line
+        flash_h = int(amp * (1.25 + 0.25 * math.sin(t * 14.0)))
+        draw.line([(cut_x, cy - flash_h), (cut_x, cy + flash_h)], fill=rose, width=10)
+        draw.line([(cut_x, cy - flash_h), (cut_x, cy + flash_h)], fill=(255, 255, 255), width=4)
+
+        # Animated energy sparks radiating from cut point
+        for sp_i in range(8):
+            ang_sp = sp_i * (math.pi / 4.0) + t * 2.2
+            dist_sp = 26 + ((t * 95 + sp_i * 19) % 72)
+            spx = int(cut_x + math.cos(ang_sp) * dist_sp)
+            spy = int(cy + math.sin(ang_sp) * dist_sp)
+            if work_y0 < spy < work_y1:
+                safe_ellipse([spx - 4, spy - 4, spx + 4, spy + 4], fill=gold if sp_i % 2 == 0 else cyan)
+
+        # PAM NGG lock badge
+        pam_badge_x = min(helix_x1 - 120, pam_x + sep_px - 36)
+        pam_badge_y = max(work_y0 + 6, cy - amp - 52)
+        safe_round_rect([pam_badge_x, pam_badge_y, pam_badge_x + 118, pam_badge_y + 28], radius=10, fill=(48, 34, 8), outline=gold, width=2)
+        draw.text((pam_badge_x + 10, pam_badge_y + 4), "PAM: NGG", font=fonts["mono_xs"], fill=gold)
+
+        safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=rose, width=2)
+        draw.text((x0 + pad + 20, card_y0 + 10), "Cắt đứt đồng thời cả 2 mạch (DSB) tại vị trí -3bp trước PAM (NGG)", font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=(254, 205, 211))
+        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "Miền HNH cắt mạch đích  |  Miền RuvC cắt mạch đối diện -> Kích hoạt sửa gen", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # ------------------------------------------------------------------
+    # SCENE 2+: Glowing Emerald Repaired Gene Insertion (HDR) & Ligation Wave
+    # ------------------------------------------------------------------
+    else:
+        insert_p = ease_in_out_cubic(min(1.0, t_norm * 1.35))
+        docked_p = ease_out_cubic(max(0.0, (t_norm - 0.55) / 0.45))
+        ins_start, ins_end = 6, 10  # 4 repaired base pairs inserted at indices 6..9
+
+        # Draw host left & right DNA segments (indices 0..5 and 10..15)
+        u_gap_l = ins_start / float(len(pairs))
+        u_gap_r = ins_end / float(len(pairs))
+
+        def draw_host_helix(u0: float, u1: float, col1: Tuple[int, int, int], col2: Tuple[int, int, int]) -> None:
+            pts1, pts2 = [], []
+            n_seg = 30
+            for k in range(n_seg):
+                u = lerp(u0, u1, k / float(n_seg - 1))
+                xx = int(lerp(helix_x0, helix_x1, u))
+                ang = u * math.pi * 3.2 + phase
+                y_off = math.sin(ang) * amp
+                pts1.append((xx, int(cy - y_off)))
+                pts2.append((xx, int(cy + y_off)))
+            if len(pts1) >= 2:
+                draw.line(pts1, fill=col1, width=6)
+                draw.line(pts2, fill=col2, width=6)
+
+        draw_host_helix(0.0, u_gap_l, cyan, sky)
+        draw_host_helix(u_gap_r, 1.0, cyan, sky)
+
+        # Host base pairs
+        for i, (b1, b2) in enumerate(pairs):
+            if ins_start <= i < ins_end:
+                continue
+            u = (i + 0.5) / float(len(pairs))
+            xx = int(lerp(helix_x0, helix_x1, u))
+            ang = u * math.pi * 3.2 + phase
+            y_off = math.sin(ang) * amp
+            py1 = int(cy - y_off)
+            py2 = int(cy + y_off)
+            c1, c2 = base_color(b1), base_color(b2)
+            draw.line([(xx, py1), (xx, (py1 + py2) // 2)], fill=c1, width=4)
+            draw.line([(xx, (py1 + py2) // 2), (xx, py2)], fill=c2, width=4)
+            safe_ellipse([xx - 10, py1 - 10, xx + 10, py1 + 10], fill=c1)
+            safe_ellipse([xx - 10, py2 - 10, xx + 10, py2 + 10], fill=c2)
+
+        # Glowing emerald HDR donor gene descending smoothly into the gap
+        drop_y = int(lerp(-max(75, int(work_h * 0.28)), 0, insert_p))
+        ins_x0 = int(lerp(helix_x0, helix_x1, u_gap_l))
+        ins_x1 = int(lerp(helix_x0, helix_x1, u_gap_r))
+        ins_cx = (ins_x0 + ins_x1) // 2
+
+        # Emerald aura box around repaired donor cassette
+        glow_pad = 16 + int(5 * math.sin(t * 8.0))
+        safe_round_rect(
+            [ins_x0 - glow_pad, cy + drop_y - amp - 18, ins_x1 + glow_pad, cy + drop_y + amp + 18],
+            radius=20,
+            fill=(6, 46, 36),
+            outline=emerald_bright,
+            width=3,
+        )
+
+        # Inserted emerald double-helix strands
+        ins_pts1, ins_pts2 = [], []
+        for k in range(24):
+            u = lerp(u_gap_l, u_gap_r, k / 23.0)
+            xx = int(lerp(helix_x0, helix_x1, u))
+            ang = u * math.pi * 3.2 + phase
+            y_off = math.sin(ang) * amp
+            ins_pts1.append((xx, int(cy + drop_y - y_off)))
+            ins_pts2.append((xx, int(cy + drop_y + y_off)))
+        if len(ins_pts1) >= 2:
+            draw.line(ins_pts1, fill=(167, 243, 208), width=9)
+            draw.line(ins_pts1, fill=emerald_bright, width=5)
+            draw.line(ins_pts2, fill=(167, 243, 208), width=9)
+            draw.line(ins_pts2, fill=emerald, width=5)
+
+        # Inserted glowing emerald base pairs
+        repaired_pairs = [("G", "C"), ("A", "T"), ("C", "G"), ("T", "A")]
+        for idx_r, (b1, b2) in enumerate(repaired_pairs):
+            i = ins_start + idx_r
+            u = (i + 0.5) / float(len(pairs))
+            xx = int(lerp(helix_x0, helix_x1, u))
+            ang = u * math.pi * 3.2 + phase
+            y_off = math.sin(ang) * amp
+            py1 = int(cy + drop_y - y_off)
+            py2 = int(cy + drop_y + y_off)
+            draw.line([(xx, py1), (xx, py2)], fill=emerald_bright, width=5)
+            safe_ellipse([xx - 12, py1 - 12, xx + 12, py1 + 12], fill=(110, 231, 183), outline=(255, 255, 255), width=2)
+            safe_ellipse([xx - 12, py2 - 12, xx + 12, py2 + 12], fill=emerald, outline=(255, 255, 255), width=2)
+            draw.text((xx - 5, py1 - 9), b1, font=fonts["mono_xs"], fill=(2, 6, 23))
+            draw.text((xx - 5, py2 - 9), b2, font=fonts["mono_xs"], fill=(2, 6, 23))
+
+        # Outward neon emerald ligation pulse waves once donor gene locks in
+        wave_u = (t * 1.4) % 1.0
+        for side in (-1, 1):
+            wx = int(ins_cx + side * lerp(20, helix_w * 0.46, wave_u))
+            if helix_x0 <= wx <= helix_x1:
+                wrad = max(12, int(22 + 14 * (1.0 - wave_u)))
+                safe_ellipse([wx - wrad, cy - wrad, wx + wrad, cy + wrad], outline=emerald_bright, width=3)
+
+        # Seam ligation sparks at ins_x0 and ins_x1 when docked
+        if docked_p > 0.05:
+            spark_r = int(10 + 8 * math.sin(t * 12.0))
+            for sx in (ins_x0, ins_x1):
+                safe_ellipse([sx - spark_r, cy - spark_r, sx + spark_r, cy + spark_r], outline=(167, 243, 208), width=3)
+
+        # Header badge for repaired gene cassette
+        hdr_y = max(work_y0 + 6, cy + drop_y - amp - 52)
+        safe_round_rect([ins_cx - 115, hdr_y, ins_cx + 115, hdr_y + 28], radius=12, fill=(6, 78, 59), outline=emerald_bright, width=2)
+        draw.text((ins_cx - 98, hdr_y + 4), "GEN LÀNH (HDR DONOR)", font=fonts["mono_xs"], fill=(167, 243, 208))
+
+        safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=emerald_bright, width=2)
+        draw.text((x0 + pad + 20, card_y0 + 10), "HDR chèn khuôn DNA lành thay thế chính xác gen lỗi (NHEJ: khóa gen)", font=fonts["bold_sm"] if not compact else fonts["mono_sm"], fill=(110, 231, 183))
+        draw.text((x0 + pad + 20, card_y0 + (44 if not compact else 38)), "Cas9 + sgRNA + PAM (NGG) -> Cắt mạch kép -> Tái tổ hợp sửa chữa DNA", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -4145,6 +4575,7 @@ def main() -> None:
         "pagerank": "KEY: PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti)  |  d = 0.85",
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
+        "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -4279,6 +4710,8 @@ def main() -> None:
             draw_dijkstra_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "fibonacci":
             draw_fibonacci_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "crispr":
+            draw_crispr_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

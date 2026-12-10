@@ -58,7 +58,8 @@ export type ViralVisualMode =
   | "bayes"
   | "pagerank"
   | "dijkstra"
-  | "fibonacci";
+  | "fibonacci"
+  | "crispr";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -68,6 +69,9 @@ export function resolveViralVisualMode(
   const txt = `${topic} ${title}`.toLowerCase();
   if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
     return { visualMode: "binary_search", sortMode: "merge_sort" };
+  }
+  if (/crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(txt)) {
+    return { visualMode: "crispr", sortMode: "merge_sort" };
   }
   if (/genetic\s*algorithm|di truyền/.test(txt)) {
     return { visualMode: "genetic", sortMode: "merge_sort" };
@@ -286,6 +290,7 @@ export async function renderViralMotionVideoOnly(params: {
       pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],
+      crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
