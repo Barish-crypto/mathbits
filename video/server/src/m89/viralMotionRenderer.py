@@ -2338,6 +2338,188 @@ def draw_pendulum_stage(
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_idealgas_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """Dedicated 30fps Ideal Gas Law (PV = nRT) visualization:
+    Animated chamber with smoothly moving top piston, 28 bouncing glowing gas particles
+    whose speed scales with T and bounding volume scales with piston height V, plus live P, V, T bars.
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 24
+    is_tall = h > w * 0.72
+    stage = scene_idx % 3
+
+    headers = [
+        ("KHÍ LÝ TƯỞNG: NÉN ĐẲNG NHIỆT (V GIẢM -> P TĂNG)", (34, 211, 238)),
+        ("GIA NHIỆT ĐẲNG TÍCH (T TĂNG -> VA CHẠM MẠNH -> P TĂNG)", (251, 146, 60)),
+        ("PHƯƠNG TRÌNH TRẠNG THÁI: PV = nRT", (52, 211, 153)),
+    ]
+    hdr_txt, hdr_col = headers[stage]
+    draw.text((x0 + pad, y0 + 18), hdr_txt, font=fonts["mono_xs"], fill=hdr_col)
+
+    # Thermodynamic state driven smoothly at 30fps
+    if stage == 0:
+        v_norm = 0.68 + 0.27 * math.sin(t * 2.15)
+        t_kelvin = 300.0 + 35.0 * math.sin(t * 0.9)
+    elif stage == 1:
+        v_norm = 0.66 + 0.08 * math.sin(t * 1.4)
+        t_kelvin = 430.0 + 170.0 * math.sin(t * 2.05)
+    else:
+        v_norm = 0.65 + 0.25 * math.sin(t * 1.95)
+        t_kelvin = 410.0 + 150.0 * math.cos(t * 1.65)
+
+    v_norm = max(0.36, min(0.96, v_norm))
+    t_kelvin = max(240.0, min(620.0, t_kelvin))
+    vol_liters = 10.0 + 22.0 * v_norm
+    # P = nRT / V (n=1 mol, R=0.0821 L*atm/(mol*K))
+    p_atm = (0.0821 * t_kelvin) / max(1.0, vol_liters)
+
+    t_ratio = max(0.0, min(1.0, (t_kelvin - 240.0) / 380.0))
+    v_ratio = max(0.0, min(1.0, (vol_liters - 10.0) / 22.0))
+    p_ratio = max(0.0, min(1.0, (p_atm - 0.6) / 3.2))
+
+    col_p = (244, 63, 94)      # Rose-Red - Pressure
+    col_v = (34, 211, 238)     # Cyan - Volume
+    col_t = (251, 146, 60)     # Amber-Orange - Temperature
+
+    # Responsive geometry for 9:16 portrait vs 16:9 landscape
+    if is_tall:
+        ch_x0 = x0 + pad + 26
+        ch_x1 = x1 - pad - 26
+        ch_y0 = y0 + 78
+        ch_y1 = y0 + int(h * 0.63)
+        panel_rect = (x0 + pad, ch_y1 + 18, x1 - pad, y1 - 58)
+    else:
+        ch_x0 = x0 + pad + 18
+        ch_x1 = x0 + int(w * 0.56)
+        ch_y0 = y0 + 72
+        ch_y1 = y1 - 58
+        panel_rect = (ch_x1 + 22, y0 + 72, x1 - pad, y1 - 58)
+
+    ch_w = max(100, ch_x1 - ch_x0)
+    ch_h = max(120, ch_y1 - ch_y0)
+
+    # Piston vertical position: higher v_norm -> piston closer to top (larger volume)
+    piston_h = 22
+    min_gas_h = max(64, int(ch_h * 0.34))
+    max_gas_h = max(min_gas_h + 10, ch_h - piston_h - 14)
+    gas_h = int(lerp(min_gas_h, max_gas_h, v_ratio))
+    piston_bot = ch_y1 - gas_h
+    piston_top = max(ch_y0 + 4, piston_bot - piston_h)
+
+    # Outer cylinder housing
+    draw.rounded_rectangle([ch_x0, ch_y0, ch_x1, ch_y1], radius=16, fill=(12, 20, 38), outline=(71, 85, 105), width=3)
+
+    # Active gas chamber thermal tint (scales with T)
+    gas_bg = lerp_rgb((12, 32, 58), (58, 22, 24), t_ratio * 0.85)
+    if ch_y1 - piston_bot > 6:
+        draw.rounded_rectangle([ch_x0 + 3, piston_bot, ch_x1 - 3, ch_y1 - 3], radius=12, fill=gas_bg)
+
+    # Piston rod extending from top of cylinder to piston head
+    rod_cx = (ch_x0 + ch_x1) // 2
+    if piston_top > ch_y0:
+        draw.rectangle([rod_cx - 10, ch_y0 - 10, rod_cx + 10, piston_top + 2], fill=(100, 116, 139), outline=(203, 213, 225), width=2)
+
+    # Metallic piston head
+    piston_col = lerp_rgb((56, 189, 248), (251, 146, 60), p_ratio)
+    draw.rounded_rectangle([ch_x0 + 4, piston_top, ch_x1 - 4, piston_bot], radius=8, fill=(51, 65, 85), outline=piston_col, width=3)
+    draw.line([(ch_x0 + 14, (piston_top + piston_bot) // 2), (ch_x1 - 14, (piston_top + piston_bot) // 2)], fill=(226, 232, 240), width=2)
+
+    # Bouncing glowing gas particles (28 particles, speed scales with sqrt(T), bounded strictly inside gas chamber)
+    n_particles = 28
+    speed_scale = math.sqrt(t_kelvin / 300.0) * 1.45
+    p_rad = 7 if is_tall else 6
+    inner_x0 = ch_x0 + p_rad + 8
+    inner_x1 = max(inner_x0 + 16, ch_x1 - p_rad - 8)
+    inner_y0 = piston_bot + p_rad + 6
+    inner_y1 = max(inner_y0 + 16, ch_y1 - p_rad - 8)
+    span_x = float(inner_x1 - inner_x0)
+    span_y = float(inner_y1 - inner_y0)
+
+    def _triangle_bounce(val: float, span: float) -> float:
+        period = max(1.0, 2.0 * span)
+        m = val % period
+        return m if m <= span else (period - m)
+
+    part_col = lerp_rgb((34, 211, 238), (251, 191, 36), min(1.0, t_ratio * 1.3))
+    if t_ratio > 0.6:
+        part_col = lerp_rgb(part_col, (249, 115, 22), (t_ratio - 0.6) / 0.4)
+
+    for idx_p in range(n_particles):
+        # Deterministic pseudo-random seed per particle
+        ang = (idx_p * 2.399963) + 0.45
+        vx = math.cos(ang) * (135.0 + (idx_p % 5) * 34.0) * speed_scale
+        vy = math.sin(ang) * (125.0 + (idx_p % 4) * 38.0) * speed_scale
+        x_init = ((idx_p * 73.13) % span_x)
+        y_init = ((idx_p * 41.77) % span_y)
+
+        # Short motion trail (2 previous steps) for crisp 30fps kinetic energy readability
+        for trail_k in (2, 1):
+            t_prev = t - trail_k * 0.025
+            px_prev = int(inner_x0 + _triangle_bounce(x_init + vx * t_prev, span_x))
+            py_prev = int(inner_y0 + _triangle_bounce(y_init + vy * t_prev, span_y))
+            tr = max(2, p_rad - trail_k * 2)
+            tcol = lerp_rgb(gas_bg, part_col, 0.35 if trail_k == 2 else 0.65)
+            draw.ellipse([px_prev - tr, py_prev - tr, px_prev + tr, py_prev + tr], fill=tcol)
+
+        px = int(inner_x0 + _triangle_bounce(x_init + vx * t, span_x))
+        py = int(inner_y0 + _triangle_bounce(y_init + vy * t, span_y))
+        halo = p_rad + 3
+        draw.ellipse([px - halo, py - halo, px + halo, py + halo], outline=part_col, width=1)
+        draw.ellipse([px - p_rad, py - p_rad, px + p_rad, py + p_rad], fill=part_col, outline=(255, 255, 255), width=1)
+
+    # Live readout pill on chamber top-right
+    badge_txt = f"V={vol_liters:4.1f}L | T={int(t_kelvin)}K"
+    draw.rounded_rectangle([ch_x0 + 10, ch_y0 + 8, min(ch_x1 - 10, ch_x0 + 230), ch_y0 + 38], radius=10, fill=(10, 17, 34), outline=accent, width=2)
+    draw.text((ch_x0 + 18, ch_y0 + 14), badge_txt, font=fonts["mono_xs"], fill=(255, 255, 255))
+
+    # Live P, V, T bars panel
+    px0, py0, px1, py1 = panel_rect
+    ph = max(120, py1 - py0)
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=18, fill=(12, 20, 38), outline=(45, 68, 102), width=2)
+    draw.text((px0 + 18, py0 + 12), "PV = nRT  (THÔNG SỐ TỨC THỜI)", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+    bar_left = px0 + 18
+    bar_right = px1 - 18
+    bar_track_w = max(60, bar_right - bar_left)
+    bars_spec = [
+        (f"ÁP SUẤT   P = {p_atm:.2f} atm", p_ratio, col_p),
+        (f"THỂ TÍCH  V = {vol_liters:.1f} L", v_ratio, col_v),
+        (f"NHIỆT ĐỘ  T = {int(t_kelvin)} K", t_ratio, col_t),
+    ]
+    avail_h = max(72, ph - 44)
+    row_step = avail_h // 3
+    bar_h = max(12, min(22, row_step - 24))
+    for bi, (blbl, ratio, bcol) in enumerate(bars_spec):
+        ry_lbl = py0 + 38 + bi * row_step
+        ry_bar = ry_lbl + 20
+        ry_bar_bot = min(py1 - 8, ry_bar + bar_h)
+        if ry_bar_bot <= ry_bar + 4:
+            continue
+        draw.text((bar_left, ry_lbl), blbl, font=fonts["mono_xs"], fill=bcol)
+        draw.rounded_rectangle([bar_left, ry_bar, bar_right, ry_bar_bot], radius=7, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+        fill_w = max(10, int(bar_track_w * max(0.04, min(1.0, ratio))))
+        fill_x1 = min(bar_right, bar_left + fill_w)
+        draw.rounded_rectangle([bar_left, ry_bar, fill_x1, ry_bar_bot], radius=7, fill=bcol)
+        cap_x0 = max(bar_left, fill_x1 - 5)
+        draw.rounded_rectangle([cap_x0, ry_bar + 2, fill_x1, max(ry_bar + 3, ry_bar_bot - 2)], radius=2, fill=(255, 255, 255))
+
+    footers = [
+        "Nén piston làm thể tích V giảm -> Phân tử va chạm thành bình dày đặc -> Áp suất P tăng vọt!",
+        "Tăng nhiệt độ T -> Động năng trung bình tăng -> Phân tử lao nhanh hơn làm P tăng mạnh!",
+        "PV = nRT liên kết chặt chẽ Áp suất, Thể tích và Nhiệt độ trong mọi quá trình khí lý tưởng!",
+    ]
+    draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -2407,6 +2589,7 @@ def main() -> None:
         "newton": "KEY: ΣF=0 (Quán tính) | F = m·a | F_phản = -F_đẩy",
         "fourier": "KEY: F(ω) = ∫ f(t)·e^(-iωt) dt  |  FFT: O(N log N)",
         "pendulum": "KEY: T = 2π·√(L/g)  |  KE + PE = Const (Bảo toàn cơ năng)",
+        "idealgas": "KEY: PV = nRT  |  Nén V giảm -> P tăng | T tăng -> Phân tử bay nhanh",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -2523,6 +2706,8 @@ def main() -> None:
             draw_fourier_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "pendulum":
             draw_pendulum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "idealgas":
+            draw_idealgas_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

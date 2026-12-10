@@ -52,7 +52,8 @@ export type ViralVisualMode =
   | "photosynthesis"
   | "newton"
   | "fourier"
-  | "pendulum";
+  | "pendulum"
+  | "idealgas";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -74,6 +75,9 @@ export function resolveViralVisualMode(
   }
   if (/pendulum|con lắc/.test(txt)) {
     return { visualMode: "pendulum", sortMode: "merge_sort" };
+  }
+  if (/ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng|khi ly tuong/.test(txt)) {
+    return { visualMode: "idealgas", sortMode: "merge_sort" };
   }
   if (/newton|cơ học newton/.test(txt)) {
     return { visualMode: "newton", sortMode: "merge_sort" };
@@ -238,6 +242,7 @@ export async function renderViralMotionVideoOnly(params: {
       newton: [["ĐỊNH LUẬT I", "ΣF = 0 (Quán tính)"], ["ĐỊNH LUẬT II", "F = m · a"], ["ĐỊNH LUẬT III", "Phản lực tên lửa"]],
       fourier: [["PHÂN RÃ", "f1 + 3f1 + 5f1"], ["BIẾN ĐỔI", "Thời gian -> Tần số"], ["TỐC ĐỘ FFT", "O(N log N)"]],
       pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "KE + PE = Const"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
+      idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
