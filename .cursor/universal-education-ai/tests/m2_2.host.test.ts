@@ -259,7 +259,7 @@ describe("M2.2 host-native protocol", () => {
   });
 
   it("18. M1/M2/M2.1 compatibility — registry still 15", () => {
-    assert.equal(reg.skills.length, 15);
+    assert.equal(reg.skills.length, 16);
   });
 
   it("full A∥B→C session with host_mediated receipts (unit, not live Task)", () => {

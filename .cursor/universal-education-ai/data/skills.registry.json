@@ -865,6 +865,79 @@
       ],
       "folder": "supreme-ai-orchestrator",
       "skill_file": "supreme-ai-orchestrator/SKILL.md"
+    },
+    {
+      "skill_id": "16",
+      "name": "universal-debugger",
+      "description": "Senior-level universal software debugging and root-cause analysis expert for the Universal Education AI ecosystem (M1–M7.11).",
+      "responsibilities": [
+        "Evidence-based diagnosis and root-cause analysis across frontend, backend, APIs, databases, AI agents, workflows, scientific engines, video/audio rendering, and infrastructure",
+        "Propose and implement minimal safe fixes without weakening quality gates or fabricating results",
+        "Write regression tests, verify fixes via real execution, and produce structured DEBUG REPORT outputs"
+      ],
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "issue"
+        ],
+        "properties": {
+          "issue": {
+            "type": "string"
+          },
+          "component": {
+            "type": "string"
+          },
+          "logs": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["P0", "P1", "P2", "P3", "P4"]
+          }
+        }
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "debugReport": {
+            "type": "object"
+          },
+          "rootCause": {
+            "type": "string"
+          },
+          "finalStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "dependencies": [],
+      "activation_conditions": [
+        "debug",
+        "bug",
+        "error",
+        "exception",
+        "stack trace",
+        "root cause",
+        "regression",
+        "failure",
+        "crash",
+        "deadlock",
+        "race condition",
+        "memory leak",
+        "ffmpeg error",
+        "health audit",
+        "fix bug",
+        "sua loi",
+        "tim bug"
+      ],
+      "quality_requirements": [
+        "evidence-based diagnosis before fix",
+        "minimal safe repair without weakening gates",
+        "regression test and real execution verification",
+        "structured DEBUG REPORT with honest final status"
+      ],
+      "folder": "universal-debugger",
+      "skill_file": "universal-debugger/SKILL.md"
     }
   ],
   "helper_skills": [

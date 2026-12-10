@@ -107,6 +107,9 @@ export function scoreSkills(request: string, reg: SkillsRegistryFile): Map<strin
   if (/orchestrat|coordinate|full lesson|end-to-end|master workflow|bai hoc (tich hop|toan dien)/.test(t)) {
     boost("15", 4);
   }
+  if (/\bdebug\b|\bbug\b|fix\s+bug|root\s*cause|stack\s*trace|exception|regression|deadlock|race\s*condition|memory\s*leak|crash|ffmpeg\s+error|health\s*audit|failure|sua\s*loi|tim\s*bug/.test(t)) {
+    boost("16", 7);
+  }
   if (/research|paper|history|nguyen cuu|references/.test(t)) {
     boost("02", 4);
   }
@@ -236,6 +239,14 @@ function applyPipelines(
     rationale.push("platform → 14");
   }
 
+  if (
+    /\bdebug\b|\bbug\b|fix\s+bug|root\s*cause|stack\s*trace|exception|regression|deadlock|race\s*condition|memory\s*leak|crash|ffmpeg\s+error|health\s*audit|failure|sua\s*loi|tim\s*bug/.test(t) ||
+    fold(opts.domain || "") === "debugging"
+  ) {
+    selected.add("16");
+    rationale.push("debug/failure → 16 universal-debugger");
+  }
+
   const multi =
     selected.size >= 3 ||
     /full lesson|comprehensive|coordinate|orchestrat|bai hoc|end-to-end|tich hop/.test(t);
@@ -270,6 +281,32 @@ function applyPipelines(
     selected.add("07");
     rationale.push("desired_output → 07");
   }
+}
+
+/**
+ * Route an actual execution failure to Skill 16 (universal-debugger) plus any
+ * relevant domain/production specialist without fabricating host agent execution.
+ */
+export function routeFailureToDebugger(
+  failure: {
+    component: string;
+    error: string;
+    severity?: "P0" | "P1" | "P2" | "P3" | "P4";
+    stage?: string;
+  },
+  reg: SkillsRegistryFile = loadRegistry()
+): RoutePlan {
+  const objective = `Debug ${failure.severity ?? "P1"} failure in ${failure.component}${
+    failure.stage ? ` (stage: ${failure.stage})` : ""
+  }: ${failure.error}`;
+  const plan = routeRequest(objective, reg, { domain: "debugging" });
+  if (!plan.selected_skills.includes("16")) {
+    plan.selected_skills.unshift("16");
+    plan.execution_order = topoSort(plan.selected_skills, reg);
+    plan.parallel_groups = buildWaves(plan.execution_order, reg);
+    plan.rationale.push("failure-fallback → 16 universal-debugger");
+  }
+  return plan;
 }
 
 /**

@@ -37,8 +37,22 @@ function isRetrySafe(failureClass: FailureClass): boolean {
   );
 }
 
+function shouldRecommendDebugger(failureClass: FailureClass): boolean {
+  return (
+    failureClass === "agent_failure" ||
+    failureClass === "invalid_output" ||
+    failureClass === "missing_artifact" ||
+    failureClass === "missing_output" ||
+    failureClass === "dependency_failure" ||
+    failureClass === "supervisor_rejection" ||
+    failureClass === "contradiction" ||
+    failureClass === "agent_timeout"
+  );
+}
+
 /**
  * Bounded recovery: never retry indefinitely; never mark failures COMPLETED.
+ * Recommends Skill 16 (universal-debugger) when a real failure occurs.
  */
 export function planRecovery(
   task: OrchestratorTask,
@@ -47,6 +61,9 @@ export function planRecovery(
   config: RecoveryConfig
 ): RecoveryAction {
   const max = Math.max(0, config.maxRetries);
+  const debuggerRec = shouldRecommendDebugger(failureClass)
+    ? ({ recommended_debugger_skill: "universal-debugger" } as const)
+    : {};
 
   if (failureClass === "dependency_failure") {
     return {
@@ -55,6 +72,7 @@ export function planRecovery(
       reason,
       retry_count: task.retries,
       max_retries: max,
+      ...debuggerRec,
     };
   }
 
@@ -65,6 +83,7 @@ export function planRecovery(
       reason,
       retry_count: task.retries,
       max_retries: max,
+      ...debuggerRec,
     };
   }
 
@@ -76,6 +95,7 @@ export function planRecovery(
         reason: `Supervisor rejected; retry ${task.retries + 1}/${max}`,
         retry_count: task.retries,
         max_retries: max,
+        ...debuggerRec,
       };
     }
     return {
@@ -84,6 +104,7 @@ export function planRecovery(
       reason: "Supervisor rejection after retries exhausted",
       retry_count: task.retries,
       max_retries: max,
+      ...debuggerRec,
     };
   }
 
@@ -104,6 +125,7 @@ export function planRecovery(
       reason: `${reason} (retry ${task.retries + 1}/${max})`,
       retry_count: task.retries,
       max_retries: max,
+      ...debuggerRec,
     };
   }
 
@@ -114,6 +136,7 @@ export function planRecovery(
       reason: `Retry exhausted (${task.retries}/${max}): ${reason}`,
       retry_count: task.retries,
       max_retries: max,
+      ...debuggerRec,
     };
   }
 
@@ -123,6 +146,7 @@ export function planRecovery(
     reason,
     retry_count: task.retries,
     max_retries: max,
+    ...debuggerRec,
   };
 }
 

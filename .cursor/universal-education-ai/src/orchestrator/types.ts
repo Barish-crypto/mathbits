@@ -204,6 +204,8 @@ export interface RecoveryAction {
   reason: string;
   retry_count: number;
   max_retries: number;
+  /** Skill 16 (universal-debugger) recommended for cross-component root-cause diagnosis on real failures. */
+  recommended_debugger_skill?: "universal-debugger";
 }
 
 export interface ExecutionState {

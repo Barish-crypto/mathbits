@@ -15,7 +15,7 @@ describe("M2 integration — end-to-end + M1 compatibility", () => {
   it("preserves M1 registry (15 skills) and filesystem", () => {
     const v = validateRegistry(reg);
     assert.equal(v.ok, true);
-    assert.equal(reg.skills.length, 15);
+    assert.equal(reg.skills.length, 16);
     const audit = auditSkillsFilesystem(reg);
     assert.equal(audit.ok, true);
   });

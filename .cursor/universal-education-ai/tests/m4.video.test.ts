@@ -94,6 +94,6 @@ describe("M4 control-plane pipeline (no render)", () => {
 describe("M4 preserves M1 skills", () => {
   it("registry still has 15 skills", () => {
     const reg = loadRegistry();
-    assert.equal(reg.skills.length, 15);
+    assert.equal(reg.skills.length, 16);
   });
 });

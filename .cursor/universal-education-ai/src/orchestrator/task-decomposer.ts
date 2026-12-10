@@ -18,6 +18,7 @@ const ROLE_BY_SKILL: Record<string, AgentRole> = {
   "13": "production",
   "14": "production",
   "15": "orchestrator",
+  "16": "qa",
 };
 
 export function roleForSkillId(skillId: string): AgentRole {
@@ -39,6 +40,7 @@ export function roleForSkillId(skillId: string): AgentRole {
     "interactive-learning-experience-designer": "production",
     "educational-platform-architect": "production",
     "supreme-ai-orchestrator": "orchestrator",
+    "universal-debugger": "qa",
   };
   return byName[skillId] || "production";
 }
@@ -62,6 +64,9 @@ function defaultAcceptance(skillId: string, objective: string): string[] {
   }
   if (skillId.startsWith("10") || skillId.includes("video-rendering")) {
     base.push("References concrete media path or encoding job id when claiming video output");
+  }
+  if (skillId.startsWith("16") || skillId.includes("universal-debugger")) {
+    base.push("Produces structured DEBUG REPORT with runtime evidence, root cause confidence, regression test, and honest final status");
   }
   return base;
 }

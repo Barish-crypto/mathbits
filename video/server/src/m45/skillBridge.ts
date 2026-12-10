@@ -30,6 +30,43 @@ export const CANONICAL_15_SKILL_IDS = [
   "educational-platform-architect",
 ] as const;
 
+export const CANONICAL_16_SKILL_IDS = [
+  ...CANONICAL_15_SKILL_IDS,
+  "universal-debugger",
+] as const;
+
+export function auditCanonical16SkillsOnDisk(skillsDir: string = DEFAULT_SKILLS_DIR): {
+  skillsDir: string;
+  totalCanonical: number;
+  presentCount: number;
+  missing: string[];
+} {
+  const missing: string[] = [];
+  for (const id of CANONICAL_16_SKILL_IDS) {
+    const p = path.join(skillsDir, id, "SKILL.md");
+    if (!fs.existsSync(p)) missing.push(id);
+  }
+  return {
+    skillsDir,
+    totalCanonical: CANONICAL_16_SKILL_IDS.length,
+    presentCount: CANONICAL_16_SKILL_IDS.length - missing.length,
+    missing,
+  };
+}
+
+export function getUniversalDebuggerAssignment(
+  executionMode: M45ExecutionMode = "deterministic_rule_engine",
+  skillsDir: string = DEFAULT_SKILLS_DIR
+): M45SkillRoleAssignment {
+  return {
+    role: "Universal Debugger",
+    skillId: "universal-debugger",
+    skillPresentOnDisk: fs.existsSync(path.join(skillsDir, "universal-debugger", "SKILL.md")),
+    executionMode,
+    responsibility: "Evidence-based root-cause diagnosis, minimal safe repair, regression testing, and DEBUG REPORT generation across M1–M7.11.",
+  };
+}
+
 export function auditCanonicalSkillsOnDisk(skillsDir: string = DEFAULT_SKILLS_DIR): {
   skillsDir: string;
   totalCanonical: number;
