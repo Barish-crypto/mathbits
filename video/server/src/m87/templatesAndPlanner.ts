@@ -737,22 +737,56 @@ export function buildSemanticExperiencePlan(
     const isQuick = /quick/.test(f);
     const isBubble = /bubble|noi bot/.test(f);
     const label = isQuick ? "QuickSort" : isBubble ? "Bubble Sort" : "Merge Sort";
-    const objectives: M87LearningObjective[] = [
-      {
-        objectiveId: "obj-sort-1",
-        statement: `Understand how ${label} splits an unsorted array into smaller subproblems.`,
-        targetConcepts: ["Divide and Conquer", "Subarray Split"],
-        masteryClaimAllowed: false,
-        assessmentHint: "Identify the midpoint splitting an 8-element array into two halves.",
-      },
-      {
-        objectiveId: "obj-sort-2",
-        statement: "Trace real element comparisons and stable merging into guaranteed sorted order.",
-        targetConcepts: ["Linear Merge", "O(n log n) Scaling", "Sorted Invariant"],
-        masteryClaimAllowed: false,
-        assessmentHint: "Count comparisons needed to merge two sorted halves of length 4.",
-      },
-    ];
+    const objectives: M87LearningObjective[] = isQuick
+      ? [
+          {
+            objectiveId: "obj-sort-1",
+            statement: "Understand how QuickSort picks a pivot and partitions elements in place.",
+            targetConcepts: ["Pivot Selection", "In-Place Partition"],
+            masteryClaimAllowed: false,
+            assessmentHint: "Verify that elements <= pivot move left and elements > pivot move right.",
+          },
+          {
+            objectiveId: "obj-sort-2",
+            statement: "Trace recursive partitioning and contrast O(n log n) average speed against O(n^2) worst case.",
+            targetConcepts: ["Recursive Divide & Conquer", "O(n log n) Average", "O(n^2) Worst Case"],
+            masteryClaimAllowed: false,
+            assessmentHint: "Identify which pivot choice triggers worst-case O(n^2) partitioning.",
+          },
+        ]
+      : isBubble
+        ? [
+            {
+              objectiveId: "obj-sort-1",
+              statement: "Understand how Bubble Sort compares adjacent pairs and swaps out-of-order neighbors.",
+              targetConcepts: ["Adjacent Comparison", "Swap"],
+              masteryClaimAllowed: false,
+              assessmentHint: "Trace one full pass over an unsorted array and count adjacent swaps.",
+            },
+            {
+              objectiveId: "obj-sort-2",
+              statement: "Verify how each pass grows the sorted suffix and why worst-case complexity is O(n^2).",
+              targetConcepts: ["Pass Invariant", "Sorted Suffix", "O(n^2) Time", "Stable In-Place"],
+              masteryClaimAllowed: false,
+              assessmentHint: "Explain why Bubble Sort preserves stability yet scales quadratically.",
+            },
+          ]
+        : [
+            {
+              objectiveId: "obj-sort-1",
+              statement: `Understand how ${label} splits an unsorted array into smaller subproblems.`,
+              targetConcepts: ["Divide and Conquer", "Subarray Split"],
+              masteryClaimAllowed: false,
+              assessmentHint: "Identify the midpoint splitting an 8-element array into two halves.",
+            },
+            {
+              objectiveId: "obj-sort-2",
+              statement: "Trace real element comparisons and stable merging into guaranteed sorted order.",
+              targetConcepts: ["Linear Merge", "O(n log n) Scaling", "Sorted Invariant"],
+              masteryClaimAllowed: false,
+              assessmentHint: "Count comparisons needed to merge two sorted halves of length 4.",
+            },
+          ];
     const scenes: PlannedSceneBlueprint[] = isQuick
       ? [
           {

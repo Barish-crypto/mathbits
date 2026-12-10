@@ -288,8 +288,17 @@ async function main() {
         });
       };
 
-      // Rate limit (skip health & SSE keepalive stream; enforce on all mutations and non-SSE requests)
-      if (RATE_LIMIT_ENABLED && pathname !== "/health" && pathname !== "/api/v1/events/stream") {
+      // Rate limit (skip health, SSE keepalive stream & read-only M8.11 job/status polling; enforce strictly on all mutations)
+      const isReadOnlyM811Poll =
+        method === "GET" &&
+        (pathname === "/api/v1/autonomous-creator/status" ||
+          pathname.startsWith("/api/v1/autonomous-creator/jobs/"));
+      if (
+        RATE_LIMIT_ENABLED &&
+        pathname !== "/health" &&
+        pathname !== "/api/v1/events/stream" &&
+        !isReadOnlyM811Poll
+      ) {
         let limited = false;
         apiLimiter(
           { ip: req.socket.remoteAddress || "unknown" },

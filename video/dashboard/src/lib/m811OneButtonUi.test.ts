@@ -90,6 +90,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-feedback"/);
     assert.match(comp, /aria-busy=/);
     assert.match(comp, /ev\.key\.toLowerCase\(\) === "c"/);
+    // Regression: polling must stay >= 2000ms and gracefully back off on HTTP 429
+    assert.doesNotMatch(comp, /,\s*450\s*\)/);
+    assert.match(comp, /res\.status === 429/);
   });
 
   it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {

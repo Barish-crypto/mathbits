@@ -229,10 +229,16 @@ export function M811AutonomousCreator() {
   const [networkError, setNetworkError] = useState<string | null>(null);
   const [elapsedSec, setElapsedSec] = useState(0);
   const pollTimerRef = useRef<number | null>(null);
+  const pollInFlightRef = useRef(false);
+  const pollBackoffUntilRef = useRef(0);
 
   const loadStatus = useCallback(async () => {
     try {
       const res = await fetch("/api/v1/autonomous-creator/status", { cache: "no-store" });
+      if (res.status === 429) {
+        pollBackoffUntilRef.current = Date.now() + 5000;
+        return;
+      }
       const json = (await res.json()) as { success?: boolean; data?: M811StatusPayload; error?: { message?: string } };
       if (!res.ok || !json.success || !json.data) {
         throw new Error(json.error?.message || `Status unavailable (HTTP ${res.status})`);
@@ -253,18 +259,27 @@ export function M811AutonomousCreator() {
 
   const pollJob = useCallback(
     async (jobId: string) => {
+      if (pollInFlightRef.current || Date.now() < pollBackoffUntilRef.current) return;
+      pollInFlightRef.current = true;
       try {
         const res = await fetch(`/api/v1/autonomous-creator/jobs/${encodeURIComponent(jobId)}`, {
           cache: "no-store",
         });
+        if (res.status === 429) {
+          pollBackoffUntilRef.current = Date.now() + 5000;
+          return;
+        }
         const json = (await res.json()) as { success?: boolean; data?: M811AutonomousJob; error?: { message?: string } };
         if (!res.ok || !json.success || !json.data) return;
         setCurrentJob(json.data);
+        setNetworkError(null);
         if (!ACTIVE_STATES.has(json.data.state)) {
           await loadStatus();
         }
       } catch {
         /* keep polling softly */
+      } finally {
+        pollInFlightRef.current = false;
       }
     },
     [loadStatus]
@@ -282,7 +297,7 @@ export function M811AutonomousCreator() {
     if (currentJob && ACTIVE_STATES.has(currentJob.state)) {
       pollTimerRef.current = window.setInterval(() => {
         void pollJob(currentJob.jobId);
-      }, 450);
+      }, 2000);
     }
     return () => {
       if (pollTimerRef.current !== null) {
