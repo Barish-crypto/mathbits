@@ -483,6 +483,66 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Để tên lửa thoát khỏi lực hút Trái Đất cần đạt 11.2 km mỗi giây — còn trên Sao Mộc khổng lồ, con số đó tăng vọt lên tới 59.5 km mỗi giây!",
   },
+
+  // 10. Photosynthesis — Light Reaction, Calvin Cycle & Equation
+  photo_light_capture: {
+    title: "1. Diệp lục hấp thụ ánh sáng Mặt Trời thế nào?",
+    purpose: "Lục lạp tách phân tử nước H2O bằng quang năng để tạo ATP và giải phóng Oxy.",
+    script:
+      "Trong mỗi chiếc lá xanh, hàng triệu lục lạp hứng tia nắng Mặt Trời để tách phân tử nước — vừa tạo năng lượng ATP vừa nhả khí Oxy cho Trái Đất!",
+  },
+  photo_calvin_cycle: {
+    title: "2. Chu trình Calvin — Biến CO2 thành đường Glucose!",
+    purpose: "Dùng năng lượng ATP cố định khí CO2 từ không khí thành chuỗi carbon C6H12O6.",
+    script:
+      "Ngay sau đó, chu trình Calvin hút khí CO2 từ không khí rồi dùng chính năng lượng ATP để ghép thành phân tử đường Glucose nuôi sống cả hệ sinh thái!",
+  },
+  photo_equation_summary: {
+    title: "3. Phương trình vàng: 6CO2 + 6H2O -> C6H12O6 + 6O2",
+    purpose: "Toàn bộ oxy bạn đang hít thở đều bắt nguồn từ phản ứng kỳ diệu này.",
+    script:
+      "6 phân tử CO2 cộng 6 phân tử nước dưới ánh sáng tạo ra 1 phân tử đường Glucose và 6 phân tử Oxy — nhà máy năng lượng sạch lớn nhất hành tinh!",
+  },
+
+  // 11. Genetic Algorithm — Population, Crossover & Mutation
+  genalg_population: {
+    title: "1. Quần thể AI khởi tạo ngẫu nhiên trăm lời giải",
+    purpose: "Mỗi cá thể mang một bộ gen tham số và được chấm điểm thích nghi (Fitness).",
+    script:
+      "Thuật toán Di truyền bắt đầu bằng hàng trăm lời giải ngẫu nhiên! Mỗi cá thể đều được chấm điểm thích nghi để xem ai tiến gần mục tiêu nhất.",
+  },
+  genalg_crossover_mutation: {
+    title: "2. Chọn lọc, lai ghép & đột biến qua từng thế hệ",
+    purpose: "Giữ lại cá thể mạnh nhất, lai ghép gen tốt và thêm đột biến nhẹ để tránh kẹt cực trị.",
+    script:
+      "Các cá thể điểm cao nhất được chọn để lai ghép bộ gen với nhau, kèm một chút đột biến ngẫu nhiên giúp AI thoát khỏi các bẫy tối ưu cục bộ!",
+  },
+  genalg_convergence: {
+    title: "3. Hội tụ lời giải tối ưu nhờ chọn lọc tự nhiên",
+    purpose: "Sau vài chục thế hệ, điểm thích nghi tăng vọt và hội tụ sát đáp án hoàn hảo.",
+    script:
+      "Chỉ sau vài chục thế hệ chọn lọc liên tiếp, quần thể lời giải tự tiến hóa từ hỗn loạn thành đáp án tối ưu — đúng nguyên lý tiến hóa của tự nhiên!",
+  },
+
+  // 12. Newtonian Mechanics — Inertia, F=ma & Action-Reaction
+  newton_first_law: {
+    title: "1. Định luật I — Quán tính giữ nguyên trạng thái!",
+    purpose: "Vật đứng yên sẽ đứng yên mãi, vật chuyển động sẽ đi thẳng đều nếu tổng lực bằng 0.",
+    script:
+      "Ngoài không gian không có ma sát, một vệ tinh đẩy nhẹ 1 lần sẽ bay thẳng mãi mãi — đó chính là định luật Quán tính của Isaac Newton!",
+  },
+  newton_second_law: {
+    title: "2. Công thức kinh điển F = m · a quyết định gia tốc!",
+    purpose: "Lực càng lớn vật tăng tốc càng nhanh; khối lượng càng lớn vật càng khó đổi vận tốc.",
+    script:
+      "Công thức nổi tiếng nhất vật lý cổ điển: F bằng m nhân a! Muốn phóng tên lửa nặng hàng trăm tấn lên quỹ đạo, động cơ phải tạo lực đẩy khổng lồ.",
+  },
+  newton_third_law: {
+    title: "3. Định luật III — Mọi lực đều có phản lực ngược chiều!",
+    purpose: "Tên lửa đẩy khí nóng xuống dưới thì khí nóng đẩy ngược tên lửa vút lên trời.",
+    script:
+      "Khi tên lửa phụt luồng khí nóng cực mạnh xuống dưới, chính phản lực ngược chiều sẽ đẩy toàn bộ con tàu vút thẳng vào vũ trụ!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -660,11 +720,17 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
-      ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
-      : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
-        ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
-        : null;
+    /photosynthesis|quang hợp/.test(topicProbe)
+      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
+      : /genetic\s*algorithm|di truyền/.test(topicProbe)
+        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
+        : /newton|cơ học newton/.test(topicProbe)
+          ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
+          : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
+            ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+            : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
+              ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+              : null;
   const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
 
   if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {
