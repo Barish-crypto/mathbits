@@ -189,6 +189,26 @@ class BridgeTest(unittest.TestCase):
         self.assertGreater(info["atr14_points"], 0)
         self.assertEqual(info["swing_high_20"], round(max(r["high"] for r in rates[-20:]), 2))
 
+    def test_ea_heartbeat_alive_stale_and_missing(self):
+        self.assertEqual(self.mod.evaluate_ea_heartbeat(None, NOW)["status"], "MISSING")
+        with tempfile.TemporaryDirectory() as tmp:
+            log_path = os.path.join(tmp, "DOW_LIVERMORE_XAU_status.log")
+            with open(log_path, "w", encoding="utf-8") as handle:
+                handle.write("2026.12.10 15:00 | eq=163.82 | cap=4.91 | flat\n")
+            os.utime(log_path, (NOW.timestamp() - 60, NOW.timestamp() - 60))
+            alive = self.mod.evaluate_ea_heartbeat(log_path, NOW)
+            self.assertEqual(alive["status"], "ALIVE")
+            self.assertEqual(alive["age_sec"], 60)
+            self.assertIn("cap=4.91", alive["last_line"])
+
+            os.utime(log_path, (NOW.timestamp() - 600, NOW.timestamp() - 600))
+            stale = self.mod.evaluate_ea_heartbeat(log_path, NOW)
+            self.assertEqual(stale["status"], "STALE")
+            self.assertEqual(stale["age_sec"], 600)
+
+            snap = self.mod.collect(FakeApi(), now=NOW, ea_log=log_path)
+            self.assertEqual(snap["ea_heartbeat"]["status"], "STALE")
+
 
 if __name__ == "__main__":
     unittest.main()

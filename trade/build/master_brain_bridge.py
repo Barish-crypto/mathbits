@@ -35,6 +35,31 @@ DEFAULT_SYMBOL = "XAUUSD"
 DEFAULT_SERVER_OFFSET_HOURS = 2
 DEFAULT_NEWS_CSV = os.path.join(ROOT, "news_blackout.csv")
 NEWS_BLACKOUT_MIN = 30
+EA_HEARTBEAT_LIMIT_SEC = 300  # 5 minutes without EA status log update -> STALE
+DEFAULT_EA_LOG_NAME = "DOW_LIVERMORE_XAU_status.log"
+
+
+def evaluate_ea_heartbeat(log_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMIT_SEC):
+    if not log_path or not os.path.exists(log_path):
+        return {"status": "MISSING", "age_sec": None, "last_line": None}
+    try:
+        mtime = os.path.getmtime(log_path)
+        age_sec = max(0, round(now_utc.timestamp() - mtime))
+        last_line = None
+        with open(log_path, "r", encoding="utf-8", errors="ignore") as handle:
+            for raw in handle:
+                line = raw.strip()
+                if line:
+                    last_line = line
+        if last_line and len(last_line) > 200:
+            last_line = last_line[:200]
+        return {
+            "status": "ALIVE" if age_sec <= max_age_sec else "STALE",
+            "age_sec": age_sec,
+            "last_line": last_line,
+        }
+    except OSError:
+        return {"status": "MISSING", "age_sec": None, "last_line": None}
 
 
 def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS, blackout_min=NEWS_BLACKOUT_MIN):
@@ -90,6 +115,7 @@ def collect(
     server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS,
     now=None,
     news_csv=DEFAULT_NEWS_CSV,
+    ea_log=None,
 ):
     now = now or datetime.datetime.now(UTC)
     if api is None:
@@ -97,7 +123,7 @@ def collect(
     if not api.initialize():
         return unavailable(f"terminal not reachable: {api.last_error()}", now)
     try:
-        return _read(api, symbol, server_offset_hours, now, news_csv)
+        return _read(api, symbol, server_offset_hours, now, news_csv, ea_log)
     finally:
         api.shutdown()
 
@@ -186,13 +212,17 @@ def _analyze_tf(rates, point):
     }
 
 
-def _read(api, symbol, offset, now, news_csv):
+def _read(api, symbol, offset, now, news_csv, ea_log=None):
     info = api.account_info()
     term = api.terminal_info()
     tick = api.symbol_info_tick(symbol)
     sym = api.symbol_info(symbol)
     raw_positions = api.positions_get(symbol=symbol) if hasattr(api, "positions_get") else None
     news_state, news_detail = evaluate_news_csv(news_csv, now, offset)
+    if ea_log is None and term is not None:
+        data_path = getattr(term, "data_path", None)
+        if data_path:
+            ea_log = os.path.join(data_path, "MQL5", "Files", DEFAULT_EA_LOG_NAME)
 
     snap = {
         "generated_utc": now.isoformat(),
@@ -201,6 +231,7 @@ def _read(api, symbol, offset, now, news_csv):
         "server_offset_hours": offset,
         "news_control_state": news_state,
         "news_detail": news_detail,
+        "ea_heartbeat": evaluate_ea_heartbeat(ea_log, now),
         "errors": [],
     }
     trade_allowed = bool(term.trade_allowed) if term is not None else None
@@ -304,15 +335,18 @@ def main(argv=None):
     parser.add_argument("--symbol", default=DEFAULT_SYMBOL)
     parser.add_argument("--server-offset-hours", type=int, default=DEFAULT_SERVER_OFFSET_HOURS)
     parser.add_argument("--news-csv", default=DEFAULT_NEWS_CSV)
+    parser.add_argument("--ea-log", default=None)
     parser.add_argument("--out", default=OUT)
     parser.add_argument("--loop-sec", type=int, default=0, help="If > 0, repeat every N seconds.")
     args = parser.parse_args(argv)
     while True:
-        snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv)
+        snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv, ea_log=args.ea_log)
         write_snapshot(snap, args.out)
+        ea_st = snap.get("ea_heartbeat", {}).get("status", "N/A")
         print(
             f"{snap['mt5_connection']} | data={snap['market_data_status']} "
-            f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} -> {args.out}"
+            f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} "
+            f"| ea={ea_st} -> {args.out}"
         )
         if args.loop_sec <= 0:
             break
