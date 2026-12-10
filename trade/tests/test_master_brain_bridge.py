@@ -283,6 +283,16 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(capped["effective_cap_usd"], 5.0)
         self.assertTrue(capped["m1_affordable"])
 
+    def test_gold_monitor_1m_bat_is_portable_ascii_crlf(self):
+        bat = os.path.join(ROOT, "GOLD_MONITOR_1M.bat")
+        with open(bat, "rb") as handle:
+            raw = handle.read()
+        self.assertTrue(raw.startswith(b"@echo off\r\n"))
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        text = raw.decode("ascii")
+        self.assertIn('pushd "%~dp0"', text)
+        self.assertIn("master_brain_bridge.py --loop-sec 60", text)
+
 
 if __name__ == "__main__":
     unittest.main()
