@@ -810,7 +810,12 @@ export class M811AutonomousCreatorService {
           m810Job.experience.topic || selection.selectedTopic,
           "vi"
         );
-        const coverOk = await generateTikTokCoverImage(renderedMp4Path, coverPath, localizedCoverTitle);
+        const coverOk = await generateTikTokCoverImage(
+          renderedMp4Path,
+          coverPath,
+          localizedCoverTitle,
+          selection.domain
+        );
         if (coverOk) {
           collectedArtifacts.push({
             artifactId: `${job.jobId}_cover_png`,

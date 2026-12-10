@@ -87,11 +87,20 @@ payload = json.loads(base64.b64decode(sys.argv[1]).decode("utf-8"))
 raw_title = str(payload.get("title") or "MathBits").strip()
 out_path = str(payload["outPath"])
 brand_name = str(payload.get("brandName") or "MathBits").strip()
+accent_hex = str(payload.get("accentColor") or "#38BDF8").strip().lstrip("#")
+
+def hex_to_rgb(h, fallback=(56, 189, 248)):
+    if len(h) == 6:
+        try:
+            return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+        except ValueError:
+            return fallback
+    return fallback
 
 W, H = 1080, 1920
 TOP_BG = (11, 16, 32)      # #0B1020
 BOT_BG = (17, 26, 50)      # subtle vertical slate-navy gradient
-ACCENT = (56, 189, 248)    # #38BDF8 cyan
+ACCENT = hex_to_rgb(accent_hex)
 WHITE = (255, 255, 255)    # #FFFFFF
 MUTED = (148, 163, 184)    # #94A3B8
 
@@ -285,10 +294,32 @@ function isValidPngFile(filePath: string, minBytes = 2_000): boolean {
   }
 }
 
+export function resolveCoverAccentColor(domain?: string): string {
+  const normalized = (domain ?? "").trim().toLowerCase().replace(/[\s-]+/g, "_");
+  switch (normalized) {
+    case "astronomy":
+    case "cryptography":
+      return "#F59E0B";
+    case "biology":
+      return "#10B981";
+    case "chemistry":
+      return "#FB7185";
+    case "ai":
+    case "machine_learning":
+    case "mathematics":
+      return "#A78BFA";
+    case "algorithms":
+    case "physics":
+    default:
+      return "#38BDF8";
+  }
+}
+
 export async function generateTikTokCoverImage(
   mp4Path: string,
   coverOutPath: string,
-  title?: string
+  title?: string,
+  domain?: string
 ): Promise<boolean> {
   const outDir = path.dirname(coverOutPath);
   try {
@@ -298,6 +329,7 @@ export async function generateTikTokCoverImage(
         title: (title ?? "").trim() || "MathBits",
         outPath: coverOutPath,
         brandName: "MathBits",
+        accentColor: resolveCoverAccentColor(domain),
       }),
       "utf8"
     ).toString("base64");

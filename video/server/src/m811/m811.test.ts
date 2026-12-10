@@ -38,6 +38,7 @@ import {
 } from "./index.js";
 import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
+import { resolveCoverAccentColor } from "./visualFrameQa.js";
 
 function tmpDir(prefix: string): string {
   return fs.mkdtempSync(path.join(os.tmpdir(), prefix));
@@ -824,5 +825,20 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         );
       }
     }
+  });
+
+  it("13. resolveCoverAccentColor maps STEM domains cleanly to minimalist cover accent colors", () => {
+    assert.equal(resolveCoverAccentColor("astronomy"), "#F59E0B");
+    assert.equal(resolveCoverAccentColor("cryptography"), "#F59E0B");
+    assert.equal(resolveCoverAccentColor("biology"), "#10B981");
+    assert.equal(resolveCoverAccentColor("chemistry"), "#FB7185");
+    assert.equal(resolveCoverAccentColor("ai"), "#A78BFA");
+    assert.equal(resolveCoverAccentColor("machine_learning"), "#A78BFA");
+    assert.equal(resolveCoverAccentColor("Machine Learning"), "#A78BFA");
+    assert.equal(resolveCoverAccentColor("mathematics"), "#A78BFA");
+    assert.equal(resolveCoverAccentColor("algorithms"), "#38BDF8");
+    assert.equal(resolveCoverAccentColor("physics"), "#38BDF8");
+    assert.equal(resolveCoverAccentColor(undefined), "#38BDF8");
+    assert.equal(resolveCoverAccentColor("unknown_domain"), "#38BDF8");
   });
 });
