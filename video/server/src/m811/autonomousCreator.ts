@@ -363,6 +363,7 @@ export class M811AutonomousCreatorService {
       },
       quality: null,
       tiktokIntegration: null,
+      musicAttribution: null,
       artifacts: [],
       performance: null,
       error: null,
@@ -710,6 +711,7 @@ export class M811AutonomousCreatorService {
           licenseUrl: typeof valMeta.musicLicenseUrl === "string" ? valMeta.musicLicenseUrl : null,
           sourceUrl: typeof valMeta.musicSourceUrl === "string" ? valMeta.musicSourceUrl : null,
         });
+        job.musicAttribution = musicAttribution;
 
         for (const art of mp4Export.artifacts) {
           let srcPath = art.internalPath;

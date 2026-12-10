@@ -206,6 +206,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       musicAttribution?: M811MusicAttribution | null;
     };
     assert.ok(provenanceJson.musicAttribution, "Expected musicAttribution in quality_and_provenance.json");
+    assert.deepEqual(res.job.musicAttribution, provenanceJson.musicAttribution, "Expected musicAttribution exposed directly on M811AutonomousJob");
     assert.equal(provenanceJson.musicAttribution.title, res.job.audioSubtitleStatus.musicTrackTitle);
     assert.equal(provenanceJson.musicAttribution.provider, res.job.audioSubtitleStatus.musicProvider);
     assert.ok(provenanceJson.musicAttribution.license.length > 0, "Expected non-empty musicAttribution.license");

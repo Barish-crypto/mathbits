@@ -125,6 +125,15 @@ interface M811AutonomousJob {
     avgSceneDelta: number | null;
     motionDelta: number | null;
   } | null;
+  musicAttribution?: {
+    title: string;
+    provider: string;
+    author?: string;
+    license: string;
+    licenseUrl?: string;
+    sourceUrl?: string;
+    creditLine: string | null;
+  } | null;
   error: {
     code: string;
     message: string;
@@ -745,7 +754,7 @@ export function M811AutonomousCreator() {
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
                             .map((h) => (h.startsWith("#") ? h : `#${h}`))
-                            .join(" ")}`}
+                            .join(" ")}${currentJob.musicAttribution?.creditLine ? `\n${currentJob.musicAttribution.creditLine}` : ""}`}
                         </pre>
                       </div>
                     )}

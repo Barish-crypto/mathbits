@@ -95,6 +95,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     // Regression: polling must stay >= 2000ms and gracefully back off on HTTP 429
     assert.doesNotMatch(comp, /,\s*450\s*\)/);
     assert.match(comp, /res\.status === 429/);
+    assert.match(comp, /musicAttribution\?\.creditLine/);
   });
 
   it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {

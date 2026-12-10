@@ -226,6 +226,7 @@ export interface M811AutonomousJob {
   quality: M811QualitySummary | null;
   tiktokIntegration?: M31TikTokProductionIntegration | null;
   visualFrameQa?: M811VisualFrameQaResult | null;
+  musicAttribution?: M811MusicAttribution | null;
   artifacts: M811ArtifactRecord[];
   performance: {
     totalDurationMs: number;
