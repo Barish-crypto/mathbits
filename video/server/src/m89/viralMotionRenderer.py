@@ -1896,8 +1896,11 @@ def main() -> None:
                 px = pad_x + pi * (p_w + p_gap)
                 draw.rounded_rectangle([px, p_top, px + p_w, p_top + p_h], radius=20, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
                 draw.rounded_rectangle([px + 12, p_top + 10, px + 16, p_top + p_h - 10], radius=2, fill=accent)
-                draw.text((px + 26, p_top + 12), pk[:14], font=fonts["mono_xs"], fill=(148, 163, 184))
-                draw.text((px + 26, p_top + 40), pv[:16], font=fonts["bold_sm"], fill=(255, 255, 255))
+                max_pill_txt_w = max(40, p_w - 36)
+                pk_fit = (wrap_lines_exact(draw, pk, fonts["mono_xs"], max_pill_txt_w, max_lines=1) or [pk[:14]])[0]
+                pv_fit = (wrap_lines_exact(draw, pv, fonts["bold_sm"], max_pill_txt_w, max_lines=1) or [pv[:16]])[0]
+                draw.text((px + 26, p_top + 12), pk_fit, font=fonts["mono_xs"], fill=(148, 163, 184))
+                draw.text((px + 26, p_top + 40), pv_fit, font=fonts["bold_sm"], fill=(255, 255, 255))
             cap_top = p_top + p_h + 18
         elif not is_portrait and pills:
             rx0 = stage_rect[2] + 24
@@ -1927,17 +1930,22 @@ def main() -> None:
         cap_h = int(h * (0.105 if is_portrait else 0.13))
         draw_natural_viral_caption(draw, (pad_x, cap_top, right_safe_x, cap_top + cap_h), active_cue_txt, cue_prog, accent, fonts["caption"])
 
-        # 7. BALANCED BOTTOM TAKEAWAY & PROGRESS FOOTER (Fills lower space intentionally!)
+        # 7. BALANCED BOTTOM TAKEAWAY & FINAL-2.5s VIRAL FOLLOW/SAVE CTA FOOTER
         if is_portrait:
             foot_top = cap_top + cap_h + 18
             foot_h = 84
-            draw.rounded_rectangle([pad_x, foot_top, right_safe_x, foot_top + foot_h], radius=20, fill=(11, 18, 36), outline=(38, 52, 82), width=2)
+            is_final_cta = (total_dur - t) <= 2.5
+            foot_outline = (52, 211, 153) if is_final_cta else (38, 52, 82)
+            draw.rounded_rectangle([pad_x, foot_top, right_safe_x, foot_top + foot_h], radius=20, fill=(11, 18, 36), outline=foot_outline, width=3 if is_final_cta else 2)
             # Progress bar inside top of takeaway card
             pb_x0, pb_x1, pb_y = pad_x + 20, right_safe_x - 20, foot_top + 14
             draw.rounded_rectangle([pb_x0, pb_y, pb_x1, pb_y + 8], radius=4, fill=(30, 41, 59))
-            draw.rounded_rectangle([pb_x0, pb_y, pb_x0 + max(16, int((pb_x1 - pb_x0) * global_t_norm)), pb_y + 8], radius=4, fill=accent)
-            # Key takeaway formula + CTA
-            draw.text((pad_x + 20, foot_top + 36), takeaway_str[:56], font=fonts["mono_xs"], fill=(148, 163, 184) if s_idx < len(scenes) - 1 else (52, 211, 153))
+            draw.rounded_rectangle([pb_x0, pb_y, pb_x0 + max(16, int((pb_x1 - pb_x0) * global_t_norm)), pb_y + 8], radius=4, fill=(52, 211, 153) if is_final_cta else accent)
+            # Key takeaway formula -> switches to crisp Save & Follow CTA in final 2.5s
+            foot_text = f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!" if is_final_cta else takeaway_str
+            foot_fit = (wrap_lines_exact(draw, foot_text, fonts["mono_xs"], content_w - 40, max_lines=1) or [foot_text[:56]])[0]
+            foot_col = (52, 211, 153) if is_final_cta else ((148, 163, 184) if s_idx < len(scenes) - 1 else (250, 204, 21))
+            draw.text((pad_x + 20, foot_top + 36), foot_fit, font=fonts["mono_xs"], fill=foot_col)
         else:
             prog_y = cap_top + cap_h + 12
             draw.rounded_rectangle([pad_x, prog_y, right_safe_x, prog_y + 8], radius=4, fill=(30, 41, 59))
