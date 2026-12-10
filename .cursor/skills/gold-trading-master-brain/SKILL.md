@@ -44,11 +44,11 @@ Expected format:
 
 **Exit Conditions (all required to turn OFF):**
 1. User explicitly turns maintenance OFF.
-2. MT5 connection verified.
-3. Market data fresh and synchronized.
+2. MT5 connection verified (`mt5_connection: Connected` in `market_snapshot.json`).
+3. Market data fresh and synchronized (`market_data_status: Fresh & Synchronized`).
 4. News control state is `NORMAL` or `REDUCE_RISK`.
-5. Monitoring Status = `HEALTHY`, and account state reconciled with the broker (`MATCHED`).
-6. Risk Manager approval recorded.
+5. Monitoring Status = `HEALTHY`, and account/position state reconciled with the broker (`reconciliation_status: MATCHED`).
+6. Risk Engine Status is `NORMAL` or `CAUTION` (no active daily/weekly loss halt or emergency lock; per-trade Risk Manager approval still applies to every `BUY`/`SELL`).
 
 **Reporting:** Section 1 must show `Maintenance Mode: ON | OFF` and the `enabled_at_utc` value from the state file.
 

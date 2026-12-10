@@ -19,6 +19,24 @@
       "name": "US CPI (08:30 ET)",
       "impact": "high",
       "verified": false
+    },
+    {
+      "time": "2026.12.11 20:30",
+      "name": "US PPI (08:30 ET)",
+      "impact": "high",
+      "verified": false
+    },
+    {
+      "time": "2026.12.17 20:30",
+      "name": "US Retail Sales / Initial Jobless Claims (08:30 ET)",
+      "impact": "high",
+      "verified": false
+    },
+    {
+      "time": "2026.12.23 20:30",
+      "name": "US Core PCE (08:30 ET)",
+      "impact": "high",
+      "verified": false
     }
   ]
 }

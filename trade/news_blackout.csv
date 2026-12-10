@@ -5,7 +5,7 @@
 # Verify the offset from the EA startup log line that begins with 'Clock:'.
 #
 # Source: Lich kinh te My thang 12/2026, gio GMT+7 (gio VN). FOMC theo chu ky 14:00 ET, CPI 08:30 ET. Danh sach nay chi gom event da biet; bo sung tu lich chinh thuc truoc khi giao dich that.
-# Events: 6 active timestamps from 3 calendar entries
+# Events: 12 active timestamps from 6 calendar entries
 #
 # 2026.12.09 20:30 | high   | FOMC statement + SEP + dot plot (14:00 ET 09/12) | verified
 # 2026.12.09 21:00 | high   | FOMC press conference (14:30 ET 09/12) | verified
@@ -13,6 +13,12 @@
 # 2026.12.09 22:00 | high   | FOMC press conference (14:30 ET 09/12) | verified
 # 2026.12.10 15:00 | high   | US CPI (08:30 ET)                      | UNVERIFIED - check the official calendar
 # 2026.12.10 16:00 | high   | US CPI (08:30 ET)                      | UNVERIFIED - check the official calendar
+# 2026.12.11 15:00 | high   | US PPI (08:30 ET)                      | UNVERIFIED - check the official calendar
+# 2026.12.11 16:00 | high   | US PPI (08:30 ET)                      | UNVERIFIED - check the official calendar
+# 2026.12.17 15:00 | high   | US Retail Sales / Initial Jobless Claims (08:30 ET) | UNVERIFIED - check the official calendar
+# 2026.12.17 16:00 | high   | US Retail Sales / Initial Jobless Claims (08:30 ET) | UNVERIFIED - check the official calendar
+# 2026.12.23 15:00 | high   | US Core PCE (08:30 ET)                 | UNVERIFIED - check the official calendar
+# 2026.12.23 16:00 | high   | US Core PCE (08:30 ET)                 | UNVERIFIED - check the official calendar
 #
 2026.12.09 20:30
 2026.12.09 21:00
@@ -20,3 +26,9 @@
 2026.12.09 22:00
 2026.12.10 15:00
 2026.12.10 16:00
+2026.12.11 15:00
+2026.12.11 16:00
+2026.12.17 15:00
+2026.12.17 16:00
+2026.12.23 15:00
+2026.12.23 16:00

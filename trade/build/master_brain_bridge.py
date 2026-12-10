@@ -16,6 +16,7 @@ import datetime
 import json
 import os
 import sys
+import time
 
 try:
     import MetaTrader5 as mt5
@@ -32,6 +33,34 @@ BAR_LIMIT_SEC = 90  # 60 + 30, same as the EA's last-closed-M1 check
 BAR_PERIODS = {"M1": 60, "M5": 300, "M15": 900, "H1": 3600, "H4": 14400, "D1": 86400}
 DEFAULT_SYMBOL = "XAUUSD"
 DEFAULT_SERVER_OFFSET_HOURS = 2
+DEFAULT_NEWS_CSV = os.path.join(ROOT, "news_blackout.csv")
+NEWS_BLACKOUT_MIN = 30
+
+
+def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS, blackout_min=NEWS_BLACKOUT_MIN):
+    if not csv_path or not os.path.exists(csv_path):
+        return "BLOCK_NEW_ENTRIES", "news_blackout.csv missing"
+    stamps = []
+    with open(csv_path, "r", encoding="ascii", errors="ignore") as handle:
+        for raw in handle:
+            line = raw.strip()
+            if not line or line.startswith("#"):
+                continue
+            try:
+                stamps.append(datetime.datetime.strptime(line, "%Y.%m.%d %H:%M"))
+            except ValueError:
+                continue
+    if not stamps:
+        return "BLOCK_NEW_ENTRIES", "no active events in news_blackout.csv"
+    server_now = (now_utc + datetime.timedelta(hours=server_offset_hours)).replace(tzinfo=None)
+    future = [t for t in stamps if t >= server_now]
+    if not future:
+        return "BLOCK_NEW_ENTRIES", "no future events in news_blackout.csv"
+    window = datetime.timedelta(minutes=blackout_min)
+    for t in stamps:
+        if abs(t - server_now) <= window:
+            return "BLOCK_NEW_ENTRIES", f"within +/-{blackout_min}m of {t.strftime('%Y.%m.%d %H:%M')} server time"
+    return "NORMAL", f"next event {min(future).strftime('%Y.%m.%d %H:%M')} server time"
 
 
 def mask_login(login):
@@ -48,35 +77,72 @@ def unavailable(reason, now):
         "generated_utc": now.isoformat(),
         "mt5_connection": "Unavailable",
         "market_data_status": "Unavailable",
+        "monitoring_status": "Unavailable",
+        "reconciliation_status": "UNVERIFIED",
+        "news_control_state": "BLOCK_NEW_ENTRIES",
         "errors": [reason],
     }
 
 
-def collect(api, symbol=DEFAULT_SYMBOL, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS, now=None):
+def collect(
+    api,
+    symbol=DEFAULT_SYMBOL,
+    server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS,
+    now=None,
+    news_csv=DEFAULT_NEWS_CSV,
+):
     now = now or datetime.datetime.now(UTC)
     if api is None:
         return unavailable("MetaTrader5 package not installed", now)
     if not api.initialize():
         return unavailable(f"terminal not reachable: {api.last_error()}", now)
     try:
-        return _read(api, symbol, server_offset_hours, now)
+        return _read(api, symbol, server_offset_hours, now, news_csv)
     finally:
         api.shutdown()
 
 
-def _read(api, symbol, offset, now):
+def _summarize_positions(raw_positions):
+    if raw_positions is None:
+        return None
+    buy_lots = 0.0
+    sell_lots = 0.0
+    floating_pnl = 0.0
+    for pos in raw_positions:
+        vol = float(getattr(pos, "volume", 0.0))
+        ptype = int(getattr(pos, "type", 0))
+        if ptype == 0:
+            buy_lots += vol
+        else:
+            sell_lots += vol
+        floating_pnl += float(getattr(pos, "profit", 0.0))
+    return {
+        "count": len(raw_positions),
+        "buy_lots": round(buy_lots, 2),
+        "sell_lots": round(sell_lots, 2),
+        "net_lots": round(buy_lots - sell_lots, 2),
+        "floating_pnl": round(floating_pnl, 2),
+    }
+
+
+def _read(api, symbol, offset, now, news_csv):
     info = api.account_info()
     term = api.terminal_info()
     tick = api.symbol_info_tick(symbol)
     sym = api.symbol_info(symbol)
+    raw_positions = api.positions_get(symbol=symbol) if hasattr(api, "positions_get") else None
+    news_state, news_detail = evaluate_news_csv(news_csv, now, offset)
 
     snap = {
         "generated_utc": now.isoformat(),
         "mt5_connection": "Connected",
         "symbol": symbol,
         "server_offset_hours": offset,
+        "news_control_state": news_state,
+        "news_detail": news_detail,
         "errors": [],
     }
+    trade_allowed = bool(term.trade_allowed) if term is not None else None
     if info is not None:
         snap["account"] = {
             "login_masked": mask_login(info.login),
@@ -85,13 +151,24 @@ def _read(api, symbol, offset, now):
             "balance": info.balance,
             "equity": info.equity,
             "margin_free": info.margin_free,
-            "trade_allowed": bool(term.trade_allowed) if term is not None else None,
+            "trade_allowed": trade_allowed,
         }
     else:
         snap["errors"].append("account_info unavailable")
 
+    pos_summary = _summarize_positions(raw_positions)
+    if pos_summary is not None:
+        snap["positions"] = pos_summary
+    else:
+        snap["errors"].append("positions_get unavailable")
+
+    snap["reconciliation_status"] = (
+        "MATCHED" if (info is not None and pos_summary is not None) else "UNVERIFIED"
+    )
+
     if tick is None or sym is None:
         snap["market_data_status"] = "Unavailable"
+        snap["monitoring_status"] = "DEGRADED"
         snap["errors"].append(f"symbol {symbol} unavailable")
         return snap
 
@@ -123,6 +200,12 @@ def _read(api, symbol, offset, now):
         reasons.append(f"last closed M1 bar {m1['age_sec']} s old > {BAR_LIMIT_SEC} s")
     snap["market_data_status"] = "Stale" if reasons else "Fresh & Synchronized"
     snap["stale_reasons"] = reasons
+    healthy = (
+        snap["market_data_status"] == "Fresh & Synchronized"
+        and snap["reconciliation_status"] == "MATCHED"
+        and trade_allowed is True
+    )
+    snap["monitoring_status"] = "HEALTHY" if healthy else "DEGRADED"
     return snap
 
 
@@ -138,11 +221,20 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="Write a read-only MT5 snapshot for the Master Brain.")
     parser.add_argument("--symbol", default=DEFAULT_SYMBOL)
     parser.add_argument("--server-offset-hours", type=int, default=DEFAULT_SERVER_OFFSET_HOURS)
+    parser.add_argument("--news-csv", default=DEFAULT_NEWS_CSV)
     parser.add_argument("--out", default=OUT)
+    parser.add_argument("--loop-sec", type=int, default=0, help="If > 0, repeat every N seconds.")
     args = parser.parse_args(argv)
-    snap = collect(mt5, args.symbol, args.server_offset_hours)
-    write_snapshot(snap, args.out)
-    print(f"{snap['mt5_connection']} | market data: {snap['market_data_status']} -> {args.out}")
+    while True:
+        snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv)
+        write_snapshot(snap, args.out)
+        print(
+            f"{snap['mt5_connection']} | data={snap['market_data_status']} "
+            f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} -> {args.out}"
+        )
+        if args.loop_sec <= 0:
+            break
+        time.sleep(args.loop_sec)
     return 0
 
 

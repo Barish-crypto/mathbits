@@ -22,9 +22,10 @@ Account = namedtuple("Account", "login server currency balance equity margin_fre
 Terminal = namedtuple("Terminal", "trade_allowed")
 Tick = namedtuple("Tick", "time bid ask")
 SymInfo = namedtuple("SymInfo", "point")
+Pos = namedtuple("Pos", "type volume profit")
 READ_ONLY = {
     "initialize", "shutdown", "last_error", "account_info", "terminal_info",
-    "symbol_info_tick", "symbol_info", "copy_rates_from_pos",
+    "symbol_info_tick", "symbol_info", "copy_rates_from_pos", "positions_get",
 }
 
 
@@ -91,6 +92,10 @@ class FakeApi:
         open_epoch = to_server_epoch(close_utc - datetime.timedelta(seconds=period))
         return [{"time": open_epoch}]
 
+    def positions_get(self, symbol=None):
+        self._log("positions_get")
+        return (Pos(0, 0.01, 1.25),)
+
 
 class BridgeTest(unittest.TestCase):
     @classmethod
@@ -137,8 +142,28 @@ class BridgeTest(unittest.TestCase):
     def test_module_source_references_no_order_api(self):
         with open(MODULE, encoding="utf-8") as handle:
             source = handle.read()
-        for forbidden in ("order_send", "order_check", "OrderSend", "positions_get", "order_calc"):
+        for forbidden in ("order_send", "order_check", "OrderSend", "order_calc"):
             self.assertNotIn(forbidden, source)
+
+    def test_positions_and_monitoring_healthy_when_fresh(self):
+        snap = self.mod.collect(FakeApi(tick_lag=5, m1_age=30), now=NOW)
+        self.assertEqual(snap["reconciliation_status"], "MATCHED")
+        self.assertEqual(snap["monitoring_status"], "HEALTHY")
+        self.assertEqual(snap["positions"]["count"], 1)
+        self.assertEqual(snap["positions"]["buy_lots"], 0.01)
+        self.assertEqual(snap["positions"]["floating_pnl"], 1.25)
+
+    def test_news_csv_normal_vs_blackout(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            csv_path = os.path.join(tmp, "news.csv")
+            with open(csv_path, "w", encoding="ascii") as handle:
+                handle.write("# test\n2026.12.10 15:10\n2026.12.11 15:00\n")
+            # NOW is 13:00 UTC = 15:00 server (offset +2) -> within 30m of 15:10
+            state_blk, _ = self.mod.evaluate_news_csv(csv_path, NOW, OFFSET)
+            self.assertEqual(state_blk, "BLOCK_NEW_ENTRIES")
+            later = datetime.datetime(2026, 12, 10, 14, 0, 0, tzinfo=UTC)  # 16:00 server
+            state_ok, _ = self.mod.evaluate_news_csv(csv_path, later, OFFSET)
+            self.assertEqual(state_ok, "NORMAL")
 
     def test_snapshot_written_as_utf8_json_without_bom(self):
         snap = self.mod.collect(None, now=NOW)
