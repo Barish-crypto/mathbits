@@ -552,11 +552,11 @@ describe("music_only audio engine", () => {
     assert.equal(deduped.length, 3, "Duplicate rootAlias + pixabay copies of same track ID must collapse to 3 unique tracks");
 
     const pick1 = pickLocalTrendMusic(tmp);
-    const title1 = attributionForLocalMusic(pick1!).title;
+    const title1 = attributionForLocalMusic(pick1!).title ?? "";
     const pick2 = pickLocalTrendMusic(tmp, { excludeTracks: [title1] });
-    const title2 = attributionForLocalMusic(pick2!).title;
+    const title2 = attributionForLocalMusic(pick2!).title ?? "";
     const pick3 = pickLocalTrendMusic(tmp, { excludeTracks: [title2, title1] });
-    const title3 = attributionForLocalMusic(pick3!).title;
+    const title3 = attributionForLocalMusic(pick3!).title ?? "";
 
     assert.equal(new Set([title1, title2, title3]).size, 3, `Expected 3 distinct rotated titles, got: ${title1}, ${title2}, ${title3}`);
   });

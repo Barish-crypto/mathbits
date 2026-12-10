@@ -15,7 +15,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { getSharedM87Composer, type M87ComposedExperience, type M87ExperienceComposerEngine } from "../m87/index.js";
-import { getSharedM88QualityEngine, type M88InteractiveExperienceQualityEngine } from "../m88/index.js";
+import { getSharedM88QualityEngine, type M88InteractiveExperienceQualityEngine, type M88QualityReport } from "../m88/index.js";
 import {
   assertTenantOwnership,
   getSharedM89ExportManager,
@@ -390,7 +390,7 @@ export class M810UniversalExperienceCreator {
         if (composedExp.scenes.length === 0) {
           throw new Error("SCENE_COMPOSITION_EMPTY: Zero scenes composed.");
         }
-        st.summary = `Composed ${composedExp.scenes.length} concept-grounded scenes (${composedExp.timeline.totalDurationSec}s total)`;
+        st.summary = `Composed ${composedExp.scenes.length} concept-grounded scenes (${composedExp.timeline.totalEstimatedDurationSec}s total)`;
         st.outputPreview = {
           sceneCount: composedExp.scenes.length,
           scenes: composedExp.scenes.map((s) => ({ id: s.sceneId, title: s.title, modelId: s.modelBinding?.modelId })),
@@ -400,7 +400,7 @@ export class M810UniversalExperienceCreator {
 
       // Stage 7: Audio & Subtitle Generation (optional audio failure degrades gracefully with visible warning!)
       await this.runStage(job, "audio_subtitle_generation", async (st) => {
-        const audioFailed = Boolean(req.options?.simulateAudioFailure) || composedExp.audioTracks.some((a) => a.status === "fallback_text_only");
+        const audioFailed = Boolean(req.options?.simulateAudioFailure) || composedExp.audioTracks.some((a) => a.providerStatus === "fallback_text_only");
         const cueCount = composedExp.scenes.reduce((sum, s) => sum + s.subtitleCues.length, 0);
         if (audioFailed) {
           const warn = "Audio narration degraded to text/subtitle fallback; interactive experience remains valid.";

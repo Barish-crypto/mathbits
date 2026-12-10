@@ -186,14 +186,13 @@ function buildContentInputsFromExperience(
   const wordCount = fullText.split(/\s+/).filter(Boolean).length;
 
   const script: ScriptVariant = {
-    id: `m87_${experience.experienceId}`,
     style: "storytelling",
+    label: `M8.7 ${localizedTitle}`,
     hook: hookLine,
     body,
     cta,
     fullText,
     wordCount,
-    estimatedDurationSec: experience.totalDurationSec,
   };
 
   const beats: StoryBeat[] = localizedScenes.map((sc, idx) => {
@@ -203,24 +202,24 @@ function buildContentInputsFromExperience(
         : idx === localizedScenes.length - 1
           ? "cta"
           : idx === 1
-            ? "setup"
+            ? "context"
             : idx === 2
               ? "insight"
               : "example";
     return {
       role,
       text: sc.subtitleCues.map((c) => c.text).join(" ") || sc.purpose,
-      secBudget: Number(experience.scenes[idx]?.durationSec ?? 5),
+      targetSec: Number(experience.scenes[idx]?.durationSec ?? 5),
     };
   });
   if (beats.length > 0 && beats[beats.length - 1]!.role !== "cta") {
-    beats.push({ role: "cta", text: cta, secBudget: 3 });
+    beats.push({ role: "cta", text: cta, targetSec: 3 });
   }
   if (!beats.some((b) => b.role === "insight") && lastScene) {
     beats.splice(Math.max(1, beats.length - 1), 0, {
       role: "insight",
       text: lastScene.purpose,
-      secBudget: 4,
+      targetSec: 4,
     });
   }
 
@@ -228,8 +227,10 @@ function buildContentInputsFromExperience(
   const claims: FactClaim[] = facts.slice(0, 6).map((fact) => ({
     text: fact,
     kind: "fact",
-    supportedByResearch: true,
-    riskNote: undefined,
+    confidence: 0.9,
+    sources: ["m8.11_verified_research"],
+    unsupported: false,
+    note: "",
   }));
 
   return { localizedTitle, script, beats, claims };
@@ -387,7 +388,10 @@ export async function runM31TikTokIntegration(params: {
     probedVideoCodec = deep.videoCodec ?? null;
     probedAudioCodec = deep.audioCodec ?? null;
 
-    const durForAudio = deep.durationSec && deep.durationSec > 0 ? deep.durationSec : params.experience.totalDurationSec;
+    const durForAudio =
+      deep.durationSec && deep.durationSec > 0
+        ? deep.durationSec
+        : params.experience.timeline.totalEstimatedDurationSec;
     const silence = await detectSilenceRatio(params.mp4Path, durForAudio);
     const clip = await detectClipping(params.mp4Path);
     const audioPassed = deep.hasAudio && silence.ratio < 0.45 && !clip.clipped;
@@ -440,7 +444,7 @@ export async function runM31TikTokIntegration(params: {
         mediaDurationSec: subCal.mediaDurationSec ?? null,
         lastCueEndSec: subCal.lastCueEnd ?? null,
         cuePastMediaDuration: cuePastMedia,
-        calibratedScore: subCal.score,
+        calibratedScore: subCal.score ?? 0,
         issuesCount: subCal.issues.length,
       },
       tiktokSafeZoneCompliant: params.tiktokSafeZoneCompliant !== false,
@@ -469,9 +473,9 @@ export async function runM31TikTokIntegration(params: {
     }
   }
   if (probedDurationSec != null) {
-    const maxSec = tiktokCap?.maxDurationSec ?? 600;
+    const maxSec = 600;
     if (probedDurationSec > 0 && probedDurationSec <= maxSec) {
-      formatChecksPassed.push(`Duration ${probedDurationSec.toFixed(2)}s within TikTok cap (${maxSec}s)`);
+      formatChecksPassed.push(`Duration ${probedDurationSec.toFixed(2)}s within TikTok cap (${maxSec}s, platform=${tiktokCap?.platform ?? "tiktok"})`);
     } else {
       formatChecksFailed.push(`Duration ${probedDurationSec}s outside TikTok range (0..${maxSec}s)`);
     }

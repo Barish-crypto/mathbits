@@ -113,7 +113,7 @@ export interface M89ExportQualityGateSnapshot {
   qualityReportId: string;
   qualitySchemaVersion: string;
   overallStatus: string;
-  releaseGateDecision: "APPROVED" | "BLOCKED";
+  releaseGateDecision: "APPROVED" | "APPROVED_WITH_WARNINGS" | "BLOCKED";
   weightedScore: number;
   evidenceCoverage: number;
   criticalIssuesCount: number;
@@ -167,7 +167,7 @@ export interface M89PackageManifest {
   domain: string;
   formatId: M89ExportFormatId;
   qualityReportId: string;
-  qualityGateDecision: "APPROVED" | "BLOCKED";
+  qualityGateDecision: "APPROVED" | "APPROVED_WITH_WARNINGS" | "BLOCKED";
   offlineCapabilities: {
     fullyOfflineCore: boolean;
     supportedOffline: string[];

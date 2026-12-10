@@ -99,8 +99,8 @@ export interface M84MathResult {
 export interface M84AlgorithmComparison {
   schemaVersion: typeof M84_SCHEMA_VERSION;
   comparisonId: string;
-  inputSummary: Record<string, unknown>;
-  entries: Array<{
+  input: Record<string, unknown>;
+  runs: Array<{
     algorithmId: string;
     name: string;
     verified: boolean;
@@ -115,39 +115,36 @@ export interface M84AlgorithmComparison {
     limitations: string[];
   }>;
   outputsMatch: boolean;
-  summary: string;
+  winnerByComparisons: string;
   empiricalVsAsymptoticNote: string;
 }
 
 export interface M84ComplexityBenchmarkResult {
   schemaVersion: typeof M84_SCHEMA_VERSION;
-  seed: number;
-  inputSizes: number[];
+  datasetSeed: number;
+  sizes: number[];
   series: Array<{
     algorithmId: string;
     name: string;
-    complexity: M84ComplexityProfile;
-    measurements: Array<{
-      n: number;
+    theoreticalComplexity: M84ComplexityProfile;
+    points: Array<{
+      inputSize: number;
       comparisons: number;
       assignments: number;
+      mutations: number;
       durationMs: number;
       verified: boolean;
     }>;
   }>;
-  empiricalVsAsymptoticNote: string;
+  methodologyNote: string;
 }
 
 export interface M84LabExperiment {
-  schemaVersion: typeof M84_SCHEMA_VERSION;
   experimentId: string;
   name: string;
   kind: "algorithm" | "comparison" | "math" | "crypto";
-  targetId: string;
-  parameters: Record<string, unknown>;
-  summary: string;
-  verified: boolean;
-  durationMs: number;
+  algorithmIds: string[];
+  input: Record<string, unknown>;
+  resultSummary: Record<string, unknown>;
   createdAt: string;
-  resultSnapshot: Record<string, unknown>;
 }

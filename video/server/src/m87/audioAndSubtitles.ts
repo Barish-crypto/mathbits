@@ -73,16 +73,17 @@ export async function resolveM87AudioCapability(options?: {
       voice.selectedProvider && voice.selectedProvider !== "none" && voice.selectedVoice
     );
     const status: M87NarrationSegment["audioStatus"] = hasRealProvider ? "provider_ready" : "fallback_text_only";
-    const voiceLabel = voice.selectedVoice?.displayName || voice.selectedVoice?.voiceId || "default_explainer";
+    const voiceLabel = voice.selectedVoice?.voiceId || "default_explainer";
     const note = hasRealProvider
       ? `Reusing M7.8 audio provider "${voice.selectedProvider}" (${voiceLabel}); on-demand synthesis available without fabricating static audio files.`
       : "No local/API TTS provider active; experience runs cleanly with synchronized narration transcript & subtitles (no fabricated audio files).";
 
+    const hasLocalSynthesis = caps.edgeTts.status === "AVAILABLE" || caps.sapiTts.status === "AVAILABLE";
     return {
       tracks: [
         { trackId: "track-narration", kind: "narration", label: "Scene Narration", volume: 0.95, muted: false, providerStatus: hasRealProvider ? "ready" : "fallback_text_only", note },
-        { trackId: "track-bgm", kind: "background_ambient", label: "Ambient Educational Bed", volume: 0.18, muted: false, providerStatus: caps.ffmpegAvailable ? "ready" : "unavailable", note: "Optional procedural ambient bed via M7.8 FFmpeg." },
-        { trackId: "track-sfx", kind: "sfx", label: "UI & Step Transition SFX", volume: 0.3, muted: false, providerStatus: caps.ffmpegAvailable ? "ready" : "unavailable", note: "Subtle step feedback cues." },
+        { trackId: "track-bgm", kind: "background_ambient", label: "Ambient Educational Bed", volume: 0.18, muted: false, providerStatus: hasLocalSynthesis ? "ready" : "unavailable", note: "Optional procedural ambient bed via M7.8 FFmpeg." },
+        { trackId: "track-sfx", kind: "sfx", label: "UI & Step Transition SFX", volume: 0.3, muted: false, providerStatus: hasLocalSynthesis ? "ready" : "unavailable", note: "Subtle step feedback cues." },
       ],
       selectedVoice: voiceLabel,
       providerName: voice.selectedProvider || "text_fallback",
@@ -165,7 +166,7 @@ export function buildSceneNarrationAndSubtitles(params: {
 
   // Reuse canonical subtitle builder & media-cap clamper
   const rawCues = buildVoiceSyncedSubtitles(cleanScript, safeDuration, {
-    maxCharsPerCue: 46,
+    maxChars: 46,
     minCueSec: 1.2,
     maxCueSec: 4.5,
   });

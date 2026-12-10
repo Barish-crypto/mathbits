@@ -146,9 +146,11 @@ export function buildM44Scene3DFromUniversal(
         const segMesh = createTubeBetween(`orbit-${o.id}-${i}`, p0, p1, 0.025, 4, "#334155");
         m44Objects.push({
           id: `orbit-ring-${o.id}-${i}`,
+          name: `Orbit Ring ${o.id} #${i}`,
+          parentId: null,
           mesh: segMesh,
           transform: { position: vec3(0, 0, 0), rotationRad: vec3(0, 0, 0), scale: vec3(1, 1, 1) },
-          material: { fill: "#475569", ambient: 0.7, diffuse: 0.5, specular: 0, shininess: 1, opacity: 0.65, doubleSided: true },
+          material: { id: `mat-orbit-${o.id}-${i}`, fill: "#475569", ambient: 0.7, diffuse: 0.5, specular: 0, shininess: 1, opacity: 0.65, doubleSided: true },
           visible: true,
           castShadow: false,
         });
@@ -166,6 +168,8 @@ export function buildM44Scene3DFromUniversal(
 
     m44Objects.push({
       id: o.id,
+      name: o.label || o.id,
+      parentId: o.parentId ?? null,
       mesh: geomCache.getOrCreate(o),
       transform: {
         position: vec3(wp.x, wp.y, wp.z),
@@ -173,6 +177,7 @@ export function buildM44Scene3DFromUniversal(
         scale: vec3(o.transform.scale.x, o.transform.scale.y, o.transform.scale.z),
       },
       material: {
+        id: `mat-${o.id}`,
         fill: o.material.fill,
         ambient: o.material.ambient,
         diffuse: o.material.diffuse,
@@ -196,9 +201,11 @@ export function buildM44Scene3DFromUniversal(
     const tubeMesh = createTubeBetween(c.id, vec3(pFrom.x, pFrom.y, pFrom.z), vec3(pTo.x, pTo.y, pTo.z), c.radius, 6, c.color);
     m44Objects.push({
       id: `conn-${c.id}`,
+      name: `Connection ${c.id}`,
+      parentId: null,
       mesh: tubeMesh,
       transform: { position: vec3(0, 0, 0), rotationRad: vec3(0, 0, 0), scale: vec3(1, 1, 1) },
-      material: { fill: c.color, ambient: 0.45, diffuse: 0.75, specular: 0.25, shininess: 16, opacity: 0.92, doubleSided: true },
+      material: { id: `mat-conn-${c.id}`, fill: c.color, ambient: 0.45, diffuse: 0.75, specular: 0.25, shininess: 16, opacity: 0.92, doubleSided: true },
       visible: true,
       castShadow: false,
     });

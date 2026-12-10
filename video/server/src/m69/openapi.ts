@@ -7,7 +7,7 @@ import { M69_API_VERSION, M69_ERROR_CODES, M69_SCHEMA_VERSION } from "./contract
 import { M69_EVENT_TYPES } from "./realtimeBus.js";
 
 export interface M69RouteSpec {
-  method: "GET" | "POST";
+  method: "GET" | "POST" | "PATCH" | "PUT" | "DELETE";
   path: string;
   tag: string;
   summary: string;

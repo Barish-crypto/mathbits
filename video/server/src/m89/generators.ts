@@ -75,7 +75,7 @@ export function buildSceneSvg(exp: M87ComposedExperience, sceneIndex: number): s
   <rect x="24" y="22" width="672" height="5" rx="2" fill="${accent}" />
   <text x="44" y="54" fill="#f8fafc" font-size="18" font-family="sans-serif" font-weight="bold">Scene ${sceneIndex + 1}: ${escXml(scene.title)}</text>
   <text x="44" y="76" fill="#94a3b8" font-size="12" font-family="sans-serif">Topic: ${escXml(exp.topic)} · Domain: ${escXml(exp.domain)} · Duration: ${scene.durationSec}s · Model: ${escXml(scene.modelBinding?.modelId ?? "explanatory")}</text>
-  <text x="44" y="102" fill="#cbd5e1" font-size="12" font-family="sans-serif">Visual: ${escXml(scene.visualComposition.primaryVisualElement)} (${escXml(scene.visualComposition.mode)})</text>
+  <text x="44" y="102" fill="#cbd5e1" font-size="12" font-family="sans-serif">Visual: ${escXml(scene.visualComposition.primaryVisualElement)} (${escXml(scene.visualComposition.renderMode)})</text>
   <text x="44" y="128" fill="#64748b" font-size="11" font-family="sans-serif">Actual Computed Model Outputs:</text>
   ${rows}
   <text x="44" y="310" fill="#64748b" font-size="10" font-family="sans-serif">Concepts: ${escXml(scene.conceptsCovered.join(", ") || exp.topic)}</text>
@@ -452,10 +452,10 @@ export function buildPptxArchive(params: {
     slidesData.push({
       title: `Scene ${i + 1}: ${sc.title}`,
       bullets: [
-        `Visual: ${sc.visualComposition.primaryVisualElement} (${sc.visualComposition.mode}) · Duration: ${sc.durationSec}s`,
+        `Visual: ${sc.visualComposition.primaryVisualElement} (${sc.visualComposition.renderMode}) · Duration: ${sc.durationSec}s`,
         `Concepts: ${sc.conceptsCovered.join(", ") || exp.topic}`,
         `Explanation: ${narration}`,
-        ...(sc.interactionPolicy === "user_controlled"
+        ...(sc.executionPolicy === "user_controlled"
           ? ["Interactive Scene: Static snapshot shown here; live controls are available in the Web Experience."]
           : []),
       ],
@@ -746,7 +746,7 @@ export function buildEducationalPdfReport(params: {
   exp.scenes.forEach((sc, idx) => {
     lines.push(`Scene ${idx + 1}: ${sc.title} (${sc.durationSec}s)`);
     lines.push(...wrapLine(`  Concepts: ${sc.conceptsCovered.join(", ") || exp.topic}`));
-    lines.push(...wrapLine(`  Visual: ${sc.visualComposition.primaryVisualElement} (${sc.visualComposition.mode})`));
+    lines.push(...wrapLine(`  Visual: ${sc.visualComposition.primaryVisualElement} (${sc.visualComposition.renderMode})`));
     const nar = sc.narrationSegments.map((n) => n.text).join(" ");
     lines.push(...wrapLine(`  Explanation: ${nar}`));
     lines.push("");

@@ -193,7 +193,7 @@ describe("M8.5 — Interactive Science Lab (Physics, Chemistry, Biology, Earth &
 
   it("serves all live M6.9 API v1 /api/v1/science/* endpoints cleanly", async () => {
     const db = new DatabaseSync(":memory:");
-    const user = { id: "m85-tester", role: "admin" as const };
+    const user = { id: "m85-tester", email: "m85@local", role: "admin" as const };
     const call = async (method: string, reqPath: string, body?: Record<string, unknown>) => {
       let status = 200;
       let payload: any = null;

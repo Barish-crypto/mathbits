@@ -701,4 +701,23 @@ describe("ApiRouter", () => {
     const out = await call(router, { method: "GET", path: "/api/unknown" });
     assert.equal(out.statusCode, 404);
   });
+
+  it("registers all 7 modular legacy API sub-routers with unique IDs", async () => {
+    const { LEGACY_API_SUB_ROUTERS } = await import("./routes.js");
+    assert.equal(LEGACY_API_SUB_ROUTERS.length, 7);
+    const ids = new Set(LEGACY_API_SUB_ROUTERS.map((r) => r.id));
+    assert.equal(ids.size, 7, "Legacy API sub-router IDs must be unique");
+    assert.deepEqual(
+      LEGACY_API_SUB_ROUTERS.map((r) => r.domain),
+      [
+        "core_ops_auth_jobs_publishing",
+        "m43_m45_m5_pipelines",
+        "m6_control_plane_create_observability",
+        "free_produce_brands_visual_audio_content",
+        "knowledge_research_graph_teacher_prompts_analysis",
+        "virtual_studio_qa_creative_strategy_continuity_cinematic_learning",
+        "autonomous_studio_creator_distribution_bi_autopilot",
+      ]
+    );
+  });
 });

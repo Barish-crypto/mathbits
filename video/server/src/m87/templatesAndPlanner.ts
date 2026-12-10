@@ -585,7 +585,7 @@ export function buildSemanticExperiencePlan(
         concepts: ["Population", "Fitness Function", "Deterministic Seed"],
         executionPolicy: "fixed_duration",
         durationSec: 6,
-        layout: "visualization_with_narration",
+        layout: "split_screen_explanation",
         primaryVisualElement: "Chromosome Population & Fitness Distribution",
         narrationScript:
           "A genetic algorithm begins with a population of encoded candidate chromosomes evaluated by a fitness function under a reproducible seed.",

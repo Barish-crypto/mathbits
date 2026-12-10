@@ -28,7 +28,7 @@ async function invokeM69(
   };
   const handled = await handleM69V1Request(
     db,
-    { method, path: reqPath, user: { id: "m87-tester", role: "admin" as const }, body },
+    { method, path: reqPath, user: { id: "m87-tester", email: "m87@local", role: "admin" as const }, body },
     res
   );
   assert.ok(handled, `Expected M6.9 router to handle ${method} ${reqPath}`);

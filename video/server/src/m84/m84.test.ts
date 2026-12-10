@@ -321,7 +321,7 @@ describe("M8.4 Interactive Algorithm & Mathematics Lab", () => {
 
   it("serves all live M6.9 API v1 /api/v1/lab/* endpoints with canonical envelopes", async () => {
     const db = new DatabaseSync(":memory:");
-    const user = { id: "m84-tester", role: "admin" as const };
+    const user = { id: "m84-tester", email: "m84@local", role: "admin" as const };
     const call = async (method: string, reqPath: string, body?: Record<string, unknown>) => {
       let status = 200;
       let payload: any = null;

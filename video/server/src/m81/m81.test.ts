@@ -81,18 +81,18 @@ describe("M8.1 — Interactive Visualization Engine (Semantic-Driven)", () => {
   it("3. DEMO A — Bitcoin Proof of Work uses REAL SHA-256 computation & interactive nonce/mining transitions", () => {
     const engine = new M81InteractiveVisualizationEngine();
     const exp0 = engine.createExperience({ topic: "Thuật toán Bitcoin", params: { nonce: 0, difficultyZeros: 2 } });
-    const state0 = exp0.scene.engineState as ReturnType<typeof computeBitcoinPowState>;
+    const state0 = exp0.scene.engineState as unknown as ReturnType<typeof computeBitcoinPowState>;
     const verifyHash = doubleSha256Hex(state0.serializedHeader);
     assert.equal(state0.doubleSha256, verifyHash.second, "Must compute real double SHA-256");
 
     // Changing nonce changes real SHA-256 hash immediately (avalanche effect)
     const exp1 = engine.applyInteraction(exp0, { action: "update_parameter", parameterKey: "nonce", parameterValue: 1 });
-    const state1 = exp1.scene.engineState as ReturnType<typeof computeBitcoinPowState>;
+    const state1 = exp1.scene.engineState as unknown as ReturnType<typeof computeBitcoinPowState>;
     assert.notEqual(state1.doubleSha256, state0.doubleSha256);
 
     // Mining finds a genuinely valid nonce whose real double SHA-256 starts with "00"
     const mined = engine.applyInteraction(exp1, { action: "mine_next_valid_nonce" });
-    const minedState = mined.scene.engineState as ReturnType<typeof computeBitcoinPowState>;
+    const minedState = mined.scene.engineState as unknown as ReturnType<typeof computeBitcoinPowState>;
     assert.equal(minedState.isValidBlock, true);
     assert.ok(minedState.doubleSha256.startsWith("00"), `Expected 00 prefix, got ${minedState.doubleSha256}`);
     assert.equal(mined.validation.passed, true);
@@ -101,15 +101,15 @@ describe("M8.1 — Interactive Visualization Engine (Semantic-Driven)", () => {
   it("4. DEMO B — Neural Network interactive weight & activation adjustments update forward propagation accurately", () => {
     const engine = new M81InteractiveVisualizationEngine();
     const exp0 = engine.createExperience({ topic: "Mạng nơ-ron nhân tạo" });
-    const s0 = exp0.scene.engineState as ReturnType<typeof computeNeuralNetworkState>;
+    const s0 = exp0.scene.engineState as unknown as ReturnType<typeof computeNeuralNetworkState>;
 
     const exp1 = engine.applyInteraction(exp0, { action: "update_parameter", parameterKey: "w11", parameterValue: 1.8 });
-    const s1 = exp1.scene.engineState as ReturnType<typeof computeNeuralNetworkState>;
+    const s1 = exp1.scene.engineState as unknown as ReturnType<typeof computeNeuralNetworkState>;
     assert.ok(s1.z1[0] > s0.z1[0], "Increasing w11 with positive x0 must increase z1[0]");
     assert.notEqual(s1.yHat, s0.yHat, "Changing synaptic weight must change output yHat");
 
     const exp2 = engine.applyInteraction(exp1, { action: "update_parameter", parameterKey: "activation", parameterValue: "tanh" });
-    const s2 = exp2.scene.engineState as ReturnType<typeof computeNeuralNetworkState>;
+    const s2 = exp2.scene.engineState as unknown as ReturnType<typeof computeNeuralNetworkState>;
     assert.equal(s2.params.activation, "tanh");
     assert.notEqual(s2.a1[0], s1.a1[0]);
   });
@@ -117,14 +117,14 @@ describe("M8.1 — Interactive Visualization Engine (Semantic-Driven)", () => {
   it("5. DEMO C — Genetic Algorithm interactive evolution executes selection, crossover, mutation & advances fitness", () => {
     const engine = new M81InteractiveVisualizationEngine();
     const g0 = engine.createExperience({ topic: "Thuật toán di truyền" });
-    const s0 = g0.scene.engineState as ReturnType<typeof computeGeneticAlgorithmState>;
+    const s0 = g0.scene.engineState as unknown as ReturnType<typeof computeGeneticAlgorithmState>;
     assert.equal(s0.params.generation, 0);
 
     let cur = g0;
     for (let i = 0; i < 6; i++) {
       cur = engine.applyInteraction(cur, { action: "run_next_generation" });
     }
-    const s6 = cur.scene.engineState as ReturnType<typeof computeGeneticAlgorithmState>;
+    const s6 = cur.scene.engineState as unknown as ReturnType<typeof computeGeneticAlgorithmState>;
     assert.equal(s6.params.generation, 6);
     assert.ok(s6.bestFitness >= s0.bestFitness, "Elitism guarantees non-decreasing best fitness");
     assert.equal(s6.generationHistory.length, 7);

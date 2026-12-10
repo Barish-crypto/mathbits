@@ -125,14 +125,14 @@ export class M86ExperimentController {
             ? this.m82Runtime.controlSession(rec.m82SessionId, { action: "run_steps", steps: opts.steps })
             : created;
         session.outputs = { ...ran.observableOutputs };
-        session.stepIndex = ran.currentStep;
+        session.stepIndex = ran.stepIndex;
         session.visualization = {
           engine: "m81_synced_scene",
           sceneId: ran.visualScene.sceneId,
           visualizationType: ran.visualScene.visualizationType,
-          nodes: ran.visualScene.nodes,
-          edges: ran.visualScene.edges,
-          activeConceptIds: ran.visualScene.activeConceptIds,
+          nodes: ran.visualScene.objects,
+          edges: ran.visualScene.relationships,
+          activeConceptIds: [ran.visualScene.conceptId],
           metrics: ran.observableOutputs,
         };
       } else {
@@ -145,14 +145,14 @@ export class M86ExperimentController {
             ? this.m82Runtime.controlSession(rec.m82SessionId, { action: "run_steps", steps: opts.steps })
             : updated;
         session.outputs = { ...finalM82.observableOutputs };
-        session.stepIndex = finalM82.currentStep;
+        session.stepIndex = finalM82.stepIndex;
         session.visualization = {
           engine: "m81_synced_scene",
           sceneId: finalM82.visualScene.sceneId,
           visualizationType: finalM82.visualScene.visualizationType,
-          nodes: finalM82.visualScene.nodes,
-          edges: finalM82.visualScene.edges,
-          activeConceptIds: finalM82.visualScene.activeConceptIds,
+          nodes: finalM82.visualScene.objects,
+          edges: finalM82.visualScene.relationships,
+          activeConceptIds: [finalM82.visualScene.conceptId],
           metrics: finalM82.observableOutputs,
         };
       }
@@ -465,7 +465,7 @@ export class M86ExperimentController {
           this.m82Runtime.controlSession(rec.m82SessionId, { action: "resume" });
           const next = this.m82Runtime.controlSession(rec.m82SessionId, { action: "step_forward" });
           rec.session.outputs = { ...next.observableOutputs };
-          rec.session.stepIndex = next.currentStep;
+          rec.session.stepIndex = next.stepIndex;
         }
         this.pushTimeline(rec, "EXECUTION_RESUMED", "Execution resumed.");
         return structuredClone(rec.session);
@@ -503,14 +503,14 @@ export class M86ExperimentController {
         if (rec.model.engineSource === "m82_simulation" && rec.m82SessionId) {
           const next = this.m82Runtime.controlSession(rec.m82SessionId, { action: "step_forward" });
           rec.session.outputs = { ...next.observableOutputs };
-          rec.session.stepIndex = next.currentStep;
+          rec.session.stepIndex = next.stepIndex;
           rec.session.visualization = {
             engine: "m81_synced_scene",
             sceneId: next.visualScene.sceneId,
             visualizationType: next.visualScene.visualizationType,
-            nodes: next.visualScene.nodes,
-            edges: next.visualScene.edges,
-            activeConceptIds: next.visualScene.activeConceptIds,
+            nodes: next.visualScene.objects,
+            edges: next.visualScene.relationships,
+            activeConceptIds: [next.visualScene.conceptId],
             metrics: next.observableOutputs,
           };
         } else {
@@ -526,14 +526,14 @@ export class M86ExperimentController {
         }
         const prev = this.m82Runtime.controlSession(rec.m82SessionId, { action: "step_backward" });
         rec.session.outputs = { ...prev.observableOutputs };
-        rec.session.stepIndex = prev.currentStep;
+        rec.session.stepIndex = prev.stepIndex;
         rec.session.visualization = {
           engine: "m81_synced_scene",
           sceneId: prev.visualScene.sceneId,
           visualizationType: prev.visualScene.visualizationType,
-          nodes: prev.visualScene.nodes,
-          edges: prev.visualScene.edges,
-          activeConceptIds: prev.visualScene.activeConceptIds,
+          nodes: prev.visualScene.objects,
+          edges: prev.visualScene.relationships,
+          activeConceptIds: [prev.visualScene.conceptId],
           metrics: prev.observableOutputs,
         };
         this.pushTimeline(rec, "STEP_EXECUTED", `Stepped backward -> step ${rec.session.stepIndex}.`);

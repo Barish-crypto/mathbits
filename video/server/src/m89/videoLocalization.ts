@@ -439,7 +439,7 @@ export function localizeSceneContent(
   if (localizedScript) {
     const safeDur = Math.max(1.5, Number(scene.durationSec) || 6);
     const rawCues = buildVoiceSyncedSubtitles(localizedScript, safeDur, {
-      maxCharsPerCue: 46,
+      maxChars: 46,
       minCueSec: 1.2,
       maxCueSec: 4.5,
     });

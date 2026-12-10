@@ -78,7 +78,7 @@ export function assertTenantOwnership(
 export function scrubSecretsFromObject<T>(value: T): T {
   if (value === null || value === undefined) return value;
   if (typeof value === "string") {
-    let cleaned = value;
+    let cleaned: string = value;
     for (const pat of SECRET_VALUE_PATTERNS) {
       cleaned = cleaned.replace(pat, "[REDACTED]");
     }
