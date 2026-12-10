@@ -452,6 +452,19 @@ def write_snapshot(snap, path=OUT, retries=3, retry_delay=0.05):
     raise last_err
 
 
+def format_status_line(snap, out_path):
+    ea_st = (snap.get("ea_heartbeat") or {}).get("status", "N/A")
+    mode = (snap.get("account") or {}).get("trade_mode", "UNKNOWN")
+    sess = snap.get("session", "UNKNOWN")
+    aff = (snap.get("risk_budget_check") or {}).get("m1_affordable")
+    budget = "OK" if aff is True else ("OVER" if aff is False else "N/A")
+    return (
+        f"{snap['mt5_connection']} | mode={mode} | session={sess} "
+        f"| data={snap['market_data_status']} | monitor={snap['monitoring_status']} "
+        f"| news={snap['news_control_state']} | ea={ea_st} | budget={budget} -> {out_path}"
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Write a read-only MT5 snapshot for the Master Brain.")
     parser.add_argument("--symbol", default=DEFAULT_SYMBOL)
@@ -465,14 +478,7 @@ def main(argv=None):
         try:
             snap = collect(mt5, args.symbol, args.server_offset_hours, news_csv=args.news_csv, ea_log=args.ea_log)
             write_snapshot(snap, args.out)
-            ea_st = snap.get("ea_heartbeat", {}).get("status", "N/A")
-            mode = snap.get("account", {}).get("trade_mode", "UNKNOWN")
-            print(
-                f"{snap['mt5_connection']} | mode={mode} | data={snap['market_data_status']} "
-                f"| monitor={snap['monitoring_status']} | news={snap['news_control_state']} "
-                f"| ea={ea_st} -> {args.out}",
-                flush=True,
-            )
+            print(format_status_line(snap, args.out), flush=True)
         except KeyboardInterrupt:
             return 0
         except Exception as exc:

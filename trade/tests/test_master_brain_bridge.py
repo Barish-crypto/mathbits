@@ -302,6 +302,14 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 12, 10, 0, tzinfo=UTC), 2), "WEEKEND")
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 10, 3, 0, tzinfo=UTC), 2), "ASIA")
 
+    def test_format_status_line_includes_session_and_budget(self):
+        snap = self.mod.collect(FakeApi(), now=NOW)
+        snap["risk_budget_check"] = {"effective_cap_usd": 4.91, "m1_atr_stop_usd": 3.0, "m1_affordable": True}
+        line = self.mod.format_status_line(snap, "out.json")
+        self.assertIn("mode=DEMO", line)
+        self.assertIn("session=LONDON_NY_OVERLAP", line)
+        self.assertIn("budget=OK", line)
+
 
 if __name__ == "__main__":
     unittest.main()
