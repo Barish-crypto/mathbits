@@ -19,6 +19,7 @@ import { DatabaseSync } from "node:sqlite";
 import { describe, it } from "node:test";
 import { handleM69V1Request } from "../m69/router.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
+import { loadLearningDomainStats, recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
   conductAutonomousResearch,
@@ -446,5 +447,58 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     });
     assert.equal(statusRes.status, 200);
     assert.ok(Number(statusRes.payload.data?.totalCompleted ?? 0) >= 1);
+  });
+
+  it("9. Verifies Chemistry & Astronomy ontology/research + Knowledge Graph & Learning Memory feedback loop", () => {
+    const chemTruth = buildM810SemanticTruth("Atomic Structure and pH Scale", "en");
+    assert.equal(chemTruth.domain, "chemistry");
+    const chemResearch = conductAutonomousResearch(chemTruth);
+    assert.equal(chemResearch.fabricatedCitations, false);
+    assert.ok(chemResearch.domainVerificationChecks.some((c) => c.checkId === "chem_bohr_ph_stoichiometry" && c.passed));
+
+    const astroTruth = buildM810SemanticTruth("Solar System Orbits and Kepler Laws", "en");
+    assert.equal(astroTruth.domain, "astronomy");
+    const astroResearch = conductAutonomousResearch(astroTruth);
+    assert.equal(astroResearch.fabricatedCitations, false);
+    assert.ok(astroResearch.domainVerificationChecks.some((c) => c.checkId === "astro_kepler_escape_velocity" && c.passed));
+
+    const tmpStore = fs.mkdtempSync(path.join(os.tmpdir(), "m811-kg-learn-"));
+    const stats = recordJobToKnowledgeAndLearning({
+      storeDir: tmpStore,
+      jobId: "test_job_chem_1",
+      topic: chemTruth.normalizedTopic,
+      domain: chemTruth.domain,
+      coreConcepts: chemResearch.establishedFacts,
+      overallScore: 93.5,
+      sceneCount: 3,
+      totalDurationMs: 14200,
+      visualFrameQa: {
+        status: "PASSED",
+        openingLuma: 34.5,
+        openingNotBlack: true,
+        avgSceneDelta: 18.2,
+        scenesVisuallyDistinct: true,
+        motionDelta: 4.1,
+        motionDetected: true,
+        sampledTimestampsSec: [0, 1, 2.2, 3, 9, 15],
+        warnings: [],
+        checkedAt: new Date().toISOString(),
+      },
+    });
+    assert.ok(stats.knowledgeNodesCount >= 4);
+    assert.ok(stats.knowledgeEdgesCount >= 3);
+    assert.equal(stats.learningEntriesCount, 1);
+
+    const loadedStats = loadLearningDomainStats(tmpStore);
+    assert.equal(loadedStats.chemistry?.runs, 1);
+    assert.equal(loadedStats.chemistry?.avgScore, 93.5);
+    assert.equal(loadedStats.chemistry?.visualQaPassRate, 1);
+
+    const sel = selectAutonomousTopic({
+      queuePath: path.join(tmpStore, "queue.json"),
+      producedTopics: [{ topic: chemTruth.normalizedTopic, normalizedTopic: chemTruth.normalizedTopic, domain: "chemistry" }],
+      learningDomainStats: loadedStats,
+    });
+    assert.notEqual(sel.domain, "chemistry", "Learning-guided diversity rotates away from just-produced chemistry domain");
   });
 });
