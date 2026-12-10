@@ -713,4 +713,29 @@ describe("M8.9 — Universal Experience Exporter", () => {
     assert.match(visual0.vf, /fade=t=in/);
     assert.doesNotMatch(visual0.vf, /fade=t=out/);
   });
+
+  it("13. QuickSort uses dedicated pivot-partition blueprint (never Merge Sort claims) & Viral Motion Engine hooks/modes resolve accurately", async () => {
+    const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
+    const composer = new M87ExperienceComposerEngine();
+    const qsExp = await composer.composeFromTopic({ topic: "QuickSort" });
+    assert.equal(qsExp.domain, "algorithms");
+    assert.equal(qsExp.scenes.length, 3);
+    assert.ok(qsExp.scenes.some((s) => /pivot/i.test(s.title) || /qs_pivot_partition/i.test(s.sceneId)));
+    const allScripts = qsExp.scenes.flatMap((s) => s.narrationSegments.map((seg) => seg.text)).join(" ");
+    assert.doesNotMatch(allScripts, /Merge Sort|preserves stable/i, "QuickSort must never copy Merge Sort stability claims");
+    assert.match(allScripts, /O\(n squared\)|pivot/i, "QuickSort must accurately discuss pivot & worst-case O(n^2)");
+
+    assert.deepEqual(resolveViralVisualMode("QuickSort", qsExp.title, "algorithms"), {
+      visualMode: "sorting",
+      sortMode: "quick_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Binary Search", "Binary Search", "algorithms"), {
+      visualMode: "binary_search",
+      sortMode: "merge_sort",
+    });
+    const qsHook = getViralHookLines("QuickSort", qsExp.title, "vi").join(" ");
+    assert.match(qsHook, /QuickSort|O\(n\^2\)/i);
+    const bsHook = getViralHookLines("Binary Search", "Binary Search", "vi").join(" ");
+    assert.match(bsHook, /20 BƯỚC/i);
+  });
 });

@@ -363,6 +363,46 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
       "Mỗi bước giảm một nửa dữ liệu giúp đạt độ phức tạp O(log n). Ngay cả với một triệu phần tử đã sắp xếp, thuật toán chỉ cần tối đa 20 bước.",
   },
 
+  // 6a. QuickSort
+  qs_pivot_partition: {
+    title: "1. Chọn Pivot & Phân hoạch tại chỗ",
+    purpose: "Đưa số nhỏ hơn pivot sang trái, lớn hơn sang phải ngay trong mảng.",
+    script:
+      "QuickSort chọn một phần tử chốt pivot rồi phân hoạch tại chỗ: số nhỏ hơn dạt sang trái, số lớn hơn dạt sang phải.",
+  },
+  qs_recursive_sort: {
+    title: "2. Đệ quy khóa chặt từng vị trí Pivot",
+    purpose: "Mỗi pivot sau phân hoạch đã nằm đúng chỗ cuối cùng mãi mãi.",
+    script:
+      "Sau mỗi lần phân hoạch, pivot đứng đúng vị trí cuối cùng! QuickSort lặp lại đệ quy trên hai nửa trái phải cực nhanh.",
+  },
+  qs_complexity_tradeoff: {
+    title: "3. Trung bình O(n log n) vs Bẫy Pivot O(n^2)",
+    purpose: "Cực nhanh thực tế nhưng không ổn định và dễ tụt O(n^2) nếu chọn pivot xấu.",
+    script:
+      "QuickSort trung bình đạt O(n log n) tốn rất ít RAM, nhưng chọn pivot xấu trên mảng đã sắp xếp sẽ rơi vào bẫy O(n^2).",
+  },
+
+  // 6b. Bubble Sort
+  bsort_adjacent_swap: {
+    title: "1. So sánh từng cặp kề & Đổi chỗ",
+    purpose: "Nếu phần tử bên trái lớn hơn bên phải thì đổi chỗ ngay lập tức.",
+    script:
+      "Bubble Sort duyệt từng cặp phần tử đứng kề nhau và đổi chỗ ngay nếu số bên trái lớn hơn số bên phải.",
+  },
+  bsort_pass_bubble: {
+    title: "2. Số lớn nhất nổi bọt về cuối mảng",
+    purpose: "Mỗi vòng lặp khóa chắc phần tử lớn nhất còn lại về phía bên phải.",
+    script:
+      "Sau mỗi lượt quét, giá trị lớn nhất còn lại sẽ nổi dần sang phải giống như bong bóng trồi lên mặt nước.",
+  },
+  bsort_complexity: {
+    title: "3. Đơn giản, ổn định — Nhưng chậm O(n^2)",
+    purpose: "Dễ học và ổn định nhưng quá chậm khi dữ liệu lên hàng nghìn phần tử.",
+    script:
+      "Bubble Sort ổn định và chỉ tốn O(1) bộ nhớ phụ, nhưng độ phức tạp O(n^2) khiến nó rất chậm với mảng lớn.",
+  },
+
   // 6. Merge Sort / Divide & Conquer Sorting
   ms_divide_halves: {
     title: "1. Chia mảng thành các mảng con",

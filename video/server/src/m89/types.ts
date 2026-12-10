@@ -43,6 +43,8 @@ export interface M89ExportOptions {
   audioMode?: M89AudioMode;
   /** On-screen text & subtitle locale for rendered video (defaults to "vi" — Vietnamese). */
   locale?: M89VideoLocaleOption;
+  /** Optional brand badge override (defaults to MathBits / BRAND_NAME env). */
+  brandName?: string;
   /** Optional recently used music track titles/basenames to rotate away from. */
   excludeMusicTracks?: string[];
   includeQualityReport?: boolean;

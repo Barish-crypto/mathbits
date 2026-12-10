@@ -1,0 +1,219 @@
+import fs from "node:fs";
+import path from "node:path";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { promisify } from "node:util";
+import type { M87ComposedExperience } from "../m87/types.js";
+import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
+import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
+import {
+  DEFAULT_M89_VIDEO_LOCALE,
+  localizeMetricLabel,
+  localizeMetricValue,
+  localizeSceneContent,
+  localizeTopicTitle,
+  type M89VideoLocale,
+} from "./videoLocalization.js";
+
+const execFileAsync = promisify(execFile);
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const RENDERER_SCRIPT = path.join(__dirname, "viralMotionRenderer.py");
+
+let cachedAvailable: boolean | null = null;
+
+export async function isViralMotionEngineAvailable(): Promise<boolean> {
+  if (process.env.M89_DISABLE_VIRAL_ENGINE === "1") return false;
+  if (cachedAvailable !== null) return cachedAvailable;
+  if (!fs.existsSync(RENDERER_SCRIPT)) {
+    cachedAvailable = false;
+    return false;
+  }
+  try {
+    await execFileAsync("python", ["-c", "import PIL, numpy"], { timeout: 6000 });
+    cachedAvailable = true;
+  } catch {
+    cachedAvailable = false;
+  }
+  return cachedAvailable;
+}
+
+export type ViralVisualMode =
+  | "sorting"
+  | "binary_search"
+  | "ai"
+  | "cryptography"
+  | "astar"
+  | "physics"
+  | "biology"
+  | "mathematics";
+
+export function resolveViralVisualMode(
+  topic: string,
+  title: string,
+  domainKind: string
+): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
+  const txt = `${topic} ${title}`.toLowerCase();
+  if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
+    return { visualMode: "binary_search", sortMode: "merge_sort" };
+  }
+  if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
+    return { visualMode: "astar", sortMode: "merge_sort" };
+  }
+  if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
+    return { visualMode: "sorting", sortMode: "quick_sort" };
+  }
+  if (/bubble\s*sort|sắp xếp nổi bọt/.test(txt)) {
+    return { visualMode: "sorting", sortMode: "bubble_sort" };
+  }
+  if (/merge\s*sort|sắp xếp trộn|sorting/.test(txt)) {
+    return { visualMode: "sorting", sortMode: "merge_sort" };
+  }
+  if (domainKind === "ai") return { visualMode: "ai", sortMode: "merge_sort" };
+  if (domainKind === "cryptography") return { visualMode: "cryptography", sortMode: "merge_sort" };
+  if (domainKind === "physics") return { visualMode: "physics", sortMode: "merge_sort" };
+  if (domainKind === "biology") return { visualMode: "biology", sortMode: "merge_sort" };
+  if (domainKind === "mathematics") return { visualMode: "mathematics", sortMode: "merge_sort" };
+  return { visualMode: "sorting", sortMode: "merge_sort" };
+}
+
+export function getViralHookLines(topic: string, title: string, locale: M89VideoLocale): string[] {
+  const txt = `${topic} ${title}`.toLowerCase();
+  if (locale === "vi") {
+    if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
+      return ["QuickSort nhanh thần tốc...", "nhưng 1 sai lầm làm nó chậm O(n^2)!"];
+    }
+    if (/merge\s*sort|sắp xếp trộn/.test(txt)) {
+      return ["Tại sao Merge Sort KHÔNG BAO GIỜ", "rơi vào bẫy O(n^2)?"];
+    }
+    if (/bubble\s*sort|sắp xếp nổi bọt/.test(txt)) {
+      return ["Bubble Sort nổi bọt thế nào?", "Vì sao dev ít dùng cho mảng lớn?"];
+    }
+    if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
+      return ["1 TRIỆU phần tử — Tìm đúng", "chỉ trong 20 BƯỚC?!"];
+    }
+    if (/bitcoin|sha-?256|proof of work|blockchain/.test(txt)) {
+      return ["Đổi đúng 1 KÝ TỰ — Toàn bộ", "mã băm Bitcoin nổ tung!"];
+    }
+    if (/neural|mạng nơ-ron|deep learning|backprop/.test(txt)) {
+      return ["Mạng Nơ-ron học cách dự đoán", "chỉ bằng phép nhân ma trận?"];
+    }
+    if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
+      return ["Cách Google Maps & Game tìm", "đường ngắn nhất trong 1ms!"];
+    }
+    if (/projectile|ném xiên|gravity|trọng trường/.test(txt)) {
+      return ["Ném cùng 1 lực — Trên Sao Hỏa", "bay XA GẤP 2.6 LẦN Trái Đất!"];
+    }
+    if (/dna|adn|helix|nhân đôi/.test(txt)) {
+      return ["3 TỶ cặp base DNA tự nhân đôi", "gần như KHÔNG SAI SÓT!"];
+    }
+    if (/calculus|derivative|integral|giải tích|đạo hàm/.test(txt)) {
+      return ["Đạo hàm & Tích phân thực chất", "là 2 mặt của cùng 1 đồng xu!"];
+    }
+  }
+  const localized = localizeTopicTitle(topic, title, locale);
+  return [localized];
+}
+
+export async function renderViralMotionVideoOnly(params: {
+  experience: M87ComposedExperience;
+  sceneSnapshots: SceneSimulationSnapshot[] | null;
+  sceneDurs: number[];
+  width: number;
+  height: number;
+  fps: number;
+  bitrateKbps: number;
+  locale?: M89VideoLocale;
+  brandName?: string;
+  tempDir: string;
+  destVideoPath: string;
+  timeoutMs: number;
+}): Promise<boolean> {
+  const available = await isViralMotionEngineAvailable();
+  if (!available) return false;
+
+  const {
+    experience,
+    sceneSnapshots,
+    sceneDurs,
+    width,
+    height,
+    fps,
+    bitrateKbps,
+    tempDir,
+    destVideoPath,
+    timeoutMs,
+  } = params;
+  const locale: M89VideoLocale = params.locale ?? DEFAULT_M89_VIDEO_LOCALE;
+  const brandName = resolveBrandName(params.brandName);
+  const theme = resolveDomainTheme(experience.domain, experience.topic, locale);
+  const { visualMode, sortMode } = resolveViralVisualMode(
+    experience.topic,
+    experience.title,
+    theme.kind
+  );
+  const hookLines = getViralHookLines(experience.topic, experience.title, locale);
+
+  const activeSession = experience.activeControllerSessionId
+    ? experience.controllerSessions[experience.activeControllerSessionId]
+    : Object.values(experience.controllerSessions)[0];
+  const baseOutputs = activeSession?.outputs ?? {};
+
+  const scenesPayload = experience.scenes.map((scene, i) => {
+    const dur = sceneDurs[i] ?? Math.max(2, Number(scene.durationSec) || 6);
+    const loc = localizeSceneContent(scene, experience, locale);
+    const snap = sceneSnapshots?.[i];
+    const outputs = snap?.outputs ?? baseOutputs;
+    const statPills: Array<[string, string]> = Object.entries(outputs)
+      .slice(0, 3)
+      .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(String(v), locale)]);
+
+    // Scale cues proportionally to rendered scene duration
+    const rawDur = Math.max(0.5, Number(scene.durationSec) || dur);
+    const scale = dur / rawDur;
+    const cues =
+      loc.subtitleCues.length > 0
+        ? loc.subtitleCues.map((c) => ({
+            startSec: Number(((Number(c.startSec) || 0) * scale).toFixed(3)),
+            endSec: Number(((Number(c.endSec) || rawDur) * scale).toFixed(3)),
+            text: c.text,
+          }))
+        : [{ startSec: 0, endSec: dur, text: loc.purpose || loc.title }];
+
+    return {
+      sceneId: scene.sceneId,
+      title: loc.title,
+      purpose: loc.purpose,
+      durationSec: dur,
+      statPills,
+      cues,
+    };
+  });
+
+  const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
+  const payload = {
+    width,
+    height,
+    fps,
+    bitrateKbps,
+    accent: theme.accent,
+    accentAlt: theme.accentAlt,
+    domainKind: theme.kind,
+    domainBadge: theme.badge,
+    visualMode,
+    sortMode,
+    brandName,
+    hookLines,
+    totalDurationSec,
+    scenes: scenesPayload,
+  };
+
+  const payloadPath = path.join(tempDir, "viral_payload.json");
+  fs.writeFileSync(payloadPath, JSON.stringify(payload), "utf8");
+
+  await execFileAsync("python", [RENDERER_SCRIPT, payloadPath, destVideoPath], {
+    timeout: Math.max(timeoutMs, 180_000),
+    maxBuffer: 16 * 1024 * 1024,
+  });
+
+  return fs.existsSync(destVideoPath) && fs.statSync(destVideoPath).size > 20_000;
+}

@@ -17,6 +17,7 @@ import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
+import { renderViralMotionVideoOnly } from "./viralMotionBridge.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   localizeSceneContent,
@@ -126,96 +127,129 @@ export async function renderExperienceToMp4(params: {
     // Real deterministic M8.2 per-scene simulation states (advances nonce/epoch/A* across scenes)
     const sceneSnapshots = buildSceneSimulationSnapshots(experience, experience.scenes.length);
 
-    let elapsedSec = 0;
     let allSafeZoneCompliant = true;
-    for (let i = 0; i < experience.scenes.length; i++) {
+    let effectiveSceneDurs = [...sceneDurs];
+    let effectiveTotalDurationSec = totalDurationSec;
+    const viralVideoPath = path.join(tempDir, "viral_video_only.mp4");
+    let usedViralEngine = false;
+
+    try {
+      if (!isCancelled?.()) {
+        usedViralEngine = await renderViralMotionVideoOnly({
+          experience,
+          sceneSnapshots,
+          sceneDurs,
+          width,
+          height,
+          fps,
+          bitrateKbps,
+          locale,
+          brandName: options.brandName,
+          tempDir,
+          destVideoPath: viralVideoPath,
+          timeoutMs,
+        });
+      }
+    } catch {
+      usedViralEngine = false;
+    }
+
+    if (!usedViralEngine) {
+      let elapsedSec = 0;
+      for (let i = 0; i < experience.scenes.length; i++) {
+        if (isCancelled?.()) {
+          throw new Error("EXPORT_CANCELLED: Video rendering cancelled before scene " + (i + 1));
+        }
+        const scene = experience.scenes[i]!;
+        const dur = sceneDurs[i]!;
+        const segPath = path.join(tempDir, `scene_${i}.mp4`);
+
+        const snap = sceneSnapshots?.[i];
+        const sceneMetrics: Array<[string, string]> = snap
+          ? Object.entries(snap.outputs)
+              .slice(0, 4)
+              .map(([k, v]) => [k.replace(/_/g, " "), formatMetricValue(v)])
+          : baseMetrics;
+
+        const textfileDir = path.join(tempDir, `dt_scene_${i}`);
+        const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
+          experience,
+          scene,
+          sceneIndex: i,
+          totalScenes: experience.scenes.length,
+          sceneDurationSec: dur,
+          sceneStartOffsetSec: elapsedSec,
+          totalDurationSec,
+          width,
+          height,
+          fps,
+          metrics: sceneMetrics,
+          locale,
+          textfileDir,
+          simulationSnapshot: snap,
+        });
+        if (!safeZoneLayout.tiktokSafeZoneCompliant) {
+          allSafeZoneCompliant = false;
+        }
+
+        const args = [
+          "-y",
+          "-f",
+          "lavfi",
+          "-i",
+          lavfiSource,
+          "-vf",
+          vf,
+          "-c:v",
+          "libx264",
+          "-preset",
+          segmentPaths.length === 0 && experience.scenes.length === 1 ? "veryfast" : "ultrafast",
+          "-profile:v",
+          "high",
+          "-level",
+          "4.1",
+          "-pix_fmt",
+          "yuv420p",
+          "-b:v",
+          `${bitrateKbps}k`,
+          "-maxrate",
+          `${Math.round(bitrateKbps * 1.4)}k`,
+          "-bufsize",
+          `${bitrateKbps * 2}k`,
+          "-an",
+          "-movflags",
+          "+faststart",
+          segPath,
+        ];
+
+        await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
+        segmentPaths.push(segPath);
+        elapsedSec += dur;
+      }
+
       if (isCancelled?.()) {
-        throw new Error("EXPORT_CANCELLED: Video rendering cancelled before scene " + (i + 1));
-      }
-      const scene = experience.scenes[i]!;
-      const dur = sceneDurs[i]!;
-      const segPath = path.join(tempDir, `scene_${i}.mp4`);
-
-      const snap = sceneSnapshots?.[i];
-      const sceneMetrics: Array<[string, string]> = snap
-        ? Object.entries(snap.outputs)
-            .slice(0, 4)
-            .map(([k, v]) => [k.replace(/_/g, " "), formatMetricValue(v)])
-        : baseMetrics;
-
-      const textfileDir = path.join(tempDir, `dt_scene_${i}`);
-      const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
-        experience,
-        scene,
-        sceneIndex: i,
-        totalScenes: experience.scenes.length,
-        sceneDurationSec: dur,
-        sceneStartOffsetSec: elapsedSec,
-        totalDurationSec,
-        width,
-        height,
-        fps,
-        metrics: sceneMetrics,
-        locale,
-        textfileDir,
-        simulationSnapshot: snap,
-      });
-      if (!safeZoneLayout.tiktokSafeZoneCompliant) {
-        allSafeZoneCompliant = false;
+        throw new Error("EXPORT_CANCELLED: Video export cancelled before concatenation.");
       }
 
-      const args = [
-        "-y",
-        "-f",
-        "lavfi",
-        "-i",
-        lavfiSource,
-        "-vf",
-        vf,
-        "-c:v",
-        "libx264",
-        "-preset",
-        segmentPaths.length === 0 && experience.scenes.length === 1 ? "veryfast" : "ultrafast",
-        "-profile:v",
-        "high",
-        "-level",
-        "4.1",
-        "-pix_fmt",
-        "yuv420p",
-        "-b:v",
-        `${bitrateKbps}k`,
-        "-maxrate",
-        `${Math.round(bitrateKbps * 1.4)}k`,
-        "-bufsize",
-        `${bitrateKbps * 2}k`,
-        "-an",
-        "-movflags",
-        "+faststart",
-        segPath,
-      ];
-
-      await trackedExecFile(FFMPEG, args, { timeout: timeoutMs });
-      segmentPaths.push(segPath);
-      elapsedSec += dur;
+      const xfadeDur = segmentPaths.length > 1 ? 0.35 : 0;
+      effectiveSceneDurs = sceneDurs.map((d, idx) =>
+        idx < sceneDurs.length - 1 ? Number(Math.max(0.5, d - xfadeDur).toFixed(2)) : d
+      );
+      effectiveTotalDurationSec = Number(
+        effectiveSceneDurs.reduce((a, b) => a + b, 0).toFixed(2)
+      );
     }
-
-    if (isCancelled?.()) {
-      throw new Error("EXPORT_CANCELLED: Video export cancelled before concatenation.");
-    }
-
-    const xfadeDur = segmentPaths.length > 1 ? 0.35 : 0;
-    const effectiveSceneDurs = sceneDurs.map((d, idx) =>
-      idx < sceneDurs.length - 1 ? Number(Math.max(0.5, d - xfadeDur).toFixed(2)) : d
-    );
-    const effectiveTotalDurationSec = Number(
-      effectiveSceneDurs.reduce((a, b) => a + b, 0).toFixed(2)
-    );
 
     const buildVideoOnlyWithTransitions = async (destVideoPath: string): Promise<void> => {
+      if (usedViralEngine) {
+        fs.copyFileSync(viralVideoPath, destVideoPath);
+        return;
+      }
       if (segmentPaths.length === 1) {
         fs.copyFileSync(segmentPaths[0]!, destVideoPath);
         return;
       }
+      const xfadeDur = 0.35;
       const xfadeInputs: string[] = [];
       for (const p of segmentPaths) {
         xfadeInputs.push("-i", p);
