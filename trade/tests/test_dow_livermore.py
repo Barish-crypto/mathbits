@@ -26,6 +26,19 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("InpBreakBufferATR        = 0.00;", self.src)
         self.assertIn("InpVolMult               = 1.00;", self.src)
 
+    def test_livermore_launcher_bat_is_valid_ascii_crlf(self):
+        bat = os.path.join(ROOT, "GOLD_LIVERMORE.bat")
+        with open(bat, "rb") as f:
+            raw = f.read()
+        self.assertTrue(raw.startswith(b"@echo off\r\n"))
+        self.assertNotIn(b"\n", raw.replace(b"\r\n", b""))
+        text = raw.decode("ascii")
+        self.assertIn("DOW_LIVERMORE_XAU", text)
+        self.assertIn("Symbol=XAUUSD", text)
+        self.assertIn("Period=H1", text)
+        self.assertIn("news_blackout.csv", text)
+        self.assertNotIn("timeout /t", text)
+
 
 if __name__ == "__main__":
     unittest.main()
