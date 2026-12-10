@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { parseFetchJson } from "@/lib/parseFetchJson";
+import { M81InteractiveVisualizationStudio } from "@/components/M81InteractiveVisualizationStudio";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -109,6 +110,8 @@ export default function VisualPage() {
           Solid color is never the default full-scene look — stock photos preferred over SVG bands.
         </p>
       </div>
+
+      <M81InteractiveVisualizationStudio />
 
       {error && (
         <div className="bg-red-900/40 border border-red-700 rounded-lg p-3 text-sm">{error}</div>

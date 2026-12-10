@@ -156,6 +156,11 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/production-intelligence/runs/{id}", tag: "ProductionIntelligence", summary: "Inspect a persisted M7.10 production run, checkpoints, artifacts, and quality verdict", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/production-intelligence/runs/{id}/recover", tag: "ProductionIntelligence", summary: "Resume an interrupted M7.10 production run from its last persisted SQLite checkpoint", auth: "jwt_required", roles: ["admin", "owner"] },
   { method: "GET", path: "/api/v1/production-intelligence/memory", tag: "ProductionIntelligence", summary: "Inspect versioned, non-mutating M7.10 production intelligence memory observations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.1 Interactive Visualization Engine
+  { method: "GET", path: "/api/v1/visualizations/types", tag: "InteractiveVisualization", summary: "List all 15 M8.1 domain-adapted interactive visualization types and interaction contracts", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/visualizations/create", tag: "InteractiveVisualization", summary: "Create a semantic-driven M8.1 interactive visualization experience from canonical M7.9/M7.10 context", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/visualizations/interact", tag: "InteractiveVisualization", summary: "Apply an interactive command (step, parameter adjust, mine nonce, next generation, zoom/pan, reset) to an M8.1 experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/visualizations/validate", tag: "InteractiveVisualization", summary: "Run the M8.1 Semantic Accuracy Validator gate reusing M7.9 rules against a visualization scene", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

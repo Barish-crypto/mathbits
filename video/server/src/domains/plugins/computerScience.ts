@@ -48,6 +48,10 @@ const MEMORY_TIERS = [
 
 function detectCsConcept(topic: string): string | null {
   const t = topic.toLowerCase();
+  // M8.1 regression guard: Bitcoin / Blockchain / Genetic Algorithm must NEVER be hijacked into neural_forward
+  if (/bitcoin|blockchain|proof[\s-]*of[\s-]*work|sha[\s-]*256|chuỗi khối|chuoi khoi|genetic|di truyền|di truyen/i.test(t)) {
+    return null;
+  }
   if (/neural network learn|how a neural network learns|backprop|lan truyền ngược|học của mạng nơ-?ron|gradient descent.*neural/i.test(t)) {
     return "neural_learning";
   }

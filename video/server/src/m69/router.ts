@@ -3163,6 +3163,54 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.1 Interactive Visualization Engine ──────────────────────────────
+    if (path === "/api/v1/visualizations/types" && method === "GET") {
+      const { listM81VisualizationTypes } = await import("../m81/index.js");
+      sendOk({ types: listM81VisualizationTypes(), total: 15 });
+      return true;
+    }
+
+    if (path === "/api/v1/visualizations/create" && method === "POST") {
+      const { getSharedM81Engine } = await import("../m81/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const topic = typeof b.topic === "string" ? b.topic : "";
+      const exp = getSharedM81Engine().createExperience({
+        topic,
+        params: (b.params && typeof b.params === "object" ? b.params : undefined) as Record<string, unknown> | undefined,
+        semanticContext: (b.semanticContext && typeof b.semanticContext === "object" ? b.semanticContext : undefined) as any,
+        bypassCache: Boolean(b.bypassCache),
+      });
+      if (!exp.validation.passed) {
+        sendErr("SCIENTIFIC_VALIDATION_BLOCKED", exp.validation.summary, { experience: exp }, 422);
+        return true;
+      }
+      sendOk(exp);
+      return true;
+    }
+
+    if (path === "/api/v1/visualizations/interact" && method === "POST") {
+      const { getSharedM81Engine } = await import("../m81/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!b.experience || !b.command) {
+        sendErr("VALIDATION_ERROR", "Missing required fields: experience and command", {});
+        return true;
+      }
+      const updated = getSharedM81Engine().applyInteraction(b.experience as any, b.command as any);
+      sendOk(updated);
+      return true;
+    }
+
+    if (path === "/api/v1/visualizations/validate" && method === "POST") {
+      const { validateM81Visualization } = await import("../m81/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!b.semanticContext || !b.scene) {
+        sendErr("VALIDATION_ERROR", "Missing required fields: semanticContext and scene", {});
+        return true;
+      }
+      sendOk(validateM81Visualization(b.semanticContext as any, b.scene as any));
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,
