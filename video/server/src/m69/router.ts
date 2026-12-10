@@ -3569,6 +3569,130 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.5 Interactive Science Lab ─────────────────────────────────────────
+    if (path === "/api/v1/science/domains" && method === "GET") {
+      const { M85_DOMAIN_REGISTRY } = await import("../m85/index.js");
+      sendOk({ domains: M85_DOMAIN_REGISTRY, total: M85_DOMAIN_REGISTRY.length });
+      return true;
+    }
+
+    if (path === "/api/v1/science/models" && method === "GET") {
+      const { listM85Models } = await import("../m85/index.js");
+      const models = listM85Models();
+      sendOk({ models, total: models.length });
+      return true;
+    }
+
+    if (path === "/api/v1/science/experiments/run" && method === "POST") {
+      const { runM85ScienceExperiment } = await import("../m85/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.modelId !== "string" || !b.modelId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: modelId", {});
+        return true;
+      }
+      try {
+        const result = runM85ScienceExperiment(
+          b.modelId.trim(),
+          (b.parameters && typeof b.parameters === "object" ? b.parameters : {}) as Record<string, unknown>
+        );
+        sendOk(result);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Science experiment execution error", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/science/experiments/from-topic" && method === "POST") {
+      const { createM85ScienceExperienceFromTopic } = await import("../m85/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.topic !== "string" || !b.topic.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: topic", {});
+        return true;
+      }
+      try {
+        const out = createM85ScienceExperienceFromTopic(
+          b.topic.trim(),
+          (b.parameters && typeof b.parameters === "object" ? b.parameters : {}) as Record<string, unknown>
+        );
+        sendOk(out);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Topic science experiment failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/science/experiments/compare" && method === "POST") {
+      const { compareM85Experiments } = await import("../m85/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.modelId !== "string" || !b.modelId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: modelId", {});
+        return true;
+      }
+      try {
+        const cmp = compareM85Experiments({
+          modelId: b.modelId.trim(),
+          leftParameters: (b.leftParameters && typeof b.leftParameters === "object" ? b.leftParameters : {}) as Record<string, unknown>,
+          rightParameters: (b.rightParameters && typeof b.rightParameters === "object" ? b.rightParameters : {}) as Record<string, unknown>,
+        });
+        sendOk(cmp);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Science comparison failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/science/units/convert" && method === "POST") {
+      const { convertUnit } = await import("../m85/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const converted = convertUnit(Number(b.value), String(b.fromUnit ?? ""), String(b.toUnit ?? ""));
+        sendOk({ value: Number(b.value), fromUnit: b.fromUnit, toUnit: b.toUnit, converted });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Unit conversion failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/science/experiments" && method === "GET") {
+      const { defaultM85ScienceStore } = await import("../m85/index.js");
+      const experiments = defaultM85ScienceStore.list();
+      sendOk({ experiments, total: experiments.length });
+      return true;
+    }
+
+    if (path === "/api/v1/science/experiments" && method === "POST") {
+      const { defaultM85ScienceStore, runM85ScienceExperiment } = await import("../m85/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.modelId !== "string" || !b.modelId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: modelId", {});
+        return true;
+      }
+      try {
+        const run = runM85ScienceExperiment(
+          b.modelId.trim(),
+          (b.parameters && typeof b.parameters === "object" ? b.parameters : {}) as Record<string, unknown>
+        );
+        const saved = defaultM85ScienceStore.createFromRun(typeof b.name === "string" ? b.name : run.name, run);
+        sendOk({ saved, run }, { status: 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Failed to save science experiment", {});
+      }
+      return true;
+    }
+
+    const m85ExportMatch = /^\/api\/v1\/science\/experiments\/([a-zA-Z0-9_-]+)\/export$/.exec(path);
+    if (m85ExportMatch && method === "GET") {
+      const { defaultM85ScienceStore } = await import("../m85/index.js");
+      const fmt = req.query?.format === "csv" ? "csv" : "json";
+      try {
+        const exported = defaultM85ScienceStore.export(m85ExportMatch[1]!, fmt);
+        sendOk(exported);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Science experiment not found", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

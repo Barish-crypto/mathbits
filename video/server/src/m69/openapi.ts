@@ -189,6 +189,16 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/lab/experiments", tag: "AlgorithmMathLab", summary: "List persisted M8.4 laboratory experiments", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/lab/experiments", tag: "AlgorithmMathLab", summary: "Save an M8.4 laboratory experiment snapshot for replay and export", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/lab/experiments/{id}/export", tag: "AlgorithmMathLab", summary: "Export a saved M8.4 laboratory experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.5 Interactive Science Lab
+  { method: "GET", path: "/api/v1/science/domains", tag: "InteractiveScienceLab", summary: "List all 4 canonical scientific domains (Physics, Chemistry, Biology, Earth & Space) and 47 subdomains", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/science/models", tag: "InteractiveScienceLab", summary: "List all 17 executable computational scientific models with equations, units, assumptions, and validity bounds", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/science/experiments/run", tag: "InteractiveScienceLab", summary: "Execute a parameter-driven scientific model with dimensional validation, uncertainty reporting, and visualization data", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/science/experiments/from-topic", tag: "InteractiveScienceLab", summary: "Route a natural-language science topic (e.g. Quang hợp, Định luật Newton, Phản ứng hóa học) via M7.9 semantics to the right computational experiment", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/science/experiments/compare", tag: "InteractiveScienceLab", summary: "Compare two parameter configurations of a scientific model side-by-side with measured deltas", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/science/units/convert", tag: "InteractiveScienceLab", summary: "Convert physical quantities safely across compatible SI/metric/temperature units", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/science/experiments", tag: "InteractiveScienceLab", summary: "List saved M8.5 scientific experiment snapshots", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/science/experiments", tag: "InteractiveScienceLab", summary: "Execute and persist an M8.5 scientific experiment snapshot", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/science/experiments/{id}/export", tag: "InteractiveScienceLab", summary: "Export a saved M8.5 scientific experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
