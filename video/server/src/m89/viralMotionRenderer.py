@@ -4824,6 +4824,255 @@ def draw_quantum_stage(
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
+def draw_doubleslit_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    violet = (167, 139, 250)
+    violet_deep = (124, 58, 237)
+    emerald = (52, 211, 153)
+    gold = (250, 204, 21)
+    rose = (251, 113, 133)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    def safe_arc(box: List[int], start: float, end: float, fill, width: int = 2) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        draw.arc([bx0, by0, bx1, by1], start=start, end=end, fill=fill, width=width)
+
+    observer_on = scene_idx >= 2
+    headers = [
+        "THÍ NGHIỆM KHE ĐÔI: BẮN TỪNG HẠT -> RA VÂN GIAO THOA",
+        "GIAO THOA SÓNG XÁC SUẤT: I = I₀·cos²(Δφ/2) = |ψ₁+ψ₂|²",
+        "ĐẶT MÁY DÒ QUAN SÁT: SỤP ĐỔ HÀM SÓNG -> CHỈ CÒN 2 VẠCH!",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 16),
+        headers[min(scene_idx, 2)],
+        font=fonts["mono_sm"],
+        fill=rose if observer_on else (cyan if scene_idx == 0 else violet),
+    )
+
+    compact = sh < 650
+    card_h = 64 if compact else 78
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 130, card_y1 - card_h)
+
+    work_y0 = y0 + 52
+    work_y1 = max(work_y0 + 120, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 4
+    inner_x1 = x1 - pad - 4
+    inner_w = max(200, inner_x1 - inner_x0)
+    cy = work_y0 + work_h // 2
+
+    # Background lab grid
+    grid_step = 48
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(15, 24, 46), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(15, 24, 46), width=1)
+
+    # Key horizontal stations: Source -> Dual-Slit Barrier -> Interference Field -> Detector Screen + Intensity Curve
+    src_x = inner_x0 + int(inner_w * 0.08)
+    barrier_x = inner_x0 + int(inner_w * 0.33)
+    screen_x = inner_x0 + int(inner_w * 0.77)
+    curve_x0 = screen_x + 26
+    curve_x1 = inner_x1 - 8
+    curve_w = max(40, curve_x1 - curve_x0)
+
+    slit_sep = max(56, min(int(work_h * 0.28), 160))
+    slit_half_gap = max(12, min(int(work_h * 0.045), 22))
+    s1_y = cy - slit_sep // 2
+    s2_y = cy + slit_sep // 2
+
+    # 1) Glowing quantum emitter source on the left
+    pulse = 0.5 + 0.5 * math.sin(t * 7.5)
+    src_r = max(20, min(32, int(work_h * 0.07)))
+    safe_ellipse(
+        [src_x - src_r - 12, cy - src_r - 12, src_x + src_r + 12, cy + src_r + 12],
+        fill=lerp_rgb((14, 24, 48), cyan if not observer_on else gold, 0.25 + 0.30 * pulse),
+    )
+    safe_ellipse(
+        [src_x - src_r, cy - src_r, src_x + src_r, cy + src_r],
+        fill=(18, 32, 62),
+        outline=cyan_bright if not observer_on else gold,
+        width=3,
+    )
+    safe_ellipse(
+        [src_x - 8, cy - 8, src_x + 8, cy + 8],
+        fill=(255, 255, 255),
+    )
+    draw.text((src_x - 28, cy + src_r + 12), "NGUỒN", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # 2) Animated incident quanta stream from source to barrier
+    n_quanta = 9
+    for qi in range(n_quanta):
+        prog = (t * 0.85 + qi / float(n_quanta)) % 1.0
+        qx = int(lerp(src_x + src_r, barrier_x - 6, prog))
+        target_y = s1_y if (qi % 2 == 0) else s2_y
+        spread = math.sin(prog * math.pi) * (14 if not observer_on else 4) * math.sin(t * 6.0 + qi)
+        qy = int(lerp(cy, target_y, ease_out_cubic(prog)) + spread)
+        qr = 7 if qi % 3 == 0 else 5
+        q_col = cyan_bright if (qi % 2 == 0) else violet
+        if observer_on:
+            q_col = gold if (qi % 2 == 0) else rose
+        safe_ellipse([qx - qr - 4, qy - qr - 4, qx + qr + 4, qy + qr + 4], fill=lerp_rgb((12, 20, 42), q_col, 0.45))
+        safe_ellipse([qx - qr, qy - qr, qx + qr, qy + qr], fill=q_col, outline=(255, 255, 255), width=1)
+
+    # 3) Interference field (wavefronts when observer_on is False, classical 2-beam trajectories when True)
+    field_span = max(60, screen_x - barrier_x - 14)
+    if not observer_on:
+        # Concentric cyan (S1) & violet (S2) wavefront arcs radiating from both slits
+        n_rings = 7
+        ring_spacing = field_span / float(n_rings)
+        phase_shift = (t * 1.45) % 1.0
+        for ri in range(n_rings):
+            rad = int((ri + phase_shift) * ring_spacing)
+            if rad < 14 or rad > field_span + 18:
+                continue
+            fade = max(0.22, 1.0 - (rad / float(field_span + 36)) * 0.72)
+            col_s1 = lerp_rgb((18, 32, 62), cyan, fade)
+            col_s2 = lerp_rgb((24, 20, 56), violet, fade)
+            w_ring = 4 if ri % 2 == 0 else 3
+            safe_arc([barrier_x - rad, s1_y - rad, barrier_x + rad, s1_y + rad], -68, 68, fill=col_s1, width=w_ring)
+            safe_arc([barrier_x - rad, s2_y - rad, barrier_x + rad, s2_y + rad], -68, 68, fill=col_s2, width=w_ring)
+
+        # Constructive interference nodal rays & pulsing antinode sparkles
+        for m in (-2, -1, 0, 1, 2):
+            fy = int(cy + m * (work_h * 0.165))
+            if work_y0 + 18 < fy < work_y1 - 18:
+                ray_col = lerp_rgb((20, 42, 74), cyan_bright if m == 0 else violet, 0.45 + 0.35 * math.sin(t * 6.0 - abs(m)))
+                draw.line([(barrier_x + 12, cy), (screen_x - 10, fy)], fill=ray_col, width=3 if m == 0 else 2)
+                # Animated photon packet riding along constructive fringe ray
+                rp = (t * 0.9 + (m + 2) * 0.19) % 1.0
+                px = int(lerp(barrier_x + 14, screen_x - 12, rp))
+                py = int(lerp(cy, fy, rp))
+                safe_ellipse([px - 6, py - 6, px + 6, py + 6], fill=cyan_bright if m % 2 == 0 else gold)
+    else:
+        # Observer collapse: classical particle beams straight through S1 and S2 -> 2 bands
+        for bi, sy in enumerate((s1_y, s2_y)):
+            beam_col = gold if bi == 0 else rose
+            safe_round_rect(
+                [barrier_x + 10, sy - 16, screen_x - 10, sy + 16],
+                radius=8,
+                fill=lerp_rgb((16, 22, 40), beam_col, 0.22 + 0.14 * math.sin(t * 8.0 + bi)),
+            )
+            for pi in range(6):
+                bp = (t * 1.15 + pi / 6.0 + bi * 0.25) % 1.0
+                bx = int(lerp(barrier_x + 12, screen_x - 10, bp))
+                by = int(sy + math.sin(pi * 2.1 + t * 5.0) * 8)
+                safe_ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=beam_col, outline=(255, 255, 255), width=1)
+
+        # Animated Observer / Which-Way Detector Sensor at S1
+        obs_x = barrier_x + 36
+        obs_y = max(work_y0 + 30, s1_y - slit_half_gap - 34)
+        scan_p = 0.5 + 0.5 * math.sin(t * 9.0)
+        draw.line([(obs_x, obs_y + 14), (barrier_x + 6, s1_y)], fill=lerp_rgb(rose, gold, scan_p), width=3)
+        draw.line([(obs_x, obs_y + 14), (barrier_x + 6, s2_y)], fill=lerp_rgb(rose, gold, 1.0 - scan_p), width=2)
+        safe_round_rect([obs_x - 56, obs_y - 18, obs_x + 56, obs_y + 18], radius=12, fill=(45, 16, 30), outline=rose, width=2)
+        draw.text((obs_x - 44, obs_y - 11), "MÁY DÒ", font=fonts["mono_xs"], fill=rose)
+
+    # 4) Dual-Slit Barrier wall
+    bw = 16
+    wall_col = (51, 65, 95)
+    wall_out = cyan if not observer_on else rose
+    safe_round_rect([barrier_x - bw // 2, work_y0 + 8, barrier_x + bw // 2, s1_y - slit_half_gap], radius=4, fill=wall_col, outline=wall_out, width=2)
+    safe_round_rect([barrier_x - bw // 2, s1_y + slit_half_gap, barrier_x + bw // 2, s2_y - slit_half_gap], radius=4, fill=wall_col, outline=wall_out, width=2)
+    safe_round_rect([barrier_x - bw // 2, s2_y + slit_half_gap, barrier_x + bw // 2, work_y1 - 8], radius=4, fill=wall_col, outline=wall_out, width=2)
+    draw.text((barrier_x - 36, s1_y - 10), "S1", font=fonts["mono_xs"], fill=cyan_bright)
+    draw.text((barrier_x - 36, s2_y - 10), "S2", font=fonts["mono_xs"], fill=violet)
+
+    # 5) Live Detector Screen + Glowing Fringes + Intensity Curve I(y)
+    scr_w = 20
+    safe_round_rect([screen_x - scr_w // 2, work_y0 + 8, screen_x + scr_w // 2, work_y1 - 8], radius=8, fill=(10, 16, 32), outline=(71, 85, 105), width=2)
+
+    n_samples = 64
+    curve_pts: List[Tuple[int, int]] = []
+    for si in range(n_samples):
+        frac = si / float(n_samples - 1)
+        sy = int(lerp(work_y0 + 16, work_y1 - 16, frac))
+        dy_norm = (frac - 0.5) * 2.0  # -1..+1
+        if not observer_on:
+            # I = I0 * cos^2(DeltaPhi/2) * sinc-like single-slit envelope
+            envelope = math.exp(-2.1 * dy_norm * dy_norm)
+            cos_term = math.cos(dy_norm * math.pi * 3.0)
+            intensity = envelope * (cos_term * cos_term)
+            shimmer = 0.85 + 0.15 * math.sin(t * 7.0 + si * 0.45)
+            val = min(1.0, intensity * shimmer)
+            bar_col = lerp_rgb((12, 18, 36), cyan_bright if abs(dy_norm) < 0.25 else violet, val)
+        else:
+            # Classical 2 Gaussian bands centered at S1 and S2
+            s1_n = (s1_y - cy) / float(max(1, work_h // 2))
+            s2_n = (s2_y - cy) / float(max(1, work_h // 2))
+            g1 = math.exp(-((dy_norm - s1_n) / 0.14) ** 2)
+            g2 = math.exp(-((dy_norm - s2_n) / 0.14) ** 2)
+            intensity = max(g1, g2)
+            shimmer = 0.85 + 0.15 * math.sin(t * 8.0 + si * 0.35)
+            val = min(1.0, intensity * shimmer)
+            bar_col = lerp_rgb((12, 18, 36), gold if dy_norm < 0 else rose, val)
+
+        # Draw glowing fringe slice on detector screen
+        seg_h = max(3, int((work_y1 - work_y0 - 32) / n_samples) + 1)
+        draw.rectangle([screen_x - scr_w // 2 + 3, sy - seg_h // 2, screen_x + scr_w // 2 - 3, sy + seg_h // 2], fill=bar_col)
+
+        # Intensity curve point
+        cx_pt = int(curve_x0 + val * (curve_w - 8))
+        curve_pts.append((cx_pt, sy))
+
+    if len(curve_pts) >= 2:
+        draw.line([(curve_x0, work_y0 + 16), (curve_x0, work_y1 - 16)], fill=(51, 65, 85), width=2)
+        draw.line(curve_pts, fill=rose if observer_on else cyan_bright, width=4)
+        # Moving scan dot on intensity curve
+        scan_idx = int(((t * 0.65) % 1.0) * (len(curve_pts) - 1))
+        sx_dot, sy_dot = curve_pts[scan_idx]
+        safe_ellipse([sx_dot - 6, sy_dot - 6, sx_dot + 6, sy_dot + 6], fill=gold, outline=(255, 255, 255), width=2)
+
+    draw.text((curve_x0, work_y0 + 2), "I(y)" if not observer_on else "2 VẠCH", font=fonts["mono_xs"], fill=rose if observer_on else cyan_bright)
+
+    # 6) Bottom formula & status summary card
+    safe_round_rect(
+        [inner_x0, card_y0, inner_x1, card_y1],
+        radius=16,
+        fill=(13, 22, 44),
+        outline=rose if observer_on else accent,
+        width=2,
+    )
+    if not observer_on:
+        f_line = "d · sin(θ) = m · λ   |   I = I₀ · cos²(Δφ / 2)"
+        s_line = "KHÔNG QUAN SÁT: Hạt đi qua CẢ 2 KHE như sóng -> Vân sáng/tối xen kẽ"
+    else:
+        f_line = "ĐO ĐƯỜNG ĐI (WHICH-WAY) -> HÀM SÓNG SỤP ĐỔ!"
+        s_line = "CÓ MÁY DÒ: Giao thoa biến mất hoàn toàn -> Chỉ còn 2 vạch cổ điển"
+    draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=rose if observer_on else cyan_bright)
+    draw.text((inner_x0 + 16, card_y0 + (36 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -4898,6 +5147,7 @@ def main() -> None:
         "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
         "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
         "quantum": "KEY: |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2 | Bell S = 2√2 > 2",
+        "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -5036,6 +5286,8 @@ def main() -> None:
             draw_crispr_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "quantum":
             draw_quantum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "doubleslit":
+            draw_doubleslit_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
