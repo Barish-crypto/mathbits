@@ -72,6 +72,31 @@ function slug(s: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
+export function pruneStaleTempExports(storeDir: string, maxAgeMs = 2 * 60 * 60 * 1000): number {
+  const m89ExportsDir = path.resolve(storeDir, "..", "m89_exports");
+  if (!fs.existsSync(m89ExportsDir)) return 0;
+  let removed = 0;
+  const now = Date.now();
+  try {
+    for (const entry of fs.readdirSync(m89ExportsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || !entry.name.startsWith("m89_export_")) continue;
+      const fullPath = path.join(m89ExportsDir, entry.name);
+      try {
+        const st = fs.statSync(fullPath);
+        if (now - st.mtimeMs >= maxAgeMs) {
+          fs.rmSync(fullPath, { recursive: true, force: true });
+          removed++;
+        }
+      } catch {
+        /* ignore in-use dir */
+      }
+    }
+  } catch {
+    /* non-fatal cleanup */
+  }
+  return removed;
+}
+
 export function loadLearningDomainStats(
   storeDir: string
 ): Record<string, { runs: number; avgScore: number; visualQaPassRate: number }> {
@@ -99,6 +124,7 @@ export function recordJobToKnowledgeAndLearning(params: {
   knowledgeNodesCount: number;
   knowledgeEdgesCount: number;
   learningEntriesCount: number;
+  staleTempExportsPruned: number;
 } {
   const now = new Date().toISOString();
   const kgPath = path.join(params.storeDir, "knowledge_graph.json");
@@ -192,9 +218,12 @@ export function recordJobToKnowledgeAndLearning(params: {
   lm.updatedAt = now;
   safeWriteJson(lmPath, lm);
 
+  const staleTempExportsPruned = pruneStaleTempExports(params.storeDir);
+
   return {
     knowledgeNodesCount: Object.keys(kg.nodes).length,
     knowledgeEdgesCount: kg.edges.length,
     learningEntriesCount: lm.entries.length,
+    staleTempExportsPruned,
   };
 }
