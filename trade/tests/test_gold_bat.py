@@ -149,6 +149,7 @@ class GoldBatTest(unittest.TestCase):
         self.assertEqual(self.text.count("GOLD_SCALPER_V2 v6.35"), 5)
         self.assertNotIn("GOLD_SCALPER_V2 v6.34", self.text)
         self.assertEqual(self.text.count("InpAllowRealAccount=false"), 5)
+        self.assertIn("python build\\system_check.py", self.text)
 
 
 if __name__ == "__main__":

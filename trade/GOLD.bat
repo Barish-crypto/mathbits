@@ -64,6 +64,7 @@ echo   ok
 echo [3/5] installing expert and news file...
 copy /y "%EXPERT%.ex5" "%TERM%\MQL5\Experts\%EXPERT%.ex5" >nul
 if exist "news_blackout.csv" copy /y "news_blackout.csv" "%TERM%\MQL5\Files\news_blackout.csv" >nul
+python build\system_check.py
 echo   ok
 echo   News calendar has known events only. Top it up before live trading.
 
