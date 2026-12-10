@@ -41,6 +41,7 @@ class BacktestConfigTest(unittest.TestCase):
     def test_news_guard_is_off_for_a_meaningful_backtest(self):
         for filename in CONFIGS:
             self.assertIn("InpNewsGuardEnabled=false", read_config(filename))
+            self.assertIn("InpAllowRealAccount=false", read_config(filename))
 
     def test_configs_cover_the_whole_broker_day(self):
         for filename in CONFIGS:
