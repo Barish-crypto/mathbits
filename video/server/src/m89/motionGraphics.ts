@@ -511,7 +511,12 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const maxPillW = brandLabel ? Math.max(180, contentW - brandW - brandGap) : contentW;
   const pillW = Math.min(maxPillW, Math.round(width * (isPortrait ? 0.68 : 0.48)));
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=${pillW}:h=${pillH}:color=0x0f172a@0.85:t=fill`);
+  filters.push(`drawbox=x=${padX}:y=${pillY}:w=${pillW}:h=${pillH}:color=0x${theme.accent}@0.28:t=1`);
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
+  // Subtle animated studio light sweep across the top header bar so every frame feels alive
+  filters.push(
+    `drawbox=x='floor(${padX}+${pillW - 44}*min(1,t/${sceneDurationSec.toFixed(2)}))':y=${pillY}:w=44:h=3:color=0xffffff@0.55:t=fill`
+  );
 
   const pillLabel = formatHeaderPillText(theme.badge, sceneIndex, totalScenes, locale);
   const basePillFontSize = Math.max(13, Math.round(pillH * 0.46));
@@ -530,6 +535,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   if (brandLabel && brandW > 0) {
     const brandX = padX + contentW - brandW;
     filters.push(`drawbox=x=${brandX}:y=${pillY}:w=${brandW}:h=${pillH}:color=0x0f172a@0.90:t=fill`);
+    filters.push(`drawbox=x=${brandX}:y=${pillY}:w=${brandW}:h=${pillH}:color=0x${theme.accent}@0.32:t=1`);
     filters.push(`drawbox=x=${brandX + brandW - 5}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
     const brandDt = drawTextFilter(ctx, fontBold, brandLabel, {
       x: `${brandX}+(${brandW}-text_w)/2`,

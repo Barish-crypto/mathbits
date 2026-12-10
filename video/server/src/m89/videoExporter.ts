@@ -175,7 +175,7 @@ export async function renderExperienceToMp4(params: {
         "-c:v",
         "libx264",
         "-preset",
-        "veryfast",
+        segmentPaths.length === 0 && experience.scenes.length === 1 ? "veryfast" : "ultrafast",
         "-profile:v",
         "high",
         "-level",
@@ -203,12 +203,68 @@ export async function renderExperienceToMp4(params: {
       throw new Error("EXPORT_CANCELLED: Video export cancelled before concatenation.");
     }
 
-    const concatListPath = path.join(tempDir, "concat.txt");
-    fs.writeFileSync(
-      concatListPath,
-      segmentPaths.map((p) => `file '${p.replace(/\\/g, "/").replace(/'/g, "'\\''")}'`).join("\n"),
-      "utf8"
+    const xfadeDur = segmentPaths.length > 1 ? 0.35 : 0;
+    const effectiveSceneDurs = sceneDurs.map((d, idx) =>
+      idx < sceneDurs.length - 1 ? Number(Math.max(0.5, d - xfadeDur).toFixed(2)) : d
     );
+    const effectiveTotalDurationSec = Number(
+      effectiveSceneDurs.reduce((a, b) => a + b, 0).toFixed(2)
+    );
+
+    const buildVideoOnlyWithTransitions = async (destVideoPath: string): Promise<void> => {
+      if (segmentPaths.length === 1) {
+        fs.copyFileSync(segmentPaths[0]!, destVideoPath);
+        return;
+      }
+      const xfadeInputs: string[] = [];
+      for (const p of segmentPaths) {
+        xfadeInputs.push("-i", p);
+      }
+      const filterParts: string[] = [];
+      let prevLabel = "[0:v]";
+      let accOffset = 0;
+      for (let i = 1; i < segmentPaths.length; i++) {
+        accOffset += sceneDurs[i - 1]! - xfadeDur;
+        const outLabel = i === segmentPaths.length - 1 ? "[vout]" : `[vx${i}]`;
+        const transition = i % 2 === 1 ? "smoothleft" : "fade";
+        filterParts.push(
+          `${prevLabel}[${i}:v]xfade=transition=${transition}:duration=${xfadeDur.toFixed(2)}:offset=${accOffset.toFixed(2)}${outLabel}`
+        );
+        prevLabel = outLabel;
+      }
+      await trackedExecFile(
+        FFMPEG,
+        [
+          "-y",
+          ...xfadeInputs,
+          "-filter_complex",
+          filterParts.join(";"),
+          "-map",
+          "[vout]",
+          "-c:v",
+          "libx264",
+          "-preset",
+          "veryfast",
+          "-profile:v",
+          "high",
+          "-level",
+          "4.1",
+          "-pix_fmt",
+          "yuv420p",
+          "-b:v",
+          `${bitrateKbps}k`,
+          "-maxrate",
+          `${Math.round(bitrateKbps * 1.4)}k`,
+          "-bufsize",
+          `${bitrateKbps * 2}k`,
+          "-an",
+          "-movflags",
+          "+faststart",
+          destVideoPath,
+        ],
+        { timeout: timeoutMs }
+      );
+    };
 
     const audioMode: M89AudioMode = options.audioMode ?? "music_only";
     const mp4Path = path.join(outputDir, "experience.mp4");
@@ -218,30 +274,26 @@ export async function renderExperienceToMp4(params: {
 
     if (options.includeAudio !== false) {
       const videoOnlyPath = path.join(tempDir, "video_only.mp4");
-      await trackedExecFile(
-        FFMPEG,
-        ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c:v", "copy", "-an", videoOnlyPath],
-        { timeout: timeoutMs }
-      );
+      await buildVideoOnlyWithTransitions(videoOnlyPath);
 
       // Music-only bed (no voice/TTS): prefers local royalty-free Pixabay/epic tracks,
       // rotates away from recently used tracks, and falls back to procedural epic_trend music.
       const musicBedPath = path.join(tempDir, "music_bed.mp3");
       let musicRes;
       try {
-        musicRes = await resolveTrendEpicMusic(musicBedPath, totalDurationSec, {
+        musicRes = await resolveTrendEpicMusic(musicBedPath, effectiveTotalDurationSec, {
           excludeTracks: options.excludeMusicTracks,
           seed: experience.experienceId,
         });
       } catch {
-        musicRes = await renderMoodMusic(musicBedPath, "epic_trend", totalDurationSec);
+        musicRes = await renderMoodMusic(musicBedPath, "epic_trend", effectiveTotalDurationSec);
       }
       musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
 
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out
-      const fadeOutDur = Math.min(0.8, Math.max(0.2, totalDurationSec * 0.12));
-      const fadeOutSt = Math.max(0.1, Number((totalDurationSec - fadeOutDur).toFixed(2)));
+      const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
+      const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
       const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)}`;
 
       await trackedExecFile(
@@ -277,17 +329,13 @@ export async function renderExperienceToMp4(params: {
       );
       loudnormApplied = true;
     } else {
-      await trackedExecFile(
-        FFMPEG,
-        ["-y", "-f", "concat", "-safe", "0", "-i", concatListPath, "-c", "copy", "-movflags", "+faststart", mp4Path],
-        { timeout: timeoutMs }
-      );
+      await buildVideoOnlyWithTransitions(mp4Path);
     }
 
     let srtPath: string | undefined;
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");
-      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale, sceneDurs), "utf8");
+      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale, effectiveSceneDurs), "utf8");
     }
 
     // Extract a real representative decoded frame to verify full video decodability
@@ -305,7 +353,7 @@ export async function renderExperienceToMp4(params: {
       mp4Path,
       srtPath,
       framePreviewPath,
-      expectedDurationSec: totalDurationSec,
+      expectedDurationSec: effectiveTotalDurationSec,
       width,
       height,
       fps,
