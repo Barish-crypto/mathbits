@@ -48,13 +48,15 @@ class WalkForwardTest(unittest.TestCase):
             self.assertIn(token, text)
 
     def test_runner_bat_avoids_timeout_redirection_error(self):
-        runner = os.path.join(WF_DIR, "run_all.bat")
-        if not os.path.exists(runner):
-            self.skipTest("run_all.bat not generated")
-        with open(runner, "r", encoding="ascii") as handle:
-            text = handle.read()
-        self.assertNotIn("timeout /t", text)
-        self.assertIn("ping -n ", text)
+        for name in ("run_all.bat", "run_missing.bat"):
+            runner = os.path.join(WF_DIR, name)
+            if not os.path.exists(runner):
+                continue
+            with open(runner, "r", encoding="ascii") as handle:
+                text = handle.read()
+            self.assertNotIn("timeout /t", text, name)
+            self.assertIn("ping -n ", text, name)
+            self.assertNotIn("C:/Program Files", text, name)
 
     def test_configs_are_utf16_with_bom(self):
         for name in ("wf_skip_on_2026-08.ini", "wf_skip_off_2026-08.ini"):
