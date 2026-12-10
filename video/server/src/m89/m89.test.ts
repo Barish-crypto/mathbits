@@ -679,4 +679,38 @@ describe("M8.9 — Universal Experience Exporter", () => {
       assert.equal(typeof resolved.render, "function");
     }
   });
+
+  it("12. Binary Search routes to algorithms domain with 3 curated scenes, sorted-array centerpiece & zero physics hijack", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const exp = await composer.composeFromTopic({ topic: "Binary Search" });
+    assert.equal(exp.domain, "algorithms", "Binary Search must resolve to algorithms domain, never physics");
+    assert.equal(exp.scenes.length, 3, "Binary Search must produce 3 curated scenes");
+
+    const snaps = buildSceneSimulationSnapshots(exp, exp.scenes.length);
+    assert.ok(snaps && snaps.length === 3, "Binary Search must produce 3 real per-scene snapshots");
+    assert.equal(snaps[0]!.outputs["TARGET"], 31);
+    assert.equal(snaps[2]!.outputs["ĐỘ PHỨC TẠP"], "O(log2 n)");
+
+    const visual0 = buildSceneMotionGraphics({
+      experience: exp,
+      scene: exp.scenes[0]!,
+      sceneIndex: 0,
+      totalScenes: 3,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 0,
+      totalDurationSec: 18,
+      width: 1080,
+      height: 1920,
+      fps: 30,
+      metrics: Object.entries(snaps[0]!.outputs).map(([k, v]) => [k, String(v)]),
+      simulationSnapshot: snaps[0],
+    });
+    const textBlob = visual0.renderedTexts.join(" ");
+    assert.match(textBlob, /LĨNH VỰC[:\s-]+THUẬT TOÁN/i, "Header must show THUẬT TOÁN");
+    assert.match(textBlob, /MẢNG ĐÃ SẮP XẾP|TARGET = 31/i, "Centerpiece must render Binary Search sorted array");
+    assert.doesNotMatch(textBlob, /VẬT LÝ|NÉM XIÊN|TRỌNG TRƯỜNG/i, "Must never hijack Binary Search into Physics");
+    // Opening scene fades in only (no fade-out on scene 0 so xfade stays ghost-free)
+    assert.match(visual0.vf, /fade=t=in/);
+    assert.doesNotMatch(visual0.vf, /fade=t=out/);
+  });
 });

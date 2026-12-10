@@ -343,6 +343,26 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
       "Các cá thể có độ thích nghi cao được chọn lọc và lai ghép gen, trong khi đột biến tạo đa dạng sinh học giúp quần thể tiến hóa qua nhiều thế hệ.",
   },
 
+  // 5b2. Binary Search
+  bs_sorted_halving: {
+    title: "1. Mảng đã sắp xếp & Chia đôi khoảng tìm",
+    purpose: "Kiểm tra phần tử giữa arr[mid] để loại bỏ ngay nửa mảng.",
+    script:
+      "Tìm kiếm nhị phân yêu cầu mảng đã sắp xếp. Chỉ với một phép so sánh tại phần tử giữa, thuật toán loại bỏ ngay một nửa không gian tìm kiếm.",
+  },
+  bs_mid_compare: {
+    title: "2. Thu hẹp [low..high] & Khóa đúng mục tiêu",
+    purpose: "Dịch low = mid + 1 khi arr[mid] < target đến khi khớp 31.",
+    script:
+      "Vì arr[3] = 17 nhỏ hơn 31, ta bỏ toàn bộ nửa trái và dịch low sang vị trí 4. Ngay ở bước kế tiếp, mid rơi chính xác vào phần tử 31.",
+  },
+  bs_log_complexity: {
+    title: "3. Vì sao O(log n) vượt trội tuyến tính O(n)",
+    purpose: "So sánh tốc độ chia đôi logarit với duyệt tuần tự khi n lớn.",
+    script:
+      "Mỗi bước giảm một nửa dữ liệu giúp đạt độ phức tạp O(log n). Ngay cả với một triệu phần tử đã sắp xếp, thuật toán chỉ cần tối đa 20 bước.",
+  },
+
   // 6. Merge Sort / Divide & Conquer Sorting
   ms_divide_halves: {
     title: "1. Chia mảng thành các mảng con",
@@ -439,8 +459,8 @@ export function localizeSceneContent(
   if (localizedScript) {
     const safeDur = Math.max(1.5, Number(scene.durationSec) || 6);
     const rawCues = buildVoiceSyncedSubtitles(localizedScript, safeDur, {
-      maxChars: 46,
-      minCueSec: 1.2,
+      maxChars: 68,
+      minCueSec: 1.4,
       maxCueSec: 4.5,
     });
     const clamped = clampSubtitleCuesToMediaCap(rawCues, safeDur);

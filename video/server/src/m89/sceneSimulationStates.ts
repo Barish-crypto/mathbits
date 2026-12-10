@@ -698,6 +698,39 @@ function buildDnaSnapshots(sceneCount: number): SceneSimulationSnapshot[] {
   });
 }
 
+function buildBinarySearchSnapshots(count: number): SceneSimulationSnapshot[] {
+  const presets: Array<Record<string, string | number>> = [
+    {
+      "TARGET": 31,
+      "PHẠM VI [low..high]": "[0..7]",
+      "arr[mid=3]": "17 < 31",
+      "SỐ BƯỚC": "1 / 3",
+    },
+    {
+      "TARGET": 31,
+      "PHẠM VI [low..high]": "[4..7]",
+      "arr[mid=5]": "31 == 31 (KHỚP)",
+      "SỐ BƯỚC": "2 (TÌM THẤY)",
+    },
+    {
+      "n PHẦN TỬ": "1,000,000",
+      "NHỊ PHÂN O(log n)": "<= 20 bước",
+      "TUYẾN TÍNH O(n)": "1,000,000 bước",
+      "ĐỘ PHỨC TẠP": "O(log2 n)",
+    },
+  ];
+  const snaps: SceneSimulationSnapshot[] = [];
+  for (let i = 0; i < count; i++) {
+    const p = presets[Math.min(i, presets.length - 1)]!;
+    snaps.push({
+      sceneIndex: i,
+      stepLabel: `binary_search_step_${i + 1}`,
+      outputs: p,
+    });
+  }
+  return snaps;
+}
+
 /**
  * Computes real per-scene simulation states for M8.2 / M8.4 / M8.5-backed experiences.
  * Returns null for unrecognized domains (caller falls back to static controller outputs).
@@ -730,6 +763,9 @@ export function buildSceneSimulationSnapshots(
   const count = Math.max(1, totalScenes);
   const topicText = `${experience.topic} ${experience.title}`.toLowerCase();
 
+  if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(topicText)) {
+    return buildBinarySearchSnapshots(count);
+  }
   if (modelId === "sim_bitcoin_pow") {
     return buildBitcoinSnapshots(baseParams, count);
   }

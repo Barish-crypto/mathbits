@@ -144,7 +144,9 @@ function normalizeMathGlyphs(input: string): string {
 export function sanitizeTextfileContent(input: string, maxLen = 84): string {
   let out = normalizeMathGlyphs(input);
   if (out.length > maxLen) {
-    out = out.slice(0, Math.max(8, maxLen - 3)).trimEnd() + "...";
+    const cut = out.slice(0, Math.max(8, maxLen - 1));
+    const lastSpace = cut.lastIndexOf(" ");
+    out = (lastSpace >= Math.floor(maxLen * 0.55) ? cut.slice(0, lastSpace) : cut).trimEnd() + "...";
   }
   return out;
 }
@@ -228,6 +230,18 @@ export function resolveDomainTheme(
       gradEnd: "0x1e293b",
       accent: "22d3ee",
       accentAlt: "a78bfa",
+      cardBg: "0x0f172a",
+    };
+  }
+  if (/binary\s*search|tim\s*kiem\s*nhi\s*phan|merge\s*sort|quick\s*sort|bubble\s*sort|heap\s*sort|sorting|dijkstra|a\*|astar|pathfinding|\bbfs\b|\bdfs\b|dynamic\s*programming|recursion|thuật\s*toán|sắp\s*xếp|tìm\s*kiếm/.test(t)) {
+    return {
+      kind: "algorithms",
+      badgeKey: "algorithms",
+      badge: resolveDomainBadgeLabel("algorithms", locale),
+      gradStart: "0x09111f",
+      gradEnd: "0x172554",
+      accent: "22d3ee",
+      accentAlt: "38bdf8",
       cardBg: "0x0f172a",
     };
   }
@@ -596,7 +610,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const captionW = isPortrait ? safeContentW : contentW;
 
   if (isPortrait) {
-    const stageH = Math.max(180, Math.round(height * 0.255));
+    const stageH = Math.max(220, Math.round(height * 0.325));
     filters.push(
       ...buildDomainCenterpiece({
         ctx,
@@ -615,13 +629,13 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       })
     );
 
-    const metricsTop = stageTop + stageH + Math.round(height * 0.016);
-    const availH = Math.max(82, captionTop - metricsTop - Math.round(height * 0.016));
-    const cardGap = 10;
+    const metricsTop = stageTop + stageH + Math.round(height * 0.018);
+    const availH = Math.max(88, captionTop - metricsTop - Math.round(height * 0.018));
+    const cardGap = 12;
     const cols = 2;
     const rows = localizedMetrics.length > 2 ? 2 : 1;
     const cardW = Math.floor((safeContentW - cardGap * (cols - 1)) / cols);
-    const cardH = Math.min(82, Math.floor((availH - cardGap * (rows - 1)) / rows));
+    const cardH = Math.min(98, Math.floor((availH - cardGap * (rows - 1)) / rows));
 
     localizedMetrics.forEach(([k, v], idx) => {
       const col = idx % cols;
@@ -722,10 +736,13 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
       ? sceneDurationSec
       : Math.max(cStart + 0.15, Math.min(sceneDurationSec, rawEnd * cueScale, nextStart - 0.03));
     const lines = wrapTextLines(cue.text, maxCapChars, 2);
+    const lineStep = Math.round(capFontSize * 1.32);
+    const totalTextH = lines.length * capFontSize + Math.max(0, lines.length - 1) * (lineStep - capFontSize);
+    const baseCapY = captionTop + Math.max(12, Math.round((captionH - totalTextH) / 2));
     lines.forEach((line, li) => {
       const dt = drawTextFilter(ctx, fontReg, line, {
-        x: padX + 16,
-        y: captionTop + Math.round(captionH * 0.18) + li * Math.round(capFontSize * 1.28),
+        x: padX + 20,
+        y: baseCapY + li * lineStep,
         fontsize: capFontSize,
         fontcolor: "0xf8fafc",
         enable: `between(t,${cStart.toFixed(2)},${cEnd.toFixed(2)})`,
@@ -771,8 +788,13 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
 
   const fadeDur = Math.min(0.32, sceneDurationSec / 5);
   const fadeOutStart = Math.max(0.1, sceneDurationSec - fadeDur);
-  filters.push(`fade=t=in:st=0:d=${fadeDur.toFixed(2)}`);
-  filters.push(`fade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeDur.toFixed(2)}`);
+  // Only fade in on the opening scene and fade out on the closing scene so inter-scene xfade stays crisp without double-fade ghosting
+  if (sceneIndex === 0) {
+    filters.push(`fade=t=in:st=0:d=${fadeDur.toFixed(2)}`);
+  }
+  if (sceneIndex === totalScenes - 1) {
+    filters.push(`fade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeDur.toFixed(2)}`);
+  }
 
   const captionBottom = captionTop + captionH;
   const captionRight = padX + captionW;

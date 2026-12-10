@@ -634,6 +634,104 @@ export function buildSemanticExperiencePlan(
     };
   }
 
+  // 5b2. Binary Search — Sorted Array Halving & O(log n) Complexity
+  if (/binary\s*search|tim\s*kiem\s*nhi\s*phan/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-bs-1",
+        statement: "Verify the sorted-array precondition and halve the search interval [low, high] at each step.",
+        targetConcepts: ["Sorted Precondition", "Midpoint mid = floor((low+high)/2)", "Half-Space Elimination"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Check why comparing target against arr[mid] safely discards half of all remaining elements.",
+      },
+      {
+        objectiveId: "obj-bs-2",
+        statement: "Compare O(log2 n) Binary Search step growth against O(n) Linear Search.",
+        targetConcepts: ["O(log n) Complexity", "Worst-Case Comparison Bound"],
+        masteryClaimAllowed: false,
+        assessmentHint: "For n = 1,000,000 sorted items, Binary Search needs at most 20 comparisons.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "bs_sorted_halving",
+        title: "1. Sorted Array & Midpoint Split",
+        purpose: "Check sorted order and inspect midpoint arr[mid] to discard half the array.",
+        objectiveIndex: 0,
+        concepts: ["Sorted Precondition", "Midpoint Split"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Sorted Array [3, 8, 12, 17, 24, 31, 45, 58] with low/mid/high pointers",
+        narrationScript:
+          "Binary Search requires a sorted array. By checking the middle element first, every comparison eliminates half of the remaining search space immediately.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 7, heuristic: "manhattan" },
+          recommendedSteps: 3,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "heuristic"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bs_mid_compare",
+        title: "2. Narrowing [low..high] to Find Target",
+        purpose: "Shift low = mid + 1 when arr[mid] < target until arr[mid] matches target.",
+        objectiveIndex: 0,
+        concepts: ["Pointer Narrowing", "Target Lock"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Active Subarray [24, 31, 45, 58] Locking Onto Target 31 at Index 5",
+        narrationScript:
+          "Because 17 is smaller than target 31, we discard the entire left half and move low to index 4. On the very next step, mid lands directly on 31.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 4, goalX: 5, heuristic: "manhattan" },
+          recommendedSteps: 2,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "heuristic"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "bs_log_complexity",
+        title: "3. Why O(log n) Crushes Linear O(n)",
+        purpose: "Contrast logarithmic halving steps against linear scanning at scale.",
+        objectiveIndex: 1,
+        concepts: ["O(log n) Scaling", "Linear vs Binary"],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "Binary Search O(log2 n) vs Linear Search O(n) Comparison",
+        narrationScript:
+          "Halving on every step gives O of log n time complexity. Even in one million sorted elements, Binary Search finishes in at most 20 comparisons.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 5, heuristic: "manhattan" },
+          recommendedSteps: 3,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "heuristic"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: `Binary Search — O(log n) Logarithmic Halving`,
+      description: `Step-by-step Binary Search walkthrough on a sorted array with low/mid/high pointer narrowing and O(log n) vs O(n) comparison.`,
+      domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   // 5c. Merge Sort & Comparison Sorting (real M8.4 sorting trace rendered in M8.9)
   if (/merge sort|sap xep tron|quicksort|quick sort|bubble sort|sorting algorithm/.test(f)) {
     const isQuick = /quick/.test(f);
