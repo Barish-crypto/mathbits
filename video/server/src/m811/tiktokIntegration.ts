@@ -235,6 +235,45 @@ function buildContentInputsFromExperience(
   return { localizedTitle, script, beats, claims };
 }
 
+function buildDomainEducationalHooks(
+  domain: string,
+  localizedTitle: string,
+  locale: M89VideoLocale
+): string[] {
+  const d = domain.toLowerCase();
+  if (locale !== "vi") {
+    return [
+      `How does ${localizedTitle} work step by step in under 30 seconds?`,
+      `Watch ${localizedTitle} execute live with real numbers!`,
+    ];
+  }
+  if (/crypto|bitcoin|hash/.test(d) || /bitcoin|sha-?256/i.test(localizedTitle)) {
+    return [
+      `Vì sao Bitcoin cần thử hàng trăm Nonce chỉ để tìm mã băm SHA-256 hợp lệ?`,
+      `Xem SHA-256 của Bitcoin biến đổi 50% số bit ngay khi bạn đổi Nonce đi 1 đơn vị!`,
+    ];
+  }
+  if (/ai|neural|machine/.test(d) || /nơ-ron|neural/i.test(localizedTitle)) {
+    return [
+      `Mạng nơ-ron biến đầu vào thành dự đoán chính xác sau 24 vòng học như thế nào?`,
+      `Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!`,
+    ];
+  }
+  if (/algo|graph|sort|search/.test(d) || /a\*|tìm đường/i.test(localizedTitle)) {
+    return [
+      `Thuật toán A* tránh tường vật cản và tìm đường ngắn nhất chỉ trong vài bước như thế nào?`,
+      `Bí mật của hàm f(n) = g(n) + h(n) giúp A* vượt tường tìm đích tối ưu!`,
+    ];
+  }
+  if (/phys|astro/.test(d)) {
+    return [`Quy luật vật lý nào điều khiển ${localizedTitle} trong 30 giây trực quan?`];
+  }
+  if (/bio|chem/.test(d)) {
+    return [`Cơ chế ${localizedTitle} diễn ra từng bước bên trong tế bào như thế nào?`];
+  }
+  return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 24 giây!`];
+}
+
 /**
  * Runs M15 Content Intelligence + M14 Audio Gates + M15.3 Deep MP4 & Subtitle Sync
  * + M28 TikTok Packaging + M29/M30 governance reporting on an M8.11 job.
@@ -258,12 +297,18 @@ export async function runM31TikTokIntegration(params: {
   );
 
   // 1. M15 Content Intelligence (reuse existing hookEngine, retentionEngine, contentScore)
+  const domainHooks = buildDomainEducationalHooks(params.experience.domain, localizedTitle, locale);
   const hooks = generateHooks({
     topic: localizedTitle,
     script,
     language: locale,
+    extra: domainHooks,
   });
-  const selectedHook = selectBestHook(hooks);
+  // Prefer domain-specific educational hook when it has high relevance & 0 misleading risk
+  const preferredDomainHook = hooks.find(
+    (h) => domainHooks.includes(h.text) && h.relevant && h.misleadingRisk === 0
+  );
+  const selectedHook = preferredDomainHook ?? selectBestHook(hooks);
   const retention = analyzeRetention({
     script: script.fullText,
     beats,

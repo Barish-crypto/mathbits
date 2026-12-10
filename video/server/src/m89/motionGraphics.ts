@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { M87ComposedExperience, M87ComposedScene } from "../m87/types.js";
+import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   formatHeaderPillText,
@@ -366,10 +367,11 @@ function buildDomainCenterpiece(params: {
   scene: M87ComposedScene;
   experience: M87ComposedExperience;
   modelOutputs: Record<string, unknown>;
+  simulationSnapshot?: SceneSimulationSnapshot;
   fontBold: string | null;
   fontMono: string | null;
 }): string[] {
-  const { ctx, theme, locale, stage, dur, sceneIndex, totalScenes, scene, experience, modelOutputs, fontBold, fontMono } = params;
+  const { ctx, theme, locale, stage, dur, sceneIndex, totalScenes, scene, experience, modelOutputs, simulationSnapshot, fontBold, fontMono } = params;
   const f: string[] = [];
   const dStr = dur.toFixed(2);
   const cp = getCenterpieceStrings(locale);
@@ -395,7 +397,7 @@ function buildDomainCenterpiece(params: {
     case "algorithms": {
       const isAStar = /a\*|astar|pathfinding/i.test(`${experience.topic} ${experience.title} ${scene.sceneId}`);
       if (isAStar) {
-        // Dedicated 2D A* Navigation Grid Visualization (Start, Goal, Obstacles, Open/Closed wave, Optimal Path)
+        // Dedicated 2D A* Navigation Grid Visualization driven by real M8.2 sim_astar_pathfinding state when present
         const lbl = drawTextFilter(ctx, fontMono, cp.astarHeader, {
           x: innerX,
           y: stage.y + Math.round(stage.h * 0.045),
@@ -404,83 +406,104 @@ function buildDomainCenterpiece(params: {
         });
         if (lbl) f.push(lbl);
 
-        const cols = 7;
-        const rows = 6;
-        const cellGap = 5;
-        const cellW = Math.max(16, Math.floor((innerW - cellGap * (cols - 1)) / cols));
-        const cellH = Math.max(16, Math.floor((innerH - 22 - cellGap * (rows - 1)) / rows));
+        const realGrid = simulationSnapshot?.astarGrid;
+        const cols = realGrid ? realGrid.gridSize : 7;
+        const rows = realGrid ? realGrid.gridSize : 6;
+        const cellGap = realGrid ? 4 : 5;
+        const cellW = Math.max(14, Math.floor((innerW - cellGap * (cols - 1)) / cols));
+        const cellH = Math.max(14, Math.floor((innerH - 28 - cellGap * (rows - 1)) / rows));
         const gridW = cols * cellW + (cols - 1) * cellGap;
         const gridX = innerX + Math.floor((innerW - gridW) / 2);
-        const gridY = innerY + 4;
+        const gridY = innerY + 2;
 
-        const showWalls = sceneIndex >= 2 || /obstacle/i.test(scene.sceneId);
         const wallSet = new Set(
-          showWalls
-            ? ["2,0", "2,1", "2,2", "2,3", "2,4", "4,2", "4,3", "4,4", "4,5"]
-            : ["3,1", "3,2"]
+          realGrid
+            ? realGrid.obstacles
+            : sceneIndex >= 2 || /obstacle/i.test(scene.sceneId)
+              ? ["2:0", "2:1", "2:2", "2:3", "2:4", "4:2", "4:3", "4:4", "4:5"]
+              : ["3:1", "3:2"]
         );
-        const optimalPath = showWalls
-          ? [
-              [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5],
-              [1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1],
-              [4, 1], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [6, 5],
-            ]
-          : [
-              [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3],
-              [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5],
-            ];
-        const pathIndex = new Map(optimalPath.map(([x, y], idx) => [`${x},${y}`, idx]));
+        const closedSet = new Set(realGrid ? realGrid.closedSet : []);
+        const openSet = new Set(realGrid ? realGrid.openSet : []);
+        const pathKeys = realGrid
+          ? realGrid.reconstructedPath
+          : (sceneIndex >= 2 || /obstacle/i.test(scene.sceneId)
+              ? [
+                  "0:0", "0:1", "0:2", "0:3", "0:4", "0:5",
+                  "1:5", "2:5", "3:5", "3:4", "3:3", "3:2", "3:1",
+                  "4:1", "5:1", "5:2", "5:3", "5:4", "5:5", "6:5",
+                ]
+              : [
+                  "0:0", "1:0", "2:0", "2:1", "2:2", "2:3",
+                  "3:3", "4:3", "4:4", "5:4", "5:5", "6:5",
+                ]);
+        const pathIndex = new Map(pathKeys.map((k, idx) => [k, idx]));
+        const startX = realGrid ? realGrid.start.x : 0;
+        const startY = realGrid ? realGrid.start.y : 0;
+        const goalX = realGrid ? realGrid.goal.x : cols - 1;
+        const goalY = realGrid ? realGrid.goal.y : rows - 1;
 
         for (let r = 0; r < rows; r++) {
           for (let c = 0; c < cols; c++) {
             const cx = gridX + c * (cellW + cellGap);
             const cy = gridY + r * (cellH + cellGap);
-            const key = `${c},${r}`;
-            const isStart = c === 0 && r === 0;
-            const isGoal = c === cols - 1 && r === rows - 1;
+            const key = `${c}:${r}`;
+            const isStart = c === startX && r === startY;
+            const isGoal = c === goalX && r === goalY;
             const isWall = wallSet.has(key);
+            const isClosed = closedSet.has(key);
+            const isOpen = openSet.has(key);
+            const isCurrent = realGrid?.currentNode === key;
             const pIdx = pathIndex.get(key);
 
             const baseColor = isWall
-              ? "0xef4444@0.78"
+              ? "0xef4444@0.82"
               : isStart
-                ? "0x22d3ee@0.95"
+                ? "0x22d3ee@0.98"
                 : isGoal
-                  ? "0x10b981@0.95"
-                  : "0x1e293b@0.90";
+                  ? "0x10b981@0.98"
+                  : isCurrent
+                    ? "0xf43f5e@0.95"
+                    : isOpen
+                      ? "0x0ea5e9@0.55"
+                      : "0x1e293b@0.90";
             f.push(`drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=${baseColor}:t=fill`);
 
-            // Closed-set expansion wave timed by Manhattan distance from start
-            if (!isWall && !isStart && !isGoal) {
-              const dist = c + r;
-              const tExp = Math.min(dur * 0.55, (dist / (cols + rows)) * dur * 0.55).toFixed(2);
+            // Closed-set cells illuminate progressively in first half of scene
+            if (!isWall && !isStart && !isGoal && (realGrid ? isClosed : true)) {
+              const dist = Math.abs(c - startX) + Math.abs(r - startY);
+              const tExp = Math.min(dur * 0.48, (dist / (cols + rows)) * dur * 0.48).toFixed(2);
               f.push(
-                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0x38bdf8@0.35:t=fill:enable='gte(t,${tExp})'`
+                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0x38bdf8@0.42:t=fill:enable='gte(t,${tExp})'`
               );
             }
 
             // Reconstructed optimal path illuminates sequentially in second half of scene
             if (pIdx !== undefined && !isStart && !isGoal) {
-              const tPath = (dur * 0.35 + (pIdx / Math.max(1, optimalPath.length)) * dur * 0.52).toFixed(2);
+              const tPath = (dur * 0.32 + (pIdx / Math.max(1, pathKeys.length)) * dur * 0.50).toFixed(2);
               f.push(
-                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0xf59e0b@0.92:t=fill:enable='gte(t,${tPath})'`
+                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0xf59e0b@0.95:t=fill:enable='gte(t,${tPath})'`
               );
             }
           }
         }
 
-        const openCnt = Number(modelOutputs.openSetCount ?? 0);
-        const closedCnt = Number(modelOutputs.closedSetCount ?? 0);
-        const pLen = Number(modelOutputs.pathLength ?? optimalPath.length - 1);
-        const legend =
-          locale === "vi"
-            ? `S(0,0)->G(6,5) | Open:${openCnt} Closed:${closedCnt} Path:${pLen}`
-            : `S(0,0)->G(6,5) | Open:${openCnt} Closed:${closedCnt} Path:${pLen}`;
+        // Continuous animated frontier scanner line below grid (eliminates static-frame freeze flags)
+        const scanY = gridY + rows * (cellH + cellGap) + 2;
+        const scanW = Math.max(24, Math.round(gridW * 0.22));
+        f.push(
+          `drawbox=x='${gridX}+floor(${Math.max(1, gridW - scanW)}*mod(t*0.65,1))':y=${scanY}:w=${scanW}:h=4:color=0x${theme.accent}@0.95:t=fill`
+        );
+
+        const openCnt = Number(modelOutputs.openSetCount ?? openSet.size);
+        const closedCnt = Number(modelOutputs.closedSetCount ?? closedSet.size);
+        const pLen = Number(modelOutputs.pathLength ?? pathKeys.length);
+        const legend = `S(${startX},${startY})->G(${goalX},${goalY}) | Open:${openCnt} Closed:${closedCnt} Path:${pLen}`;
         const legDt = drawTextFilter(ctx, fontMono, legend, {
           x: innerX,
-          y: gridY + rows * (cellH + cellGap) + 4,
+          y: scanY + 7,
           fontsize: Math.max(12, labelSize - 1),
-          fontcolor: `0x${theme.accentAlt}`,
+          fontcolor: realGrid?.searchStatus === "path_found" ? "0x34d399" : `0x${theme.accentAlt}`,
         });
         if (legDt) f.push(legDt);
         break;
@@ -733,10 +756,14 @@ function buildDomainCenterpiece(params: {
       }
 
       // Real forward-pass / loss telemetry readout from M8.2 sim_neural_network_ff
+      const epochVal = typeof modelOutputs.epoch === "number" ? modelOutputs.epoch : null;
       const yHatVal = typeof modelOutputs.yHat === "number" ? modelOutputs.yHat.toFixed(4) : null;
       const mseVal = typeof modelOutputs.mseLoss === "number" ? modelOutputs.mseLoss.toFixed(5) : null;
       if (yHatVal || mseVal) {
-        const nnReadout = `y^=${yHatVal ?? "-"} | MSE=${mseVal ?? "-"}`;
+        const nnReadout =
+          epochVal !== null
+            ? `Epoch=${epochVal} | y^=${yHatVal ?? "-"} | MSE=${mseVal ?? "-"}`
+            : `y^=${yHatVal ?? "-"} | MSE=${mseVal ?? "-"}`;
         const nnDt = drawTextFilter(ctx, fontMono, nnReadout, {
           x: innerX,
           y: innerY + graphH + 2,
@@ -809,6 +836,8 @@ export interface SceneFilterGraphInput {
   locale?: M89VideoLocale;
   /** Optional directory for UTF-8 drawtext `textfile=` files (recommended for FFmpeg execution). */
   textfileDir?: string;
+  /** Optional real per-scene M8.2 simulation state snapshot (advances nonce/epoch/A* across scenes). */
+  simulationSnapshot?: SceneSimulationSnapshot;
 }
 
 export interface SceneFilterGraphResult {
@@ -853,7 +882,10 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const theme = resolveDomainTheme(experience.domain, `${experience.topic} ${experience.title}`, locale);
   const localizedTitle = localizeTopicTitle(experience.title || experience.topic, experience.topic, locale);
   const localizedScene = localizeSceneContent(scene, experience, sceneIndex, locale);
-  const modelOutputs = extractModelOutputsForExperience(experience, scene);
+  const modelOutputs = {
+    ...extractModelOutputsForExperience(experience, scene),
+    ...(input.simulationSnapshot?.outputs ?? {}),
+  };
   const editorialCue = getSceneEditorialCue(sceneIndex, totalScenes, locale);
 
   const fontBold = resolveFontPath("bold");
@@ -992,6 +1024,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
         scene,
         experience,
         modelOutputs,
+        simulationSnapshot: input.simulationSnapshot,
         fontBold,
         fontMono,
       })
@@ -1046,6 +1079,7 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
         scene,
         experience,
         modelOutputs,
+        simulationSnapshot: input.simulationSnapshot,
         fontBold,
         fontMono,
       })
@@ -1090,9 +1124,20 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.23 : 0.28)));
   const maxCapChars = isPortrait ? 34 : 72;
 
-  for (const cue of cues.slice(0, 4)) {
-    const cStart = Math.max(0, Math.min(sceneDurationSec - 0.1, Number(cue.startSec) || 0));
-    const cEnd = Math.max(cStart + 0.3, Math.min(sceneDurationSec, Number(cue.endSec) || sceneDurationSec));
+  // Scale ALL scene subtitle cues identically to buildExperienceSrt so burned captions stay 100% synced
+  // through the final millisecond of every scene (no arbitrary 4-cue cap, no blank final second).
+  const rawSceneDur = Math.max(0.5, Number(scene.durationSec) || sceneDurationSec);
+  const cueScale = sceneDurationSec / rawSceneDur;
+
+  for (let ci = 0; ci < cues.length; ci++) {
+    const cue = cues[ci]!;
+    const rawStart = Number(cue.startSec) || 0;
+    const rawEnd = Number(cue.endSec) || rawSceneDur;
+    const cStart = Math.max(0, Math.min(sceneDurationSec - 0.12, rawStart * cueScale));
+    const isLast = ci === cues.length - 1;
+    const cEnd = isLast
+      ? sceneDurationSec
+      : Math.max(cStart + 0.2, Math.min(sceneDurationSec, rawEnd * cueScale));
     const lines = wrapTextLines(cue.text, maxCapChars, 2);
     lines.forEach((line, li) => {
       const dt = drawTextFilter(ctx, fontReg, line, {

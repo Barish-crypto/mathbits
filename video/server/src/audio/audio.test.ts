@@ -523,6 +523,43 @@ describe("music_only audio engine", () => {
     assert.equal(fourth, a);
     assert.notEqual(fourth, third);
   });
+
+  it("pickLocalTrendMusic rotates by attribution title (e.g. Adventure Epic -> Dramatic Action) and deduplicates track IDs", async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m14-title-rot-"));
+    const pixDir = path.join(tmp, "pixabay");
+    fs.mkdirSync(pixDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pixDir, "ATTRIBUTION.json"),
+      JSON.stringify({
+        license: "Pixabay Content License",
+        tracks: [
+          { id: "645072", file: "pixabay_atlasaudio_adventure_epic_645072.mp3", rootAlias: "pixabay_epic_adventure_645072.mp3", title: "Adventure Epic", author: "AtlasAudio" },
+          { id: "645581", file: "pixabay_atlasaudio_dramatic_action_645581.mp3", rootAlias: "pixabay_epic_dramatic_645581.mp3", title: "Dramatic Action", author: "AtlasAudio" },
+          { id: "110409", file: "pixabay_universehero_distant_110409.mp3", rootAlias: "pixabay_epic_distant_110409.mp3", title: "Distant", author: "UniverseHero" },
+        ],
+      }),
+      "utf8"
+    );
+    // Write both canonical + root alias duplicates just like real data/music
+    fs.writeFileSync(path.join(pixDir, "pixabay_atlasaudio_adventure_epic_645072.mp3"), "aaaa");
+    fs.writeFileSync(path.join(tmp, "pixabay_epic_adventure_645072.mp3"), "aaaa");
+    fs.writeFileSync(path.join(pixDir, "pixabay_atlasaudio_dramatic_action_645581.mp3"), "bbbb");
+    fs.writeFileSync(path.join(tmp, "pixabay_epic_dramatic_645581.mp3"), "bbbb");
+    fs.writeFileSync(path.join(pixDir, "pixabay_universehero_distant_110409.mp3"), "cccc");
+
+    const { listLocalMusicFiles, pickLocalTrendMusic, attributionForLocalMusic } = await import("./musicLibrary.js");
+    const deduped = listLocalMusicFiles(tmp);
+    assert.equal(deduped.length, 3, "Duplicate rootAlias + pixabay copies of same track ID must collapse to 3 unique tracks");
+
+    const pick1 = pickLocalTrendMusic(tmp);
+    const title1 = attributionForLocalMusic(pick1!).title;
+    const pick2 = pickLocalTrendMusic(tmp, { excludeTracks: [title1] });
+    const title2 = attributionForLocalMusic(pick2!).title;
+    const pick3 = pickLocalTrendMusic(tmp, { excludeTracks: [title2, title1] });
+    const title3 = attributionForLocalMusic(pick3!).title;
+
+    assert.equal(new Set([title1, title2, title3]).size, 3, `Expected 3 distinct rotated titles, got: ${title1}, ${title2}, ${title3}`);
+  });
 });
 
 describe("audioScore constants", () => {

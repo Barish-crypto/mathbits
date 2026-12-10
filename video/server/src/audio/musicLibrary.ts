@@ -185,17 +185,23 @@ export function listLocalMusicFiles(dir = resolveLocalMusicDir()): string[] {
     }
   };
   walk(dir, 0);
-  // De-dupe by basename size preference: keep largest copy of same stem.
+  // De-dupe by Pixabay numeric track ID (when present) or basename stem; keep largest copy of same track.
   const byKey = new Map<string, string>();
   for (const f of out) {
-    const key = path.basename(f).toLowerCase().replace(/^pixabay_/, "");
+    const base = path.basename(f).toLowerCase().replace(/^pixabay_/, "");
+    const idMatch = base.match(/_(\d{5,})\.[a-z0-9]+$/);
+    const key = idMatch ? `track_id_${idMatch[1]}` : base;
     const prev = byKey.get(key);
     if (!prev) {
       byKey.set(key, f);
       continue;
     }
     try {
-      if (fs.statSync(f).size > fs.statSync(prev).size) byKey.set(key, f);
+      const sz = fs.statSync(f).size;
+      const prevSz = fs.statSync(prev).size;
+      if (sz > prevSz || (sz === prevSz && /[\\/]pixabay[\\/]/i.test(f))) {
+        byKey.set(key, f);
+      }
     } catch {
       /* keep prev */
     }
@@ -236,7 +242,14 @@ export function pickLocalTrendMusic(
   if (!excluded.length || sorted.length === 1) return sorted[0] || null;
 
   const excludedSet = new Set(excluded);
-  const fresh = sorted.filter((f) => !excludedSet.has(normalizeMusicKey(f)));
+  const trackKeys = (f: string): string[] => {
+    const keys = [normalizeMusicKey(f)];
+    const title = attributionForLocalMusic(f).title;
+    if (title) keys.push(normalizeMusicKey(title));
+    return keys.filter(Boolean);
+  };
+
+  const fresh = sorted.filter((f) => !trackKeys(f).some((k) => excludedSet.has(k)));
   if (fresh.length > 0) return fresh[0] || null;
 
   // All local tracks were used recently: pick the least-recently-used track
@@ -244,9 +257,10 @@ export function pickLocalTrendMusic(
   let best = sorted[0]!;
   let bestRecency = -1;
   for (const f of sorted) {
-    const key = normalizeMusicKey(f);
-    const idx = excluded.indexOf(key);
-    const recency = idx === -1 ? Number.MAX_SAFE_INTEGER : idx;
+    const indices = trackKeys(f)
+      .map((k) => excluded.indexOf(k))
+      .filter((idx) => idx !== -1);
+    const recency = indices.length ? Math.min(...indices) : Number.MAX_SAFE_INTEGER;
     if (recency > bestRecency) {
       bestRecency = recency;
       best = f;

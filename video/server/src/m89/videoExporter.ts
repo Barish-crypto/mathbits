@@ -16,6 +16,7 @@ import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
+import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   localizeSceneContent,
@@ -113,14 +114,17 @@ export async function renderExperienceToMp4(params: {
     const activeSess = experience.activeControllerSessionId
       ? experience.controllerSessions[experience.activeControllerSessionId]
       : undefined;
-    const rawMetrics: Array<[string, string]> = Object.entries(activeSess?.outputs ?? {})
+    const baseMetrics: Array<[string, string]> = Object.entries(activeSess?.outputs ?? {})
       .slice(0, 4)
       .map(([k, v]) => [k.replace(/_/g, " ").slice(0, 18), formatMetricValue(v)]);
 
-    if (rawMetrics.length < 2) {
-      rawMetrics.push(["LEVEL", experience.audienceLevel.toUpperCase()]);
-      rawMetrics.push(["SCENES", String(experience.scenes.length)]);
+    if (baseMetrics.length < 2) {
+      baseMetrics.push(["LEVEL", experience.audienceLevel.toUpperCase()]);
+      baseMetrics.push(["SCENES", String(experience.scenes.length)]);
     }
+
+    // Real deterministic M8.2 per-scene simulation states (advances nonce/epoch/A* across scenes)
+    const sceneSnapshots = buildSceneSimulationSnapshots(experience, experience.scenes.length);
 
     let elapsedSec = 0;
     let allSafeZoneCompliant = true;
@@ -131,6 +135,13 @@ export async function renderExperienceToMp4(params: {
       const scene = experience.scenes[i]!;
       const dur = sceneDurs[i]!;
       const segPath = path.join(tempDir, `scene_${i}.mp4`);
+
+      const snap = sceneSnapshots?.[i];
+      const sceneMetrics: Array<[string, string]> = snap
+        ? Object.entries(snap.outputs)
+            .slice(0, 4)
+            .map(([k, v]) => [k.replace(/_/g, " ").slice(0, 18), formatMetricValue(v)])
+        : baseMetrics;
 
       const textfileDir = path.join(tempDir, `dt_scene_${i}`);
       const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
@@ -144,9 +155,10 @@ export async function renderExperienceToMp4(params: {
         width,
         height,
         fps,
-        metrics: rawMetrics,
+        metrics: sceneMetrics,
         locale,
         textfileDir,
+        simulationSnapshot: snap,
       });
       if (!safeZoneLayout.tiktokSafeZoneCompliant) {
         allSafeZoneCompliant = false;

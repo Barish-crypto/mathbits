@@ -22,6 +22,7 @@ import {
   TIKTOK_PORTRAIT_SAFE_ZONE,
 } from "./motionGraphics.js";
 import { buildExperienceSrt } from "./videoExporter.js";
+import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
 import { handleM69V1Request, type M69ApiResponse } from "../m69/router.js";
 
 async function invokeM69(
@@ -483,5 +484,58 @@ describe("M8.9 — Universal Experience Exporter", () => {
       maxEnd <= totalRendered + 0.05,
       `SRT maxEnd (${maxEnd}s) must not exceed rendered MP4 duration (${totalRendered}s)`
     );
+  });
+
+  it("9. Advances real M8.2 simulation states across scenes & syncs all on-screen cues through sceneDurationSec", async () => {
+    const composer = new M87ExperienceComposerEngine();
+
+    // Bitcoin PoW: advances nonce=0 -> genuine valid PoW block with doubleSha256 starting with "00"
+    const btcExp = await composer.composeFromTopic({ topic: "Bitcoin Proof of Work" });
+    const btcSnaps = buildSceneSimulationSnapshots(btcExp, btcExp.scenes.length);
+    assert.ok(btcSnaps && btcSnaps.length === btcExp.scenes.length);
+    assert.equal(btcSnaps[0]!.outputs.nonce, 0);
+    assert.equal(btcSnaps[0]!.outputs.isValidBlock, false);
+    const btcLast = btcSnaps[btcSnaps.length - 1]!;
+    assert.equal(btcLast.outputs.isValidBlock, true, "Final Bitcoin scene must discover a genuine valid PoW block");
+    assert.match(String(btcLast.outputs.doubleSha256), /^00[0-9a-f]{62}$/);
+    assert.ok(Number(btcLast.outputs.nonce) > 0);
+
+    // Neural Network: advances epoch 0 -> 24 with strictly decreasing MSE loss
+    const nnExp = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });
+    const nnSnaps = buildSceneSimulationSnapshots(nnExp, nnExp.scenes.length);
+    assert.ok(nnSnaps && nnSnaps.length === nnExp.scenes.length);
+    assert.equal(nnSnaps[0]!.outputs.epoch, 0);
+    assert.ok(Number(nnSnaps[nnSnaps.length - 1]!.outputs.epoch) >= 20);
+    assert.ok(
+      Number(nnSnaps[nnSnaps.length - 1]!.outputs.mseLoss) < Number(nnSnaps[0]!.outputs.mseLoss),
+      "Real gradient descent steps must reduce MSE loss from Scene 0 to Final Scene"
+    );
+
+    // A* Pathfinding: advances real 7x7 search until path_found with non-empty reconstructedPath
+    const astarExp = await composer.composeFromTopic({ topic: "A* Pathfinding" });
+    const astarSnaps = buildSceneSimulationSnapshots(astarExp, astarExp.scenes.length);
+    assert.ok(astarSnaps && astarSnaps.length === astarExp.scenes.length);
+    const astarLast = astarSnaps[astarSnaps.length - 1]!;
+    assert.equal(astarLast.outputs.searchStatus, "path_found");
+    assert.ok((astarLast.astarGrid?.reconstructedPath.length ?? 0) >= 8);
+
+    // On-screen captions: scene with 5+ cues scales ALL cues all the way to sceneDurationSec (no 4-cue truncation!)
+    const lastNnScene = nnExp.scenes[nnExp.scenes.length - 1]!;
+    const res = buildSceneMotionGraphics({
+      experience: nnExp,
+      scene: lastNnScene,
+      sceneIndex: nnExp.scenes.length - 1,
+      totalScenes: nnExp.scenes.length,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 18,
+      totalDurationSec: 24,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["epoch", "24"]],
+      simulationSnapshot: nnSnaps[nnSnaps.length - 1],
+    });
+    assert.match(res.vf, /between\(t,[\d.]+,6\.00\)/, "Final on-screen caption cue must cover through 6.00s");
+    assert.ok(res.renderedTexts.join(" ").includes("Epoch=24"), "Expected real Epoch=24 readout on final NN scene");
   });
 });
