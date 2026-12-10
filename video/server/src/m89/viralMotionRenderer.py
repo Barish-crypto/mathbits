@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -5073,6 +5073,369 @@ def draw_doubleslit_stage(
     draw.text((inner_x0 + 16, card_y0 + (36 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
+def draw_transformer_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    violet = (167, 139, 250)
+    emerald = (52, 211, 153)
+    gold = (250, 204, 21)
+    rose = (251, 113, 133)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    tokens = ["AI", "hiểu", "ngữ", "cảnh", "nhờ", "Attention"]
+    short_tokens = ["AI", "hiểu", "ngữ", "cảnh", "nhờ", "Attn"]
+    n_tok = len(tokens)
+
+    headers = [
+        "SELF-ATTENTION: ÁNH XẠ QUERY (Q), KEY (K) & VALUE (V)",
+        "SCALED DOT-PRODUCT: softmax(QKᵀ / √d_k) · V",
+        "MULTI-HEAD ATTENTION: 4 ĐẦU CHÚ Ý SONG SONG TRÊN LLM",
+    ]
+    header_col = cyan if scene_idx == 0 else (gold if scene_idx == 1 else violet)
+    draw.text((x0 + pad, y0 + 16), headers[min(scene_idx, 2)], font=fonts["mono_sm"], fill=header_col)
+
+    compact = sh < 650
+    card_h = 62 if compact else 78
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 130, card_y1 - card_h)
+
+    work_y0 = y0 + 52
+    work_y1 = max(work_y0 + 140, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 4
+    inner_x1 = x1 - pad - 4
+    inner_w = max(240, inner_x1 - inner_x0)
+
+    # Subtle neural telemetry grid
+    grid_step = 48
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(15, 24, 46), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(15, 24, 46), width=1)
+
+    # Dynamic active query token & multi-head definitions
+    active_q = int((t * 0.92 + scene_idx * 1.3) % n_tok)
+    head_colors = [cyan, violet, gold, emerald]
+    head_names = ["H1: Ngữ pháp", "H2: Ngữ nghĩa", "H3: Tham chiếu", "H4: Ngữ cảnh"]
+    active_head = int((t * 1.1) % 4) if scene_idx >= 2 else (scene_idx % 4)
+
+    # Compute live 6x6 softmax(QK^T / sqrt(d_k)) attention weight matrix with smooth animation
+    # Semantic affinity base matrix so relationships feel authentic (e.g. "AI" <-> "Attention", "ngữ" <-> "cảnh")
+    base_logits = [
+        [1.9, 1.4, 0.7, 0.8, 0.9, 2.2],
+        [1.5, 1.7, 1.4, 1.5, 0.8, 1.6],
+        [0.8, 1.3, 1.8, 2.4, 0.7, 1.2],
+        [0.9, 1.5, 2.3, 1.9, 0.9, 1.5],
+        [1.1, 1.2, 0.9, 1.0, 1.6, 2.5],
+        [2.3, 1.5, 1.4, 1.8, 1.9, 2.1],
+    ]
+    temp = 0.78 if scene_idx == 1 else (0.85 if scene_idx >= 2 else 0.92)
+    attn_mat: List[List[float]] = []
+    for r in range(n_tok):
+        row_logits: List[float] = []
+        for c in range(n_tok):
+            wave = 0.65 * math.sin(t * 2.4 + r * 1.15 - c * 0.95 + scene_idx * 1.2)
+            head_bias = 0.45 * math.cos(t * 1.8 + (r + c) * 0.85 + active_head * 1.5)
+            row_logits.append((base_logits[r][c] + wave + head_bias) / temp)
+        m_val = max(row_logits)
+        exps = [math.exp(v - m_val) for v in row_logits]
+        s_exp = sum(exps) or 1.0
+        attn_mat.append([e / s_exp for e in exps])
+
+    active_weights = attn_mat[active_q]
+
+    def draw_bezier_arc(
+        p0: Tuple[float, float],
+        p1: Tuple[float, float],
+        p2: Tuple[float, float],
+        col: Tuple[int, int, int],
+        width: int,
+        steps: int = 18,
+    ) -> List[Tuple[int, int]]:
+        pts: List[Tuple[int, int]] = []
+        for si in range(steps + 1):
+            u = si / float(steps)
+            inv = 1.0 - u
+            px = int(inv * inv * p0[0] + 2 * inv * u * p1[0] + u * u * p2[0])
+            py = int(inv * inv * p0[1] + 2 * inv * u * p1[1] + u * u * p2[1])
+            pts.append((px, py))
+        if len(pts) >= 2:
+            draw.line(pts, fill=col, width=max(1, width))
+        return pts
+
+    # Layout regions: Portrait stacks Token/Arcs above Heatmap+Bars; Landscape splits Left/Right
+    if not compact:
+        arc_x0, arc_x1 = inner_x0, inner_x1
+        arc_y0 = work_y0 + 6
+        arc_y1 = work_y0 + int(work_h * 0.43)
+        tok_y = arc_y1 - 68
+        tok_h = 52
+
+        bot_y0 = arc_y1 + 14
+        bot_y1 = work_y1 - 4
+        mat_x0 = inner_x0
+        mat_w = int(inner_w * 0.56)
+        mat_x1 = mat_x0 + mat_w
+        panel_x0 = mat_x1 + 18
+        panel_x1 = inner_x1
+    else:
+        split_x = inner_x0 + int(inner_w * 0.56)
+        arc_x0, arc_x1 = inner_x0, split_x - 14
+        arc_y0 = work_y0 + 4
+        arc_y1 = work_y0 + int(work_h * 0.64)
+        tok_y = arc_y1 - 54
+        tok_h = 44
+
+        bot_y0 = work_y0 + 4
+        bot_y1 = work_y1 - 4
+        mat_x0 = split_x + 8
+        mat_x1 = inner_x1
+        panel_x0 = inner_x0
+        panel_x1 = split_x - 14
+
+    # 1) Animated Token Sequence Ribbon + Glowing Multi-Head Q/K/V Attention Arcs
+    arc_w = max(180, arc_x1 - arc_x0)
+    tok_gap = 10 if not compact else 6
+    tok_w = max(36, (arc_w - tok_gap * (n_tok - 1)) // n_tok)
+    tok_centers: List[Tuple[int, int]] = []
+    for i in range(n_tok):
+        tx0 = arc_x0 + i * (tok_w + tok_gap)
+        tok_centers.append((tx0 + tok_w // 2, tok_y))
+
+    # Draw glowing multi-head Q -> K attention arcs above tokens
+    q_cx, q_top_y = tok_centers[active_q]
+    max_arc_lift = max(48, tok_y - arc_y0 - 22)
+    heads_to_draw = [0, 1, 2, 3] if scene_idx >= 2 else [active_head, (active_head + 1) % 4]
+
+    for hi_idx, h_id in enumerate(heads_to_draw):
+        h_col = head_colors[h_id]
+        for k_idx in range(n_tok):
+            w_val = active_weights[k_idx]
+            k_cx, k_top_y = tok_centers[k_idx]
+            dist_norm = abs(k_idx - active_q) / float(max(1, n_tok - 1))
+            if k_idx == active_q:
+                # Self-attention glowing loop above active query token
+                loop_r = max(18, min(32, max_arc_lift // 3))
+                pts = draw_bezier_arc(
+                    (q_cx - 12, q_top_y - 2),
+                    (q_cx, q_top_y - loop_r * 2),
+                    (q_cx + 12, q_top_y - 2),
+                    lerp_rgb((28, 42, 72), h_col, 0.55 + 0.45 * w_val),
+                    width=max(2, int(2 + w_val * 5)),
+                )
+            else:
+                lift = int((0.36 + 0.60 * dist_norm) * max_arc_lift) - hi_idx * 10
+                lift = max(24, min(max_arc_lift, lift))
+                mid_x = (q_cx + k_cx) * 0.5
+                mid_y = max(arc_y0 + 8, q_top_y - lift)
+                glow_col = lerp_rgb((24, 36, 66), h_col, min(1.0, 0.25 + w_val * 2.2))
+                # Soft outer glow line
+                draw_bezier_arc(
+                    (q_cx, q_top_y - 2),
+                    (mid_x, mid_y),
+                    (k_cx, k_top_y - 2),
+                    lerp_rgb((12, 20, 42), h_col, min(0.85, 0.18 + w_val * 1.4)),
+                    width=max(4, int(5 + w_val * 10)),
+                )
+                pts = draw_bezier_arc(
+                    (q_cx, q_top_y - 2),
+                    (mid_x, mid_y),
+                    (k_cx, k_top_y - 2),
+                    glow_col,
+                    width=max(2, int(2 + w_val * 6)),
+                )
+            # Animated glowing signal packet streaming along Q -> K arc
+            if pts and (w_val > 0.12 or k_idx == (active_q + 1) % n_tok):
+                prog = (t * (1.15 + 0.25 * hi_idx) + k_idx * 0.17) % 1.0
+                p_idx = min(len(pts) - 1, int(prog * (len(pts) - 1)))
+                px, py = pts[p_idx]
+                orb_r = 6 if w_val > 0.22 else 4
+                safe_ellipse([px - orb_r - 3, py - orb_r - 3, px + orb_r + 3, py + orb_r + 3], fill=lerp_rgb((15, 25, 48), h_col, 0.5))
+                safe_ellipse([px - orb_r, py - orb_r, px + orb_r, py + orb_r], fill=(255, 255, 255), outline=h_col, width=2)
+
+    # Draw token chips with Q/K/V role badges
+    pulse = 0.5 + 0.5 * math.sin(t * 7.0)
+    for i, tok in enumerate(tokens):
+        tx0 = arc_x0 + i * (tok_w + tok_gap)
+        tx1 = tx0 + tok_w
+        is_q = i == active_q
+        w_val = active_weights[i]
+        outline_col = gold if is_q else lerp_rgb((56, 74, 108), cyan_bright if w_val > 0.20 else violet, min(1.0, w_val * 2.4))
+        fill_col = lerp_rgb((24, 34, 62), gold, 0.22 + 0.16 * pulse) if is_q else lerp_rgb((13, 22, 44), cyan, min(0.38, w_val * 0.85))
+        safe_round_rect([tx0, tok_y, tx1, tok_y + tok_h], radius=12, fill=fill_col, outline=outline_col, width=3 if is_q else 2)
+
+        label_txt = tok if not compact else short_tokens[i]
+        tb = draw.textbbox((0, 0), label_txt, font=fonts["mono_xs"])
+        tw = tb[2] - tb[0]
+        th = tb[3] - tb[1]
+        draw.text((tx0 + max(4, (tok_w - tw) // 2), tok_y + max(4, (tok_h - th) // 2 - 2)), label_txt, font=fonts["mono_xs"], fill=(255, 255, 255) if is_q else (226, 232, 240))
+
+        # Q / K / V mini indicator strip beneath each token
+        badge_y = tok_y + tok_h + 4
+        if is_q:
+            draw.text((tx0 + max(2, tok_w // 2 - 14), badge_y), "Q*", font=fonts["mono_xs"], fill=gold)
+        else:
+            pct_str = f"{int(round(w_val * 100))}%"
+            draw.text((tx0 + max(2, tok_w // 2 - 16), badge_y), pct_str, font=fonts["mono_xs"], fill=cyan_bright if w_val > 0.20 else (148, 163, 184))
+
+    # Top-right Q/K/V or Multi-Head legend inside arc panel
+    if scene_idx >= 2:
+        leg_txt = f"4 HEADS SONG SONG | ACTIVE: {head_names[active_head]}"
+        draw.text((arc_x0 + 4, arc_y0), leg_txt, font=fonts["mono_xs"], fill=head_colors[active_head])
+    else:
+        leg_txt = f"QUERY: \"{tokens[active_q]}\" -> KEY/VALUE WEIGHTS"
+        draw.text((arc_x0 + 4, arc_y0), leg_txt, font=fonts["mono_xs"], fill=gold)
+
+    # 2) Live Animated 6x6 Softmax Attention-Weight Heatmap Matrix: softmax(QK^T / sqrt(d_k))
+    mat_title_y = bot_y0
+    draw.text((mat_x0, mat_title_y), "MA TRẬN CHÚ Ý 6×6  softmax(QKᵀ/√d_k)", font=fonts["mono_xs"], fill=cyan_bright)
+
+    lbl_w = 54 if not compact else 44
+    lbl_h = 26 if not compact else 22
+    grid_x0 = mat_x0 + lbl_w
+    grid_y0 = mat_title_y + 24 + lbl_h
+    grid_w = max(96, mat_x1 - grid_x0 - 4)
+    grid_h = max(96, bot_y1 - grid_y0 - 4)
+    cell_sz = max(16, min(grid_w // n_tok, grid_h // n_tok))
+    actual_grid_w = cell_sz * n_tok
+    actual_grid_h = cell_sz * n_tok
+
+    # Column (Key) headers
+    for c in range(n_tok):
+        cx = grid_x0 + c * cell_sz + cell_sz // 2
+        st = short_tokens[c][:4]
+        draw.text((cx - 14, grid_y0 - lbl_h + 2), st, font=fonts["mono_xs"], fill=gold if c == active_q else (148, 163, 184))
+
+    # Row (Query) headers + animated 6x6 heatmap cells
+    scan_col = int((t * 3.2) % n_tok)
+    for r in range(n_tok):
+        ry = grid_y0 + r * cell_sz
+        is_active_row = r == active_q
+        draw.text((mat_x0 + 2, ry + max(2, cell_sz // 2 - 9)), short_tokens[r][:4], font=fonts["mono_xs"], fill=gold if is_active_row else (148, 163, 184))
+        for c in range(n_tok):
+            val = attn_mat[r][c]
+            cx0 = grid_x0 + c * cell_sz + 2
+            cy0 = ry + 2
+            cx1 = grid_x0 + (c + 1) * cell_sz - 2
+            cy1 = ry + cell_sz - 2
+            # Smooth heatmap color ramp: obsidian -> violet -> cyan -> gold
+            norm_v = min(1.0, val * 2.6)
+            if norm_v < 0.45:
+                cell_col = lerp_rgb((16, 24, 48), violet, norm_v / 0.45)
+            elif norm_v < 0.80:
+                cell_col = lerp_rgb(violet, cyan, (norm_v - 0.45) / 0.35)
+            else:
+                cell_col = lerp_rgb(cyan, gold, (norm_v - 0.80) / 0.20)
+            if is_active_row:
+                cell_col = lerp_rgb(cell_col, (255, 255, 255), 0.14 + 0.12 * pulse)
+            outline_c = gold if (is_active_row and c == scan_col) else ((255, 255, 255) if is_active_row else (30, 44, 72))
+            safe_round_rect([cx0, cy0, cx1, cy1], radius=6, fill=cell_col, outline=outline_c, width=2 if is_active_row else 1)
+            if cell_sz >= 38:
+                v_txt = f"{val:.2f}"[1:]  # e.g. .34
+                txt_col = (10, 16, 30) if norm_v > 0.62 else (226, 232, 240)
+                draw.text((cx0 + max(3, (cx1 - cx0) // 2 - 14), cy0 + max(3, (cy1 - cy0) // 2 - 9)), v_txt, font=fonts["mono_xs"], fill=txt_col)
+
+    # Glowing bounding box around active query row in 6x6 matrix
+    ar_y0 = grid_y0 + active_q * cell_sz
+    safe_round_rect([grid_x0 - 2, ar_y0 - 2, grid_x0 + actual_grid_w + 2, ar_y0 + cell_sz + 2], radius=8, outline=gold, width=3)
+
+    # 3) Right-side (Portrait) or Bottom-left (Landscape) Live Softmax Distribution & Multi-Head Panel
+    if not compact:
+        p_y0, p_y1 = bot_y0, bot_y1
+        safe_round_rect([panel_x0, p_y0, panel_x1, p_y1], radius=16, fill=(13, 21, 42), outline=(45, 62, 98), width=2)
+        draw.text((panel_x0 + 14, p_y0 + 12), f"SOFTMAX ROW: {tokens[active_q]}", font=fonts["mono_xs"], fill=gold)
+        bar_x0 = panel_x0 + 14
+        bar_w_max = max(40, panel_x1 - panel_x0 - 28)
+        row_h = max(28, (p_y1 - p_y0 - 94) // n_tok)
+        for i in range(n_tok):
+            w_val = active_weights[i]
+            by = p_y0 + 40 + i * row_h
+            draw.text((bar_x0, by), f"{short_tokens[i]:<4} {int(round(w_val * 100)):>2}%", font=fonts["mono_xs"], fill=(226, 232, 240))
+            track_y0 = by + 20
+            track_y1 = min(by + row_h - 4, track_y0 + 10)
+            safe_round_rect([bar_x0, track_y0, bar_x0 + bar_w_max, track_y1], radius=4, fill=(24, 34, 58))
+            fill_w = max(8, int(bar_w_max * min(1.0, w_val * 2.2)))
+            b_col = gold if i == active_q else (cyan_bright if w_val > 0.20 else violet)
+            safe_round_rect([bar_x0, track_y0, bar_x0 + fill_w, track_y1], radius=4, fill=b_col)
+
+        # Multi-head chips at bottom of right panel
+        mh_y = p_y1 - 46
+        chip_w = max(36, (bar_w_max - 18) // 4)
+        for hi in range(4):
+            cx0 = bar_x0 + hi * (chip_w + 6)
+            is_act = hi == active_head or scene_idx >= 2
+            safe_round_rect(
+                [cx0, mh_y, cx0 + chip_w, mh_y + 32],
+                radius=8,
+                fill=lerp_rgb((18, 28, 52), head_colors[hi], 0.35 if is_act else 0.12),
+                outline=head_colors[hi] if is_act else (45, 62, 98),
+                width=2 if is_act else 1,
+            )
+            draw.text((cx0 + max(4, chip_w // 2 - 11), mh_y + 7), f"H{hi + 1}", font=fonts["mono_xs"], fill=(255, 255, 255) if is_act else (148, 163, 184))
+    else:
+        # Compact landscape: live horizontal softmax bars + Multi-Head chips beneath token ribbon
+        p_y0 = arc_y1 + 10
+        p_y1 = work_y1 - 4
+        if p_y1 > p_y0 + 40:
+            safe_round_rect([panel_x0, p_y0, panel_x1, p_y1], radius=14, fill=(13, 21, 42), outline=(45, 62, 98), width=2)
+            draw.text((panel_x0 + 12, p_y0 + 8), f"SOFTMAX({tokens[active_q]}): Σw = 1.00", font=fonts["mono_xs"], fill=gold)
+            bw_tot = max(80, panel_x1 - panel_x0 - 24)
+            col_w = max(24, (bw_tot - 5 * 8) // n_tok)
+            bar_base_y = p_y1 - 12
+            bar_max_h = max(18, p_y1 - p_y0 - 44)
+            for i in range(n_tok):
+                w_val = active_weights[i]
+                bx0 = panel_x0 + 12 + i * (col_w + 8)
+                bh = max(6, int(bar_max_h * min(1.0, w_val * 2.4)))
+                b_col = gold if i == active_q else (cyan_bright if w_val > 0.20 else violet)
+                safe_round_rect([bx0, bar_base_y - bh, bx0 + col_w, bar_base_y], radius=6, fill=b_col)
+
+    # 4) Bottom formula & status summary card
+    safe_round_rect(
+        [inner_x0, card_y0, inner_x1, card_y1],
+        radius=16,
+        fill=(13, 22, 44),
+        outline=header_col,
+        width=2,
+    )
+    if scene_idx == 0:
+        f_line = "Attention(Q,K,V) = softmax(QKᵀ / √d_k) · V"
+        s_line = f"ĐANG TRUY VẤN \"{tokens[active_q]}\": Ghép cặp Query-Key để gom ngữ cảnh từ Value"
+    elif scene_idx == 1:
+        f_line = "Score(i,j) = (Q_i · K_jᵀ) / √d_k   ->   Σ softmax = 1.00"
+        s_line = "CHIA √d_k ổn định gradient -> Softmax khuếch đại từ khóa liên quan nhất"
+    else:
+        f_line = "MultiHead(Q,K,V) = Concat(head₁..head₄)·Wᴼ  |  Song song 100%"
+        s_line = "4 ĐẦU CHÚ Ý nhìn cùng lúc ngữ pháp, ngữ nghĩa & tham chiếu xa trên toàn câu"
+    draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=cyan_bright if scene_idx < 2 else violet)
+    draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -5148,6 +5511,7 @@ def main() -> None:
         "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
         "quantum": "KEY: |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2 | Bell S = 2√2 > 2",
         "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
+        "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -5288,6 +5652,8 @@ def main() -> None:
             draw_quantum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "doubleslit":
             draw_doubleslit_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "transformer":
+            draw_transformer_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

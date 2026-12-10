@@ -61,7 +61,8 @@ export type ViralVisualMode =
   | "fibonacci"
   | "crispr"
   | "quantum"
-  | "doubleslit";
+  | "doubleslit"
+  | "transformer";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -69,6 +70,9 @@ export function resolveViralVisualMode(
   domainKind: string
 ): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
   const txt = `${topic} ${title}`.toLowerCase();
+  if (/transformer|self-?attention|attention|chú ý|chu y|\bllm\b/.test(txt)) {
+    return { visualMode: "transformer", sortMode: "merge_sort" };
+  }
   if (/double\s*slit|two\s*slit|khe\s*đôi|khe\s*doi|hai\s*khe|khe\s*kép|khe\s*kep|giao\s*thoa/.test(txt)) {
     return { visualMode: "doubleslit", sortMode: "merge_sort" };
   }
@@ -310,6 +314,7 @@ export async function renderViralMotionVideoOnly(params: {
       crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
       quantum: [["TRẠNG THÁI", "|Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
       doubleslit: [["CÔNG THỨC", "d · sin(θ) = m · λ"], ["CƯỜNG ĐỘ", "I = I₀ cos²(Δφ/2)"], ["QUAN SÁT", "Sóng <-> 2 vạch"]],
+      transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song 100%"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
