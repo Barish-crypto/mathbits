@@ -258,6 +258,12 @@ function buildDomainEducationalHooks(
       `Xem mã băm SHA-256 của Bitcoin đảo lộn một nửa số bit chỉ khi đổi Nonce đi 1 đơn vị!`,
     ];
   }
+  if (/transformer|attention|chú ý/i.test(localizedTitle)) {
+    return [
+      `Kiến trúc Transformer & Self-Attention: công thức softmax(QK^T / √d_k)·V giúp AI hiểu ngữ cảnh cả câu như thế nào?`,
+      `Từ 3 vector Q, K, V đến Multi-Head Attention — giải mã trái tim của mọi mô hình ngôn ngữ lớn AI!`,
+    ];
+  }
   if (/nơ-ron|neural/i.test(localizedTitle) || /ai|neural|machine/.test(d)) {
     return [
       `Mạng nơ-ron biến đầu vào thành dự đoán chính xác sau 24 vòng huấn luyện như thế nào?`,
@@ -318,6 +324,12 @@ function buildDomainEducationalHooks(
       `Xem tỷ số F(n+1)/F(n) của Dãy Fibonacci hội tụ chính xác về Tỷ lệ Vàng φ = 1.618034!`,
     ];
   }
+  if (/lý thuyết trò chơi|game\s*theory|tù nhân|prisoner|nash/i.test(localizedTitle)) {
+    return [
+      `Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân: vì sao hai người lý trí lại tự rơi vào bẫy Cân bằng Nash?`,
+      `Từ ma trận thưởng phạt đến chiến lược Tit-for-Tat: hiểu ngay Cân bằng Nash trong Lý thuyết Trò chơi!`,
+    ];
+  }
   if (/bayes|xác suất/i.test(localizedTitle)) {
     return [
       `Định lý Bayes: vì sao xét nghiệm đúng 99/100 ca bệnh hiếm nhưng xác suất mắc thật chỉ 1/6?`,
@@ -358,6 +370,12 @@ function buildDomainEducationalHooks(
     return [
       `Muốn thoát khỏi lực hút Sao Mộc trong Hệ Mặt Trời, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
       `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên quỹ đạo Hệ Mặt Trời!`,
+    ];
+  }
+  if (/hai khe|khe kép|double\s*slit|two\s*slit/i.test(localizedTitle)) {
+    return [
+      `Thí nghiệm Hai Khe: vì sao bắn từng electron một lại hiện vân giao thoa sóng, nhưng đặt máy dò thì biến mất?`,
+      `Giải mã lưỡng tính sóng-hạt và công thức giao thoa |ψ1 + ψ2|² trong Thí nghiệm Hai Khe kinh điển!`,
     ];
   }
   if (/vướng víu lượng tử|entanglement|bell/i.test(localizedTitle)) {

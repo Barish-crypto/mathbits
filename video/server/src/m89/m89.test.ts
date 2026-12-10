@@ -1038,6 +1038,9 @@ describe("M8.9 — Universal Experience Exporter", () => {
       ["Fibonacci and Golden Ratio", "mathematics"],
       ["CRISPR Gene Editing", "biology"],
       ["Quantum Entanglement", "physics"],
+      ["Game Theory Prisoner Dilemma", "mathematics"],
+      ["Double Slit Experiment", "physics"],
+      ["Neural Attention Transformer", "ai"],
     ];
     for (const [topic, domain] of poolTopics) {
       const hooks = getViralHookLines(topic, topic, "vi");
@@ -1060,6 +1063,9 @@ describe("M8.9 — Universal Experience Exporter", () => {
       { topic: "Fibonacci and Golden Ratio", domain: "mathematics", expectedTokens: [/Fibonacci|1, 1, 2/i, /1\.618|Tỷ lệ Vàng/i, /137\.5|hướng dương/i] },
       { topic: "CRISPR Gene Editing", domain: "biology", expectedTokens: [/CRISPR|RNA dẫn đường/i, /Cas9|NGG|PAM/i, /NHEJ|HDR/i] },
       { topic: "Quantum Entanglement", domain: "physics", expectedTokens: [/vướng víu lượng tử|Bell/i, /Nobel|Einstein|Bell/i, /ánh sáng|mật mã lượng tử/i] },
+      { topic: "Game Theory Prisoner Dilemma", domain: "mathematics", expectedTokens: [/phản bội|im lặng|thưởng phạt/i, /Cân bằng Nash|chiến lược trội/i, /Tit-for-Tat|lặp lại/i] },
+      { topic: "Double Slit Experiment", domain: "physics", expectedTokens: [/hai khe|vân.*giao thoa|d·sin/i, /\|ψ1 \+ ψ2\|²|sóng xác suất/i, /cảm biến|máy dò|2 vạch/i] },
+      { topic: "Neural Attention Transformer", domain: "ai", expectedTokens: [/Transformer|Query|Key|Value/i, /softmax|√d_k|K\^T/i, /Multi-Head Attention|song song/i] },
     ];
     for (const item of curatedWaveTopics) {
       const mockExp = {
@@ -1093,16 +1099,19 @@ describe("M8.9 — Universal Experience Exporter", () => {
     }
   });
 
-  it("16. Guarantees every topic in the 25-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
+  it("16. Guarantees every topic in the 28-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50 & 55 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
     const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
     const { getViralHookLines } = await import("./viralMotionBridge.js");
 
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 25, "Autonomous curated catalog must contain 25 topics");
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 28, "Autonomous curated catalog must contain 28 topics");
 
-    const wave50Topics = new Set([
+    const strict34Topics = new Set([
       "Fibonacci and Golden Ratio",
       "CRISPR Gene Editing",
       "Quantum Entanglement",
+      "Game Theory Prisoner Dilemma",
+      "Double Slit Experiment",
+      "Neural Attention Transformer",
     ]);
 
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {
@@ -1112,7 +1121,7 @@ describe("M8.9 — Universal Experience Exporter", () => {
         2,
         `Catalog topic "${entry.topic}" must return exactly 2 Vietnamese hook lines, got ${JSON.stringify(hooks)}`
       );
-      const maxLen = wave50Topics.has(entry.topic) ? 34 : 38;
+      const maxLen = strict34Topics.has(entry.topic) ? 34 : 38;
       for (let i = 0; i < hooks.length; i++) {
         const line = hooks[i]!.trim();
         assert.ok(line.length > 0, `Catalog topic "${entry.topic}" hook line ${i + 1} must be non-empty`);

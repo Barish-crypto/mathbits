@@ -145,13 +145,13 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/bitcoin|proof of work|sha-?256|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
     return "algorithm_explanation";
   }
-  if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
+  if (/neural|transformer|attention|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
     return "computer_science_lesson";
   }
   if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(topicFolded)) {
     return "biology_lesson";
   }
-  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality/.test(topicFolded)) {
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep/.test(topicFolded)) {
     return "physics_experiment";
   }
   if (/solar system|orbit|kepler|planet|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
@@ -160,7 +160,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
     return "chemistry_demonstration";
   }
-  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|fibonacci|golden\s*ratio|ty\s*le\s*vang|math/.test(topicFolded)) {
+  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|fibonacci|golden\s*ratio|ty\s*le\s*vang|game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi|math/.test(topicFolded)) {
     return "mathematics_lesson";
   }
   const d = ctx.primaryDomain.toLowerCase();
@@ -275,6 +275,115 @@ export function buildSemanticExperiencePlan(
       title: "Bitcoin Proof of Work — Real SHA-256 Mining & Verification",
       description: "Multi-modal cryptographic walkthrough linking block headers, nonce iteration, real SHA-256 hashing, target difficulty, rejection, and fast verification.",
       domain: "cryptography",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 2a. Neural Attention Transformer — 3-scene blueprint (aligns tf_* localization; must precede generic Neural Network)
+  if (/transformer|self-?attention|scaled\s*dot-?product|attention\s*mechanism|co\s*che\s*chu\s*y/.test(f)) {
+    const tfConcepts = [
+      "Query, Key, Value (Q, K, V) Token Projections",
+      "Scaled Dot-Product Attention softmax(QK^T / √d_k) V",
+      "Multi-Head Self-Attention & Parallel Context",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-tf-1",
+        statement: "Explain how every input token is projected into Query (Q), Key (K), and Value (V) vectors.",
+        targetConcepts: [tfConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Describe the distinct roles of Query matching, Key indexing, and Value aggregation.",
+      },
+      {
+        objectiveId: "obj-tf-2",
+        statement: "Compute Scaled Dot-Product Attention softmax((Q K^T)/sqrt(d_k)) V and explain why scaling by sqrt(d_k) stabilizes gradients.",
+        targetConcepts: [tfConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify how large dot products without 1/sqrt(d_k) saturate softmax outputs.",
+      },
+      {
+        objectiveId: "obj-tf-3",
+        statement: "Contrast parallel Multi-Head Self-Attention against sequential RNN recurrence for long-range context.",
+        targetConcepts: [tfConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe how multiple heads attend to syntax and coreference simultaneously.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "tf_qkv_tokens",
+        title: "1. Query, Key & Value (Q, K, V) Token Projections",
+        purpose: "Project each token embedding into Query, Key, and Value vectors for contextual lookup.",
+        objectiveIndex: 0,
+        concepts: [tfConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "Token Embeddings Projected into Query (Q), Key (K), and Value (V) Vectors",
+        narrationScript:
+          "How does a Transformer know which word a pronoun refers to across a paragraph? It projects every token into three learned vectors: a Query to ask, a Key to match, and a Value carrying meaning.",
+        modelBinding: {
+          modelId: "sim_neural_network_ff",
+          engineSource: "m82_simulation",
+          initialParameters: { x0: 1, x1: 0.6, w11: 0.8, w22: -0.3, b1: 0.1, activation: "relu" },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["x0", "x1", "w11", "b1"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "tf_scaled_attention",
+        title: "2. Scaled Dot-Product Attention: softmax(Q·K^T / √d_k) · V",
+        purpose: "Score all token pairs via dot products, divide by sqrt(d_k), and apply softmax weights to V.",
+        objectiveIndex: 1,
+        concepts: [tfConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Scaled Dot-Product Attention Heatmap softmax(Q·K^T / √d_k) · V",
+        narrationScript:
+          "Multiplying Q by K-transpose scores how strongly every pair of words relates. Dividing by square-root of d_k keeps softmax gradients healthy before weighting the Value vectors.",
+        modelBinding: {
+          modelId: "sim_neural_network_ff",
+          engineSource: "m82_simulation",
+          initialParameters: { x0: 1, x1: 0.8, w11: 1.1, w22: 0.4, b1: 0.05, activation: "sigmoid" },
+          recommendedSteps: 2,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["w11", "w22", "b1", "activation"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "tf_multihead_llm",
+        title: "3. Multi-Head Self-Attention & Parallel LLM Context",
+        purpose: "Run multiple attention heads in parallel to capture syntax, coreference, and global semantics.",
+        objectiveIndex: 2,
+        concepts: [tfConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Multi-Head Parallel Attention Subspaces & Output Context Vector",
+        narrationScript:
+          "Multi-Head Attention runs several attention subspaces in parallel so the model tracks grammar, entities, and long-range meaning all at once — powering every modern large language model.",
+        modelBinding: {
+          modelId: "sim_neural_network_ff",
+          engineSource: "m82_simulation",
+          initialParameters: { x0: 0.9, x1: 0.7, w11: 0.9, b1: 0.1, learningRate: 0.25, enableTrainingStep: true },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["learningRate", "w11", "b1"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Neural Attention Transformer — Q/K/V, Scaled Dot-Product & Multi-Head Attention",
+      description: "Interactive 3-scene AI lesson covering Q/K/V projections, softmax(QK^T / √d_k) V, and parallel Multi-Head Self-Attention.",
+      domain: "ai",
       templateId,
       learningObjectives: objectives,
       scenes,
@@ -1570,6 +1679,223 @@ export function buildSemanticExperiencePlan(
       semanticContext,
       title: "Quantum Entanglement — Bell States, CHSH Violation & No-Communication",
       description: "Interactive 3-scene quantum physics lesson covering entangled Bell pairs, CHSH violation (2√2 > 2), and the No-Communication Theorem.",
+      domain: "physics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4j. Game Theory Prisoner Dilemma — 3-scene blueprint (aligns gt_* localization)
+  if (/game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi|the\s*tien\s*thoai\s*luong\s*nan/.test(f)) {
+    const gtConcepts = [
+      "Payoff Matrix (Cooperate vs Defect: T > R > P > S)",
+      "Dominant Strategy & Nash Equilibrium (Defect, Defect)",
+      "Iterated Prisoner's Dilemma & Tit-for-Tat Cooperation",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-gt-1",
+        statement: "Read a 2x2 Prisoner's Dilemma payoff matrix and compare Mutual Cooperation against unilateral Defection.",
+        targetConcepts: [gtConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify the payoff ordering T > R > P > S (e.g., 5 > 3 > 1 > 0).",
+      },
+      {
+        objectiveId: "obj-gt-2",
+        statement: "Prove why Mutual Defection is the unique Nash Equilibrium despite being Pareto-inferior to Mutual Cooperation.",
+        targetConcepts: [gtConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Check that neither player can improve their payoff by unilaterally switching from Defect to Cooperate.",
+      },
+      {
+        objectiveId: "obj-gt-3",
+        statement: "Explain how repeated interaction enables Tit-for-Tat to sustain cooperation in iterated games.",
+        targetConcepts: [gtConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Contrast one-shot defection against Axelrod's iterated tournament winning strategy.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "gt_payoff_matrix",
+        title: "1. Prisoner's Dilemma Payoff Matrix (Cooperate vs Defect)",
+        purpose: "Present the 2x2 payoff matrix where unilateral defection beats mutual cooperation.",
+        objectiveIndex: 0,
+        concepts: [gtConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "2x2 Prisoner's Dilemma Payoff Matrix (T > R > P > S)",
+        narrationScript:
+          "Two suspects are interrogated separately: if both stay silent they serve only one year, yet betraying a silent partner sets you completely free.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 1, force: 3, dt: 0.5 },
+          recommendedSteps: 5,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "gt_nash_equilibrium",
+        title: "2. Nash Equilibrium — The Trap of Rational Self-Interest",
+        purpose: "Show why Defect is a strictly dominant strategy leading both players to a worse outcome.",
+        objectiveIndex: 1,
+        concepts: [gtConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Dominant Strategy Arrows Converging on Mutual Defection Nash Equilibrium",
+        narrationScript:
+          "No matter what the other player chooses, defecting yields a better individual payoff. So two rational players both defect and end up worse off — the classic Nash Equilibrium.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 2, force: 1, dt: 0.25 },
+          recommendedSteps: 8,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "gt_tit_for_tat",
+        title: "3. Iterated Games & Tit-for-Tat Cooperation",
+        purpose: "Demonstrate how repeated rounds let Tit-for-Tat outperform pure defectors.",
+        objectiveIndex: 2,
+        concepts: [gtConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Iterated Prisoner's Dilemma Cumulative Payoff Chart (Tit-for-Tat vs Always Defect)",
+        narrationScript:
+          "When the game repeats over many rounds, Tit-for-Tat — start by cooperating, then mirror your opponent's last move — wins tournaments and sustains mutual trust.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 3, force: 5, dt: 0.2 },
+          recommendedSteps: 10,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Game Theory Prisoner Dilemma — Payoff Matrix, Nash Equilibrium & Tit-for-Tat",
+      description: "Interactive 3-scene mathematics lesson covering the Prisoner's Dilemma payoff matrix, Nash Equilibrium, and iterated Tit-for-Tat cooperation.",
+      domain: "mathematics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4k. Double Slit Experiment — 3-scene blueprint (aligns ds_* localization)
+  if (/double\s*slit|two\s*slit|khe\s*kep|thi\s*nghiem\s*young|young'?s?\s*slit/.test(f)) {
+    const dsConcepts = [
+      "Interference Fringes d·sin(θ) = m·λ",
+      "Single-Particle Wave Superposition |ψ1 + ψ2|²",
+      "Which-Path Measurement & Quantum Decoherence",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-ds-1",
+        statement: "Predict bright and dark interference fringe positions using d·sin(θ) = m·λ.",
+        targetConcepts: [dsConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify how increasing wavelength λ or decreasing slit spacing d widens fringe spacing.",
+      },
+      {
+        objectiveId: "obj-ds-2",
+        statement: "Explain how single particles fired one by one still form wave interference via |ψ1 + ψ2|².",
+        targetConcepts: [dsConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Identify the cross term 2 Re(ψ1* ψ2) responsible for constructive and destructive bands.",
+      },
+      {
+        objectiveId: "obj-ds-3",
+        statement: "Describe how which-path detection destroys phase coherence and collapses fringes into two classical bands.",
+        targetConcepts: [dsConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Note that physical entanglement with a detector, not human consciousness, causes decoherence.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "ds_wave_fringes",
+        title: "1. Single Particles Forming Wave Interference Fringes",
+        purpose: "Show particles passing through two slits building alternating bright and dark fringes d·sin(θ) = m·λ.",
+        objectiveIndex: 0,
+        concepts: [dsConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Double-Slit Wavefront & Constructive Fringe Pattern (d·sin(θ) = m·λ)",
+        narrationScript:
+          "Fire single electrons one by one through two narrow slits. Instead of two classical stripes, the detector screen builds alternating bright and dark interference fringes just like water waves.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 20, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "ds_single_electron",
+        title: "2. Probability Amplitude Superposition |ψ1 + ψ2|²",
+        purpose: "Explain how each particle propagates as a probability wave interfering with itself.",
+        objectiveIndex: 1,
+        concepts: [dsConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Superposition Intensity Curve I = |ψ1 + ψ2|² vs Classical |ψ1|² + |ψ2|²",
+        narrationScript:
+          "In quantum mechanics, each individual particle travels as a probability amplitude wave passing through both slits at once, interfering with itself according to |psi-1 plus psi-2| squared.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 1.5, angleDeg: 35, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "ds_observer_collapse",
+        title: "3. Which-Path Detector & Decoherence Collapse",
+        purpose: "Show how measuring which slit the particle enters destroys phase coherence into two classical bands.",
+        objectiveIndex: 2,
+        concepts: [dsConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Which-Path Sensor Toggle: Interference Fringes vs Two Classical Bands",
+        narrationScript:
+          "Place a which-path detector at the slits and the interference pattern vanishes instantly, collapsing into two classical bands as measurement interaction breaks wave phase coherence.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2.5, angleDeg: 50, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Double Slit Experiment — Wave-Particle Duality & Decoherence",
+      description: "Interactive 3-scene quantum physics lesson covering d·sin(θ)=m·λ interference fringes, |ψ1+ψ2|² superposition, and which-path decoherence.",
       domain: "physics",
       templateId,
       learningObjectives: objectives,

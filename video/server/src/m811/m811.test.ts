@@ -607,15 +607,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("11. Produces 25 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
-    const dir = tmpDir("m811-25-unique-");
+  it("11. Produces 28 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-28-unique-");
     const queuePath = path.join(dir, "queue.json");
     const storeDir = path.join(dir, "kg-store");
 
     const selectedNormalized: string[] = [];
     const selectedRaw: string[] = [];
 
-    for (let i = 0; i < 25; i++) {
+    for (let i = 0; i < 28; i++) {
       // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
       const sel = selectAutonomousTopic({
@@ -624,10 +624,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       assert.equal(sel.trendingClaimed, false);
-      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/25 (selected "${sel.normalizedTopic}")`);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/28 (selected "${sel.normalizedTopic}")`);
       assert.ok(
         !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
-        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/25`
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/28`
       );
 
       selectedNormalized.push(sel.normalizedTopic.toLowerCase());
@@ -647,8 +647,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
     }
 
-    assert.equal(selectedNormalized.length, 25);
-    assert.equal(new Set(selectedNormalized).size, 25, `Expected 25/25 unique topics, got: ${selectedRaw.join(", ")}`);
+    assert.equal(selectedNormalized.length, 28);
+    assert.equal(new Set(selectedNormalized).size, 28, `Expected 28/28 unique topics, got: ${selectedRaw.join(", ")}`);
 
     // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
     const isolatedStore = path.join(dir, "kg-isolated");
@@ -742,6 +742,27 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         expectedCheckId: "phys_quantum_entanglement_bell_no_ftl",
         factPattern: /Bell state|2\.828|No-Communication Theorem/i,
       },
+      {
+        topic: "Game Theory Prisoner Dilemma",
+        expectedNormalized: "Game Theory Prisoner Dilemma",
+        expectedDomain: "mathematics",
+        expectedCheckId: "math_game_theory_nash_equilibrium",
+        factPattern: /Nash Equilibrium|Tit-for-Tat|dominant strategy/i,
+      },
+      {
+        topic: "Double Slit Experiment",
+        expectedNormalized: "Double Slit Experiment",
+        expectedDomain: "physics",
+        expectedCheckId: "phys_double_slit_interference_duality",
+        factPattern: /d \* sin\(theta\) = m \* lambda|psi_1 \+ psi_2|decoherence/i,
+      },
+      {
+        topic: "Neural Attention Transformer",
+        expectedNormalized: "Neural Attention Transformer",
+        expectedDomain: "ai",
+        expectedCheckId: "ai_transformer_scaled_dot_product_attention",
+        factPattern: /softmax\(\(Q K\^T\) \/ sqrt\(d_k\)\)|Multi-Head Attention/i,
+      },
     ];
 
     for (const c of cases) {
@@ -764,8 +785,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 25 curated catalog topics", async () => {
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 25, "Expected 25 topics in AUTONOMOUS_CURATED_CATALOG");
+  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 28 curated catalog topics", async () => {
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 28, "Expected 28 topics in AUTONOMOUS_CURATED_CATALOG");
 
     const expectedDomainTag: Record<string, string> = {
       cryptography: "Bitcoin",
@@ -792,6 +813,9 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       "Fibonacci and Golden Ratio": /Fibonacci|1\.618|Tỷ lệ Vàng/i,
       "CRISPR Gene Editing": /CRISPR|Cas9|PAM/i,
       "Quantum Entanglement": /Vướng víu Lượng tử|Bell/i,
+      "Game Theory Prisoner Dilemma": /Lý thuyết Trò chơi|Cân bằng Nash|Tù nhân/i,
+      "Double Slit Experiment": /Thí nghiệm Hai Khe|giao thoa|sóng-hạt/i,
+      "Neural Attention Transformer": /Transformer|Self-Attention|Multi-Head/i,
     };
 
     const viDiacriticRe = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;

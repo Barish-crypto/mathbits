@@ -154,6 +154,9 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/bitcoin|sha-?256|proof of work|blockchain/.test(txt)) {
       return ["Đổi đúng 1 KÝ TỰ — Toàn bộ", "mã băm Bitcoin nổ tung!"];
     }
+    if (/transformer|self-?attention|attention|chú ý|chu y/.test(txt)) {
+      return ["Bí mật giúp AI hiểu cả đoạn văn:", "Công thức Attention Transformer!"];
+    }
     if (/neural|mạng nơ-ron|deep learning|backprop/.test(txt)) {
       return ["Mạng Nơ-ron học cách dự đoán", "chỉ bằng phép nhân ma trận?"];
     }
@@ -198,6 +201,12 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     }
     if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
       return ["Dãy Fibonacci & Tỷ lệ Vàng 1.618:", "Mật mã ẩn giấu khắp tự nhiên!"];
+    }
+    if (/game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(txt)) {
+      return ["Cùng chọn lợi nhất lại cùng thua?", "Bẫy Cân bằng Nash của Tù nhân!"];
+    }
+    if (/double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(txt)) {
+      return ["Bắn từng hạt lại ra vân sóng?!", "Đặt máy dò là vân sóng biến mất!"];
     }
     if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
       return ["2 hạt cách nhau CẢ THIÊN HÀ", "vẫn đồng bộ tức thì nhờ lượng tử?"];

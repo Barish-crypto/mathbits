@@ -162,6 +162,7 @@ function foldKey(input: string): string {
 
 const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }> = [
   { pattern: /bitcoin|proof of work|thuat toan bitcoin/, title: "Bằng chứng công việc Bitcoin — SHA-256 & Xác minh khối" },
+  { pattern: /transformer|self attention|neural attention|co che chu y/, title: "Kiến trúc Transformer & Cơ chế Self-Attention trong AI" },
   { pattern: /neural network|forward propagation|mang no ron/, title: "Lan truyền thuận của mạng nơ-ron & Huấn luyện" },
   { pattern: /\ba\*|\bastar\b|pathfinding/, title: "Thuật toán tìm đường A* — Heuristic & Tránh vật cản" },
   { pattern: /\bdna\b|double helix|base pairing|replication/, title: "Nhân đôi DNA, Bắt cặp bổ sung & Dịch mã gen" },
@@ -178,6 +179,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /gradient descent|ha gradient/, title: "Hạ gradient (Gradient Descent) — Tối ưu hàm mục tiêu" },
   { pattern: /ideal gas|khi ly tuong/, title: "Định luật khí lý tưởng — Phương trình PV = nRT" },
   { pattern: /entanglement|vuong viu luong tu|bell inequality/, title: "Vướng víu Lượng tử — Liên kết Bí ẩn Xuyên Vũ trụ" },
+  { pattern: /double\s*slit|two\s*slit|khe\s*kep/, title: "Thí nghiệm Hai Khe — Lưỡng tính Sóng-Hạt Lượng tử" },
   { pattern: /quantum|wave particle duality/, title: "Lưỡng tính sóng-hạt trong Vật lý lượng tử" },
   { pattern: /solar system|kepler|planetary orbit/, title: "Hệ Mặt Trời — Quỹ đạo hành tinh theo Kepler" },
   { pattern: /atomic structure|ph scale|bohr|chemistry/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
@@ -191,6 +193,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /pagerank|page\s*rank|xep hang trang/, title: "Thuật toán PageRank — Cách Google xếp hạng cả Internet" },
   { pattern: /fibonacci|golden\s*ratio|ty le vang/, title: "Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618 trong Tự nhiên" },
   { pattern: /crispr|cas9|gene\s*edit|chinh sua gen/, title: "CRISPR-Cas9 — Chiếc kéo Sinh học Chỉnh sửa Gen" },
+  { pattern: /game\s*theory|prisoner\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi/, title: "Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân" },
 ];
 
 export function localizeTopicTitle(
@@ -749,6 +752,66 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Nhưng vướng víu lượng tử KHÔNG thể truyền tin nhanh hơn ánh sáng vì kết quả đo tại mỗi đầu vẫn ngẫu nhiên — mà lại trở thành chìa khóa của máy tính và mật mã lượng tử!",
   },
+
+  // 23. Game Theory Prisoner Dilemma — Payoff Matrix, Nash Equilibrium & Tit-for-Tat
+  gt_payoff_matrix: {
+    title: "1. Ma trận thưởng phạt: Hợp tác hay Phản bội?",
+    purpose: "Cả hai im lặng chỉ ngồi 1 năm, nhưng phản bội có cơ hội thoát án.",
+    script:
+      "Hai nghi phạm bị thẩm vấn riêng: cả hai cùng im lặng thì chỉ ngồi tù 1 năm — nhưng nếu bạn phản bội trong khi người kia im lặng, bạn lập tức được thả tự do!",
+  },
+  gt_nash_equilibrium: {
+    title: "2. Cân bằng Nash — Cái bẫy của sự ích kỷ lý trí!",
+    purpose: "Phản bội là chiến lược trội khiến cả hai cùng thiệt thay vì hợp tác.",
+    script:
+      "Dù đối phương chọn gì, phản bội luôn lợi hơn cho riêng bạn! Thế nên hai người lý trí lại cùng phản bội và chịu án nặng hơn — đó là Cân bằng Nash nổi tiếng!",
+  },
+  gt_tit_for_tat: {
+    title: "3. Lặp lại ván chơi & Chiến lược Ăn miếng trả miếng!",
+    purpose: "Khi chơi nhiều vòng, chiến lược Tit-for-Tat giúp hợp tác thắng thế.",
+    script:
+      "Nhưng khi ván chơi lặp lại nhiều lần, chiến lược Tit-for-Tat — mở đầu hợp tác rồi đáp trả y hệt đối thủ — lại thắng áp đảo và duy trì niềm tin bền vững!",
+  },
+
+  // 24. Double Slit Experiment — Wave Fringes, Single Electron Superposition & Decoherence
+  ds_wave_fringes: {
+    title: "1. Bắn từng hạt — Lại hiện vân giao thoa sóng?!",
+    purpose: "Hạt đi qua hai khe tạo dải sáng tối tuân theo d·sin(θ) = m·λ.",
+    script:
+      "Bắn từng electron một qua hai khe hẹp, lẽ ra phải hiện 2 vạch thẳng — nhưng màn chắn lại hiện lên hàng loạt vân sáng tối giao thoa y hệt sóng nước!",
+  },
+  ds_single_electron: {
+    title: "2. Một hạt tự giao thoa với chính mình!",
+    purpose: "Biên độ xác suất chồng chập |ψ1 + ψ2|² tạo nên các vân cực đại và cực tiểu.",
+    script:
+      "Theo cơ học lượng tử, mỗi hạt đơn lẻ lan truyền như sóng xác suất đi qua đồng thời cả hai khe — và tự giao thoa với chính mình theo công thức |ψ1 + ψ2|²!",
+  },
+  ds_observer_collapse: {
+    title: "3. Đặt máy dò — Vân sóng lập tức biến mất!",
+    purpose: "Đo đường đi làm mất kết hợp pha, đưa hạt về 2 dải cổ điển.",
+    script:
+      "Kỳ lạ hơn: chỉ cần đặt cảm biến theo dõi hạt đi qua khe nào, vân giao thoa lập tức biến mất và co lại thành 2 vạch hạt cổ điển — do tương tác đo phá vỡ pha sóng!",
+  },
+
+  // 25. Neural Attention Transformer — Q/K/V, Scaled Dot-Product & Multi-Head Attention
+  tf_qkv_tokens: {
+    title: "1. Bí mật giúp ChatGPT hiểu ngữ cảnh cả câu!",
+    purpose: "Mỗi từ biến thành 3 vector Query (Q), Key (K) và Value (V).",
+    script:
+      "Làm sao ChatGPT hiểu ngay đại từ trong câu đang chỉ ai? Kiến trúc Transformer biến mỗi từ thành 3 vector: Query để hỏi, Key để khớp và Value chứa nghĩa!",
+  },
+  tf_scaled_attention: {
+    title: "2. Công thức vàng: softmax(Q·K^T / √d_k) · V",
+    purpose: "Chấm điểm mức độ liên quan giữa mọi cặp từ rồi chia √d_k ổn định gradient.",
+    script:
+      "Tích vô hướng Q nhân K^T đo độ liên quan giữa mọi cặp từ trong câu, chia cho √d_k để tránh bão hòa softmax rồi nhân với V tạo biểu diễn giàu ngữ cảnh!",
+  },
+  tf_multihead_llm: {
+    title: "3. Multi-Head Attention — Xử lý song song siêu tốc!",
+    purpose: "Nhiều đầu chú ý đọc đồng thời ngữ pháp, ngữ nghĩa thay vì tuần tự như RNN.",
+    script:
+      "Multi-Head Attention chạy nhiều đầu chú ý song song cùng lúc để bắt cả ngữ pháp lẫn ý nghĩa xa nhau — tạo bước nhảy vọt cho mọi mô hình ngôn ngữ lớn!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -926,7 +989,13 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
+    /game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|lý thuyết trò chơi|ly thuyet tro choi|tù nhân/.test(topicProbe)
+      ? (["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"][sceneIndex % 3] ?? null)
+      : /double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(topicProbe)
+        ? (["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"][sceneIndex % 3] ?? null)
+        : /transformer|self-?attention|neural\s*attention|chú ý|chu y/.test(topicProbe)
+          ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][sceneIndex % 3] ?? null)
+          : /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
       ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][sceneIndex % 3] ?? null)
       : /crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicProbe)
         ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][sceneIndex % 3] ?? null)

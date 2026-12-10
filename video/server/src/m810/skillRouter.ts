@@ -115,6 +115,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 2a. Neural Attention Transformer (before generic Neural Network so "Neural Attention Transformer" routes here)
+  if (/transformer|self-?attention|scaled\s*dot-?product|attention\s*mechanism|co\s*che\s*chu\s*y/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Neural Attention Transformer",
+      language: detectedLang,
+      domain: "ai",
+      subdomain: "transformer_self_attention",
+      coreConcepts: [
+        "Query, Key, Value (Q, K, V) Projections",
+        "Scaled Dot-Product Attention softmax(QK^T / √d_k) V",
+        "Multi-Head Self-Attention & Parallel Context",
+        "Positional Encoding & Residual LayerNorm",
+      ],
+      relatedConcepts: ["Token Embeddings", "Causal Masking", "O(n^2) Context Mixing"],
+      conceptDependencies: [
+        { from: "Query, Key, Value (Q, K, V) Projections", to: "Scaled Dot-Product Attention softmax(QK^T / √d_k) V" },
+        { from: "Scaled Dot-Product Attention softmax(QK^T / √d_k) V", to: "Multi-Head Self-Attention & Parallel Context" },
+        { from: "Multi-Head Self-Attention & Parallel Context", to: "Positional Encoding & Residual LayerNorm" },
+      ],
+      learningObjectives: [
+        "Explain how Query, Key, and Value projections compute token-to-token attention weights via softmax(QK^T / √d_k) V.",
+        "Describe why √d_k scaling stabilizes gradients and how Multi-Head Attention captures parallel contextual relationships.",
+      ],
+      relevantAlgorithms: ["sim_neural_network_ff"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Token Q/K/V Attention Heatmap & Multi-Head Context Graph"],
+      excludedConcepts: ["bitcoin", "sha-256", "blockchain mining", "dna helix"],
+      recommendedMode: "3D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.1 canonical semantic context + Transformer attention ontology",
+    };
+  }
+
   // 2. Neural Networks / Forward Propagation
   if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(f)) {
     return {
@@ -491,6 +525,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  if (/game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi|the\s*tien\s*thoai\s*luong\s*nan/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Game Theory Prisoner Dilemma",
+      language: detectedLang,
+      domain: "mathematics",
+      subdomain: "game_theory_and_nash_equilibrium",
+      coreConcepts: [
+        "Payoff Matrix (Cooperate vs Defect)",
+        "Dominant Strategy (Defect Dominates Cooperate)",
+        "Nash Equilibrium (Mutual Defection)",
+        "Pareto Optimality vs Self-Interest & Tit-for-Tat",
+      ],
+      relatedConcepts: ["Iterated Prisoner's Dilemma", "Zero-Sum vs Non-Zero-Sum Games", "Axelrod's Tournament"],
+      conceptDependencies: [
+        { from: "Payoff Matrix (Cooperate vs Defect)", to: "Dominant Strategy (Defect Dominates Cooperate)" },
+        { from: "Dominant Strategy (Defect Dominates Cooperate)", to: "Nash Equilibrium (Mutual Defection)" },
+        { from: "Nash Equilibrium (Mutual Defection)", to: "Pareto Optimality vs Self-Interest & Tit-for-Tat" },
+      ],
+      learningObjectives: [
+        "Analyze a 2x2 Prisoner's Dilemma payoff matrix to identify why Defect is strictly dominant in a one-shot game.",
+        "Contrast the Mutual Defection Nash Equilibrium against Pareto-optimal Mutual Cooperation and iterated Tit-for-Tat.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["2x2 Prisoner's Dilemma Payoff Matrix & Iterated Tit-for-Tat Score Chart"],
+      excludedConcepts: ["bitcoin", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 game theory & Nash equilibrium ontology",
+    };
+  }
+
   if (/fibonacci|golden\s*ratio|ty\s*le\s*vang/.test(f)) {
     return {
       originalTopic,
@@ -778,6 +845,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.96,
       evidenceSource: "M7.9/M7.10 + astronomy ontology (Kepler / Newtonian gravitation)",
+    };
+  }
+
+  if (/double\s*slit|two\s*slit|khe\s*kep|thi\s*nghiem\s*young|young'?s?\s*slit/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Double Slit Experiment",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "quantum_wave_particle_duality",
+      coreConcepts: [
+        "Wave-Particle Duality (Single Photons & Electrons)",
+        "Quantum Interference Fringes (d·sin(θ) = m·λ)",
+        "Probability Amplitude Superposition |ψ1 + ψ2|²",
+        "Which-Path Measurement & Decoherence Collapse",
+      ],
+      relatedConcepts: ["Young's Double-Slit", "Constructive vs Destructive Interference", "Quantum Decoherence"],
+      conceptDependencies: [
+        { from: "Wave-Particle Duality (Single Photons & Electrons)", to: "Probability Amplitude Superposition |ψ1 + ψ2|²" },
+        { from: "Probability Amplitude Superposition |ψ1 + ψ2|²", to: "Quantum Interference Fringes (d·sin(θ) = m·λ)" },
+        { from: "Quantum Interference Fringes (d·sin(θ) = m·λ)", to: "Which-Path Measurement & Decoherence Collapse" },
+      ],
+      learningObjectives: [
+        "Explain why single electrons or photons fired one at a time still build up an interference pattern following d·sin(θ) = m·λ.",
+        "Describe how which-path detection causes decoherence that eliminates interference fringes into two classical bands.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      expectedVisualRepresentations: ["Double-Slit Wavefront Interference Pattern & Which-Path Detector Toggle"],
+      excludedConcepts: ["bitcoin", "neural network", "dna"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + quantum optics ontology (Young / Feynman Double-Slit)",
     };
   }
 

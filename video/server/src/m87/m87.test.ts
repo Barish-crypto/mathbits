@@ -215,6 +215,51 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       }
     });
 
+    it("Wave-55 topics (Game Theory Prisoner Dilemma, Double Slit Experiment, Neural Attention Transformer) use curated 3-scene blueprints aligned with videoLocalization keys", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const cases = [
+        {
+          topic: "Game Theory Prisoner Dilemma",
+          expectedDomain: "mathematics",
+          expectedTemplate: "mathematics_lesson",
+          expectedModelId: "sim_mathematical_dynamics",
+          expectedKeys: ["gt_payoff_matrix", "gt_nash_equilibrium", "gt_tit_for_tat"],
+        },
+        {
+          topic: "Double Slit Experiment",
+          expectedDomain: "physics",
+          expectedTemplate: "physics_experiment",
+          expectedModelId: "phys_pendulum",
+          expectedKeys: ["ds_wave_fringes", "ds_single_electron", "ds_observer_collapse"],
+        },
+        {
+          topic: "Neural Attention Transformer",
+          expectedDomain: "ai",
+          expectedTemplate: "computer_science_lesson",
+          expectedModelId: "sim_neural_network_ff",
+          expectedKeys: ["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"],
+        },
+      ] as const;
+
+      for (const tc of cases) {
+        const exp = await composer.composeFromTopic({ topic: tc.topic });
+        assert.equal(exp.validation.valid, true, `Expected valid experience for "${tc.topic}"`);
+        assert.equal(exp.domain, tc.expectedDomain);
+        assert.equal(exp.templateId, tc.expectedTemplate);
+        assert.equal(exp.scenes.length, 3, `Expected 3 curated scenes for "${tc.topic}"`);
+        for (const key of tc.expectedKeys) {
+          assert.ok(
+            exp.scenes.some((s) => s.sceneId.includes(key)),
+            `Missing curated scene key ${key} in sceneId for "${tc.topic}"`
+          );
+        }
+        assert.ok(
+          exp.scenes.every((s) => s.modelBinding?.modelId === tc.expectedModelId),
+          `Expected all scenes for "${tc.topic}" to bind to ${tc.expectedModelId}`
+        );
+      }
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });
