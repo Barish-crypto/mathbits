@@ -126,6 +126,7 @@ input group "=== Housekeeping ==="
 input long   InpMagic                 = 20261201;    // Magic number
 input string InpComment               = "DOWLIV";    // Order comment
 input string InpTradeLogFile          = "DOW_LIVERMORE_XAU.csv"; // Trade log (MQL5/Files)
+input string InpStatusLogFile         = "DOW_LIVERMORE_XAU_status.log"; // Heartbeat & skip log (MQL5/Files)
 input bool   InpShowPanel             = true;        // On-chart dashboard
 input bool   InpVerbose               = false;       // Verbose journal logging
 
@@ -1065,6 +1066,34 @@ void UpdatePanel()
 //| Init                                                             |
 //+------------------------------------------------------------------+
 string   g_lockKey = "";
+datetime g_lastHeartbeat = 0;
+
+void WriteStatusHeartbeat(bool force = false)
+{
+   if(MQLInfoInteger(MQL_TESTER) || InpStatusLogFile == "") return;
+   datetime now = TimeCurrent();
+   if(!force && g_lastHeartbeat > 0 && (now - g_lastHeartbeat) < 60) return;
+   g_lastHeartbeat = now;
+
+   int h = FileOpen(InpStatusLogFile, FILE_READ | FILE_WRITE | FILE_TXT | FILE_ANSI | FILE_SHARE_READ);
+   if(h == INVALID_HANDLE) return;
+   FileSeek(h, 0, SEEK_END);
+
+   double eq  = AccountInfoDouble(ACCOUNT_EQUITY);
+   double bal = AccountInfoDouble(ACCOUNT_BALANCE);
+   double cap = (InpRiskMode == RISK_PERCENT) ? MathMin(eq * InpRiskPercent / 100.0, InpMaxRiskUSD)
+                                              : MathMin(InpFixedRiskUSD, InpMaxRiskUSD);
+   string pStr = (g_primary > 0) ? "UP" : ((g_primary < 0) ? "DN" : "--");
+   int dir; double vol, avg, sl; ulong tk;
+   string posStr = HasPosition(dir, vol, avg, sl, tk) ? (dir > 0 ? "long" : "short") : "flat";
+   string note = (g_lastSkip != "") ? g_lastSkip : "ready";
+
+   string line = StringFormat("%s | eq=%.2f bal=%.2f | cap=%.2f | P=%s | %s | u=%d | %s\r\n",
+                              TimeToString(now, TIME_DATE | TIME_SECONDS),
+                              eq, bal, cap, pStr, posStr, g_units, note);
+   FileWriteString(h, line);
+   FileClose(h);
+}
 
 bool IsChartIdOpen(long cid)
 {
@@ -1237,6 +1266,7 @@ int OnInit()
    Print("========================================================");
 
    g_ready = true;
+   WriteStatusHeartbeat(true);
    EventSetTimer(5);
    return INIT_SUCCEEDED;
 }
@@ -1252,6 +1282,7 @@ void OnDeinit(const int reason)
 void OnTimer()
 {
    UpdatePanel();
+   WriteStatusHeartbeat(false);
 }
 
 //+------------------------------------------------------------------+
@@ -1286,10 +1317,12 @@ void OnTick()
    if(GuardBlocked(reason))
    {
       NoteSkip(reason);
+      WriteStatusHeartbeat(true);
       return;
    }
 
    TryEntry();
+   WriteStatusHeartbeat(true);
    UpdatePanel();
 }
 //+------------------------------------------------------------------+

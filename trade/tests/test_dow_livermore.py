@@ -69,6 +69,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("if(!AcquireInstanceLock())", self.src)
         self.assertIn("ReleaseInstanceLock();", self.src)
 
+    def test_status_heartbeat_writes_to_status_log(self):
+        self.assertIn('InpStatusLogFile         = "DOW_LIVERMORE_XAU_status.log";', self.src)
+        self.assertIn("void WriteStatusHeartbeat(bool force = false)", self.src)
+        self.assertIn("WriteStatusHeartbeat(false);", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
