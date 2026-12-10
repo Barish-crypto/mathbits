@@ -57,7 +57,8 @@ export type ViralVisualMode =
   | "blackhole"
   | "bayes"
   | "pagerank"
-  | "dijkstra";
+  | "dijkstra"
+  | "fibonacci";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -112,6 +113,9 @@ export function resolveViralVisualMode(
   }
   if (/bayes|bayesian|định lý bayes|dinh ly bayes|xác suất có điều kiện|xac suat co dieu kien/.test(txt)) {
     return { visualMode: "bayes", sortMode: "merge_sort" };
+  }
+  if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
+    return { visualMode: "fibonacci", sortMode: "merge_sort" };
   }
   if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
@@ -184,7 +188,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
       return ["Thuật toán PageRank giúp Google", "xếp hạng HÀNG TỶ trang web!"];
     }
-    if (/fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(txt)) {
+    if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
       return ["Dãy Fibonacci & Tỷ lệ Vàng 1.618:", "Mật mã ẩn giấu khắp tự nhiên!"];
     }
     if (/entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(txt)) {
@@ -281,6 +285,7 @@ export async function renderViralMotionVideoOnly(params: {
       bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
       pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
+      fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

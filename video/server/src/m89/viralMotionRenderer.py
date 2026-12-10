@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -3742,6 +3742,334 @@ def draw_dijkstra_stage(
     draw.text((x0 + pad, y1 - 44), step_note, font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_fibonacci_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """Dedicated 30fps Fibonacci & Golden Ratio visualizer:
+    - Animated glowing golden spiral sweeping smoothly across nested golden rectangles (1, 1, 2, 3, 5, 8, 13)
+    - Rotating phyllotaxis golden-angle (137.5°) sunflower seed pattern with Fibonacci parastichy spirals
+    - Live F(n+1)/F(n) -> phi ≈ 1.618 convergence gauge & ratio bars across 9:16 and 16:9 layouts
+    """
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+    stage = scene_idx % 3
+    phi = (1.0 + math.sqrt(5.0)) * 0.5  # 1.6180339887...
+
+    gold = (251, 191, 36)
+    amber_bright = (254, 240, 138)
+    cyan = (34, 211, 238)
+    emerald = (52, 211, 153)
+
+    if stage == 0:
+        hdr = "FIBONACCI  |  XOẮN ỐC VÀNG 1, 1, 2, 3, 5, 8, 13"
+        hdr_col = gold
+        foot_note = "F(n) = F(n-1) + F(n-2)  |  Mỗi ô vuông ghép thành hình chữ nhật vàng"
+    elif stage == 1:
+        hdr = "TỈ LỆ VÀNG  |  F(n+1) / F(n) → φ ≈ 1.61803"
+        hdr_col = cyan
+        foot_note = "Dao động quanh φ = (1 + √5)/2 ≈ 1.618 và hội tụ cực nhanh!"
+    else:
+        hdr = "GÓC VÀNG 137.5°  |  XOẮN ỐC HOA HƯỚNG DƯƠNG"
+        hdr_col = emerald
+        foot_note = "360° / φ² ≈ 137.5° giúp hạt xếp khít tối đa không bao giờ chồng lấp!"
+    draw.text((x0 + pad, y0 + 18), hdr, font=fonts["mono_sm"], fill=hdr_col)
+
+    is_tall = sh > sw * 0.72
+    if is_tall:
+        top_h = max(210, int((sh - 110) * 0.57))
+        top_rect = (x0 + pad, y0 + 52, x1 - pad, y0 + 52 + top_h)
+        gauge_rect = (x0 + pad, top_rect[3] + 14, x1 - pad, y1 - 52)
+        tw = top_rect[2] - top_rect[0]
+        split_x = top_rect[0] + int(tw * 0.58)
+        spiral_rect = (top_rect[0], top_rect[1], split_x - 8, top_rect[3])
+        phyllo_rect = (split_x + 8, top_rect[1], top_rect[2], top_rect[3])
+    else:
+        left_w = max(280, int((sw - pad * 2) * 0.63))
+        top_rect = (x0 + pad, y0 + 52, x0 + pad + left_w, y1 - 52)
+        gauge_rect = (top_rect[2] + 14, y0 + 52, x1 - pad, y1 - 52)
+        tw = top_rect[2] - top_rect[0]
+        split_x = top_rect[0] + int(tw * 0.58)
+        spiral_rect = (top_rect[0], top_rect[1], split_x - 6, top_rect[3])
+        phyllo_rect = (split_x + 6, top_rect[1], top_rect[2], top_rect[3])
+
+    # ------------------------------------------------------------------
+    # PANEL A: Nested Golden Rectangles (1, 1, 2, 3, 5, 8, 13) + Glowing Golden Spiral
+    # ------------------------------------------------------------------
+    sx0, sy0, sx1, sy1 = spiral_rect
+    spw, sph = max(60, sx1 - sx0), max(60, sy1 - sy0)
+    draw.rounded_rectangle([sx0, sy0, sx1, sy1], radius=16, fill=(8, 14, 30), outline=(54, 68, 98), width=2)
+
+    # Sweeping golden shimmer scan band across the rectangle canvas (strong 30fps motion)
+    scan_u = (t * 0.45 + stage * 0.31) % 1.0
+    scan_x = int(lerp(sx0 + 10, sx1 - 10, scan_u))
+    for si in range(3):
+        sl = max(sx0 + 4, scan_x - (si + 1) * 16)
+        sr = min(sx1 - 4, scan_x - si * 16)
+        if sr > sl + 2 and sy1 - 4 > sy0 + 4:
+            draw.rectangle([sl, sy0 + 4, sr, sy1 - 4], fill=lerp_rgb((10, 18, 36), gold, (3 - si) / 10.0))
+
+    draw.text((sx0 + 12, sy0 + 10), "XOẮN ỐC VÀNG  21 × 13", font=fonts["mono_xs"], fill=gold)
+
+    # Exact 21x13 integer tiling for squares 1, 1, 2, 3, 5, 8, 13
+    # (gx, gy, size, arc_cx, arc_cy, start_deg, end_deg, base_rgb)
+    fib_squares: List[Tuple[int, int, int, int, int, float, float, Tuple[int, int, int]]] = [
+        (5, 9,  1,  6,  9,  90.0, 180.0, (244, 114, 182)),
+        (5, 8,  1,  6,  9, 180.0, 270.0, (167, 139, 250)),
+        (6, 8,  2,  6, 10, 270.0, 360.0, (56, 189, 248)),
+        (5, 10, 3,  5, 10,   0.0,  90.0, (34, 211, 238)),
+        (0, 8,  5,  5,  8,  90.0, 180.0, (52, 211, 153)),
+        (0, 0,  8,  8,  8, 180.0, 270.0, (251, 191, 36)),
+        (8, 0, 13,  8, 13, 270.0, 360.0, (245, 158, 11)),
+    ]
+
+    inner_pad_x = 14
+    inner_top = sy0 + 36
+    inner_bot = sy1 - 14
+    avail_w = max(40, spw - inner_pad_x * 2)
+    avail_h = max(40, inner_bot - inner_top)
+    unit = min(avail_w / 21.0, avail_h / 13.0)
+    grid_w = unit * 21.0
+    grid_h = unit * 13.0
+    ox = sx0 + (spw - grid_w) * 0.5
+    oy = inner_top + (avail_h - grid_h) * 0.5
+
+    # Continuous spiral sweep progress across all 7 squares (0..7)
+    if stage == 0:
+        sweep_sq = lerp(1.2, 7.0, ease_in_out_cubic(t_norm))
+    else:
+        # Full spiral with a bright traveling wave & periodic re-sweep
+        sweep_sq = 7.0
+
+    active_sq_idx = int((t * 1.65) % 7)
+
+    # Draw nested golden rectangles
+    for idx_sq, (gx, gy, sz, _acx, _acy, _a0, _a1, sq_col) in enumerate(fib_squares):
+        rx0 = int(ox + gx * unit)
+        ry0 = int(oy + gy * unit)
+        rx1 = int(ox + (gx + sz) * unit)
+        ry1 = int(oy + (gy + sz) * unit)
+        if rx1 <= rx0 + 1 or ry1 <= ry0 + 1:
+            continue
+
+        revealed = (idx_sq < sweep_sq)
+        is_pulsing = (idx_sq == active_sq_idx) or (stage == 0 and int(min(6, sweep_sq)) == idx_sq)
+        pulse_mix = 0.28 + 0.14 * math.sin(t * 5.0 + idx_sq * 0.9) if is_pulsing else (0.14 if revealed else 0.05)
+        fill_c = lerp_rgb((11, 20, 38), sq_col, pulse_mix)
+        out_c = lerp_rgb(sq_col, (255, 255, 255), 0.35) if is_pulsing else (sq_col if revealed else (45, 58, 86))
+        draw.rectangle([rx0, ry0, rx1, ry1], fill=fill_c, outline=out_c, width=2 if is_pulsing else 1)
+
+        # Label each square with its Fibonacci side length (2, 3, 5, 8, 13, and 1 if large enough)
+        box_px = min(rx1 - rx0, ry1 - ry0)
+        if box_px >= 22:
+            lbl = str(sz)
+            fnt = fonts["bold_sm"] if sz >= 8 else fonts["mono_xs"]
+            lb = draw.textbbox((0, 0), lbl, font=fnt)
+            lw_t, lh_t = lb[2] - lb[0], lb[3] - lb[1]
+            draw.text((rx0 + (rx1 - rx0 - lw_t) // 2, ry0 + (ry1 - ry0 - lh_t) // 2 - 1), lbl, font=fnt, fill=(255, 255, 255) if is_pulsing else (226, 232, 240))
+
+    # Build dense polyline along the exact quarter-circle golden spiral arcs
+    spiral_pts: List[Tuple[float, float]] = []
+    segs_per_arc = 18
+    for idx_sq, (_gx, _gy, sz, acx, acy, a0, a1, _col) in enumerate(fib_squares):
+        if idx_sq >= sweep_sq:
+            break
+        frac_sq = min(1.0, sweep_sq - idx_sq)
+        steps = max(2, int(segs_per_arc * frac_sq))
+        cx_px = ox + acx * unit
+        cy_px = oy + acy * unit
+        r_px = sz * unit
+        for k in range(steps + 1):
+            ang = math.radians(lerp(a0, lerp(a0, a1, frac_sq), k / float(steps)))
+            spiral_pts.append((cx_px + r_px * math.cos(ang), cy_px + r_px * math.sin(ang)))
+
+    if len(spiral_pts) >= 2:
+        # Outer warm golden glow + crisp white-gold core spiral
+        draw.line(spiral_pts, fill=(245, 158, 11), width=7)
+        draw.line(spiral_pts, fill=gold, width=4)
+        draw.line(spiral_pts, fill=amber_bright, width=2)
+
+        # Traveling neon energy comet sweeping smoothly along the golden spiral at 30fps
+        if stage == 0:
+            comet_idx = len(spiral_pts) - 1
+        else:
+            comet_u = (t * 0.48) % 1.0
+            comet_idx = min(len(spiral_pts) - 1, int(comet_u * (len(spiral_pts) - 1)))
+        tail_start = max(0, comet_idx - 16)
+        if comet_idx > tail_start:
+            draw.line(spiral_pts[tail_start : comet_idx + 1], fill=(255, 255, 255), width=4)
+        hx, hy = spiral_pts[comet_idx]
+        hr = 7 + int(2.5 * math.sin(t * 7.0))
+        draw.ellipse([hx - hr - 5, hy - hr - 5, hx + hr + 5, hy + hr + 5], outline=gold, width=2)
+        draw.ellipse([hx - hr, hy - hr, hx + hr, hy + hr], fill=(255, 255, 255), outline=gold, width=2)
+
+    # ------------------------------------------------------------------
+    # PANEL B: Rotating Phyllotaxis Golden-Angle (137.5°) Seed Pattern
+    # ------------------------------------------------------------------
+    fx0, fy0, fx1, fy1 = phyllo_rect
+    fpw, fph = max(60, fx1 - fx0), max(60, fy1 - fy0)
+    draw.rounded_rectangle([fx0, fy0, fx1, fy1], radius=16, fill=(8, 14, 30), outline=(54, 68, 98), width=2)
+    draw.text((fx0 + 12, fy0 + 10), "GÓC VÀNG 137.5°", font=fonts["mono_xs"], fill=emerald)
+
+    pcx = (fx0 + fx1) * 0.5
+    pcy = (fy0 + 34 + fy1 - 12) * 0.5
+    max_pr = max(24.0, min(fpw - 28, fph - 56) * 0.47)
+
+    # Expanding concentric golden-angle pulse rings
+    for ri in range(3):
+        ru = (t * 0.52 + ri / 3.0) % 1.0
+        rr = max(6.0, max_pr * ru)
+        rcol = lerp_rgb(emerald if stage == 2 else gold, (10, 18, 36), ru * 0.82)
+        draw.ellipse([pcx - rr, pcy - rr, pcx + rr, pcy + rr], outline=rcol, width=2)
+
+    golden_angle_rad = math.radians(137.50776405)
+    n_seeds = 96
+    rot_offset = t * (1.15 if stage == 2 else 0.78)
+    visible_seeds = n_seeds if stage != 2 else max(18, int(lerp(24, n_seeds, ease_out_cubic(t_norm))))
+    seed_wave = (t * 28.0) % n_seeds
+
+    # Draw golden-angle reference wedge rays from center
+    ray_a0 = rot_offset
+    ray_a1 = rot_offset + golden_angle_rad
+    draw.line([(pcx, pcy), (pcx + max_pr * 0.95 * math.cos(ray_a0), pcy + max_pr * 0.95 * math.sin(ray_a0))], fill=(148, 163, 184), width=1)
+    draw.line([(pcx, pcy), (pcx + max_pr * 0.95 * math.cos(ray_a1), pcy + max_pr * 0.95 * math.sin(ray_a1))], fill=gold, width=2)
+
+    # Render sunflower seeds in Fibonacci parastichy spirals
+    for k in range(1, visible_seeds + 1):
+        frac_k = k / float(n_seeds)
+        r_k = max_pr * math.sqrt(frac_k)
+        ang_k = k * golden_angle_rad + rot_offset
+        px_s = pcx + r_k * math.cos(ang_k)
+        py_s = pcy + r_k * math.sin(ang_k)
+
+        # Highlight 8-spiral and 13-spiral Fibonacci arms + pulsing wave
+        dist_wave = abs(((k - seed_wave + n_seeds * 0.5) % n_seeds) - n_seeds * 0.5)
+        is_wave = dist_wave < 7.0
+        if k % 13 == 0:
+            scol = gold
+        elif k % 8 == 0:
+            scol = emerald
+        else:
+            scol = lerp_rgb(cyan, gold, frac_k)
+        if is_wave:
+            scol = lerp_rgb(scol, (255, 255, 255), 0.55)
+        sr_k = max(2.2, min(6.2, (2.3 + 2.8 * frac_k) * (1.28 if is_wave else 1.0)))
+        draw.ellipse([px_s - sr_k, py_s - sr_k, px_s + sr_k, py_s + sr_k], fill=scol)
+
+    # ------------------------------------------------------------------
+    # PANEL C: Live F(n+1)/F(n) -> phi ≈ 1.618 Convergence Gauge
+    # ------------------------------------------------------------------
+    gx0, gy0, gx1, gy1 = gauge_rect
+    gw, gh = max(80, gx1 - gx0), max(80, gy1 - gy0)
+    draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=16, fill=(10, 18, 36), outline=(51, 65, 85), width=2)
+
+    fib_ratios: List[Tuple[str, float]] = [
+        ("2/1", 2.0000),
+        ("3/2", 1.5000),
+        ("5/3", 1.6667),
+        ("8/5", 1.6000),
+        ("13/8", 1.6250),
+        ("21/13", 1.6154),
+        ("34/21", 1.6190),
+    ]
+    n_rat = len(fib_ratios)
+
+    # Live convergence cursor advancing across the ratios
+    if stage == 1:
+        cursor_f = lerp(0.5, n_rat - 1.0, ease_in_out_cubic(t_norm))
+    else:
+        cursor_f = (t * 1.45) % n_rat
+    active_ri = min(n_rat - 1, int(cursor_f))
+    cur_label, cur_val = fib_ratios[active_ri]
+    err_pct = abs(cur_val - phi) / phi * 100.0
+
+    left_lbl = "HỘI TỤ  F(n+1)/F(n) → φ"
+    right_lbl = f"{cur_label} = {cur_val:.4f}  (Δ {err_pct:.2f}%)"
+    draw.text((gx0 + 14, gy0 + 10), left_lbl, font=fonts["mono_xs"], fill=cyan)
+    rb = draw.textbbox((0, 0), right_lbl, font=fonts["mono_xs"])
+    rw_t = rb[2] - rb[0]
+    if gx1 - 14 - rw_t > gx0 + 180:
+        draw.text((gx1 - 14 - rw_t, gy0 + 10), right_lbl, font=fonts["mono_xs"], fill=gold)
+
+    # Gauge plot region inside panel
+    plot_x0 = gx0 + 54
+    plot_x1 = gx1 - 18
+    plot_y0 = gy0 + 38
+    plot_y1 = gy1 - 30
+    if plot_x1 > plot_x0 + 40 and plot_y1 > plot_y0 + 36:
+        min_v, max_v = 1.40, 2.05
+
+        def val_to_y(v: float) -> float:
+            norm = (v - min_v) / (max_v - min_v)
+            return lerp(plot_y1, plot_y0, max(0.0, min(1.0, norm)))
+
+        # Subtle gridlines + Y-axis labels
+        for gv in (1.5, phi, 1.8, 2.0):
+            gy_l = int(val_to_y(gv))
+            is_phi = abs(gv - phi) < 1e-3
+            if is_phi:
+                # Glowing dashed golden target line for phi = 1.618
+                for dx_d in range(plot_x0, plot_x1 - 8, 18):
+                    draw.line([(dx_d, gy_l), (min(plot_x1, dx_d + 10), gy_l)], fill=gold, width=2)
+                draw.text((gx0 + 8, gy_l - 9), "φ1.618", font=fonts["mono_xs"], fill=gold)
+            else:
+                draw.line([(plot_x0, gy_l), (plot_x1, gy_l)], fill=(28, 40, 62), width=1)
+                draw.text((gx0 + 12, gy_l - 8), f"{gv:.1f}", font=fonts["mono_xs"], fill=(100, 116, 139))
+
+        # Plot oscillating ratio bars & connecting convergence curve
+        pts_rat: List[Tuple[float, float]] = []
+        bar_span = (plot_x1 - plot_x0) / float(n_rat)
+        phi_y = val_to_y(phi)
+        for ri, (rlbl, rval) in enumerate(fib_ratios):
+            rx_c = plot_x0 + (ri + 0.5) * bar_span
+            ry_v = val_to_y(rval)
+            pts_rat.append((rx_c, ry_v))
+
+            is_act = (ri == active_ri)
+            bw_bar = max(10, int(bar_span * 0.42))
+            bx_l = int(rx_c - bw_bar * 0.5)
+            bx_r = int(rx_c + bw_bar * 0.5)
+            by_t = int(min(ry_v, phi_y))
+            by_b = int(max(ry_v, phi_y))
+            bar_col = gold if is_act else (emerald if abs(rval - phi) < 0.01 else cyan)
+
+            # Vertical deviation bar from phi target line to F(n+1)/F(n)
+            if bx_r > bx_l + 2 and by_b > by_t + 2:
+                rad_b = min(4, (bx_r - bx_l) // 2, (by_b - by_t) // 2)
+                draw.rounded_rectangle([bx_l, by_t, bx_r, by_b], radius=rad_b, fill=lerp_rgb((15, 27, 48), bar_col, 0.72 if is_act else 0.42), outline=bar_col, width=2 if is_act else 1)
+
+            # X-axis ratio label
+            lb = draw.textbbox((0, 0), rlbl, font=fonts["mono_xs"])
+            lw_r = lb[2] - lb[0]
+            draw.text((int(rx_c - lw_r * 0.5), plot_y1 + 5), rlbl, font=fonts["mono_xs"], fill=gold if is_act else (148, 163, 184))
+
+        if len(pts_rat) >= 2:
+            draw.line(pts_rat, fill=cyan, width=3)
+
+        # Nodes along convergence curve + animated sweeping tracer dot
+        for ri, (px_r, py_r) in enumerate(pts_rat):
+            is_act = (ri == active_ri)
+            nr = 7 if is_act else 5
+            ncol = gold if is_act else (emerald if ri >= 5 else cyan)
+            if is_act:
+                hr_n = nr + 5 + int(2 * math.sin(t * 6.5))
+                draw.ellipse([px_r - hr_n, py_r - hr_n, px_r + hr_n, py_r + hr_n], outline=gold, width=2)
+            draw.ellipse([px_r - nr, py_r - nr, px_r + nr, py_r + nr], fill=(255, 255, 255) if is_act else ncol, outline=ncol, width=2)
+
+        # Smoothly sliding neon shimmer cursor sweeping along the phi=1.618 line
+        phi_shim_u = (t * 0.72) % 1.0
+        psx = lerp(plot_x0, plot_x1, phi_shim_u)
+        draw.ellipse([psx - 6, phi_y - 6, psx + 6, phi_y + 6], fill=amber_bright, outline=gold, width=2)
+
+    draw.text((x0 + pad, y1 - 44), foot_note, font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -3816,6 +4144,7 @@ def main() -> None:
         "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Tiên nghiệm -> Hậu nghiệm",
         "pagerank": "KEY: PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti)  |  d = 0.85",
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
+        "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -3948,6 +4277,8 @@ def main() -> None:
             draw_pagerank_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "dijkstra":
             draw_dijkstra_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "fibonacci":
+            draw_fibonacci_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
