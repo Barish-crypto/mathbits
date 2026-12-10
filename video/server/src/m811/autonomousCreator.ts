@@ -28,8 +28,12 @@ import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "
 import { assertTenantOwnership } from "../m89/security.js";
 import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
-import { runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
-import { loadLearningDomainStats, recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
+import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
+import {
+  loadLearningDomainStats,
+  loadProducedTopicsFromKnowledgeGraph,
+  recordJobToKnowledgeAndLearning,
+} from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
   M811_ACTIVE_STATES,
@@ -412,9 +416,12 @@ export class M811AutonomousCreatorService {
           domain: j.topicSelection!.domain,
         }));
 
+      const kgProduced = loadProducedTopicsFromKnowledgeGraph(this.storeDir);
+      const mergedProduced = [...previouslyProduced, ...kgProduced];
+
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
-        producedTopics: previouslyProduced,
+        producedTopics: mergedProduced,
         forceTopic: opts._testForceTopic,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
@@ -795,6 +802,25 @@ export class M811AutonomousCreatorService {
 
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       if (renderedMp4Path && m810Job.experience) {
+        // Generate crisp 9:16 TikTok Cover PNG right inside the same job folder
+        const coverPath = path.join(jobArtifactDir, "cover.png");
+        const coverOk = await generateTikTokCoverImage(renderedMp4Path, coverPath);
+        if (coverOk) {
+          collectedArtifacts.push({
+            artifactId: `${job.jobId}_cover_png`,
+            jobId: job.jobId,
+            kind: "cover_image",
+            fileName: "cover.png",
+            filePath: coverPath,
+            mimeType: "image/png",
+            bytes: fs.statSync(coverPath).size,
+            sha256: sha256File(coverPath),
+            validationStatus: "VALID",
+            validationChecks: ["PNG_EXISTS", "NON_EMPTY_COVER", "SHA256_COMPUTED"],
+            createdAt: new Date().toISOString(),
+          });
+        }
+
         visualFrameQa = await runVisualFrameQa({
           mp4Path: renderedMp4Path,
           sceneCount: m810Job.experience.scenes.length,

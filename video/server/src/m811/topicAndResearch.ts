@@ -171,6 +171,38 @@ const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     feasibility: 0.96,
     nicheTags: ["astronomy", "solar_system", "kepler", "space"],
   },
+  {
+    topic: "Dijkstra Shortest Path",
+    domain: "algorithms",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.96,
+    nicheTags: ["algorithms", "graph", "pathfinding", "cs"],
+  },
+  {
+    topic: "Fourier Transform",
+    domain: "mathematics",
+    language: "en",
+    educationalValue: 0.93,
+    feasibility: 0.95,
+    nicheTags: ["math", "signals", "frequency", "science"],
+  },
+  {
+    topic: "Ideal Gas Law",
+    domain: "chemistry",
+    language: "en",
+    educationalValue: 0.92,
+    feasibility: 0.96,
+    nicheTags: ["chemistry", "physics", "thermodynamics", "science"],
+  },
+  {
+    topic: "Simple Pendulum",
+    domain: "physics",
+    language: "en",
+    educationalValue: 0.92,
+    feasibility: 0.96,
+    nicheTags: ["physics", "oscillation", "mechanics", "science"],
+  },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {

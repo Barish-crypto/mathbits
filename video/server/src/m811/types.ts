@@ -143,7 +143,7 @@ export interface M811StateTransitionEntry {
 export interface M811ArtifactRecord {
   artifactId: string;
   jobId: string;
-  kind: "video_mp4" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
+  kind: "video_mp4" | "cover_image" | "standalone_offline" | "structured_package" | "subtitle_srt" | "frame_preview_png" | "quality_report";
   fileName: string;
   filePath: string;
   mimeType: string;

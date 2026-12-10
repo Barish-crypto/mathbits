@@ -768,13 +768,30 @@ export function M811AutonomousCreator() {
                         {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
                       </span>
                     </div>
-                    <a
-                      href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
-                      download={videoArtifact.fileName}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
-                    >
-                      Download MP4
-                    </a>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <a
+                        href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
+                        download={videoArtifact.fileName}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
+                      >
+                        Download MP4
+                      </a>
+                      {(() => {
+                        const coverArt = currentJob.artifacts.find(
+                          (a) => a.kind === "cover_image" && a.validationStatus === "VALID"
+                        );
+                        if (!coverArt) return null;
+                        return (
+                          <a
+                            href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
+                            download={coverArt.fileName}
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
+                          >
+                            Download Cover PNG
+                          </a>
+                        );
+                      })()}
+                    </div>
                   </div>
                   <div className="mx-auto w-full max-w-[300px] aspect-[9/16] overflow-hidden rounded-xl border border-slate-800 bg-black shadow-lg">
                     <video

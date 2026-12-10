@@ -97,6 +97,21 @@ export function pruneStaleTempExports(storeDir: string, maxAgeMs = 2 * 60 * 60 *
   return removed;
 }
 
+export function loadProducedTopicsFromKnowledgeGraph(
+  storeDir: string
+): Array<{ topic: string; normalizedTopic: string; domain: string }> {
+  const kgPath = path.join(storeDir, "knowledge_graph.json");
+  const kg = safeReadJson<M811KnowledgeGraphState>(kgPath, {
+    schemaVersion: "m811.kg.v1",
+    updatedAt: "",
+    nodes: {},
+    edges: [],
+  });
+  return Object.values(kg.nodes)
+    .filter((n) => n.kind === "topic")
+    .map((n) => ({ topic: n.label, normalizedTopic: n.label, domain: n.domain }));
+}
+
 export function loadLearningDomainStats(
   storeDir: string
 ): Record<string, { runs: number; avgScore: number; visualQaPassRate: number }> {

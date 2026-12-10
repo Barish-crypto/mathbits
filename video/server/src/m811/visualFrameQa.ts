@@ -78,6 +78,20 @@ print(json.dumps({
 }))
 `;
 
+export async function generateTikTokCoverImage(mp4Path: string, coverOutPath: string): Promise<boolean> {
+  if (!mp4Path || !fs.existsSync(mp4Path)) return false;
+  try {
+    await execFileAsync(
+      getFFmpegCommand(),
+      ["-y", "-v", "error", "-ss", "1.2", "-i", mp4Path, "-frames:v", "1", "-q:v", "2", coverOutPath],
+      { timeout: 20_000 }
+    );
+    return fs.existsSync(coverOutPath) && fs.statSync(coverOutPath).size > 2_000;
+  } catch {
+    return false;
+  }
+}
+
 export async function runVisualFrameQa(params: {
   mp4Path: string;
   sceneCount: number;
