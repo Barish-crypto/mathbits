@@ -125,6 +125,7 @@ input double  InpMinFreeMarginUSD   = 5.0;      // Stop new entries below this f
 input double  InpMaxPriceJumpPct    = 2.0;      // One-tick price jump that triggers safe mode
 input int     InpRetryMaxAttempts   = 3;        // Bounded retries per recoverable operation
 input int     InpSafeModeRecoverSec = 60;       // Minimum verified clean time before auto-exit
+input bool    InpAllowRealAccount   = false;    // DEMO-only default: explicit opt-in required for REAL accounts
 
 input group "=== One basket: 5 orders ==="
 input bool   InpBasketEnabled        = false;   // Opt-in basket; safe single-order mode by default
@@ -3492,6 +3493,14 @@ int OnInit()
    if(AccountInfoInteger(ACCOUNT_MARGIN_MODE) == ACCOUNT_MARGIN_MODE_RETAIL_NETTING)
    {
       g_logger.Log("FATAL", "Netting accounts are not supported; retail hedging account required.");
+      return INIT_FAILED;
+   }
+
+   if(!MQLInfoInteger(MQL_TESTER) &&
+      AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL &&
+      !InpAllowRealAccount)
+   {
+      g_logger.Log("FATAL", "REAL account blocked by DEMO-only default (set InpAllowRealAccount=true only after validation)");
       return INIT_FAILED;
    }
 

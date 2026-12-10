@@ -259,6 +259,10 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("basket_stop > InpDailyLossLimitUSD", body)
         self.assertIn("exceeds the daily loss limit", body)
 
+    def test_demo_only_default_blocks_real_account_without_opt_in(self):
+        self.assertIn("input bool    InpAllowRealAccount   = false;", self.src)
+        self.assertIn("AccountInfoInteger(ACCOUNT_TRADE_MODE) == ACCOUNT_TRADE_MODE_REAL", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
