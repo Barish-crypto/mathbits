@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|nash|pareto|tit-for-tat|dilemma|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -5436,6 +5436,325 @@ def draw_transformer_stage(
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
+def draw_gametheory_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    violet = (167, 139, 250)
+    emerald = (52, 211, 153)
+    gold = (250, 204, 21)
+    rose = (251, 113, 133)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    headers = [
+        "TIẾN THOÁI LƯỠNG NAN TÙ NHÂN: MA TRẬN THƯỞNG PHẠT 2×2",
+        "CÂN BẰNG NASH: (PHẢN BỘI, PHẢN BỘI) vs TỐI ƯU PARETO",
+        "TRÒ CHƠI LẶP LẠI: TIT-FOR-TAT DẪN ĐẾN HỢP TÁC BỀN VỮNG",
+    ]
+    header_col = cyan if scene_idx == 0 else (rose if scene_idx == 1 else emerald)
+    draw.text((x0 + pad, y0 + 16), headers[min(scene_idx, 2)], font=fonts["mono_sm"], fill=header_col)
+
+    compact = sh < 650
+    card_h = 62 if compact else 78
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 130, card_y1 - card_h)
+
+    work_y0 = y0 + 52
+    work_y1 = max(work_y0 + 140, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 4
+    inner_x1 = x1 - pad - 4
+    inner_w = max(240, inner_x1 - inner_x0)
+
+    # Subtle tactical game-theory grid
+    grid_step = 48
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(15, 24, 46), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(15, 24, 46), width=1)
+
+    # Layout regions: Portrait stacks 2x2 Matrix over Tit-for-Tat Bars; Landscape splits Left/Right
+    if not compact:
+        mat_x0, mat_x1 = inner_x0, inner_x1
+        mat_y0 = work_y0 + 4
+        mat_y1 = work_y0 + int(work_h * 0.56)
+
+        bar_x0, bar_x1 = inner_x0, inner_x1
+        bar_y0 = mat_y1 + 14
+        bar_y1 = work_y1 - 4
+    else:
+        split_x = inner_x0 + int(inner_w * 0.54)
+        mat_x0, mat_x1 = inner_x0, split_x - 10
+        mat_y0, mat_y1 = work_y0 + 4, work_y1 - 4
+
+        bar_x0, bar_x1 = split_x + 10, inner_x1
+        bar_y0, bar_y1 = work_y0 + 4, work_y1 - 4
+
+    # 1) Animated 2x2 Prisoner's Dilemma Payoff Matrix
+    safe_round_rect([mat_x0, mat_y0, mat_x1, mat_y1], radius=18, fill=(11, 19, 38), outline=(42, 60, 96), width=2)
+
+    pulse = 0.5 + 0.5 * math.sin(t * 5.6)
+    scan_order = [(0, 0), (0, 1), (1, 0), (1, 1)]
+    if scene_idx == 1:
+        # Cycle through outcomes then lock strongly onto Nash Equilibrium (1, 1)
+        scan_phase = int((t * 0.95) % 4)
+        active_rc = (1, 1) if (t_norm > 0.55 or scan_phase == 3) else scan_order[scan_phase]
+    elif scene_idx >= 2:
+        # Alternate scanning between Pareto Cooperation (0,0) and Nash Trap (1,1) to show Tit-for-Tat escape
+        cycle = [(0, 0), (0, 1), (1, 1), (0, 0)]
+        active_rc = cycle[int((t * 0.95) % len(cycle))]
+    else:
+        active_rc = scan_order[int((t * 0.85) % 4)]
+
+    # Matrix geometry
+    row_lbl_w = 112 if not compact else 88
+    col_lbl_h = 56 if not compact else 44
+    m_pad = 14 if not compact else 10
+    grid_x0 = mat_x0 + m_pad + row_lbl_w
+    grid_y0 = mat_y0 + m_pad + col_lbl_h
+    grid_x1 = mat_x1 - m_pad
+    grid_y1 = mat_y1 - m_pad
+    cell_gap = 12 if not compact else 8
+    cell_w = max(60, (grid_x1 - grid_x0 - cell_gap) // 2)
+    cell_h = max(48, (grid_y1 - grid_y0 - cell_gap) // 2)
+
+    # Player B (Column) header
+    draw.text((grid_x0 + max(0, (grid_x1 - grid_x0) // 2 - 74), mat_y0 + 8), "NGƯỜI CHƠI B", font=fonts["mono_xs"], fill=cyan_bright)
+    col_labels = ["Hợp tác (C)", "Phản bội (D)"]
+    for ci, clbl in enumerate(col_labels):
+        cx0 = grid_x0 + ci * (cell_w + cell_gap)
+        c_col = emerald if ci == 0 else rose
+        tb = draw.textbbox((0, 0), clbl, font=fonts["mono_xs"])
+        tw = tb[2] - tb[0]
+        draw.text((cx0 + max(2, (cell_w - tw) // 2), grid_y0 - 24), clbl, font=fonts["mono_xs"], fill=c_col)
+
+    # Player A (Row) header
+    draw.text((mat_x0 + m_pad, mat_y0 + 14), "NGƯỜI A", font=fonts["mono_xs"], fill=gold)
+    row_labels = ["Hợp tác", "Phản bội"]
+    row_tags = ["(C)", "(D)"]
+    for ri, rlbl in enumerate(row_labels):
+        ry0 = grid_y0 + ri * (cell_h + cell_gap)
+        r_col = emerald if ri == 0 else rose
+        draw.text((mat_x0 + m_pad, ry0 + max(4, cell_h // 2 - 20)), rlbl, font=fonts["mono_xs"], fill=r_col)
+        draw.text((mat_x0 + m_pad + 12, ry0 + max(22, cell_h // 2 + 2)), row_tags[ri], font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # Payoff cells data: (payoff_str, tag_str, base_accent, is_pareto, is_nash)
+    cells_meta = [
+        [
+            ("(+3, +3)", "TỐI ƯU PARETO", emerald, True, False),
+            ("(0, +5)", "BỊ PHẢN BỘI", violet, False, False),
+        ],
+        [
+            ("(+5, 0)", "PHẢN BỘI ĐƠN", violet, False, False),
+            ("(+1, +1)", "CÂN BẰNG NASH", rose, False, True),
+        ],
+    ]
+
+    for ri in range(2):
+        for ci in range(2):
+            payoff_str, tag_str, c_accent, is_pareto, is_nash = cells_meta[ri][ci]
+            cx0 = grid_x0 + ci * (cell_w + cell_gap)
+            cy0 = grid_y0 + ri * (cell_h + cell_gap)
+            cx1 = cx0 + cell_w
+            cy1 = cy0 + cell_h
+            is_active = (ri, ci) == active_rc
+
+            # Neon lock-in emphasis on Nash Equilibrium (1,1) and Pareto Optimal (0,0)
+            nash_lock = is_nash and (scene_idx >= 1 or is_active)
+            pareto_glow = is_pareto and (scene_idx != 1 or is_active)
+
+            base_bg = (16, 26, 52)
+            if is_active:
+                fill_col = lerp_rgb(base_bg, c_accent, 0.28 + 0.16 * pulse)
+            elif nash_lock:
+                fill_col = lerp_rgb(base_bg, rose, 0.22 + 0.12 * pulse)
+            elif pareto_glow:
+                fill_col = lerp_rgb(base_bg, emerald, 0.16 + 0.08 * pulse)
+            else:
+                fill_col = base_bg
+
+            if is_active:
+                outline_col = gold if not is_nash else (255, 255, 255)
+                border_w = 4
+            elif nash_lock:
+                outline_col = rose
+                border_w = 3
+            elif pareto_glow:
+                outline_col = emerald
+                border_w = 2
+            else:
+                outline_col = (48, 66, 102)
+                border_w = 2
+
+            safe_round_rect([cx0, cy0, cx1, cy1], radius=14, fill=fill_col, outline=outline_col, width=border_w)
+
+            # Animated horizontal neon scanline inside active cell
+            if is_active and cell_h > 24:
+                scan_y = cy0 + 8 + int(((t * 1.9) % 1.0) * max(4, cell_h - 16))
+                draw.line([(cx0 + 10, scan_y), (cx1 - 10, scan_y)], fill=lerp_rgb(c_accent, (255, 255, 255), 0.65), width=2)
+
+            # Payoff score centered in cell
+            p_font = fonts["bold_md"] if not compact else fonts["bold_sm"]
+            pb = draw.textbbox((0, 0), payoff_str, font=p_font)
+            pw, ph = pb[2] - pb[0], pb[3] - pb[1]
+            px = cx0 + max(6, (cell_w - pw) // 2)
+            py = cy0 + max(8, (cell_h - ph) // 2 - (14 if not compact else 10))
+            draw_text_shadow(draw, (px, py), payoff_str, p_font, (255, 255, 255) if (is_active or nash_lock) else c_accent, offset=2)
+
+            # Outcome tag pill inside bottom of cell
+            tag_h = 24 if not compact else 20
+            tag_y1 = cy1 - 8
+            tag_y0 = max(py + ph + 4, tag_y1 - tag_h)
+            if tag_y1 - tag_y0 >= 14:
+                pill_fill = lerp_rgb((12, 20, 40), c_accent, 0.42 if (is_active or nash_lock or is_pareto) else 0.20)
+                safe_round_rect([cx0 + 10, tag_y0, cx1 - 10, tag_y1], radius=8, fill=pill_fill, outline=c_accent, width=1)
+                tb = draw.textbbox((0, 0), tag_str, font=fonts["mono_xs"])
+                tw = tb[2] - tb[0]
+                draw.text((cx0 + max(12, (cell_w - tw) // 2), tag_y0 + max(1, (tag_y1 - tag_y0 - (tb[3] - tb[1])) // 2 - 1)), tag_str, font=fonts["mono_xs"], fill=(255, 255, 255) if (is_active or nash_lock) else cyan_bright)
+
+            # Glowing corner reticle on active scanning selector or Nash Lock-in
+            if is_active:
+                br = 12
+                ret_col = gold if not is_nash else rose
+                draw.line([(cx0 - 3, cy0 + br), (cx0 - 3, cy0 - 3), (cx0 + br, cy0 - 3)], fill=ret_col, width=3)
+                draw.line([(cx1 - br, cy0 - 3), (cx1 + 3, cy0 - 3), (cx1 + 3, cy0 + br)], fill=ret_col, width=3)
+                draw.line([(cx0 - 3, cy1 - br), (cx0 - 3, cy1 + 3), (cx0 + br, cy1 + 3)], fill=ret_col, width=3)
+                draw.line([(cx1 - br, cy1 + 3), (cx1 + 3, cy1 + 3), (cx1 + 3, cy1 - br)], fill=ret_col, width=3)
+
+    # Animated dominant-strategy pulse arrows pointing toward Nash (1,1)
+    arr_prog = (t * 1.4) % 1.0
+    # Horizontal arrow across bottom row (C -> D)
+    ax_start = grid_x0 + cell_w // 2
+    ax_end = grid_x0 + cell_w + cell_gap + cell_w // 2
+    ay_mid = grid_y0 + cell_h + cell_gap // 2
+    ax_orb = int(lerp(ax_start, ax_end, arr_prog))
+    draw.line([(ax_start, ay_mid), (ax_end, ay_mid)], fill=lerp_rgb((36, 48, 78), rose, 0.55), width=2)
+    safe_ellipse([ax_orb - 5, ay_mid - 5, ax_orb + 5, ay_mid + 5], fill=(255, 255, 255), outline=rose, width=2)
+
+    # Vertical arrow down right column (C -> D)
+    vx_mid = grid_x0 + cell_w + cell_gap // 2
+    vy_start = grid_y0 + cell_h // 2
+    vy_end = grid_y0 + cell_h + cell_gap + cell_h // 2
+    vy_orb = int(lerp(vy_start, vy_end, arr_prog))
+    draw.line([(vx_mid, vy_start), (vx_mid, vy_end)], fill=lerp_rgb((36, 48, 78), rose, 0.55), width=2)
+    safe_ellipse([vx_mid - 5, vy_orb - 5, vx_mid + 5, vy_orb + 5], fill=(255, 255, 255), outline=rose, width=2)
+
+    # 2) Live Iterated Tit-for-Tat Cumulative Payoff Bars (20 rounds animated)
+    safe_round_rect([bar_x0, bar_y0, bar_x1, bar_y1], radius=18, fill=(11, 19, 38), outline=(42, 60, 96), width=2)
+
+    total_rounds = 20
+    # Smoothly advance simulated rounds across each scene so bars grow visibly at 30fps
+    round_float = 2.0 + (total_rounds - 2.0) * (0.12 + 0.88 * t_norm)
+    cur_round = max(1, min(total_rounds, int(round_float)))
+    b_pad = 14 if not compact else 12
+    draw.text((bar_x0 + b_pad, bar_y0 + 10), f"LẶP TIT-FOR-TAT | VÒNG {cur_round:02d}/{total_rounds}", font=fonts["mono_xs"], fill=emerald if scene_idx >= 2 else cyan_bright)
+
+    # Strategy cumulative scores at current round (max 60 pts over 20 rounds)
+    # Tit-for-Tat: cooperative lock-in ~2.95/round -> 59 pts; Always C: exploited ~1.70/round -> 34 pts; Always D: Nash trap ~1.10/round -> 22 pts
+    strategies = [
+        ("Tit-for-Tat", 2.95, emerald, "Hợp tác bền vững"),
+        ("Luôn Hợp tác", 1.70, gold, "Dễ bị khai thác"),
+        ("Luôn Phản bội", 1.10, rose, "Bẫy Nash (+1,+1)"),
+    ]
+    max_pts = 60.0
+    bars_top = bar_y0 + (40 if not compact else 36)
+    ribbon_h = 46 if not compact else 40
+    bars_bot = max(bars_top + 60, bar_y1 - ribbon_h - 10)
+    row_step = max(24, (bars_bot - bars_top) // len(strategies))
+    track_x0 = bar_x0 + b_pad
+    track_x1 = bar_x1 - b_pad
+    track_w = max(80, track_x1 - track_x0)
+
+    for si, (s_name, rate, s_col, s_note) in enumerate(strategies):
+        sy = bars_top + si * row_step
+        pts = min(max_pts, rate * round_float)
+        # Subtle live oscillation so bars shimmer smoothly even near boundaries
+        live_frac = max(0.06, min(1.0, (pts / max_pts) + 0.012 * math.sin(t * 4.5 + si * 1.4)))
+        lbl_txt = f"{s_name}" if compact else f"{s_name} ({s_note})"
+        score_txt = f"{int(round(pts)):>2} đ"
+        draw.text((track_x0, sy), lbl_txt, font=fonts["mono_xs"], fill=(241, 245, 249) if si == 0 else (186, 198, 218))
+        sb = draw.textbbox((0, 0), score_txt, font=fonts["mono_xs"])
+        draw.text((track_x1 - (sb[2] - sb[0]), sy), score_txt, font=fonts["mono_xs"], fill=s_col)
+
+        ty0 = sy + 20
+        ty1 = min(sy + row_step - 6, ty0 + (16 if not compact else 14))
+        safe_round_rect([track_x0, ty0, track_x1, ty1], radius=6, fill=(22, 32, 56))
+        fw = max(12, int(track_w * live_frac))
+        bar_fill = lerp_rgb(s_col, (255, 255, 255), 0.16 * pulse) if si == 0 else s_col
+        safe_round_rect([track_x0, ty0, track_x0 + fw, ty1], radius=6, fill=bar_fill)
+        # Glowing leading tip on each cumulative payoff bar
+        tip_x = min(track_x1 - 4, track_x0 + fw)
+        tip_y = (ty0 + ty1) // 2
+        safe_ellipse([tip_x - 5, tip_y - 5, tip_x + 5, tip_y + 5], fill=(255, 255, 255), outline=s_col, width=2)
+
+    # Bottom round-by-round Tit-for-Tat move history ribbon (C / D chips)
+    rib_y0 = bar_y1 - ribbon_h - 4
+    rib_y1 = bar_y1 - 8
+    if rib_y1 - rib_y0 >= 22:
+        n_chips = 10
+        chip_gap = 6
+        chip_w = max(16, (track_w - chip_gap * (n_chips - 1)) // n_chips)
+        # Classic Tit-for-Tat sequence: C, C, D(retaliate), C(forgive), C, C, C, C, C, C
+        tft_moves = ["C", "C", "D", "C", "C", "C", "C", "C", "C", "C"]
+        active_chip = int((t * 3.0) % n_chips)
+        for mi in range(n_chips):
+            mx0 = track_x0 + mi * (chip_w + chip_gap)
+            mx1 = mx0 + chip_w
+            mv = tft_moves[mi]
+            unlocked = (mi + 1) <= max(1, (cur_round + 1) // 2)
+            is_cur = mi == active_chip
+            m_col = emerald if mv == "C" else rose
+            c_fill = lerp_rgb((18, 28, 52), m_col, (0.45 if is_cur else 0.25) if unlocked else 0.08)
+            c_out = (255, 255, 255) if is_cur else (m_col if unlocked else (40, 54, 84))
+            safe_round_rect([mx0, rib_y0, mx1, rib_y1], radius=7, fill=c_fill, outline=c_out, width=2 if is_cur else 1)
+            mb = draw.textbbox((0, 0), mv, font=fonts["mono_xs"])
+            draw.text((mx0 + max(2, (chip_w - (mb[2] - mb[0])) // 2), rib_y0 + max(2, (rib_y1 - rib_y0 - (mb[3] - mb[1])) // 2 - 1)), mv, font=fonts["mono_xs"], fill=(255, 255, 255) if unlocked else (100, 116, 139))
+
+    # 3) Bottom formula & status summary card
+    safe_round_rect(
+        [inner_x0, card_y0, inner_x1, card_y1],
+        radius=16,
+        fill=(13, 22, 44),
+        outline=header_col,
+        width=2,
+    )
+    if scene_idx == 0:
+        f_line = "T(5) > R(3) > P(1) > S(0)   |   2R > T + S"
+        s_line = "MA TRẬN 2×2: Tự tối ưu cá nhân dễ đẩy cả 2 rơi vào bẫy Phản bội"
+    elif scene_idx == 1:
+        f_line = "Nash: (Phản bội, Phản bội) = (+1,+1)  <  Pareto: (+3,+3)"
+        s_line = "CHIẾN LƯỢC TRỘI: 1 lượt chơi đơn lẻ luôn khóa chặt tại Cân bằng Nash"
+    else:
+        f_line = "Tit-for-Tat: Khởi đầu Hợp tác -> Phản chiếu nước đi đối thủ"
+        s_line = "CHƠI LẶP LẠI: Phạt phản bội ngay, tha thứ khi hợp tác -> Tổng điểm #1"
+    draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=header_col)
+    draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -5512,6 +5831,7 @@ def main() -> None:
         "quantum": "KEY: |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2 | Bell S = 2√2 > 2",
         "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
         "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
+        "gametheory": "KEY: Nash: (Phản bội, Phản bội) | Tit-for-Tat -> Hợp tác",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -5654,6 +5974,8 @@ def main() -> None:
             draw_doubleslit_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "transformer":
             draw_transformer_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "gametheory":
+            draw_gametheory_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
