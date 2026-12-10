@@ -102,8 +102,8 @@ describe("M8.9 — Universal Experience Exporter", () => {
 
       assert.equal(vidJob.status, "COMPLETED");
       assert.equal(vidJob.validation?.valid, true);
-      assert.equal(vidJob.validation?.metadata.width, 720);
-      assert.equal(vidJob.validation?.metadata.height, 1280);
+      assert.equal(vidJob.validation?.metadata.width, 1080);
+      assert.equal(vidJob.validation?.metadata.height, 1920);
       assert.equal(vidJob.validation?.metadata.videoCodec, "h264");
       assert.equal(vidJob.validation?.metadata.audioCodec, "aac");
       assert.equal(vidJob.validation?.metadata.audioMode, "music_only");

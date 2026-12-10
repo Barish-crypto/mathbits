@@ -94,10 +94,10 @@ export async function renderExperienceToMp4(params: {
   const { experience, outputDir, options, isCancelled } = params;
   fs.mkdirSync(outputDir, { recursive: true });
 
-  const width = Number(options.width ?? 1280);
-  const height = Number(options.height ?? 720);
-  const fps = Number(options.fps ?? 24);
-  const bitrateKbps = Number(options.bitrateKbps ?? 1800);
+  const width = Number(options.width ?? 1920);
+  const height = Number(options.height ?? 1080);
+  const fps = Number(options.fps ?? 30);
+  const bitrateKbps = Number(options.bitrateKbps ?? 5500);
   const locale: M89VideoLocale = options.locale ?? DEFAULT_M89_VIDEO_LOCALE;
   const timeoutMs = Number(options.timeoutMs ?? DEFAULT_EXPORT_TIMEOUT_MS);
   const maxBytes = Number(options.maxArtifactBytes ?? DEFAULT_MAX_ARTIFACT_BYTES);
@@ -175,11 +175,19 @@ export async function renderExperienceToMp4(params: {
         "-c:v",
         "libx264",
         "-preset",
-        "ultrafast",
+        "veryfast",
+        "-profile:v",
+        "high",
+        "-level",
+        "4.1",
         "-pix_fmt",
         "yuv420p",
         "-b:v",
         `${bitrateKbps}k`,
+        "-maxrate",
+        `${Math.round(bitrateKbps * 1.4)}k`,
+        "-bufsize",
+        `${bitrateKbps * 2}k`,
         "-an",
         "-movflags",
         "+faststart",

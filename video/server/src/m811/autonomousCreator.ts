@@ -612,10 +612,10 @@ export class M811AutonomousCreatorService {
           formatId: "video_mp4",
           options: {
             aspectRatio: "9:16",
-            width: 720,
-            height: 1280,
+            width: 1080,
+            height: 1920,
             fps: 30,
-            bitrateKbps: 2000,
+            bitrateKbps: 5500,
             includeSubtitles: true,
             includeAudio: true,
             audioMode: "music_only",
@@ -687,8 +687,8 @@ export class M811AutonomousCreatorService {
             mediaDetails:
               kind === "video_mp4"
                 ? {
-                    width: Number(valMeta.width ?? 720),
-                    height: Number(valMeta.height ?? 1280),
+                    width: Number(valMeta.width ?? 1080),
+                    height: Number(valMeta.height ?? 1920),
                     durationSec: Number(valMeta.durationSec ?? 0),
                     fps: Number(valMeta.fps ?? 30),
                     videoCodec: String(valMeta.videoCodec ?? "h264"),

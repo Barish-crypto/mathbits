@@ -83,10 +83,10 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
     requiredDependencies: ["Local FFmpeg & FFprobe (M13–M15 infrastructure)"],
     defaultOptions: {
       aspectRatio: "16:9",
-      width: 1280,
-      height: 720,
-      fps: 24,
-      bitrateKbps: 1800,
+      width: 1920,
+      height: 1080,
+      fps: 30,
+      bitrateKbps: 5500,
       includeSubtitles: true,
       includeAudio: true,
       audioMode: "music_only",
@@ -234,14 +234,14 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
     }
     if (!options.width || !options.height) {
       if (ar === "9:16") {
-        merged.width = 720;
-        merged.height = 1280;
+        merged.width = 1080;
+        merged.height = 1920;
       } else if (ar === "1:1") {
-        merged.width = 720;
-        merged.height = 720;
+        merged.width = 1080;
+        merged.height = 1080;
       } else {
-        merged.width = 1280;
-        merged.height = 720;
+        merged.width = 1920;
+        merged.height = 1080;
       }
     }
     const w = Number(merged.width);
@@ -249,11 +249,11 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
     if (!Number.isFinite(w) || !Number.isFinite(h) || w < 240 || h < 240 || w > 3840 || h > 3840 || w % 2 !== 0 || h % 2 !== 0) {
       throw new Error(`VALIDATION_ERROR: Video dimensions must be even integers between 240 and 3840 (got ${w}x${h}).`);
     }
-    const fps = Number(merged.fps ?? 24);
+    const fps = Number(merged.fps ?? 30);
     if (!Number.isFinite(fps) || fps < 12 || fps > 60) {
       throw new Error(`VALIDATION_ERROR: Video fps must be between 12 and 60 (got ${fps}).`);
     }
-    const bitrate = Number(merged.bitrateKbps ?? 1800);
+    const bitrate = Number(merged.bitrateKbps ?? 5500);
     if (!Number.isFinite(bitrate) || bitrate < 300 || bitrate > 20000) {
       throw new Error(`VALIDATION_ERROR: Video bitrateKbps must be between 300 and 20000 (got ${bitrate}).`);
     }
