@@ -259,17 +259,35 @@ function buildDomainEducationalHooks(
       `Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!`,
     ];
   }
-  if (/algo|graph|sort|search/.test(d) || /a\*|tìm đường/i.test(localizedTitle)) {
+  if (/a\*|astar|tìm đường|pathfinding/i.test(localizedTitle) || /a\*|astar|pathfinding/.test(d)) {
     return [
       `Thuật toán A* tránh tường vật cản và tìm đường ngắn nhất chỉ trong vài bước như thế nào?`,
       `Bí mật của hàm f(n) = g(n) + h(n) giúp A* vượt tường tìm đích tối ưu!`,
     ];
   }
-  if (/phys|astro/.test(d)) {
-    return [`Quy luật vật lý nào điều khiển ${localizedTitle} trong 30 giây trực quan?`];
+  if (/merge sort|quicksort|bubble sort|sắp xếp|sort/i.test(localizedTitle) || /sort/.test(d)) {
+    return [
+      `Vì sao Merge Sort luôn giữ vững tốc độ O(n log n) kể cả với dữ liệu xấu nhất?`,
+      `Xem mảng 8 phần tử tự chia đôi rồi trộn lại chuẩn xác trong từng bước Merge Sort!`,
+    ];
   }
-  if (/bio|chem/.test(d)) {
-    return [`Cơ chế ${localizedTitle} diễn ra từng bước bên trong tế bào như thế nào?`];
+  if (/giải tích|đạo hàm|tích phân|calculus|derivative|integral/i.test(localizedTitle) || /math|calc/.test(d)) {
+    return [
+      `Khi Δx tiến về 0, cát tuyến biến thành tiếp tuyến f'(x) = 2x chính xác như thế nào?`,
+      `Nhìn trực tiếp đạo hàm và tích phân ∫x^2 dx = 9.00 trên cùng một đồ thị sống động!`,
+    ];
+  }
+  if (/ném xiên|projectile|ballistic/i.test(localizedTitle) || /phys|astro/.test(d)) {
+    return [
+      `Cùng góc ném 45°, vì sao vật bay xa gấp 2,6 lần trên Sao Hỏa so với Trái Đất?`,
+      `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
+    ];
+  }
+  if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio|chem/.test(d)) {
+    return [
+      `Chuỗi xoắn kép DNA tách mạch và dịch mã bộ ba codon thành axit amin như thế nào?`,
+      `Theo dõi từng cặp bazơ A-T, C-G mở chạc ba tái bản và tạo chuỗi protein thật!`,
+    ];
   }
   return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 24 giây!`];
 }

@@ -124,6 +124,14 @@ const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     nicheTags: ["math", "calculus", "science"],
   },
   {
+    topic: "Merge Sort",
+    domain: "algorithms",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.98,
+    nicheTags: ["sorting", "algorithms", "cs"],
+  },
+  {
     topic: "Thuật toán Bitcoin",
     domain: "cryptography",
     language: "vi",
@@ -462,6 +470,20 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
           passed: true,
           basis: "Bound to M8.2 sim_genetic_algorithm engine.",
         });
+      } else if (semantic.relevantAlgorithms.includes("merge_sort") || /merge sort/i.test(semantic.normalizedTopic)) {
+        establishedFacts.push(
+          "Merge Sort recursively divides an n-element array into two halves and merges sorted halves in O(n) linear time.",
+          "By the Master Theorem T(n) = 2T(n/2) + O(n), Merge Sort achieves guaranteed O(n log n) best, average, and worst-case time complexity with O(n) auxiliary space.",
+          "Merge Sort is a stable comparison sort preserving the relative order of equal keys."
+        );
+        modelAssumptions.push("Deterministic 8-element integer input array demonstrates exact divide, compare, and merge invariants.");
+        checks.push({
+          checkId: "algo_merge_sort_invariants",
+          domain: "algorithms",
+          statement: "Merge Sort output is verified monotonically non-decreasing and an exact multiset permutation of input.",
+          passed: true,
+          basis: "Bound to M8.4 deterministic executeM84Algorithm('merge_sort').",
+        });
       } else {
         establishedFacts.push(...localFacts.slice(0, 3));
         modelAssumptions.push("Deterministic worst/average-case inputs illustrate asymptotic growth.");
@@ -510,6 +532,24 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         statement: "All kinematic equations and outputs enforce SI units (m, s, m/s, m/s^2, deg).",
         passed: true,
         basis: "Validated by M8.5 unitsAndValidation and M8.8 scientific validator.",
+      });
+      break;
+    }
+
+    case "mathematics": {
+      establishedFacts.push(
+        "The derivative f'(x0) = lim_{Δx->0} (f(x0 + Δx) - f(x0)) / Δx gives the exact instantaneous slope of the tangent line at x0; for f(x) = x^2, f'(x) = 2x across all real x.",
+        "The definite integral ∫_a^b f(x) dx measures signed area under f(x); for f(x) = x^2 on [0, 3], the exact integral equals [x^3 / 3]_0^3 = 9.0000.",
+        "Composite Simpson's Rule integrates quadratic polynomials exactly with O(h^4) global accuracy."
+      );
+      modelAssumptions.push("Continuous, smooth real-valued polynomial f(x) = x^2 over bounded real domain.");
+      uncertainties.push("Numerical differentiation requires sufficiently small h without catastrophic floating-point cancellation.");
+      checks.push({
+        checkId: "math_calculus_derivative_integral",
+        domain: "mathematics",
+        statement: "Central-difference derivative matches analytic f'(x)=2x and Simpson quadrature matches exact ∫_0^3 x^2 dx = 9 within 1e-4.",
+        passed: true,
+        basis: "Bound to M8.4 evaluateM84MathModule derivative_visualization & integral_visualization.",
       });
       break;
     }

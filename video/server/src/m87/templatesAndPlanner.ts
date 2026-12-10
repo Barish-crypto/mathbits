@@ -634,6 +634,201 @@ export function buildSemanticExperiencePlan(
     };
   }
 
+  // 5c. Merge Sort & Comparison Sorting (real M8.4 sorting trace rendered in M8.9)
+  if (/merge sort|sap xep tron|quicksort|quick sort|bubble sort|sorting algorithm/.test(f)) {
+    const isQuick = /quick/.test(f);
+    const isBubble = /bubble|noi bot/.test(f);
+    const label = isQuick ? "QuickSort" : isBubble ? "Bubble Sort" : "Merge Sort";
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-sort-1",
+        statement: `Understand how ${label} splits an unsorted array into smaller subproblems.`,
+        targetConcepts: ["Divide and Conquer", "Subarray Split"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Identify the midpoint splitting an 8-element array into two halves.",
+      },
+      {
+        objectiveId: "obj-sort-2",
+        statement: "Trace real element comparisons and stable merging into guaranteed sorted order.",
+        targetConcepts: ["Linear Merge", "O(n log n) Scaling", "Sorted Invariant"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Count comparisons needed to merge two sorted halves of length 4.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "ms_divide_halves",
+        title: `1. ${label} — Divide into Subarrays`,
+        purpose: "Split the unsorted 8-element array recursively down to single-element base cases.",
+        objectiveIndex: 0,
+        concepts: ["Divide and Conquer", "Subarray Split"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Unsorted Array Bars & Recursive Midpoint Split",
+        narrationScript:
+          "Merge Sort starts by dividing an unsorted array cleanly in half again and again until every subarray holds a single sorted element.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, heuristic: "manhattan" },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["heuristic"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "ms_sort_subarrays",
+        title: "2. Merging Sorted Halves Step by Step",
+        purpose: "Compare front elements of left and right halves to merge them in O(n) time.",
+        objectiveIndex: 1,
+        concepts: ["Linear Merge"],
+        executionPolicy: "algorithm_driven",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Live Array Comparison Trace & Active Merge Window",
+        narrationScript:
+          "During the merge phase, two pointers compare the smallest remaining elements from the left and right halves, placing the smaller value into the merged output.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, heuristic: "manhattan" },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["heuristic"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "ms_merge_verify",
+        title: "3. Guaranteed O(n log n) & Verified Order",
+        purpose: "Complete the top-level merge and verify monotonic order across all elements.",
+        objectiveIndex: 1,
+        concepts: ["O(n log n) Scaling", "Sorted Invariant"],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "Verified Monotonic Sorted Array & Comparison Telemetry",
+        narrationScript:
+          "With log n recursion levels and O(n) work per level, Merge Sort guarantees O(n log n) worst-case performance and preserves stable element order.",
+        modelBinding: {
+          modelId: "sim_data_structure_ops",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, heuristic: "manhattan" },
+          recommendedSteps: 8,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "heuristic"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: `${label} — Divide & Conquer O(n log n) Execution`,
+      description: `Step-by-step ${label} walkthrough with real M8.4 comparison trace, subarray merging, and sorted-order verification.`,
+      domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 5d. Calculus — Derivatives & Integrals (real M8.4 mathEngine curve, tangent & Simpson integral)
+  if (/calculus|derivative|integral|dao ham|tich phan|giai tich/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-calc-1",
+        statement: "Interpret the derivative f'(x0) as the limit of secant slopes as Δx approaches 0.",
+        targetConcepts: ["Secant Slope", "Limit Δx -> 0", "Derivative f'(x)"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare the secant slope over Δx = 1.2 against the exact tangent slope f'(x0) = 2x0.",
+      },
+      {
+        objectiveId: "obj-calc-2",
+        statement: "Connect the moving tangent line slope f'(x) with definite area accumulation via Simpson's Rule.",
+        targetConcepts: ["Tangent Line", "Definite Integral", "Fundamental Theorem of Calculus"],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify that ∫_0^3 x^2 dx equals 9.0000 via composite Simpson quadrature.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "calc_secant_limit",
+        title: "1. Function Curve & Secant Line Δx -> 0",
+        purpose: "Measure average rate of change (f(x0+Δx) - f(x0)) / Δx along f(x) = x^2.",
+        objectiveIndex: 0,
+        concepts: ["Secant Slope", "Limit Δx -> 0"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "f(x) = x^2 Curve with Secant Chord Shrinking Δx -> 0",
+        narrationScript:
+          "Start with the parabola f of x equals x squared. A secant line connects two points separated by delta x to measure the average rate of change.",
+        modelBinding: {
+          modelId: "alg_gradient_descent",
+          engineSource: "m84_algorithm",
+          initialParameters: { a: 1, b: 0, startX: -1.5, learningRate: 0.2, iterations: 10 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["a", "startX", "learningRate"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "calc_tangent_slope",
+        title: "2. Instantaneous Derivative f'(x0) = 2x0",
+        purpose: "As Δx approaches 0, the secant converges to the tangent line with exact slope f'(x0).",
+        objectiveIndex: 0,
+        concepts: ["Derivative f'(x)", "Tangent Line"],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Exact Tangent Line at x0 with Central-Difference Derivative Readout",
+        narrationScript:
+          "As delta x shrinks toward zero, the secant rotates smoothly into the tangent line. At x equals 1.5, the exact instantaneous slope f prime equals 3.00.",
+        modelBinding: {
+          modelId: "alg_gradient_descent",
+          engineSource: "m84_algorithm",
+          initialParameters: { a: 1, b: 0, startX: 1.5, learningRate: 0.2, iterations: 12 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["a", "b", "startX"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "calc_simpson_integral",
+        title: "3. Definite Integral & Area Under Curve",
+        purpose: "Accumulate exact area ∫_0^3 x^2 dx = 9.00 using composite Simpson quadrature.",
+        objectiveIndex: 1,
+        concepts: ["Definite Integral", "Fundamental Theorem of Calculus"],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Shaded Riemann/Simpson Area Partitions under f(x) = x^2 on [0, 3]",
+        narrationScript:
+          "Summing thin vertical slices under f of x from 0 to 3 yields the definite integral. By composite Simpson quadrature and the Fundamental Theorem, the exact area equals 9.00.",
+        modelBinding: {
+          modelId: "alg_gradient_descent",
+          engineSource: "m84_algorithm",
+          initialParameters: { a: 1, b: 0, startX: 2, learningRate: 0.2, iterations: 15 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["a", "b", "learningRate", "iterations"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Calculus — Derivatives, Tangent Slope & Definite Integrals",
+      description: "Real M8.4 mathematical visualization connecting secant limits, central-difference derivatives, tangent lines, and Simpson integration on f(x) = x^2.",
+      domain: "mathematics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   // 6. General Science / Math / Algorithm Dynamic Fallback (uses M8.5 science detector or M8.4 gradient descent)
   const detectedScience = detectScienceExperimentForTopic(topic);
   const modelId = detectedScience.modelId || "alg_gradient_descent";

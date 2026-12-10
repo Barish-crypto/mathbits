@@ -32,7 +32,7 @@ function formatMetricValue(val: unknown): string {
   }
   if (typeof val === "boolean") return val ? "TRUE" : "FALSE";
   const str = String(val ?? "-");
-  return str.length > 13 ? `${str.slice(0, 10)}...` : str;
+  return str.length > 18 ? `${str.slice(0, 15)}...` : str;
 }
 
 export function buildExperienceSrt(
@@ -116,7 +116,7 @@ export async function renderExperienceToMp4(params: {
       : undefined;
     const baseMetrics: Array<[string, string]> = Object.entries(activeSess?.outputs ?? {})
       .slice(0, 4)
-      .map(([k, v]) => [k.replace(/_/g, " ").slice(0, 18), formatMetricValue(v)]);
+      .map(([k, v]) => [k.replace(/_/g, " "), formatMetricValue(v)]);
 
     if (baseMetrics.length < 2) {
       baseMetrics.push(["LEVEL", experience.audienceLevel.toUpperCase()]);
@@ -140,7 +140,7 @@ export async function renderExperienceToMp4(params: {
       const sceneMetrics: Array<[string, string]> = snap
         ? Object.entries(snap.outputs)
             .slice(0, 4)
-            .map(([k, v]) => [k.replace(/_/g, " ").slice(0, 18), formatMetricValue(v)])
+            .map(([k, v]) => [k.replace(/_/g, " "), formatMetricValue(v)])
         : baseMetrics;
 
       const textfileDir = path.join(tempDir, `dt_scene_${i}`);

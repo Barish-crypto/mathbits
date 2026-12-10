@@ -538,4 +538,131 @@ describe("M8.9 — Universal Experience Exporter", () => {
     assert.match(res.vf, /between\(t,[\d.]+,6\.00\)/, "Final on-screen caption cue must cover through 6.00s");
     assert.ok(res.renderedTexts.join(" ").includes("Epoch=24"), "Expected real Epoch=24 readout on final NN scene");
   });
+
+  it("10. Drives real domain graphics & verified math/physics/bio/sorting progression for Merge Sort, Calculus, Projectile Motion & DNA", async () => {
+    const composer = new M87ExperienceComposerEngine();
+
+    // 1) Merge Sort (real M8.4 execution trace -> verified strictly sorted array)
+    const msExp = await composer.composeFromTopic({ topic: "Merge Sort" });
+    assert.equal(msExp.domain, "algorithms");
+    assert.equal(msExp.scenes.length, 3);
+    const msSnaps = buildSceneSimulationSnapshots(msExp, msExp.scenes.length);
+    assert.ok(msSnaps && msSnaps.length === 3);
+    assert.equal(msSnaps[0]!.sortingData?.isFinalSorted, false);
+    assert.deepEqual(msSnaps[2]!.sortingData?.array, [3, 9, 10, 19, 27, 38, 43, 82]);
+    assert.equal(msSnaps[2]!.sortingData?.verified, true);
+    assert.ok((msSnaps[2]!.sortingData?.comparisons ?? 0) > 10);
+    const msVisual = buildSceneMotionGraphics({
+      experience: msExp,
+      scene: msExp.scenes[2]!,
+      sceneIndex: 2,
+      totalScenes: 3,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 12,
+      totalDurationSec: 18,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["comparisons", String(msSnaps[2]!.outputs.comparisons)]],
+      simulationSnapshot: msSnaps[2],
+    });
+    assert.ok(msVisual.renderedTexts.join(" ").includes("MERGE SORT"), "Expected Merge Sort centerpiece header");
+
+    // 2) Calculus Derivatives & Integrals (real M8.4 central-difference f'(1.5)=3.0 & Simpson ∫_0^3 x^2 dx = 9.0)
+    const calcExp = await composer.composeFromTopic({ topic: "Calculus Derivatives and Integrals" });
+    assert.equal(calcExp.domain, "mathematics");
+    assert.equal(calcExp.scenes.length, 3);
+    const calcSnaps = buildSceneSimulationSnapshots(calcExp, calcExp.scenes.length);
+    assert.ok(calcSnaps && calcSnaps.length === 3);
+    assert.equal(calcSnaps[0]!.mathPlot?.mode, "secant");
+    assert.equal(calcSnaps[1]!.mathPlot?.mode, "tangent");
+    assert.ok(Math.abs((calcSnaps[1]!.mathPlot?.derivative ?? 0) - 3.0) < 1e-3, "f'(1.5) for x^2 must equal 3.0");
+    assert.equal(calcSnaps[2]!.mathPlot?.mode, "integral");
+    assert.ok(Math.abs((calcSnaps[2]!.mathPlot?.integralArea ?? 0) - 9.0) < 1e-4, "Simpson ∫_0^3 x^2 dx must equal 9.0");
+    const calcVisual = buildSceneMotionGraphics({
+      experience: calcExp,
+      scene: calcExp.scenes[2]!,
+      sceneIndex: 2,
+      totalScenes: 3,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 12,
+      totalDurationSec: 18,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["integralArea", "9.00"]],
+      simulationSnapshot: calcSnaps[2],
+    });
+    assert.ok(calcVisual.renderedTexts.join(" ").includes("9.0000"), "Expected exact Simpson integral 9.0000 readout");
+
+    // 3) Physics Projectile Motion (real M8.5 RK4 across Earth vacuum, Mars gravity & Air drag)
+    const physExp = await composer.composeFromTopic({ topic: "Projectile Motion" });
+    const physSnaps = buildSceneSimulationSnapshots(physExp, physExp.scenes.length);
+    assert.ok(physSnaps && physSnaps.length === 3);
+    const earthRange = physSnaps[0]!.physicsTrajectory!.range;
+    const marsRange = physSnaps[1]!.physicsTrajectory!.range;
+    const dragRange = physSnaps[2]!.physicsTrajectory!.range;
+    assert.ok(marsRange > earthRange * 2.5, `Mars range (${marsRange}m) must exceed 2.5x Earth range (${earthRange}m)`);
+    assert.ok(dragRange < earthRange * 0.85, `Air drag range (${dragRange}m) must be significantly shorter than vacuum (${earthRange}m)`);
+    assert.ok(physSnaps[0]!.physicsTrajectory!.energyDriftJ < 0.05, "Vacuum RK4 mechanical energy drift must stay minimal");
+    const physVisual = buildSceneMotionGraphics({
+      experience: physExp,
+      scene: physExp.scenes[1]!,
+      sceneIndex: 1,
+      totalScenes: 3,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 6,
+      totalDurationSec: 18,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["range", String(marsRange)]],
+      simulationSnapshot: physSnaps[1],
+    });
+    assert.ok(physVisual.renderedTexts.join(" ").includes("QUỸ ĐẠO NÉM XIÊN RK4"), "Expected RK4 projectile header");
+
+    // 4) Biology DNA Replication (real M8.5 Watson-Crick base pairing + NCBI codon translation)
+    const dnaExp = await composer.composeFromTopic({ topic: "DNA Replication" });
+    const dnaSnaps = buildSceneSimulationSnapshots(dnaExp, dnaExp.scenes.length);
+    assert.ok(dnaSnaps && dnaSnaps.length === 3);
+    assert.equal(dnaSnaps[0]!.dnaState?.stage, "helix");
+    assert.equal(dnaSnaps[0]!.dnaState?.complementarityVerified, true);
+    assert.equal(dnaSnaps[0]!.dnaState?.complementaryStrand, "TACCGATCGATT");
+    assert.equal(dnaSnaps[1]!.dnaState?.stage, "fork");
+    assert.equal(dnaSnaps[2]!.dnaState?.stage, "translation");
+    assert.deepEqual(dnaSnaps[2]!.dnaState?.codons, ["AUG", "GCC", "GGU", "UAA"]);
+    assert.deepEqual(dnaSnaps[2]!.dnaState?.aminoAcids, ["Met(Start)", "Ala", "Gly", "STOP"]);
+    const dnaVisual = buildSceneMotionGraphics({
+      experience: dnaExp,
+      scene: dnaExp.scenes[2]!,
+      sceneIndex: 2,
+      totalScenes: 3,
+      sceneDurationSec: 6,
+      sceneStartOffsetSec: 12,
+      totalDurationSec: 18,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [
+        ["complementarityVerified", "TRUE"],
+        ["gcContentPct", "50"],
+      ],
+      simulationSnapshot: dnaSnaps[2],
+    });
+    assert.ok(dnaVisual.renderedTexts.join(" ").includes("AUG"), "Expected real mRNA codon AUG on DNA translation scene");
+    assert.ok(dnaVisual.renderedTexts.join(" ").includes("NHÂN ĐÔI DNA"), "Expected DNA replication centerpiece header");
+    assert.ok(dnaVisual.renderedTexts.join(" ").includes("BẮT CẶP BỔ SUNG"), "Expected localized Vietnamese BẮT CẶP BỔ SUNG metric label");
+
+    // Verify adjacent caption cues have a strict non-overlapping gap (no inclusive boundary collision)
+    const cueRanges = [...msVisual.vf.matchAll(/fontcolor=0xf8fafc:enable='between\(t,([\d.]+),([\d.]+)\)'/g)].map(
+      (m) => [Number(m[1]), Number(m[2])] as [number, number]
+    );
+    const distinctStarts = [...new Map(cueRanges.map(([s, e]) => [s, e])).entries()].sort((a, b) => a[0] - b[0]);
+    for (let i = 0; i + 1 < distinctStarts.length; i++) {
+      assert.ok(
+        distinctStarts[i]![1] < distinctStarts[i + 1]![0],
+        `Caption cue ${i} end (${distinctStarts[i]![1]}) must strictly precede next cue start (${distinctStarts[i + 1]![0]})`
+      );
+    }
+  });
 });

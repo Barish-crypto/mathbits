@@ -205,6 +205,45 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 4b. Merge Sort & Comparison Sorting Algorithms
+  if (/merge sort|sap xep tron|quicksort|quick sort|bubble sort|sorting algorithm|sap xep/.test(f)) {
+    const isQuick = /quick/.test(f);
+    const isBubble = /bubble|noi bot/.test(f);
+    const normTitle = isQuick ? "Quick Sort" : isBubble ? "Bubble Sort" : "Merge Sort";
+    const algId = isQuick ? "quick_sort" : isBubble ? "bubble_sort" : "merge_sort";
+    return {
+      originalTopic,
+      normalizedTopic: normTitle,
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "divide_and_conquer_sorting",
+      coreConcepts: [
+        "Divide and Conquer",
+        "Subarray Partitioning",
+        "Linear Merge Step",
+        "Time Complexity O(n log n)",
+        "Loop Invariant & Stability",
+      ],
+      relatedConcepts: ["Recursion Tree", "Auxiliary Space O(n)", "Comparison Count"],
+      conceptDependencies: [
+        { from: "Divide and Conquer", to: "Subarray Partitioning" },
+        { from: "Subarray Partitioning", to: "Linear Merge Step" },
+        { from: "Linear Merge Step", to: "Time Complexity O(n log n)" },
+      ],
+      learningObjectives: [
+        `Trace how ${normTitle} divides an unsorted array into subproblems and merges them into sorted order.`,
+        "Verify comparison counts, multiset preservation, and guaranteed O(n log n) scaling.",
+      ],
+      relevantAlgorithms: [algId],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Animated Array Bars with Divide Midpoint & Active Merge Range"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 sorting algorithm ontology",
+    };
+  }
+
   // 5. DNA Replication
   if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
     return {

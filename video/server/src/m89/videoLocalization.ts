@@ -50,43 +50,55 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
 
 export interface CenterpieceStrings {
   algorithmsHeader: string;
+  sortingHeader: string;
   astarHeader: string;
   mathematicsHeader: string;
+  calculusHeader: string;
   physicsHeader: string;
+  projectileHeader: string;
   astronomyHeader: string;
   cryptographyHeader: string;
   cryptoStages: [string, string, string];
   cryptoVerifiedSuffix: string;
   aiHeader: string;
   biologyHeader: string;
+  dnaHeader: string;
   chemistryHeader: string;
 }
 
 const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
   vi: {
     algorithmsHeader: "MÔ PHỎNG THỰC THI | O(n log n)",
+    sortingHeader: "SẮP XẾP CHIA ĐỂ TRỊ | MERGE SORT O(n log n)",
     astarHeader: "LƯỚI TÌM ĐƯỜNG A* | f(n) = g(n) + h(n)",
     mathematicsHeader: "ĐỒ THỊ HÀM SỐ | f(x) & TIẾP TUYẾN",
+    calculusHeader: "GIẢI TÍCH THỰC | f(x)=x^2, f'(x)=2x & TÍCH PHÂN",
     physicsHeader: "QUỸ ĐẠO ĐỘNG LỰC | VẬN TỐC & LỰC",
+    projectileHeader: "QUỸ ĐẠO NÉM XIÊN RK4 | y(t) & TRỌNG TRƯỜNG g",
     astronomyHeader: "QUỸ ĐẠO THIÊN THỂ | VẬN TỐC QUỸ ĐẠO",
     cryptographyHeader: "QUY TRÌNH BĂM | VÒNG SHA-256",
     cryptoStages: ["ĐẦU VÀO", "VÒNG BĂM", "MÃ BĂM"],
     cryptoVerifiedSuffix: "(ĐÃ XÁC MINH)",
     aiHeader: "LAN TRUYỀN THUẬN | LỚP & TRỌNG SỐ",
     biologyHeader: "CẤU TRÚC PHÂN TỬ | LIÊN KẾT ĐỘNG",
+    dnaHeader: "NHÂN ĐÔI DNA & DỊCH MÃ | A-T, C-G -> PROTEIN",
     chemistryHeader: "PHẢN ỨNG HÓA HỌC | CẤU TRÚC PHÂN TỬ",
   },
   en: {
     algorithmsHeader: "LIVE EXECUTION TRACE | O(n log n)",
+    sortingHeader: "DIVIDE & CONQUER SORT | MERGE SORT O(n log n)",
     astarHeader: "A* GRID SEARCH | f(n) = g(n) + h(n)",
     mathematicsHeader: "FUNCTION CURVE | f(x) & TANGENT",
+    calculusHeader: "REAL CALCULUS | f(x)=x^2, f'(x)=2x & INTEGRAL",
     physicsHeader: "DYNAMICAL TRAJECTORY | ORBIT & VELOCITY",
+    projectileHeader: "RK4 PROJECTILE ARC | y(t) & GRAVITY g",
     astronomyHeader: "ORBITAL DYNAMICS | TRAJECTORY & VELOCITY",
     cryptographyHeader: "HASH PIPELINE | SHA-256 ROUNDS",
     cryptoStages: ["INPUT", "ROUNDS", "DIGEST"],
     cryptoVerifiedSuffix: "(VERIFIED)",
     aiHeader: "NEURAL FORWARD PASS | LAYERS & WEIGHTS",
     biologyHeader: "MOLECULAR STRUCTURE | DYNAMIC BONDS",
+    dnaHeader: "DNA REPLICATION & CODONS | A-T, C-G -> PROTEIN",
     chemistryHeader: "MOLECULAR STRUCTURE | CHEMICAL BONDS",
   },
 };
@@ -330,6 +342,46 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Các cá thể có độ thích nghi cao được chọn lọc và lai ghép gen, trong khi đột biến tạo đa dạng sinh học giúp quần thể tiến hóa qua nhiều thế hệ.",
   },
+
+  // 6. Merge Sort / Divide & Conquer Sorting
+  ms_divide_halves: {
+    title: "1. Chia mảng thành các mảng con",
+    purpose: "Chia đệ quy mảng 8 phần tử thành hai nửa cho đến trường hợp cơ sở 1 phần tử.",
+    script:
+      "Merge Sort chia mảng chưa sắp xếp thành hai nửa liên tiếp cho đến khi mỗi mảng con chỉ còn đúng một phần tử đã tự sắp xếp.",
+  },
+  ms_sort_subarrays: {
+    title: "2. Trộn tuyến tính hai nửa đã sắp xếp",
+    purpose: "So sánh phần tử đầu hai nửa trái-phải và ghép thành mảng tăng dần O(n).",
+    script:
+      "Ở bước trộn, hai con trỏ so sánh phần tử nhỏ nhất còn lại của nửa trái và nửa phải để đặt từng giá trị theo đúng thứ tự tăng dần.",
+  },
+  ms_merge_verify: {
+    title: "3. Đảm bảo O(n log n) & Kiểm chứng thứ tự",
+    purpose: "Hoàn tất phép trộn cấp cao nhất và xác minh toàn bộ mảng tăng dần ổn định.",
+    script:
+      "Với log n tầng đệ quy và O(n) thao tác mỗi tầng, Merge Sort luôn đảm bảo độ phức tạp O(n log n) trong mọi trường hợp và giữ tính ổn định.",
+  },
+
+  // 7. Calculus — Derivatives & Integrals
+  calc_secant_limit: {
+    title: "1. Đồ thị f(x) = x^2 & Cát tuyến Δx -> 0",
+    purpose: "Tính tốc độ biến thiên trung bình (f(x0+Δx) - f(x0)) / Δx trên parabol y = x^2.",
+    script:
+      "Xét đường cong parabol f(x) bằng x bình phương. Cát tuyến nối hai điểm cách nhau Δx cho biết độ dốc trung bình trên đoạn khảo sát.",
+  },
+  calc_tangent_slope: {
+    title: "2. Đạo hàm tức thời f'(x0) = 2x0 & Tiếp tuyến",
+    purpose: "Khi Δx tiến về 0, cát tuyến hội tụ thành tiếp tuyến có hệ số góc chính xác f'(x0).",
+    script:
+      "Khi Δx tiến dần về 0, cát tuyến xoay mượt thành đường tiếp tuyến. Tại x0 bằng 1.5, đạo hàm tức thời f'(x0) đạt chính xác 3.00.",
+  },
+  calc_simpson_integral: {
+    title: "3. Tích phân xác định & Diện tích dưới đường cong",
+    purpose: "Tính diện tích ∫_0^3 x^2 dx = 9.00 bằng quy tắc cầu phương Simpson.",
+    script:
+      "Cộng dồn các dải diện tích hẹp dưới đồ thị f(x) từ 0 đến 3 cho ra tích phân xác định. Theo quy tắc Simpson và định lý cơ bản giải tích, diện tích bằng đúng 9.00.",
+  },
 };
 
 function extractSceneKey(sceneId: string): string | null {
@@ -454,6 +506,18 @@ const METRIC_KEY_LABELS_VI: Record<string, string> = {
   flighttime: "THỜI GIAN BAY (s)",
   impactspeed: "VẬN TỐC CHẠM ĐẤT",
   energydriftpct: "SAI LỆCH NĂNG LƯỢNG",
+  energydriftj: "HAO HỤT CƠ NĂNG (J)",
+  gravity: "TRỌNG TRƯỜNG g",
+  dragcoeff: "HỆ SỐ CẢN (kg/s)",
+  comparisons: "SỐ PHÉP SO SÁNH",
+  assignments: "SỐ PHÉP GÁN",
+  arraysize: "SỐ PHẦN TỬ (n)",
+  x0: "ĐIỂM XÉT x0",
+  fx0: "GIÁ TRỊ f(x0)",
+  derivative: "ĐẠO HÀM f'(x0)",
+  secantslope: "HỆ SỐ CÁT TUYẾN",
+  integralarea: "TÍCH PHÂN (DIỆN TÍCH)",
+  codons: "BỘ BA CODON",
   complementarityverified: "BẮT CẶP BỔ SUNG",
   gccontentpct: "TỈ LỆ G-C (%)",
   sequencelength: "ĐỘ DÀI CHUỖI",

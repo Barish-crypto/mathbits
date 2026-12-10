@@ -509,6 +509,83 @@ function buildDomainCenterpiece(params: {
         break;
       }
 
+      if (simulationSnapshot?.sortingData) {
+        const sd = simulationSnapshot.sortingData;
+        const lbl = drawTextFilter(ctx, fontMono, cp.sortingHeader, {
+          x: innerX,
+          y: stage.y + Math.round(stage.h * 0.045),
+          fontsize: labelSize,
+          fontcolor: `0x${theme.accent}`,
+        });
+        if (lbl) f.push(lbl);
+
+        const arr = sd.array;
+        const bars = Math.max(1, arr.length);
+        const maxVal = Math.max(1, ...arr);
+        const gap = Math.max(8, Math.round(innerW * 0.025));
+        const barW = Math.max(18, Math.floor((innerW - gap * (bars - 1)) / bars));
+        const chartH = innerH - 44;
+        const baseLineY = innerY + chartH + 10;
+        const stepDur = dur / bars;
+        const [actLo, actHi] = sd.activeRange;
+
+        for (let b = 0; b < bars; b++) {
+          const val = arr[b]!;
+          const bh = Math.max(20, Math.round(((chartH - 18) * val) / maxVal));
+          const bx = innerX + b * (barW + gap);
+          const by = baseLineY - bh;
+          const isInActive = b >= actLo && b <= actHi;
+          const t0 = (b * stepDur).toFixed(2);
+          const t1 = ((b + 1) * stepDur).toFixed(2);
+
+          const baseCol = sd.isFinalSorted
+            ? "0x10b981@0.88"
+            : isInActive
+              ? `0x${theme.accent}@0.75`
+              : "0x334155@0.92";
+          f.push(`drawbox=x=${bx}:y=${by}:w=${barW}:h=${bh}:color=${baseCol}:t=fill`);
+          // Active animated comparison highlight sweeping through elements
+          f.push(
+            `drawbox=x=${bx}:y=${by}:w=${barW}:h=${bh}:color=0xf59e0b@0.95:t=fill:enable='between(t,${t0},${t1})'`
+          );
+          if (sd.isFinalSorted) {
+            f.push(`drawbox=x=${bx}:y=${by}:w=${barW}:h=5:color=0x34d399@0.98:t=fill`);
+          }
+          // Numeric value label directly above each bar
+          const valDt = drawTextFilter(ctx, fontMono, String(val), {
+            x: `${bx}+(${barW}-text_w)/2`,
+            y: Math.max(innerY - 2, by - 17),
+            fontsize: Math.max(12, Math.min(15, Math.round(barW * 0.42))),
+            fontcolor: sd.isFinalSorted ? "0x6ee7b7" : "0xf8fafc",
+          });
+          if (valDt) f.push(valDt);
+        }
+
+        // Midpoint divide line when splitting subarrays
+        if (typeof sd.splitMid === "number" && sd.splitMid > 0 && sd.splitMid < bars) {
+          const midX = innerX + sd.splitMid * (barW + gap) - Math.floor(gap / 2);
+          f.push(`drawbox=x=${midX}:y=${innerY + 2}:w=3:h=${chartH + 10}:color=0xf59e0b@0.92:t=fill`);
+        }
+
+        // Continuous animated comparison scanner bar below baseline
+        const scanW = Math.max(24, Math.round(innerW * 0.20));
+        f.push(
+          `drawbox=x='${innerX}+floor(${Math.max(1, innerW - scanW)}*mod(t*0.65,1))':y=${baseLineY + 5}:w=${scanW}:h=4:color=0x${theme.accentAlt}@0.95:t=fill`
+        );
+
+        const statusStr = sd.isFinalSorted
+          ? `${sd.algorithmName} | So sánh:${sd.comparisons} Gán:${sd.assignments} ${cp.cryptoVerifiedSuffix}`
+          : `${sd.algorithmName} [${actLo}..${actHi}] | So sánh:${sd.comparisons} Gán:${sd.assignments}`;
+        const footDt = drawTextFilter(ctx, fontMono, statusStr, {
+          x: innerX,
+          y: baseLineY + 13,
+          fontsize: Math.max(12, labelSize - 1),
+          fontcolor: sd.isFinalSorted ? "0x34d399" : `0x${theme.accentAlt}`,
+        });
+        if (footDt) f.push(footDt);
+        break;
+      }
+
       const lbl = drawTextFilter(ctx, fontMono, cp.algorithmsHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
@@ -553,6 +630,119 @@ function buildDomainCenterpiece(params: {
     }
 
     case "mathematics": {
+      if (simulationSnapshot?.mathPlot) {
+        const mp = simulationSnapshot.mathPlot;
+        const lbl = drawTextFilter(ctx, fontMono, cp.calculusHeader, {
+          x: innerX,
+          y: stage.y + Math.round(stage.h * 0.045),
+          fontsize: labelSize,
+          fontcolor: `0x${theme.accent}`,
+        });
+        if (lbl) f.push(lbl);
+
+        const plotX = innerX + 6;
+        const plotW = innerW - 12;
+        const plotY = innerY + 4;
+        const plotH = innerH - 34;
+
+        const mapX = (x: number) =>
+          Math.round(plotX + ((x - mp.xMin) / Math.max(0.001, mp.xMax - mp.xMin)) * plotW);
+        const mapY = (y: number) =>
+          Math.round(plotY + plotH - ((y - mp.yMin) / Math.max(0.001, mp.yMax - mp.yMin)) * plotH);
+
+        // Coordinate axes (x=0 and y=0)
+        const zeroX = Math.max(plotX, Math.min(plotX + plotW, mapX(0)));
+        const zeroY = Math.max(plotY, Math.min(plotY + plotH, mapY(0)));
+        f.push(`drawbox=x=${plotX}:y=${zeroY}:w=${plotW}:h=2:color=0x94a3b8@0.55:t=fill`);
+        f.push(`drawbox=x=${zeroX}:y=${plotY}:w=2:h=${plotH}:color=0x94a3b8@0.55:t=fill`);
+
+        // Mode 3: Real shaded Riemann/Simpson vertical partitions under f(x) = x^2 on [a, b]
+        if (mp.mode === "integral" && mp.integralBounds) {
+          const [intA, intB] = mp.integralBounds;
+          const strips = 12;
+          const dx = (intB - intA) / strips;
+          for (let s = 0; s < strips; s++) {
+            const xL = intA + s * dx;
+            const xR = xL + dx;
+            const xMid = (xL + xR) / 2;
+            const yMid = xMid * xMid;
+            const pxL = mapX(xL);
+            const pxR = mapX(xR);
+            const pyTop = Math.max(plotY, mapY(yMid));
+            const stripW = Math.max(4, pxR - pxL - 2);
+            const stripH = Math.max(2, zeroY - pyTop);
+            const tStrip = ((s / strips) * dur * 0.65).toFixed(2);
+            f.push(
+              `drawbox=x=${pxL + 1}:y=${pyTop}:w=${stripW}:h=${stripH}:color=0x10b981@0.48:t=fill:enable='gte(t,${tStrip})'`
+            );
+            f.push(
+              `drawbox=x=${pxL + 1}:y=${pyTop}:w=${stripW}:h=3:color=0x34d399@0.95:t=fill:enable='gte(t,${tStrip})'`
+            );
+          }
+        }
+
+        // Plot actual M8.4 sampled curve f(x) = x^2
+        for (const pt of mp.curvePoints) {
+          const px = mapX(pt.x);
+          const py = mapY(pt.y);
+          if (py >= plotY && py <= plotY + plotH) {
+            f.push(`drawbox=x=${px - 3}:y=${py - 3}:w=6:h=6:color=0x${theme.accent}@0.92:t=fill`);
+          }
+        }
+
+        // Secant or Tangent line plotted accurately from real M8.4 derivative / secant slope
+        const lineSlope = mp.mode === "secant" && mp.secantSlope !== undefined ? mp.secantSlope : mp.derivative;
+        const lineColor = mp.mode === "secant" ? "0xf59e0b@0.92" : "0xa78bfa@0.96";
+        const spanHalf = mp.mode === "secant" ? 1.5 : 1.3;
+        const lineSamples = 18;
+        for (let k = 0; k <= lineSamples; k++) {
+          const lx = mp.x0 - spanHalf + (2 * spanHalf * k) / lineSamples;
+          const ly = mp.fx0 + lineSlope * (lx - mp.x0);
+          const px = mapX(lx);
+          const py = mapY(ly);
+          if (px >= plotX && px <= plotX + plotW && py >= plotY && py <= plotY + plotH) {
+            f.push(`drawbox=x=${px - 2}:y=${py - 2}:w=5:h=5:color=${lineColor}:t=fill`);
+          }
+        }
+
+        // Highlight anchor point (x0, f(x0)) + vertical projection to x-axis
+        const px0 = mapX(mp.x0);
+        const py0 = mapY(mp.fx0);
+        f.push(
+          `drawbox=x=${px0}:y=${Math.min(py0, zeroY)}:w=2:h=${Math.max(2, Math.abs(zeroY - py0))}:color=0xf8fafc@0.40:t=fill`
+        );
+        f.push(`drawbox=x=${px0 - 6}:y=${py0 - 6}:w=12:h=12:color=0xffffff@0.98:t=fill`);
+
+        // Second secant point (x0 + Δx) on Scene 0
+        if (mp.mode === "secant" && mp.secantDx !== undefined) {
+          const x2 = mp.x0 + mp.secantDx;
+          const px2 = mapX(x2);
+          const py2 = mapY(x2 * x2);
+          f.push(`drawbox=x=${px2 - 5}:y=${py2 - 5}:w=10:h=10:color=0xf59e0b@0.98:t=fill`);
+        }
+
+        // Continuous animated x-probe & scanner line (prevents freezeEvents and visualizes sweeping x)
+        const scanW = Math.max(22, Math.round(plotW * 0.18));
+        f.push(
+          `drawbox=x='${plotX}+floor(${Math.max(1, plotW - scanW)}*mod(t*0.55,1))':y=${plotY + plotH + 4}:w=${scanW}:h=4:color=0x${theme.accentAlt}@0.95:t=fill`
+        );
+
+        const readout =
+          mp.mode === "secant"
+            ? `f(x)=x^2 | x0=${mp.x0} | Cát tuyến=${mp.secantSlope?.toFixed(2)} -> f'=${mp.derivative.toFixed(2)}`
+            : mp.mode === "tangent"
+              ? `f(x)=x^2 | x0=${mp.x0} | f(${mp.x0})=${mp.fx0.toFixed(2)} | f'(x0)=${mp.derivative.toFixed(2)}`
+              : `Tích phân [0,3] x^2 dx = ${mp.integralArea?.toFixed(4) ?? "9.0000"} (Simpson)`;
+        const footDt = drawTextFilter(ctx, fontMono, readout, {
+          x: innerX,
+          y: plotY + plotH + 12,
+          fontsize: Math.max(12, labelSize - 1),
+          fontcolor: mp.mode === "integral" ? "0x34d399" : `0x${theme.accentAlt}`,
+        });
+        if (footDt) f.push(footDt);
+        break;
+      }
+
       const lbl = drawTextFilter(ctx, fontMono, cp.mathematicsHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
@@ -591,6 +781,82 @@ function buildDomainCenterpiece(params: {
     }
 
     case "physics": {
+      if (simulationSnapshot?.physicsTrajectory) {
+        const pt = simulationSnapshot.physicsTrajectory;
+        const lbl = drawTextFilter(ctx, fontMono, cp.projectileHeader, {
+          x: innerX,
+          y: stage.y + Math.round(stage.h * 0.045),
+          fontsize: labelSize,
+          fontcolor: `0x${theme.accent}`,
+        });
+        if (lbl) f.push(lbl);
+
+        const plotX = innerX + 6;
+        const plotW = innerW - 12;
+        const plotY = innerY + 6;
+        const plotH = innerH - 36;
+        const groundY = plotY + plotH;
+
+        const mapX = (x: number) => Math.round(plotX + (x / Math.max(1, pt.maxX)) * plotW);
+        const mapY = (y: number) => Math.round(groundY - (y / Math.max(1, pt.maxY)) * plotH);
+
+        // Ground plane y = 0 and vertical height axis x = 0
+        f.push(`drawbox=x=${plotX}:y=${groundY}:w=${plotW}:h=3:color=0x94a3b8@0.75:t=fill`);
+        f.push(`drawbox=x=${plotX}:y=${plotY}:w=2:h=${plotH}:color=0x94a3b8@0.45:t=fill`);
+
+        // Optional comparison ghost trajectory (Earth vacuum curve on Mars / Drag scenes)
+        if (pt.ghostPoints && pt.ghostPoints.length > 0) {
+          for (const gp of pt.ghostPoints) {
+            const gx = mapX(gp.x);
+            const gy = mapY(gp.y);
+            if (gy >= plotY && gy <= groundY) {
+              f.push(`drawbox=x=${gx - 2}:y=${gy - 2}:w=5:h=5:color=0x64748b@0.75:t=fill`);
+            }
+          }
+        }
+
+        // Active RK4 trajectory dots illuminating sequentially + moving white projectile marker
+        const nPts = pt.points.length;
+        const activeCol = pt.regime === "mars_gravity" ? "0xf59e0b@0.95" : pt.regime === "air_drag" ? "0xf43f5e@0.95" : `0x${theme.accent}@0.96`;
+        const flightSpan = Math.max(0.8, dur * 0.85);
+        for (let k = 0; k < nPts; k++) {
+          const p = pt.points[k]!;
+          const px = mapX(p.x);
+          const py = Math.max(plotY, Math.min(groundY, mapY(p.y)));
+          const tK = ((k / Math.max(1, nPts - 1)) * flightSpan).toFixed(2);
+          const tNext = (((k + 1) / Math.max(1, nPts - 1)) * flightSpan).toFixed(2);
+          f.push(
+            `drawbox=x=${px - 3}:y=${py - 3}:w=6:h=6:color=${activeCol}:t=fill:enable='gte(t,${tK})'`
+          );
+          // Moving projectile ball stepping smoothly through every sampled RK4 point
+          const enableBall = k === nPts - 1 ? `gte(t,${tK})` : `between(t,${tK},${tNext})`;
+          f.push(
+            `drawbox=x=${px - 7}:y=${py - 7}:w=14:h=14:color=0xffffff@0.98:t=fill:enable='${enableBall}'`
+          );
+        }
+
+        // Launch pad & impact range marker
+        const impactX = mapX(pt.range);
+        f.push(`drawbox=x=${plotX - 4}:y=${groundY - 6}:w=10:h=10:color=0x34d399@0.95:t=fill`);
+        f.push(`drawbox=x=${impactX - 4}:y=${groundY - 6}:w=10:h=10:color=0xf59e0b@0.95:t=fill`);
+
+        // Continuous animated range sweep bar below ground line
+        const scanW = Math.max(24, Math.round(plotW * 0.20));
+        f.push(
+          `drawbox=x='${plotX}+floor(${Math.max(1, plotW - scanW)}*mod(t*0.65,1))':y=${groundY + 5}:w=${scanW}:h=4:color=0x${theme.accent}@0.95:t=fill`
+        );
+
+        const readout = `${pt.regimeLabel} | R=${pt.range.toFixed(1)}m H=${pt.maxHeight.toFixed(1)}m`;
+        const footDt = drawTextFilter(ctx, fontMono, readout, {
+          x: innerX,
+          y: groundY + 13,
+          fontsize: Math.max(12, labelSize - 1),
+          fontcolor: pt.regime === "mars_gravity" ? "0xfbbf24" : pt.regime === "air_drag" ? "0xfb7185" : "0x38bdf8",
+        });
+        if (footDt) f.push(footDt);
+        break;
+      }
+
       const header = theme.badgeKey === "astronomy" ? cp.astronomyHeader : cp.physicsHeader;
       const lbl = drawTextFilter(ctx, fontMono, header, {
         x: innerX,
@@ -776,6 +1042,185 @@ function buildDomainCenterpiece(params: {
     }
 
     case "biology": {
+      if (simulationSnapshot?.dnaState) {
+        const dna = simulationSnapshot.dnaState;
+        const lbl = drawTextFilter(ctx, fontMono, cp.dnaHeader, {
+          x: innerX,
+          y: stage.y + Math.round(stage.h * 0.045),
+          fontsize: labelSize,
+          fontcolor: `0x${theme.accent}`,
+        });
+        if (lbl) f.push(lbl);
+
+        const baseColorMap: Record<string, string> = {
+          A: "0xf59e0b", // Adenine - amber
+          T: "0xf43f5e", // Thymine - rose
+          U: "0xf43f5e", // Uracil - rose
+          C: "0x38bdf8", // Cytosine - sky
+          G: "0x10b981", // Guanine - emerald
+        };
+
+        const stageBotY = innerY + innerH - 22;
+
+        if (dna.stage === "translation") {
+          // Scene 3: Real mRNA Codon -> Amino Acid Translation Cards with Animated Ribosome Scanner
+          const count = Math.max(1, Math.min(4, dna.codons.length));
+          const cardGap = 10;
+          const cardW = Math.floor((innerW - cardGap * (count - 1)) / count);
+          const codonY = innerY + 10;
+          const codonH = Math.round((innerH - 46) * 0.44);
+          const aaY = codonY + codonH + 22;
+          const aaH = Math.round((innerH - 46) * 0.38);
+          const stepDur = dur / count;
+
+          for (let i = 0; i < count; i++) {
+            const cx = innerX + i * (cardW + cardGap);
+            const codon = dna.codons[i]!;
+            const aa = dna.aminoAcids[i] ?? "?";
+            const t0 = (i * stepDur).toFixed(2);
+            const t1 = ((i + 1) * stepDur).toFixed(2);
+
+            // mRNA codon card
+            f.push(`drawbox=x=${cx}:y=${codonY}:w=${cardW}:h=${codonH}:color=0x0f172a@0.92:t=fill`);
+            f.push(`drawbox=x=${cx}:y=${codonY}:w=${cardW}:h=${codonH}:color=0x38bdf8@0.75:t=2`);
+            // Animated Ribosome active frame highlighting current codon being translated
+            f.push(
+              `drawbox=x=${cx - 2}:y=${codonY - 2}:w=${cardW + 4}:h=${codonH + 4}:color=0xf59e0b@0.98:t=3:enable='between(t,${t0},${t1})'`
+            );
+            const cDt = drawTextFilter(ctx, fontBold, codon, {
+              x: `${cx}+(${cardW}-text_w)/2`,
+              y: codonY + Math.round(codonH * 0.28),
+              fontsize: Math.max(15, Math.round(codonH * 0.38)),
+              fontcolor: "0x38bdf8",
+            });
+            if (cDt) f.push(cDt);
+
+            // Connector bar down to amino acid badge
+            const midX = cx + Math.floor(cardW / 2);
+            f.push(`drawbox=x=${midX - 2}:y=${codonY + codonH + 2}:w=4:h=18:color=0x34d399@0.85:t=fill`);
+
+            // Amino acid badge (illuminates when ribosome reaches it)
+            const isStop = aa.toUpperCase() === "STOP";
+            const aaFill = isStop ? "0x4c0519@0.92" : "0x064e3b@0.92";
+            const aaBorder = isStop ? "0xf43f5e@0.95" : "0x34d399@0.95";
+            f.push(`drawbox=x=${cx}:y=${aaY}:w=${cardW}:h=${aaH}:color=${aaFill}:t=fill:enable='gte(t,${t0})'`);
+            f.push(`drawbox=x=${cx}:y=${aaY}:w=${cardW}:h=${aaH}:color=${aaBorder}:t=2:enable='gte(t,${t0})'`);
+            const aaShort = aa.replace("(Start)", "");
+            const aDt = drawTextFilter(ctx, fontBold, aaShort, {
+              x: `${cx}+(${cardW}-text_w)/2`,
+              y: aaY + Math.round(aaH * 0.26),
+              fontsize: Math.max(13, Math.round(aaH * 0.36)),
+              fontcolor: isStop ? "0xfda4af" : "0x6ee7b7",
+              enable: `gte(t,${t0})`,
+            });
+            if (aDt) f.push(aDt);
+          }
+
+          // Continuous animated ribosome scanner bar
+          const scanW = Math.max(24, Math.round(innerW * 0.22));
+          f.push(
+            `drawbox=x='${innerX}+floor(${Math.max(1, innerW - scanW)}*mod(t*0.55,1))':y=${stageBotY - 2}:w=${scanW}:h=4:color=0xf59e0b@0.95:t=fill`
+          );
+
+          const footDt = drawTextFilter(
+            ctx,
+            fontMono,
+            `mRNA: ${dna.codons.join("-")} -> ${dna.aminoAcids.join("-")}`,
+            {
+              x: innerX,
+              y: stageBotY + 5,
+              fontsize: Math.max(12, labelSize - 1),
+              fontcolor: "0x34d399",
+            }
+          );
+          if (footDt) f.push(footDt);
+        } else {
+          // Scene 1 (Double Helix) & Scene 2 (Y-Shaped Replication Fork)
+          const seq = dna.codingStrand.slice(0, 12);
+          const comp = dna.complementaryStrand.slice(0, 12);
+          const n = seq.length;
+          const midY = innerY + Math.round((innerH - 32) * 0.48);
+          const amp = Math.round((innerH - 42) * 0.34);
+          const spacing = Math.floor(innerW / Math.max(1, n));
+          const isFork = dna.stage === "fork";
+          const splitIdx = isFork ? Math.min(n - 2, Math.max(3, dna.forkSplitIndex)) : n;
+
+          for (let i = 0; i < n; i++) {
+            const b1 = seq[i]!;
+            const b2 = comp[i]!;
+            const bx = innerX + Math.round((i + 0.5) * spacing);
+            const phi = (i / Math.max(1, n - 1)) * Math.PI * 2.2;
+
+            let yTop: number;
+            let yBot: number;
+            if (!isFork || i < splitIdx) {
+              const offset = Math.round(Math.sin(phi) * amp);
+              yTop = midY - Math.abs(offset) - 10;
+              yBot = midY + Math.abs(offset) + 10;
+              // Hydrogen bond rung connecting complementary bases (width 4 for C-G 3 H-bonds, 2 for A-T 2 H-bonds)
+              const hBondW = b1 === "G" || b1 === "C" ? 5 : 3;
+              f.push(`drawbox=x=${bx - Math.floor(hBondW / 2)}:y=${yTop}:w=${hBondW}:h=${Math.max(4, yBot - yTop)}:color=0x94a3b8@0.55:t=fill`);
+            } else {
+              // Unzipped Y-shaped replication fork opening progressively to the right
+              const frac = (i - splitIdx + 1) / Math.max(1, n - splitIdx);
+              const forkGap = Math.round(amp * (0.55 + frac * 0.65));
+              yTop = midY - forkGap;
+              yBot = midY + forkGap;
+              // Newly synthesized complementary base bars appearing progressively during replication
+              const tSynth = ((i - splitIdx) / Math.max(1, n - splitIdx) * dur * 0.7).toFixed(2);
+              f.push(
+                `drawbox=x=${bx - 2}:y=${yTop + 14}:w=4:h=14:color=0x34d399@0.92:t=fill:enable='gte(t,${tSynth})'`
+              );
+              f.push(
+                `drawbox=x=${bx - 2}:y=${yBot - 28}:w=4:h=14:color=0xf59e0b@0.92:t=fill:enable='gte(t,${tSynth})'`
+              );
+            }
+
+            const c1 = baseColorMap[b1] ?? "0x10b981";
+            const c2 = baseColorMap[b2] ?? "0x38bdf8";
+            f.push(`drawbox=x=${bx - 7}:y=${yTop - 7}:w=14:h=14:color=${c1}@0.96:t=fill`);
+            f.push(`drawbox=x=${bx - 7}:y=${yBot - 7}:w=14:h=14:color=${c2}@0.96:t=fill`);
+
+            const tB1 = drawTextFilter(ctx, fontMono, b1, {
+              x: bx - 4,
+              y: yTop - 22,
+              fontsize: 12,
+              fontcolor: c1,
+            });
+            const tB2 = drawTextFilter(ctx, fontMono, b2, {
+              x: bx - 4,
+              y: yBot + 9,
+              fontsize: 12,
+              fontcolor: c2,
+            });
+            if (tB1) f.push(tB1);
+            if (tB2) f.push(tB2);
+          }
+
+          // Animated Helicase wedge at fork junction OR polymerase scan beam along helix
+          if (isFork) {
+            const forkX = innerX + Math.round(splitIdx * spacing);
+            f.push(`drawbox=x=${forkX - 10}:y=${midY - 12}:w=20:h=24:color=0xf59e0b@0.95:t=fill`);
+          }
+          const scanW = Math.max(20, Math.round(innerW * 0.16));
+          f.push(
+            `drawbox=x='${innerX}+floor(${Math.max(1, innerW - scanW)}*mod(t*0.60,1))':y=${stageBotY - 2}:w=${scanW}:h=4:color=0x${theme.accentAlt}@0.95:t=fill`
+          );
+
+          const footText = isFork
+            ? `Chạc ba tái bản 5'->3' | Helicase tách mạch | GC=${dna.gcContentPct.toFixed(1)}%`
+            : `5'-${seq}-3' | A-T (2H) & C-G (3H) | GC=${dna.gcContentPct.toFixed(1)}%`;
+          const footDt = drawTextFilter(ctx, fontMono, footText, {
+            x: innerX,
+            y: stageBotY + 5,
+            fontsize: Math.max(12, labelSize - 1),
+            fontcolor: "0x34d399",
+          });
+          if (footDt) f.push(footDt);
+        }
+        break;
+      }
+
       const header = theme.badgeKey === "chemistry" ? cp.chemistryHeader : cp.biologyHeader;
       const lbl = drawTextFilter(ctx, fontMono, header, {
         x: innerX,
@@ -1135,9 +1580,13 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const rawEnd = Number(cue.endSec) || rawSceneDur;
     const cStart = Math.max(0, Math.min(sceneDurationSec - 0.12, rawStart * cueScale));
     const isLast = ci === cues.length - 1;
+    const nextStart = !isLast
+      ? Math.max(0, Math.min(sceneDurationSec - 0.12, (Number(cues[ci + 1]!.startSec) || rawEnd) * cueScale))
+      : sceneDurationSec;
+    // Prevent inclusive `between(t, start, end)` boundary collisions where two cues overlap on the exact handoff frame
     const cEnd = isLast
       ? sceneDurationSec
-      : Math.max(cStart + 0.2, Math.min(sceneDurationSec, rawEnd * cueScale));
+      : Math.max(cStart + 0.15, Math.min(sceneDurationSec, rawEnd * cueScale, nextStart - 0.03));
     const lines = wrapTextLines(cue.text, maxCapChars, 2);
     lines.forEach((line, li) => {
       const dt = drawTextFilter(ctx, fontReg, line, {
