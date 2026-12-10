@@ -742,45 +742,113 @@ def draw_crypto_stage(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
+    """4 distinct 30fps Bitcoin / SHA-256 stages:
+      - Scene 0: Linked Blockchain Blocks (PrevHash -> MerkleRoot -> Nonce chain)
+      - Scene 1: SHA-256 Avalanche Effect (1 char change -> ~50% bits flipped!)
+      - Scene 2: Live Nonce Mining & Difficulty Target 0000... Matrix
+      - Scene 3+: Block Sealed (0000a9f4...) & O(1) Global Node Verification
+    """
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
-    pad = 36
-    locked = scene_idx >= 4 and t_norm > 0.35
-    stage_lbls = [
-        "CẢNH 1  |  CẤU TRÚC KHỐI BITCOIN & TIÊU ĐỀ BLOCK",
-        "CẢNH 2  |  THAY ĐỔI NONCE -> ĐẦU VÀO BIẾN ĐỔI",
-        "CẢNH 3  |  HIỆU ỨNG TUYẾT LỞ SHA-256 (~50% BIT ĐẢO)",
-        "CẢNH 4  |  NGƯỠNG ĐỘ KHÓ (CHUỖI SỐ 0 Ở ĐẦU)",
-        "CẢNH 5  |  KHÓA BLOCK THÀNH CÔNG — XÁC MINH O(1)!",
-    ]
-    draw.text((x0 + pad, y0 + 22), stage_lbls[min(scene_idx, len(stage_lbls) - 1)], font=fonts["mono_sm"], fill=(52, 211, 153) if locked else accent)
+    pad = 32
+    stage = min(3, max(0, int(scene_idx)))
 
-    nonce = 42187 if locked else int(10420 + t * 2400)
-    draw.rounded_rectangle([x0 + pad, y0 + 70, x1 - pad, y0 + 152], radius=18, fill=(15, 23, 42), outline=(52, 211, 153) if locked else accent, width=3)
-    ntxt = f"NONCE = {nonce:,}   |   {'KHỐI HỢP LỆ (0000...)' if locked else 'ĐANG DÒ MÃ BĂM SHA-256...'}"
-    draw.text((x0 + pad + 24, y0 + 96), ntxt, font=fonts["bold_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "CẤU TRÚC CHUỖI KHỐI BITCOIN (BLOCKCHAIN)", font=fonts["mono_sm"], fill=accent)
+        box_w = int((sw - pad * 2 - 48) / 3)
+        box_h = min(230, int(sh * 0.46))
+        by0 = y0 + int(sh * 0.26)
+        blocks = [
+            ("#840,000", "00008c1a", "Merkle: a4f2", "Nonce: 18402", (56, 189, 248)),
+            ("#840,001", "00008c1a", "Merkle: 7b9e", "Nonce: 31904", (167, 139, 250)),
+            ("#840,002", "00003e9f", "Merkle: d1c0", "Nonce: 42187", (52, 211, 153)),
+        ]
+        pulse = int(t * 2.5) % 3
+        for i, (num, prev_h, mrk, nc, col) in enumerate(blocks):
+            bx0 = x0 + pad + i * (box_w + 24)
+            bx1 = bx0 + box_w
+            is_hi = i == pulse
+            draw.rounded_rectangle([bx0, by0, bx1, by0 + box_h], radius=18, fill=(15, 23, 42), outline=col if is_hi else (71, 85, 105), width=4 if is_hi else 2)
+            draw.text((bx0 + 14, by0 + 16), f"BLOCK {num}", font=fonts["mono_sm"], fill=col)
+            draw.text((bx0 + 14, by0 + 62), f"Prev: {prev_h}", font=fonts["mono_xs"], fill=(203, 213, 225))
+            draw.text((bx0 + 14, by0 + 102), mrk, font=fonts["mono_xs"], fill=(148, 163, 184))
+            draw.text((bx0 + 14, by0 + 142), nc, font=fonts["mono_xs"], fill=(251, 191, 36))
+            if i < 2:
+                ax0, ax1 = bx1 + 2, bx1 + 22
+                ay = by0 + box_h // 2
+                draw.line([(ax0, ay), (ax1, ay)], fill=(52, 211, 153), width=4)
+        draw.text((x0 + pad, y1 - 68), "Sửa 1 giao dịch cũ => Toàn bộ PrevHash phía sau sụp đổ!", font=fonts["mono_sm"], fill=(251, 191, 36))
+        return
 
-    cols, rows = 8, 4
-    gap = 10
-    grid_top = y0 + 180
-    cell_w = int((sw - pad * 2 - gap * (cols - 1)) / cols)
-    cell_h = min(88, int((sh - 320 - gap * (rows - 1)) / rows))
-    tick = int(t * 14) if not locked else 999
-    for r in range(rows):
-        for c in range(cols):
-            cx = x0 + pad + c * (cell_w + gap)
-            cy = grid_top + r * (cell_h + gap)
-            idx = r * cols + c
-            is_zero_prefix = locked and idx < 4
-            bit = 0 if is_zero_prefix else ((idx * 17 + tick * 7 + scene_idx * 13) % 2)
-            bg = (16, 185, 129) if is_zero_prefix else ((245, 158, 11) if bit == 1 else (24, 34, 56))
-            draw.rounded_rectangle([cx, cy, cx + cell_w, cy + cell_h], radius=12, fill=bg)
-            ch = "0" if is_zero_prefix else f"{(idx * 5 + tick) % 16:x}"
-            cb = draw.textbbox((0, 0), ch, font=fonts["mono_md"])
-            draw.text((cx + (cell_w - (cb[2] - cb[0])) / 2, cy + (cell_h - (cb[3] - cb[1])) / 2 - 2), ch, font=fonts["mono_md"], fill=(2, 6, 23) if (bit == 1 or is_zero_prefix) else (148, 163, 184))
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "HIỆU ỨNG TUYẾT LỞ SHA-256 (AVALANCHE EFFECT)", font=fonts["mono_sm"], fill=(244, 63, 94))
+        half_y = y0 + int(sh * 0.44)
+        draw.rounded_rectangle([x0 + pad, y0 + 74, x1 - pad, half_y - 16], radius=16, fill=(15, 23, 42), outline=(56, 189, 248), width=3)
+        draw.text((x0 + pad + 18, y0 + 92), 'INPUT A: "MathBits"  ->  SHA-256:', font=fonts["mono_sm"], fill=(56, 189, 248))
+        h1 = "4f8a9c12e7b03d55a19f08c4e2b761d9"
+        h2 = "c91e3b77a04f82d16e5c90a3b8142f6e"
+        draw.text((x0 + pad + 18, y0 + 136), h1, font=fonts["mono_md"], fill=(226, 232, 240))
 
-    footer = "SHA-256: 0000a9f4c81e... (XÁC MINH CHỈ 1 PHÉP BĂM!)" if locked else "Đổi 1 đơn vị Nonce => ~50% số bit đầu ra đảo ngẫu nhiên!"
-    draw.text((x0 + pad, y1 - 74), footer, font=fonts["mono_sm"], fill=(52, 211, 153) if locked else (251, 191, 36))
+        draw.rounded_rectangle([x0 + pad, half_y + 12, x1 - pad, y1 - 110], radius=16, fill=(15, 23, 42), outline=(244, 63, 94), width=3)
+        draw.text((x0 + pad + 18, half_y + 30), 'INPUT B: "MathBitS" (đổi đúng 1 chữ S!):', font=fonts["mono_sm"], fill=(244, 63, 94))
+        reveal = max(4, int(len(h2) * min(1.0, 0.25 + t_norm * 0.85)))
+        cx = x0 + pad + 18
+        cy = half_y + 78
+        step_x = max(16, int((sw - pad * 2 - 40) / len(h2)))
+        for idx in range(reveal):
+            ch = h2[idx]
+            diff = ch != h1[idx]
+            col = (244, 63, 94) if diff else (52, 211, 153)
+            draw.text((cx + idx * step_x, cy), ch, font=fonts["mono_md"], fill=col)
+        draw.text((x0 + pad, y1 - 68), "Đổi đúng 1 KÝ TỰ => 131/256 BIT (~51.2%) ĐẢO NGẪU NHIÊN!", font=fonts["mono_sm"], fill=(251, 191, 36))
+        return
+
+    if stage == 2:
+        draw.text((x0 + pad, y0 + 22), "THỢ ĐÀO DÒ NONCE ĐẠT NGƯỠNG 0000... (PROOF OF WORK)", font=fonts["mono_sm"], fill=accent)
+        nonce = int(10420 + t * 2800)
+        draw.rounded_rectangle([x0 + pad, y0 + 70, x1 - pad, y0 + 148], radius=18, fill=(15, 23, 42), outline=accent, width=3)
+        draw.text((x0 + pad + 24, y0 + 94), f"NONCE = {nonce:,}   |   MỤC TIÊU: HASH < TARGET (0000...)", font=fonts["bold_sm"], fill=(251, 191, 36))
+
+        cols, rows = 8, 4
+        gap = 10
+        grid_top = y0 + 174
+        cell_w = int((sw - pad * 2 - gap * (cols - 1)) / cols)
+        cell_h = min(84, int((sh - 310 - gap * (rows - 1)) / rows))
+        tick = int(t * 14)
+        for r in range(rows):
+            for c in range(cols):
+                cx = x0 + pad + c * (cell_w + gap)
+                cy = grid_top + r * (cell_h + gap)
+                idx = r * cols + c
+                bit = (idx * 17 + tick * 7 + scene_idx * 13) % 2
+                bg = (245, 158, 11) if bit == 1 else (24, 34, 56)
+                draw.rounded_rectangle([cx, cy, cx + cell_w, cy + cell_h], radius=12, fill=bg)
+                ch = f"{(idx * 5 + tick) % 16:x}"
+                cb = draw.textbbox((0, 0), ch, font=fonts["mono_md"])
+                draw.text((cx + (cell_w - (cb[2] - cb[0])) / 2, cy + (cell_h - (cb[3] - cb[1])) / 2 - 2), ch, font=fonts["mono_md"], fill=(2, 6, 23) if bit == 1 else (148, 163, 184))
+        draw.text((x0 + pad, y1 - 68), "Không có đường tắt — chỉ có thử hàng tỷ Nonce mỗi giây!", font=fonts["mono_sm"], fill=(251, 191, 36))
+        return
+
+    # Stage 3+: Block Sealed & O(1) Global Verification
+    draw.text((x0 + pad, y0 + 22), "KHÓA BLOCK THÀNH CÔNG — XÁC MINH TOÀN CẦU O(1)!", font=fonts["mono_sm"], fill=(52, 211, 153))
+    draw.rounded_rectangle([x0 + pad, y0 + 74, x1 - pad, y0 + 174], radius=18, fill=(6, 78, 59), outline=(52, 211, 153), width=4)
+    draw.text((x0 + pad + 24, y0 + 92), "NONCE HỢP LỆ = 42,187   |   SEALED!", font=fonts["bold_sm"], fill=(255, 255, 255))
+    draw.text((x0 + pad + 24, y0 + 132), "SHA-256: 0000a9f4c81e7b20d5f1...  <  TARGET", font=fonts["mono_sm"], fill=(167, 243, 208))
+
+    # 6 global nodes verifying in 1ms
+    ny0 = y0 + 216
+    node_w = int((sw - pad * 2 - 24) / 3)
+    node_h = min(92, int((sh - 340) / 2))
+    lit = max(1, int(min(6, 1 + t_norm * 6.5)))
+    for i in range(6):
+        r, c = divmod(i, 3)
+        nx0 = x0 + pad + c * (node_w + 12)
+        ny = ny0 + r * (node_h + 14)
+        ok = i < lit
+        draw.rounded_rectangle([nx0, ny, nx0 + node_w, ny + node_h], radius=14, fill=(15, 23, 42), outline=(52, 211, 153) if ok else (71, 85, 105), width=3 if ok else 2)
+        draw.text((nx0 + 14, ny + 14), f"NODE #{i + 1}", font=fonts["mono_sm"], fill=(52, 211, 153) if ok else (148, 163, 184))
+        draw.text((nx0 + 14, ny + 48), "OK (1ms)" if ok else "Kiểm tra...", font=fonts["mono_xs"], fill=(167, 243, 208) if ok else (148, 163, 184))
+    draw.text((x0 + pad, y1 - 68), "Đào cực khó (hàng tỷ lần) — nhưng xác minh chỉ 1 phép băm O(1)!", font=fonts["mono_sm"], fill=(52, 211, 153))
 
 
 def draw_physics_stage(
