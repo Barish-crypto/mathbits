@@ -212,6 +212,15 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/controller/presets/import", tag: "RealtimeExperimentController", summary: "Import and schema-validate a JSON experiment preset", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/controller/presets/{id}/duplicate", tag: "RealtimeExperimentController", summary: "Duplicate an existing M8.6 experiment preset", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/controller/compare", tag: "RealtimeExperimentController", summary: "Run and compare multiple configurations of the same model preserving full provenance and overlay charts", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.7 Multi-Modal Experience Composer
+  { method: "GET", path: "/api/v1/composer/templates", tag: "MultiModalExperienceComposer", summary: "List all 8 reusable M8.7 multi-modal composition templates", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/composer/experiences", tag: "MultiModalExperienceComposer", summary: "List active composed M8.7 multi-modal experiences", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/composer/create", tag: "MultiModalExperienceComposer", summary: "One-click compose a complete multi-modal educational experience from a topic (M7.9/M7.10 -> M8.1-M8.6 -> M7.8 Audio/Subtitles -> Validation)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/composer/experiences/{id}", tag: "MultiModalExperienceComposer", summary: "Inspect a composed M8.7 multi-modal experience including scenes, timeline, audio/subtitles, live model state, and validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "DELETE", path: "/api/v1/composer/experiences/{id}", tag: "MultiModalExperienceComposer", summary: "Dispose a composed experience and release its M8.6 controller sessions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "PATCH", path: "/api/v1/composer/experiences/{id}", tag: "MultiModalExperienceComposer", summary: "Edit scene metadata/narration or reorder scenes while preserving stable scene IDs and re-running validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/composer/experiences/{id}/timeline", tag: "MultiModalExperienceComposer", summary: "Control unified multi-modal timeline playback (play, pause, resume, stop, seek, tick, next_scene, prev_scene, goto_scene, restart_scene, set_speed)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/composer/experiences/{id}/interact", tag: "MultiModalExperienceComposer", summary: "Adjust live model parameters, step simulations, or control audio track volume/mute inside a composed experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

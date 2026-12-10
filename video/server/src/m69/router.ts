@@ -3872,6 +3872,100 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // -------------------------------------------------------------------------
+    // M8.7 — Multi-Modal Experience Composer (Unified Semantic + Timeline + Audio/Subtitles + M8.6 Controls)
+    // -------------------------------------------------------------------------
+    if (path === "/api/v1/composer/templates" && method === "GET") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const templates = getSharedM87Composer().listTemplates();
+      sendOk({ templates, total: templates.length });
+      return true;
+    }
+
+    if (path === "/api/v1/composer/experiences" && method === "GET") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const experiences = getSharedM87Composer().listExperiences();
+      sendOk({ experiences, total: experiences.length });
+      return true;
+    }
+
+    if (path === "/api/v1/composer/create" && method === "POST") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const exp = await getSharedM87Composer().composeFromTopic({
+          topic: String(b.topic ?? ""),
+          audienceLevel:
+            b.audienceLevel === "beginner" || b.audienceLevel === "advanced"
+              ? b.audienceLevel
+              : "intermediate",
+          simulateAudioFailure: Boolean(b.simulateAudioFailure),
+          simulateModelFailure: Boolean(b.simulateModelFailure),
+        });
+        sendOk(exp, { status: 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience composition failed", {});
+      }
+      return true;
+    }
+
+    const m87ExpMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (m87ExpMatch && method === "GET") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const exp = getSharedM87Composer().getExperience(m87ExpMatch[1]!);
+      if (!exp) {
+        sendErr("RESOURCE_NOT_FOUND", `Composed experience "${m87ExpMatch[1]}" not found`, {});
+        return true;
+      }
+      sendOk(exp);
+      return true;
+    }
+
+    if (m87ExpMatch && method === "DELETE") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const removed = getSharedM87Composer().deleteExperience(m87ExpMatch[1]!);
+      sendOk({ experienceId: m87ExpMatch[1], disposed: removed });
+      return true;
+    }
+
+    if (m87ExpMatch && method === "PATCH") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const updated = getSharedM87Composer().editExperience(m87ExpMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience edit failed", {});
+      }
+      return true;
+    }
+
+    const m87TimelineMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)\/timeline$/.exec(path);
+    if (m87TimelineMatch && method === "POST") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const updated = getSharedM87Composer().controlTimeline(m87TimelineMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Timeline command failed", {});
+      }
+      return true;
+    }
+
+    const m87InteractMatch = /^\/api\/v1\/composer\/experiences\/([a-zA-Z0-9_-]+)\/interact$/.exec(path);
+    if (m87InteractMatch && method === "POST") {
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const updated = getSharedM87Composer().interactWithExperience(m87InteractMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Experience interaction failed", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

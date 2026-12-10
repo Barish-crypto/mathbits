@@ -1,0 +1,632 @@
+/**
+ * M8.7 — Reusable Experience Composition Templates & Semantic-to-Experience Concept Planner
+ *
+ * Consumes canonical semantic output from M7.9/M7.10/M8.1 (`buildCanonicalSemanticContext`)
+ * and M8.3 (`planM83ExperienceMode`) to derive topic-specific pedagogical scene sequences.
+ * NEVER forces unrelated topics into Bitcoin or Neural Network templates.
+ */
+import { buildCanonicalSemanticContext } from "../m81/semanticAdapter.js";
+import type { M81SemanticContext } from "../m81/types.js";
+import { planM83RenderMode } from "../m83/modePlanner.js";
+import { detectScienceExperimentForTopic } from "../m85/unitsAndValidation.js";
+import type {
+  M87CompositionLayout,
+  M87LearningObjective,
+  M87SceneExecutionPolicy,
+  M87SceneModelBinding,
+  M87TemplateDefinition,
+  M87TemplateId,
+} from "./types.js";
+
+export const M87_TEMPLATE_REGISTRY: Record<M87TemplateId, M87TemplateDefinition> = {
+  algorithm_explanation: {
+    templateId: "algorithm_explanation",
+    name: "Algorithm Explanation",
+    description: "Step-by-step execution trace paired with live inputs, state visualization, and complexity notes.",
+    suitableDomains: ["algorithms", "computer_science", "cryptography"],
+    defaultLayout: "step_by_step_algorithm",
+    defaultSceneExecutionPolicy: "algorithm_driven",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+  mathematics_lesson: {
+    templateId: "mathematics_lesson",
+    name: "Mathematics Lesson",
+    description: "Interactive mathematical model plots paired with symbolic definitions and parameter sensitivity.",
+    suitableDomains: ["mathematics", "optimization"],
+    defaultLayout: "split_screen_explanation",
+    defaultSceneExecutionPolicy: "simulation_driven",
+    supports3D: false,
+    supportsLiveParameters: true,
+  },
+  physics_experiment: {
+    templateId: "physics_experiment",
+    name: "Physics Experiment",
+    description: "Real numerical/analytical physical simulation with live parameter panel and trajectory/state graphs.",
+    suitableDomains: ["physics", "astronomy"],
+    defaultLayout: "simulation_with_parameter_panel",
+    defaultSceneExecutionPolicy: "simulation_driven",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+  biology_lesson: {
+    templateId: "biology_lesson",
+    name: "Biology Lesson",
+    description: "Structural 2D/3D biological models paired with real molecular or physiological calculations.",
+    suitableDomains: ["biology"],
+    defaultLayout: "comparison_2d_3d",
+    defaultSceneExecutionPolicy: "simulation_driven",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+  chemistry_demonstration: {
+    templateId: "chemistry_demonstration",
+    name: "Chemistry Demonstration",
+    description: "Exact stoichiometry, atomic shell structure, or Arrhenius kinetics with live parameter validation.",
+    suitableDomains: ["chemistry"],
+    defaultLayout: "visualization_with_side_panel",
+    defaultSceneExecutionPolicy: "simulation_driven",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+  computer_science_lesson: {
+    templateId: "computer_science_lesson",
+    name: "Computer Science Lesson",
+    description: "Interactive systems, machine learning, or protocol exploration synchronized with live state.",
+    suitableDomains: ["computer_science", "ai", "cryptography"],
+    defaultLayout: "visualization_with_side_panel",
+    defaultSceneExecutionPolicy: "simulation_driven",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+  interactive_data_visualization: {
+    templateId: "interactive_data_visualization",
+    name: "Interactive Data Visualization",
+    description: "Full-screen synchronized visual scene with timeline presentation and interactive inspection.",
+    suitableDomains: ["general", "economics", "statistics"],
+    defaultLayout: "timeline_presentation",
+    defaultSceneExecutionPolicy: "fixed_duration",
+    supports3D: false,
+    supportsLiveParameters: true,
+  },
+  spatial_3d_exploration: {
+    templateId: "spatial_3d_exploration",
+    name: "3D Scientific Exploration",
+    description: "3D spatial model with automatic WebGL-to-2D fallback and live orbital/structural parameters.",
+    suitableDomains: ["astronomy", "biology", "physics"],
+    defaultLayout: "comparison_2d_3d",
+    defaultSceneExecutionPolicy: "user_controlled",
+    supports3D: true,
+    supportsLiveParameters: true,
+  },
+};
+
+export interface PlannedSceneBlueprint {
+  sceneKey: string;
+  title: string;
+  purpose: string;
+  objectiveIndex: number;
+  concepts: string[];
+  executionPolicy: M87SceneExecutionPolicy;
+  durationSec: number;
+  layout: M87CompositionLayout;
+  primaryVisualElement: string;
+  narrationScript: string;
+  modelBinding: M87SceneModelBinding | null;
+  interactiveParameterIds: string[];
+  blocksAutoAdvance: boolean;
+}
+
+export interface SemanticExperiencePlan {
+  semanticContext: M81SemanticContext;
+  title: string;
+  description: string;
+  domain: string;
+  templateId: M87TemplateId;
+  learningObjectives: M87LearningObjective[];
+  scenes: PlannedSceneBlueprint[];
+  spatial3DPlan: {
+    mode: string;
+    rationale: string;
+  };
+}
+
+function fold(s: string): string {
+  return s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/đ/g, "d")
+    .replace(/Đ/g, "D")
+    .toLowerCase()
+    .trim();
+}
+
+export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicFolded: string): M87TemplateId {
+  if (/bitcoin|proof of work|sha-?256|a\*|astar|pathfinding|dijkstra|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
+    return "algorithm_explanation";
+  }
+  if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
+    return "computer_science_lesson";
+  }
+  if (/dna|helix|photosynthesis|quang hop|cell|genetics/.test(topicFolded)) {
+    return "biology_lesson";
+  }
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|kinematics|khi ly tuong/.test(topicFolded)) {
+    return "physics_experiment";
+  }
+  if (/solar system|orbit|kepler|planet/.test(topicFolded)) {
+    return "spatial_3d_exploration";
+  }
+  if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
+    return "chemistry_demonstration";
+  }
+  if (/gradient descent|calculus|quadratic|derivative|integral|math/.test(topicFolded)) {
+    return "mathematics_lesson";
+  }
+  const d = ctx.primaryDomain.toLowerCase();
+  if (d.includes("phys")) return "physics_experiment";
+  if (d.includes("bio")) return "biology_lesson";
+  if (d.includes("chem")) return "chemistry_demonstration";
+  if (d.includes("math")) return "mathematics_lesson";
+  if (d.includes("algo") || d.includes("crypto")) return "algorithm_explanation";
+  if (d.includes("ai") || d.includes("computer")) return "computer_science_lesson";
+  return "interactive_data_visualization";
+}
+
+/**
+ * Derive a pedagogically ordered, concept-grounded multi-scene experience plan directly from the topic.
+ */
+export function buildSemanticExperiencePlan(
+  topic: string,
+  options?: { audienceLevel?: "beginner" | "intermediate" | "advanced"; suppliedSemantic?: Partial<M81SemanticContext> }
+): SemanticExperiencePlan {
+  const semanticContext = buildCanonicalSemanticContext(topic, options?.suppliedSemantic);
+  const f = fold(topic);
+  const templateId = selectTemplateForSemanticContext(semanticContext, f);
+  const m83Plan = planM83RenderMode(semanticContext);
+  const m83Rationale = Array.isArray(m83Plan.rationale) ? m83Plan.rationale.join(" ") : String(m83Plan.rationale);
+
+  // 1. Bitcoin Proof of Work (strict cryptographic sequence — ZERO neural network leakage)
+  if (/bitcoin|proof of work|dao bitcoin|thuat toan bitcoin/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      { objectiveId: "obj-btc-1", statement: "Understand how block data and a mutable nonce form the SHA-256 input header.", targetConcepts: ["Block Data", "Nonce"], masteryClaimAllowed: false, assessmentHint: "Explain why changing 1 bit of the nonce completely alters the digest." },
+      { objectiveId: "obj-btc-2", statement: "Observe real SHA-256 hashing, target difficulty leading zeros, and hash rejection.", targetConcepts: ["SHA-256", "Target Difficulty", "Hash Rejection"], masteryClaimAllowed: false, assessmentHint: "Adjust difficultyZeros and compare rejected vs valid hashes." },
+      { objectiveId: "obj-btc-3", statement: "Explore Proof of Work mining search and rapid deterministic block verification.", targetConcepts: ["Proof of Work", "Verification"], masteryClaimAllowed: false, assessmentHint: "Verify a discovered nonce in a single SHA-256 evaluation." },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "btc_block_data",
+        title: "1. Block Data & Transaction Payload",
+        purpose: "Introduce the immutable transaction payload and header fields hashed by miners.",
+        objectiveIndex: 0,
+        concepts: ["Block Data"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Bitcoin Block Header Structure (Transactions + Previous Hash + Nonce slot)",
+        narrationScript: "Every Bitcoin block packages verified transactions and metadata into a structured block header. Miners cannot forge valid transactions, so they prepare this payload before searching for a valid cryptographic proof.",
+        modelBinding: { modelId: "sim_bitcoin_pow", engineSource: "m82_simulation", initialParameters: { nonce: 0, difficultyZeros: 1, miningAttemptLimit: 100 }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["blockData"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "btc_nonce_input",
+        title: "2. Nonce as a Changing Input",
+        purpose: "Show how incrementing the integer nonce perturbs the SHA-256 header input.",
+        objectiveIndex: 0,
+        concepts: ["Nonce"],
+        executionPolicy: "user_controlled",
+        durationSec: 8,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Interactive Nonce Counter Linked to Live SHA-256 Input Buffer",
+        narrationScript: "The nonce is an integer counter that miners vary on every attempt. Try changing the nonce parameter right now to watch the real cryptographic input update immediately.",
+        modelBinding: { modelId: "sim_bitcoin_pow", engineSource: "m82_simulation", initialParameters: { nonce: 1, difficultyZeros: 1, miningAttemptLimit: 100 }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["nonce", "blockData"],
+        blocksAutoAdvance: true,
+      },
+      {
+        sceneKey: "btc_sha256_hash",
+        title: "3. Real SHA-256 Hashing & Avalanche Effect",
+        purpose: "Execute actual double SHA-256 hashing and visualize the 64-character hex digest.",
+        objectiveIndex: 1,
+        concepts: ["SHA-256"],
+        executionPolicy: "algorithm_driven",
+        durationSec: 8,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Live Double SHA-256 Digest & Bit-Flip Avalanche Readout",
+        narrationScript: "Passing the header and nonce through real double SHA-256 produces a deterministic 256-bit hexadecimal digest. Changing the nonce by even one integer flips roughly half of all output bits unpredictably.",
+        modelBinding: { modelId: "sim_bitcoin_pow", engineSource: "m82_simulation", initialParameters: { nonce: 7, difficultyZeros: 1, miningAttemptLimit: 100 }, recommendedSteps: 2, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["nonce"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "btc_target_rejection",
+        title: "4. Target Difficulty & Rejected Hashes",
+        purpose: "Explain the leading-zero threshold and demonstrate why non-matching hashes are rejected.",
+        objectiveIndex: 1,
+        concepts: ["Target Difficulty", "Hash Rejection"],
+        executionPolicy: "simulation_driven",
+        durationSec: 8,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Difficulty Threshold Comparator (Leading Hex Zeros vs Computed Hash)",
+        narrationScript: "The Bitcoin protocol requires the block hash to fall below a numeric target, represented here by leading hexadecimal zeros. Whenever a hash fails this target threshold, the candidate is immediately rejected and mining continues.",
+        modelBinding: { modelId: "sim_bitcoin_pow", engineSource: "m82_simulation", initialParameters: { nonce: 0, difficultyZeros: 2, miningAttemptLimit: 200 }, recommendedSteps: 3, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["difficultyZeros", "nonce"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "btc_valid_pow_verification",
+        title: "5. Valid Proof of Work Discovery & Verification",
+        purpose: "Demonstrate discovering a valid nonce under the target and verifying it in O(1) hash time.",
+        objectiveIndex: 2,
+        concepts: ["Proof of Work", "Verification"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "Valid Mined Block Hash & Fast Single-Hash Network Verification",
+        narrationScript: "Once a miner discovers a nonce whose SHA-256 digest satisfies the target zeros, the Proof of Work succeeds. Any node on the network can verify that nonce in a single SHA-256 computation without repeating the search.",
+        modelBinding: { modelId: "sim_bitcoin_pow", engineSource: "m82_simulation", initialParameters: { nonce: 0, difficultyZeros: 1, miningAttemptLimit: 500 }, recommendedSteps: 12, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["difficultyZeros", "miningAttemptLimit", "nonce"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Bitcoin Proof of Work — Real SHA-256 Mining & Verification",
+      description: "Multi-modal cryptographic walkthrough linking block headers, nonce iteration, real SHA-256 hashing, target difficulty, rejection, and fast verification.",
+      domain: "cryptography",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 2. Neural Network Forward Propagation & Training
+  if (/neural|mang no-?ron|backprop|perceptron|deep learning/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      { objectiveId: "obj-nn-1", statement: "Understand how input features combine with learnable weights and biases into a weighted sum.", targetConcepts: ["Input Layer", "Weights & Biases", "Weighted Sum"], masteryClaimAllowed: false, assessmentHint: "Predict how increasing w11 shifts the hidden neuron pre-activation." },
+      { objectiveId: "obj-nn-2", statement: "Observe nonlinear activation functions and forward propagation to the predicted output ŷ.", targetConcepts: ["Activation Function", "Forward Propagation"], masteryClaimAllowed: false, assessmentHint: "Switch activation between ReLU and Sigmoid and inspect output ŷ." },
+      { objectiveId: "obj-nn-3", statement: "Measure MSE loss against the target and inspect gradient-based weight updates.", targetConcepts: ["Loss Calculation", "Weight Update"], masteryClaimAllowed: false, assessmentHint: "Adjust learningRate and step forward to watch MSE loss change." },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "nn_inputs_weights",
+        title: "1. Input Layer, Weights & Biases",
+        purpose: "Present input vector (x0, x1) multiplied by learnable weights (w11, w22) and bias b1.",
+        objectiveIndex: 0,
+        concepts: ["Input Layer", "Weights & Biases"],
+        executionPolicy: "fixed_duration",
+        durationSec: 7,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "Layered Neural Graph with Real Weight Edges (w11, w22, b1)",
+        narrationScript: "A feedforward neural network starts with numeric inputs x0 and x1. Each connection scales its signal by a learnable weight and shifts it with a bias term before entering the hidden layer.",
+        modelBinding: { modelId: "sim_neural_network_ff", engineSource: "m82_simulation", initialParameters: { x0: 1, x1: 0.5, w11: 0.5, w22: -0.4, b1: 0.1, activation: "relu" }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["x0", "x1", "w11", "b1"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "nn_weighted_sum_activation",
+        title: "2. Weighted Sum & Nonlinear Activation",
+        purpose: "Compute z = Σ(w·x) + b and apply the selected activation function in real time.",
+        objectiveIndex: 1,
+        concepts: ["Weighted Sum", "Activation Function"],
+        executionPolicy: "user_controlled",
+        durationSec: 8,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Live Pre-Activation z and Activation Curve Output (a1_0)",
+        narrationScript: "Each hidden neuron sums its weighted inputs plus bias to produce z, then applies a nonlinear activation such as ReLU or Sigmoid. Adjust w11, b1, or the activation function now to observe the real numerical change.",
+        modelBinding: { modelId: "sim_neural_network_ff", engineSource: "m82_simulation", initialParameters: { x0: 1, x1: 0.5, w11: 1.2, w22: -0.3, b1: 0.2, activation: "relu" }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["w11", "w22", "b1", "activation"],
+        blocksAutoAdvance: true,
+      },
+      {
+        sceneKey: "nn_forward_loss",
+        title: "3. Forward Propagation & Loss Calculation",
+        purpose: "Propagate hidden activations to output prediction ŷ and compute exact MSE loss.",
+        objectiveIndex: 1,
+        concepts: ["Forward Propagation", "Loss Calculation"],
+        executionPolicy: "simulation_driven",
+        durationSec: 7,
+        layout: "visualization_with_side_panel",
+        primaryVisualElement: "Output Prediction ŷ vs Target Y & Mean Squared Error Readout",
+        narrationScript: "Forward propagation combines the hidden activations into the final prediction y-hat. Comparing y-hat against the target label computes the Mean Squared Error loss that quantifies prediction error.",
+        modelBinding: { modelId: "sim_neural_network_ff", engineSource: "m82_simulation", initialParameters: { x0: 1, x1: 0.5, w11: 0.8, b1: 0.1, targetY: 1, learningRate: 0.25 }, recommendedSteps: 1, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["targetY", "wo1"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "nn_training_update",
+        title: "4. Gradient Descent Weight Updates",
+        purpose: "Run live training steps to observe weight adjustments reducing MSE loss.",
+        objectiveIndex: 2,
+        concepts: ["Weight Update"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Interactive Training Step Controller & Live Loss Trajectory",
+        narrationScript: "During training, gradients with respect to each weight guide small updates scaled by the learning rate. Step the model forward or adjust learningRate to observe how the weights converge toward lower loss.",
+        modelBinding: { modelId: "sim_neural_network_ff", engineSource: "m82_simulation", initialParameters: { x0: 1, x1: 0.5, w11: 0.5, b1: 0.1, learningRate: 0.3, enableTrainingStep: true }, recommendedSteps: 5, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["learningRate", "w11", "b1", "enableTrainingStep"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Neural Network Forward Propagation & Training Lab",
+      description: "Interactive multi-modal neural network lesson connecting inputs, weights, biases, activations, MSE loss, and real gradient updates.",
+      domain: "ai",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 3. A* Pathfinding
+  if (/a\*|astar|pathfinding|duong di ngan nhat/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      { objectiveId: "obj-astar-1", statement: "Understand grid state, start/goal coordinates, and f(n) = g(n) + h(n) priority scoring.", targetConcepts: ["Grid Graph", "Heuristic f=g+h"], masteryClaimAllowed: false, assessmentHint: "Compare Manhattan vs Euclidean heuristic expansion counts." },
+      { objectiveId: "obj-astar-2", statement: "Observe how obstacles alter the explored closed set and optimal reconstructed path.", targetConcepts: ["Open/Closed Sets", "Obstacle Detour", "Optimal Path"], masteryClaimAllowed: false, assessmentHint: "Insert an obstacle barrier and inspect the recalculated pathCost." },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "astar_grid_heuristic",
+        title: "1. Start, Goal & Heuristic f(n) = g(n) + h(n)",
+        purpose: "Introduce path cost g(n) from start and admissible heuristic h(n) to goal.",
+        objectiveIndex: 0,
+        concepts: ["Grid Graph", "Heuristic f=g+h"],
+        executionPolicy: "fixed_duration",
+        durationSec: 7,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "2D Navigation Grid with Start/Goal Nodes & Priority Queue",
+        narrationScript: "A-star pathfinding searches a grid by ranking candidate cells using f of n equals g of n plus h of n, balancing distance already traveled with an admissible heuristic estimate to the goal.",
+        modelBinding: { modelId: "sim_astar_pathfinding", engineSource: "m82_simulation", initialParameters: { startX: 0, startY: 0, goalX: 6, goalY: 5, obstacles: "", heuristic: "manhattan" }, recommendedSteps: 8, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["heuristic", "goalX", "goalY"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "astar_open_closed_expansion",
+        title: "2. Open Set vs Closed Set Frontier Expansion",
+        purpose: "Step through frontier expansion on an open grid to find the shortest baseline path.",
+        objectiveIndex: 1,
+        concepts: ["Open/Closed Sets", "Optimal Path"],
+        executionPolicy: "algorithm_driven",
+        durationSec: 8,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Live Open Set, Closed Set & Reconstructed Shortest Path",
+        narrationScript: "At each step, A-star pops the lowest-f node from the open set, moves it into the closed set, and relaxes valid neighbors until the shortest path to the goal is reconstructed.",
+        modelBinding: { modelId: "sim_astar_pathfinding", engineSource: "m82_simulation", initialParameters: { startX: 0, startY: 0, goalX: 6, goalY: 5, obstacles: "", heuristic: "manhattan" }, recommendedSteps: 25, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["heuristic"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "astar_obstacle_detour",
+        title: "3. Interactive Obstacles & Dynamic Rerouting",
+        purpose: "Allow the user to modify obstacles and immediately observe real A* rerouting.",
+        objectiveIndex: 1,
+        concepts: ["Obstacle Detour", "Optimal Path"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Interactive Obstacle Wall Editor & Live Detour Cost Metric",
+        narrationScript: "Adding obstacle cells blocks direct corridors and forces A-star to expand around walls. Edit the obstacles string or change the heuristic now to trigger real pathfinding recomputation.",
+        modelBinding: { modelId: "sim_astar_pathfinding", engineSource: "m82_simulation", initialParameters: { startX: 0, startY: 0, goalX: 6, goalY: 5, obstacles: "2:0,2:1,2:2,2:3,2:4,4:2,4:3,4:4,4:5", heuristic: "manhattan" }, recommendedSteps: 40, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["obstacles", "heuristic", "startX", "goalX"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "A* Pathfinding — Heuristic Search & Obstacle Rerouting",
+      description: "Step-by-step interactive A* search demonstrating f(n)=g(n)+h(n), open/closed sets, and real obstacle rerouting.",
+      domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4. DNA Replication (Biology)
+  if (/dna|adn|double helix|chuoi xoan kep/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      { objectiveId: "obj-dna-1", statement: "Identify complementary base pairing (A-T, C-G) along the antiparallel DNA double helix.", targetConcepts: ["DNA Double Helix", "Base Pairing"], masteryClaimAllowed: false, assessmentHint: "Verify the complementary 3'->5' strand for any valid A/T/C/G sequence." },
+      { objectiveId: "obj-dna-2", statement: "Trace strand separation, transcription to mRNA, and codon translation into amino acids.", targetConcepts: ["Strand Separation", "Transcription & Translation"], masteryClaimAllowed: false, assessmentHint: "Edit dnaSequence and inspect the resulting mRNA and polypeptide sequence." },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "dna_helix_pairing",
+        title: "1. DNA Double Helix & Complementary Base Pairing",
+        purpose: "Visualize 3D helical geometry and verify exact Watson-Crick complementarity (A-T, C-G).",
+        objectiveIndex: 0,
+        concepts: ["DNA Double Helix", "Base Pairing"],
+        executionPolicy: "fixed_duration",
+        durationSec: 7,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "3D DNA Double Helix with Base-Pair Complementarity Table",
+        narrationScript: "DNA forms a double helix of two antiparallel strands paired strictly by complementary hydrogen bonding: adenine pairs with thymine, and cytosine pairs with guanine.",
+        modelBinding: { modelId: "bio_dna_replication", engineSource: "m85_science", initialParameters: { dnaSequence: "ATGGCTAGCTAA" }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "dna_strand_separation",
+        title: "2. Strand Separation & Replication Fork",
+        purpose: "Explain helicase unwinding and semi-conservative template copying.",
+        objectiveIndex: 1,
+        concepts: ["Strand Separation"],
+        executionPolicy: "simulation_driven",
+        durationSec: 7,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Unwound Template Strands & GC-Content Readout",
+        narrationScript: "At the replication fork, helicase separates the paired strands so DNA polymerase can synthesize complementary leading and lagging strands from each original template.",
+        modelBinding: { modelId: "bio_dna_replication", engineSource: "m85_science", initialParameters: { dnaSequence: "ATGGCTAGCTAA" }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "dna_interactive_translation",
+        title: "3. Interactive Sequence Editing, mRNA & Translation",
+        purpose: "Let learners edit the coding DNA sequence and observe real transcription and translation.",
+        objectiveIndex: 1,
+        concepts: ["Transcription & Translation"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Live DNA -> mRNA -> Amino Acid Codon Translator",
+        narrationScript: "Modify the coding DNA sequence to observe real-time complementary strand verification, mRNA transcription, and amino acid translation via the standard genetic code.",
+        modelBinding: { modelId: "bio_dna_replication", engineSource: "m85_science", initialParameters: { dnaSequence: "ATGGCCGGTTAA" }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "DNA Replication, Base Pairing & Gene Translation",
+      description: "Multi-modal molecular biology experience combining 3D double-helix context with real Watson-Crick base pairing, transcription, and codon translation.",
+      domain: "biology",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 5. Physics Projectile Motion
+  if (/projectile|nem xien|ballistic|parabolic motion|gravity/.test(f)) {
+    const objectives: M87LearningObjective[] = [
+      { objectiveId: "obj-phys-1", statement: "Analyze horizontal and vertical velocity decomposition under uniform gravity.", targetConcepts: ["Velocity Components", "Gravity"], masteryClaimAllowed: false, assessmentHint: "Compare 45° launch range against 30° and 60°." },
+      { objectiveId: "obj-phys-2", statement: "Observe how gravity g, launch speed v₀, mass, and linear air drag reshape real RK4 trajectories.", targetConcepts: ["RK4 Trajectory", "Air Drag & Energy"], masteryClaimAllowed: false, assessmentHint: "Reduce g from 9.81 m/s² (Earth) to 3.71 m/s² (Mars) or add linear drag." },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "phys_launch_vectors",
+        title: "1. Initial Speed, Launch Angle & Velocity Components",
+        purpose: "Introduce launch vector decomposition vₓ = v₀ cos(θ) and vᵧ = v₀ sin(θ).",
+        objectiveIndex: 0,
+        concepts: ["Velocity Components"],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "RK4 Vacuum Trajectory Plot (v₀=25 m/s, θ=45°, g=9.81 m/s²)",
+        narrationScript: "A projectile launched at speed v-zero and angle theta separates into constant horizontal velocity and vertically accelerated motion under gravity.",
+        modelBinding: { modelId: "phys_projectile_motion", engineSource: "m85_science", initialParameters: { v0: 25, angleDeg: 45, g: 9.81, y0: 0, mass: 2, dragCoeff: 0 }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["v0", "angleDeg"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "phys_gravity_comparison",
+        title: "2. Gravity & Planetary Trajectory Sensitivity",
+        purpose: "Demonstrate real RK4 trajectory changes when gravitational acceleration g changes.",
+        objectiveIndex: 1,
+        concepts: ["Gravity", "RK4 Trajectory"],
+        executionPolicy: "user_controlled",
+        durationSec: 9,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Live Gravity Slider & Multi-Curve Range/Height Plot",
+        narrationScript: "Adjust gravitational acceleration g right now, for example from Earth at 9.81 meters per second squared down to Mars at 3.71, to watch the real Runge-Kutta solver recompute range, max height, and flight time.",
+        modelBinding: { modelId: "phys_projectile_motion", engineSource: "m85_science", initialParameters: { v0: 25, angleDeg: 45, g: 9.81, y0: 0, mass: 2, dragCoeff: 0 }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["g", "v0", "angleDeg", "mass"],
+        blocksAutoAdvance: true,
+      },
+      {
+        sceneKey: "phys_drag_energy",
+        title: "3. Air Drag Dissipation vs Vacuum Energy Conservation",
+        purpose: "Compare conservative vacuum trajectories against dissipative linear drag.",
+        objectiveIndex: 1,
+        concepts: ["Air Drag & Energy"],
+        executionPolicy: "simulation_driven",
+        durationSec: 8,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Dissipative Drag Trajectory & Mechanical Energy Conservation Readout",
+        narrationScript: "In an idealized vacuum, total mechanical energy stays conserved along the parabola. Adding linear air drag dissipates kinetic energy continuously, shortening horizontal range and making the arc asymmetric.",
+        modelBinding: { modelId: "phys_projectile_motion", engineSource: "m85_science", initialParameters: { v0: 25, angleDeg: 45, g: 9.81, y0: 0, mass: 2, dragCoeff: 0.4 }, isExplanatoryIllustrationOnly: false },
+        interactiveParameterIds: ["dragCoeff", "mass", "g"],
+        blocksAutoAdvance: false,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Physics Projectile Motion — Real RK4 Dynamics & Gravity Lab",
+      description: "Interactive physics experiment combining RK4 trajectory plots, velocity decomposition, planetary gravity control, and drag energy dissipation.",
+      domain: "physics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 6. General Science / Math / Algorithm Dynamic Fallback (uses M8.5 science detector or M8.4 gradient descent)
+  const detectedScience = detectScienceExperimentForTopic(topic);
+  const modelId = detectedScience.modelId || "alg_gradient_descent";
+  const engineSource: M87SceneModelBinding["engineSource"] =
+    modelId === "alg_gradient_descent" ? "m84_algorithm" : "m85_science";
+
+  const concepts =
+    semanticContext.knowledgeConcepts.length > 0
+      ? semanticContext.knowledgeConcepts.slice(0, 4)
+      : [topic, "Model Parameters", "Computed Dynamics"];
+
+  const objectives: M87LearningObjective[] = [
+    {
+      objectiveId: "obj-gen-1",
+      statement: `Understand the foundational mechanism and parameters governing ${topic}.`,
+      targetConcepts: concepts.slice(0, 2),
+      masteryClaimAllowed: false,
+      assessmentHint: `Inspect how changing inputs affects the computed model outputs for ${topic}.`,
+    },
+    {
+      objectiveId: "obj-gen-2",
+      statement: `Explore real parameter sensitivity and validate outcomes for ${topic}.`,
+      targetConcepts: concepts.slice(1),
+      masteryClaimAllowed: false,
+      assessmentHint: "Run at least two parameter configurations and compare outputs.",
+    },
+  ];
+
+  const scenes: PlannedSceneBlueprint[] = [
+    {
+      sceneKey: "gen_concept_intro",
+      title: `1. Core Concepts of ${topic}`,
+      purpose: `Introduce ${topic} and bind it to computational model ${modelId}.`,
+      objectiveIndex: 0,
+      concepts: concepts.slice(0, 2),
+      executionPolicy: "fixed_duration",
+      durationSec: 6,
+      layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+      primaryVisualElement: `Interactive Visualization for ${topic} (${modelId})`,
+      narrationScript: `Welcome to the interactive lesson on ${topic}. We connect the core concepts directly to the live ${modelId} computational model so every visual reflects real math.`,
+      modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+      interactiveParameterIds: [],
+      blocksAutoAdvance: false,
+    },
+    {
+      sceneKey: "gen_interactive_lab",
+      title: `2. Live Parameter Exploration (${topic})`,
+      purpose: "Allow learners to vary parameters and observe real recomputed results.",
+      objectiveIndex: 1,
+      concepts: concepts.slice(1),
+      executionPolicy: "user_controlled",
+      durationSec: 9,
+      layout: "simulation_with_parameter_panel",
+      primaryVisualElement: `Real-Time Parameter Panel & Live Plot (${modelId})`,
+      narrationScript: `Adjust the model parameters now to test hypotheses about ${topic}. Every change validates against the model schema and updates the real computation immediately.`,
+      modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+      interactiveParameterIds: [],
+      blocksAutoAdvance: true,
+    },
+  ];
+
+  return {
+    semanticContext,
+    title: `${topic} — Multi-Modal Interactive Experience`,
+    description: `Semantically planned interactive experience for ${topic} powered by ${modelId}.`,
+    domain: detectedScience.domain || semanticContext.primaryDomain || "science",
+    templateId,
+    learningObjectives: objectives,
+    scenes,
+    spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+  };
+}
