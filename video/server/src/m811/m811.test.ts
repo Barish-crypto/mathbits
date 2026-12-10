@@ -22,6 +22,7 @@ import { M810UniversalExperienceCreator } from "../m810/index.js";
 import {
   loadLearningDomainStats,
   loadProducedTopicsFromKnowledgeGraph,
+  pruneStaleTempExports,
   recordJobToKnowledgeAndLearning,
 } from "./knowledgeAndLearningBridge.js";
 import {
@@ -933,5 +934,64 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(pixabay.creditLine, null);
 
     assert.equal(buildMusicAttribution({}), null);
+  });
+
+  it("15. pruneStaleTempExports only removes stale m89_export_* dirs and preserves valid artifacts/<jobId> outputs", () => {
+    const root = tmpDir("m811-prune-");
+    const storeDir = path.join(root, "m811_autonomous");
+    const m89ExportsDir = path.join(root, "m89_exports");
+
+    // Missing m89_exports returns 0 safely
+    fs.mkdirSync(storeDir, { recursive: true });
+    assert.equal(pruneStaleTempExports(storeDir, 60_000), 0);
+
+    // Create valid job artifacts in storeDir/artifacts/<jobId>/ with old timestamps
+    const jobArtifactDir = path.join(storeDir, "artifacts", "m811_job_valid_1");
+    fs.mkdirSync(jobArtifactDir, { recursive: true });
+    const artifactFiles = [
+      path.join(jobArtifactDir, "experience.mp4"),
+      path.join(jobArtifactDir, "cover.png"),
+      path.join(jobArtifactDir, "quality_and_provenance.json"),
+    ];
+    const oldTime = new Date(Date.now() - 5 * 60 * 60 * 1000);
+    for (const f of artifactFiles) {
+      fs.writeFileSync(f, "valid-artifact", "utf8");
+      fs.utimesSync(f, oldTime, oldTime);
+    }
+    fs.utimesSync(jobArtifactDir, oldTime, oldTime);
+
+    // Populate sibling m89_exports with stale temp dir, fresh temp dir, non-temp dir, and JSON state files
+    const staleTempDir = path.join(m89ExportsDir, "m89_export_stale_1");
+    const freshTempDir = path.join(m89ExportsDir, "m89_export_fresh_1");
+    const otherDir = path.join(m89ExportsDir, "custom_keep_dir");
+    const historyFile = path.join(m89ExportsDir, "m89_export_history.json");
+    const profilesFile = path.join(m89ExportsDir, "m89_export_profiles.json");
+
+    fs.mkdirSync(staleTempDir, { recursive: true });
+    fs.writeFileSync(path.join(staleTempDir, "temp.mp4"), "stale", "utf8");
+    fs.utimesSync(staleTempDir, oldTime, oldTime);
+
+    fs.mkdirSync(freshTempDir, { recursive: true });
+    fs.writeFileSync(path.join(freshTempDir, "temp.mp4"), "fresh", "utf8");
+
+    fs.mkdirSync(otherDir, { recursive: true });
+    fs.utimesSync(otherDir, oldTime, oldTime);
+
+    fs.writeFileSync(historyFile, "[]", "utf8");
+    fs.utimesSync(historyFile, oldTime, oldTime);
+    fs.writeFileSync(profilesFile, "[]", "utf8");
+    fs.utimesSync(profilesFile, oldTime, oldTime);
+
+    const removed = pruneStaleTempExports(storeDir, 2 * 60 * 60 * 1000);
+    assert.equal(removed, 1, "Expected exactly 1 stale m89_export_* directory to be pruned");
+    assert.equal(fs.existsSync(staleTempDir), false, "Expected stale m89_export_* directory to be removed");
+    assert.equal(fs.existsSync(freshTempDir), true, "Expected fresh m89_export_* directory to be preserved");
+    assert.equal(fs.existsSync(otherDir), true, "Expected non-m89_export_* directory to be preserved");
+    assert.equal(fs.existsSync(historyFile), true, "Expected m89_export_history.json file to be preserved");
+    assert.equal(fs.existsSync(profilesFile), true, "Expected m89_export_profiles.json file to be preserved");
+
+    for (const f of artifactFiles) {
+      assert.equal(fs.existsSync(f), true, `Expected valid artifact ${path.basename(f)} to be preserved`);
+    }
   });
 });
