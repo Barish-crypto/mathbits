@@ -763,20 +763,39 @@ def draw_crypto_stage(
             ("#840,001", "00008c1a", "Merkle: 7b9e", "Nonce: 31904", (167, 139, 250)),
             ("#840,002", "00003e9f", "Merkle: d1c0", "Nonce: 42187", (52, 211, 153)),
         ]
-        pulse = int(t * 2.5) % 3
+        pulse = int(t * 4.2) % 3
+        pulse_phase = (t * 4.2) % 1.0
         for i, (num, prev_h, mrk, nc, col) in enumerate(blocks):
             bx0 = x0 + pad + i * (box_w + 24)
             bx1 = bx0 + box_w
             is_hi = i == pulse
-            draw.rounded_rectangle([bx0, by0, bx1, by0 + box_h], radius=18, fill=(15, 23, 42), outline=col if is_hi else (71, 85, 105), width=4 if is_hi else 2)
-            draw.text((bx0 + 14, by0 + 16), f"BLOCK {num}", font=fonts["mono_sm"], fill=col)
-            draw.text((bx0 + 14, by0 + 62), f"Prev: {prev_h}", font=fonts["mono_xs"], fill=(203, 213, 225))
-            draw.text((bx0 + 14, by0 + 102), mrk, font=fonts["mono_xs"], fill=(148, 163, 184))
-            draw.text((bx0 + 14, by0 + 142), nc, font=fonts["mono_xs"], fill=(251, 191, 36))
+            bob = int(6 * math.sin(t * 9.0 + i)) if is_hi else 0
+            bg_fill = (20, 35, 62) if is_hi else (15, 23, 42)
+            draw.rounded_rectangle([bx0, by0 + bob, bx1, by0 + box_h + bob], radius=18, fill=bg_fill, outline=col if is_hi else (71, 85, 105), width=5 if is_hi else 2)
+            draw.text((bx0 + 14, by0 + 16 + bob), f"BLOCK {num}", font=fonts["mono_sm"], fill=col)
+            draw.text((bx0 + 14, by0 + 62 + bob), f"Prev: {prev_h}", font=fonts["mono_xs"], fill=(203, 213, 225))
+            draw.text((bx0 + 14, by0 + 102 + bob), mrk, font=fonts["mono_xs"], fill=(148, 163, 184))
+            draw.text((bx0 + 14, by0 + 142 + bob), nc, font=fonts["mono_xs"], fill=(251, 191, 36))
+            # Live animated hash sweep bar inside active block
+            if is_hi:
+                sweep = int((box_w - 28) * pulse_phase)
+                draw.rounded_rectangle([bx0 + 14, by0 + box_h - 32 + bob, bx0 + 14 + max(18, sweep), by0 + box_h - 18 + bob], radius=6, fill=col)
             if i < 2:
                 ax0, ax1 = bx1 + 2, bx1 + 22
-                ay = by0 + box_h // 2
-                draw.line([(ax0, ay), (ax1, ay)], fill=(52, 211, 153), width=4)
+                ay = by0 + box_h // 2 + bob
+                flow_w = max(6, int(18 * (0.5 + 0.5 * math.sin(t * 11.0 + i))))
+                draw.line([(ax0, ay), (ax0 + flow_w, ay)], fill=(52, 211, 153), width=4)
+                draw.line([(ax0 + flow_w, ay), (ax1, ay)], fill=(30, 64, 90), width=4)
+        # Animated SHA-256 verification pulse orb traveling along the blockchain
+        orb_x = int(lerp(x0 + pad + 20, x1 - pad - 20, (t * 1.15) % 1.0))
+        orb_y = by0 + box_h + 36 + int(5 * math.sin(t * 14.0))
+        draw.line([(x0 + pad + 20, orb_y), (x1 - pad - 20, orb_y)], fill=(30, 41, 59), width=6)
+        draw.line([(x0 + pad + 20, orb_y), (orb_x, orb_y)], fill=(52, 211, 153), width=6)
+        draw.ellipse([orb_x - 12, orb_y - 12, orb_x + 12, orb_y + 12], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+        for j in range(5):
+            px = int(lerp(x0 + pad + 30, x1 - pad - 30, (t * 0.9 + j * 0.17) % 1.0))
+            py = by0 + int((j * 23 + t * 90) % (box_h + 24))
+            draw.ellipse([px - 3, py - 3, px + 3, py + 3], fill=(56, 189, 248))
         draw.text((x0 + pad, y1 - 68), "Sửa 1 giao dịch cũ => Toàn bộ PrevHash phía sau sụp đổ!", font=fonts["mono_sm"], fill=(251, 191, 36))
         return
 
@@ -1722,21 +1741,34 @@ def draw_genetic_stage(
         rows = 5
         row_h = max(46, (h - 140) // rows)
         base_fits = [0.42, 0.89, 0.61, 0.94, 0.35]
+        scan_row = int((t * 2.8) % rows)
+        bar_x0 = x1 - pad - 108
+        bar_w = 92
         for r in range(rows):
             ry = y0 + 76 + r * row_h
-            fit = min(0.99, base_fits[r] + 0.04 * math.sin(t * 2.0 + r))
+            bob = int(5 * math.sin(t * 10.0 + r * 1.7)) if r == scan_row else 0
+            fit = min(0.99, base_fits[r] + 0.08 * math.sin(t * 5.5 + r * 0.9))
             elite = fit >= 0.85
-            draw.text((x0 + pad, ry + 8), f"ID#{r + 1}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (148, 163, 184))
+            draw.text((x0 + pad, ry + 8 + bob), f"ID#{r + 1}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (148, 163, 184))
             # 8-bit chromosome boxes
             gx0 = x0 + pad + 72
             bit_w = max(24, min(42, (w - 290) // 8))
             for b in range(8):
-                bit = (r * 7 + b * 3 + int(t * 2)) % 2 if not elite else ((r + b) % 2)
+                bit = (r * 7 + b * 3 + int(t * 6.5)) % 2 if not elite else ((r + b + int(t * 3)) % 2)
                 bx = gx0 + b * (bit_w + 4)
+                pulse = 1 if (r == scan_row and b == int((t * 11.0) % 8)) else 0
                 col = (16, 185, 129) if (elite and bit == 1) else ((56, 189, 248) if bit == 1 else (30, 41, 59))
-                draw.rounded_rectangle([bx, ry + 2, bx + bit_w, ry + 34], radius=6, fill=col)
-                draw.text((bx + bit_w // 2 - 5, ry + 8), str(bit), font=fonts["mono_xs"], fill=(2, 6, 23) if bit == 1 else (148, 163, 184))
-            draw.text((x1 - pad - 115, ry + 8), f"Fit {fit:.2f}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (251, 191, 36))
+                by_off = bob + (3 if pulse else 0)
+                draw.rounded_rectangle([bx, ry + 2 + by_off, bx + bit_w, ry + 34 + by_off], radius=6, fill=col, outline=(250, 204, 21) if pulse else col, width=3 if pulse else 1)
+                draw.text((bx + bit_w // 2 - 5, ry + 8 + by_off), str(bit), font=fonts["mono_xs"], fill=(2, 6, 23) if bit == 1 else (148, 163, 184))
+            # Live fitness meter (animated width)
+            fill_w = max(4, int(bar_w * fit))
+            draw.rounded_rectangle([bar_x0, ry + 10 + bob, bar_x0 + bar_w, ry + 28 + bob], radius=5, fill=(15, 23, 42), outline=(71, 85, 105), width=1)
+            draw.rounded_rectangle([bar_x0, ry + 10 + bob, bar_x0 + fill_w, ry + 28 + bob], radius=5, fill=(52, 211, 153) if elite else (251, 191, 36))
+            draw.text((bar_x0 - 44, ry + 8 + bob), f"{fit:.2f}", font=fonts["mono_xs"], fill=(52, 211, 153) if elite else (251, 191, 36))
+        orb_x = int(lerp(x0 + pad + 40, x1 - pad - 40, (t * 0.85) % 1.0))
+        orb_y = y0 + int(h * 0.12) + int(6 * math.sin(t * 13.0))
+        draw.ellipse([orb_x - 10, orb_y - 10, orb_x + 10, orb_y + 10], fill=(56, 189, 248), outline=(255, 255, 255), width=2)
         draw.text((x0 + pad, y1 - 44), "Giữ lại cá thể ưu tú (Fit >= 0.85) để truyền gen sang đời sau!", font=fonts["mono_xs"], fill=(52, 211, 153))
         return
 

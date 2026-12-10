@@ -53,6 +53,19 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       assert.equal(exp.validation.masteryHonestyNotice, "PLAYBACK_COMPLETION_DOES_NOT_EQUAL_LEARNER_MASTERY");
     });
 
+    it("Genetic Algorithm topic uses 3-scene genalg_* curated blueprint aligned with Vietnamese localization", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const ga = await composer.composeFromTopic({ topic: "Genetic Algorithm" });
+
+      assert.equal(ga.validation.valid, true);
+      assert.equal(ga.domain, "algorithms");
+      assert.equal(ga.scenes.length, 3);
+      for (const key of ["genalg_population", "genalg_crossover_mutation", "genalg_convergence"]) {
+        assert.ok(ga.scenes.some((s) => s.sceneId.includes(key)), `Missing curated scene key ${key} in sceneId`);
+      }
+      assert.ok(ga.scenes.every((s) => s.modelBinding?.modelId === "sim_genetic_algorithm"));
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });

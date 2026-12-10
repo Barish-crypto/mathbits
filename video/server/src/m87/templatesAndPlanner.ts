@@ -558,37 +558,45 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  // 5b. Genetic Algorithm (deterministic seeded M8.2 sim_genetic_algorithm)
+  // 5b. Genetic Algorithm — 3-scene viral blueprint (aligns genalg_* localization + 30fps genetic visual mode)
   if (/genetic algorithm|thuat toan di truyen|evolutionary algorithm/.test(f)) {
+    const gaConcepts = ["Population & Fitness", "Crossover & Mutation", "Generational Convergence"];
     const objectives: M87LearningObjective[] = [
       {
         objectiveId: "obj-ga-1",
-        statement: "Understand chromosome population initialization and objective fitness scoring under a reproducible PRNG seed.",
-        targetConcepts: ["Population", "Fitness Function", "Deterministic Seed"],
+        statement: "Score fitness across a seeded population of encoded chromosomes.",
+        targetConcepts: [gaConcepts[0]!],
         masteryClaimAllowed: false,
-        assessmentHint: "Inspect initial population chromosomes and average vs. best fitness.",
+        assessmentHint: "Identify elite individuals with fitness >= 0.85.",
       },
       {
         objectiveId: "obj-ga-2",
-        statement: "Explore how selection, crossover, and bit-flip mutation drive generational fitness evolution.",
-        targetConcepts: ["Selection", "Crossover", "Mutation"],
+        statement: "Apply parent selection, crossover splitting, and bit-flip mutation.",
+        targetConcepts: [gaConcepts[1]!],
         masteryClaimAllowed: false,
-        assessmentHint: "Vary mutationRate and populationSize and observe generational fitness progression.",
+        assessmentHint: "Watch one mutation bit flip escape a local optimum.",
+      },
+      {
+        objectiveId: "obj-ga-3",
+        statement: "Track fitness convergence across generations 1..40 toward a global optimum.",
+        targetConcepts: [gaConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare generation 5 vs generation 40 average fitness.",
       },
     ];
     const scenes: PlannedSceneBlueprint[] = [
       {
-        sceneKey: "ga_population_fitness",
-        title: "1. Population & Fitness Evaluation",
-        purpose: "Initialize a deterministic seeded population of candidate solutions and score fitness.",
+        sceneKey: "genalg_population",
+        title: "1. Population & Fitness Chromosomes",
+        purpose: "Initialize candidates and rank fitness scores under a reproducible seed.",
         objectiveIndex: 0,
-        concepts: ["Population", "Fitness Function", "Deterministic Seed"],
+        concepts: [gaConcepts[0]!],
         executionPolicy: "fixed_duration",
         durationSec: 6,
         layout: "split_screen_explanation",
-        primaryVisualElement: "Chromosome Population & Fitness Distribution",
+        primaryVisualElement: "30fps Population Matrix & Live Fitness Bars",
         narrationScript:
-          "A genetic algorithm begins with a population of encoded candidate chromosomes evaluated by a fitness function under a reproducible seed.",
+          "A genetic algorithm starts with many random-encoded solutions — each chromosome earns a fitness score that decides survival.",
         modelBinding: {
           modelId: "sim_genetic_algorithm",
           engineSource: "m82_simulation",
@@ -600,32 +608,54 @@ export function buildSemanticExperiencePlan(
         blocksAutoAdvance: false,
       },
       {
-        sceneKey: "ga_selection_crossover_mutation",
-        title: "2. Selection, Crossover & Mutation",
-        purpose: "Demonstrate elitist parent selection, gene recombination, and stochastic bit-flip mutation.",
+        sceneKey: "genalg_crossover_mutation",
+        title: "2. Crossover Split & Mutation Spark",
+        purpose: "Recombine high-fitness parents and inject controlled bit-flip diversity.",
         objectiveIndex: 1,
-        concepts: ["Selection", "Crossover", "Mutation"],
-        executionPolicy: "user_controlled",
-        durationSec: 9,
+        concepts: [gaConcepts[1]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
         layout: "simulation_with_parameter_panel",
-        primaryVisualElement: "Evolutionary Generation Step & Crossover/Mutation Lab",
+        primaryVisualElement: "30fps Parent Crossover & Red Mutation Bit Stage",
         narrationScript:
-          "High-fitness parents recombine via crossover while mutation introduces controlled diversity. Adjust population size, crossover rate, and mutation rate to observe real generational evolution.",
+          "Elite parents exchange gene segments through crossover, while rare mutations prevent the population from locking into weak local optima.",
         modelBinding: {
           modelId: "sim_genetic_algorithm",
           engineSource: "m82_simulation",
           initialParameters: { populationSize: 8, mutationRate: 0.15, crossoverRate: 0.9, seed: 42 },
-          recommendedSteps: 4,
+          recommendedSteps: 2,
           isExplanatoryIllustrationOnly: false,
         },
-        interactiveParameterIds: ["populationSize", "mutationRate", "crossoverRate", "seed"],
-        blocksAutoAdvance: true,
+        interactiveParameterIds: ["mutationRate", "crossoverRate"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "genalg_convergence",
+        title: "3. Fitness Convergence Curve (Gen 1→40)",
+        purpose: "Visualize average and best fitness rising across successive generations.",
+        objectiveIndex: 2,
+        concepts: [gaConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "30fps Generational Fitness Convergence Plot",
+        narrationScript:
+          "After dozens of generations of selection pressure, the population fitness curve climbs sharply and stabilizes near the optimum.",
+        modelBinding: {
+          modelId: "sim_genetic_algorithm",
+          engineSource: "m82_simulation",
+          initialParameters: { populationSize: 12, mutationRate: 0.1, crossoverRate: 0.88, seed: 42 },
+          recommendedSteps: 6,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["populationSize", "seed"],
+        blocksAutoAdvance: false,
       },
     ];
     return {
       semanticContext,
-      title: "Genetic Algorithm — Deterministic Seeded Evolution Lab",
-      description: "Interactive evolutionary optimization connecting real population selection, crossover, mutation, and fitness progression.",
+      title: "Genetic Algorithm — Evolution & Convergence Lab",
+      description: "Interactive 3-scene evolutionary optimization: population fitness, crossover/mutation, and multi-generation convergence.",
       domain: "algorithms",
       templateId,
       learningObjectives: objectives,
