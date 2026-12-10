@@ -11,6 +11,19 @@ function read(rel: string): string {
   return fs.readFileSync(path.join(appRoot, rel), "utf8");
 }
 
+function readCreateStudioTree(): string {
+  const parts = [read("../components/CreateUnifiedStudio.tsx")];
+  const subDir = path.join(appRoot, "../components/create-studio");
+  if (fs.existsSync(subDir)) {
+    for (const file of fs.readdirSync(subDir).sort()) {
+      if (file.endsWith(".ts") || file.endsWith(".tsx")) {
+        parts.push(fs.readFileSync(path.join(subDir, file), "utf8"));
+      }
+    }
+  }
+  return parts.join("\n");
+}
+
 describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   it("Brand API proxies exist for GET/PUT preference", () => {
     const brandSettings = read("api/settings/brand/route.ts");
@@ -608,7 +621,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(read("api/create/jobs/[id]/download/route.ts"), /\/download/);
     const create = read("studio/page.tsx");
     assert.match(create, /CreateUnifiedStudio/);
-    const studio = read("../components/CreateUnifiedStudio.tsx");
+    const studio = readCreateStudioTree();
     assert.match(studio, /\/api\/create\/capabilities/);
     assert.match(studio, /\/api\/create\/plan/);
     assert.match(studio, /\/api\/create\/jobs/);
@@ -638,7 +651,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(panel, /14\. Recovery History/);
     assert.match(panel, /15\. Historical Metrics/);
     assert.match(panel, /NOT_AVAILABLE/);
-    const studio = read("../components/CreateUnifiedStudio.tsx");
+    const studio = readCreateStudioTree();
     assert.match(studio, /M6\.8 Telemetry/);
     assert.match(studio, /VERIFIED_RECOVERED/);
     assert.match(studio, /\/m6#m68-observability/);
@@ -689,7 +702,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.1 Universal Topic Understanding integrated cleanly into CreateUnifiedStudio (non-blocking)", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /\/api\/v1\/understanding\/interpret/);
     assert.match(createStudio, /\/api\/create\/plan/);
     assert.match(createStudio, /m71-understanding-panel/);
@@ -728,7 +741,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.4 Adaptive Explanation Intelligence controls & preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m74-explanation-controls/);
     assert.match(createStudio, /m74-explanation-panel/);
     assert.match(createStudio, /\/api\/v1\/explanations\/generate/);
@@ -740,7 +753,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.5 Autonomous Visual Director controls & preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m75-visual-controls/);
     assert.match(createStudio, /m75-visual-panel/);
     assert.match(createStudio, /\/api\/v1\/visual-director\/plan/);
@@ -752,7 +765,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.7 Universal Narrative & Storytelling controls & preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m77-narrative-controls/);
     assert.match(createStudio, /m77-narrative-panel/);
     assert.match(createStudio, /\/api\/v1\/narrative\/plan/);
@@ -764,7 +777,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.8 Universal Adaptive Audio Intelligence controls & preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m78-audio-controls/);
     assert.match(createStudio, /m78-audio-panel/);
     assert.match(createStudio, /\/api\/v1\/audio-intelligence\/plan/);
@@ -776,7 +789,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.9 Universal Educational Quality Optimization preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m79-quality-panel/);
     assert.match(createStudio, /\/api\/v1\/educational-quality\/evaluate/);
     assert.match(createStudio, /Evaluate Educational Quality \(M7\.9\)/);
@@ -785,7 +798,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.10 Universal Autonomous Production Intelligence mode & strategy preview integrated into CreateUnifiedStudio", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     assert.match(createStudio, /m710-mode-select/);
     assert.match(createStudio, /m710-intelligence-panel/);
     assert.match(createStudio, /\/api\/v1\/production-intelligence\/plan/);
@@ -794,7 +807,7 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
   });
 
   it("M7.11 One-Click Universal Video Creator hero, real 9-milestone progress & unified result integrated", () => {
-    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const createStudio = readCreateStudioTree();
     const jobDetail = read("../components/M69UnifiedJobDetail.tsx");
     assert.match(createStudio, /m711-one-click-hero/);
     assert.match(createStudio, /m711-topic-input/);
