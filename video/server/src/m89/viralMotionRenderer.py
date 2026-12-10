@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|pagerank|markov|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|fitness|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|fitness|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -3353,6 +3353,383 @@ def draw_pagerank_stage(
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_dijkstra_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """
+    Dijkstra Shortest Path 30fps visualization:
+      - Animated 6-node weighted graph (S, A, B, C, D, T) with explicit edge-weight
+        badges (2, 4, 1, 7, 3, 2, 3, 4, 2)
+      - Animated greedy relaxation wave expanding from S with live tentative distance
+        pills (d=0, d=2, d=3, d=5, d=6, d=7)
+      - Glowing emerald shortest-path highlight sweeping from S -> T across both
+        9:16 and 16:9 layouts with strong inter-frame motion delta (> 1.5)
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    is_tall = h > w * 0.85
+    pad = 22 if is_tall else 18
+    stage = min(2, scene_idx)
+
+    headers = [
+        ("ĐỒ THỊ TRỌNG SỐ 6 ĐỈNH: SÓNG THAM LAM LAN TỪ S (d=0)", (34, 211, 238)),
+        ("MIN-HEAP NỚI LỎNG CẠNH: d[v] = min(d[v], d[u] + w(u,v))", (251, 191, 36)),
+        ("ĐƯỜNG ĐI NGẮN NHẤT S → A → B → D → T (TỔNG = 7)!", (52, 211, 153)),
+    ]
+    hdr_txt, hdr_col = headers[stage]
+    draw.text((x0 + pad, y0 + 18), hdr_txt, font=fonts["mono_xs"], fill=hdr_col)
+
+    # Responsive sub-rects: weighted graph canvas + live tentative distance / Min-Heap panel
+    if is_tall:
+        gx0 = x0 + pad
+        gx1 = x1 - pad
+        gy0 = y0 + 54
+        gy1 = y0 + int(h * 0.59)
+        panel_rect = (x0 + pad, gy1 + 14, x1 - pad, y1 - 54)
+    else:
+        gx0 = x0 + pad
+        gx1 = x0 + int(w * 0.60)
+        gy0 = y0 + 52
+        gy1 = y1 - 52
+        panel_rect = (gx1 + 16, y0 + 52, x1 - pad, y1 - 52)
+
+    gw = max(140, gx1 - gx0)
+    gh = max(140, gy1 - gy0)
+    draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=18, fill=(7, 12, 26), outline=(45, 58, 86), width=2)
+
+    # 6-node weighted directed graph: S(0), A(1), B(2), C(3), D(4), T(5)
+    labels = ["S", "A", "B", "C", "D", "T"]
+    n_nodes = 6
+    # (u, v, weight, badge_perp_offset)
+    edges: List[Tuple[int, int, int, float]] = [
+        (0, 1, 2, -12.0),  # S -> A (2)
+        (0, 2, 4, 12.0),   # S -> B (4)
+        (1, 2, 1, -14.0),  # A -> B (1) relaxes B: 4 -> 3
+        (1, 3, 7, -12.0),  # A -> C (7)
+        (2, 3, 3, -10.0),  # B -> C (3) relaxes C: 9 -> 6
+        (2, 4, 2, 12.0),   # B -> D (2) sets D = 5
+        (3, 4, 3, 14.0),   # C -> D (3)
+        (3, 5, 4, -12.0),  # C -> T (4)
+        (4, 5, 2, 12.0),   # D -> T (2) sets T = 7
+    ]
+    shortest_edges = [(0, 1), (1, 2), (2, 4), (4, 5)]  # S -> A -> B -> D -> T (cost = 7)
+    shortest_edge_set = set(shortest_edges)
+    shortest_node_set = {0, 1, 2, 4, 5}
+
+    # Exact Dijkstra greedy relaxation states
+    # (active_u, settled_set, dist_list, relaxed_edge_indices, status_note)
+    INF = 999
+    dijkstra_steps: List[Tuple[int, set, List[int], List[int], str]] = [
+        (0, set(),               [0, INF, INF, INF, INF, INF], [],      "Khởi tạo d[S]=0, các đỉnh khác = ∞"),
+        (0, {0},                 [0, 2,   4,   INF, INF, INF], [0, 1],  "Pop S(0) -> d[A]=2, d[B]=4"),
+        (1, {0, 1},              [0, 2,   3,   9,   INF, INF], [2, 3],  "Pop A(2) -> Nới lỏng B: 4→3, d[C]=9"),
+        (2, {0, 1, 2},           [0, 2,   3,   6,   5,   INF], [4, 5],  "Pop B(3) -> d[D]=5, Nới lỏng C: 9→6"),
+        (4, {0, 1, 2, 4},        [0, 2,   3,   6,   5,   7],   [8],     "Pop D(5) -> d[T]=5+2=7 (Tối ưu!)"),
+        (3, {0, 1, 2, 4, 3},     [0, 2,   3,   6,   5,   7],   [6, 7],  "Pop C(6) -> 6+4=10 > 7 (Giữ d[T]=7)"),
+        (5, {0, 1, 2, 4, 3, 5},  [0, 2,   3,   6,   5,   7],   [],      "Khóa T(7) -> S→A→B→D→T ngắn nhất!"),
+    ]
+
+    # Map stage + t_norm to continuous relaxation progress
+    if stage == 0:
+        step_f = lerp(0.0, 2.4, ease_in_out_cubic(t_norm))
+    elif stage == 1:
+        step_f = lerp(2.4, 5.4, ease_in_out_cubic(t_norm))
+    else:
+        step_f = lerp(5.4, 6.0, ease_in_out_cubic(t_norm))
+
+    step_idx = min(len(dijkstra_steps) - 1, int(step_f))
+    active_u, settled_set, cur_dist, active_edge_idxs, step_note = dijkstra_steps[step_idx]
+    path_locked = (stage == 2) or (step_idx >= 6)
+
+    # Responsive 6-node coordinates inside graph canvas (left-to-right flow S -> T)
+    rel_pos = [
+        (0.11, 0.50),  # S (source)
+        (0.35, 0.23),  # A (top-left)
+        (0.35, 0.77),  # B (bottom-left)
+        (0.65, 0.23),  # C (top-right)
+        (0.65, 0.77),  # D (bottom-right)
+        (0.89, 0.50),  # T (target)
+    ]
+    inner_x0, inner_x1 = gx0 + 26, gx1 - 26
+    inner_y0, inner_y1 = gy0 + 28, gy1 - 32
+    coords = [
+        (int(lerp(inner_x0, inner_x1, rx)), int(lerp(inner_y0, inner_y1, ry)))
+        for rx, ry in rel_pos
+    ]
+
+    node_r = max(16, min(28, int(min(gw, gh) * 0.082)))
+
+    # 1. Sweeping neon relaxation scan band inside graph canvas (strong 30fps motion)
+    scan_u = (t * 0.42 + stage * 0.27) % 1.0
+    scan_x = int(lerp(gx0 + 14, gx1 - 14, scan_u))
+    scan_tint = (52, 211, 153) if path_locked else (34, 211, 238)
+    for si in range(3):
+        sl = max(gx0 + 6, scan_x - (si + 1) * 16)
+        sr = min(gx1 - 6, scan_x - si * 16)
+        if sr > sl + 2 and gy1 - 6 > gy0 + 6:
+            draw.rectangle([sl, gy0 + 6, sr, gy1 - 6], fill=lerp_rgb((10, 20, 38), scan_tint, (3 - si) / 11.0))
+
+    # 2. Animated greedy relaxation wave expanding from S (and active node u)
+    sx_c, sy_c = coords[0]
+    max_wave_r = max(48, int(math.hypot(gw, gh) * 0.62))
+    for wi in range(3):
+        wu = (t * 0.46 + wi / 3.0) % 1.0
+        wr = max(node_r + 8, int(lerp(node_r + 8, max_wave_r, wu)))
+        wcol = lerp_rgb((52, 211, 153) if path_locked else (34, 211, 238), (10, 18, 36), wu * 0.85)
+        bx0 = max(gx0 + 4, sx_c - wr)
+        by0 = max(gy0 + 4, sy_c - wr)
+        bx1 = min(gx1 - 4, sx_c + wr)
+        by1 = min(gy1 - 4, sy_c + wr)
+        if bx1 > bx0 + 8 and by1 > by0 + 8:
+            draw.ellipse([bx0, by0, bx1, by1], outline=wcol, width=2)
+
+    # Local greedy wave pulsing out from currently popped Min-Heap node active_u
+    au_x, au_y = coords[active_u]
+    local_u = (t * 1.15) % 1.0
+    local_r = node_r + 6 + int(42 * local_u)
+    lbx0 = max(gx0 + 4, au_x - local_r)
+    lby0 = max(gy0 + 4, au_y - local_r)
+    lbx1 = min(gx1 - 4, au_x + local_r)
+    lby1 = min(gy1 - 4, au_y + local_r)
+    if lbx1 > lbx0 + 6 and lby1 > lby0 + 6:
+        lcol = lerp_rgb((251, 191, 36) if not path_locked else (52, 211, 153), (12, 22, 42), local_u * 0.75)
+        draw.ellipse([lbx0, lby0, lbx1, lby1], outline=lcol, width=3)
+
+    # 3. Draw weighted directed edges + explicit weight badges + relaxation packets
+    for ei, (u, v, wt, perp_off) in enumerate(edges):
+        xu, yu = coords[u]
+        xv, yv = coords[v]
+        dx, dy = float(xv - xu), float(yv - yu)
+        dist = max(1.0, math.hypot(dx, dy))
+        ux, uy = dx / dist, dy / dist
+
+        p1x = xu + ux * (node_r + 5)
+        p1y = yu + uy * (node_r + 5)
+        p2x = xv - ux * (node_r + 9)
+        p2y = yv - uy * (node_r + 9)
+
+        is_sp = (u, v) in shortest_edge_set
+        is_relaxing = ei in active_edge_idxs
+        is_explored = (u in settled_set)
+
+        if path_locked and is_sp:
+            # Glowing emerald shortest-path aura + bright core
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=(16, 110, 82), width=11)
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=(52, 211, 153), width=5)
+            edge_col = (52, 211, 153)
+        elif is_relaxing:
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=(120, 88, 20), width=8)
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=(251, 191, 36), width=4)
+            edge_col = (251, 191, 36)
+        elif is_explored:
+            edge_col = (56, 189, 248)
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=edge_col, width=3)
+        else:
+            edge_col = (51, 68, 98)
+            draw.line([(p1x, p1y), (p2x, p2y)], fill=edge_col, width=2)
+
+        # Crisp directional arrowhead
+        ah_len = 10.0
+        ah_wid = 5.5
+        draw.polygon(
+            [
+                (p2x, p2y),
+                (p2x - ux * ah_len - uy * ah_wid, p2y - uy * ah_len + ux * ah_wid),
+                (p2x - ux * ah_len + uy * ah_wid, p2y - uy * ah_len - ux * ah_wid),
+            ],
+            fill=lerp_rgb(edge_col, (255, 255, 255), 0.35),
+        )
+
+        # Animated greedy relaxation probe packets along active / explored edges
+        if is_relaxing or (is_explored and not path_locked):
+            pkt_col = (251, 191, 36) if is_relaxing else (34, 211, 238)
+            pu = (t * (1.25 if is_relaxing else 0.72) + ei * 0.23) % 1.0
+            px_p = lerp(p1x, p2x, pu)
+            py_p = lerp(p1y, p2y, pu)
+            tu = max(0.0, pu - 0.22)
+            draw.line([(lerp(p1x, p2x, tu), lerp(p1y, p2y, tu)), (px_p, py_p)], fill=pkt_col, width=4)
+            draw.ellipse([px_p - 6, py_p - 6, px_p + 6, py_p + 6], fill=(255, 255, 255), outline=pkt_col, width=2)
+
+        # Explicit edge-weight badge pill (2, 4, 1, 7, 3, ...)
+        mx = (p1x + p2x) * 0.5 - uy * perp_off
+        my = (p1y + p2y) * 0.5 + ux * perp_off
+        wt_s = str(wt)
+        wb = draw.textbbox((0, 0), wt_s, font=fonts["mono_xs"])
+        ww_t, wh_t = wb[2] - wb[0], wb[3] - wb[1]
+        bw_p = max(22, ww_t + 12)
+        bh_p = max(18, wh_t + 6)
+        bx0 = int(mx - bw_p / 2)
+        by0 = int(my - bh_p / 2)
+        bx1 = bx0 + bw_p
+        by1 = by0 + bh_p
+        if path_locked and is_sp:
+            bg_b, fg_b, out_b = (6, 78, 59), (167, 243, 208), (52, 211, 153)
+        elif is_relaxing:
+            bg_b, fg_b, out_b = (113, 63, 18), (254, 240, 138), (251, 191, 36)
+        else:
+            bg_b, fg_b, out_b = (15, 23, 42), (226, 232, 240), (71, 85, 105)
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=min(8, bh_p // 2), fill=bg_b, outline=out_b, width=2)
+        draw.text((bx0 + (bw_p - ww_t) // 2, by0 + (bh_p - wh_t) // 2 - 1), wt_s, font=fonts["mono_xs"], fill=fg_b)
+
+    # 4. Glowing emerald shortest-path sweep wave from S -> A -> B -> D -> T
+    sweep_prog = (t * 0.65) % 1.0 if path_locked else lerp(0.0, 0.85, ease_in_out_cubic(t_norm))
+    if path_locked or stage == 1:
+        seg_count = len(shortest_edges)
+        total_u = sweep_prog * seg_count
+        seg_i = min(seg_count - 1, int(total_u))
+        seg_f = total_u - seg_i
+        # Highlight completed portion of shortest path sweep in bright glowing emerald
+        for si_e in range(seg_i + 1):
+            u_s, v_s = shortest_edges[si_e]
+            x_a, y_a = coords[u_s]
+            x_b, y_b = coords[v_s]
+            frac_e = seg_f if si_e == seg_i else 1.0
+            ex_s = lerp(x_a, x_b, frac_e)
+            ey_s = lerp(y_a, y_b, frac_e)
+            if path_locked:
+                draw.line([(x_a, y_a), (ex_s, ey_s)], fill=(110, 231, 183), width=6)
+                draw.line([(x_a, y_a), (ex_s, ey_s)], fill=(236, 253, 245), width=2)
+            if si_e == seg_i:
+                # Glowing emerald comet head sweeping S -> T
+                hr = 10 if path_locked else 7
+                draw.ellipse([ex_s - hr - 5, ey_s - hr - 5, ex_s + hr + 5, ey_s + hr + 5], outline=(52, 211, 153), width=3)
+                draw.ellipse([ex_s - hr, ey_s - hr, ex_s + hr, ey_s + hr], fill=(236, 253, 245), outline=(16, 185, 129), width=3)
+
+    # 5. Draw 6 graph nodes (S, A, B, C, D, T) + live tentative distance pills (d=0, d=2, d=3, d=5, ...)
+    for k in range(n_nodes):
+        cx, cy = coords[k]
+        is_settled = k in settled_set
+        is_active = (k == active_u)
+        is_sp_node = k in shortest_node_set
+        pulse = 2.5 * math.sin(t * 5.2 + k * 0.9)
+        rad = max(14, int(node_r + (pulse if (is_active or (path_locked and is_sp_node)) else 0)))
+
+        if path_locked and is_sp_node:
+            col = (52, 211, 153)
+            core_fill = (6, 78, 59)
+            ring_col = (167, 243, 208)
+        elif is_active:
+            col = (251, 191, 36)
+            core_fill = (113, 63, 18)
+            ring_col = (254, 240, 138)
+        elif is_settled:
+            col = (34, 211, 238)
+            core_fill = (14, 52, 82)
+            ring_col = (165, 243, 252)
+        elif cur_dist[k] < INF:
+            col = (56, 189, 248)
+            core_fill = (15, 36, 66)
+            ring_col = (125, 211, 252)
+        else:
+            col = (71, 85, 105)
+            core_fill = (15, 23, 42)
+            ring_col = (100, 116, 139)
+
+        # Outer halo for active / shortest-path nodes
+        if is_active or (path_locked and is_sp_node):
+            hr2 = rad + 9
+            draw.ellipse([cx - hr2, cy - hr2, cx + hr2, cy + hr2], outline=col, width=2)
+
+        draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=core_fill, outline=ring_col, width=3)
+
+        # Centered node letter
+        lbl = labels[k]
+        lb = draw.textbbox((0, 0), lbl, font=fonts["bold_sm"])
+        lw, lh = lb[2] - lb[0], lb[3] - lb[1]
+        draw.text((cx - lw // 2, cy - lh // 2 - 2), lbl, font=fonts["bold_sm"], fill=(255, 255, 255))
+
+        # Live tentative distance pill (d=0, d=2, d=3, d=5, d=6, d=7, or d=∞)
+        d_txt = f"d={cur_dist[k]}" if cur_dist[k] < INF else "d=∞"
+        db = draw.textbbox((0, 0), d_txt, font=fonts["mono_xs"])
+        dw_t, dh_t = db[2] - db[0], db[3] - db[1]
+        pw_d = max(44, dw_t + 12)
+        ph_d = max(18, dh_t + 6)
+        dx0 = max(gx0 + 4, min(gx1 - 4 - pw_d, cx - pw_d // 2))
+        # Top nodes (A, C) put distance pill above; bottom/middle nodes put pill below
+        if k in (1, 3):
+            dy0 = max(gy0 + 4, cy - rad - ph_d - 5)
+        else:
+            dy0 = min(gy1 - 4 - ph_d, cy + rad + 5)
+        dy1 = dy0 + ph_d
+        if dy1 > dy0 + 4 and dx0 + pw_d > dx0 + 4:
+            pill_bg = (6, 78, 59) if (path_locked and is_sp_node) else ((92, 54, 14) if is_active else (15, 27, 48))
+            pill_out = (52, 211, 153) if (path_locked and is_sp_node) else col
+            draw.rounded_rectangle([dx0, dy0, dx0 + pw_d, dy1], radius=min(8, ph_d // 2), fill=pill_bg, outline=pill_out, width=2)
+            draw.text((dx0 + (pw_d - dw_t) // 2, dy0 + (ph_d - dh_t) // 2 - 1), d_txt, font=fonts["mono_xs"], fill=(248, 250, 252))
+
+    # 6. Live Tentative Distance & Min-Heap Relaxation Panel
+    px0, py0, px1, py1 = panel_rect
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=16, fill=(11, 19, 36), outline=(51, 65, 85), width=2)
+
+    status_left = f"MIN-HEAP  |  ĐÃ KHÓA: {len(settled_set)}/6"
+    status_right = "TỐI ƯU: 7" if path_locked else f"POP: {labels[active_u]}"
+    draw.text((px0 + 16, py0 + 10), status_left, font=fonts["mono_xs"], fill=(34, 211, 238))
+    srb = draw.textbbox((0, 0), status_right, font=fonts["mono_xs"])
+    srw = srb[2] - srb[0]
+    draw.text((max(px0 + 16, px1 - 16 - srw), py0 + 10), status_right, font=fonts["mono_xs"], fill=(52, 211, 153) if path_locked else (251, 191, 36))
+
+    bars_top = py0 + 38
+    bars_bot = py1 - 14
+    bars_h = max(72, bars_bot - bars_top)
+    row_h = max(12, bars_h // n_nodes)
+
+    for k in range(n_nodes):
+        ry = bars_top + k * row_h
+        is_settled = k in settled_set
+        is_sp_node = k in shortest_node_set
+        d_val = cur_dist[k]
+
+        if path_locked and is_sp_node:
+            bar_col = (52, 211, 153)
+        elif k == active_u:
+            bar_col = (251, 191, 36)
+        elif is_settled:
+            bar_col = (34, 211, 238)
+        elif d_val < INF:
+            bar_col = (56, 189, 248)
+        else:
+            bar_col = (71, 85, 105)
+
+        val_str = f"d={d_val}" if d_val < INF else "d=∞"
+        draw.text((px0 + 16, ry + 1), labels[k], font=fonts["mono_xs"], fill=bar_col)
+        vb = draw.textbbox((0, 0), val_str, font=fonts["mono_xs"])
+        vw_t = vb[2] - vb[0]
+        draw.text((max(px0 + 48, px1 - 16 - vw_t), ry + 1), val_str, font=fonts["mono_xs"], fill=(248, 250, 252))
+
+        track_x0 = px0 + 44
+        track_x1 = max(track_x0 + 24, px1 - 24 - vw_t)
+        bar_h_px = max(8, min(18, row_h - 6))
+        track_y0 = ry + max(1, (row_h - bar_h_px) // 2)
+        track_y1 = min(bars_bot, track_y0 + bar_h_px)
+
+        if track_y1 > track_y0 + 3 and track_x1 > track_x0 + 16:
+            rad_b = min(6, (track_y1 - track_y0) // 2)
+            draw.rounded_rectangle([track_x0, track_y0, track_x1, track_y1], radius=rad_b, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+            fill_ratio = 0.08 if d_val >= INF else max(0.14, min(1.0, (d_val + 1.0) / 10.0))
+            fill_w = max(12, int((track_x1 - track_x0) * fill_ratio))
+            fill_x1 = min(track_x1, track_x0 + fill_w)
+            draw.rounded_rectangle([track_x0, track_y0, fill_x1, track_y1], radius=rad_b, fill=bar_col)
+
+            # Sliding neon shimmer highlight along each tentative distance bar
+            shim_u = (t * 0.98 + k * 0.16) % 1.0
+            sx_l = track_x0 + int(max(0, fill_w - 22) * shim_u)
+            sx_r = min(fill_x1, sx_l + 18)
+            if sx_r > sx_l + 3 and track_y1 - 1 > track_y0 + 1:
+                draw.rounded_rectangle(
+                    [sx_l, track_y0 + 1, sx_r, track_y1 - 1],
+                    radius=max(1, rad_b - 1),
+                    fill=lerp_rgb(bar_col, (255, 255, 255), 0.55),
+                )
+
+    draw.text((x0 + pad, y1 - 44), step_note, font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -3426,6 +3803,7 @@ def main() -> None:
         "blackhole": "KEY: Rs = 2GM / c²  |  Trái Đất: 8.87mm  |  τ = t·√(1 - Rs/r)",
         "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Prior -> Likelihood -> Posterior",
         "pagerank": "KEY: PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti)  |  d = 0.85",
+        "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -3550,6 +3928,8 @@ def main() -> None:
             draw_bayes_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "pagerank":
             draw_pagerank_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "dijkstra":
+            draw_dijkstra_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

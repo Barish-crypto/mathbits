@@ -56,7 +56,8 @@ export type ViralVisualMode =
   | "idealgas"
   | "blackhole"
   | "bayes"
-  | "pagerank";
+  | "pagerank"
+  | "dijkstra";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -88,7 +89,10 @@ export function resolveViralVisualMode(
   if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
     return { visualMode: "pagerank", sortMode: "merge_sort" };
   }
-  if (/dijkstra|a\*|astar|pathfinding|tìm đường/.test(txt)) {
+  if (/dijkstra|đường đi ngắn nhất|duong di ngan nhat/.test(txt)) {
+    return { visualMode: "dijkstra", sortMode: "merge_sort" };
+  }
+  if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
   }
   if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
@@ -141,7 +145,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/neural|mạng nơ-ron|deep learning|backprop/.test(txt)) {
       return ["Mạng Nơ-ron học cách dự đoán", "chỉ bằng phép nhân ma trận?"];
     }
-    if (/dijkstra/.test(txt)) {
+    if (/dijkstra|đường đi ngắn nhất|duong di ngan nhat/.test(txt)) {
       return ["Google Maps tìm đường ngắn nhất", "giữa TRIỆU ngã tư nhờ Dijkstra!"];
     }
     if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
@@ -267,6 +271,7 @@ export async function renderViralMotionVideoOnly(params: {
       blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
       bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
       pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
+      dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Min-Heap Priority"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
