@@ -170,6 +170,16 @@ export interface M811ArtifactRecord {
   createdAt: string;
 }
 
+export interface M811MusicAttribution {
+  title: string;
+  provider: string;
+  author?: string;
+  license: string;
+  licenseUrl?: string;
+  sourceUrl?: string;
+  creditLine: string | null;
+}
+
 export interface M811QualitySummary {
   reportId: string;
   overallScore: number;

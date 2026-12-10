@@ -27,6 +27,7 @@ import {
 import {
   assertValidM811Transition,
   AUTONOMOUS_CURATED_CATALOG,
+  buildMusicAttribution,
   conductAutonomousResearch,
   isValidM811Transition,
   M811AutonomousCreatorService,
@@ -35,6 +36,7 @@ import {
   saveTopicQueueFile,
   selectAutonomousTopic,
   type M811AutonomousJob,
+  type M811MusicAttribution,
 } from "./index.js";
 import type { M87ComposedExperience } from "../m87/types.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
@@ -196,6 +198,23 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
 
     const offline = res.job.artifacts.find((a) => a.kind === "standalone_offline");
     assert.ok(offline && offline.validationStatus === "VALID");
+
+    const qualityReportArt = res.job.artifacts.find((a) => a.kind === "quality_report");
+    assert.ok(qualityReportArt && fs.existsSync(qualityReportArt.filePath), "Expected quality_and_provenance.json artifact");
+    assert.equal(path.dirname(qualityReportArt.filePath), path.dirname(mp4.filePath));
+    const provenanceJson = JSON.parse(fs.readFileSync(qualityReportArt.filePath, "utf8")) as {
+      musicAttribution?: M811MusicAttribution | null;
+    };
+    assert.ok(provenanceJson.musicAttribution, "Expected musicAttribution in quality_and_provenance.json");
+    assert.equal(provenanceJson.musicAttribution.title, res.job.audioSubtitleStatus.musicTrackTitle);
+    assert.equal(provenanceJson.musicAttribution.provider, res.job.audioSubtitleStatus.musicProvider);
+    assert.ok(provenanceJson.musicAttribution.license.length > 0, "Expected non-empty musicAttribution.license");
+    if (provenanceJson.musicAttribution.provider === "incompetech") {
+      assert.equal(
+        provenanceJson.musicAttribution.creditLine,
+        `Music: ${provenanceJson.musicAttribution.title} by Kevin MacLeod (incompetech.com) — CC BY 4.0`
+      );
+    }
 
     const srt = res.job.artifacts.find((a) => a.kind === "subtitle_srt");
     assert.ok(srt && fs.existsSync(srt.filePath), "Expected validated subtitle_srt artifact");
@@ -840,5 +859,54 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(resolveCoverAccentColor("physics"), "#38BDF8");
     assert.equal(resolveCoverAccentColor(undefined), "#38BDF8");
     assert.equal(resolveCoverAccentColor("unknown_domain"), "#38BDF8");
+  });
+
+  it("14. buildMusicAttribution formats CC BY 4.0 creditLine for Incompetech and metadata for other providers", () => {
+    const incomp = buildMusicAttribution({
+      title: "Volatile Reaction",
+      provider: "incompetech",
+      author: "Kevin MacLeod (incompetech.com)",
+      license: "Creative Commons Attribution 4.0 International (CC BY 4.0)",
+      licenseUrl: "https://creativecommons.org/licenses/by/4.0/",
+      sourceUrl: "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039",
+    });
+    assert.ok(incomp);
+    assert.equal(incomp.title, "Volatile Reaction");
+    assert.equal(incomp.provider, "incompetech");
+    assert.match(incomp.license, /CC BY 4\.0/);
+    assert.equal(
+      incomp.sourceUrl,
+      "https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1400039"
+    );
+    assert.equal(
+      incomp.creditLine,
+      "Music: Volatile Reaction by Kevin MacLeod (incompetech.com) — CC BY 4.0"
+    );
+
+    const incompDefaultLicense = buildMusicAttribution({
+      title: "Clash Defiant",
+      provider: "incompetech",
+    });
+    assert.ok(incompDefaultLicense);
+    assert.equal(incompDefaultLicense.license, "CC BY 4.0");
+    assert.equal(
+      incompDefaultLicense.creditLine,
+      "Music: Clash Defiant by Kevin MacLeod (incompetech.com) — CC BY 4.0"
+    );
+
+    const pixabay = buildMusicAttribution({
+      title: "Distant",
+      provider: "pixabay",
+      author: "UNIVERSEHERO",
+      license: "Pixabay Content License",
+      sourceUrl: "https://pixabay.com/music/cinematic-distant-110409/",
+    });
+    assert.ok(pixabay);
+    assert.equal(pixabay.title, "Distant");
+    assert.equal(pixabay.provider, "pixabay");
+    assert.equal(pixabay.license, "Pixabay Content License");
+    assert.equal(pixabay.creditLine, null);
+
+    assert.equal(buildMusicAttribution({}), null);
   });
 });

@@ -42,9 +42,50 @@ import {
   type M811ArtifactRecord,
   type M811AutonomousJob,
   type M811JobState,
+  type M811MusicAttribution,
   type M811TriggerOptions,
   type M811TriggerResult,
 } from "./types.js";
+
+export function buildMusicAttribution(input: {
+  title?: string | null;
+  provider?: string | null;
+  author?: string | null;
+  license?: string | null;
+  licenseUrl?: string | null;
+  sourceUrl?: string | null;
+}): M811MusicAttribution | null {
+  const title = (input.title ?? "").trim();
+  const provider = (input.provider ?? "").trim().toLowerCase();
+  if (!title && !provider) return null;
+
+  const resolvedTitle = title || "Unknown Track";
+  const resolvedProvider = provider || "local_music";
+  const explicitLicense = (input.license ?? "").trim();
+  const defaultLicenseByProvider: Record<string, string> = {
+    incompetech: "CC BY 4.0",
+    pixabay: "Pixabay Content License",
+    freepd: "CC0 1.0 Public Domain",
+    ffmpeg_local: "Generated locally (FFmpeg lavfi) — project-owned, free commercial use",
+  };
+  const license = explicitLicense || defaultLicenseByProvider[resolvedProvider] || "Royalty-free / local track";
+
+  const creditLine =
+    resolvedProvider === "incompetech"
+      ? `Music: ${resolvedTitle} by Kevin MacLeod (incompetech.com) — CC BY 4.0`
+      : null;
+
+  const out: M811MusicAttribution = {
+    title: resolvedTitle,
+    provider: resolvedProvider,
+    license,
+    creditLine,
+  };
+  if (input.author?.trim()) out.author = input.author.trim();
+  if (input.licenseUrl?.trim()) out.licenseUrl = input.licenseUrl.trim();
+  if (input.sourceUrl?.trim()) out.sourceUrl = input.sourceUrl.trim();
+  return out;
+}
 
 function sha256File(filePath: string): string {
   const hash = crypto.createHash("sha256");
@@ -595,6 +636,7 @@ export class M811AutonomousCreatorService {
       let loudnormApplied = false;
       let loudnormTargetLufs: number | undefined;
       let tiktokSafeZoneCompliant = true;
+      let musicAttribution: M811MusicAttribution | null = null;
 
       if (produceVideo) {
         stageStart = performance.now();
@@ -660,6 +702,14 @@ export class M811AutonomousCreatorService {
         if (typeof valMeta.musicProvider === "string" && valMeta.musicProvider.length > 0) {
           job.audioSubtitleStatus.musicProvider = valMeta.musicProvider;
         }
+        musicAttribution = buildMusicAttribution({
+          title: typeof valMeta.musicTrackTitle === "string" ? valMeta.musicTrackTitle : null,
+          provider: typeof valMeta.musicProvider === "string" ? valMeta.musicProvider : null,
+          author: typeof valMeta.musicAuthor === "string" ? valMeta.musicAuthor : null,
+          license: typeof valMeta.musicLicense === "string" ? valMeta.musicLicense : null,
+          licenseUrl: typeof valMeta.musicLicenseUrl === "string" ? valMeta.musicLicenseUrl : null,
+          sourceUrl: typeof valMeta.musicSourceUrl === "string" ? valMeta.musicSourceUrl : null,
+        });
 
         for (const art of mp4Export.artifacts) {
           let srcPath = art.internalPath;
@@ -867,6 +917,7 @@ export class M811AutonomousCreatorService {
         modelsExecuted: job.modelsExecuted,
         qualityReport: qr,
         visualFrameQa,
+        musicAttribution,
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
         versionId: job.versionId,

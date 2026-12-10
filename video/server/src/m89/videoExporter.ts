@@ -157,6 +157,10 @@ export interface VideoExportOutput {
   audioMode: M89AudioMode;
   musicTrackTitle?: string;
   musicProvider?: string;
+  musicAuthor?: string;
+  musicLicense?: string;
+  musicLicenseUrl?: string;
+  musicSourceUrl?: string;
   loudnormApplied?: boolean;
   loudnormTargetLufs?: number;
   tiktokSafeZoneCompliant?: boolean;
@@ -389,6 +393,10 @@ export async function renderExperienceToMp4(params: {
     const mp4Path = path.join(outputDir, "experience.mp4");
     let musicTrackTitle: string | undefined;
     let musicProvider: string | undefined;
+    let musicAuthor: string | undefined;
+    let musicLicense: string | undefined;
+    let musicLicenseUrl: string | undefined;
+    let musicSourceUrl: string | undefined;
     let loudnormApplied = false;
 
     if (options.includeAudio !== false) {
@@ -415,6 +423,10 @@ export async function renderExperienceToMp4(params: {
       }
       musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
+      musicAuthor = musicRes.attribution?.author;
+      musicLicense = musicRes.attribution?.license;
+      musicLicenseUrl = musicRes.attribution?.licenseUrl;
+      musicSourceUrl = musicRes.attribution?.sourceUrl;
       if (musicTrackTitle && musicProvider !== "ffmpeg_local") {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
@@ -488,6 +500,10 @@ export async function renderExperienceToMp4(params: {
       audioMode,
       musicTrackTitle,
       musicProvider,
+      musicAuthor,
+      musicLicense,
+      musicLicenseUrl,
+      musicSourceUrl,
       loudnormApplied,
       loudnormTargetLufs: loudnormApplied ? -14 : undefined,
       tiktokSafeZoneCompliant: allSafeZoneCompliant,
@@ -516,6 +532,10 @@ export async function validateExportedMp4(params: {
   audioMode?: M89AudioMode;
   musicTrackTitle?: string;
   musicProvider?: string;
+  musicAuthor?: string;
+  musicLicense?: string;
+  musicLicenseUrl?: string;
+  musicSourceUrl?: string;
   loudnormApplied?: boolean;
   loudnormTargetLufs?: number;
   tiktokSafeZoneCompliant?: boolean;
@@ -581,6 +601,10 @@ export async function validateExportedMp4(params: {
   metadata.voiceUsed = (params.audioMode ?? "music_only") !== "music_only";
   if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
   if (params.musicProvider) metadata.musicProvider = params.musicProvider;
+  if (params.musicAuthor) metadata.musicAuthor = params.musicAuthor;
+  if (params.musicLicense) metadata.musicLicense = params.musicLicense;
+  if (params.musicLicenseUrl) metadata.musicLicenseUrl = params.musicLicenseUrl;
+  if (params.musicSourceUrl) metadata.musicSourceUrl = params.musicSourceUrl;
   if (params.loudnormApplied !== undefined) metadata.loudnormApplied = params.loudnormApplied;
   if (params.loudnormTargetLufs !== undefined) metadata.loudnormTargetLufs = params.loudnormTargetLufs;
   if (params.tiktokSafeZoneCompliant !== undefined) metadata.tiktokSafeZoneCompliant = params.tiktokSafeZoneCompliant;
