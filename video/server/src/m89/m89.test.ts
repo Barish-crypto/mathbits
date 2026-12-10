@@ -807,34 +807,35 @@ describe("M8.9 — Universal Experience Exporter", () => {
     }
     assert.equal(localizeMetricLabel("integralArea", "vi"), "DIỆN TÍCH");
 
-    // 2. All 8 visual modes in viralMotionRenderer.py render 0..4 scenes x edge timestamps with ZERO Pillow ValueError
+    // 2. All 10 visual modes in viralMotionRenderer.py render 0..4 scenes x edge timestamps in BOTH 9:16 & 16:9 with ZERO Pillow ValueError
     const pyCheck = [
       "import sys",
       "sys.path.insert(0, 'src/m89')",
       "import viralMotionRenderer as v",
       "from PIL import Image, ImageDraw",
-      "img = Image.new('RGB', (1080, 1920), (8, 12, 24))",
+      "img = Image.new('RGB', (1920, 1920), (8, 12, 24))",
       "draw = ImageDraw.Draw(img)",
       "fonts = {k: v.load_font(v.BOLD_FONTS if 'bold' in k or k=='cap' else v.MONO_FONTS, sz) for k, sz in [('bold_xl',58),('bold_lg',44),('bold_md',36),('bold_sm',30),('bold_xs',24),('mono_md',32),('mono_sm',25),('mono_xs',21),('cap',42)]}",
-      "rect = (52, 420, 1028, 1290)",
+      "rects = [(52, 420, 1028, 1290), (52, 230, 1200, 770)]",
       "accent = (34, 211, 238)",
       "events = v.build_sorting_events('quick_sort', [68, 22, 85, 41, 14, 93, 52, 30])",
-      "for s_idx in range(5):",
-      "    for tn in (0.0, 0.01, 0.5, 1.0):",
-      "        t = s_idx * 6.0 + tn * 6.0",
-      "        v.draw_sorting_stage(draw, rect, t, tn, tn, s_idx, 'quick_sort', events, accent, fonts)",
-      "        v.draw_neural_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_binary_search_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_crypto_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_physics_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_dna_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_calculus_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_astar_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_chemistry_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "        v.draw_astronomy_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_10_MODES')",
+      "for rect in rects:",
+      "    for s_idx in range(5):",
+      "        for tn in (0.0, 0.01, 0.5, 1.0):",
+      "            t = s_idx * 6.0 + tn * 6.0",
+      "            v.draw_sorting_stage(draw, rect, t, tn, tn, s_idx, 'quick_sort', events, accent, fonts)",
+      "            v.draw_neural_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_binary_search_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_crypto_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_physics_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_dna_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_calculus_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_astar_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_chemistry_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_astronomy_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_10_MODES_916_169')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_10_MODES/);
+    assert.match(out, /OK_ALL_10_MODES_916_169/);
   });
 });
