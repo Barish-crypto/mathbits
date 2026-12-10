@@ -824,27 +824,37 @@ export function M811AutonomousCreator() {
         </details>
       </section>
 
-      {/* Unified Quick Access Hub — pure Next.js <Link> cards (zero extra <button> elements) */}
+      {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
         aria-label="Quick Access Hub"
-        className="ku-card rounded-2xl p-6 space-y-4"
+        className="ku-card rounded-2xl overflow-hidden"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-              Quick Access Hub
-            </h2>
-            <p className="text-xs text-slate-500">
-              Jump directly into any MathBits studio, pipeline, or operations console.
-            </p>
-          </div>
-          <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-            {QUICK_ACCESS_HUB.length} modules
-          </span>
-        </div>
+        <details className="group">
+          <summary className="list-none cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 px-6 py-4 hover:bg-slate-900/60 transition [&::-webkit-details-marker]:hidden">
+            <div className="flex items-center gap-3">
+              <span
+                aria-hidden="true"
+                className="inline-block text-xs text-slate-400 transition-transform duration-200 group-open:rotate-180"
+              >
+                ▾
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
+                  All Studios & Modules
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Click to expand quick links to legacy studios & operations consoles.
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
+              {QUICK_ACCESS_HUB.length} modules
+            </span>
+          </summary>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+          <div className="px-6 pb-6 pt-2 border-t border-slate-800/70">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
           {QUICK_ACCESS_HUB.map((item) => (
             <Link
               key={item.href}
@@ -877,7 +887,9 @@ export function M811AutonomousCreator() {
               </span>
             </Link>
           ))}
-        </div>
+            </div>
+          </div>
+        </details>
       </section>
     </div>
   );

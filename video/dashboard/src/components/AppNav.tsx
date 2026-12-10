@@ -88,9 +88,14 @@ export function AppNav() {
           <nav
             data-testid="m811-module-nav"
             className="flex flex-wrap items-center gap-x-1 gap-y-1 min-w-0"
-            aria-label="Platform Modules"
+            aria-label="Core Navigation"
           >
-            {STUDIO_MODULE_NAV.map((l) => {
+            {[
+              { href: "/create", label: "Create" },
+              { href: "/studio", label: "Studio" },
+              { href: "/jobs", label: "Jobs" },
+              { href: "/settings", label: "Settings" },
+            ].map((l) => {
               const active = isActivePath(pathname, l.href);
               return (
                 <Link
@@ -107,23 +112,6 @@ export function AppNav() {
                 </Link>
               );
             })}
-
-            <details className="relative">
-              <summary className="list-none cursor-pointer rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-slate-300 hover:text-white hover:bg-slate-800/70 transition whitespace-nowrap select-none">
-                Modules ▾
-              </summary>
-              <div className="absolute right-0 mt-2 w-56 rounded-xl border border-slate-700/80 bg-slate-950/95 backdrop-blur-xl p-2 shadow-2xl z-50 flex flex-col gap-0.5 max-h-[70vh] overflow-y-auto">
-                {MORE_MODULES_NAV.map((l) => (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    className="rounded-lg px-2.5 py-1.5 text-xs text-slate-300 hover:text-white hover:bg-slate-800/80 transition"
-                  >
-                    {l.label}
-                  </Link>
-                ))}
-              </div>
-            </details>
           </nav>
 
           <span className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap">
