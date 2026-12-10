@@ -102,6 +102,28 @@ interface UnifiedJobPayload {
     logs: Array<{ timestamp: string; level: string; stage: string; message: string }>;
     error: { category: string; message: string } | null;
     warnings: string[];
+    m7_intelligence?: {
+      m710_plan_id: string;
+      production_mode: string;
+      selected_template: string;
+      simulation_required: boolean;
+      simulation_status: string;
+      audio_provider: string;
+      selected_skills: Array<{ skillId: string; role: string; skillFileExists: boolean }>;
+      m79_evaluation: {
+        report_id: string;
+        before_status: string;
+        after_status: string;
+        resolved_defect_codes: string[];
+        human_review_status: string;
+        verification_taxonomy: {
+          automatically_verified: string[];
+          model_assisted_assessment: string[];
+          human_reviewed: string[];
+          not_verified: string[];
+        };
+      } | null;
+    } | null;
     audit_events: Array<{ timestamp: string; action: string; from_status: string | null; to_status: string | null; detail: string }>;
   };
   outcome: string;
@@ -492,6 +514,28 @@ export function M69UnifiedJobDetail({ jobId }: { jobId: string }) {
               {videoResult.sha256 && (
                 <div className="text-xs font-mono bg-gray-950 p-2.5 rounded border border-gray-800 break-all text-gray-300">
                   <span className="text-gray-500">SHA256: </span>{videoResult.sha256}
+                </div>
+              )}
+
+              {job.m7_intelligence && (
+                <div
+                  data-testid="m711-job-detail-intelligence"
+                  className="rounded-lg border border-violet-700/70 bg-slate-950 p-3 text-xs space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <strong className="text-violet-200">M7.11 Production Intelligence &amp; M7.9 Educational Quality</strong>
+                    <span className="font-mono text-[11px] text-violet-300">
+                      Mode: {job.m7_intelligence.production_mode} · Template: {job.m7_intelligence.selected_template}
+                    </span>
+                  </div>
+                  <div className="text-gray-300">
+                    <strong>Skills Routed:</strong> {job.m7_intelligence.selected_skills.map((s) => s.skillId).join(", ")}
+                  </div>
+                  {job.m7_intelligence.m79_evaluation && (
+                    <div className="text-sky-200">
+                      <strong>M7.9 Educational Quality:</strong> {job.m7_intelligence.m79_evaluation.before_status} → {job.m7_intelligence.m79_evaluation.after_status} · Human Review: {job.m7_intelligence.m79_evaluation.human_review_status}
+                    </div>
+                  )}
                 </div>
               )}
 

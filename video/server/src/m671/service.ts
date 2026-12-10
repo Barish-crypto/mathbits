@@ -37,6 +37,11 @@ import {
 import type { AuthUser } from "../security/authMiddleware.js";
 import { M6ToM4ProductionAdapter, parseSrtPreview, type M4ProductionBundle } from "./m4Adapter.js";
 import {
+  buildHumanProgressMilestones,
+  buildM711ProductionIntelligence,
+  evaluateM711EducationalQuality,
+} from "../m711/index.js";
+import {
   M671_DOMAIN_CAPABILITIES,
   computeCreateIdempotencyKey,
   makeM671Error,
@@ -241,6 +246,7 @@ export class M671UnifiedCreateService {
     record.completed_stage_count = prog.completed;
     record.total_stage_count = prog.total;
     record.progress_pct = prog.pct;
+    record.progress_milestones = buildHumanProgressMilestones(record.stages);
 
     this.db
       .prepare(
@@ -1320,9 +1326,35 @@ export class M671UnifiedCreateService {
       };
     });
 
-    // 2. TOPIC_UNDERSTANDING
-    reg("TOPIC_UNDERSTANDING", async (_ctx, record) => {
-      this.transitionM6Safe(record.m6_job_id, "PLANNING", "Understanding educational topic");
+    // 2. TOPIC_UNDERSTANDING (M7.11 -> Real M7.10 Production Intelligence + M1 Skill Routing)
+    reg("TOPIC_UNDERSTANDING", async (_ctx, record, run) => {
+      this.transitionM6Safe(record.m6_job_id, "PLANNING", "Understanding educational topic via M7.10 Production Brain");
+      let m710ArtId: string | null = null;
+      try {
+        const { plan, summary } = await buildM711ProductionIntelligence({
+          db: this.db,
+          jobId: record.create_job_id,
+          ownerId: record.owner_id,
+          request: record.request,
+        });
+        record.m7_intelligence = summary;
+        this.saveRecord(record);
+        m710ArtId = this.registerM64ContentIdempotent(record, run, {
+          logicalKey: "m710_production_intelligence_plan",
+          type: "KNOWLEDGE_GRAPH",
+          name: `M7.10 ProductionIntelligencePlan (${plan.productionMode})`,
+          nodeId: "TOPIC_UNDERSTANDING",
+          producer: "m710:universal_production_intelligence",
+          content: plan,
+        });
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        if (msg.startsWith("SECURITY_REJECTED")) {
+          throw new WorkflowExecutionError(msg, "VALIDATION");
+        }
+        record.warnings.push(`M7.10 intelligence planning warning: ${msg}`);
+        this.saveRecord(record);
+      }
       return {
         output: {
           stage_id: "TOPIC_UNDERSTANDING",
@@ -1331,7 +1363,10 @@ export class M671UnifiedCreateService {
           language: record.request.language,
           target_audience: record.request.target_audience,
           objectives_count: record.request.learning_objectives.length,
+          m710_plan_id: record.m7_intelligence?.m710_plan_id ?? null,
+          selected_skills_count: record.m7_intelligence?.selected_skills.length ?? 0,
         },
+        artifactIds: m710ArtId ? [m710ArtId] : [],
       };
     });
 
@@ -1880,6 +1915,7 @@ export class M671UnifiedCreateService {
       };
       this.saveRecord(record);
 
+      const artIds: string[] = [];
       const artId = qc
         ? this.registerM64ContentIdempotent(record, run, {
             logicalKey: "qc_report",
@@ -1890,6 +1926,40 @@ export class M671UnifiedCreateService {
             content: qc,
           })
         : null;
+      if (artId) artIds.push(artId);
+
+      // M7.11 -> Real M7.9 Educational Quality Evaluation & Bounded Optimization on actual rendered MP4/bundle
+      const m79Res = await evaluateM711EducationalQuality({
+        db: this.db,
+        jobId: record.create_job_id,
+        ownerId: record.owner_id,
+        request: record.request,
+        domain: record.detected_domain || record.m7_intelligence?.domain || "general_science",
+        bundle,
+        simulationRequired: Boolean(record.m7_intelligence?.simulation_required),
+        humanReviewRequired: record.request.quality_requirements.tier === "strict_scientific",
+      });
+      if (record.m7_intelligence) {
+        record.m7_intelligence.m79_evaluation = m79Res.summary;
+      }
+      this.saveRecord(record);
+
+      const m79ArtId = this.registerM64ContentIdempotent(record, run, {
+        logicalKey: "m79_educational_quality_report",
+        type: "QC_REPORT",
+        name: `M7.9 Educational Quality Report (${m79Res.summary.after_status})`,
+        nodeId: "QUALITY_CONTROL",
+        producer: "m79:educational_quality_optimizer",
+        content: m79Res.fullReport,
+      });
+      if (m79ArtId) artIds.push(m79ArtId);
+
+      if (m79Res.blocked) {
+        throw new WorkflowExecutionError(
+          `M7.9 Educational Quality hard gate blocked delivery: ${m79Res.rationale}`,
+          "SCIENTIFIC"
+        );
+      }
 
       return {
         output: {
@@ -1898,8 +1968,10 @@ export class M671UnifiedCreateService {
           scientific_status: sciStatus,
           technical_status: record.technical_qc.status,
           overall_score: record.technical_qc.overall_score,
+          m79_status: m79Res.summary.after_status,
+          m79_resolved_defects: m79Res.summary.resolved_defect_codes,
         },
-        artifactIds: artId ? [artId] : [],
+        artifactIds: artIds,
       };
     });
 

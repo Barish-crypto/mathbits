@@ -792,4 +792,16 @@ describe("Dashboard Brand/VS smoke (route + page wiring)", () => {
     assert.match(createStudio, /Preview Production Intelligence \(M7\.10\)/);
     assert.match(createStudio, /FULL_AUTONOMOUS/);
   });
+
+  it("M7.11 One-Click Universal Video Creator hero, real 9-milestone progress & unified result integrated", () => {
+    const createStudio = read("../components/CreateUnifiedStudio.tsx");
+    const jobDetail = read("../components/M69UnifiedJobDetail.tsx");
+    assert.match(createStudio, /m711-one-click-hero/);
+    assert.match(createStudio, /m711-topic-input/);
+    assert.match(createStudio, /m711-one-click-submit/);
+    assert.match(createStudio, /CREATE VIDEO/);
+    assert.match(createStudio, /m711-one-click-progress/);
+    assert.match(createStudio, /m711-final-result/);
+    assert.match(jobDetail, /m711-job-detail-intelligence/);
+  });
 });

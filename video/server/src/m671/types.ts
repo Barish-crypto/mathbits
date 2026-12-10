@@ -296,6 +296,7 @@ export interface M671TraceabilityView {
 }
 
 import type { M68JobObservabilityView } from "../m68/types.js";
+import type { M711IntelligenceSummary, M711ProgressMilestone } from "../m711/index.js";
 
 export interface M671LogEntry {
   timestamp: string;
@@ -384,6 +385,8 @@ export interface M671CreateJobRecord {
   error: M671ErrorDetail | null;
   warnings: string[];
   observability?: M68JobObservabilityView | null;
+  m7_intelligence?: M711IntelligenceSummary | null;
+  progress_milestones?: M711ProgressMilestone[];
   audit_events: Array<{
     timestamp: string;
     action: string;

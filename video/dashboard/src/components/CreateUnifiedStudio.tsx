@@ -179,6 +179,38 @@ interface UnifiedCreateJob {
     }>;
   } | null;
   logs: Array<{ timestamp: string; level: string; stage: string; message: string }>;
+  progress_milestones?: Array<{
+    key: string;
+    label: string;
+    status: "COMPLETED" | "RUNNING" | "WAITING" | "FAILED" | "BLOCKED" | "SKIPPED";
+    backedByStages: string[];
+  }>;
+  m7_intelligence?: {
+    m710_plan_id: string;
+    production_mode: string;
+    domain: string;
+    selected_template: string;
+    research_depth: string;
+    explanation_strategy: string;
+    narrative_structure: string;
+    simulation_required: boolean;
+    simulation_status: string;
+    audio_provider: string;
+    selected_skills: Array<{ skillId: string; role: string; skillFileExists: boolean }>;
+    m79_evaluation: {
+      report_id: string;
+      before_status: string;
+      after_status: string;
+      resolved_defect_codes: string[];
+      human_review_status: string;
+      verification_taxonomy: {
+        automatically_verified: string[];
+        model_assisted_assessment: string[];
+        human_reviewed: string[];
+        not_verified: string[];
+      };
+    } | null;
+  } | null;
   error: {
     stage: string;
     category: string;
@@ -1298,22 +1330,27 @@ export function CreateUnifiedStudio({
 
   return (
     <div className="space-y-6">
-      {/* ── Unified Pipeline Architecture Banner + Live M6 Telemetry ── */}
-      <section className="rounded-xl border border-cyan-700/60 bg-gradient-to-br from-slate-900 via-gray-900 to-cyan-950/30 p-5 space-y-3">
+      {/* ── M7.11 One-Click Universal Video Creator Hero ── */}
+      <section
+        data-testid="m711-one-click-hero"
+        className="rounded-xl border border-emerald-500/70 bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950/30 p-5 space-y-4"
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <span className="rounded bg-cyan-500/20 border border-cyan-400/50 px-2 py-0.5 text-[11px] font-mono text-cyan-200">
-                M6.7.1 UNIFIED CREATE
+              <span className="rounded bg-emerald-500/20 border border-emerald-400/50 px-2 py-0.5 text-[11px] font-mono text-emerald-200">
+                M7.11 ONE-CLICK CREATE
               </span>
               <h2 className="text-lg font-bold text-white">
                 {uiLang === "en"
-                  ? "Unified M4 × M6 Educational Video Production Pipeline"
-                  : "Luồng Sản Xuất Video Giáo Dục Thống Nhất M4 × M6"}
+                  ? "Universal Educational Video Creator"
+                  : "Trình Tạo Video Giáo Dục Tự Động Một Chạm"}
               </h2>
             </div>
             <p className="text-xs text-gray-300 mt-1">
-              CREATE → M6.1 Job Control Plane → M6.7 Template Selection → M6.2 Executable DAG → M6.3/M6.6 Scheduler → M4 Production Adapter (Research · Script · Storyboard · Viz · Motion · Audio · Render) → M6.4 SHA256 Artifacts → M6.5 Traceability → Result.
+              {uiLang === "en"
+                ? "Enter a topic and click CREATE VIDEO once — M7 Production Brain, M6 Operating System, M4 Video Engine, and M7.9 Quality Gate run automatically with intelligent defaults."
+                : "Nhập chủ đề và bấm CREATE VIDEO đúng một lần — M7, M6, M4 và kiểm định chất lượng M7.9 tự động phối hợp trọn gói."}
             </p>
           </div>
           {caps && (
@@ -1332,6 +1369,80 @@ export function CreateUnifiedStudio({
               </span>
             </div>
           )}
+        </div>
+
+        <div className="flex flex-col sm:flex-row gap-3">
+          <input
+            data-testid="m711-topic-input"
+            type="text"
+            value={topic}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              onSyncTopic?.(e.target.value);
+            }}
+            placeholder={
+              uiLang === "en"
+                ? "Enter any educational topic (e.g. Fourier Series and Signal Reconstruction, Photosynthesis, Merge Sort)"
+                : "Nhập chủ đề giáo dục (VD: Giải thích thuyết tương đối rộng, Quang hợp, Merge Sort)"
+            }
+            className="flex-1 rounded-lg border border-emerald-700/70 bg-slate-950 px-4 py-3 text-sm text-white focus:border-emerald-400 focus:outline-none"
+          />
+          <button
+            data-testid="m711-one-click-submit"
+            type="button"
+            disabled={submitBusy || !topic.trim()}
+            onClick={(e) => void handleSubmitUnified(e as unknown as React.FormEvent)}
+            className="rounded-lg bg-emerald-500 hover:bg-emerald-400 px-6 py-3 text-sm font-bold text-slate-950 disabled:opacity-50 whitespace-nowrap"
+          >
+            {submitBusy
+              ? uiLang === "en" ? "Creating Video…" : "Đang tạo video…"
+              : "CREATE VIDEO"}
+          </button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-gray-400">
+          <span>{uiLang === "en" ? "Quick topics:" : "Gợi ý nhanh:"}</span>
+          {[
+            "Fourier Series and Signal Reconstruction",
+            "Electromagnetic Induction",
+            "Photosynthesis",
+            "Neural Network Backpropagation",
+            "Molecular Orbitals and Chemical Bonding",
+            "Merge Sort Algorithm Visualization",
+          ].map((sample) => (
+            <button
+              key={sample}
+              type="button"
+              onClick={() => {
+                setTopic(sample);
+                onSyncTopic?.(sample);
+              }}
+              className="rounded border border-emerald-800/60 bg-emerald-950/30 px-2 py-0.5 text-[11px] text-emerald-200 hover:border-emerald-400"
+            >
+              {sample}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* ── Unified Pipeline Architecture Banner + Live M6 Telemetry ── */}
+      <section className="rounded-xl border border-cyan-700/60 bg-gradient-to-br from-slate-900 via-gray-900 to-cyan-950/30 p-5 space-y-3">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-cyan-500/20 border border-cyan-400/50 px-2 py-0.5 text-[11px] font-mono text-cyan-200">
+                M6.7.1 UNIFIED CREATE
+              </span>
+              <h2 className="text-lg font-bold text-white">
+                {uiLang === "en"
+                  ? "Unified M4 × M6 Educational Video Production Pipeline"
+                  : "Luồng Sản Xuất Video Giáo Dục Thống Nhất M4 × M6"}
+              </h2>
+            </div>
+            <p className="text-xs text-gray-300 mt-1">
+              CREATE → M7.10 Production Brain (M7.1–M7.8) → M6.1 Job Control Plane → M6.7 Template Selection → M6.2 Executable DAG → M6.3/M6.6 Scheduler → M4 Production Engine → M7.9 Educational Quality Gate → M6.4 SHA256 Artifacts → M6.5 Traceability → Final Video Result.
+            </p>
+          </div>
         </div>
       </section>
 
@@ -2693,6 +2804,79 @@ export function CreateUnifiedStudio({
               </button>
             </div>
           </div>
+
+          {/* M7.11 Real Backend-Driven 9-Milestone Progress Tracker (Zero Fake Timers) */}
+          {activeJob.progress_milestones && activeJob.progress_milestones.length > 0 && (
+            <div
+              data-testid="m711-one-click-progress"
+              className="rounded-lg border border-gray-800 bg-slate-950/90 p-3.5 space-y-2"
+            >
+              <div className="flex items-center justify-between text-xs">
+                <strong className="text-emerald-300">
+                  M7.11 Live Production Progress (Persisted Backend State)
+                </strong>
+                <a
+                  href={`/jobs/${encodeURIComponent(activeJob.create_job_id)}`}
+                  className="text-cyan-300 hover:underline font-mono text-[11px]"
+                >
+                  Open Unified Result Page →
+                </a>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                {activeJob.progress_milestones.map((m) => (
+                  <div
+                    key={m.key}
+                    className="flex items-center justify-between rounded border border-gray-800 bg-gray-900/70 px-2.5 py-1.5"
+                  >
+                    <span className="text-gray-200">{m.label}</span>
+                    <span className={`font-mono text-[10px] px-1.5 py-0.5 rounded border ${statusTone(m.status)}`}>
+                      {m.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* M7.11 Unified Final Intelligence, M1 Skills & M7.9 Verification Summary */}
+          {activeJob.m7_intelligence && (
+            <div
+              data-testid="m711-final-result"
+              className="rounded-lg border border-violet-700/70 bg-slate-950/90 p-3.5 text-xs space-y-2"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-violet-900/60 pb-1.5">
+                <strong className="text-violet-200">
+                  M7.10 Production Brain × M7.9 Educational Quality × M1 Skills
+                </strong>
+                <span className="font-mono text-[11px] text-violet-300">
+                  Mode: {activeJob.m7_intelligence.production_mode} · Template: {activeJob.m7_intelligence.selected_template}
+                </span>
+              </div>
+              <div className="text-gray-300">
+                <strong>Skills Routed (Disk-Verified):</strong>{" "}
+                {activeJob.m7_intelligence.selected_skills
+                  .map((s) => `${s.skillId}${s.skillFileExists ? "" : " (missing)"}`)
+                  .join(", ")}
+              </div>
+              <div className="text-gray-300">
+                <strong>Strategy:</strong> Research={activeJob.m7_intelligence.research_depth} · Explanation={activeJob.m7_intelligence.explanation_strategy} · Narrative={activeJob.m7_intelligence.narrative_structure} · Simulation={String(activeJob.m7_intelligence.simulation_required)} ({activeJob.m7_intelligence.simulation_status}) · Audio={activeJob.m7_intelligence.audio_provider}
+              </div>
+              {activeJob.m7_intelligence.m79_evaluation && (
+                <div className="space-y-1 border-t border-gray-800 pt-2">
+                  <div className="text-sky-200">
+                    <strong>M7.9 Educational Quality:</strong> {activeJob.m7_intelligence.m79_evaluation.before_status} → <strong>{activeJob.m7_intelligence.m79_evaluation.after_status}</strong> · Human Review: {activeJob.m7_intelligence.m79_evaluation.human_review_status}
+                    {activeJob.m7_intelligence.m79_evaluation.resolved_defect_codes.length > 0 && (
+                      <> · Auto-Repaired: {activeJob.m7_intelligence.m79_evaluation.resolved_defect_codes.join(", ")}</>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 text-[11px] text-gray-400">
+                    <div><strong className="text-emerald-300">Automatically verified:</strong> {activeJob.m7_intelligence.m79_evaluation.verification_taxonomy.automatically_verified.join("; ")}</div>
+                    <div><strong className="text-amber-300">Not verified:</strong> {activeJob.m7_intelligence.m79_evaluation.verification_taxonomy.not_verified.join("; ")}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Real Backend Stage Progress Bar (Derived strictly from persisted M6.2 stages) */}
           <div className="space-y-1.5">

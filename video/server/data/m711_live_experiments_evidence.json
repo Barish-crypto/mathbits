@@ -1,0 +1,392 @@
+{
+  "generatedAt": "2026-12-10T01:43:27.631Z",
+  "totalTopics": 6,
+  "completedWithRealMp4": 6,
+  "distinctCompletedDomains": [
+    "mathematics",
+    "physics",
+    "biology",
+    "computer_science",
+    "chemistry"
+  ],
+  "experiments": [
+    {
+      "code": "1",
+      "topic": "Fourier Series and Signal Reconstruction",
+      "httpStatus": 201,
+      "createJobId": "create-1796866891950-3980be",
+      "m6JobId": "m6-1796866723933-8b1db2",
+      "workflowExecutionId": "wfexec-1796866892035-5ab45e",
+      "status": "COMPLETED",
+      "detectedDomain": "mathematics",
+      "detectedConcept": "fourier_series",
+      "templateId": "tpl-math-fourier-signal",
+      "m710PlanId": "m710-plan-96876afa58",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer",
+        "mathematics-visualizer",
+        "3d-motion-designer"
+      ],
+      "m79StatusBefore": "APPROVED_WITH_WARNINGS",
+      "m79StatusAfter": "APPROVED_WITH_WARNINGS",
+      "m79ResolvedDefects": [],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 16,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796866726620-d0d26f\\final.mp4",
+      "mp4Bytes": 922660,
+      "mp4Sha256": "8a456886aa2426ad64379a7fafa09812b13d303e92baef1b1a5ca7a87054f14a",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 307553,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_1_mathematics.png",
+        "bytes": 213602
+      },
+      "error": null,
+      "elapsedMs": 20176
+    },
+    {
+      "code": "2",
+      "topic": "Electromagnetic Induction",
+      "httpStatus": 201,
+      "createJobId": "create-1796866912126-82ae52",
+      "m6JobId": "m6-1796866912116-b0e8ed",
+      "workflowExecutionId": "wfexec-1796866912204-53a2a9",
+      "status": "COMPLETED",
+      "detectedDomain": "physics",
+      "detectedConcept": "electromagnetic_induction",
+      "templateId": "tpl-phys-electromagnetism",
+      "m710PlanId": "m710-plan-3bb9a76d31",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer",
+        "physics-simulator",
+        "3d-motion-designer"
+      ],
+      "m79StatusBefore": "BLOCKED",
+      "m79StatusAfter": "APPROVED_WITH_WARNINGS",
+      "m79ResolvedDefects": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE"
+      ],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 17,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796866912702-083717\\final.mp4",
+      "mp4Bytes": 1071519,
+      "mp4Sha256": "54ed4b4dccb59b4f2598578445728252c10b53cb1850ca7dfdf8831492ed1430",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 357173,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_2_physics.png",
+        "bytes": 260784
+      },
+      "error": null,
+      "elapsedMs": 19597
+    },
+    {
+      "code": "3",
+      "topic": "Photosynthesis",
+      "httpStatus": 201,
+      "createJobId": "create-1796866932071-a6a4a3",
+      "m6JobId": "m6-1796866932062-bab5c5",
+      "workflowExecutionId": "wfexec-1796866932150-bfa9aa",
+      "status": "COMPLETED",
+      "detectedDomain": "biology",
+      "detectedConcept": "photosynthesis",
+      "templateId": "tpl-bio-photosynthesis",
+      "m710PlanId": "m710-plan-49982c5ad7",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer"
+      ],
+      "m79StatusBefore": "BLOCKED",
+      "m79StatusAfter": "APPROVED",
+      "m79ResolvedDefects": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE"
+      ],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 20,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796866932617-b7d774\\final.mp4",
+      "mp4Bytes": 992778,
+      "mp4Sha256": "3be2a262b61dcf4acf01640f8a7290673c42b0d3d96fa0a4f9c5c069c3151203",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 330926,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_3_biology.png",
+        "bytes": 219751
+      },
+      "error": null,
+      "elapsedMs": 18098
+    },
+    {
+      "code": "4",
+      "topic": "Neural Network Backpropagation",
+      "httpStatus": 201,
+      "createJobId": "create-1796866950498-8a70c5",
+      "m6JobId": "m6-1796866950489-1ff4f1",
+      "workflowExecutionId": "wfexec-1796866950574-79a88d",
+      "status": "COMPLETED",
+      "detectedDomain": "computer_science",
+      "detectedConcept": "neural_learning",
+      "templateId": "tpl-cs-neural-networks",
+      "m710PlanId": "m710-plan-cf8483632d",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer",
+        "ai-visualization-engineer",
+        "3d-motion-designer"
+      ],
+      "m79StatusBefore": "BLOCKED",
+      "m79StatusAfter": "APPROVED_WITH_WARNINGS",
+      "m79ResolvedDefects": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE"
+      ],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 18,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796848940357-e78653\\final.mp4",
+      "mp4Bytes": 896138,
+      "mp4Sha256": "b0631d6c3e1919e931acd81b51dcfe1615ac363179cde6945bb5907d50efd6db",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 298712,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_4_computer_science.png",
+        "bytes": 169199
+      },
+      "error": null,
+      "elapsedMs": 17739
+    },
+    {
+      "code": "5",
+      "topic": "Molecular Orbitals and Chemical Bonding",
+      "httpStatus": 201,
+      "createJobId": "create-1796866968557-650896",
+      "m6JobId": "m6-1796866968546-cb442f",
+      "workflowExecutionId": "wfexec-1796866968638-752303",
+      "status": "COMPLETED",
+      "detectedDomain": "chemistry",
+      "detectedConcept": "chemical_bond",
+      "templateId": "tpl-chem-chemical-bonding",
+      "m710PlanId": "m710-plan-94413a9812",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer"
+      ],
+      "m79StatusBefore": "BLOCKED",
+      "m79StatusAfter": "APPROVED",
+      "m79ResolvedDefects": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE"
+      ],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 14,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796866969240-c3728e\\final.mp4",
+      "mp4Bytes": 834047,
+      "mp4Sha256": "87bbd1893a7c66a19e2835ec03df5522b11f149fd8edce8b3b18ad7401a12595",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 278015,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_5_chemistry.png",
+        "bytes": 125834
+      },
+      "error": null,
+      "elapsedMs": 18829
+    },
+    {
+      "code": "6",
+      "topic": "Merge Sort Algorithm Visualization",
+      "httpStatus": 201,
+      "createJobId": "create-1796866987699-ba1eed",
+      "m6JobId": "m6-1796866987689-060c74",
+      "workflowExecutionId": "wfexec-1796866987776-52d084",
+      "status": "COMPLETED",
+      "detectedDomain": "computer_science",
+      "detectedConcept": "algorithms_delegate",
+      "templateId": "tpl-cs-sorting-algorithms",
+      "m710PlanId": "m710-plan-2ded68e44d",
+      "m710Mode": "STANDARD",
+      "skillsRouted": [
+        "supreme-ai-orchestrator",
+        "algorithm-researcher",
+        "scientific-accuracy-fact-checker",
+        "educational-scriptwriter",
+        "storyboard-architect",
+        "audio-narration-engineer",
+        "video-rendering-engineer",
+        "algorithm-animator",
+        "3d-motion-designer"
+      ],
+      "m79StatusBefore": "BLOCKED",
+      "m79StatusAfter": "APPROVED_WITH_WARNINGS",
+      "m79ResolvedDefects": [
+        "MISSING_ESSENTIAL_LEARNING_OBJECTIVE"
+      ],
+      "scientificQc": {
+        "status": "SCIENTIFICALLY_VERIFIED",
+        "verified_claims": 2,
+        "total_claims": 2,
+        "disputed_claims": 0,
+        "sources_count": 2,
+        "consulted_sources_count": 1,
+        "gate_passed": true,
+        "warnings": []
+      },
+      "technicalQcStatus": "PARTIAL",
+      "subtitleCount": 13,
+      "sourcesCount": 2,
+      "artifactCount": 15,
+      "mp4Exists": true,
+      "mp4Path": "C:\\Project\\video\\server\\outputs\\m43\\m43-1796866988244-22caeb\\final.mp4",
+      "mp4Bytes": 882917,
+      "mp4Sha256": "6ec71995d7b6e82c38fa4bc1efe1021284e1356b22faa7f0b4c957ba3a42f12c",
+      "ffprobe": {
+        "durationSec": 24,
+        "bitrateBps": 294305,
+        "videoCodec": "h264",
+        "width": 1080,
+        "height": 1920,
+        "fps": "30/1",
+        "audioCodec": "aac",
+        "audioSampleRate": 48000
+      },
+      "inspectedFrame": {
+        "pngPath": "C:\\Project\\video\\server\\data\\m711_live_experiments\\frames\\exp_6_computer_science.png",
+        "bytes": 175410
+      },
+      "error": null,
+      "elapsedMs": 19657
+    }
+  ]
+}
