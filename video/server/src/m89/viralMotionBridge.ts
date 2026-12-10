@@ -70,7 +70,7 @@ export function resolveViralVisualMode(
   if (/newton|cơ học newton/.test(txt)) {
     return { visualMode: "newton", sortMode: "merge_sort" };
   }
-  if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
+  if (/dijkstra|a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
   }
   if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
@@ -117,8 +117,14 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/neural|mạng nơ-ron|deep learning|backprop/.test(txt)) {
       return ["Mạng Nơ-ron học cách dự đoán", "chỉ bằng phép nhân ma trận?"];
     }
+    if (/dijkstra/.test(txt)) {
+      return ["Google Maps tìm đường ngắn nhất", "giữa TRIỆU ngã tư nhờ Dijkstra!"];
+    }
     if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
       return ["Cách Google Maps & Game tìm", "đường ngắn nhất trong 1ms!"];
+    }
+    if (/pendulum|con lắc/.test(txt)) {
+      return ["Quả nặng gấp 10 lần — Con lắc", "có lắc nhanh hơn KHÔNG?!"];
     }
     if (/projectile|ném xiên|gravity|trọng trường/.test(txt)) {
       return ["Ném cùng 1 lực — Trên Sao Hỏa", "bay XA GẤP 2.6 LẦN Trái Đất!"];
@@ -135,8 +141,14 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/newton|định luật newton|cơ học/.test(txt)) {
       return ["Chỉ 3 định luật F = m·a mà giải", "được cả TÊN LỬA lẫn QUỸ ĐẠO!"];
     }
+    if (/fourier/.test(txt)) {
+      return ["Tách 1 bản nhạc hỗn độn thành", "từng sóng sin bằng Fourier?!"];
+    }
     if (/calculus|derivative|integral|giải tích|đạo hàm/.test(txt)) {
       return ["Đạo hàm & Tích phân thực chất", "là 2 mặt của cùng 1 đồng xu!"];
+    }
+    if (/ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(txt)) {
+      return ["Tại sao lốp xe dễ nổ mùa hè?", "Bí mật phương trình PV = nRT!"];
     }
     if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt)) {
       return ["Mỗi bậc pH thay đổi độ axit", "GẤP 10 LẦN — Bạn có biết?!"];

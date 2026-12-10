@@ -543,6 +543,86 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Khi tên lửa phụt luồng khí nóng cực mạnh xuống dưới, chính phản lực ngược chiều sẽ đẩy toàn bộ con tàu vút thẳng vào vũ trụ!",
   },
+
+  // 13. Dijkstra Shortest Path — Weighted Graph, Min-Heap Relaxation & Non-Negative Guarantee
+  dijkstra_graph_init: {
+    title: "1. Google Maps tìm đường ngắn nhất thế nào?",
+    purpose: "Gán khoảng cách nguồn bằng 0, mọi đỉnh khác bằng vô cực trên đồ thị trọng số.",
+    script:
+      "Google Maps tìm tuyến đường nhanh nhất giữa hàng triệu ngã tư bằng cách nào? Dijkstra khởi đầu bằng cách gán điểm xuất phát bằng 0 và mọi điểm khác bằng vô cực!",
+  },
+  dijkstra_greedy_relax: {
+    title: "2. Chọn đỉnh gần nhất & Nới lỏng cạnh!",
+    purpose: "Dùng hàng đợi ưu tiên min-heap cập nhật dist[v] = min(dist[v], dist[u] + w).",
+    script:
+      "Mỗi bước, thuật toán chọn đỉnh có khoảng cách nhỏ nhất từ min-heap rồi kiểm tra mọi cạnh kề — nếu tìm ra lối đi ngắn hơn thì lập tức cập nhật ngay!",
+  },
+  dijkstra_optimal_limit: {
+    title: "3. Tốc độ O((V+E) log V) — Nhưng kỵ trọng số âm!",
+    purpose: "Luôn cho đường đi ngắn nhất chuẩn xác khi mọi trọng số cạnh đều >= 0.",
+    script:
+      "Nhờ min-heap, Dijkstra chạy siêu nhanh O((V+E) log V) và đảm bảo tối ưu tuyệt đối — miễn là đồ thị không có cạnh trọng số âm!",
+  },
+
+  // 14. Fourier Transform — Composite Wave, Frequency Spectrum & FFT
+  fourier_signal_mix: {
+    title: "1. Tách 1 bản nhạc thành từng nốt sóng sin?",
+    purpose: "Mọi tín hiệu phức tạp đều là tổng hợp của nhiều sóng sin tần số khác nhau.",
+    script:
+      "Làm sao máy tính tách 1 đoạn âm thanh hỗn độn thành từng nốt nhạc riêng biệt? Bí mật nằm ở Biến đổi Fourier — biến sóng theo thời gian thành phổ tần số!",
+  },
+  fourier_spectrum_split: {
+    title: "2. Công thức kỳ diệu chiếu lên miền tần số",
+    purpose: "Nhân tín hiệu với e^{-iωt} và tích phân để làm nổi bật đúng tần số cộng hưởng.",
+    script:
+      "Khi quấn tín hiệu quanh vòng tròn phức với từng tần số thử, chỉ đúng tần số có mặt trong âm thanh mới tạo đỉnh nhọn vút lên trên đồ thị phổ!",
+  },
+  fourier_fft_world: {
+    title: "3. Thuật toán FFT O(N log N) vận hành cả thế giới!",
+    purpose: "Từ Wi-Fi, 5G, MP3 đến máy chụp MRI đều chạy nhờ Fast Fourier Transform.",
+    script:
+      "Nhờ thuật toán FFT giảm tốc độ từ O(N^2) xuống O(N log N), Biến đổi Fourier đang âm thầm vận hành cả Wi-Fi, 5G, nhạc MP3 lẫn máy chụp MRI!",
+  },
+
+  // 15. Ideal Gas Law — PV = nRT, Boyle/Charles & Real Gas Limits
+  idealgas_pv_nrt: {
+    title: "1. Phương trình PV = nRT điều khiển mọi chất khí!",
+    purpose: "Liên kết áp suất P, thể tích V, số mol n và nhiệt độ tuyệt đối T (Kelvin).",
+    script:
+      "Tại sao lốp xe dễ nổ hơn vào mùa hè nóng bức? Tất cả gói gọn trong phương trình vàng của hóa lý: PV = nRT với hằng số khí R = 8.314!",
+  },
+  idealgas_boyle_charles: {
+    title: "2. Nén nhỏ thể tích — Áp suất lập tức tăng vọt!",
+    purpose: "Ở nhiệt độ không đổi (Boyle): P tỷ lệ nghịch V; đốt nóng (Charles): khí nở ra.",
+    script:
+      "Giữ nguyên nhiệt độ rồi ép thể tích giảm một nửa, các phân tử va đập dày gấp đôi làm áp suất tăng vọt gấp 2 — còn đốt nóng thì khí lập tức giãn nở mạnh!",
+  },
+  idealgas_real_limits: {
+    title: "3. Chuẩn 22.4 Lít/mol & Giới hạn của khí thực",
+    purpose: "1 mol khí lý tưởng ở điều kiện chuẩn chiếm 22.414 L; áp suất cực cao cần hiệu chỉnh.",
+    script:
+      "Ở điều kiện chuẩn, 1 mol khí lý tưởng luôn chiếm đúng 22.414 lít — nhưng khi nén ở áp suất cực lớn gần hóa lỏng, khí thực sẽ lệch khỏi PV = nRT!",
+  },
+
+  // 16. Simple Pendulum — Period Formula, Energy Swap & Small-Angle Approximation
+  pendulum_period_formula: {
+    title: "1. Bí mật gây sốc: Quả nặng hơn KHÔNG lắc nhanh hơn!",
+    purpose: "Chu kỳ T = 2π·sqrt(L/g) chỉ phụ thuộc chiều dài dây L và trọng trường g.",
+    script:
+      "Treo quả nặng gấp 10 lần vào con lắc đơn thì nó có lắc nhanh hơn không? KHÔNG! Công thức T = 2π·sqrt(L/g) chỉ phụ thuộc chiều dài dây và trọng trường g!",
+  },
+  pendulum_energy_swap: {
+    title: "2. Vũ điệu bảo toàn Thế năng & Động năng",
+    purpose: "Ở điểm cao nhất thế năng cực đại; qua đáy động năng đạt đỉnh rồi đổi ngược lại.",
+    script:
+      "Ở hai biên cao nhất, quả nặng dừng lại với thế năng cực đại — rồi lao xuống đáy đạt vận tốc lớn nhất khi toàn bộ thế năng hóa thành động năng!",
+  },
+  pendulum_small_angle: {
+    title: "3. Góc nhỏ sin(θ) ≈ θ & Dao động phi tuyến",
+    purpose: "Góc nhỏ cho dao động điều hòa chuẩn xác; góc lớn làm chu kỳ thực kéo dài hơn.",
+    script:
+      "Khi góc lệch đủ nhỏ, sin(θ) xấp xỉ θ tạo nhịp đồng hồ chuẩn xác từng giây — còn thả từ góc quá lớn, chu kỳ thực sẽ chậm dần theo phương trình phi tuyến!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -720,17 +800,25 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /photosynthesis|quang hợp/.test(topicProbe)
-      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
-      : /genetic\s*algorithm|di truyền/.test(topicProbe)
-        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
-        : /newton|cơ học newton/.test(topicProbe)
-          ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
-          : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
-            ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
-            : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
-              ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
-              : null;
+    /dijkstra/.test(topicProbe)
+      ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][sceneIndex % 3] ?? null)
+      : /fourier/.test(topicProbe)
+        ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][sceneIndex % 3] ?? null)
+        : /ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(topicProbe)
+          ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][sceneIndex % 3] ?? null)
+          : /pendulum|con lắc/.test(topicProbe)
+            ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][sceneIndex % 3] ?? null)
+            : /photosynthesis|quang hợp/.test(topicProbe)
+              ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
+              : /genetic\s*algorithm|di truyền/.test(topicProbe)
+                ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
+                : /newton|cơ học newton/.test(topicProbe)
+                  ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
+                  : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
+                    ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+                    : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
+                      ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+                      : null;
   const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
 
   if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {

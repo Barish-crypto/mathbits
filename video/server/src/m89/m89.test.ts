@@ -858,12 +858,55 @@ describe("M8.9 — Universal Experience Exporter", () => {
       ["QuickSort", "algorithms"],
       ["Atomic Structure and pH Scale", "chemistry"],
       ["Solar System Orbits and Kepler Laws", "astronomy"],
+      ["Dijkstra Shortest Path", "algorithms"],
+      ["Fourier Transform", "mathematics"],
+      ["Ideal Gas Law", "chemistry"],
+      ["Simple Pendulum", "physics"],
     ];
     for (const [topic, domain] of poolTopics) {
       const hooks = getViralHookLines(topic, topic, "vi");
       assert.equal(hooks.length, 2, `Topic "${topic}" must have a 2-line Vietnamese TikTok hook`);
       const resolved = resolveViralVisualMode(topic, topic, domain);
       assert.ok(resolved.visualMode, `Topic "${topic}" must resolve to a valid visualMode`);
+    }
+
+    // 4. Curated 3-scene Vietnamese scripts/subtitles for Wave 30 STEM topics (Dijkstra, Fourier, Ideal Gas Law, Simple Pendulum)
+    const { localizeSceneContent } = await import("./videoLocalization.js");
+    const wave30Topics: Array<{ topic: string; domain: string; expectedTokens: RegExp[] }> = [
+      { topic: "Dijkstra Shortest Path", domain: "algorithms", expectedTokens: [/Dijkstra|Google Maps/i, /min-heap|nới lỏng/i, /O\(\(V\+E\) log V\)/i] },
+      { topic: "Fourier Transform", domain: "mathematics", expectedTokens: [/Fourier|sóng sin/i, /tần số|phổ/i, /FFT|O\(N log N\)/i] },
+      { topic: "Ideal Gas Law", domain: "chemistry", expectedTokens: [/PV = nRT/i, /áp suất|thể tích/i, /22\.4|khí thực/i] },
+      { topic: "Simple Pendulum", domain: "physics", expectedTokens: [/2π|sqrt\(L\/g\)/i, /thế năng|động năng/i, /sin\(θ\)|phi tuyến/i] },
+    ];
+    for (const item of wave30Topics) {
+      const mockExp = {
+        topic: item.topic,
+        title: item.topic,
+        domain: item.domain,
+      } as any;
+      for (let i = 0; i < 3; i++) {
+        const mockScene = {
+          sceneId: `test-sc-${i + 1}-generic`,
+          title: `Step ${i + 1}`,
+          purpose: "Generic purpose",
+          durationSec: 6,
+          conceptsCovered: [],
+          subtitleCues: [],
+        } as any;
+        const localized = localizeSceneContent(mockScene, mockExp, i, "vi");
+        assert.ok(localized.subtitleCues.length >= 2, `${item.topic} scene ${i + 1} must produce multiple Vietnamese cues`);
+        const combinedText = `${localized.title} ${localized.purpose} ${localized.subtitleCues.map((c) => c.text).join(" ")}`;
+        assert.match(
+          combinedText,
+          /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i,
+          `${item.topic} scene ${i + 1} must contain Vietnamese diacritics`
+        );
+        assert.match(
+          combinedText,
+          item.expectedTokens[i]!,
+          `${item.topic} scene ${i + 1} must include curated domain content, got: ${combinedText}`
+        );
+      }
     }
   });
 });

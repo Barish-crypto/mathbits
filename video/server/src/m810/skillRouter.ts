@@ -278,6 +278,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 4d. Dijkstra Shortest Path
+  if (/dijkstra/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Dijkstra Shortest Path",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "weighted_graph_shortest_path",
+      coreConcepts: [
+        "Weighted Graph & Non-Negative Edges (w >= 0)",
+        "Min-Heap Priority Queue",
+        "Greedy Vertex Finalization",
+        "Edge Relaxation dist[v] = min(dist[v], dist[u] + w(u,v))",
+        "Time Complexity O((V + E) log V)",
+      ],
+      relatedConcepts: ["Shortest Path Tree", "Bellman-Ford for Negative Weights", "A* Heuristic Generalization"],
+      conceptDependencies: [
+        { from: "Weighted Graph & Non-Negative Edges (w >= 0)", to: "Edge Relaxation dist[v] = min(dist[v], dist[u] + w(u,v))" },
+        { from: "Min-Heap Priority Queue", to: "Time Complexity O((V + E) log V)" },
+      ],
+      learningObjectives: [
+        "Trace Dijkstra's greedy relaxation using a min-heap priority queue on a weighted graph.",
+        "Explain why non-negative edge weights are required for greedy optimality.",
+      ],
+      relevantAlgorithms: ["dijkstra"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Weighted Graph Nodes with Active Min-Heap Frontier & Shortest Path Tree"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 dijkstra graph algorithm ontology",
+    };
+  }
+
   // 5. DNA Replication
   if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
     return {
@@ -387,6 +421,102 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.95,
       evidenceSource: "M7.9/M7.10 + M8.5 Newtonian ontology",
+    };
+  }
+
+  if (/fourier/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Fourier Transform",
+      language: detectedLang,
+      domain: "mathematics",
+      subdomain: "harmonic_and_spectral_analysis",
+      coreConcepts: [
+        "Time-Domain to Frequency-Domain Decomposition",
+        "Complex Sinusoidal Basis e^{-iωt}",
+        "Fast Fourier Transform (FFT) O(N log N)",
+        "Nyquist-Shannon Sampling Theorem (f_s >= 2 f_max)",
+      ],
+      relatedConcepts: ["Frequency Spectrum", "Inverse Fourier Transform", "Gibbs Phenomenon"],
+      conceptDependencies: [
+        { from: "Time-Domain to Frequency-Domain Decomposition", to: "Complex Sinusoidal Basis e^{-iωt}" },
+        { from: "Complex Sinusoidal Basis e^{-iωt}", to: "Fast Fourier Transform (FFT) O(N log N)" },
+      ],
+      learningObjectives: [
+        "Interpret how the Fourier Transform decomposes composite time-domain waves into discrete frequency peaks.",
+        "Explain why FFT O(N log N) and Nyquist sampling enable modern digital signal processing.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Time-Domain Composite Wave & Frequency-Domain Magnitude Spectrum"],
+      excludedConcepts: ["bitcoin", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + M7.3/M8.4 Fourier analysis ontology",
+    };
+  }
+
+  if (/ideal\s*gas|pv\s*=\s*nrt|khi ly tuong/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Ideal Gas Law",
+      language: detectedLang,
+      domain: "chemistry",
+      subdomain: "gas_laws_and_thermodynamics",
+      coreConcepts: [
+        "Ideal Gas Equation of State (PV = nRT)",
+        "Universal Gas Constant R = 8.314462618 J/(mol·K)",
+        "Boyle's Law (P1V1 = P2V2 at constant T)",
+        "Charles's Law (V1/T1 = V2/T2 at constant P)",
+      ],
+      relatedConcepts: ["Absolute Temperature (Kelvin)", "Molar Volume 22.414 L at STP", "Van der Waals Real Gas Deviation"],
+      conceptDependencies: [
+        { from: "Ideal Gas Equation of State (PV = nRT)", to: "Boyle's Law (P1V1 = P2V2 at constant T)" },
+        { from: "Ideal Gas Equation of State (PV = nRT)", to: "Charles's Law (V1/T1 = V2/T2 at constant P)" },
+      ],
+      learningObjectives: [
+        "Relate pressure, volume, moles, and Kelvin temperature quantitatively via PV = nRT in SI units.",
+        "Explain when real gases deviate from ideal behavior at high pressure or low temperature.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["phys_ideal_gas"],
+      expectedVisualRepresentations: ["Piston Gas Chamber with Pressure/Volume/Temperature Readouts"],
+      excludedConcepts: ["bitcoin", "neural network", "sorting"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + M8.5 phys_ideal_gas chemistry ontology",
+    };
+  }
+
+  if (/pendulum|con lac/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Simple Pendulum",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "harmonic_oscillation",
+      coreConcepts: [
+        "Small-Angle Period T = 2π√(L/g)",
+        "Mass Independence of Oscillation Period",
+        "Mechanical Energy Conservation (K + U = const)",
+        "Nonlinear Restoring Torque θ'' + (g/L)sin(θ) = 0",
+      ],
+      relatedConcepts: ["Simple Harmonic Motion", "Small-Angle Approximation sin(θ) ≈ θ", "RK4 Numerical Integration"],
+      conceptDependencies: [
+        { from: "Nonlinear Restoring Torque θ'' + (g/L)sin(θ) = 0", to: "Small-Angle Period T = 2π√(L/g)" },
+        { from: "Small-Angle Period T = 2π√(L/g)", to: "Mechanical Energy Conservation (K + U = const)" },
+      ],
+      learningObjectives: [
+        "Explain why a simple pendulum's small-angle period depends on length L and gravity g but not bob mass m.",
+        "Track continuous exchange between kinetic energy and gravitational potential energy across each swing.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["phys_pendulum"],
+      expectedVisualRepresentations: ["Swinging Pendulum Arc with Kinetic/Potential Energy Bars & Phase Plot"],
+      excludedConcepts: ["bitcoin", "neural network", "dna"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + M8.5 phys_pendulum ontology",
     };
   }
 

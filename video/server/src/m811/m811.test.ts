@@ -501,4 +501,56 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     });
     assert.notEqual(sel.domain, "chemistry", "Learning-guided diversity rotates away from just-produced chemistry domain");
   });
+
+  it("10. Verifies autonomous research domain facts for Wave 30 STEM topics (Dijkstra, Fourier, Ideal Gas Law, Simple Pendulum)", () => {
+    const cases: Array<{
+      topic: string;
+      expectedDomain: string;
+      expectedCheckId: string;
+      factPattern: RegExp;
+    }> = [
+      {
+        topic: "Dijkstra Shortest Path",
+        expectedDomain: "algorithms",
+        expectedCheckId: "algo_dijkstra_non_negative_weights",
+        factPattern: /O\(\(V \+ E\) log V\)|non-negative/i,
+      },
+      {
+        topic: "Fourier Transform",
+        expectedDomain: "mathematics",
+        expectedCheckId: "math_fourier_fft_nyquist",
+        factPattern: /FFT|Nyquist/i,
+      },
+      {
+        topic: "Ideal Gas Law",
+        expectedDomain: "chemistry",
+        expectedCheckId: "chem_ideal_gas_pv_nrt",
+        factPattern: /PV = nRT|8\.314462618/i,
+      },
+      {
+        topic: "Simple Pendulum",
+        expectedDomain: "physics",
+        expectedCheckId: "phys_pendulum_period_energy",
+        factPattern: /2\*pi\*sqrt\(L\/g\)|mechanical energy/i,
+      },
+    ];
+
+    for (const c of cases) {
+      const truth = buildM810SemanticTruth(c.topic, "en");
+      assert.equal(truth.domain, c.expectedDomain, `Expected ${c.topic} domain to be ${c.expectedDomain}`);
+      const research = conductAutonomousResearch(truth);
+      assert.equal(research.domain, c.expectedDomain);
+      assert.equal(research.fabricatedCitations, false);
+      assert.ok(research.establishedFacts.length >= 3, `Expected >= 3 verified facts for ${c.topic}`);
+      assert.ok(
+        research.establishedFacts.some((f) => c.factPattern.test(f)),
+        `Expected verified fact matching ${c.factPattern} for ${c.topic}`
+      );
+      assert.ok(
+        research.domainVerificationChecks.some((chk) => chk.checkId === c.expectedCheckId && chk.passed),
+        `Expected passing check ${c.expectedCheckId} for ${c.topic}`
+      );
+      assert.ok(research.domainVerificationChecks.every((chk) => chk.passed));
+    }
+  });
 });
