@@ -54,7 +54,8 @@ export type ViralVisualMode =
   | "fourier"
   | "pendulum"
   | "idealgas"
-  | "blackhole";
+  | "blackhole"
+  | "bayes";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -100,6 +101,9 @@ export function resolveViralVisualMode(
   }
   if (/black\s*hole|hố đen|ho den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
     return { visualMode: "blackhole", sortMode: "merge_sort" };
+  }
+  if (/bayes|bayesian|định lý bayes|dinh ly bayes|xác suất có điều kiện|xac suat co dieu kien/.test(txt)) {
+    return { visualMode: "bayes", sortMode: "merge_sort" };
   }
   if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
@@ -169,7 +173,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/pagerank|page\s*rank|xếp hạng trang/.test(txt)) {
       return ["Thuật toán PageRank giúp Google", "xếp hạng HÀNG TỶ trang web!"];
     }
-    if (/bayes|bayesian|định lý bayes/.test(txt)) {
+    if (/bayes|bayesian|định lý bayes|xác suất có điều kiện/.test(txt)) {
       return ["Xét nghiệm chuẩn 99% — Nhưng", "dương tính chỉ có 16.7%?!"];
     }
     if (/black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(txt)) {
@@ -257,6 +261,7 @@ export async function renderViralMotionVideoOnly(params: {
       pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "KE + PE = Const"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
       idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
       blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
+      bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

@@ -2805,6 +2805,245 @@ def draw_blackhole_stage(
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_bayes_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """
+    Bayes Theorem 30fps visualization:
+      - Animated 10x10 base-rate population dot grid (100 individuals) with a
+        sweeping neon scanning beam highlighting True Positives (glowing emerald)
+        vs False Positives (amber)
+      - Live Prior -> Likelihood -> Posterior animated probability bars
+        computing P(A|B) = P(B|A)·P(A) / P(B) in real time
+      - Responsive 9:16 & 16:9 layout with strong inter-frame motion delta
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    is_tall = h > w * 0.85
+    pad = 22 if is_tall else 18
+    stage = min(2, scene_idx)
+
+    headers = [
+        ("NGHỊCH LÝ TỈ LỆ NỀN (10×10): DƯƠNG TÍNH THẬT vs DƯƠNG TÍNH GIẢ", (52, 211, 153)),
+        ("ĐỊNH LÝ BAYES: P(A|B) = P(B|A)·P(A) / P(B)", (34, 211, 238)),
+        ("CẬP NHẬT LIÊN TIẾP: BẰNG CHỨNG MỚI ĐẨY HẬU NGHIỆM -> 96%+", (251, 191, 36)),
+    ]
+    hdr_txt, hdr_col = headers[stage]
+    draw.text((x0 + pad, y0 + 18), hdr_txt, font=fonts["mono_xs"], fill=hdr_col)
+
+    # Responsive sub-rects: 10x10 population dot grid + Prior->Likelihood->Posterior panel
+    if is_tall:
+        gx0 = x0 + pad
+        gx1 = x1 - pad
+        gy0 = y0 + 54
+        gy1 = y0 + int(h * 0.59)
+        panel_rect = (x0 + pad, gy1 + 14, x1 - pad, y1 - 54)
+    else:
+        gx0 = x0 + pad
+        gx1 = x0 + int(w * 0.54)
+        gy0 = y0 + 52
+        gy1 = y1 - 52
+        panel_rect = (gx1 + 16, y0 + 52, x1 - pad, y1 - 52)
+
+    gw = max(120, gx1 - gx0)
+    gh = max(120, gy1 - gy0)
+    draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=18, fill=(7, 12, 26), outline=(45, 58, 86), width=2)
+
+    # Dynamic Bayes parameters per scene so bars + grid update visibly at 30fps
+    sens = 0.99  # P(+|A) = 99% sensitivity
+    if stage == 0:
+        # Classic medical test paradox: base rate 1% -> 5%, FPR 5% (at 1% prior -> 16.7% posterior)
+        prior = 0.01 + 0.04 * (0.5 - 0.5 * math.cos(t_norm * math.pi * 2.0))
+        fpr = 0.05
+        n_tp_dots = max(1, int(round(prior * 100)))
+        n_fp_dots = 5
+    elif stage == 1:
+        # Base rate sweeps 2% -> 38% to reveal how Prior drives Posterior P(A|B)
+        prior = 0.02 + 0.36 * ease_in_out_cubic(t_norm)
+        fpr = 0.06
+        n_tp_dots = max(2, int(round(prior * 100)))
+        n_fp_dots = max(2, int(round((1.0 - prior) * fpr * 100)))
+    else:
+        # Sequential Bayes updating: 1st test posterior becomes 2nd test prior -> posterior surges to ~97%
+        p1 = (sens * 0.01) / (sens * 0.01 + 0.05 * 0.99)  # 0.1667
+        p2 = (sens * p1) / (sens * p1 + 0.05 * (1.0 - p1))  # 0.798
+        p3 = (sens * p2) / (sens * p2 + 0.05 * (1.0 - p2))  # 0.987
+        prior = lerp(p1, p2, ease_in_out_cubic(t_norm))
+        fpr = max(0.01, lerp(0.05, 0.015, t_norm))
+        n_tp_dots = max(4, int(round(lerp(6, 22, t_norm))))
+        n_fp_dots = max(1, int(round(lerp(10, 1, t_norm))))
+
+    p_b = sens * prior + fpr * (1.0 - prior)
+    posterior = (sens * prior) / max(1e-6, p_b)
+    if stage == 2 and t_norm > 0.85:
+        posterior = max(posterior, lerp(0.92, 0.985, (t_norm - 0.85) / 0.15))
+
+    # Deterministic spread indices for TP (emerald) and FP (amber) across 100 cells
+    # Pick well-distributed cells so the scanning beam hits them throughout the sweep
+    tp_order = [
+        12, 34, 56, 78, 25, 47, 69, 81, 16, 38,
+        52, 74, 21, 43, 65, 87, 14, 36, 58, 72,
+        29, 41, 63, 85, 18, 32, 54, 76, 23, 45,
+        67, 89, 10, 30, 50, 70, 90, 27, 49, 61,
+    ]
+    fp_order = [
+        15, 42, 68, 84, 27, 53, 79, 31, 64, 92,
+        19, 48, 73, 88, 22, 57, 82, 35, 62, 95,
+    ]
+    tp_set = set(tp_order[: min(len(tp_order), n_tp_dots)])
+    fp_set = set(idx for idx in fp_order if idx not in tp_set)
+    fp_list = [idx for idx in fp_order if idx not in tp_set][:n_fp_dots]
+    fp_set = set(fp_list)
+
+    # Legend strip at top of grid
+    leg_y = gy0 + 12
+    draw.ellipse([gx0 + 16, leg_y + 3, gx0 + 28, leg_y + 15], fill=(16, 185, 129), outline=(167, 243, 208), width=2)
+    draw.text((gx0 + 34, leg_y), f"TP THẬT ({len(tp_set)})", font=fonts["mono_xs"], fill=(52, 211, 153))
+    mid_leg_x = gx0 + gw // 2 - 20
+    draw.ellipse([mid_leg_x, leg_y + 3, mid_leg_x + 12, leg_y + 15], fill=(245, 158, 11), outline=(254, 240, 138), width=2)
+    draw.text((mid_leg_x + 18, leg_y), f"FP GIẢ ({len(fp_set)})", font=fonts["mono_xs"], fill=(251, 191, 36))
+
+    # 10x10 dot grid geometry
+    grid_top = gy0 + 42
+    grid_bot = gy1 - 16
+    grid_left = gx0 + 20
+    grid_right = gx1 - 20
+    grid_w = max(80, grid_right - grid_left)
+    grid_h = max(80, grid_bot - grid_top)
+    cell_w = grid_w / 10.0
+    cell_h = grid_h / 10.0
+    dot_r = max(5, min(14, int(min(cell_w, cell_h) * 0.34)))
+
+    # Sweeping neon scanner beam across columns (continuous 30fps motion)
+    scan_u = (t * 0.42 + stage * 0.31) % 1.0
+    scan_x = int(lerp(grid_left, grid_right, scan_u))
+    beam_w = max(24, int(grid_w * 0.14))
+
+    # Soft multi-band trailing glow behind scanning beam
+    for bi in range(4):
+        bx_r = scan_x - bi * (beam_w // 4)
+        bx_l = max(grid_left, bx_r - (beam_w // 3))
+        bx_r = min(grid_right, bx_r)
+        if bx_r > bx_l + 2 and grid_bot > grid_top + 4:
+            beam_col = lerp_rgb((10, 26, 44), (34, 211, 238), (4 - bi) / 9.0)
+            draw.rectangle([bx_l, grid_top, bx_r, grid_bot], fill=beam_col)
+
+    # Subtle grid guide lines
+    for gi in range(10):
+        gy_line = int(grid_top + (gi + 0.5) * cell_h)
+        draw.line([(grid_left, gy_line), (grid_right, gy_line)], fill=(18, 29, 48), width=1)
+
+    pulse_fast = 0.5 + 0.5 * math.sin(t * 6.5)
+
+    # Render 100 population dots
+    for idx in range(100):
+        row = idx // 10
+        col = idx % 10
+        cx = int(grid_left + (col + 0.5) * cell_w)
+        cy = int(grid_top + (row + 0.5) * cell_h)
+        dist_scan = abs(cx - scan_x)
+        in_beam = dist_scan < beam_w * 0.85
+        scanned = cx <= scan_x + 4
+
+        if idx in tp_set:
+            # Glowing Emerald True Positive!
+            glow_r = dot_r + (6 if in_beam else int(3 + 3 * pulse_fast))
+            ring_col = (110, 231, 183) if in_beam else (16, 185, 129)
+            draw.ellipse([cx - glow_r, cy - glow_r, cx + glow_r, cy + glow_r], outline=ring_col, width=2)
+            fill_c = (167, 243, 208) if in_beam else (16, 185, 129)
+            draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=fill_c, outline=(236, 253, 245), width=2)
+        elif idx in fp_set:
+            # Amber False Positive!
+            glow_r = dot_r + (5 if in_beam else int(2 + 2 * (1.0 - pulse_fast)))
+            ring_col = (253, 224, 71) if in_beam else (245, 158, 11)
+            draw.ellipse([cx - glow_r, cy - glow_r, cx + glow_r, cy + glow_r], outline=ring_col, width=2)
+            fill_c = (253, 224, 71) if in_beam else (245, 158, 11)
+            draw.ellipse([cx - dot_r, cy - dot_r, cx + dot_r, cy + dot_r], fill=fill_c, outline=(254, 249, 195), width=2)
+        else:
+            # Healthy / True Negative baseline dot
+            r_tn = max(3, dot_r - 2)
+            if in_beam:
+                c_tn = lerp_rgb((42, 58, 86), (56, 189, 248), max(0.0, 1.0 - dist_scan / max(1.0, beam_w)))
+                draw.ellipse([cx - r_tn - 1, cy - r_tn - 1, cx + r_tn + 1, cy + r_tn + 1], fill=c_tn)
+            else:
+                c_tn = (34, 48, 74) if scanned else (24, 36, 58)
+                draw.ellipse([cx - r_tn, cy - r_tn, cx + r_tn, cy + r_tn], fill=c_tn)
+
+    # Crisp neon leading edge of the scanning beam
+    draw.line([(scan_x, grid_top - 4), (scan_x, grid_bot + 4)], fill=(34, 211, 238), width=4)
+    draw.line([(scan_x, grid_top - 4), (scan_x, grid_bot + 4)], fill=(224, 242, 254), width=2)
+
+    # 2. Live Prior -> Likelihood -> Posterior animated probability bars panel
+    px0, py0, px1, py1 = panel_rect
+    pw, ph = max(120, px1 - px0), max(100, py1 - py0)
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=16, fill=(11, 19, 36), outline=(51, 65, 85), width=2)
+
+    formula_line = "P(A|B) = P(B|A)·P(A) / P(B)"
+    draw.text((px0 + 16, py0 + 10), formula_line, font=fonts["mono_xs"], fill=(34, 211, 238))
+
+    # Three live probability bars: Prior P(A), Likelihood P(B|A), Posterior P(A|B)
+    bars = [
+        ("PRIOR P(A)", prior, (56, 189, 248), f"{prior * 100:.1f}%"),
+        ("LIKELIHOOD P(B|A)", sens, (251, 191, 36), f"{sens * 100:.0f}%"),
+        ("POSTERIOR P(A|B)", posterior, (16, 185, 129), f"{posterior * 100:.1f}%"),
+    ]
+
+    bar_area_top = py0 + 38
+    bar_area_bot = py1 - 44
+    bar_area_h = max(60, bar_area_bot - bar_area_top)
+    row_h = bar_area_h // 3
+
+    for bi, (lbl, val, col, val_str) in enumerate(bars):
+        ry = bar_area_top + bi * row_h
+        draw.text((px0 + 16, ry), lbl, font=fonts["mono_xs"], fill=(203, 213, 225))
+        vb = draw.textbbox((0, 0), val_str, font=fonts["mono_xs"])
+        vw_txt = vb[2] - vb[0]
+        draw.text((max(px0 + 16, px1 - 16 - vw_txt), ry), val_str, font=fonts["mono_xs"], fill=col)
+
+        track_y0 = ry + 20
+        track_y1 = min(py1 - 40, ry + max(28, row_h - 8))
+        track_x0 = px0 + 16
+        track_x1 = px1 - 16
+        if track_y1 > track_y0 + 4 and track_x1 > track_x0 + 16:
+            rad = min(6, (track_y1 - track_y0) // 2)
+            draw.rounded_rectangle([track_x0, track_y0, track_x1, track_y1], radius=rad, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+            fill_w = max(12, int((track_x1 - track_x0) * max(0.02, min(1.0, val))))
+            fill_x1 = min(track_x1, track_x0 + fill_w)
+            draw.rounded_rectangle([track_x0, track_y0, fill_x1, track_y1], radius=rad, fill=col)
+            # Animated shimmer highlight sliding along each active bar
+            shim_u = (t * 0.9 + bi * 0.33) % 1.0
+            sx_l = track_x0 + int(max(0, fill_w - 22) * shim_u)
+            sx_r = min(fill_x1, sx_l + 18)
+            if sx_r > sx_l + 3:
+                draw.rounded_rectangle([sx_l, track_y0 + 1, sx_r, track_y1 - 1], radius=max(1, rad - 1), fill=lerp_rgb(col, (255, 255, 255), 0.55))
+
+    # Bottom TP vs FP split meter inside the panel
+    split_y0 = py1 - 30
+    split_y1 = py1 - 12
+    if split_y1 > split_y0 + 4 and px1 - px0 > 60:
+        sx0, sx1 = px0 + 16, px1 - 16
+        tp_ratio = max(0.05, min(0.95, posterior))
+        split_mid = sx0 + int((sx1 - sx0) * tp_ratio)
+        rad_s = min(6, (split_y1 - split_y0) // 2)
+        draw.rounded_rectangle([sx0, split_y0, sx1, split_y1], radius=rad_s, fill=(245, 158, 11))
+        if split_mid > sx0 + 6:
+            draw.rounded_rectangle([sx0, split_y0, split_mid, split_y1], radius=rad_s, fill=(16, 185, 129))
+        draw.text((sx0 + 8, split_y0 + 1), f"TP {posterior * 100:.1f}%", font=fonts["mono_xs"], fill=(6, 14, 24))
+
+    footers = [
+        "1% bệnh × 99% nhạy vs 99% khỏe × 5% dương giả -> P(A|+) chỉ 16.7%!",
+        "Định lý Bayes: P(A|B) = P(B|A)·P(A) / P(B) — Tỉ lệ nền quyết định kết quả!",
+        "Mỗi bằng chứng mới biến Hậu nghiệm cũ thành Tiền nghiệm mới -> AI & Y khoa!",
+    ]
+    draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -2876,6 +3115,7 @@ def main() -> None:
         "pendulum": "KEY: T = 2π·√(L/g)  |  KE + PE = Const (Bảo toàn cơ năng)",
         "idealgas": "KEY: PV = nRT  |  Nén V giảm -> P tăng | T tăng -> Phân tử bay nhanh",
         "blackhole": "KEY: Rs = 2GM / c²  |  Trái Đất: 8.87mm  |  τ = t·√(1 - Rs/r)",
+        "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Prior -> Likelihood -> Posterior",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -2996,6 +3236,8 @@ def main() -> None:
             draw_idealgas_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "blackhole":
             draw_blackhole_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "bayes":
+            draw_bayes_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
