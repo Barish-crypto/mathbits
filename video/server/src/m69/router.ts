@@ -3966,6 +3966,107 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // -------------------------------------------------------------------------
+    // M8.8 — Interactive Experience Quality Engine (15 Validators, Scoring, Hard Gates & Bounded Repair)
+    // -------------------------------------------------------------------------
+    if (path === "/api/v1/quality/validators" && method === "GET") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const validators = getSharedM88QualityEngine().listValidators();
+      sendOk({ validators, total: validators.length });
+      return true;
+    }
+
+    if (path === "/api/v1/quality/reports" && method === "GET") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const expId = typeof req.query?.experienceId === "string" ? req.query.experienceId : undefined;
+      const reports = getSharedM88QualityEngine().listReports(expId);
+      sendOk({ reports, total: reports.length });
+      return true;
+    }
+
+    const m88RepMatch = /^\/api\/v1\/quality\/reports\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (m88RepMatch && method === "GET") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const rep = getSharedM88QualityEngine().getReport(m88RepMatch[1]!);
+      if (!rep) {
+        sendErr("RESOURCE_NOT_FOUND", `Quality report "${m88RepMatch[1]}" not found`, {});
+        return true;
+      }
+      sendOk(rep);
+      return true;
+    }
+
+    if (path === "/api/v1/quality/evaluate" && method === "POST") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const exp =
+          b.experience && typeof b.experience === "object"
+            ? (b.experience as any)
+            : typeof b.experienceId === "string"
+              ? getSharedM87Composer().getExperience(b.experienceId)
+              : undefined;
+        if (!exp) {
+          sendErr("RESOURCE_NOT_FOUND", "Provide either a valid experienceId or experience object", {});
+          return true;
+        }
+        const report = getSharedM88QualityEngine().evaluateExperience(exp, {
+          validationContext: { customWeights: b.customWeights as any },
+        });
+        sendOk(report);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Quality evaluation failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/quality/repair" && method === "POST") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const { getSharedM87Composer } = await import("../m87/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const exp =
+          b.experience && typeof b.experience === "object"
+            ? (b.experience as any)
+            : typeof b.experienceId === "string"
+              ? getSharedM87Composer().getExperience(b.experienceId)
+              : undefined;
+        if (!exp) {
+          sendErr("RESOURCE_NOT_FOUND", "Provide either a valid experienceId or experience object", {});
+          return true;
+        }
+        const repaired = getSharedM88QualityEngine().validateAndRepair(exp, {
+          maxIterations: typeof b.maxIterations === "number" ? b.maxIterations : 3,
+          validationContext: { customWeights: b.customWeights as any },
+        });
+        sendOk(repaired);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Quality repair failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/quality/create-validated" && method === "POST") {
+      const { getSharedM88QualityEngine } = await import("../m88/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const result = await getSharedM88QualityEngine().createValidatedExperience({
+          topic: String(b.topic ?? ""),
+          audienceLevel:
+            b.audienceLevel === "beginner" || b.audienceLevel === "advanced"
+              ? b.audienceLevel
+              : "intermediate",
+          autoRepair: b.autoRepair !== false,
+          customWeights: b.customWeights as any,
+        });
+        sendOk(result, { status: result.blockedByReleaseGate ? 422 : 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Validated experience creation failed", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

@@ -221,6 +221,13 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "PATCH", path: "/api/v1/composer/experiences/{id}", tag: "MultiModalExperienceComposer", summary: "Edit scene metadata/narration or reorder scenes while preserving stable scene IDs and re-running validation", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/composer/experiences/{id}/timeline", tag: "MultiModalExperienceComposer", summary: "Control unified multi-modal timeline playback (play, pause, resume, stop, seek, tick, next_scene, prev_scene, goto_scene, restart_scene, set_speed)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/composer/experiences/{id}/interact", tag: "MultiModalExperienceComposer", summary: "Adjust live model parameters, step simulations, or control audio track volume/mute inside a composed experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.8 Interactive Experience Quality Engine
+  { method: "GET", path: "/api/v1/quality/validators", tag: "InteractiveExperienceQualityEngine", summary: "List all 15 modular M8.8 quality validators, versions, categories, and rules", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/quality/reports", tag: "InteractiveExperienceQualityEngine", summary: "List append-only persisted M8.8 quality report history", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/quality/reports/{id}", tag: "InteractiveExperienceQualityEngine", summary: "Inspect a single persisted M8.8 quality report by reportId", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/quality/evaluate", tag: "InteractiveExperienceQualityEngine", summary: "Run all 15 M8.8 validators with configurable weights and hard critical release gates on a composed experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/quality/repair", tag: "InteractiveExperienceQualityEngine", summary: "Execute bounded automatic safe repair loop with post-repair revalidation while preserving original experience", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/quality/create-validated", tag: "InteractiveExperienceQualityEngine", summary: "One-click Create workflow with automatic M8.8 quality gate, bounded safe repair, and persisted quality report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {
