@@ -149,18 +149,18 @@ const ACTIVE_STATES = new Set<M811JobState>([
 ]);
 
 const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
-  { id: "QUEUED", label: "Queued" },
-  { id: "SELECTING_TOPIC", label: "Selecting Topic" },
-  { id: "RESEARCHING", label: "Research & Fact Check" },
-  { id: "PLANNING", label: "Semantic & Skill Planning" },
-  { id: "GENERATING", label: "Models & Visuals" },
-  { id: "COMPOSING", label: "Scene Composition" },
-  { id: "VALIDATING", label: "M8.8 Quality Gate" },
-  { id: "REPAIRING", label: "Safe Self-Repair" },
-  { id: "RENDERING", label: "Rendering MP4" },
-  { id: "EXPORTING", label: "Packaging Experience" },
-  { id: "SAVING", label: "Saving Artifacts" },
-  { id: "COMPLETED", label: "Completed" },
+  { id: "QUEUED", label: "Khởi tạo hàng đợi" },
+  { id: "SELECTING_TOPIC", label: "Chọn chủ đề STEM" },
+  { id: "RESEARCHING", label: "Nghiên cứu & kiểm chứng" },
+  { id: "PLANNING", label: "Lập kịch bản & kỹ năng" },
+  { id: "GENERATING", label: "Mô phỏng & đồ họa" },
+  { id: "COMPOSING", label: "Dựng cảnh 9:16" },
+  { id: "VALIDATING", label: "Kiểm duyệt M8.8" },
+  { id: "REPAIRING", label: "Tự động sửa lỗi" },
+  { id: "RENDERING", label: "Render video 30fps" },
+  { id: "EXPORTING", label: "Đóng gói trải nghiệm" },
+  { id: "SAVING", label: "QA khung hình & lưu tri thức" },
+  { id: "COMPLETED", label: "Hoàn tất" },
 ];
 
 function formatBytes(bytes: number): string {
