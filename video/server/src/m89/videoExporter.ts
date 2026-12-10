@@ -36,7 +36,8 @@ function formatMetricValue(val: unknown): string {
 
 export function buildExperienceSrt(
   exp: M87ComposedExperience,
-  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE,
+  renderedSceneDurs?: number[]
 ): string {
   const lines: string[] = [];
   let cueIndex = 1;
@@ -45,15 +46,20 @@ export function buildExperienceSrt(
   for (let i = 0; i < exp.scenes.length; i++) {
     const scene = exp.scenes[i]!;
     const localized = localizeSceneContent(scene, exp, i, locale);
+    const rawSceneDur = Math.max(0.5, Number(scene.durationSec) || 3);
+    const targetDur = renderedSceneDurs?.[i] ?? rawSceneDur;
+    const scale = targetDur / rawSceneDur;
     for (const cue of localized.subtitleCues) {
-      const start = Math.max(0, globalOffset + cue.startSec);
-      const end = Math.max(start + 0.3, globalOffset + Math.min(scene.durationSec, cue.endSec));
+      const scaledStart = Math.max(0, (Number(cue.startSec) || 0) * scale);
+      const scaledEnd = Math.min(targetDur, (Number(cue.endSec) || rawSceneDur) * scale);
+      const start = Math.max(0, globalOffset + scaledStart);
+      const end = Math.max(start + 0.3, Math.min(globalOffset + targetDur, globalOffset + scaledEnd));
       lines.push(String(cueIndex++));
       lines.push(`${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}`);
       lines.push(cue.text.replace(/\r?\n/g, " ").trim());
       lines.push("");
     }
-    globalOffset += scene.durationSec;
+    globalOffset += targetDur;
   }
   return lines.join("\n");
 }
@@ -69,6 +75,9 @@ export interface VideoExportOutput {
   audioMode: M89AudioMode;
   musicTrackTitle?: string;
   musicProvider?: string;
+  loudnormApplied?: boolean;
+  loudnormTargetLufs?: number;
+  tiktokSafeZoneCompliant?: boolean;
 }
 
 /**
@@ -114,6 +123,7 @@ export async function renderExperienceToMp4(params: {
     }
 
     let elapsedSec = 0;
+    let allSafeZoneCompliant = true;
     for (let i = 0; i < experience.scenes.length; i++) {
       if (isCancelled?.()) {
         throw new Error("EXPORT_CANCELLED: Video rendering cancelled before scene " + (i + 1));
@@ -123,7 +133,7 @@ export async function renderExperienceToMp4(params: {
       const segPath = path.join(tempDir, `scene_${i}.mp4`);
 
       const textfileDir = path.join(tempDir, `dt_scene_${i}`);
-      const { lavfiSource, vf } = buildSceneMotionGraphics({
+      const { lavfiSource, vf, safeZoneLayout } = buildSceneMotionGraphics({
         experience,
         scene,
         sceneIndex: i,
@@ -138,6 +148,9 @@ export async function renderExperienceToMp4(params: {
         locale,
         textfileDir,
       });
+      if (!safeZoneLayout.tiktokSafeZoneCompliant) {
+        allSafeZoneCompliant = false;
+      }
 
       const args = [
         "-y",
@@ -181,6 +194,7 @@ export async function renderExperienceToMp4(params: {
     const mp4Path = path.join(outputDir, "experience.mp4");
     let musicTrackTitle: string | undefined;
     let musicProvider: string | undefined;
+    let loudnormApplied = false;
 
     if (options.includeAudio !== false) {
       const videoOnlyPath = path.join(tempDir, "video_only.mp4");
@@ -205,6 +219,11 @@ export async function renderExperienceToMp4(params: {
       musicTrackTitle = musicRes.attribution?.title || path.basename(musicRes.localPath);
       musicProvider = musicRes.provider;
 
+      // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out
+      const fadeOutDur = Math.min(0.8, Math.max(0.2, totalDurationSec * 0.12));
+      const fadeOutSt = Math.max(0.1, Number((totalDurationSec - fadeOutDur).toFixed(2)));
+      const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)}`;
+
       await trackedExecFile(
         FFMPEG,
         [
@@ -219,10 +238,14 @@ export async function renderExperienceToMp4(params: {
           "1:a:0",
           "-c:v",
           "copy",
+          "-af",
+          audioFilter,
           "-c:a",
           "aac",
           "-b:a",
           "192k",
+          "-ar",
+          "44100",
           "-ac",
           "2",
           "-shortest",
@@ -232,6 +255,7 @@ export async function renderExperienceToMp4(params: {
         ],
         { timeout: timeoutMs }
       );
+      loudnormApplied = true;
     } else {
       await trackedExecFile(
         FFMPEG,
@@ -243,7 +267,7 @@ export async function renderExperienceToMp4(params: {
     let srtPath: string | undefined;
     if (options.includeSubtitles !== false) {
       srtPath = path.join(outputDir, "subtitles.srt");
-      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale), "utf8");
+      fs.writeFileSync(srtPath, buildExperienceSrt(experience, locale, sceneDurs), "utf8");
     }
 
     // Extract a real representative decoded frame to verify full video decodability
@@ -268,6 +292,9 @@ export async function renderExperienceToMp4(params: {
       audioMode,
       musicTrackTitle,
       musicProvider,
+      loudnormApplied,
+      loudnormTargetLufs: loudnormApplied ? -14 : undefined,
+      tiktokSafeZoneCompliant: allSafeZoneCompliant,
     };
   } finally {
     // Always clean up temporary scene segment files
@@ -293,6 +320,9 @@ export async function validateExportedMp4(params: {
   audioMode?: M89AudioMode;
   musicTrackTitle?: string;
   musicProvider?: string;
+  loudnormApplied?: boolean;
+  loudnormTargetLufs?: number;
+  tiktokSafeZoneCompliant?: boolean;
 }): Promise<M89ExportValidationResult> {
   const checksPassed: string[] = [];
   const checksFailed: string[] = [];
@@ -332,6 +362,16 @@ export async function validateExportedMp4(params: {
   const aStream = (info.streams ?? []).find((s) => s.codec_type === "audio");
   const durationSec = Number(info.format?.duration ?? 0);
 
+  let parsedFps: number | null = null;
+  if (vStream?.r_frame_rate) {
+    const parts = vStream.r_frame_rate.split("/");
+    const num = Number(parts[0]);
+    const den = Number(parts[1] ?? 1);
+    if (Number.isFinite(num) && Number.isFinite(den) && den > 0) {
+      parsedFps = Number((num / den).toFixed(2));
+    }
+  }
+
   metadata.formatName = info.format?.format_name;
   metadata.sizeBytes = Number(info.format?.size ?? 0);
   metadata.durationSec = durationSec;
@@ -339,11 +379,15 @@ export async function validateExportedMp4(params: {
   metadata.width = vStream?.width ?? null;
   metadata.height = vStream?.height ?? null;
   metadata.rFrameRate = vStream?.r_frame_rate ?? null;
+  metadata.fps = parsedFps;
   metadata.audioCodec = aStream?.codec_name ?? null;
   metadata.audioMode = params.audioMode ?? "music_only";
   metadata.voiceUsed = (params.audioMode ?? "music_only") !== "music_only";
   if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
   if (params.musicProvider) metadata.musicProvider = params.musicProvider;
+  if (params.loudnormApplied !== undefined) metadata.loudnormApplied = params.loudnormApplied;
+  if (params.loudnormTargetLufs !== undefined) metadata.loudnormTargetLufs = params.loudnormTargetLufs;
+  if (params.tiktokSafeZoneCompliant !== undefined) metadata.tiktokSafeZoneCompliant = params.tiktokSafeZoneCompliant;
 
   if (vStream && vStream.width === params.expectedWidth && vStream.height === params.expectedHeight) {
     checksPassed.push(`FFprobe verified video stream ${vStream.codec_name} at ${vStream.width}x${vStream.height} (${vStream.r_frame_rate})`);

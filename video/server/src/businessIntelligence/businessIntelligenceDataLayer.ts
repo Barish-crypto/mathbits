@@ -2,6 +2,8 @@
  * BusinessIntelligenceDataLayer — unified reads with provenance.
  * Reuses DB / M20 / M22 / M25 / M27 / M28 — does not duplicate analytics engines.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { getDb } from "../db/index.js";
 import { listReports as listQaReports, loadReport as loadQaReport } from "../productionQa/store.js";
 import { listPackages as listStrategyPackages, loadPackage as loadStrategyPackage } from "../strategy/store.js";
@@ -151,6 +153,99 @@ export class BusinessIntelligenceDataLayer {
 
   learningExperiments() {
     return listLearningExperiments();
+  }
+
+  /**
+   * M31 additive bridge: read-only telemetry over persisted M8.11 autonomous creator jobs.
+   * Local job counts & M8.8 scores are MEASURED; TikTok live performance remains strictly NOT_CONNECTED (null).
+   */
+  m811AutonomousStats(customJobsPath?: string): {
+    totalJobs: LabeledValue<number>;
+    completedJobs: LabeledValue<number>;
+    failedJobs: LabeledValue<number>;
+    avgQualityScore: LabeledValue<number | null>;
+    topicsProduced: LabeledValue<string[]>;
+    tiktokPlatformAnalytics: LabeledValue<null> & { connectionStatus: "NOT_CONNECTED" };
+  } {
+    const jobsPath = customJobsPath ?? path.resolve(process.cwd(), "data", "m811_autonomous", "m811_jobs.json");
+    if (!fs.existsSync(jobsPath)) {
+      return {
+        totalJobs: labeled(0, "MEASURED", "No m811_jobs.json found yet", [jobsPath]),
+        completedJobs: labeled(0, "MEASURED", "No completed M8.11 jobs yet", [jobsPath]),
+        failedJobs: labeled(0, "MEASURED", "No failed M8.11 jobs yet", [jobsPath]),
+        avgQualityScore: unavailableNull("No completed M8.11 jobs with M8.8 scores", [jobsPath]),
+        topicsProduced: labeled([], "MEASURED", "No M8.11 topics produced yet", [jobsPath]),
+        tiktokPlatformAnalytics: {
+          ...unavailableNull(
+            "TikTok account & analytics API are NOT_CONNECTED; views/retention/engagement are never fabricated.",
+            ["m28:tiktok:NOT_CONNECTED"]
+          ),
+          connectionStatus: "NOT_CONNECTED",
+        },
+      };
+    }
+
+    try {
+      const raw = JSON.parse(fs.readFileSync(jobsPath, "utf8")) as
+        | Array<{
+            state?: string;
+            topicSelection?: { selectedTopic?: string } | null;
+            quality?: { overallScore?: number } | null;
+          }>
+        | {
+            jobs?: Array<{
+              state?: string;
+              topicSelection?: { selectedTopic?: string } | null;
+              quality?: { overallScore?: number } | null;
+            }>;
+          };
+      const jobs = Array.isArray(raw) ? raw : Array.isArray(raw?.jobs) ? raw.jobs : [];
+      const completed = jobs.filter((j) => j.state === "COMPLETED");
+      const failed = jobs.filter((j) => j.state === "FAILED");
+      const scores = completed
+        .map((j) => j.quality?.overallScore)
+        .filter((s): s is number => typeof s === "number" && Number.isFinite(s));
+      const avgScore = scores.length
+        ? Number((scores.reduce((a, b) => a + b, 0) / scores.length).toFixed(2))
+        : null;
+      const topics = completed
+        .map((j) => j.topicSelection?.selectedTopic)
+        .filter((t): t is string => typeof t === "string" && t.length > 0);
+
+      return {
+        totalJobs: labeled(jobs.length, "MEASURED", "Count from persisted m811_jobs.json", [jobsPath]),
+        completedJobs: labeled(completed.length, "MEASURED", "Completed M8.11 jobs", [jobsPath]),
+        failedJobs: labeled(failed.length, "MEASURED", "Failed M8.11 jobs", [jobsPath]),
+        avgQualityScore:
+          avgScore !== null
+            ? labeled(avgScore, "MEASURED", "Mean M8.8 weighted score across completed M8.11 jobs", [jobsPath])
+            : unavailableNull("No completed M8.11 jobs with finite M8.8 scores", [jobsPath]),
+        topicsProduced: labeled(topics, "MEASURED", "Topics completed by M8.11 autonomous creator", [jobsPath]),
+        tiktokPlatformAnalytics: {
+          ...unavailableNull(
+            "TikTok account & analytics API are NOT_CONNECTED; views/retention/engagement are never fabricated.",
+            ["m28:tiktok:NOT_CONNECTED"]
+          ),
+          connectionStatus: "NOT_CONNECTED",
+        },
+      };
+    } catch (e) {
+      const note = e instanceof Error ? e.message : String(e);
+      return {
+        totalJobs: labeled(0, "UNAVAILABLE", `m811_jobs.json unreadable: ${note}`, [jobsPath]),
+        completedJobs: labeled(0, "UNAVAILABLE", `m811_jobs.json unreadable: ${note}`, [jobsPath]),
+        failedJobs: labeled(0, "UNAVAILABLE", `m811_jobs.json unreadable: ${note}`, [jobsPath]),
+        avgQualityScore: unavailableNull(`m811_jobs.json unreadable: ${note}`, [jobsPath]),
+        topicsProduced: labeled([], "UNAVAILABLE", `m811_jobs.json unreadable: ${note}`, [jobsPath]),
+        tiktokPlatformAnalytics: {
+          ...unavailableNull(
+            "TikTok account & analytics API are NOT_CONNECTED; views/retention/engagement are never fabricated.",
+            ["m28:tiktok:NOT_CONNECTED"]
+          ),
+          connectionStatus: "NOT_CONNECTED",
+        },
+      };
+    }
   }
 }
 

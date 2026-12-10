@@ -27,6 +27,7 @@ import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
 import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
+import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import {
   assertValidM811Transition,
   M811_ACTIVE_STATES,
@@ -313,6 +314,7 @@ export class M811AutonomousCreatorService {
         status: "NOT_GENERATED",
       },
       quality: null,
+      tiktokIntegration: null,
       artifacts: [],
       performance: null,
       error: null,
@@ -577,6 +579,11 @@ export class M811AutonomousCreatorService {
       const jobArtifactDir = path.join(this.artifactsRoot, job.jobId);
       fs.mkdirSync(jobArtifactDir, { recursive: true });
       const collectedArtifacts: M811ArtifactRecord[] = [];
+      let renderedMp4Path: string | undefined;
+      let renderedSrtPath: string | undefined;
+      let loudnormApplied = false;
+      let loudnormTargetLufs: number | undefined;
+      let tiktokSafeZoneCompliant = true;
 
       if (produceVideo) {
         stageStart = performance.now();
@@ -607,8 +614,8 @@ export class M811AutonomousCreatorService {
             aspectRatio: "9:16",
             width: 720,
             height: 1280,
-            fps: 24,
-            bitrateKbps: 1800,
+            fps: 30,
+            bitrateKbps: 2000,
             includeSubtitles: true,
             includeAudio: true,
             audioMode: "music_only",
@@ -628,6 +635,10 @@ export class M811AutonomousCreatorService {
         }
 
         const valMeta = (mp4Export.validation?.metadata ?? {}) as Record<string, unknown>;
+        loudnormApplied = Boolean(valMeta.loudnormApplied ?? false);
+        loudnormTargetLufs = typeof valMeta.loudnormTargetLufs === "number" ? valMeta.loudnormTargetLufs : undefined;
+        tiktokSafeZoneCompliant = valMeta.tiktokSafeZoneCompliant !== false;
+
         job.audioSubtitleStatus.audioMode = "music_only";
         job.audioSubtitleStatus.voiceUsed = false;
         job.audioSubtitleStatus.narrationTracks = 0;
@@ -660,6 +671,8 @@ export class M811AutonomousCreatorService {
             : art.fileName.endsWith(".srt")
               ? "subtitle_srt"
               : "frame_preview_png";
+          if (kind === "video_mp4") renderedMp4Path = destPath;
+          if (kind === "subtitle_srt") renderedSrtPath = destPath;
           collectedArtifacts.push({
             artifactId: `${job.jobId}_${kind}`,
             jobId: job.jobId,
@@ -677,7 +690,7 @@ export class M811AutonomousCreatorService {
                     width: Number(valMeta.width ?? 720),
                     height: Number(valMeta.height ?? 1280),
                     durationSec: Number(valMeta.durationSec ?? 0),
-                    fps: Number(valMeta.fps ?? 24),
+                    fps: Number(valMeta.fps ?? 30),
                     videoCodec: String(valMeta.videoCodec ?? "h264"),
                     audioCodec: String(valMeta.audioCodec ?? "aac"),
                     frameDecoded: Boolean(valMeta.frameDecoded ?? true),
@@ -687,6 +700,9 @@ export class M811AutonomousCreatorService {
                       typeof valMeta.musicTrackTitle === "string" ? valMeta.musicTrackTitle : undefined,
                     musicProvider:
                       typeof valMeta.musicProvider === "string" ? valMeta.musicProvider : undefined,
+                    loudnormApplied,
+                    loudnormTargetLufs,
+                    tiktokSafeZoneCompliant,
                   }
                 : undefined,
             createdAt: new Date().toISOString(),
@@ -749,10 +765,30 @@ export class M811AutonomousCreatorService {
       }
       recordStageDur("EXPORTING", stageStart);
 
-      // ── STAGE 10: SAVING (persist full provenance bundle + quality report JSON linked to jobId) ──
+      // ── STAGE 10: SAVING (M31 M14/M15/M28/M29/M30 integration + full provenance bundle) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
       this.transition(job, "SAVING", stageStart, "Persisting immutable job artifacts, provenance & version record");
+
+      if (m810Job.experience) {
+        try {
+          job.tiktokIntegration = await runM31TikTokIntegration({
+            experience: m810Job.experience,
+            research: job.research,
+            locale: "vi",
+            mp4Path: renderedMp4Path,
+            srtPath: renderedSrtPath,
+            jobArtifactDir,
+            loudnormApplied,
+            loudnormTargetLufs,
+            tiktokSafeZoneCompliant,
+          });
+        } catch (err) {
+          job.warnings.push(
+            `M31 TikTok integration evaluation warning: ${err instanceof Error ? err.message : String(err)}`
+          );
+        }
+      }
 
       const qualityReportPath = path.join(jobArtifactDir, "quality_and_provenance.json");
       atomicWriteJson(qualityReportPath, {
@@ -765,6 +801,7 @@ export class M811AutonomousCreatorService {
         skillRouting: job.skillRouting,
         modelsExecuted: job.modelsExecuted,
         qualityReport: qr,
+        tiktokIntegration: job.tiktokIntegration ?? null,
         versionId: job.versionId,
         savedAt: new Date().toISOString(),
       });

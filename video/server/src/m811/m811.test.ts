@@ -149,6 +149,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(mp4.bytes > 10_000, `MP4 too small: ${mp4.bytes}`);
     assert.equal(mp4.mediaDetails?.width, 720);
     assert.equal(mp4.mediaDetails?.height, 1280);
+    assert.equal(mp4.mediaDetails?.fps, 30);
+    assert.equal(mp4.mediaDetails?.loudnormApplied, true);
+    assert.equal(mp4.mediaDetails?.loudnormTargetLufs, -14);
+    assert.equal(mp4.mediaDetails?.tiktokSafeZoneCompliant, true);
     assert.ok((mp4.mediaDetails?.durationSec ?? 0) >= 3);
     assert.equal(mp4.mediaDetails?.frameDecoded, true);
     assert.equal(mp4.mediaDetails?.audioMode, "music_only");
@@ -165,6 +169,23 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     const srtText = fs.readFileSync(srt.filePath, "utf8");
     assert.match(srtText, /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i, "Expected Vietnamese diacritics in autonomous video SRT");
     assert.doesNotMatch(srtText, /\bSCENE \d+\/\d+\b/, "No English SCENE header labels allowed");
+
+    // M31 integration: M15 Content Intelligence, M14 Audio Gates, M15.3 Deep MP4 & Subtitle Sync, M28 Packaging, M29/M30 honesty
+    assert.ok(res.job.tiktokIntegration, "Expected M31 TikTok integration summary on completed job");
+    assert.ok(res.job.tiktokIntegration.contentIntelligence.selectedHook.length > 5);
+    assert.ok(res.job.tiktokIntegration.contentIntelligence.overallHeuristicScore > 0);
+    assert.ok(res.job.tiktokIntegration.mediaVerification, "Expected real M14/M15.3 media verification");
+    assert.equal(res.job.tiktokIntegration.mediaVerification.audioGates.loudnormApplied, true);
+    assert.equal(res.job.tiktokIntegration.mediaVerification.audioGates.loudnormTargetLufs, -14);
+    assert.equal(res.job.tiktokIntegration.mediaVerification.subtitleSync.cuePastMediaDuration, false);
+    assert.equal(res.job.tiktokIntegration.mediaVerification.tiktokSafeZoneCompliant, true);
+    assert.equal(res.job.tiktokIntegration.distribution.platform, "tiktok");
+    assert.equal(res.job.tiktokIntegration.distribution.publishingDisabled, true);
+    assert.equal(res.job.tiktokIntegration.distribution.publishedLive, false);
+    assert.equal(res.job.tiktokIntegration.distribution.accountAuthStatus, "NOT_CONNECTED");
+    assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m29BusinessIntelligence.tiktokPerformanceStatus, "NOT_CONNECTED");
+    assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m29BusinessIntelligence.views, null);
+    assert.equal(res.job.tiktokIntegration.analyticsAndAutopilot.m30Autopilot.publishingDisabled, true);
   });
 
   it("5. Atomic creation lock prevents duplicate jobs on rapid double-clicks & Idempotency-Key replays cleanly", async () => {

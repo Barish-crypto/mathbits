@@ -9,10 +9,12 @@ import { fileURLToPath } from "node:url";
 import { expectedAgentCount } from "../agents/agentRegistry.js";
 import { PIPELINE_STAGES } from "../workflows/engine.js";
 import { CHECKPOINT_STAGES } from "../ops/jobCheckpoints.js";
+import os from "node:os";
 import {
   BI_AGENT_MAP,
   assertBiNoThirteenthAgent,
   businessIntelligenceCore,
+  businessIntelligenceDataLayer,
   videoPerformanceAnalyzer,
   revenueIntelligenceEngine,
   REVENUE_NOT_CONNECTED_MESSAGE,
@@ -164,5 +166,37 @@ describe("M29 secret refusal", () => {
         }),
       /secret/i
     );
+  });
+});
+
+describe("M31 additive M8.11 telemetry bridge in M29", () => {
+  it("reads real persisted M8.11 jobs as MEASURED and keeps TikTok engagement NOT_CONNECTED (null)", () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m29-m811-stats-"));
+    const jobsFile = path.join(tmpDir, "m811_jobs.json");
+    try {
+      fs.writeFileSync(
+        jobsFile,
+        JSON.stringify([
+          { state: "COMPLETED", topicSelection: { selectedTopic: "Bitcoin Proof of Work" }, quality: { overallScore: 95 } },
+          { state: "COMPLETED", topicSelection: { selectedTopic: "A* Pathfinding" }, quality: { overallScore: 91 } },
+          { state: "FAILED", topicSelection: { selectedTopic: "Broken Job" }, quality: null },
+        ]),
+        "utf8"
+      );
+
+      const stats = businessIntelligenceDataLayer.m811AutonomousStats(jobsFile);
+      assert.equal(stats.totalJobs.value, 3);
+      assert.equal(stats.totalJobs.provenance, "MEASURED");
+      assert.equal(stats.completedJobs.value, 2);
+      assert.equal(stats.failedJobs.value, 1);
+      assert.equal(stats.avgQualityScore.value, 93);
+      assert.equal(stats.avgQualityScore.provenance, "MEASURED");
+      assert.deepEqual(stats.topicsProduced.value, ["Bitcoin Proof of Work", "A* Pathfinding"]);
+      assert.equal(stats.tiktokPlatformAnalytics.value, null);
+      assert.equal(stats.tiktokPlatformAnalytics.provenance, "UNAVAILABLE");
+      assert.equal(stats.tiktokPlatformAnalytics.connectionStatus, "NOT_CONNECTED");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

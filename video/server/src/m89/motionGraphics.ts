@@ -15,6 +15,7 @@ import {
   DEFAULT_M89_VIDEO_LOCALE,
   formatHeaderPillText,
   getCenterpieceStrings,
+  getSceneEditorialCue,
   localizeMetricLabel,
   localizeMetricValue,
   localizeSceneContent,
@@ -23,6 +24,18 @@ import {
   type M89VideoLocale,
   type VisualDomainBadgeKey,
 } from "./videoLocalization.js";
+
+/**
+ * M31 TikTok 9:16 portrait safe-zone ratios:
+ *  - Bottom 20% (y >= 0.80*H) reserved for TikTok caption/audio overlay
+ *  - Right ~10% (x >= 0.90*W) in lower half reserved for TikTok engagement buttons
+ */
+export const TIKTOK_PORTRAIT_SAFE_ZONE = {
+  topMinYRatio: 0.04,
+  bottomSafeMaxYRatio: 0.80,
+  rightSafeMaxXRatio: 0.905,
+  leftMarginRatio: 0.055,
+} as const;
 
 export type VisualDomainKind =
   | "algorithms"
@@ -328,6 +341,20 @@ interface StageRect {
   h: number;
 }
 
+function extractModelOutputsForExperience(
+  experience: M87ComposedExperience,
+  scene: M87ComposedScene
+): Record<string, unknown> {
+  const sessions = Object.values(experience.controllerSessions ?? {});
+  const byModel = scene.modelBinding?.modelId
+    ? sessions.find((s) => s.modelId === scene.modelBinding?.modelId)
+    : undefined;
+  const active = experience.activeControllerSessionId
+    ? experience.controllerSessions[experience.activeControllerSessionId]
+    : undefined;
+  return (byModel?.outputs ?? active?.outputs ?? sessions[0]?.outputs ?? {}) as Record<string, unknown>;
+}
+
 function buildDomainCenterpiece(params: {
   ctx: DrawTextContext;
   theme: DomainTheme;
@@ -335,11 +362,14 @@ function buildDomainCenterpiece(params: {
   stage: StageRect;
   dur: number;
   sceneIndex: number;
+  totalScenes: number;
   scene: M87ComposedScene;
+  experience: M87ComposedExperience;
+  modelOutputs: Record<string, unknown>;
   fontBold: string | null;
   fontMono: string | null;
 }): string[] {
-  const { ctx, theme, locale, stage, dur, sceneIndex, fontBold, fontMono } = params;
+  const { ctx, theme, locale, stage, dur, sceneIndex, totalScenes, scene, experience, modelOutputs, fontBold, fontMono } = params;
   const f: string[] = [];
   const dStr = dur.toFixed(2);
   const cp = getCenterpieceStrings(locale);
@@ -363,6 +393,99 @@ function buildDomainCenterpiece(params: {
 
   switch (theme.kind) {
     case "algorithms": {
+      const isAStar = /a\*|astar|pathfinding/i.test(`${experience.topic} ${experience.title} ${scene.sceneId}`);
+      if (isAStar) {
+        // Dedicated 2D A* Navigation Grid Visualization (Start, Goal, Obstacles, Open/Closed wave, Optimal Path)
+        const lbl = drawTextFilter(ctx, fontMono, cp.astarHeader, {
+          x: innerX,
+          y: stage.y + Math.round(stage.h * 0.045),
+          fontsize: labelSize,
+          fontcolor: `0x${theme.accent}`,
+        });
+        if (lbl) f.push(lbl);
+
+        const cols = 7;
+        const rows = 6;
+        const cellGap = 5;
+        const cellW = Math.max(16, Math.floor((innerW - cellGap * (cols - 1)) / cols));
+        const cellH = Math.max(16, Math.floor((innerH - 22 - cellGap * (rows - 1)) / rows));
+        const gridW = cols * cellW + (cols - 1) * cellGap;
+        const gridX = innerX + Math.floor((innerW - gridW) / 2);
+        const gridY = innerY + 4;
+
+        const showWalls = sceneIndex >= 2 || /obstacle/i.test(scene.sceneId);
+        const wallSet = new Set(
+          showWalls
+            ? ["2,0", "2,1", "2,2", "2,3", "2,4", "4,2", "4,3", "4,4", "4,5"]
+            : ["3,1", "3,2"]
+        );
+        const optimalPath = showWalls
+          ? [
+              [0, 0], [0, 1], [0, 2], [0, 3], [0, 4], [0, 5],
+              [1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [3, 2], [3, 1],
+              [4, 1], [5, 1], [5, 2], [5, 3], [5, 4], [5, 5], [6, 5],
+            ]
+          : [
+              [0, 0], [1, 0], [2, 0], [2, 1], [2, 2], [2, 3],
+              [3, 3], [4, 3], [4, 4], [5, 4], [5, 5], [6, 5],
+            ];
+        const pathIndex = new Map(optimalPath.map(([x, y], idx) => [`${x},${y}`, idx]));
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const cx = gridX + c * (cellW + cellGap);
+            const cy = gridY + r * (cellH + cellGap);
+            const key = `${c},${r}`;
+            const isStart = c === 0 && r === 0;
+            const isGoal = c === cols - 1 && r === rows - 1;
+            const isWall = wallSet.has(key);
+            const pIdx = pathIndex.get(key);
+
+            const baseColor = isWall
+              ? "0xef4444@0.78"
+              : isStart
+                ? "0x22d3ee@0.95"
+                : isGoal
+                  ? "0x10b981@0.95"
+                  : "0x1e293b@0.90";
+            f.push(`drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=${baseColor}:t=fill`);
+
+            // Closed-set expansion wave timed by Manhattan distance from start
+            if (!isWall && !isStart && !isGoal) {
+              const dist = c + r;
+              const tExp = Math.min(dur * 0.55, (dist / (cols + rows)) * dur * 0.55).toFixed(2);
+              f.push(
+                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0x38bdf8@0.35:t=fill:enable='gte(t,${tExp})'`
+              );
+            }
+
+            // Reconstructed optimal path illuminates sequentially in second half of scene
+            if (pIdx !== undefined && !isStart && !isGoal) {
+              const tPath = (dur * 0.35 + (pIdx / Math.max(1, optimalPath.length)) * dur * 0.52).toFixed(2);
+              f.push(
+                `drawbox=x=${cx}:y=${cy}:w=${cellW}:h=${cellH}:color=0xf59e0b@0.92:t=fill:enable='gte(t,${tPath})'`
+              );
+            }
+          }
+        }
+
+        const openCnt = Number(modelOutputs.openSetCount ?? 0);
+        const closedCnt = Number(modelOutputs.closedSetCount ?? 0);
+        const pLen = Number(modelOutputs.pathLength ?? optimalPath.length - 1);
+        const legend =
+          locale === "vi"
+            ? `S(0,0)->G(6,5) | Open:${openCnt} Closed:${closedCnt} Path:${pLen}`
+            : `S(0,0)->G(6,5) | Open:${openCnt} Closed:${closedCnt} Path:${pLen}`;
+        const legDt = drawTextFilter(ctx, fontMono, legend, {
+          x: innerX,
+          y: gridY + rows * (cellH + cellGap) + 4,
+          fontsize: Math.max(12, labelSize - 1),
+          fontcolor: `0x${theme.accentAlt}`,
+        });
+        if (legDt) f.push(legDt);
+        break;
+      }
+
       const lbl = drawTextFilter(ctx, fontMono, cp.algorithmsHeader, {
         x: innerX,
         y: stage.y + Math.round(stage.h * 0.045),
@@ -494,19 +617,24 @@ function buildDomainCenterpiece(params: {
 
       const boxW = Math.round(innerW * 0.27);
       const boxH = Math.round(innerH * 0.42);
-      const boxY = innerY + Math.round(innerH * 0.16);
+      const boxY = innerY + Math.round(innerH * 0.14);
       const gap = Math.round((innerW - boxW * 3) / 2);
       const labels = cp.cryptoStages;
+      // Vary active pipeline box focus across scenes (anti-repetition)
+      const activeBoxIdx = sceneIndex <= 1 ? 0 : sceneIndex <= 3 ? 1 : 2;
 
       for (let i = 0; i < 3; i++) {
         const bx = innerX + i * (boxW + gap);
-        f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=0x1e293b@0.92:t=fill`);
-        f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=0x${theme.accent}@0.8:t=2`);
+        const isActive = i === activeBoxIdx;
+        const fillCol = isActive ? "0x292524@0.96" : "0x1e293b@0.90";
+        const borderCol = isActive ? (i === 2 ? "0x10b981@0.98" : `0x${theme.accent}@0.98`) : `0x${theme.accent}@0.45`;
+        f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=${fillCol}:t=fill`);
+        f.push(`drawbox=x=${bx}:y=${boxY}:w=${boxW}:h=${boxH}:color=${borderCol}:t=${isActive ? 3 : 2}`);
         const t = drawTextFilter(ctx, fontBold, labels[i]!, {
           x: `${bx}+(${boxW}-text_w)/2`,
           y: boxY + Math.round(boxH * 0.36),
           fontsize: Math.max(13, Math.round(boxH * 0.22)),
-          fontcolor: "0xffffff",
+          fontcolor: isActive ? "0xffffff" : "0xcbd5e1",
         });
         if (t) f.push(t);
         if (i < 2) {
@@ -519,19 +647,27 @@ function buildDomainCenterpiece(params: {
       // Animated data packet gliding across pipeline
       const pktW = Math.max(16, Math.round(boxW * 0.24));
       f.push(
-        `drawbox=x='${innerX}+floor(${Math.max(1, innerW - pktW)}*mod(t*0.65,1))':y=${boxY + boxH + 14}:w=${pktW}:h=8:color=0x${theme.accent}@0.98:t=fill`
+        `drawbox=x='${innerX}+floor(${Math.max(1, innerW - pktW)}*mod(t*0.65,1))':y=${boxY + boxH + 12}:w=${pktW}:h=8:color=0x${theme.accent}@0.98:t=fill`
       );
-      const digest = drawTextFilter(
-        ctx,
-        fontMono,
-        `0000a9f3e7c1...9b4${sceneIndex}d2 ${cp.cryptoVerifiedSuffix}`,
-        {
-          x: innerX,
-          y: boxY + boxH + 30,
-          fontsize: Math.max(13, labelSize),
-          fontcolor: `0x${theme.accentAlt}`,
-        }
-      );
+
+      // Display REAL computed SHA-256 digest & nonce from M8.2 sim_bitcoin_pow (never a hardcoded fake hash)
+      const realHash =
+        typeof modelOutputs.doubleSha256 === "string" && modelOutputs.doubleSha256.length >= 16
+          ? modelOutputs.doubleSha256
+          : typeof modelOutputs.singleSha256 === "string" && modelOutputs.singleSha256.length >= 16
+            ? modelOutputs.singleSha256
+            : "";
+      const realNonce = modelOutputs.nonce !== undefined ? String(modelOutputs.nonce) : "0";
+      const realValid = modelOutputs.isValidBlock === true;
+      const hashLine = realHash
+        ? `N=${realNonce} | ${realHash.slice(0, 12)}...${realHash.slice(-6)} ${realValid ? cp.cryptoVerifiedSuffix : ""}`.trim()
+        : `NONCE=${realNonce} | SHA-256 ${cp.cryptoVerifiedSuffix}`;
+      const digest = drawTextFilter(ctx, fontMono, hashLine, {
+        x: innerX,
+        y: boxY + boxH + 28,
+        fontsize: Math.max(12, labelSize - 1),
+        fontcolor: realValid && sceneIndex === totalScenes - 1 ? "0x34d399" : `0x${theme.accentAlt}`,
+      });
       if (digest) f.push(digest);
       break;
     }
@@ -553,12 +689,13 @@ function buildDomainCenterpiece(params: {
       ];
       const nodeR = Math.max(12, Math.round(Math.min(innerW, innerH) * 0.07));
       const coords: Array<Array<{ x: number; y: number }>> = [];
+      const graphH = innerH - 22;
 
       for (let l = 0; l < layers.length; l++) {
         const count = layers[l]!;
         const pts: Array<{ x: number; y: number }> = [];
         for (let n = 0; n < count; n++) {
-          const ny = innerY + Math.round(((n + 1) * innerH) / (count + 1));
+          const ny = innerY + Math.round(((n + 1) * graphH) / (count + 1));
           pts.push({ x: layerXs[l]!, y: ny });
         }
         coords.push(pts);
@@ -573,20 +710,40 @@ function buildDomainCenterpiece(params: {
         }
       }
 
-      // Animated forward propagation pulse sweeping left -> right
+      // Vary propagation direction & active layer focus per scene (forward pass vs backprop update)
+      const isBackpropScene = sceneIndex >= 3 || /training|update/i.test(scene.sceneId);
+      const activeLayer = isBackpropScene ? 1 : Math.min(2, sceneIndex);
       const span = layerXs[2]! - layerXs[0]!;
-      f.push(
-        `drawbox=x='${layerXs[0]!}+floor(${span}*mod(t*0.55,1))-6':y=${innerY + 6}:w=12:h=${innerH - 12}:color=0x${theme.accentAlt}@0.28:t=fill`
-      );
+      const pulseExpr = isBackpropScene
+        ? `${layerXs[2]!}-floor(${span}*mod(t*0.55,1))-6`
+        : `${layerXs[0]!}+floor(${span}*mod(t*0.55,1))-6`;
+      const pulseColor = isBackpropScene ? "0x10b981@0.35" : `0x${theme.accentAlt}@0.30`;
+      f.push(`drawbox=x='${pulseExpr}':y=${innerY + 6}:w=12:h=${graphH - 12}:color=${pulseColor}:t=fill`);
 
-      // Draw neuron nodes
+      // Draw neuron nodes with scene-active layer highlight
       for (let l = 0; l < coords.length; l++) {
-        const color = l === 1 ? theme.accent : theme.accentAlt;
+        const isActive = l === activeLayer;
+        const color = isActive ? "ffffff" : l === 1 ? theme.accent : theme.accentAlt;
+        const sz = isActive ? nodeR + 4 : nodeR;
         for (const p of coords[l]!) {
           f.push(
-            `drawbox=x=${p.x - Math.floor(nodeR / 2)}:y=${p.y - Math.floor(nodeR / 2)}:w=${nodeR}:h=${nodeR}:color=0x${color}@0.95:t=fill`
+            `drawbox=x=${p.x - Math.floor(sz / 2)}:y=${p.y - Math.floor(sz / 2)}:w=${sz}:h=${sz}:color=0x${color}@0.95:t=fill`
           );
         }
+      }
+
+      // Real forward-pass / loss telemetry readout from M8.2 sim_neural_network_ff
+      const yHatVal = typeof modelOutputs.yHat === "number" ? modelOutputs.yHat.toFixed(4) : null;
+      const mseVal = typeof modelOutputs.mseLoss === "number" ? modelOutputs.mseLoss.toFixed(5) : null;
+      if (yHatVal || mseVal) {
+        const nnReadout = `y^=${yHatVal ?? "-"} | MSE=${mseVal ?? "-"}`;
+        const nnDt = drawTextFilter(ctx, fontMono, nnReadout, {
+          x: innerX,
+          y: innerY + graphH + 2,
+          fontsize: Math.max(12, labelSize - 1),
+          fontcolor: isBackpropScene ? "0x34d399" : `0x${theme.accentAlt}`,
+        });
+        if (nnDt) f.push(nnDt);
       }
       break;
     }
@@ -658,6 +815,13 @@ export interface SceneFilterGraphResult {
   lavfiSource: string;
   vf: string;
   renderedTexts: string[];
+  safeZoneLayout: {
+    isPortrait: boolean;
+    captionTop: number;
+    captionBottom: number;
+    captionRight: number;
+    tiktokSafeZoneCompliant: boolean;
+  };
 }
 
 /**
@@ -689,14 +853,19 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   const theme = resolveDomainTheme(experience.domain, `${experience.topic} ${experience.title}`, locale);
   const localizedTitle = localizeTopicTitle(experience.title || experience.topic, experience.topic, locale);
   const localizedScene = localizeSceneContent(scene, experience, sceneIndex, locale);
+  const modelOutputs = extractModelOutputsForExperience(experience, scene);
+  const editorialCue = getSceneEditorialCue(sceneIndex, totalScenes, locale);
 
   const fontBold = resolveFontPath("bold");
   const fontReg = resolveFontPath("regular");
   const fontMono = resolveFontPath("mono");
 
   const isPortrait = height > width;
-  const padX = Math.round(width * 0.06);
+  const padX = Math.round(width * (isPortrait ? TIKTOK_PORTRAIT_SAFE_ZONE.leftMarginRatio : 0.06));
   const contentW = width - padX * 2;
+  // On 9:16 TikTok portrait, protect the right ~9.5% strip in the lower half for engagement buttons
+  const portraitSafeRightPad = isPortrait ? Math.round(width * (1 - TIKTOK_PORTRAIT_SAFE_ZONE.rightSafeMaxXRatio)) : padX;
+  const safeContentW = isPortrait ? Math.max(240, width - padX - portraitSafeRightPad) : contentW;
   const durStr = sceneDurationSec.toFixed(2);
   const totalDurStr = Math.max(0.5, totalDurationSec).toFixed(2);
   const startOffStr = sceneStartOffsetSec.toFixed(2);
@@ -803,54 +972,58 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     .slice(0, 4)
     .map(([k, v]) => [localizeMetricLabel(k, locale), localizeMetricValue(v, locale)]);
 
-  // Responsive stage + metrics layout
-  const stageTop = purposeY + Math.round(purposeSize * 1.55);
-  const captionTop = Math.round(height * (isPortrait ? 0.80 : 0.80));
-  const captionH = Math.round(height * (isPortrait ? 0.105 : 0.11));
+  // Responsive stage + metrics layout (M31: TikTok 9:16 safe-zone compliant — captions finish <= 78% H, above bottom 20% TikTok UI)
+  const stageTop = purposeY + Math.round(purposeSize * 1.48);
+  const captionTop = Math.round(height * (isPortrait ? 0.675 : 0.80));
+  const captionH = Math.round(height * (isPortrait ? 0.095 : 0.11));
+  const captionW = isPortrait ? safeContentW : contentW;
 
   if (isPortrait) {
-    const stageH = Math.max(180, Math.round(height * 0.30));
+    const stageH = Math.max(180, Math.round(height * 0.255));
     filters.push(
       ...buildDomainCenterpiece({
         ctx,
         theme,
         locale,
-        stage: { x: padX, y: stageTop, w: contentW, h: stageH },
+        stage: { x: padX, y: stageTop, w: safeContentW, h: stageH },
         dur: sceneDurationSec,
         sceneIndex,
+        totalScenes,
         scene,
+        experience,
+        modelOutputs,
         fontBold,
         fontMono,
       })
     );
 
-    // 2x2 Telemetry metric cards below stage
-    const metricsTop = stageTop + stageH + Math.round(height * 0.022);
-    const availH = Math.max(90, captionTop - metricsTop - Math.round(height * 0.02));
-    const cardGap = 12;
+    // 2x2 Telemetry metric cards below stage (inside TikTok right safe zone)
+    const metricsTop = stageTop + stageH + Math.round(height * 0.016);
+    const availH = Math.max(82, captionTop - metricsTop - Math.round(height * 0.016));
+    const cardGap = 10;
     const cols = 2;
     const rows = localizedMetrics.length > 2 ? 2 : 1;
-    const cardW = Math.floor((contentW - cardGap * (cols - 1)) / cols);
-    const cardH = Math.min(92, Math.floor((availH - cardGap * (rows - 1)) / rows));
+    const cardW = Math.floor((safeContentW - cardGap * (cols - 1)) / cols);
+    const cardH = Math.min(82, Math.floor((availH - cardGap * (rows - 1)) / rows));
 
     localizedMetrics.forEach(([k, v], idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
       const cx = padX + col * (cardW + cardGap);
       const cy = metricsTop + row * (cardH + cardGap);
-      if (cy + cardH <= captionTop - 8) {
+      if (cy + cardH <= captionTop - 6) {
         filters.push(`drawbox=x=${cx}:y=${cy}:w=${cardW}:h=${cardH}:color=0x0f172a@0.82:t=fill`);
         filters.push(`drawbox=x=${cx}:y=${cy}:w=4:h=${cardH}:color=0x${theme.accent}@0.9:t=fill`);
         const kDt = drawTextFilter(ctx, fontMono, k, {
-          x: cx + 14,
-          y: cy + 10,
+          x: cx + 12,
+          y: cy + 8,
           fontsize: Math.max(12, Math.round(cardH * 0.18)),
           fontcolor: "0x94a3b8",
         });
         const vDt = drawTextFilter(ctx, fontBold, v, {
-          x: cx + 14,
-          y: cy + Math.round(cardH * 0.42),
-          fontsize: Math.max(16, Math.round(cardH * 0.28)),
+          x: cx + 12,
+          y: cy + Math.round(cardH * 0.44),
+          fontsize: Math.max(15, Math.round(cardH * 0.28)),
           fontcolor: "0xffffff",
         });
         if (kDt) filters.push(kDt);
@@ -869,7 +1042,10 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
         stage: { x: padX, y: stageTop, w: stageW, h: bodyH },
         dur: sceneDurationSec,
         sceneIndex,
+        totalScenes,
         scene,
+        experience,
+        modelOutputs,
         fontBold,
         fontMono,
       })
@@ -902,17 +1078,17 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     });
   }
 
-  // Synced on-screen captions from localized scene.subtitleCues
-  filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${contentW}:h=${captionH}:color=0x020617@0.78:t=fill`);
-  filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${contentW}:h=2:color=0x${theme.accent}@0.45:t=fill`);
+  // Synced on-screen captions from localized scene.subtitleCues (positioned strictly inside TikTok safe zone)
+  filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=${captionH}:color=0x020617@0.82:t=fill`);
+  filters.push(`drawbox=x=${padX}:y=${captionTop}:w=${captionW}:h=2:color=0x${theme.accent}@0.55:t=fill`);
 
   const cues =
     localizedScene.subtitleCues.length > 0
       ? localizedScene.subtitleCues
       : [{ startSec: 0, endSec: sceneDurationSec, text: purposeText || localizedScene.title }];
 
-  const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.22 : 0.28)));
-  const maxCapChars = isPortrait ? 38 : 72;
+  const capFontSize = Math.max(15, Math.round(captionH * (isPortrait ? 0.23 : 0.28)));
+  const maxCapChars = isPortrait ? 34 : 72;
 
   for (const cue of cues.slice(0, 4)) {
     const cStart = Math.max(0, Math.min(sceneDurationSec - 0.1, Number(cue.startSec) || 0));
@@ -920,8 +1096,8 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     const lines = wrapTextLines(cue.text, maxCapChars, 2);
     lines.forEach((line, li) => {
       const dt = drawTextFilter(ctx, fontReg, line, {
-        x: padX + 18,
-        y: captionTop + Math.round(captionH * 0.2) + li * Math.round(capFontSize * 1.28),
+        x: padX + 16,
+        y: captionTop + Math.round(captionH * 0.18) + li * Math.round(capFontSize * 1.28),
         fontsize: capFontSize,
         fontcolor: "0xf8fafc",
         enable: `between(t,${cStart.toFixed(2)},${cEnd.toFixed(2)})`,
@@ -930,21 +1106,36 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     });
   }
 
-  // Global animated timeline progress bar
-  const progY = height - Math.round(botBarH * 0.52);
+  // Hook opener (Scene 0) or Educational CTA pill (Final Scene) cleanly below captions inside safe zone
+  const progY = isPortrait ? captionTop + captionH + 14 : height - Math.round(botBarH * 0.52);
   const progH = 8;
-  filters.push(`drawbox=x=${padX}:y=${progY}:w=${contentW}:h=${progH}:color=0x1e293b@0.9:t=fill`);
+  const progW = isPortrait ? safeContentW : contentW;
+  filters.push(`drawbox=x=${padX}:y=${progY}:w=${progW}:h=${progH}:color=0x1e293b@0.9:t=fill`);
   filters.push(
-    `drawbox=x=${padX}:y=${progY}:w='max(12,floor(${contentW}*min(1,(${startOffStr}+t)/${totalDurStr})))':h=${progH}:color=0x${theme.accent}@0.98:t=fill`
+    `drawbox=x=${padX}:y=${progY}:w='max(12,floor(${progW}*min(1,(${startOffStr}+t)/${totalDurStr})))':h=${progH}:color=0x${theme.accent}@0.98:t=fill`
   );
+
+  if (isPortrait && (editorialCue.kind === "hook" || editorialCue.kind === "cta")) {
+    const cueY = progY + progH + 10;
+    const cueSize = Math.max(12, Math.round(width * 0.020));
+    const cueDt = drawTextFilter(ctx, fontMono, editorialCue.label, {
+      x: padX,
+      y: cueY,
+      fontsize: cueSize,
+      fontcolor: editorialCue.kind === "cta" ? "0x34d399" : `0x${theme.accentAlt}`,
+    });
+    if (cueDt) filters.push(cueDt);
+  }
 
   // Subtle footer brand signature below progress bar (MathBits stays untranslated)
   if (brandLabel) {
     const footerSize = Math.max(12, Math.round(botBarH * 0.18));
     const footerTop = progY + progH;
-    const footerY = footerTop + Math.max(4, Math.round((height - footerTop - footerSize) / 2));
+    const footerY = isPortrait
+      ? footerTop + 10
+      : footerTop + Math.max(4, Math.round((height - footerTop - footerSize) / 2));
     const footerDt = drawTextFilter(ctx, fontMono, brandLabel, {
-      x: `${padX + contentW}-text_w`,
+      x: `${padX + progW}-text_w`,
       y: Math.min(height - footerSize - 4, footerY),
       fontsize: footerSize,
       fontcolor: "0x94a3b8@0.85",
@@ -958,9 +1149,23 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   filters.push(`fade=t=in:st=0:d=${fadeDur.toFixed(2)}`);
   filters.push(`fade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeDur.toFixed(2)}`);
 
+  const captionBottom = captionTop + captionH;
+  const captionRight = padX + captionW;
+  const tiktokSafeZoneCompliant = !isPortrait
+    ? true
+    : captionBottom <= Math.ceil(height * TIKTOK_PORTRAIT_SAFE_ZONE.bottomSafeMaxYRatio) &&
+      captionRight <= Math.ceil(width * TIKTOK_PORTRAIT_SAFE_ZONE.rightSafeMaxXRatio) + 2;
+
   return {
     lavfiSource,
     vf: filters.join(","),
     renderedTexts: ctx.renderedTexts,
+    safeZoneLayout: {
+      isPortrait,
+      captionTop,
+      captionBottom,
+      captionRight,
+      tiktokSafeZoneCompliant,
+    },
   };
 }

@@ -15,7 +15,13 @@ import {
   inspectZipArchive,
   scrubSecretsFromObject,
 } from "./index.js";
-import { buildSceneMotionGraphics, DEFAULT_M89_BRAND_NAME, resolveBrandName } from "./motionGraphics.js";
+import {
+  buildSceneMotionGraphics,
+  DEFAULT_M89_BRAND_NAME,
+  resolveBrandName,
+  TIKTOK_PORTRAIT_SAFE_ZONE,
+} from "./motionGraphics.js";
+import { buildExperienceSrt } from "./videoExporter.js";
 import { handleM69V1Request, type M69ApiResponse } from "../m69/router.js";
 
 async function invokeM69(
@@ -396,5 +402,86 @@ describe("M8.9 — Universal Experience Exporter", () => {
         assert.doesNotMatch(joined, rx, `Found forbidden English header ${rx} in Vietnamese output for ${c.topic}`);
       }
     }
+  });
+
+  it("8. Enforces M31 TikTok 9:16 safe zones, Hook/CTA cues, A* 2D grid, real Bitcoin SHA-256 readout & exact SRT sync", async () => {
+    const composer = new M87ExperienceComposerEngine();
+
+    // 1) A* Pathfinding: dedicated 2D grid centerpiece + TikTok 9:16 safe zone + Hook/CTA pills
+    const astarExp = await composer.composeFromTopic({ topic: "A* Pathfinding" });
+    const astarFirst = buildSceneMotionGraphics({
+      experience: astarExp,
+      scene: astarExp.scenes[0]!,
+      sceneIndex: 0,
+      totalScenes: astarExp.scenes.length,
+      sceneDurationSec: 5,
+      sceneStartOffsetSec: 0,
+      totalDurationSec: astarExp.scenes.length * 5,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["pathLength", "12"], ["LEVEL", "INTERMEDIATE"]],
+    });
+    assert.equal(astarFirst.safeZoneLayout.tiktokSafeZoneCompliant, true);
+    assert.ok(
+      astarFirst.safeZoneLayout.captionBottom <= Math.ceil(1280 * TIKTOK_PORTRAIT_SAFE_ZONE.bottomSafeMaxYRatio),
+      `Caption bottom ${astarFirst.safeZoneLayout.captionBottom} must stay above TikTok bottom UI zone`
+    );
+    assert.ok(
+      astarFirst.safeZoneLayout.captionRight <= Math.ceil(720 * TIKTOK_PORTRAIT_SAFE_ZONE.rightSafeMaxXRatio) + 2,
+      `Caption right ${astarFirst.safeZoneLayout.captionRight} must stay clear of TikTok right buttons`
+    );
+    const astarText0 = astarFirst.renderedTexts.join(" ");
+    assert.ok(astarText0.includes("LƯỚI TÌM ĐƯỜNG A*"), `Expected A* 2D grid header, got: ${astarText0}`);
+    assert.ok(astarText0.includes("MỞ ĐẦU | CƠ CHẾ CỐT LÕI"), `Expected Hook opener cue on Scene 0, got: ${astarText0}`);
+
+    const astarLast = buildSceneMotionGraphics({
+      experience: astarExp,
+      scene: astarExp.scenes[astarExp.scenes.length - 1]!,
+      sceneIndex: astarExp.scenes.length - 1,
+      totalScenes: astarExp.scenes.length,
+      sceneDurationSec: 5,
+      sceneStartOffsetSec: (astarExp.scenes.length - 1) * 5,
+      totalDurationSec: astarExp.scenes.length * 5,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["pathLength", "12"]],
+    });
+    assert.ok(
+      astarLast.renderedTexts.join(" ").includes("LƯU LẠI"),
+      "Expected educational CTA cue on final portrait scene"
+    );
+
+    // 2) Bitcoin Proof of Work: real SHA-256 readout from M8.2 controller (no fake hardcoded 0000a9f3e7c1...)
+    const btcExp = await composer.composeFromTopic({ topic: "Bitcoin Proof of Work" });
+    const btcScene = buildSceneMotionGraphics({
+      experience: btcExp,
+      scene: btcExp.scenes[0]!,
+      sceneIndex: 0,
+      totalScenes: btcExp.scenes.length,
+      sceneDurationSec: 5,
+      sceneStartOffsetSec: 0,
+      totalDurationSec: btcExp.scenes.length * 5,
+      width: 720,
+      height: 1280,
+      fps: 30,
+      metrics: [["isValidBlock", "TRUE"]],
+    });
+    assert.doesNotMatch(btcScene.renderedTexts.join(" "), /0000a9f3e7c1/);
+
+    // 3) SRT scaling stays strictly synchronized with capped renderedSceneDurs
+    const cappedDurs = btcExp.scenes.map((s) => Math.max(1.5, Math.min(6, Number(s.durationSec) || 3)));
+    const totalRendered = cappedDurs.reduce((a, b) => a + b, 0);
+    const srt = buildExperienceSrt(btcExp, "vi", cappedDurs);
+    const ends = [...srt.matchAll(/-->\s*(\d+):(\d+):(\d+),(\d+)/g)].map(
+      (m) => Number(m[1]) * 3600 + Number(m[2]) * 60 + Number(m[3]) + Number(m[4]) / 1000
+    );
+    assert.ok(ends.length > 0, "Expected SRT cues");
+    const maxEnd = Math.max(...ends);
+    assert.ok(
+      maxEnd <= totalRendered + 0.05,
+      `SRT maxEnd (${maxEnd}s) must not exceed rendered MP4 duration (${totalRendered}s)`
+    );
   });
 });

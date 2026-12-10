@@ -50,6 +50,7 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
 
 export interface CenterpieceStrings {
   algorithmsHeader: string;
+  astarHeader: string;
   mathematicsHeader: string;
   physicsHeader: string;
   astronomyHeader: string;
@@ -64,6 +65,7 @@ export interface CenterpieceStrings {
 const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
   vi: {
     algorithmsHeader: "MÔ PHỎNG THỰC THI | O(n log n)",
+    astarHeader: "LƯỚI TÌM ĐƯỜNG A* | f(n) = g(n) + h(n)",
     mathematicsHeader: "ĐỒ THỊ HÀM SỐ | f(x) & TIẾP TUYẾN",
     physicsHeader: "QUỸ ĐẠO ĐỘNG LỰC | VẬN TỐC & LỰC",
     astronomyHeader: "QUỸ ĐẠO THIÊN THỂ | VẬN TỐC QUỸ ĐẠO",
@@ -76,6 +78,7 @@ const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
   },
   en: {
     algorithmsHeader: "LIVE EXECUTION TRACE | O(n log n)",
+    astarHeader: "A* GRID SEARCH | f(n) = g(n) + h(n)",
     mathematicsHeader: "FUNCTION CURVE | f(x) & TANGENT",
     physicsHeader: "DYNAMICAL TRAJECTORY | ORBIT & VELOCITY",
     astronomyHeader: "ORBITAL DYNAMICS | TRAJECTORY & VELOCITY",
@@ -87,6 +90,32 @@ const CENTERPIECE_STRINGS: Record<M89VideoLocale, CenterpieceStrings> = {
     chemistryHeader: "MOLECULAR STRUCTURE | CHEMICAL BONDS",
   },
 };
+
+export function getSceneEditorialCue(
+  sceneIndex: number,
+  totalScenes: number,
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+): { kind: "hook" | "body" | "cta"; label: string } {
+  if (sceneIndex === 0) {
+    return {
+      kind: "hook",
+      label: locale === "vi" ? "MỞ ĐẦU · CƠ CHẾ CỐT LÕI" : "OPENING HOOK · CORE MECHANISM",
+    };
+  }
+  if (totalScenes > 1 && sceneIndex === totalScenes - 1) {
+    return {
+      kind: "cta",
+      label:
+        locale === "vi"
+          ? "TÓM TẮT · LƯU LẠI & THEO DÕI MATHBITS"
+          : "TAKEAWAY · SAVE & FOLLOW MATHBITS",
+    };
+  }
+  return {
+    kind: "body",
+    label: locale === "vi" ? `BƯỚC ${sceneIndex + 1} / ${totalScenes}` : `STEP ${sceneIndex + 1} / ${totalScenes}`,
+  };
+}
 
 export function resolveDomainBadgeLabel(key: VisualDomainBadgeKey, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {
   return DOMAIN_BADGE_MAP[locale][key];

@@ -350,6 +350,9 @@ export class M89UniversalExperienceExporter {
           audioMode: videoOut.audioMode,
           musicTrackTitle: videoOut.musicTrackTitle,
           musicProvider: videoOut.musicProvider,
+          loudnormApplied: videoOut.loudnormApplied,
+          loudnormTargetLufs: videoOut.loudnormTargetLufs,
+          tiktokSafeZoneCompliant: videoOut.tiktokSafeZoneCompliant,
         });
       } else if (formatId === "presentation_pptx") {
         const { buffer } = buildPptxArchive({ experience: exp, qualityReport: qReport });

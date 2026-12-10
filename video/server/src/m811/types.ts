@@ -2,6 +2,7 @@
  * M8.11 — Zero-Configuration One-Click Autonomous Creator Types & Job State Machine
  */
 import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
+import type { M31TikTokProductionIntegration } from "./tiktokIntegration.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -161,6 +162,9 @@ export interface M811ArtifactRecord {
     voiceUsed?: boolean;
     musicTrackTitle?: string;
     musicProvider?: string;
+    loudnormApplied?: boolean;
+    loudnormTargetLufs?: number;
+    tiktokSafeZoneCompliant?: boolean;
   };
   createdAt: string;
 }
@@ -209,6 +213,7 @@ export interface M811AutonomousJob {
     status: "MUSIC_ONLY" | "READY" | "DEGRADED_OPTIONAL_AUDIO" | "NOT_GENERATED";
   };
   quality: M811QualitySummary | null;
+  tiktokIntegration?: M31TikTokProductionIntegration | null;
   artifacts: M811ArtifactRecord[];
   performance: {
     totalDurationMs: number;

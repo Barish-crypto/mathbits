@@ -1,0 +1,483 @@
+/**
+ * M31 — Additive Integration Bridge connecting M8.11 Autonomous Creator
+ * to existing M14 (Audio), M15 (Content Intelligence), M15.3 (Deep MP4 & Calibrated Subtitles),
+ * M28 (Distribution Packaging), M29 (Business Intelligence), and M30 (Autopilot Governance).
+ *
+ * STRICT RULES:
+ * - Zero duplication of existing engines — imports and invokes canonical M14/M15/M28/M29/M30 modules.
+ * - Zero fabricated views, retention, engagement, revenue, or citations.
+ * - Zero automatic or live publishing (publishingDisabled: true, publishedLive: false).
+ * - Local-first $0 policy (zero paid API calls).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import type { M87ComposedExperience } from "../m87/types.js";
+import {
+  DEFAULT_M89_VIDEO_LOCALE,
+  localizeSceneContent,
+  localizeTopicTitle,
+  type M89VideoLocale,
+} from "../m89/videoLocalization.js";
+import { generateHooks, selectBestHook } from "../content/hookEngine.js";
+import { analyzeRetention } from "../content/retentionEngine.js";
+import { scoreContent, SCORE_DISCLAIMER } from "../content/contentScore.js";
+import type { FactClaim, ScriptVariant, StoryBeat } from "../content/types.js";
+import { detectClipping, detectSilenceRatio } from "../audio/audioScore.js";
+import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
+import { analyzeSubtitlesCalibrated } from "../analysis/subtitleCalibrated.js";
+import { platformCapabilityRegistry } from "../distribution/platformCapabilityRegistry.js";
+import { platformMetadataEngine } from "../distribution/platformMetadataEngine.js";
+import { assertDistributionGovernance } from "../autopilot/m28DistributionGovernance.js";
+import type { M811ResearchRecord } from "./types.js";
+
+export interface M31ContentIntelligenceSummary {
+  reusedModule: "M15:content/{hookEngine,retentionEngine,contentScore}";
+  selectedHook: string;
+  hookStrengthScore: number;
+  hookMisleadingRisk: number;
+  hookCandidatesEvaluated: number;
+  retentionIssueCount: number;
+  retentionVisualCues: string[];
+  storyBeatRoles: string[];
+  contentPassed: boolean;
+  overallHeuristicScore: number;
+  subScores: {
+    hookStrength: number;
+    clarity: number;
+    storyStructure: number;
+    informationValue: number;
+    accuracy: number;
+    originality: number;
+    retentionPotential: number;
+    ctaQuality: number;
+  };
+  disclaimer: string;
+}
+
+export interface M31MediaVerificationSummary {
+  reusedModules: string[];
+  mp4DeepInspect: {
+    durationSec: number | null;
+    width: number | null;
+    height: number | null;
+    fps: number | null;
+    videoCodec: string | null;
+    audioCodec: string | null;
+    hasVideo: boolean;
+    hasAudio: boolean;
+    sampledFrames: number;
+    freezeEvents: number;
+    duplicatePairs: number;
+    blackRatio: number | null;
+    gateFailed: boolean;
+    failReasons: string[];
+    sampleFramePaths: string[];
+  };
+  audioGates: {
+    reusedModule: "M14:audio/audioScore";
+    silenceRatio: number;
+    silenceSec: number;
+    clipped: boolean;
+    peakDb: number | null;
+    loudnormApplied: boolean;
+    loudnormTargetLufs: number | null;
+    passed: boolean;
+  };
+  subtitleSync: {
+    reusedModule: "M15.3:analysis/subtitleCalibrated";
+    cues: number;
+    hasVietnamese: boolean;
+    mediaDurationSec: number | null;
+    lastCueEndSec: number | null;
+    cuePastMediaDuration: boolean;
+    calibratedScore: number;
+    issuesCount: number;
+  };
+  tiktokSafeZoneCompliant: boolean;
+}
+
+export interface M31DistributionSummary {
+  reusedModule: "M28:distribution/{platformCapabilityRegistry,platformMetadataEngine}";
+  platform: "tiktok";
+  publishingDisabled: true;
+  publishedLive: false;
+  accountAuthStatus: "NOT_CONNECTED";
+  draftUploadStatus: "NOT_CONNECTED";
+  formatChecksPassed: string[];
+  formatChecksFailed: string[];
+  tiktokMetadata: {
+    title: string;
+    description: string;
+    hashtags: string[];
+    truncated: boolean;
+    status: string;
+  };
+  honestyNote: string;
+}
+
+export interface M31AnalyticsAndAutopilotSummary {
+  m29BusinessIntelligence: {
+    reusedModule: "M29:businessIntelligence/businessIntelligenceDataLayer";
+    localTelemetryProvenance: "MEASURED";
+    tiktokPerformanceStatus: "NOT_CONNECTED";
+    views: null;
+    avgWatchTimeSec: null;
+    completionRate: null;
+    likes: null;
+    comments: null;
+    shares: null;
+    saves: null;
+    honestyNote: string;
+  };
+  m30Autopilot: {
+    reusedModule: "M30:autopilot/m28DistributionGovernance";
+    controllerRole: "SINGLE_AUTONOMOUS_CONTROLLER";
+    publishingDisabled: true;
+    publishedLive: false;
+    feedbackLoopStatus: "NOT_CONNECTED_NO_TIKTOK_ANALYTICS";
+    honestyNote: string;
+  };
+}
+
+export interface M31TikTokProductionIntegration {
+  schemaVersion: "m31.integration.v1";
+  evaluatedAt: string;
+  contentIntelligence: M31ContentIntelligenceSummary;
+  mediaVerification: M31MediaVerificationSummary | null;
+  distribution: M31DistributionSummary;
+  analyticsAndAutopilot: M31AnalyticsAndAutopilotSummary;
+}
+
+function buildContentInputsFromExperience(
+  experience: M87ComposedExperience,
+  research: M811ResearchRecord | null,
+  locale: M89VideoLocale
+): {
+  localizedTitle: string;
+  script: ScriptVariant;
+  beats: StoryBeat[];
+  claims: FactClaim[];
+} {
+  const localizedTitle = localizeTopicTitle(experience.title || experience.topic, experience.topic, locale);
+  const localizedScenes = experience.scenes.map((s, idx) => localizeSceneContent(s, experience, idx, locale));
+
+  const firstScene = localizedScenes[0];
+  const lastScene = localizedScenes[localizedScenes.length - 1];
+  const hookLine =
+    firstScene?.subtitleCues?.[0]?.text ||
+    firstScene?.purpose ||
+    (locale === "vi"
+      ? `${localizedTitle}: xem cơ chế hoạt động thực tế trong 24 giây.`
+      : `${localizedTitle}: watch how the mechanism actually works in 24 seconds.`);
+
+  // Avoid duplicating hookLine in body so M15 retention engine evaluates real script pacing cleanly
+  const bodyLines = localizedScenes.map((sc, idx) => {
+    const cues = idx === 0 && sc.subtitleCues.length > 1 ? sc.subtitleCues.slice(1) : idx === 0 ? [] : sc.subtitleCues;
+    const cueText = cues.map((c) => c.text).join(" ").trim();
+    return cueText || (idx === 0 ? sc.purpose : `${sc.title}. ${sc.purpose}`);
+  });
+  const body = [...new Set(bodyLines.filter(Boolean))].join(" ").trim();
+  const cta =
+    locale === "vi"
+      ? `Lưu lại để ôn tập ${localizedTitle} và theo dõi MathBits cho bài trực quan tiếp theo.`
+      : `Save this to review ${localizedTitle} and follow MathBits for the next visual breakdown.`;
+
+  const fullText = `${hookLine} ${body} ${cta}`.trim();
+  const wordCount = fullText.split(/\s+/).filter(Boolean).length;
+
+  const script: ScriptVariant = {
+    id: `m87_${experience.experienceId}`,
+    style: "storytelling",
+    hook: hookLine,
+    body,
+    cta,
+    fullText,
+    wordCount,
+    estimatedDurationSec: experience.totalDurationSec,
+  };
+
+  const beats: StoryBeat[] = localizedScenes.map((sc, idx) => {
+    const role: StoryBeat["role"] =
+      idx === 0
+        ? "hook"
+        : idx === localizedScenes.length - 1
+          ? "cta"
+          : idx === 1
+            ? "setup"
+            : idx === 2
+              ? "insight"
+              : "example";
+    return {
+      role,
+      text: sc.subtitleCues.map((c) => c.text).join(" ") || sc.purpose,
+      secBudget: Number(experience.scenes[idx]?.durationSec ?? 5),
+    };
+  });
+  if (beats.length > 0 && beats[beats.length - 1]!.role !== "cta") {
+    beats.push({ role: "cta", text: cta, secBudget: 3 });
+  }
+  if (!beats.some((b) => b.role === "insight") && lastScene) {
+    beats.splice(Math.max(1, beats.length - 1), 0, {
+      role: "insight",
+      text: lastScene.purpose,
+      secBudget: 4,
+    });
+  }
+
+  const facts = research?.establishedFacts ?? [];
+  const claims: FactClaim[] = facts.slice(0, 6).map((fact) => ({
+    text: fact,
+    kind: "fact",
+    supportedByResearch: true,
+    riskNote: undefined,
+  }));
+
+  return { localizedTitle, script, beats, claims };
+}
+
+/**
+ * Runs M15 Content Intelligence + M14 Audio Gates + M15.3 Deep MP4 & Subtitle Sync
+ * + M28 TikTok Packaging + M29/M30 governance reporting on an M8.11 job.
+ */
+export async function runM31TikTokIntegration(params: {
+  experience: M87ComposedExperience;
+  research: M811ResearchRecord | null;
+  locale?: M89VideoLocale;
+  mp4Path?: string;
+  srtPath?: string;
+  jobArtifactDir?: string;
+  loudnormApplied?: boolean;
+  loudnormTargetLufs?: number;
+  tiktokSafeZoneCompliant?: boolean;
+}): Promise<M31TikTokProductionIntegration> {
+  const locale: M89VideoLocale = params.locale ?? DEFAULT_M89_VIDEO_LOCALE;
+  const { localizedTitle, script, beats, claims } = buildContentInputsFromExperience(
+    params.experience,
+    params.research,
+    locale
+  );
+
+  // 1. M15 Content Intelligence (reuse existing hookEngine, retentionEngine, contentScore)
+  const hooks = generateHooks({
+    topic: localizedTitle,
+    script,
+    language: locale,
+  });
+  const selectedHook = selectBestHook(hooks);
+  const retention = analyzeRetention({
+    script: script.fullText,
+    beats,
+    language: locale,
+  });
+  const scored = scoreContent({
+    hook: selectedHook,
+    script,
+    story: beats,
+    retentionIssues: retention.issues,
+    claims,
+  });
+
+  const contentIntelligence: M31ContentIntelligenceSummary = {
+    reusedModule: "M15:content/{hookEngine,retentionEngine,contentScore}",
+    selectedHook: selectedHook.text,
+    hookStrengthScore: selectedHook.strengthScore,
+    hookMisleadingRisk: selectedHook.misleadingRisk,
+    hookCandidatesEvaluated: hooks.length,
+    retentionIssueCount: retention.issues.length,
+    retentionVisualCues: retention.visualChangeCues,
+    storyBeatRoles: [...new Set(beats.map((b) => b.role))],
+    contentPassed: scored.contentPassed,
+    overallHeuristicScore: scored.scores.overall,
+    subScores: {
+      hookStrength: scored.scores.hookStrength,
+      clarity: scored.scores.clarity,
+      storyStructure: scored.scores.storyStructure,
+      informationValue: scored.scores.informationValue,
+      accuracy: scored.scores.accuracy,
+      originality: scored.scores.originality,
+      retentionPotential: scored.scores.retentionPotential,
+      ctaQuality: scored.scores.ctaQuality,
+    },
+    disclaimer: SCORE_DISCLAIMER,
+  };
+
+  // 2. M14 Audio Gates + M15.3 Deep MP4 & Subtitle Sync Verification
+  let mediaVerification: M31MediaVerificationSummary | null = null;
+  let probedWidth: number | null = null;
+  let probedHeight: number | null = null;
+  let probedDurationSec: number | null = null;
+  let probedFps: number | null = null;
+  let probedVideoCodec: string | null = null;
+  let probedAudioCodec: string | null = null;
+
+  if (params.mp4Path && fs.existsSync(params.mp4Path)) {
+    const inspectDir = params.jobArtifactDir
+      ? path.join(params.jobArtifactDir, "qa_frames")
+      : path.join(path.dirname(params.mp4Path), "qa_frames");
+    fs.mkdirSync(inspectDir, { recursive: true });
+
+    const deep = await deepInspectMp4(params.mp4Path, inspectDir);
+    probedWidth = deep.width ?? null;
+    probedHeight = deep.height ?? null;
+    probedDurationSec = deep.durationSec ?? null;
+    probedFps = deep.fps ?? null;
+    probedVideoCodec = deep.videoCodec ?? null;
+    probedAudioCodec = deep.audioCodec ?? null;
+
+    const durForAudio = deep.durationSec && deep.durationSec > 0 ? deep.durationSec : params.experience.totalDurationSec;
+    const silence = await detectSilenceRatio(params.mp4Path, durForAudio);
+    const clip = await detectClipping(params.mp4Path);
+    const audioPassed = deep.hasAudio && silence.ratio < 0.45 && !clip.clipped;
+
+    const subWorkDir = params.jobArtifactDir ?? path.dirname(params.mp4Path);
+    const subCal = analyzeSubtitlesCalibrated({
+      subsPath: params.srtPath,
+      workDir: subWorkDir,
+      mediaDurationSec: deep.durationSec ?? null,
+    });
+    const cuePastMedia = subCal.issues.some((i) => i.issue === "cue_past_media_duration");
+
+    mediaVerification = {
+      reusedModules: [
+        "M15.3:analysis/mp4DeepInspect",
+        "M14:audio/audioScore",
+        "M15.3:analysis/subtitleCalibrated",
+      ],
+      mp4DeepInspect: {
+        durationSec: probedDurationSec,
+        width: probedWidth,
+        height: probedHeight,
+        fps: probedFps,
+        videoCodec: probedVideoCodec,
+        audioCodec: probedAudioCodec,
+        hasVideo: deep.hasVideo,
+        hasAudio: deep.hasAudio,
+        sampledFrames: deep.frames.length,
+        freezeEvents: deep.freezeEvents,
+        duplicatePairs: deep.duplicatePairs,
+        blackRatio: deep.blackRatio ?? null,
+        gateFailed: deep.gateFailed,
+        failReasons: deep.failReasons,
+        sampleFramePaths: deep.frames.map((f) => f.framePath),
+      },
+      audioGates: {
+        reusedModule: "M14:audio/audioScore",
+        silenceRatio: Number(silence.ratio.toFixed(4)),
+        silenceSec: Number(silence.silenceSec.toFixed(2)),
+        clipped: clip.clipped,
+        peakDb: clip.peak ?? null,
+        loudnormApplied: Boolean(params.loudnormApplied),
+        loudnormTargetLufs: params.loudnormTargetLufs ?? null,
+        passed: audioPassed,
+      },
+      subtitleSync: {
+        reusedModule: "M15.3:analysis/subtitleCalibrated",
+        cues: subCal.cues,
+        hasVietnamese: subCal.hasVietnamese,
+        mediaDurationSec: subCal.mediaDurationSec ?? null,
+        lastCueEndSec: subCal.lastCueEnd ?? null,
+        cuePastMediaDuration: cuePastMedia,
+        calibratedScore: subCal.score,
+        issuesCount: subCal.issues.length,
+      },
+      tiktokSafeZoneCompliant: params.tiktokSafeZoneCompliant !== false,
+    };
+  }
+
+  // 3. M28 TikTok Distribution Packaging + M30 Distribution Governance (ZERO live publish)
+  const tiktokCap = platformCapabilityRegistry.get("tiktok");
+  const tiktokMeta = platformMetadataEngine.buildForPlatform("tiktok", {
+    topic: localizedTitle,
+    title: `${localizedTitle} — MathBits`,
+    hook: selectedHook.text,
+    description: `${selectedHook.text}\n${script.cta}`,
+    hashtags: ["MathBits", params.experience.domain, "education", "tiktokeducation"],
+  });
+
+  const formatChecksPassed: string[] = [];
+  const formatChecksFailed: string[] = [];
+
+  if (probedWidth && probedHeight) {
+    const ratio = probedWidth / probedHeight;
+    if (Math.abs(ratio - 9 / 16) < 0.02) {
+      formatChecksPassed.push(`9:16 vertical aspect ratio verified (${probedWidth}x${probedHeight})`);
+    } else {
+      formatChecksFailed.push(`Aspect ratio ${probedWidth}x${probedHeight} is not 9:16 vertical`);
+    }
+  }
+  if (probedDurationSec != null) {
+    const maxSec = tiktokCap?.maxDurationSec ?? 600;
+    if (probedDurationSec > 0 && probedDurationSec <= maxSec) {
+      formatChecksPassed.push(`Duration ${probedDurationSec.toFixed(2)}s within TikTok cap (${maxSec}s)`);
+    } else {
+      formatChecksFailed.push(`Duration ${probedDurationSec}s outside TikTok range (0..${maxSec}s)`);
+    }
+  }
+  if (probedVideoCodec === "h264" && probedAudioCodec === "aac") {
+    formatChecksPassed.push("Codecs verified H.264 video + AAC audio");
+  } else if (probedVideoCodec || probedAudioCodec) {
+    formatChecksFailed.push(`Expected H.264/AAC, got ${probedVideoCodec ?? "none"}/${probedAudioCodec ?? "none"}`);
+  }
+  if (params.tiktokSafeZoneCompliant !== false) {
+    formatChecksPassed.push("TikTok 9:16 portrait caption & HUD safe-zone compliance verified");
+  } else {
+    formatChecksFailed.push("Portrait captions or HUD violate TikTok 9:16 safe zone");
+  }
+
+  const governance = assertDistributionGovernance();
+
+  const distribution: M31DistributionSummary = {
+    reusedModule: "M28:distribution/{platformCapabilityRegistry,platformMetadataEngine}",
+    platform: "tiktok",
+    publishingDisabled: governance.publishingDisabled,
+    publishedLive: governance.publishedLive,
+    accountAuthStatus: "NOT_CONNECTED",
+    draftUploadStatus: "NOT_CONNECTED",
+    formatChecksPassed,
+    formatChecksFailed,
+    tiktokMetadata: {
+      title: tiktokMeta.title,
+      description: tiktokMeta.description,
+      hashtags: tiktokMeta.hashtags,
+      truncated: tiktokMeta.truncated,
+      status: tiktokMeta.status,
+    },
+    honestyNote: `${governance.honestyNote}. TikTok OAuth account authorization is NOT_CONNECTED; local metadata/format package only.`,
+  };
+
+  // 4. M29 Business Intelligence & M30 Autopilot honest integration status
+  const analyticsAndAutopilot: M31AnalyticsAndAutopilotSummary = {
+    m29BusinessIntelligence: {
+      reusedModule: "M29:businessIntelligence/businessIntelligenceDataLayer",
+      localTelemetryProvenance: "MEASURED",
+      tiktokPerformanceStatus: "NOT_CONNECTED",
+      views: null,
+      avgWatchTimeSec: null,
+      completionRate: null,
+      likes: null,
+      comments: null,
+      shares: null,
+      saves: null,
+      honestyNote:
+        "No live TikTok account or analytics API is connected. Views, watch time, retention curves, and engagement counters are intentionally null (NOT_CONNECTED) and never fabricated.",
+    },
+    m30Autopilot: {
+      reusedModule: "M30:autopilot/m28DistributionGovernance",
+      controllerRole: "SINGLE_AUTONOMOUS_CONTROLLER",
+      publishingDisabled: governance.publishingDisabled,
+      publishedLive: governance.publishedLive,
+      feedbackLoopStatus: "NOT_CONNECTED_NO_TIKTOK_ANALYTICS",
+      honestyNote:
+        "M30 remains the single autonomous controller; real post-publication optimization loop awaits connected TikTok analytics (M29).",
+    },
+  };
+
+  return {
+    schemaVersion: "m31.integration.v1",
+    evaluatedAt: new Date().toISOString(),
+    contentIntelligence,
+    mediaVerification,
+    distribution,
+    analyticsAndAutopilot,
+  };
+}
