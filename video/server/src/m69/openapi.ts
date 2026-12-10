@@ -170,6 +170,14 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/simulations/experiments", tag: "InteractiveSimulation", summary: "Create, execute, and persist a reproducible M8.2 simulation experiment", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/simulations/experiments/compare", tag: "InteractiveSimulation", summary: "Compare two M8.2 simulation experiments side-by-side with parameter and output deltas", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/simulations/experiments/{id}/export", tag: "InteractiveSimulation", summary: "Export an M8.2 simulation experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.3 Universal 2D/3D Experience Engine
+  { method: "GET", path: "/api/v1/experiences/objects", tag: "UniversalExperience2D3D", summary: "List all canonical semantic spatial object templates in the M8.3 Spatial Object Registry", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/experiences/plan-mode", tag: "UniversalExperience2D3D", summary: "Evaluate automatic 2D/3D rendering mode decision with 9 pedagogical criteria and rationale", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/experiences/create", tag: "UniversalExperience2D3D", summary: "Create a semantic-driven M8.3 Universal 2D/3D educational experience synchronized with M8.2 simulations", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/experiences/{id}", tag: "UniversalExperience2D3D", summary: "Inspect an M8.3 Universal 2D/3D experience scene graph, camera, playback, and validation status", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "DELETE", path: "/api/v1/experiences/{id}", tag: "UniversalExperience2D3D", summary: "Dispose an M8.3 experience and release cached geometry resources", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/experiences/{id}/control", tag: "UniversalExperience2D3D", summary: "Control M8.3 camera orbit/pan/zoom/presets/section-clip, 2D fallback, exploded view, animations, and M8.2 simulation sync", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/experiences/{id}/render", tag: "UniversalExperience2D3D", summary: "Render an M8.3 Universal Scene to real 3D Z-buffered PNG, 2D SVG fallback, or M4.4 video-compatible adapter JSON", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

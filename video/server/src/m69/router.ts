@@ -3323,6 +3323,101 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.3 Universal 2D/3D Experience Engine ─────────────────────────────
+    if (path === "/api/v1/experiences/objects" && method === "GET") {
+      const { listM83SpatialObjectTemplates } = await import("../m83/index.js");
+      const objects = listM83SpatialObjectTemplates();
+      sendOk({ objects, total: objects.length });
+      return true;
+    }
+
+    if (path === "/api/v1/experiences/plan-mode" && method === "POST") {
+      const { buildCanonicalSemanticContext } = await import("../m81/index.js");
+      const { planM83RenderMode } = await import("../m83/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const topic = typeof b.topic === "string" ? b.topic : "";
+      const semantic = buildCanonicalSemanticContext(topic);
+      const decision = planM83RenderMode(semantic, {
+        prefer3D: Boolean(b.prefer3D),
+        webglAvailable: b.webglAvailable !== false,
+        hasAnatomicalModelData: Boolean(b.hasAnatomicalModelData),
+      });
+      sendOk({ topic, conceptId: semantic.normalizedConceptId, decision });
+      return true;
+    }
+
+    if (path === "/api/v1/experiences/create" && method === "POST") {
+      const { getSharedM83Engine } = await import("../m83/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      const topic = typeof b.topic === "string" ? b.topic : "";
+      const scene = getSharedM83Engine().createExperience({
+        topic,
+        prefer3D: Boolean(b.prefer3D),
+        webglAvailable: b.webglAvailable !== false,
+        reducedMotion: Boolean(b.reducedMotion),
+        width: typeof b.width === "number" ? b.width : undefined,
+        height: typeof b.height === "number" ? b.height : undefined,
+        simParameters: (b.simParameters && typeof b.simParameters === "object" ? b.simParameters : undefined) as Record<string, number | string | boolean> | undefined,
+        semanticContext: (b.semanticContext && typeof b.semanticContext === "object" ? b.semanticContext : undefined) as any,
+      });
+      if (!scene.validation.passed) {
+        sendErr("SCIENTIFIC_VALIDATION_BLOCKED", scene.validation.summary, { scene }, 422);
+        return true;
+      }
+      sendOk(scene, { status: 201 });
+      return true;
+    }
+
+    const m83GetMatch = /^\/api\/v1\/experiences\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (m83GetMatch && method === "GET") {
+      const { getSharedM83Engine } = await import("../m83/index.js");
+      const found = getSharedM83Engine().getExperience(m83GetMatch[1]!);
+      if (!found) {
+        sendErr("RESOURCE_NOT_FOUND", `Experience ${m83GetMatch[1]} not found`, {});
+        return true;
+      }
+      sendOk(found);
+      return true;
+    }
+
+    if (m83GetMatch && method === "DELETE") {
+      const { getSharedM83Engine } = await import("../m83/index.js");
+      const disposed = getSharedM83Engine().disposeExperience(m83GetMatch[1]!);
+      sendOk(disposed);
+      return true;
+    }
+
+    const m83ControlMatch = /^\/api\/v1\/experiences\/([a-zA-Z0-9_-]+)\/control$/.exec(path);
+    if (m83ControlMatch && method === "POST") {
+      const { getSharedM83Engine } = await import("../m83/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!b.action || typeof b.action !== "string") {
+        sendErr("VALIDATION_ERROR", "Missing required field: action", {});
+        return true;
+      }
+      try {
+        const updated = getSharedM83Engine().controlExperience(m83ControlMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Experience not found", {});
+      }
+      return true;
+    }
+
+    const m83RenderMatch = /^\/api\/v1\/experiences\/([a-zA-Z0-9_-]+)\/render$/.exec(path);
+    if (m83RenderMatch && method === "GET") {
+      const { getSharedM83Engine } = await import("../m83/index.js");
+      const rawFmt = req.query?.format;
+      const fmt = rawFmt === "png" ? "png" : rawFmt === "video_adapter" ? "video_adapter" : "svg";
+      try {
+        const rendered = getSharedM83Engine().renderArtifact(m83RenderMatch[1]!, fmt);
+        sendOk(rendered);
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Experience not found", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

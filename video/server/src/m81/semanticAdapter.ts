@@ -348,6 +348,120 @@ export function buildCanonicalSemanticContext(
     };
   }
 
+  // 3.6. DNA DOUBLE HELIX (MOLECULAR BIOLOGY)
+  if (/\bdna\b|double[\s-]*helix|xoan kep|base[\s-]*pair|nucleotide|adenine|thymine/.test(folded)) {
+    return {
+      schemaVersion: "m7.9_m8.1.v1",
+      sourceEngine: "m7.9_m7.10_canonical",
+      originalTopic: rawTopic,
+      normalizedConceptId: "dna_double_helix",
+      primaryDomain: "molecular_biology",
+      secondaryDomains: ["biochemistry", "genetics"],
+      educationalObjective: "Understand the 3D right-handed antiparallel double-helix structure of DNA: two sugar-phosphate backbones linked by complementary hydrogen-bonded base pairs (A–T and G–C).",
+      knowledgeConcepts: [
+        "Double Helix",
+        "Sugar-Phosphate Backbone",
+        "Base Pairs (A-T, G-C)",
+        "Hydrogen Bonds",
+        "Antiparallel Strands (5'->3')",
+      ],
+      conceptDependencies: [
+        { from: "Sugar-Phosphate Backbone", to: "Double Helix", relation: "forms_outer_scaffold" },
+        { from: "Base Pairs (A-T, G-C)", to: "Hydrogen Bonds", relation: "stabilized_by" },
+        { from: "Antiparallel Strands (5'->3')", to: "Double Helix", relation: "defines_geometry" },
+      ],
+      scientificMechanisms: [
+        "Two antiparallel polynucleotide chains wind in a right-handed helix (~10.5 base pairs per full 360-degree turn)",
+        "Purine-pyrimidine complementary pairing (Adenine-Thymine with 2 H-bonds, Guanine-Cytosine with 3 H-bonds) maintains uniform helix diameter",
+      ],
+      requiredObjects: [
+        "Sugar-Phosphate Backbone Strand A",
+        "Sugar-Phosphate Backbone Strand B",
+        "Adenine-Thymine Base Pair",
+        "Guanine-Cytosine Base Pair",
+        "Hydrogen Bond Bridges",
+      ],
+      objectRelationships: [
+        { from: "Sugar-Phosphate Backbone Strand A", to: "Adenine-Thymine Base Pair", relationship: "covalent_glycosidic_bond", mechanism: "Deoxyribose sugar attaches covalently to nitrogenous base" },
+        { from: "Adenine-Thymine Base Pair", to: "Sugar-Phosphate Backbone Strand B", relationship: "complementary_hydrogen_bond", mechanism: "A pairs specifically with T via 2 hydrogen bonds across the antiparallel strand" },
+      ],
+      accuracyConstraints: [
+        "Must represent complementary pairing A-T and G-C strictly",
+        "Must never represent DNA using neural network or cryptographic metaphors",
+      ],
+      excludedConcepts: [
+        "Neural network training",
+        "Artificial neurons",
+        "Backpropagation",
+        "SHA-256",
+        "Blockchain",
+      ],
+      supportingEvidence: [
+        "Watson & Crick (1953): Molecular Structure of Nucleic Acids, Nature 171:737-738",
+      ],
+      semanticConfidence: 0.98,
+      visualizationType: "biological",
+    };
+  }
+
+  // 3.7. SOLAR SYSTEM ORBITAL MECHANICS (ASTRONOMY)
+  if (/solar[\s-]*system|he mat troi|planetary[\s-]*orbit|quy dao hanh tinh|kepler/.test(folded)) {
+    return {
+      schemaVersion: "m7.9_m8.1.v1",
+      sourceEngine: "m7.9_m7.10_canonical",
+      originalTopic: rawTopic,
+      normalizedConceptId: "solar_system_orbital",
+      primaryDomain: "astronomy",
+      secondaryDomains: ["physics", "orbital_mechanics"],
+      educationalObjective: "Understand the heliocentric orbital arrangement and relative orbital speeds of Solar System planets around the Sun under gravity.",
+      knowledgeConcepts: [
+        "Sun",
+        "Planetary Orbits",
+        "Gravity",
+        "Kepler Orbital Period",
+        "Ecliptic Plane",
+      ],
+      conceptDependencies: [
+        { from: "Sun", to: "Gravity", relation: "exerts_central_pull" },
+        { from: "Gravity", to: "Planetary Orbits", relation: "maintains" },
+        { from: "Planetary Orbits", to: "Kepler Orbital Period", relation: "obeys_p2_eq_a3" },
+      ],
+      scientificMechanisms: [
+        "Solar gravity binds inner rocky planets and outer gas giants in nearly coplanar orbits",
+        "Inner planets complete orbits significantly faster than outer planets per Kepler's Third Law (T^2 proportional to a^3)",
+      ],
+      requiredObjects: [
+        "Sun",
+        "Mercury",
+        "Venus",
+        "Earth",
+        "Mars",
+        "Jupiter",
+        "Saturn",
+        "Orbital Paths",
+      ],
+      objectRelationships: [
+        { from: "Sun", to: "Earth", relationship: "gravitational_orbit", mechanism: "Central solar gravity keeps Earth in stable orbit around the Sun" },
+        { from: "Sun", to: "Saturn", relationship: "gravitational_orbit", mechanism: "Outer gas giant orbits with longer period per Kepler's Third Law" },
+      ],
+      accuracyConstraints: [
+        "MUST explicitly state that planetary radii and orbital distances are NOT to true linear scale",
+        "Inner planets must revolve faster than outer planets",
+      ],
+      excludedConcepts: [
+        "SHA-256",
+        "Neural network training",
+        "Genetic crossover",
+      ],
+      supportingEvidence: [
+        "NASA JPL Solar System Dynamics Planetary Fact Sheet",
+        "Kepler (1619): Harmonices Mundi — Third Law of Planetary Motion",
+      ],
+      semanticConfidence: 0.97,
+      visualizationType: "physics",
+    };
+  }
+
   // Fallback for other well-known educational domains (math, physics, biology, chemistry, etc.)
   let vizType: M81VisualizationType = "abstract_conceptual";
   let primaryDomain = "general_science";
