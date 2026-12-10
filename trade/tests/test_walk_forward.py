@@ -44,8 +44,17 @@ class WalkForwardTest(unittest.TestCase):
         # Risk and strategy inputs must survive untouched.
         for token in ("InpRiskPercent=3.0", "InpMaxLossPerTradeUSD=5.0",
                       "InpBOSLookback=7", "InpTrailStepR=0.05", "InpBasketEnabled=false",
-                      "InpMaxLossPerTradeUSD=5.0", "InpEndHour=24", "InpStartHour=0"):
+                      "InpAllowRealAccount=false", "InpEndHour=24", "InpStartHour=0"):
             self.assertIn(token, text)
+
+    def test_runner_bat_avoids_timeout_redirection_error(self):
+        runner = os.path.join(WF_DIR, "run_all.bat")
+        if not os.path.exists(runner):
+            self.skipTest("run_all.bat not generated")
+        with open(runner, "r", encoding="ascii") as handle:
+            text = handle.read()
+        self.assertNotIn("timeout /t", text)
+        self.assertIn("ping -n ", text)
 
     def test_configs_are_utf16_with_bom(self):
         for name in ("wf_skip_on_2026-08.ini", "wf_skip_off_2026-08.ini"):

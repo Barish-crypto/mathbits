@@ -158,7 +158,7 @@ if not exist "%OUT%" mkdir "%OUT%"
 
 echo Closing any running terminal...
 taskkill /f /im terminal64.exe >nul 2>&1
-timeout /t 2 >nul
+ping -n 3 127.0.0.1 >nul
 
 rem Keep startup.ini out of the way. If the terminal ignores /config it would
 rem otherwise attach the EA to a live chart instead of running the tester.
@@ -168,14 +168,14 @@ for %%F in ("%HERE%wf_*.ini") do (
   echo.
   echo === %%~nxF ===
   start /wait "" "%MT5%" /config:"%%~fF"
-  timeout /t 3 >nul
+  ping -n 4 127.0.0.1 >nul
 )
 
 for %%F in ("%HERE%bs_*.ini") do (
   echo.
   echo === %%~nxF ===
   start /wait "" "%MT5%" /config:"%%~fF"
-  timeout /t 3 >nul
+  ping -n 4 127.0.0.1 >nul
 )
 
 if exist "%PROJ%\startup.ini.off" ren "%PROJ%\startup.ini.off" startup.ini
