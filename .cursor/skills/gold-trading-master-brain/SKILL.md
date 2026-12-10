@@ -83,9 +83,16 @@ Execute these steps in order:
    - Route only fully approved trades to `gold-mt5-automated-execution` (`DEMO` default).
    - Continuously supervise open positions via `gold-portfolio-position-manager` and `gold-trading-monitor-recovery`, logging a complete decision and execution audit trail.
 
-## Output Format
+## Response Mode
 
-Always deliver findings using this exact 10-section report structure:
+- **Default: answer directly and briefly.** Reply in the user's language, answer only what was asked, and infer intent from context and the state file. Do not ask the user to restate known facts.
+- **Do not produce the full report unprompted.** Status questions, progress questions, and simple commands (for example "bật mode maintain", "hiện tại đến đâu rồi") get a short answer of a few lines.
+- **Full report only when required:** the user explicitly asks for a full or detailed report, or a `BUY` / `SELL` decision needs a complete audit trail for authorization or execution.
+- **Never pad answers** with empty sections such as `Unavailable` or `NEUTRAL` placeholders when no data exists. State the missing data once, in one line.
+
+## Output Format (Full Report, Only When Required)
+
+When the full report is required, use this exact 10-section structure:
 
 ```markdown
 # GOLD TRADING MASTER BRAIN — CENTRAL INTELLIGENCE REPORT
