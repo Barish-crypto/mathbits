@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -1842,7 +1842,14 @@ def main() -> None:
             stage_h = int(h * 0.50)
             stage_rect = (pad_x, stage_top, pad_x + int(content_w * 0.66), stage_top + stage_h)
 
-        draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=accent, width=3)
+        # Crisp 0.22s kinetic neon top-sweep pulse on scene cuts (s_idx > 0) for TikTok retention pacing
+        cut_pulse = (1.0 - t_local / 0.22) if (s_idx > 0 and t_local < 0.22) else 0.0
+        stage_border_col = (255, 255, 255) if cut_pulse > 0.45 else accent
+        draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=stage_border_col, width=4 if cut_pulse > 0.1 else 3)
+        if cut_pulse > 0.02:
+            sx0, sy0, sx1, _ = stage_rect
+            sweep_w = max(24, int((sx1 - sx0 - 60) * (1.0 - cut_pulse)))
+            draw.rounded_rectangle([sx0 + 30, sy0 - 2, sx0 + 30 + sweep_w, sy0 + 4], radius=3, fill=accent2)
 
         live_comps, live_swaps = 0, 0
         if visual_mode == "binary_search":
