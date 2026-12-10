@@ -917,6 +917,9 @@ describe("M8.9 — Universal Experience Exporter", () => {
       ["Fourier Transform", "mathematics"],
       ["Ideal Gas Law", "chemistry"],
       ["Simple Pendulum", "physics"],
+      ["Bayes Theorem", "mathematics"],
+      ["Black Hole Event Horizon", "astronomy"],
+      ["PageRank Algorithm", "algorithms"],
     ];
     for (const [topic, domain] of poolTopics) {
       const hooks = getViralHookLines(topic, topic, "vi");
@@ -925,15 +928,19 @@ describe("M8.9 — Universal Experience Exporter", () => {
       assert.ok(resolved.visualMode, `Topic "${topic}" must resolve to a valid visualMode`);
     }
 
-    // 4. Curated 3-scene Vietnamese scripts/subtitles for Wave 30 STEM topics (Dijkstra, Fourier, Ideal Gas Law, Simple Pendulum)
+    // 4. Curated 3-scene Vietnamese scripts/subtitles for Wave 30 & Wave 37 STEM topics
     const { localizeSceneContent } = await import("./videoLocalization.js");
-    const wave30Topics: Array<{ topic: string; domain: string; expectedTokens: RegExp[] }> = [
+    const curatedWaveTopics: Array<{ topic: string; domain: string; expectedTokens: RegExp[] }> = [
       { topic: "Dijkstra Shortest Path", domain: "algorithms", expectedTokens: [/Dijkstra|Google Maps/i, /min-heap|nới lỏng/i, /O\(\(V\+E\) log V\)/i] },
       { topic: "Fourier Transform", domain: "mathematics", expectedTokens: [/Fourier|sóng sin/i, /tần số|phổ/i, /FFT|O\(N log N\)/i] },
       { topic: "Ideal Gas Law", domain: "chemistry", expectedTokens: [/PV = nRT/i, /áp suất|thể tích/i, /22\.4|khí thực/i] },
       { topic: "Simple Pendulum", domain: "physics", expectedTokens: [/2π|sqrt\(L\/g\)/i, /thế năng|động năng/i, /sin\(θ\)|phi tuyến/i] },
+      { topic: "Bayes Theorem", domain: "mathematics", expectedTokens: [/16\.7%|tỉ lệ nền/i, /P\(A\|B\)|Bayes/i, /thư rác|AI|y khoa/i] },
+      { topic: "Black Hole Event Horizon", domain: "astronomy", expectedTokens: [/Schwarzschild|Chân trời sự kiện/i, /8\.87|thời gian/i, /Spaghettification|mì Ý/i] },
+      { topic: "DNA Replication", domain: "biology", expectedTokens: [/3 TỶ|A-T|C-G/i, /Helicase|DNA Polymerase/i, /mRNA|codon|protein/i] },
+      { topic: "PageRank Algorithm", domain: "algorithms", expectedTokens: [/Google|PageRank|phiếu bầu/i, /0\.85|lướt web/i, /PR\(u\)|Markov|lặp lũy thừa/i] },
     ];
-    for (const item of wave30Topics) {
+    for (const item of curatedWaveTopics) {
       const mockExp = {
         topic: item.topic,
         title: item.topic,

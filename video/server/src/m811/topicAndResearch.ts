@@ -203,6 +203,30 @@ const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     feasibility: 0.96,
     nicheTags: ["physics", "oscillation", "mechanics", "science"],
   },
+  {
+    topic: "Bayes Theorem",
+    domain: "mathematics",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.96,
+    nicheTags: ["math", "probability", "statistics", "science"],
+  },
+  {
+    topic: "Black Hole Event Horizon",
+    domain: "astronomy",
+    language: "en",
+    educationalValue: 0.95,
+    feasibility: 0.96,
+    nicheTags: ["astronomy", "physics", "relativity", "space"],
+  },
+  {
+    topic: "PageRank Algorithm",
+    domain: "algorithms",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.97,
+    nicheTags: ["algorithms", "graphs", "search", "cs"],
+  },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
@@ -562,6 +586,20 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
           passed: true,
           basis: "Bound to M8.4 executable dijkstra algorithm and non-negative weight precondition.",
         });
+      } else if (semantic.relevantAlgorithms.includes("pagerank") || /pagerank|page\s*rank/i.test(topicKey)) {
+        establishedFacts.push(
+          "PageRank models web authority as the stationary distribution of a Random Surfer Markov chain on a directed link graph: PR(u) = (1 - d)/N + d * sum_{v -> u} PR(v) / L(v).",
+          "Each page v divides its authority equally across its L(v) outgoing links, so a single link from a high-authority page carries far more weight than many links from low-authority pages.",
+          "The damping factor d = 0.85 (with 1 - d = 0.15 random teleportation) guarantees irreducibility and aperiodicity so power iteration converges to a unique stationary eigenvector regardless of dead ends or spider traps."
+        );
+        modelAssumptions.push("Finite directed web graph with positive teleportation probability (1 - d = 0.15) and normalized probability vector summing to 1.");
+        checks.push({
+          checkId: "algo_pagerank_markov_damping",
+          domain: "algorithms",
+          statement: "PageRank power iteration with damping factor d = 0.85 preserves total probability sum = 1 and avoids spider-trap sinks.",
+          passed: true,
+          basis: "Validated against canonical Brin & Page (1998) Markov chain formulation.",
+        });
       } else if (semantic.relevantAlgorithms.includes("merge_sort") || /merge sort/i.test(semantic.normalizedTopic)) {
         establishedFacts.push(
           "Merge Sort recursively divides an n-element array into two halves and merges sorted halves in O(n) linear time.",
@@ -681,6 +719,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "astronomy": {
+      if (/black\s*hole|event\s*horizon|schwarzschild|hố đen|ho den/.test(topicKey)) {
+        establishedFacts.push(
+          "A non-rotating black hole's Event Horizon lies at the Schwarzschild radius r_s = 2GM / c^2, where the escape velocity equals the speed of light c ≈ 299,792,458 m/s.",
+          "For a solar-mass black hole (M ≈ 1.989e30 kg), r_s is approximately 2.95 km; for Earth's mass compressed to a black hole, r_s would be only ~8.87 mm.",
+          "By General Relativity, gravitational time dilation slows clocks near r_s by factor sqrt(1 - r_s / r) relative to a distant observer, while extreme tidal gradients cause spaghettification."
+        );
+        modelAssumptions.push("Uncharged, non-rotating Schwarzschild metric in vacuum; Hawking radiation evaporation is negligible for stellar-mass black holes.");
+        uncertainties.push("Inside the event horizon at r = 0, classical General Relativity predicts a singularity where an unverified theory of quantum gravity is required.");
+        checks.push({
+          checkId: "astro_black_hole_schwarzschild",
+          domain: "astronomy",
+          statement: "Schwarzschild radius r_s = 2GM/c^2 (Sun ≈ 2.95 km, Earth ≈ 8.87 mm) and gravitational time dilation sqrt(1 - r_s/r) verified.",
+          passed: true,
+          basis: "Validated against exact Schwarzschild solution of Einstein field equations.",
+        });
+        break;
+      }
       establishedFacts.push(
         "Circular orbital speed scales as v = sqrt(GM/r), so inner planets closer to the Sun (e.g., Mercury, 88-day period) orbit faster than outer planets (e.g., Mars).",
         "Kepler's Second Law states that the radius vector from the Sun to a planet sweeps out equal areas in equal times, causing planets to accelerate near perihelion and slow near aphelion.",
@@ -699,6 +754,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "mathematics": {
+      if (/bayes/.test(topicKey)) {
+        establishedFacts.push(
+          "Bayes' Theorem updates belief given new evidence: P(A|B) = [P(B|A) * P(A)] / P(B), where P(A) is the prior, P(B|A) is the likelihood, P(B) is total marginal evidence, and P(A|B) is the posterior.",
+          "By the Law of Total Probability, P(B) = P(B|A)P(A) + P(B|not A)P(not A), ensuring posterior probabilities remain strictly normalized in [0, 1].",
+          "Ignoring a low prior (base rate fallacy) causes dramatic overestimation: for a 1% disease prevalence with 99% sensitivity and 95% specificity, a positive test yields only P(Disease|+) ≈ 16.7%."
+        );
+        modelAssumptions.push("Well-defined event space with non-zero marginal evidence P(B) > 0 and accurately calibrated sensitivity/specificity rates.");
+        uncertainties.push("Real-world Bayesian inference depends on prior specification; misspecified priors bias small-sample posteriors.");
+        checks.push({
+          checkId: "math_bayes_posterior_base_rate",
+          domain: "mathematics",
+          statement: "Bayes' formula P(A|B) = P(B|A)P(A)/P(B) and rare-disease base-rate calculation (1% prior, 99% sens, 95% spec -> ~16.7%) verified.",
+          passed: true,
+          basis: "Verified analytically via Law of Total Probability: (0.99*0.01)/(0.99*0.01 + 0.05*0.99) = 1/6 ≈ 16.67%.",
+        });
+        break;
+      }
       if (/fourier/.test(topicKey)) {
         establishedFacts.push(
           "The Continuous Fourier Transform F(omega) = integral_{-inf}^{inf} f(t) e^{-i omega t} dt decomposes a time-domain signal into its complex frequency spectrum of sinusoidal components.",

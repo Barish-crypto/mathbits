@@ -312,6 +312,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 4e. PageRank Algorithm
+  if (/pagerank|page\s*rank|google\s*rank|xep hang trang/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "PageRank Algorithm",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "graph_eigenvector_centrality",
+      coreConcepts: [
+        "Directed Web Graph & Hyperlink Votes",
+        "Random Surfer Markov Chain",
+        "Damping Factor d = 0.85 & Teleportation",
+        "Power Iteration Convergence PR(u) = (1-d)/N + d·Sum(PR(v)/L(v))",
+      ],
+      relatedConcepts: ["Stationary Distribution", "Stochastic Transition Matrix", "Perron-Frobenius Eigenvector"],
+      conceptDependencies: [
+        { from: "Directed Web Graph & Hyperlink Votes", to: "Random Surfer Markov Chain" },
+        { from: "Damping Factor d = 0.85 & Teleportation", to: "Power Iteration Convergence PR(u) = (1-d)/N + d·Sum(PR(v)/L(v))" },
+      ],
+      learningObjectives: [
+        "Explain how PageRank weights incoming links by the authority and out-degree L(v) of the linking page.",
+        "Trace how damping factor d = 0.85 prevents spider traps and guarantees Markov chain convergence.",
+      ],
+      relevantAlgorithms: ["pagerank"],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Directed Web Graph with Weighted Authority Nodes & Power Iteration Rank Bars"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 graph centrality PageRank ontology",
+    };
+  }
+
   // 5. DNA Replication
   if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
     return {
@@ -421,6 +454,38 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.95,
       evidenceSource: "M7.9/M7.10 + M8.5 Newtonian ontology",
+    };
+  }
+
+  if (/bayes|bayesian|conditional probability|xac suat co dieu kien|dinh ly bayes/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Bayes Theorem",
+      language: detectedLang,
+      domain: "mathematics",
+      subdomain: "probability_and_bayesian_inference",
+      coreConcepts: [
+        "Conditional Probability P(A|B) = P(B|A)·P(A) / P(B)",
+        "Prior Probability P(A) & Base Rate",
+        "Likelihood P(B|A) & Marginal Evidence P(B)",
+        "Posterior Probability Update",
+      ],
+      relatedConcepts: ["Base Rate Fallacy", "Medical Test False Positives", "Bayesian Spam Filtering"],
+      conceptDependencies: [
+        { from: "Prior Probability P(A) & Base Rate", to: "Posterior Probability Update" },
+        { from: "Likelihood P(B|A) & Marginal Evidence P(B)", to: "Posterior Probability Update" },
+      ],
+      learningObjectives: [
+        "Compute posterior probability P(A|B) from prior P(A), likelihood P(B|A), and total evidence P(B).",
+        "Explain why ignoring low base rates causes the base rate fallacy in rare-disease screening.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Prior vs Posterior Probability Area Diagram & Medical Test Tree"],
+      excludedConcepts: ["bitcoin", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 probability & Bayesian inference ontology",
     };
   }
 
@@ -581,7 +646,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
-  if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thien van|he mat troi|hanh tinh|ho den/.test(f)) {
+  if (/black\s*hole|event\s*horizon|schwarzschild|ho den|chan troi su kien/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Black Hole Event Horizon",
+      language: detectedLang,
+      domain: "astronomy",
+      subdomain: "relativistic_astrophysics",
+      coreConcepts: [
+        "Schwarzschild Radius r_s = 2GM / c^2",
+        "Event Horizon (Escape Velocity = c)",
+        "Gravitational Time Dilation near r_s",
+        "Spaghettification (Tidal Gravity Gradient)",
+      ],
+      relatedConcepts: ["General Relativity", "Photon Sphere (1.5 r_s)", "Hawking Radiation"],
+      conceptDependencies: [
+        { from: "Schwarzschild Radius r_s = 2GM / c^2", to: "Event Horizon (Escape Velocity = c)" },
+        { from: "Event Horizon (Escape Velocity = c)", to: "Gravitational Time Dilation near r_s" },
+      ],
+      learningObjectives: [
+        "Derive the Schwarzschild radius r_s = 2GM/c^2 where escape velocity reaches the speed of light c.",
+        "Explain gravitational time dilation and tidal stretching near a black hole's event horizon.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_orbital_kepler"],
+      expectedVisualRepresentations: ["Schwarzschild Event Horizon Spacetime Funnel & Gravitational Lensing Ring"],
+      excludedConcepts: ["bitcoin", "neural network", "sorting"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + astronomy general-relativity ontology (Schwarzschild / Event Horizon)",
+    };
+  }
+
+  if (/astro|solar|planet|kepler|orbit|galaxy|thien van|he mat troi|hanh tinh/.test(f)) {
     return {
       originalTopic,
       normalizedTopic: "Solar System Orbits and Kepler Laws",

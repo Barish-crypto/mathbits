@@ -82,7 +82,7 @@ export function resolveViralVisualMode(
   if (/newton|cơ học newton/.test(txt)) {
     return { visualMode: "newton", sortMode: "merge_sort" };
   }
-  if (/dijkstra|a\*|astar|pathfinding|tìm đường/.test(txt)) {
+  if (/dijkstra|pagerank|page\s*rank|a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
   }
   if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
@@ -161,6 +161,15 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     }
     if (/ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(txt)) {
       return ["Tại sao lốp xe dễ nổ mùa hè?", "Bí mật phương trình PV = nRT!"];
+    }
+    if (/pagerank|page\s*rank|xếp hạng trang/.test(txt)) {
+      return ["Thuật toán PageRank giúp Google", "xếp hạng HÀNG TỶ trang web!"];
+    }
+    if (/bayes|bayesian|định lý bayes/.test(txt)) {
+      return ["Xét nghiệm chuẩn 99% — Nhưng", "dương tính chỉ có 16.7%?!"];
+    }
+    if (/black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(txt)) {
+      return ["Nén Trái Đất thành Hố Đen:", "Nhỏ hơn 1 VIÊN BI 8.87mm?!"];
     }
     if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt)) {
       return ["Mỗi bậc pH thay đổi độ axit", "GẤP 10 LẦN — Bạn có biết?!"];

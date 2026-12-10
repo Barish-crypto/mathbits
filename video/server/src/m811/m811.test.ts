@@ -581,15 +581,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("11. Produces 18 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
-    const dir = tmpDir("m811-18-unique-");
+  it("11. Produces 22 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-22-unique-");
     const queuePath = path.join(dir, "queue.json");
     const storeDir = path.join(dir, "kg-store");
 
     const selectedNormalized: string[] = [];
     const selectedRaw: string[] = [];
 
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < 22; i++) {
       // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
       const sel = selectAutonomousTopic({
@@ -598,10 +598,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       assert.equal(sel.trendingClaimed, false);
-      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/18 (selected "${sel.normalizedTopic}")`);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/22 (selected "${sel.normalizedTopic}")`);
       assert.ok(
         !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
-        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/18`
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/22`
       );
 
       selectedNormalized.push(sel.normalizedTopic.toLowerCase());
@@ -621,8 +621,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
     }
 
-    assert.equal(selectedNormalized.length, 18);
-    assert.equal(new Set(selectedNormalized).size, 18, `Expected 18/18 unique topics, got: ${selectedRaw.join(", ")}`);
+    assert.equal(selectedNormalized.length, 22);
+    assert.equal(new Set(selectedNormalized).size, 22, `Expected 22/22 unique topics, got: ${selectedRaw.join(", ")}`);
 
     // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
     const isolatedStore = path.join(dir, "kg-isolated");
@@ -657,5 +657,63 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       firstPick.normalizedTopic.toLowerCase(),
       "Expected loadProducedTopicsFromKnowledgeGraph to prevent repeating topic when job history is empty"
     );
+  });
+
+  it("12. Verifies semantic routing & autonomous research domain facts for Wave 37 STEM topics (Bayes Theorem, Black Hole Event Horizon, DNA Replication, PageRank Algorithm)", () => {
+    const cases: Array<{
+      topic: string;
+      expectedNormalized: string;
+      expectedDomain: string;
+      expectedCheckId: string;
+      factPattern: RegExp;
+    }> = [
+      {
+        topic: "Bayes Theorem",
+        expectedNormalized: "Bayes Theorem",
+        expectedDomain: "mathematics",
+        expectedCheckId: "math_bayes_posterior_base_rate",
+        factPattern: /P\(A\|B\)|16\.7%/i,
+      },
+      {
+        topic: "Black Hole Event Horizon",
+        expectedNormalized: "Black Hole Event Horizon",
+        expectedDomain: "astronomy",
+        expectedCheckId: "astro_black_hole_schwarzschild",
+        factPattern: /Schwarzschild|2GM \/ c\^2|8\.87 mm/i,
+      },
+      {
+        topic: "DNA Replication",
+        expectedNormalized: "DNA Replication",
+        expectedDomain: "biology",
+        expectedCheckId: "bio_base_pairing_polarity",
+        factPattern: /semi-conservative|5' to 3'|Okazaki/i,
+      },
+      {
+        topic: "PageRank Algorithm",
+        expectedNormalized: "PageRank Algorithm",
+        expectedDomain: "algorithms",
+        expectedCheckId: "algo_pagerank_markov_damping",
+        factPattern: /d = 0\.85|Markov chain|PR\(u\)/i,
+      },
+    ];
+
+    for (const c of cases) {
+      const truth = buildM810SemanticTruth(c.topic, "en");
+      assert.equal(truth.normalizedTopic, c.expectedNormalized, `Expected ${c.topic} normalizedTopic to be ${c.expectedNormalized}`);
+      assert.equal(truth.domain, c.expectedDomain, `Expected ${c.topic} domain to be ${c.expectedDomain}`);
+      const research = conductAutonomousResearch(truth);
+      assert.equal(research.domain, c.expectedDomain);
+      assert.equal(research.fabricatedCitations, false);
+      assert.ok(research.establishedFacts.length >= 3, `Expected >= 3 verified facts for ${c.topic}`);
+      assert.ok(
+        research.establishedFacts.some((f) => c.factPattern.test(f)),
+        `Expected verified fact matching ${c.factPattern} for ${c.topic}`
+      );
+      assert.ok(
+        research.domainVerificationChecks.some((chk) => chk.checkId === c.expectedCheckId && chk.passed),
+        `Expected passing check ${c.expectedCheckId} for ${c.topic}`
+      );
+      assert.ok(research.domainVerificationChecks.every((chk) => chk.passed));
+    }
   });
 });

@@ -185,6 +185,9 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /acid base|ph titration/, title: "Cân bằng axit-bazơ & Thang đo pH" },
   { pattern: /pendulum|con lac/, title: "Dao động con lắc đơn & Bảo toàn cơ năng" },
   { pattern: /fourier/, title: "Biến đổi Fourier — Phân tích phổ tần số" },
+  { pattern: /bayes|bayesian|dinh ly bayes/, title: "Định lý Bayes — Cập nhật Xác suất & Bẫy Tỉ lệ nền" },
+  { pattern: /black\s*hole|event\s*horizon|schwarzschild|ho den/, title: "Hố Đen & Chân Trời Sự Kiện — Bán kính Schwarzschild" },
+  { pattern: /pagerank|page\s*rank|xep hang trang/, title: "Thuật toán PageRank — Cách Google xếp hạng cả Internet" },
 ];
 
 export function localizeTopicTitle(
@@ -623,6 +626,66 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Khi góc lệch đủ nhỏ, sin(θ) xấp xỉ θ tạo nhịp đồng hồ chuẩn xác từng giây — còn thả từ góc quá lớn, chu kỳ thực sẽ chậm dần theo phương trình phi tuyến!",
   },
+
+  // 17. Bayes Theorem — Base Rate Fallacy, Posterior Update & Real-World Applications
+  bayes_prior_trap: {
+    title: "1. Xét nghiệm chuẩn 99% — Nhưng dương tính chỉ 16.7%?!",
+    purpose: "Bẫy tỉ lệ nền (Base Rate Fallacy): bệnh hiếm 1% khiến số ca dương tính giả áp đảo.",
+    script:
+      "Xét nghiệm chính xác 99% báo bạn dương tính — xác suất mắc bệnh có phải 99% không? KHÔNG! Nếu bệnh chỉ chiếm 1% dân số, xác suất thật chỉ khoảng 16.7%!",
+  },
+  bayes_formula_update: {
+    title: "2. Công thức Bayes: P(A|B) = P(B|A)·P(A) / P(B)",
+    purpose: "Kết hợp xác suất tiên nghiệm P(A) với bằng chứng mới P(B|A) để tính hậu nghiệm.",
+    script:
+      "Định lý Bayes kết hợp xác suất nền P(A) với độ tin cậy bằng chứng mới P(B|A) rồi chia cho tổng xác suất P(B) — biến trực giác mơ hồ thành con số chuẩn xác!",
+  },
+  bayes_real_world: {
+    title: "3. Vũ khí bí mật của AI, lọc thư rác & Y khoa!",
+    purpose: "Mỗi khi có dữ liệu mới, bộ lọc Bayes lập tức cập nhật lại xác suất chính xác hơn.",
+    script:
+      "Từ bộ lọc thư rác email, chẩn đoán y khoa đến xe tự lái và AI hiện đại — tất cả đều dùng Định lý Bayes để tự cập nhật niềm tin sau mỗi dữ liệu mới!",
+  },
+
+  // 18. Black Hole Event Horizon — Schwarzschild Radius, Time Dilation & Spaghettification
+  bh_schwarzschild_radius: {
+    title: "1. Ranh giới không lối về — Chân trời sự kiện!",
+    purpose: "Tại bán kính Schwarzschild r_s = 2GM/c^2, vận tốc thoát chạm ngưỡng tốc độ ánh sáng c.",
+    script:
+      "Chân trời sự kiện là ranh giới không thể quay đầu của Hố Đen! Tại bán kính Schwarzschild r_s = 2GM/c^2, ngay cả ánh sáng 300.000 km/giây cũng không thể thoát ra!",
+  },
+  bh_time_dilation: {
+    title: "2. Nén Trái Đất thành Hố Đen? Nhỏ hơn viên bi!",
+    purpose: "Mặt Trời nén còn 2.95 km, Trái Đất chỉ 8.87 mm — còn thời gian gần r_s chậm gần như đứng yên.",
+    script:
+      "Nén toàn bộ Trái Đất thành Hố Đen, nó chỉ nhỏ đúng 8.87 milimét! Càng tiến sát ranh giới này, lực hấp dẫn bẻ cong không-thời gian khiến đồng hồ chạy chậm gần như đứng yên!",
+  },
+  bh_spaghettification: {
+    title: "3. Hiệu ứng Mì Ý — Bị kéo giãn bởi lực thủy triều!",
+    purpose: "Chênh lệch lực hút giữa đầu và chân tăng cực đại tạo hiệu ứng Spaghettification.",
+    script:
+      "Khi rơi quá gần Hố Đen, lực hút ở chân mạnh hơn ở đầu hàng triệu lần khiến vật chất bị kéo dài như sợi mì Ý — hiện tượng Spaghettification kỳ dị của Thuyết Tương đối!",
+  },
+
+  // 19. PageRank Algorithm — Link Votes, Random Surfer d=0.85 & Power Iteration
+  pr_link_votes: {
+    title: "1. Bí mật giúp Google thống trị cả Internet!",
+    purpose: "Mỗi đường link là 1 phiếu bầu — nhưng phiếu từ trang uy tín có giá trị gấp trăm lần.",
+    script:
+      "Làm sao Google biết trang web nào đáng tin nhất giữa hàng tỷ website? PageRank coi mỗi đường link là 1 phiếu bầu — nhưng phiếu từ trang uy tín nặng ký hơn gấp nhiều lần!",
+  },
+  pr_damping_surfer: {
+    title: "2. Người lướt web ngẫu nhiên & Hệ số d = 0.85",
+    purpose: "85% bấm link tiếp theo, 15% nhảy ngẫu nhiên giúp tránh bẫy vòng lặp vô tận.",
+    script:
+      "Thuật toán mô phỏng người lướt web ngẫu nhiên với hệ số d = 0.85: 85% bấm link tiếp theo và 15% nhảy sang trang bất kỳ để không bao giờ bị kẹt trong ngõ cụt!",
+  },
+  pr_power_iteration: {
+    title: "3. Lặp lũy thừa hội tụ Vector riêng ổn định!",
+    purpose: "Cập nhật PR(u) = (1-d)/N + d·Sum(PR(v)/L(v)) qua vài chục vòng lặp là hội tụ chuẩn xác.",
+    script:
+      "Chỉ cần chạy lặp lũy thừa công thức PR(u) qua vài chục vòng, điểm xếp hạng cả mạng lưới tự hội tụ về một phân bố dừng duy nhất của chuỗi Markov!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -800,25 +863,33 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /dijkstra/.test(topicProbe)
-      ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][sceneIndex % 3] ?? null)
-      : /fourier/.test(topicProbe)
-        ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][sceneIndex % 3] ?? null)
-        : /ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(topicProbe)
-          ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][sceneIndex % 3] ?? null)
-          : /pendulum|con lắc/.test(topicProbe)
-            ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][sceneIndex % 3] ?? null)
-            : /photosynthesis|quang hợp/.test(topicProbe)
-              ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
-              : /genetic\s*algorithm|di truyền/.test(topicProbe)
-                ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
-                : /newton|cơ học newton/.test(topicProbe)
-                  ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
-                  : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
-                    ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
-                    : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
-                      ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
-                      : null;
+    /bayes|bayesian|xác suất có điều kiện|định lý bayes/.test(topicProbe)
+      ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][sceneIndex % 3] ?? null)
+      : /black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(topicProbe)
+        ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][sceneIndex % 3] ?? null)
+        : /pagerank|page\s*rank|xếp hạng trang/.test(topicProbe)
+          ? (["pr_link_votes", "pr_damping_surfer", "pr_power_iteration"][sceneIndex % 3] ?? null)
+          : /\bdna\b|adn|double helix|nhân đôi dna/.test(topicProbe)
+            ? (["dna_helix_pairing", "dna_strand_separation", "dna_interactive_translation"][sceneIndex % 3] ?? null)
+            : /dijkstra/.test(topicProbe)
+              ? (["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"][sceneIndex % 3] ?? null)
+              : /fourier/.test(topicProbe)
+                ? (["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"][sceneIndex % 3] ?? null)
+                : /ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(topicProbe)
+                  ? (["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"][sceneIndex % 3] ?? null)
+                  : /pendulum|con lắc/.test(topicProbe)
+                    ? (["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"][sceneIndex % 3] ?? null)
+                    : /photosynthesis|quang hợp/.test(topicProbe)
+                      ? (["photo_light_capture", "photo_calvin_cycle", "photo_equation_summary"][sceneIndex % 3] ?? null)
+                      : /genetic\s*algorithm|di truyền/.test(topicProbe)
+                        ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
+                        : /newton|cơ học newton/.test(topicProbe)
+                          ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
+                          : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
+                            ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+                            : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
+                              ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+                              : null;
   const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
 
   if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {
