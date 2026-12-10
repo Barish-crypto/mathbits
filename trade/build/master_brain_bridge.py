@@ -35,6 +35,7 @@ DEFAULT_SYMBOL = "XAUUSD"
 DEFAULT_SERVER_OFFSET_HOURS = 2
 DEFAULT_NEWS_CSV = os.path.join(ROOT, "news_blackout.csv")
 NEWS_BLACKOUT_MIN = 30
+NEWS_REDUCE_RISK_MIN = 60
 EA_HEARTBEAT_LIMIT_SEC = 300  # 5 minutes without EA status log update -> STALE
 DEFAULT_EA_LOGS = (
     ("DOW_LIVERMORE_XAU", "DOW_LIVERMORE_XAU_status.log"),
@@ -90,7 +91,13 @@ def evaluate_all_ea_heartbeats(data_path, now_utc, max_age_sec=EA_HEARTBEAT_LIMI
     return freshest, per_ea
 
 
-def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS, blackout_min=NEWS_BLACKOUT_MIN):
+def evaluate_news_csv(
+    csv_path,
+    now_utc,
+    server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS,
+    blackout_min=NEWS_BLACKOUT_MIN,
+    reduce_risk_min=NEWS_REDUCE_RISK_MIN,
+):
     if not csv_path or not os.path.exists(csv_path):
         return "BLOCK_NEW_ENTRIES", "news_blackout.csv missing"
     stamps = []
@@ -113,7 +120,11 @@ def evaluate_news_csv(csv_path, now_utc, server_offset_hours=DEFAULT_SERVER_OFFS
     for t in stamps:
         if abs(t - server_now) <= window:
             return "BLOCK_NEW_ENTRIES", f"within +/-{blackout_min}m of {t.strftime('%Y.%m.%d %H:%M')} server time"
-    return "NORMAL", f"next event {min(future).strftime('%Y.%m.%d %H:%M')} server time"
+    next_event = min(future)
+    if next_event - server_now <= datetime.timedelta(minutes=reduce_risk_min):
+        mins = round((next_event - server_now).total_seconds() / 60)
+        return "REDUCE_RISK", f"{mins}m before {next_event.strftime('%Y.%m.%d %H:%M')} server time"
+    return "NORMAL", f"next event {next_event.strftime('%Y.%m.%d %H:%M')} server time"
 
 
 TRADE_MODE_NAMES = {0: "DEMO", 1: "CONTEST", 2: "REAL"}

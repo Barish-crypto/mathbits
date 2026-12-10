@@ -161,6 +161,9 @@ class BridgeTest(unittest.TestCase):
             # NOW is 13:00 UTC = 15:00 server (offset +2) -> within 30m of 15:10
             state_blk, _ = self.mod.evaluate_news_csv(csv_path, NOW, OFFSET)
             self.assertEqual(state_blk, "BLOCK_NEW_ENTRIES")
+            pre = datetime.datetime(2026, 12, 10, 12, 25, 0, tzinfo=UTC)  # 14:25 server -> 45m before 15:10
+            state_red, _ = self.mod.evaluate_news_csv(csv_path, pre, OFFSET)
+            self.assertEqual(state_red, "REDUCE_RISK")
             later = datetime.datetime(2026, 12, 10, 14, 0, 0, tzinfo=UTC)  # 16:00 server
             state_ok, _ = self.mod.evaluate_news_csv(csv_path, later, OFFSET)
             self.assertEqual(state_ok, "NORMAL")
