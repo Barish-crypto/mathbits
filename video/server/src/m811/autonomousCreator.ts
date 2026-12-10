@@ -29,7 +29,7 @@ import { assertTenantOwnership } from "../m89/security.js";
 import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
-import { recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
+import { loadLearningDomainStats, recordJobToKnowledgeAndLearning } from "./knowledgeAndLearningBridge.js";
 import {
   assertValidM811Transition,
   M811_ACTIVE_STATES,
@@ -416,6 +416,7 @@ export class M811AutonomousCreatorService {
         queuePath: this.queuePath,
         producedTopics: previouslyProduced,
         forceTopic: opts._testForceTopic,
+        learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
       recordStageDur("SELECTING_TOPIC", stageStart);

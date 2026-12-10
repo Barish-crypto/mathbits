@@ -210,6 +210,7 @@ export function selectAutonomousTopic(params: {
   queuePath: string;
   producedTopics: Array<{ topic: string; normalizedTopic: string; domain: string }>;
   forceTopic?: string;
+  learningDomainStats?: Record<string, { runs: number; avgScore: number; visualQaPassRate: number }>;
 }): M811TopicSelectionRecord {
   const brandPref = readBrandPreference();
   const queueState = loadTopicQueueFile(params.queuePath);
@@ -324,10 +325,21 @@ export function selectAutonomousTopic(params: {
       rejectedReason = `Near-duplicate of previously produced topic (similarity=${maxSim.toFixed(2)})`;
     }
 
-    // Encourage cross-domain diversity across consecutive autonomous clicks
+    // Encourage cross-domain diversity across consecutive autonomous clicks + close M8.11 Learning Memory loop
     const domCount = domainUsageCount.get(truth.domain) ?? 0;
     const domainDiversityBonus = domCount === 0 ? 0.16 : Math.max(0, 0.08 - domCount * 0.03);
     const nonRepeatLastDomainBonus = lastDomain && lastDomain !== truth.domain ? 0.05 : 0;
+    const lmStat = params.learningDomainStats?.[truth.domain];
+    const hasLearningHistory = Object.keys(params.learningDomainStats ?? {}).length > 0;
+    const learningFeedbackBonus = !hasLearningHistory
+      ? 0
+      : !lmStat
+        ? 0.04
+        : lmStat.visualQaPassRate < 0.5
+          ? -0.04
+          : lmStat.avgScore >= 85 && lmStat.visualQaPassRate >= 0.8
+            ? 0.03
+            : 0;
 
     const compositeScore = Number(
       (
@@ -336,7 +348,8 @@ export function selectAutonomousTopic(params: {
         cand.feasibility * 0.25 +
         SOURCE_PRIORITY_BONUS[cand.source] +
         domainDiversityBonus +
-        nonRepeatLastDomainBonus -
+        nonRepeatLastDomainBonus +
+        learningFeedbackBonus -
         maxSim * 0.2 -
         cand.catalogOrder * 0.002
       ).toFixed(4)

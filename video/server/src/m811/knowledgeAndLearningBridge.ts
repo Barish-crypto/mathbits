@@ -72,6 +72,19 @@ function slug(s: string): string {
     .replace(/^_+|_+$/g, "");
 }
 
+export function loadLearningDomainStats(
+  storeDir: string
+): Record<string, { runs: number; avgScore: number; visualQaPassRate: number }> {
+  const lmPath = path.join(storeDir, "learning_memory.json");
+  const lm = safeReadJson<M811LearningMemoryState>(lmPath, {
+    schemaVersion: "m811.learning.v1",
+    updatedAt: "",
+    entries: [],
+    domainStats: {},
+  });
+  return lm.domainStats ?? {};
+}
+
 export function recordJobToKnowledgeAndLearning(params: {
   storeDir: string;
   jobId: string;
