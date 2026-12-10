@@ -83,6 +83,80 @@ export const MORE_MODULES_NAV: NavLink[] = [
   { href: "/teacher", label: "Teacher" },
 ];
 
+export type QuickAccessHubItem = {
+  href: string;
+  label: string;
+  category: "Studio" | "Pipeline" | "Intelligence" | "Operations";
+  description: string;
+};
+
+/**
+ * Unified Quick Access Hub cards rendered on / and /create as pure Next.js <Link> cards
+ * (zero extra <button> elements) to reach all major studios & modules in one click.
+ */
+export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
+  {
+    href: "/studio",
+    label: "Unified Studio",
+    category: "Studio",
+    description: "Manual & M8.10 experience creation workbench",
+  },
+  {
+    href: "/studio-home",
+    label: "Studio Home",
+    category: "Studio",
+    description: "Classic MathBits production hub & presets",
+  },
+  {
+    href: "/creator-studio",
+    label: "Creator Studio",
+    category: "Studio",
+    description: "Multi-format educational creator workspace",
+  },
+  {
+    href: "/jobs",
+    label: "Jobs & Queue",
+    category: "Pipeline",
+    description: "Live production jobs, logs & render outputs",
+  },
+  {
+    href: "/dashboard",
+    label: "Ops Dashboard",
+    category: "Operations",
+    description: "System health, throughput & pipeline telemetry",
+  },
+  {
+    href: "/knowledge",
+    label: "Knowledge",
+    category: "Intelligence",
+    description: "Curriculum facts, research & concept graph",
+  },
+  {
+    href: "/rendering",
+    label: "Rendering",
+    category: "Pipeline",
+    description: "FFmpeg visual & audio-mix render engine",
+  },
+  {
+    href: "/qa",
+    label: "Quality Gate",
+    category: "Operations",
+    description: "M8.8 scientific verification & media audits",
+  },
+  {
+    href: "/m6",
+    label: "M6 Video OS",
+    category: "Pipeline",
+    description: "Autonomous video operating system console",
+  },
+  {
+    href: "/settings",
+    label: "Settings",
+    category: "Operations",
+    description: "Local/free policy, providers & studio config",
+  },
+];
+
 export const NAV_GROUPS = {
   PRIMARY,
   DISCOVER,
@@ -92,6 +166,7 @@ export const NAV_GROUPS = {
   OPS,
   STUDIO_MODULE_NAV,
   MORE_MODULES_NAV,
+  QUICK_ACCESS_HUB,
 };
 
 /** Learning-product vanity routes — not primary. */

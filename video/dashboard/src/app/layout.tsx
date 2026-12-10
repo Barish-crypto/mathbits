@@ -23,17 +23,17 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MathBits — 1 board sim → TikTok",
+  title: "MathBits — Autonomous Universal Education Creator",
   description:
-    "MathBits: Algorithm Engine + Simulation → một board animate (f(t)) → TikTok 20–25s music_only — không hook, không TTS, không caption",
+    "MathBits M8.11: Zero-configuration autonomous educational video creation — verified simulations, M8.8 quality gate, music-only MP4 studio.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
-      <body className="font-sans antialiased">
+      <body className="font-sans antialiased min-h-screen flex flex-col selection:bg-cyan-400/20 selection:text-cyan-100">
         <AppNav />
-        <main className="ku-container py-6 sm:py-10">{children}</main>
+        <main className="ku-container flex-1 py-6 sm:py-10">{children}</main>
       </body>
     </html>
   );

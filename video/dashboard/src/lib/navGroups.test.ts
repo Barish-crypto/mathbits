@@ -9,6 +9,7 @@ import {
   OPS,
   PRIMARY,
   PRODUCE,
+  QUICK_ACCESS_HUB,
   STUDIO_MODULE_NAV,
   UNAVAILABLE_PRODUCT_ROUTES,
 } from "./navGroups.js";
@@ -113,6 +114,29 @@ describe("AppNav IA groups", () => {
     }
     for (const required of ["/m43", "/m45", "/m5", "/visual"]) {
       assert.ok(moreHrefs.includes(required), `MORE_MODULES_NAV must include ${required}`);
+    }
+  });
+
+  it("QUICK_ACCESS_HUB exposes all 10 major studios and modules without duplicates", () => {
+    const hrefs = QUICK_ACCESS_HUB.map((item) => item.href);
+    assert.equal(hrefs.length, new Set(hrefs).size);
+    for (const required of [
+      "/studio",
+      "/studio-home",
+      "/creator-studio",
+      "/jobs",
+      "/dashboard",
+      "/knowledge",
+      "/rendering",
+      "/qa",
+      "/m6",
+      "/settings",
+    ]) {
+      assert.ok(hrefs.includes(required), `QUICK_ACCESS_HUB must include ${required}`);
+    }
+    for (const item of QUICK_ACCESS_HUB) {
+      assert.ok(item.label.trim().length > 0, `Missing label for ${item.href}`);
+      assert.ok(item.description.trim().length > 0, `Missing description for ${item.href}`);
     }
   });
 });

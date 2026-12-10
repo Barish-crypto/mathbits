@@ -63,6 +63,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-final-result"/);
     assert.match(comp, /data-testid="m811-video-player"/);
     assert.match(comp, /data-testid="m811-history"/);
+    assert.match(comp, /data-testid="m811-history-gallery"/);
+    assert.match(comp, /data-testid="m811-quick-access-hub"/);
+    assert.match(comp, /QUICK_ACCESS_HUB/);
+    assert.match(comp, /Download MP4/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
     assert.match(comp, /Idempotency-Key/);
     assert.match(comp, /Music Only/i);

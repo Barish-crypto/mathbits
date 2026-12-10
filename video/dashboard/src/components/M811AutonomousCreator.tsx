@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 
 type M811JobState =
   | "IDLE"
@@ -172,6 +174,39 @@ function formatIso(iso: string): string {
   return new Date(ts).toLocaleString();
 }
 
+function getValidVideoArtifact(job: M811AutonomousJob | null): M811ArtifactRecord | null {
+  if (!job) return null;
+  return job.artifacts.find((a) => a.kind === "video_mp4" && a.validationStatus === "VALID") ?? null;
+}
+
+function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | null): {
+  title: string;
+  provider: string;
+} {
+  const title =
+    job.audioSubtitleStatus?.musicTrackTitle ||
+    videoArt?.mediaDetails?.musicTrackTitle ||
+    "Procedural Ambient Loop";
+  const provider =
+    job.audioSubtitleStatus?.musicProvider ||
+    videoArt?.mediaDetails?.musicProvider ||
+    "Local Music Engine";
+  return { title, provider };
+}
+
+function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
+  switch (category) {
+    case "Studio":
+      return "border-cyan-500/30 bg-cyan-500/10 text-cyan-300";
+    case "Pipeline":
+      return "border-indigo-500/30 bg-indigo-500/10 text-indigo-300";
+    case "Intelligence":
+      return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
+    case "Operations":
+      return "border-amber-500/30 bg-amber-500/10 text-amber-300";
+  }
+}
+
 /**
  * M8.11 — Zero-Configuration One-Click Autonomous Creator UI
  *
@@ -184,6 +219,7 @@ function formatIso(iso: string): string {
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
+  const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [networkError, setNetworkError] = useState<string | null>(null);
   const pollTimerRef = useRef<number | null>(null);
@@ -204,6 +240,8 @@ export function M811AutonomousCreator() {
       }
     } catch (e) {
       setNetworkError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoadingStatus(false);
     }
   }, []);
 
@@ -284,33 +322,34 @@ export function M811AutonomousCreator() {
   const visitedStates = new Set<M811JobState>(
     currentJob ? [...currentJob.stateHistory.map((h) => h.to), currentJob.state] : []
   );
-  const videoArtifact = currentJob?.artifacts.find((a) => a.kind === "video_mp4" && a.validationStatus === "VALID") ?? null;
+  const videoArtifact = getValidVideoArtifact(currentJob);
+  const currentMusic = currentJob ? getMusicDisplay(currentJob, videoArtifact) : null;
 
   return (
-    <div data-testid="m811-autonomous-page" className="mx-auto max-w-4xl space-y-8 py-6 text-slate-100">
+    <div data-testid="m811-autonomous-page" className="mx-auto max-w-5xl space-y-8 py-4 sm:py-6 text-slate-100 ku-fade-in">
       {/* Minimal Hero with EXACTLY ONE PRIMARY CONTROL: CREATE */}
-      <section className="rounded-2xl border border-slate-800 bg-slate-950/85 p-8 sm:p-12 text-center shadow-2xl space-y-6">
-        <div className="space-y-2">
-          <p className="text-[11px] uppercase tracking-[0.26em] text-cyan-400">
+      <section className="ku-studio-hero rounded-2xl border border-slate-800/90 p-7 sm:p-12 text-center space-y-6">
+        <div className="space-y-3">
+          <p className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400">
             Universal Autonomous Education Creator · M8.11
           </p>
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
+          <h1 className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white">
             Zero-Configuration Autonomous Creation
           </h1>
-          <p className="mx-auto max-w-xl text-sm text-slate-400">
+          <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90">
             Click once. The platform autonomously selects a topic, researches and verifies facts, runs real
             scientific models, validates quality with M8.8, self-repairs safe defects, renders a verified MP4,
             and saves the complete experience.
           </p>
         </div>
 
-        <div className="pt-2">
+        <div className="pt-1">
           <button
             type="button"
             data-testid="m811-create-button"
             onClick={handleCreateClick}
             disabled={submitting || isRunning}
-            className="inline-flex min-w-[240px] items-center justify-center rounded-xl bg-cyan-400 px-10 py-5 text-xl font-bold tracking-widest text-slate-950 shadow-lg shadow-cyan-500/25 transition hover:bg-cyan-300 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-w-[240px] sm:min-w-[260px] items-center justify-center rounded-xl bg-cyan-400 px-10 py-5 text-xl font-bold tracking-[0.18em] text-slate-950 shadow-[0_12px_36px_rgba(34,211,238,0.28)] transition hover:bg-cyan-300 hover:shadow-[0_14px_42px_rgba(34,211,238,0.38)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
           >
             CREATE
           </button>
@@ -319,21 +358,21 @@ export function M811AutonomousCreator() {
         {/* Minimal System Status (informational only) */}
         <div
           data-testid="m811-system-status"
-          className="flex flex-wrap items-center justify-center gap-3 text-xs text-slate-400"
+          className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-300"
         >
-          <span className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 font-mono">
+          <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             STATUS: {isRunning ? currentJob?.state : statusData?.systemState ?? "IDLE"}
           </span>
-          <span className="rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1">
-            Completed: {statusData?.totalCompleted ?? 0}
+          <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
+            Completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
-          <span className="rounded-full border border-slate-800 bg-slate-900/70 px-3 py-1">
-            Skills Ready: {statusData?.skillsAvailableCount ?? 17}/17
+          <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
+            Skills Ready: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
           </span>
-          <span className="rounded-full border border-emerald-900/60 bg-emerald-950/40 px-3 py-1 text-emerald-300">
+          <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
             Local / Free Policy · $0 Paid APIs
           </span>
-          <span className="rounded-full border border-indigo-900/60 bg-indigo-950/40 px-3 py-1 text-indigo-300">
+          <span className="rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300">
             Audio: Music Only · No Voice
           </span>
         </div>
@@ -352,27 +391,43 @@ export function M811AutonomousCreator() {
       {currentJob && (
         <section
           data-testid="m811-job-progress"
-          className="rounded-2xl border border-slate-800 bg-slate-950/75 p-6 space-y-5"
+          className="ku-card rounded-2xl p-6 space-y-5"
         >
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="text-xs uppercase tracking-wider text-slate-400">Active / Latest Autonomous Job</p>
-              <h2 className="text-lg font-semibold text-white">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <p className="text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                Active / Latest Autonomous Job
+              </p>
+              <h2 className="text-xl font-semibold text-white">
                 {currentJob.topicSelection?.selectedTopic ?? "Selecting topic autonomously..."}
               </h2>
-              <p className="font-mono text-xs text-slate-500">{currentJob.jobId}</p>
+              <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
+                <span className="font-mono text-slate-500">{currentJob.jobId}</span>
+                {currentJob.topicSelection?.domain && (
+                  <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300">
+                    {currentJob.topicSelection.domain}
+                  </span>
+                )}
+              </div>
             </div>
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                currentJob.state === "COMPLETED"
-                  ? "bg-emerald-950 text-emerald-300 border border-emerald-700/60"
-                  : currentJob.state === "FAILED" || currentJob.state === "CANCELLED"
-                    ? "bg-rose-950 text-rose-300 border border-rose-700/60"
-                    : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
-              }`}
-            >
-              {currentJob.state}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              {currentJob.quality && (
+                <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-xs font-semibold text-emerald-300">
+                  M8.8 · {currentJob.quality.overallScore}/100
+                </span>
+              )}
+              <span
+                className={`rounded-full px-3 py-1 text-xs font-semibold ${
+                  currentJob.state === "COMPLETED"
+                    ? "bg-emerald-950 text-emerald-300 border border-emerald-700/60"
+                    : currentJob.state === "FAILED" || currentJob.state === "CANCELLED"
+                      ? "bg-rose-950 text-rose-300 border border-rose-700/60"
+                      : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
+                }`}
+              >
+                {currentJob.state}
+              </span>
+            </div>
           </div>
 
           <ol className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 text-xs">
@@ -385,12 +440,12 @@ export function M811AutonomousCreator() {
               return (
                 <li
                   key={stage.id}
-                  className={`rounded-lg border px-2.5 py-2 ${
+                  className={`rounded-lg border px-2.5 py-2 transition ${
                     isCurrent
-                      ? "border-cyan-400 bg-cyan-950/50 text-cyan-200 font-semibold"
+                      ? "border-cyan-400 bg-cyan-950/50 text-cyan-200 font-semibold shadow-sm shadow-cyan-500/15"
                       : isDone
                         ? "border-emerald-800/70 bg-emerald-950/30 text-emerald-300"
-                        : "border-slate-800 bg-slate-900/40 text-slate-500"
+                        : "border-slate-800/90 bg-slate-900/40 text-slate-500"
                   }`}
                 >
                   {isDone ? "✓ " : isCurrent ? "● " : "○ "}
@@ -427,18 +482,23 @@ export function M811AutonomousCreator() {
 
           {/* Final Result Preview & Verified Artifacts (informational only) */}
           {currentJob.state === "COMPLETED" && (
-            <div data-testid="m811-final-result" className="space-y-5 border-t border-slate-800 pt-5">
+            <div data-testid="m811-final-result" className="space-y-5 border-t border-slate-800/90 pt-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                 {currentJob.topicSelection && (
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
-                    <div className="font-semibold text-cyan-300">Autonomous Topic & Semantics</div>
-                    <p className="text-slate-200">
-                      <strong>Topic:</strong> {currentJob.topicSelection.selectedTopic} ({currentJob.topicSelection.domain})
+                  <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-cyan-300">Autonomous Topic & Semantics</span>
+                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
+                        {currentJob.topicSelection.domain}
+                      </span>
+                    </div>
+                    <p className="text-slate-100 font-medium text-sm">
+                      {currentJob.topicSelection.selectedTopic}
                     </p>
                     <p className="text-slate-400">
                       <strong>Source:</strong> {currentJob.topicSelection.sourcePriorityUsed}
                     </p>
-                    <p className="text-slate-400">{currentJob.topicSelection.rationale}</p>
+                    <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
                         <strong>Concepts:</strong> {currentJob.semanticTruth.coreConcepts.join(", ")}
@@ -448,33 +508,32 @@ export function M811AutonomousCreator() {
                 )}
 
                 {currentJob.quality && (
-                  <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-4 space-y-1.5">
-                    <div className="font-semibold text-emerald-300">M8.8 Quality Gate & Models</div>
+                  <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-semibold text-emerald-300">M8.8 Quality Gate & Audio</span>
+                      <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                        {currentJob.quality.releaseDecision} · {currentJob.quality.overallScore}/100
+                      </span>
+                    </div>
                     <p className="text-slate-200">
-                      <strong>Decision:</strong> {currentJob.quality.releaseDecision} · Score{" "}
-                      {currentJob.quality.overallScore}/100 (Evidence{" "}
+                      <strong>Evidence Coverage:</strong>{" "}
                       {(currentJob.quality.evidenceCoverage <= 1
                         ? currentJob.quality.evidenceCoverage * 100
                         : currentJob.quality.evidenceCoverage
                       ).toFixed(1)}
-                      %)
-                    </p>
-                    <p className="text-slate-400">
-                      <strong>Critical Failures:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
-                      <strong>Self-Repairs Applied:</strong> {currentJob.quality.repairsApplied}
+                      % · <strong>Critical Failures:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
+                      <strong>Self-Repairs:</strong> {currentJob.quality.repairsApplied}
                     </p>
                     <p className="text-slate-400">
                       <strong>Models Executed:</strong>{" "}
                       {currentJob.modelsExecuted.map((m) => `${m.engine}:${m.modelId}`).join(", ") || "—"}
                     </p>
-                    <p className="text-slate-400">
-                      <strong>Skills Routed:</strong> {currentJob.skillRouting.length} ·{" "}
-                      <strong>Scenes:</strong> {currentJob.sceneCount} ·{" "}
-                      <strong>Audio:</strong> Music Only (No Voice)
-                      {currentJob.audioSubtitleStatus.musicTrackTitle
-                        ? ` · ${currentJob.audioSubtitleStatus.musicTrackTitle}`
-                        : ""}
-                    </p>
+                    {currentMusic && (
+                      <div className="rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200">
+                        <strong>Audio:</strong> Music Only · No Voice — {currentMusic.title}{" "}
+                        <span className="text-indigo-300/75">({currentMusic.provider})</span>
+                      </div>
+                    )}
                     {currentJob.performance && (
                       <p className="text-slate-500">
                         Completed in {(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s · RSS{" "}
@@ -487,21 +546,30 @@ export function M811AutonomousCreator() {
 
               {/* Embedded Verified MP4 Preview */}
               {videoArtifact && (
-                <div className="rounded-xl border border-slate-800 bg-black/50 p-4 space-y-2">
+                <div className="rounded-xl border border-slate-800/90 bg-black/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
-                    <span className="font-semibold text-white">Verified Final Video ({videoArtifact.fileName})</span>
-                    <span className="font-mono text-slate-400">
-                      {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
-                      {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
-                      {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
-                    </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-white">Verified Final Video ({videoArtifact.fileName})</span>
+                      <span className="font-mono text-slate-400">
+                        {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
+                        {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
+                        {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
+                      </span>
+                    </div>
+                    <a
+                      href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
+                      download={videoArtifact.fileName}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
+                    >
+                      Download MP4
+                    </a>
                   </div>
                   <video
                     data-testid="m811-video-player"
                     controls
                     playsInline
                     preload="metadata"
-                    className="mx-auto max-h-[420px] rounded-lg border border-slate-800 bg-black"
+                    className="mx-auto w-full max-h-[440px] rounded-lg border border-slate-800 bg-black"
                     src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                   />
                 </div>
@@ -509,7 +577,7 @@ export function M811AutonomousCreator() {
 
               {/* Stored Validated Artifacts (read-only informational links — zero extra creation buttons) */}
               {currentJob.artifacts.length > 0 && (
-                <div className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 space-y-2">
+                <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
                     Stored & SHA-256 Verified Artifacts ({currentJob.artifacts.length})
                   </div>
@@ -543,53 +611,195 @@ export function M811AutonomousCreator() {
         </section>
       )}
 
-      {/* Informational Creation History (zero extra creation buttons) */}
+      {/* Video Gallery & Autonomous Creation History (zero extra creation buttons) */}
       <section
         data-testid="m811-history"
-        className="rounded-2xl border border-slate-800 bg-slate-950/70 p-6 space-y-3"
+        className="ku-card rounded-2xl p-6 space-y-4"
       >
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-slate-400">
-          Autonomous Creation History ({statusData?.recentHistory.length ?? 0})
-        </h2>
-        {!statusData || statusData.recentHistory.length === 0 ? (
-          <p className="text-xs text-slate-500">No autonomous creations yet. Click CREATE above to run your first job.</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
+              Recent Videos & Creation History
+            </h2>
+            <p className="text-xs text-slate-500">
+              Verified autonomous runs with inline MP4 preview, music-only track metadata, and direct downloads.
+            </p>
+          </div>
+          <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
+            {statusData?.recentHistory.length ?? 0} runs
+          </span>
+        </div>
+
+        {loadingStatus ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+            {[0, 1].map((idx) => (
+              <div
+                key={idx}
+                className="rounded-xl border border-slate-800/80 bg-slate-900/40 p-4 space-y-3 animate-pulse"
+              >
+                <div className="h-4 w-2/3 rounded bg-slate-800" />
+                <div className="h-36 rounded-lg bg-slate-800/70" />
+                <div className="h-3 w-1/2 rounded bg-slate-800" />
+              </div>
+            ))}
+          </div>
+        ) : !statusData || statusData.recentHistory.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5">
+            <p className="text-sm font-medium text-slate-300">No autonomous creations yet</p>
+            <p className="text-xs text-slate-500">
+              Click CREATE above to autonomously research, simulate, verify, and render your first music-only video.
+            </p>
+          </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead className="border-b border-slate-800 text-slate-400">
-                <tr>
-                  <th className="py-2 pr-3">Topic</th>
-                  <th className="py-2 pr-3">Date</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2 pr-3">Quality</th>
-                  <th className="py-2 pr-3">Artifacts</th>
-                  <th className="py-2">Notes / Errors</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-800/70 text-slate-300">
-                {statusData.recentHistory.map((item) => (
-                  <tr key={item.jobId}>
-                    <td className="py-2 pr-3 font-medium text-white">
-                      {item.topicSelection?.selectedTopic ?? "—"}
-                      {item.topicSelection?.domain ? (
-                        <span className="ml-1.5 text-[11px] text-slate-500">({item.topicSelection.domain})</span>
-                      ) : null}
-                    </td>
-                    <td className="py-2 pr-3 text-slate-400 whitespace-nowrap">{formatIso(item.createdAt)}</td>
-                    <td className="py-2 pr-3 font-mono">{item.state}</td>
-                    <td className="py-2 pr-3">
-                      {item.quality ? `${item.quality.releaseDecision} (${item.quality.overallScore})` : "—"}
-                    </td>
-                    <td className="py-2 pr-3">{item.artifacts.length} verified</td>
-                    <td className="py-2 text-slate-400">
-                      {item.error ? item.error.message : item.artifacts.some((a) => a.kind === "video_mp4") ? "MP4 + Experience saved" : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div
+            data-testid="m811-history-gallery"
+            className="grid grid-cols-1 md:grid-cols-2 gap-4"
+          >
+            {statusData.recentHistory.map((item) => {
+              const itemVideo = getValidVideoArtifact(item);
+              const music = getMusicDisplay(item, itemVideo);
+              return (
+                <article
+                  key={item.jobId}
+                  className="rounded-xl border border-slate-800/90 bg-slate-950/70 p-4 flex flex-col justify-between gap-3 hover:border-slate-700 transition"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0 space-y-1">
+                        <h3 className="text-sm font-semibold text-white leading-snug">
+                          {item.topicSelection?.selectedTopic ?? "Autonomous Run"}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          {item.topicSelection?.domain && (
+                            <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-cyan-300">
+                              {item.topicSelection.domain}
+                            </span>
+                          )}
+                          <span className="text-slate-500">{formatIso(item.createdAt)}</span>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        {item.quality && (
+                          <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
+                            {item.quality.overallScore}/100
+                          </span>
+                        )}
+                        <span
+                          className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
+                            item.state === "COMPLETED"
+                              ? "border-emerald-800/70 bg-emerald-950/40 text-emerald-300"
+                              : item.state === "FAILED" || item.state === "CANCELLED"
+                                ? "border-rose-800/70 bg-rose-950/40 text-rose-300"
+                                : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
+                          }`}
+                        >
+                          {item.state}
+                        </span>
+                      </div>
+                    </div>
+
+                    {itemVideo ? (
+                      <video
+                        controls
+                        playsInline
+                        preload="metadata"
+                        className="w-full max-h-[220px] rounded-lg border border-slate-800 bg-black"
+                        src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/video`}
+                      />
+                    ) : null}
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
+                      <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
+                        Music Only · {music.title} ({music.provider})
+                      </span>
+                    </div>
+
+                    {item.error && (
+                      <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
+                        {item.error.message}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-xs">
+                    <span className="font-mono text-[11px] text-slate-500">
+                      {item.artifacts.length} verified artifact{item.artifacts.length === 1 ? "" : "s"}
+                      {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
+                    </span>
+                    {itemVideo ? (
+                      <a
+                        href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
+                        download={itemVideo.fileName}
+                        className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
+                      >
+                        Download MP4
+                      </a>
+                    ) : (
+                      <span className="text-[11px] text-slate-500">No MP4</span>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
+      </section>
+
+      {/* Unified Quick Access Hub — pure Next.js <Link> cards (zero extra <button> elements) */}
+      <section
+        data-testid="m811-quick-access-hub"
+        aria-label="Quick Access Hub"
+        className="ku-card rounded-2xl p-6 space-y-4"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
+              Quick Access Hub
+            </h2>
+            <p className="text-xs text-slate-500">
+              Jump directly into any MathBits studio, pipeline, or operations console.
+            </p>
+          </div>
+          <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
+            {QUICK_ACCESS_HUB.length} modules
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3">
+          {QUICK_ACCESS_HUB.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="ku-card-interactive group rounded-xl p-3.5 flex flex-col justify-between gap-2.5"
+            >
+              <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider ${hubCategoryTone(
+                      item.category
+                    )}`}
+                  >
+                    {item.category}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="text-xs text-slate-500 group-hover:text-cyan-300 group-hover:translate-x-0.5 transition"
+                  >
+                    →
+                  </span>
+                </div>
+                <div className="text-sm font-semibold text-white group-hover:text-cyan-200 transition">
+                  {item.label}
+                </div>
+                <p className="text-xs leading-relaxed text-slate-400">{item.description}</p>
+              </div>
+              <span className="font-mono text-[10px] text-slate-500 group-hover:text-slate-400">
+                {item.href}
+              </span>
+            </Link>
+          ))}
+        </div>
       </section>
     </div>
   );
