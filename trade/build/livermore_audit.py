@@ -61,6 +61,11 @@ def compute_metrics(trades):
             "win_rate": 0.0,
             "gross_profit": 0.0,
             "gross_loss": 0.0,
+            "avg_win": 0.0,
+            "avg_loss": 0.0,
+            "payoff_ratio": 0.0,
+            "expectancy": 0.0,
+            "worst_trade": 0.0,
             "net_pnl": 0.0,
             "profit_factor": 0.0,
             "max_dd": 0.0,
@@ -70,7 +75,12 @@ def compute_metrics(trades):
     losses = sum(1 for t in trades if t["profit"] < 0)
     gross_profit = sum(t["profit"] for t in trades if t["profit"] > 0)
     gross_loss = abs(sum(t["profit"] for t in trades if t["profit"] < 0))
+    avg_win = gross_profit / wins if wins > 0 else 0.0
+    avg_loss = gross_loss / losses if losses > 0 else 0.0
+    payoff = round(avg_win / avg_loss, 3) if avg_loss > 0 else (float("inf") if avg_win > 0 else 0.0)
     net_pnl = sum(t["profit"] for t in trades)
+    expectancy = net_pnl / len(trades)
+    worst_trade = min(t["profit"] for t in trades)
     pf = round(gross_profit / gross_loss, 3) if gross_loss > 0 else (float("inf") if gross_profit > 0 else 0.0)
 
     cum = 0.0
@@ -93,6 +103,11 @@ def compute_metrics(trades):
         "win_rate": round(100.0 * wins / len(trades), 1),
         "gross_profit": round(gross_profit, 2),
         "gross_loss": round(gross_loss, 2),
+        "avg_win": round(avg_win, 2),
+        "avg_loss": round(avg_loss, 2),
+        "payoff_ratio": payoff,
+        "expectancy": round(expectancy, 2),
+        "worst_trade": round(worst_trade, 2),
         "net_pnl": round(net_pnl, 2),
         "profit_factor": pf,
         "max_dd": round(max_dd, 2),
@@ -129,6 +144,10 @@ def main(argv=None):
     print(
         f"Closed={m['count']} | W/L={m['wins']}/{m['losses']} ({m['win_rate']}%) "
         f"| Net={m['net_pnl']:+.2f} USD | PF={m['profit_factor']} | MaxDD={m['max_dd']:.2f} USD"
+    )
+    print(
+        f"AvgWin={m['avg_win']:.2f} | AvgLoss={m['avg_loss']:.2f} "
+        f"| Payoff={m['payoff_ratio']} | Exp={m['expectancy']:+.2f}/trade | Worst={m['worst_trade']:.2f} USD"
     )
     if m["reasons"]:
         print("Close reasons:", ", ".join(f"{k}={v}" for k, v in m["reasons"].items()))
