@@ -55,7 +55,8 @@ export type ViralVisualMode =
   | "pendulum"
   | "idealgas"
   | "blackhole"
-  | "bayes";
+  | "bayes"
+  | "pagerank";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -84,7 +85,10 @@ export function resolveViralVisualMode(
   if (/newton|cơ học newton/.test(txt)) {
     return { visualMode: "newton", sortMode: "merge_sort" };
   }
-  if (/dijkstra|pagerank|page\s*rank|a\*|astar|pathfinding|tìm đường/.test(txt)) {
+  if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
+    return { visualMode: "pagerank", sortMode: "merge_sort" };
+  }
+  if (/dijkstra|a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
   }
   if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
@@ -170,7 +174,7 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng/.test(txt)) {
       return ["Tại sao lốp xe dễ nổ mùa hè?", "Bí mật phương trình PV = nRT!"];
     }
-    if (/pagerank|page\s*rank|xếp hạng trang/.test(txt)) {
+    if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
       return ["Thuật toán PageRank giúp Google", "xếp hạng HÀNG TỶ trang web!"];
     }
     if (/bayes|bayesian|định lý bayes|xác suất có điều kiện/.test(txt)) {
@@ -262,6 +266,7 @@ export async function renderViralMotionVideoOnly(params: {
       idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
       blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
       bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
+      pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

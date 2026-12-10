@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|fitness|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|rk4|a\*|google|maps|pagerank|markov|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|fitness|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -3044,6 +3044,315 @@ def draw_bayes_stage(
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
 
+def draw_pagerank_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """
+    PageRank 30fps visualization:
+      - Animated 6-node directed web graph (A..F) with glowing link-vote packets
+        traveling smoothly along directed edges with neon comet trails
+      - Node radii and concentric neon halos scaling dynamically with each page's
+        live PageRank score
+      - Live power-iteration convergence bars (d = 0.85) across both 9:16 and 16:9
+        layouts with strong inter-frame motion delta (> 1.5)
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    is_tall = h > w * 0.85
+    pad = 22 if is_tall else 18
+    stage = min(2, scene_idx)
+
+    headers = [
+        ("ĐỒ THỊ WEB 6 TRANG: MỖI LIÊN KẾT LÀ 1 PHIẾU BẦU QUYỀN LỰC", (34, 211, 238)),
+        ("HỆ SỐ D = 0.85: CHUYỂN PHIẾU THEO LINK + 15% NHẢY NGẪU NHIÊN", (251, 191, 36)),
+        ("LẶP LŨY THỪA MARKOV: HỘI TỤ XẾP HẠNG GOOGLE SEARCH!", (52, 211, 153)),
+    ]
+    hdr_txt, hdr_col = headers[stage]
+    draw.text((x0 + pad, y0 + 18), hdr_txt, font=fonts["mono_xs"], fill=hdr_col)
+
+    # Responsive sub-rects: 6-node directed web graph + live power-iteration convergence bars
+    if is_tall:
+        gx0 = x0 + pad
+        gx1 = x1 - pad
+        gy0 = y0 + 54
+        gy1 = y0 + int(h * 0.57)
+        panel_rect = (x0 + pad, gy1 + 14, x1 - pad, y1 - 54)
+    else:
+        gx0 = x0 + pad
+        gx1 = x0 + int(w * 0.56)
+        gy0 = y0 + 52
+        gy1 = y1 - 52
+        panel_rect = (gx1 + 16, y0 + 52, x1 - pad, y1 - 52)
+
+    gw = max(140, gx1 - gx0)
+    gh = max(140, gy1 - gy0)
+    draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=18, fill=(7, 12, 26), outline=(45, 58, 86), width=2)
+
+    # 6-node directed web graph topology (strongly connected, aperiodic)
+    labels = ["A", "B", "C", "D", "E", "F"]
+    n_nodes = 6
+    edges: List[Tuple[int, int]] = [
+        (1, 0), (2, 0), (3, 0), (4, 0),  # 4 incoming votes to Hub A
+        (0, 1), (0, 2),                  # Hub A passes authority to B & C
+        (2, 1), (5, 1),                  # C, F -> B
+        (3, 2), (5, 2),                  # D, F -> C
+        (1, 3), (4, 3),                  # B, E -> D
+        (2, 4), (5, 4),                  # C, F -> E
+        (3, 5), (4, 5),                  # D, E -> F
+    ]
+    out_deg = [0] * n_nodes
+    for u, _v in edges:
+        out_deg[u] += 1
+
+    # Exact power iteration sequence with damping factor d = 0.85
+    d_damp = 0.85
+    max_iters = 18
+    pr_states: List[List[float]] = [[1.0 / n_nodes] * n_nodes]
+    deltas: List[float] = [0.25]
+    for _ in range(max_iters):
+        prev = pr_states[-1]
+        nxt = [(1.0 - d_damp) / n_nodes] * n_nodes
+        for u, v in edges:
+            nxt[v] += d_damp * (prev[u] / max(1, out_deg[u]))
+        diff = sum(abs(nxt[i] - prev[i]) for i in range(n_nodes))
+        pr_states.append(nxt)
+        deltas.append(diff)
+
+    # Smoothly advance power iteration across the 3 scenes
+    if stage == 0:
+        iter_f = lerp(0.0, 3.5, ease_in_out_cubic(t_norm))
+    elif stage == 1:
+        iter_f = lerp(3.5, 9.5, ease_in_out_cubic(t_norm))
+    else:
+        iter_f = lerp(9.5, float(max_iters), ease_in_out_cubic(t_norm))
+
+    i_lo = min(max_iters, int(iter_f))
+    i_hi = min(max_iters, i_lo + 1)
+    frac = iter_f - i_lo
+    pr = [lerp(pr_states[i_lo][k], pr_states[i_hi][k], frac) for k in range(n_nodes)]
+    cur_delta = lerp(deltas[i_lo], deltas[i_hi], frac)
+
+    # Node colors & responsive normalized coordinates inside graph canvas
+    node_cols = [
+        (251, 191, 36),  # A - Gold authority hub
+        (34, 211, 238),  # B - Cyan
+        (56, 189, 248),  # C - Sky
+        (52, 211, 153),  # D - Emerald
+        (168, 85, 247),  # E - Violet
+        (244, 114, 182), # F - Rose
+    ]
+    rel_pos = [
+        (0.50, 0.46),  # A (center hub)
+        (0.21, 0.24),  # B (top-left)
+        (0.79, 0.24),  # C (top-right)
+        (0.17, 0.75),  # D (bottom-left)
+        (0.83, 0.75),  # E (bottom-right)
+        (0.50, 0.84),  # F (bottom-center)
+    ]
+    inner_x0, inner_x1 = gx0 + 24, gx1 - 24
+    inner_y0, inner_y1 = gy0 + 24, gy1 - 22
+    coords = [
+        (int(lerp(inner_x0, inner_x1, rx)), int(lerp(inner_y0, inner_y1, ry)))
+        for rx, ry in rel_pos
+    ]
+
+    # Dynamic node radii scaled by live PageRank score
+    min_dim = min(gw, gh)
+    base_r_min = max(14, int(min_dim * 0.048))
+    base_r_max = max(base_r_min + 12, int(min_dim * 0.115))
+    pr_min, pr_max = 0.05, 0.36
+    node_radii: List[int] = []
+    for k in range(n_nodes):
+        norm_sc = max(0.0, min(1.0, (pr[k] - pr_min) / (pr_max - pr_min)))
+        breath = 2.0 * math.sin(t * 4.5 + k * 1.1)
+        node_radii.append(max(12, int(lerp(base_r_min, base_r_max, norm_sc) + breath)))
+
+    # Expanding neon authority radar waves centered on Hub A (continuous 30fps motion)
+    ax_c, ay_c = coords[0]
+    max_wave_r = max(40, int(min(gw, gh) * 0.44))
+    for wi in range(3):
+        wu = (t * 0.42 + wi / 3.0) % 1.0
+        wr = max(18, int(lerp(node_radii[0] + 6, max_wave_r, wu)))
+        wcol = lerp_rgb((251, 191, 36) if stage == 2 else (34, 211, 238), (11, 20, 40), wu * 0.85)
+        bx0 = max(gx0 + 4, ax_c - wr)
+        by0 = max(gy0 + 4, ay_c - wr)
+        bx1 = min(gx1 - 4, ax_c + wr)
+        by1 = min(gy1 - 4, ay_c + wr)
+        if bx1 > bx0 + 8 and by1 > by0 + 8:
+            draw.ellipse([bx0, by0, bx1, by1], outline=wcol, width=2)
+
+    # Sweeping vertical telemetry scan line inside graph box for crisp 30fps motion
+    scan_u = (t * 0.36 + stage * 0.29) % 1.0
+    scan_x = int(lerp(gx0 + 14, gx1 - 14, scan_u))
+    for si in range(3):
+        sl = max(gx0 + 6, scan_x - (si + 1) * 14)
+        sr = min(gx1 - 6, scan_x - si * 14)
+        if sr > sl + 2 and gy1 - 6 > gy0 + 6:
+            draw.rectangle([sl, gy0 + 6, sr, gy1 - 6], fill=lerp_rgb((10, 22, 42), (34, 211, 238), (3 - si) / 14.0))
+
+    # Draw directed edges + arrowheads + glowing link-vote packets traveling along edges
+    for ei, (u, v) in enumerate(edges):
+        x_u, y_u = coords[u]
+        x_v, y_v = coords[v]
+        dx, dy = float(x_v - x_u), float(y_v - y_u)
+        dist = max(1.0, math.hypot(dx, dy))
+        ux, uy = dx / dist, dy / dist
+
+        # Slight perpendicular offset so bidirectional edges (A<->B, A<->C) never collide
+        perp_off = 6.0 if (v, u) in edges else 0.0
+        px_off, py_off = -uy * perp_off, ux * perp_off
+
+        sx = x_u + ux * (node_radii[u] + 5) + px_off
+        sy = y_u + uy * (node_radii[u] + 5) + py_off
+        ex = x_v - ux * (node_radii[v] + 9) + px_off
+        ey = y_v - uy * (node_radii[v] + 9) + py_off
+
+        vote_weight = pr[u] / max(1, out_deg[u])
+        is_hub_vote = (v == 0)
+        edge_col = lerp_rgb((42, 62, 94), node_cols[u], 0.55 if is_hub_vote else 0.32)
+        edge_w = 3 if (is_hub_vote or vote_weight > 0.08) else 2
+        draw.line([(sx, sy), (ex, ey)], fill=edge_col, width=edge_w)
+
+        # Crisp directional arrowhead near target node v
+        ah_len = 10.0
+        ah_wid = 5.5
+        p_tip = (ex, ey)
+        p_l = (ex - ux * ah_len - uy * ah_wid, ey - uy * ah_len + ux * ah_wid)
+        p_r = (ex - ux * ah_len + uy * ah_wid, ey - uy * ah_len - ux * ah_wid)
+        draw.polygon([p_tip, p_l, p_r], fill=lerp_rgb(edge_col, (255, 255, 255), 0.35))
+
+        # 2 glowing link-vote packets smoothly traveling from u -> v with comet trail
+        pkt_speed = 0.55 + 0.14 * (ei % 3) + (0.18 if is_hub_vote else 0.0)
+        for pi in range(2):
+            pu = (t * pkt_speed + ei * 0.19 + pi * 0.5) % 1.0
+            px_p = lerp(sx, ex, pu)
+            py_p = lerp(sy, ey, pu)
+            tail_u = max(0.0, pu - 0.16)
+            tx_p = lerp(sx, ex, tail_u)
+            ty_p = lerp(sy, ey, tail_u)
+
+            pkt_col = (253, 224, 71) if is_hub_vote else node_cols[u]
+            draw.line([(tx_p, ty_p), (px_p, py_p)], fill=lerp_rgb(pkt_col, (255, 255, 255), 0.25), width=4)
+            prad = 6 if is_hub_vote else 5
+            draw.ellipse([px_p - prad - 3, py_p - prad - 3, px_p + prad + 3, py_p + prad + 3], outline=pkt_col, width=2)
+            draw.ellipse([px_p - prad, py_p - prad, px_p + prad, py_p + prad], fill=(255, 255, 255), outline=pkt_col, width=2)
+
+    # Random surfer teleportation pulse ring in Stage 1 & 2 (illustrating (1-d) = 0.15)
+    if stage >= 1:
+        tele_idx = int(t * 1.4) % n_nodes
+        tx_c, ty_c = coords[tele_idx]
+        tele_u = (t * 1.4) % 1.0
+        tr = node_radii[tele_idx] + 6 + int(22 * tele_u)
+        tcol = lerp_rgb((251, 191, 36), (12, 20, 38), tele_u * 0.75)
+        draw.ellipse([tx_c - tr, ty_c - tr, tx_c + tr, ty_c + tr], outline=tcol, width=3)
+
+    # Draw 6 web page nodes with dynamic radii & concentric neon halos scaling with PageRank score
+    for k in range(n_nodes):
+        cx, cy = coords[k]
+        rad = node_radii[k]
+        col = node_cols[k]
+        norm_sc = max(0.0, min(1.0, (pr[k] - pr_min) / (pr_max - pr_min)))
+        halo_extra = int(6 + 10 * norm_sc + 4 * math.sin(t * 5.2 + k))
+
+        # Outer & inner neon halos
+        r_h2 = rad + halo_extra + 5
+        r_h1 = rad + max(4, halo_extra // 2)
+        draw.ellipse([cx - r_h2, cy - r_h2, cx + r_h2, cy + r_h2], outline=lerp_rgb(col, (15, 23, 42), 0.55), width=2)
+        draw.ellipse([cx - r_h1, cy - r_h1, cx + r_h1, cy + r_h1], outline=col, width=3)
+
+        # Node core
+        core_fill = lerp_rgb((15, 23, 42), col, 0.28 + 0.35 * norm_sc)
+        draw.ellipse([cx - rad, cy - rad, cx + rad, cy + rad], fill=core_fill, outline=(248, 250, 252) if k == 0 else col, width=3)
+
+        # Centered page letter + live percentage score
+        lbl = labels[k]
+        pct_str = f"{pr[k] * 100:.0f}%"
+        lb = draw.textbbox((0, 0), lbl, font=fonts["bold_sm"])
+        lw, lh = lb[2] - lb[0], lb[3] - lb[1]
+        pb = draw.textbbox((0, 0), pct_str, font=fonts["mono_xs"])
+        pw_t, ph_t = pb[2] - pb[0], pb[3] - pb[1]
+        draw.text((cx - lw // 2, cy - lh - 1), lbl, font=fonts["bold_sm"], fill=(255, 255, 255))
+        draw.text((cx - pw_t // 2, cy + 2), pct_str, font=fonts["mono_xs"], fill=lerp_rgb(col, (255, 255, 255), 0.45))
+
+        # Rank #1 crown badge on top-ranked hub A
+        if k == 0 and pr[0] > 0.22:
+            badge_s = "#1 TOP"
+            bb = draw.textbbox((0, 0), badge_s, font=fonts["mono_xs"])
+            bw_b = bb[2] - bb[0] + 12
+            bx0 = cx - bw_b // 2
+            by0 = max(gy0 + 6, cy - rad - 26)
+            if by0 + 20 > by0 + 4:
+                draw.rounded_rectangle([bx0, by0, bx0 + bw_b, by0 + 20], radius=8, fill=(251, 191, 36))
+                draw.text((bx0 + 6, by0 + 1), badge_s, font=fonts["mono_xs"], fill=(15, 23, 42))
+
+    # 2. Live Power-Iteration Convergence Bars Panel (d = 0.85)
+    px0, py0, px1, py1 = panel_rect
+    pw, ph = max(140, px1 - px0), max(120, py1 - py0)
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=16, fill=(11, 19, 36), outline=(51, 65, 85), width=2)
+
+    status_left = f"d = 0.85  |  ITER k = {int(round(iter_f)):02d}"
+    status_right = f"Δ = {cur_delta:.4f}"
+    draw.text((px0 + 16, py0 + 10), status_left, font=fonts["mono_xs"], fill=(34, 211, 238))
+    srb = draw.textbbox((0, 0), status_right, font=fonts["mono_xs"])
+    srw = srb[2] - srb[0]
+    delta_col = (52, 211, 153) if cur_delta < 0.01 else (251, 191, 36)
+    draw.text((max(px0 + 16, px1 - 16 - srw), py0 + 10), status_right, font=fonts["mono_xs"], fill=delta_col)
+
+    bars_top = py0 + 38
+    bars_bot = py1 - 14
+    bars_h = max(72, bars_bot - bars_top)
+    row_h = max(12, bars_h // n_nodes)
+
+    for k in range(n_nodes):
+        ry = bars_top + k * row_h
+        col = node_cols[k]
+        lbl_str = f"{labels[k]}"
+        val_str = f"{pr[k] * 100:4.1f}%"
+
+        draw.text((px0 + 16, ry + 1), lbl_str, font=fonts["mono_xs"], fill=col)
+        vb = draw.textbbox((0, 0), val_str, font=fonts["mono_xs"])
+        vw_t = vb[2] - vb[0]
+        draw.text((max(px0 + 48, px1 - 16 - vw_t), ry + 1), val_str, font=fonts["mono_xs"], fill=(248, 250, 252))
+
+        track_x0 = px0 + 44
+        track_x1 = max(track_x0 + 24, px1 - 24 - vw_t)
+        bar_h_px = max(8, min(18, row_h - 6))
+        track_y0 = ry + max(1, (row_h - bar_h_px) // 2)
+        track_y1 = min(bars_bot, track_y0 + bar_h_px)
+
+        if track_y1 > track_y0 + 3 and track_x1 > track_x0 + 16:
+            rad_b = min(6, (track_y1 - track_y0) // 2)
+            draw.rounded_rectangle([track_x0, track_y0, track_x1, track_y1], radius=rad_b, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+            fill_ratio = max(0.05, min(1.0, pr[k] / 0.40))
+            fill_w = max(12, int((track_x1 - track_x0) * fill_ratio))
+            fill_x1 = min(track_x1, track_x0 + fill_w)
+            draw.rounded_rectangle([track_x0, track_y0, fill_x1, track_y1], radius=rad_b, fill=col)
+
+            # Sliding neon shimmer highlight along each convergence bar
+            shim_u = (t * 0.95 + k * 0.17) % 1.0
+            sx_l = track_x0 + int(max(0, fill_w - 22) * shim_u)
+            sx_r = min(fill_x1, sx_l + 18)
+            if sx_r > sx_l + 3 and track_y1 - 1 > track_y0 + 1:
+                draw.rounded_rectangle(
+                    [sx_l, track_y0 + 1, sx_r, track_y1 - 1],
+                    radius=max(1, rad_b - 1),
+                    fill=lerp_rgb(col, (255, 255, 255), 0.55),
+                )
+
+    footers = [
+        "Liên kết từ trang uy tín truyền nhiều điểm hơn -> Hub A vươn lên #1!",
+        "PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti) với d = 0.85 (85% theo link, 15% nhảy)",
+        "Lặp lũy thừa Markov hội tụ ổn định -> Xếp hạng chuẩn xác Google Search!",
+    ]
+    draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -3116,6 +3425,7 @@ def main() -> None:
         "idealgas": "KEY: PV = nRT  |  Nén V giảm -> P tăng | T tăng -> Phân tử bay nhanh",
         "blackhole": "KEY: Rs = 2GM / c²  |  Trái Đất: 8.87mm  |  τ = t·√(1 - Rs/r)",
         "bayes": "KEY: P(A|B) = P(B|A)P(A)/P(B)  |  Prior -> Likelihood -> Posterior",
+        "pagerank": "KEY: PR(A) = (1-d) + d·Σ PR(Ti)/C(Ti)  |  d = 0.85",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -3238,6 +3548,8 @@ def main() -> None:
             draw_blackhole_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "bayes":
             draw_bayes_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "pagerank":
+            draw_pagerank_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
