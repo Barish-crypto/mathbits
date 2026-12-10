@@ -73,7 +73,7 @@ MONO_FONTS = [
 ]
 
 KEYWORD_RE = re.compile(
-    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|nash|pareto|tit-for-tat|dilemma|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
+    r"^(ai|relu|sigmoid|mse|gradient|transformer|attention|self-?attention|multi-?head|softmax|query|key|value|token|llm|nash|pareto|tit-for-tat|dilemma|chaos|butterfly|lorenz|lyapunov|sha-?256|nonce|bitcoin|blockchain|merkle|avalanche|quicksort|mergesort|merge|bubble|pivot|dna|mrna|codon|helicase|polymerase|crispr|cas9|sgrna|pam|ngg|nhej|hdr|quantum|qubit|bell|chsh|epr|spin|superposition|entanglement|rk4|a\*|dijkstra|min-heap|google|maps|pagerank|markov|fourier|fft|bayes|fibonacci|phi|1\.618|137\.5°|schwarzschild|spaghettification|kelvin|boyle|charles|pv|nrt|ph|bohr|carbon|proton|electron|axit|bazơ|h2o|hydro|oxy|atp|co2|o2|glucose|calvin|c6h12o6|newton|kepler|elip|km/s|o\([^)]+\)|f\([^)]+\)|y\^|a-t|c-g|20|50%|50\.000|1|2\.6|2\.83|3|45°|9\.81|3\.71|107\.8|9\.00|0\.85|triệu|tỷ|bước|lần|o\(1\)|o\(n\)|o\(n\^2\)|log|logarit)$",
     re.IGNORECASE,
 )
 
@@ -5755,6 +5755,374 @@ def draw_gametheory_stage(
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
+_LORENZ_CACHE: Dict[str, Any] = {}
+
+
+def _get_lorenz_trajectories() -> Dict[str, Any]:
+    """Precompute canonical Lorenz strange-attractor twin trajectories (σ=10, ρ=28, β=8/3, δ₀=10⁻⁶) via RK4."""
+    if _LORENZ_CACHE:
+        return _LORENZ_CACHE
+
+    sigma = 10.0
+    rho = 28.0
+    beta = 8.0 / 3.0
+    dt = 0.01
+
+    def rk4_step(x: float, y: float, z: float) -> Tuple[float, float, float]:
+        def deriv(px: float, py: float, pz: float) -> Tuple[float, float, float]:
+            return (
+                sigma * (py - px),
+                px * (rho - pz) - py,
+                px * py - beta * pz,
+            )
+
+        k1x, k1y, k1z = deriv(x, y, z)
+        k2x, k2y, k2z = deriv(x + 0.5 * dt * k1x, y + 0.5 * dt * k1y, z + 0.5 * dt * k1z)
+        k3x, k3y, k3z = deriv(x + 0.5 * dt * k2x, y + 0.5 * dt * k2y, z + 0.5 * dt * k2z)
+        k4x, k4y, k4z = deriv(x + dt * k3x, y + dt * k3y, z + dt * k3z)
+        return (
+            x + (dt / 6.0) * (k1x + 2.0 * k2x + 2.0 * k3x + k4x),
+            y + (dt / 6.0) * (k1y + 2.0 * k2y + 2.0 * k3y + k4y),
+            z + (dt / 6.0) * (k1z + 2.0 * k2z + 2.0 * k3z + k4z),
+        )
+
+    # Burn-in onto the strange attractor
+    bx, by, bz = 1.0, 1.0, 1.0
+    for _ in range(450):
+        bx, by, bz = rk4_step(bx, by, bz)
+
+    n_steps = 2800
+    xa, ya, za = bx, by, bz
+    xb, yb, zb = bx + 1e-6, by, bz
+
+    traj_a: List[Tuple[float, float, float]] = []
+    traj_b: List[Tuple[float, float, float]] = []
+    dists: List[float] = []
+    log_dists: List[float] = []
+
+    for _ in range(n_steps):
+        traj_a.append((xa, ya, za))
+        traj_b.append((xb, yb, zb))
+        d = math.sqrt((xa - xb) ** 2 + (ya - yb) ** 2 + (za - zb) ** 2)
+        dists.append(d)
+        log_dists.append(math.log10(max(1e-7, d)))
+        xa, ya, za = rk4_step(xa, ya, za)
+        xb, yb, zb = rk4_step(xb, yb, zb)
+
+    _LORENZ_CACHE["traj_a"] = traj_a
+    _LORENZ_CACHE["traj_b"] = traj_b
+    _LORENZ_CACHE["dists"] = dists
+    _LORENZ_CACHE["log_dists"] = log_dists
+    _LORENZ_CACHE["n_steps"] = n_steps
+    _LORENZ_CACHE["dt"] = dt
+    return _LORENZ_CACHE
+
+
+def draw_chaos_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    x0, y0, x1, y1 = rect
+    sw, sh = x1 - x0, y1 - y0
+    pad = 24
+
+    cyan = (34, 211, 238)
+    cyan_bright = (165, 243, 252)
+    coral = (251, 146, 60)
+    coral_bright = (254, 215, 170)
+    rose = (251, 113, 133)
+    emerald = (52, 211, 153)
+    gold = (250, 204, 21)
+    violet = (167, 139, 250)
+
+    def safe_round_rect(box: List[int], radius: int, fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 2 or by1 <= by0 + 2:
+            return
+        r = max(1, min(radius, (bx1 - bx0) // 2, (by1 - by0) // 2))
+        draw.rounded_rectangle([bx0, by0, bx1, by1], radius=r, fill=fill, outline=outline, width=width)
+
+    def safe_ellipse(box: List[int], fill=None, outline=None, width: int = 1) -> None:
+        bx0, by0, bx1, by1 = int(box[0]), int(box[1]), int(box[2]), int(box[3])
+        if bx1 <= bx0 + 1 or by1 <= by0 + 1:
+            return
+        draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
+
+    headers = [
+        "HIỆU ỨNG CÁNH BƯỚM: 2 QUỸ ĐẠO LỆCH δ₀ = 10⁻⁶ TÁCH RỜI",
+        "HẤP DẪN TỬ LORENZ: σ=10, ρ=28, β=8/3 (ĐÔI CÁNH BƯỚM)",
+        "CHÂN TRỜI DỰ BÁO: LYAPUNOV λ ≈ 0.906 -> δ(t) ≈ δ₀·e^(λt)",
+    ]
+    header_col = cyan if scene_idx == 0 else (violet if scene_idx == 1 else coral)
+    draw.text((x0 + pad, y0 + 16), headers[min(scene_idx, 2)], font=fonts["mono_sm"], fill=header_col)
+
+    compact = sh < 650
+    card_h = 62 if compact else 78
+    card_y1 = y1 - 14
+    card_y0 = max(y0 + 130, card_y1 - card_h)
+
+    work_y0 = y0 + 52
+    work_y1 = max(work_y0 + 140, card_y0 - 12)
+    work_h = work_y1 - work_y0
+
+    inner_x0 = x0 + pad + 4
+    inner_x1 = x1 - pad - 4
+    inner_w = max(240, inner_x1 - inner_x0)
+
+    # Subtle phase-space grid
+    grid_step = 48
+    for gx in range(inner_x0, inner_x1, grid_step):
+        draw.line([(gx, work_y0), (gx, work_y1)], fill=(14, 23, 44), width=1)
+    for gy in range(work_y0, work_y1, grid_step):
+        draw.line([(inner_x0, gy), (inner_x1, gy)], fill=(14, 23, 44), width=1)
+
+    # Layout: Portrait stacks Lorenz Butterfly over Lyapunov Meter; Landscape splits Left/Right
+    if not compact:
+        attr_x0, attr_x1 = inner_x0, inner_x1
+        attr_y0 = work_y0 + 4
+        attr_y1 = work_y0 + int(work_h * 0.60)
+
+        lyap_x0, lyap_x1 = inner_x0, inner_x1
+        lyap_y0 = attr_y1 + 12
+        lyap_y1 = work_y1 - 4
+    else:
+        split_x = inner_x0 + int(inner_w * 0.57)
+        attr_x0, attr_x1 = inner_x0, split_x - 10
+        attr_y0, attr_y1 = work_y0 + 4, work_y1 - 4
+
+        lyap_x0, lyap_x1 = split_x + 10, inner_x1
+        lyap_y0, lyap_y1 = work_y0 + 4, work_y1 - 4
+
+    cache = _get_lorenz_trajectories()
+    traj_a: List[Tuple[float, float, float]] = cache["traj_a"]
+    traj_b: List[Tuple[float, float, float]] = cache["traj_b"]
+    dists: List[float] = cache["dists"]
+    log_dists: List[float] = cache["log_dists"]
+    n_steps: int = cache["n_steps"]
+    dt: float = cache["dt"]
+
+    # Map scene_idx + t_norm to Lorenz step index so each scene showcases a vivid chapter
+    tn_clamped = max(0.0, min(1.0, t_norm))
+    if scene_idx == 0:
+        # Start glued together, then dramatically peel apart onto opposite lobes
+        cur_step = int(lerp(240, 2250, tn_clamped))
+        yaw = 0.22 + 0.55 * math.sin(t * 0.72)
+        pitch = 0.16 + 0.08 * math.cos(t * 0.55)
+        tail_len = 360
+    elif scene_idx == 1:
+        # Full 3D rotating butterfly strange attractor with twin glowing ribbons
+        cur_step = int(lerp(950, n_steps - 1, tn_clamped))
+        yaw = 0.45 + 0.85 * math.sin(t * 0.88)
+        pitch = 0.20 + 0.12 * math.sin(t * 0.62)
+        tail_len = 460
+    else:
+        # Lyapunov exponential horizon: sweep from tiny error to chaotic saturation
+        cur_step = int(lerp(520, n_steps - 1, tn_clamped))
+        yaw = -0.25 + 0.68 * math.sin(t * 0.78)
+        pitch = 0.18 + 0.10 * math.cos(t * 0.60)
+        tail_len = 420
+    cur_step = max(2, min(n_steps - 1, cur_step))
+
+    # 1) Lorenz Strange Attractor Butterfly Panel
+    safe_round_rect([attr_x0, attr_y0, attr_x1, attr_y1], radius=18, fill=(9, 16, 34), outline=(42, 62, 102), width=2)
+
+    aw = max(120, attr_x1 - attr_x0)
+    ah = max(100, attr_y1 - attr_y0)
+    cx = (attr_x0 + attr_x1) * 0.5
+    cy = attr_y0 + ah * 0.54
+    scale_x = (aw * 0.42) / 24.0
+    scale_z = (ah * 0.40) / 24.0
+    proj_scale = min(scale_x, scale_z)
+
+    cos_y, sin_y = math.cos(yaw), math.sin(yaw)
+    cos_p, sin_p = math.cos(pitch), math.sin(pitch)
+
+    def project(pt: Tuple[float, float, float]) -> Tuple[int, int]:
+        px, py, pz = pt[0], pt[1], pt[2] - 25.0
+        rx = px * cos_y - py * sin_y
+        ry = px * sin_y + py * cos_y
+        rz = pz * cos_p - ry * sin_p
+        sx = int(max(attr_x0 + 10, min(attr_x1 - 10, cx + rx * proj_scale)))
+        sy = int(max(attr_y0 + 28, min(attr_y1 - 12, cy - rz * proj_scale)))
+        return (sx, sy)
+
+    # Ambient ghostly strange-attractor skeleton (both butterfly wings always legible)
+    skel_pts = [project(traj_a[i]) for i in range(0, n_steps, 5)]
+    if len(skel_pts) >= 2:
+        draw.line(skel_pts, fill=(26, 44, 78), width=2)
+
+    # Equilibrium wing centers C- and C+ (sqrt(beta*(rho-1)) ≈ 8.485, z = 27)
+    eq_r = math.sqrt(8.0 / 3.0 * 27.0)
+    pulse = 0.5 + 0.5 * math.sin(t * 5.2)
+    for eq_sign, eq_lbl, eq_col in [(-1.0, "C⁻", cyan), (1.0, "C⁺", coral)]:
+        ex, ey = project((eq_sign * eq_r, eq_sign * eq_r, 27.0))
+        rad_outer = int(12 + 5 * pulse)
+        safe_ellipse([ex - rad_outer, ey - rad_outer, ex + rad_outer, ey + rad_outer], outline=lerp_rgb((30, 48, 82), eq_col, 0.55), width=2)
+        safe_ellipse([ex - 4, ey - 4, ex + 4, ey + 4], fill=eq_col)
+        draw.text((ex + 8, max(attr_y0 + 26, ey - 10)), eq_lbl, font=fonts["mono_xs"], fill=lerp_rgb((148, 163, 184), eq_col, 0.7))
+
+    # Draw twin glowing trajectories (Cyan A vs Coral-Amber B) with segmented brightness ramp
+    start_i = max(0, cur_step - tail_len)
+    stride = 2
+    n_segs = 10
+    span = max(1, cur_step - start_i)
+    for seg in range(n_segs):
+        s0 = start_i + (seg * span) // n_segs
+        s1 = start_i + ((seg + 1) * span) // n_segs
+        if s1 <= s0:
+            continue
+        frac = (seg + 1) / float(n_segs)
+        pts_a = [project(traj_a[k]) for k in range(s0, min(cur_step + 1, s1 + 1), stride)]
+        pts_b = [project(traj_b[k]) for k in range(s0, min(cur_step + 1, s1 + 1), stride)]
+        col_a = lerp_rgb((18, 56, 86), cyan_bright if frac > 0.85 else cyan, frac)
+        col_b = lerp_rgb((78, 36, 26), coral_bright if frac > 0.85 else coral, frac)
+        w_line = 2 if frac < 0.5 else (3 if frac < 0.85 else 4)
+        if len(pts_a) >= 2:
+            draw.line(pts_a, fill=col_a, width=w_line)
+        if len(pts_b) >= 2:
+            draw.line(pts_b, fill=col_b, width=w_line)
+
+    # Live heads & glowing divergence tether between A and B
+    head_a = project(traj_a[cur_step])
+    head_b = project(traj_b[cur_step])
+    cur_dist = dists[cur_step]
+    screen_sep = math.hypot(head_a[0] - head_b[0], head_a[1] - head_b[1])
+
+    if screen_sep > 10.0:
+        # Pulsing divergence tether connecting the two separated butterfly heads
+        tether_col = rose if cur_dist > 5.0 else gold
+        n_dash = max(6, int(screen_sep // 14))
+        for di in range(0, n_dash, 2):
+            f0 = di / float(n_dash)
+            f1 = min(1.0, (di + 1) / float(n_dash))
+            p0 = (int(lerp(head_a[0], head_b[0], f0)), int(lerp(head_a[1], head_b[1], f0)))
+            p1 = (int(lerp(head_a[0], head_b[0], f1)), int(lerp(head_a[1], head_b[1], f1)))
+            draw.line([p0, p1], fill=tether_col, width=3)
+        mid_x = (head_a[0] + head_b[0]) // 2
+        mid_y = (head_a[1] + head_b[1]) // 2
+        sep_txt = f"δ = {cur_dist:.2f}" if cur_dist >= 0.01 else f"δ = {cur_dist:.1e}"
+        sb = draw.textbbox((0, 0), sep_txt, font=fonts["mono_xs"])
+        sw_txt = sb[2] - sb[0] + 16
+        sh_txt = sb[3] - sb[1] + 8
+        bx0 = max(attr_x0 + 8, min(attr_x1 - sw_txt - 8, mid_x - sw_txt // 2))
+        by0 = max(attr_y0 + 30, min(attr_y1 - sh_txt - 8, mid_y - sh_txt // 2))
+        safe_round_rect([bx0, by0, bx0 + sw_txt, by0 + sh_txt], radius=8, fill=(24, 16, 36), outline=tether_col, width=2)
+        draw.text((bx0 + 8, by0 + 3), sep_txt, font=fonts["mono_xs"], fill=tether_col)
+
+    for (hx, hy), h_col, h_core in [(head_a, cyan, cyan_bright), (head_b, coral, coral_bright)]:
+        r_glow = int(14 + 4 * pulse)
+        safe_ellipse([hx - r_glow, hy - r_glow, hx + r_glow, hy + r_glow], outline=h_col, width=2)
+        safe_ellipse([hx - 7, hy - 7, hx + 7, hy + 7], fill=h_col, outline=(255, 255, 255), width=2)
+        safe_ellipse([hx - 3, hy - 3, hx + 3, hy + 3], fill=h_core)
+
+    # Legend pills inside attractor top corners
+    draw.text((attr_x0 + 14, attr_y0 + 8), "● A: x₀ (Cyan)   ● B: x₀ + 10⁻⁶ (Coral)", font=fonts["mono_xs"], fill=(226, 232, 240))
+    phase_tag = "ĐANG DÍNH LIỀN" if cur_dist < 0.05 else ("BẮT ĐẦU TÁCH!" if cur_dist < 4.0 else "HỖN LOẠN TOÀN PHẦN")
+    phase_col = emerald if cur_dist < 0.05 else (gold if cur_dist < 4.0 else rose)
+    pb = draw.textbbox((0, 0), phase_tag, font=fonts["mono_xs"])
+    pw = pb[2] - pb[0] + 16
+    safe_round_rect([attr_x1 - pw - 10, attr_y0 + 6, attr_x1 - 10, attr_y0 + 30], radius=10, fill=(16, 26, 48), outline=phase_col, width=2)
+    draw.text((attr_x1 - pw - 2, attr_y0 + 9), phase_tag, font=fonts["mono_xs"], fill=phase_col)
+
+    # 2) Live Lyapunov Exponential Divergence Meter & log10(δ(t)) Graph Panel
+    safe_round_rect([lyap_x0, lyap_y0, lyap_x1, lyap_y1], radius=18, fill=(11, 19, 38), outline=(42, 60, 96), width=2)
+
+    cur_t_lorenz = cur_step * dt
+    cur_log_d = log_dists[cur_step]
+    # Normalize log10(δ) from [-6.0 .. +1.6] -> [0.0 .. 1.0]
+    div_ratio = max(0.0, min(1.0, (cur_log_d - (-6.0)) / 7.6))
+    meter_col = emerald if div_ratio < 0.45 else (gold if div_ratio < 0.72 else rose)
+
+    draw.text((lyap_x0 + 14, lyap_y0 + 10), "ĐO PHÂN KỲ LYAPUNOV: δ(t) ≈ δ₀ · e^(λt)", font=fonts["mono_xs"], fill=gold)
+
+    # Live exponential progress meter bar
+    bar_x0 = lyap_x0 + 14
+    bar_x1 = lyap_x1 - 14
+    bar_y0 = lyap_y0 + 36
+    bar_h = 22 if compact else 26
+    bar_y1 = bar_y0 + bar_h
+    safe_round_rect([bar_x0, bar_y0, bar_x1, bar_y1], radius=10, fill=(18, 30, 56), outline=(51, 65, 85), width=1)
+    fill_w = max(14, int((bar_x1 - bar_x0 - 4) * div_ratio))
+    safe_round_rect([bar_x0 + 2, bar_y0 + 2, bar_x0 + 2 + fill_w, bar_y1 - 2], radius=8, fill=meter_col)
+    meter_val = f"t={cur_t_lorenz:4.1f}s  |  δ(t)={cur_dist:.2e}  |  λ≈0.906"
+    draw.text((bar_x0 + 10, bar_y0 + (2 if compact else 4)), meter_val, font=fonts["mono_xs"], fill=(8, 12, 24) if div_ratio > 0.55 else (241, 245, 249))
+
+    # Log-scale divergence curve plot below the meter bar
+    gx0 = lyap_x0 + 18
+    gx1 = lyap_x1 - 18
+    gy0 = bar_y1 + 14
+    gy1 = lyap_y1 - 14
+    if gx1 - gx0 > 80 and gy1 - gy0 > 46:
+        safe_round_rect([gx0, gy0, gx1, gy1], radius=10, fill=(8, 14, 28), outline=(34, 48, 78), width=1)
+        plot_w = gx1 - gx0 - 16
+        plot_h = gy1 - gy0 - 16
+        px0, py0 = gx0 + 8, gy0 + 8
+
+        # Predictability horizon threshold line (δ = 1.0 -> log10 = 0.0)
+        horizon_ratio = (0.0 - (-6.0)) / 7.6
+        hy = int(py0 + plot_h * (1.0 - horizon_ratio))
+        for hx_d in range(px0, px0 + plot_w, 16):
+            draw.line([(hx_d, hy), (min(px0 + plot_w, hx_d + 9), hy)], fill=(120, 48, 72), width=2)
+        draw.text((px0 + 4, max(py0 + 2, hy - 18)), "NGƯỠNG HỖN LOẠN (δ = 1 | ~2 TUẦN)", font=fonts["mono_xs"], fill=rose)
+
+        # Theoretical Lyapunov slope line: log10(δ₀) + (λ / ln 10) * t
+        theo_pts: List[Tuple[int, int]] = []
+        for k in range(0, n_steps, 40):
+            tk = k * dt
+            log_theo = -6.0 + (0.906 / math.log(10.0)) * tk
+            if log_theo > 1.6:
+                break
+            fx = k / float(n_steps - 1)
+            fy = max(0.0, min(1.0, (log_theo - (-6.0)) / 7.6))
+            theo_pts.append((int(px0 + fx * plot_w), int(py0 + plot_h * (1.0 - fy))))
+        if len(theo_pts) >= 2:
+            draw.line(theo_pts, fill=(88, 76, 148), width=2)
+
+        # Actual RK4 twin-trajectory log10(δ(t)) curve up to cur_step
+        curve_pts: List[Tuple[int, int]] = []
+        step_inc = max(4, cur_step // 90)
+        for k in range(0, cur_step + 1, step_inc):
+            fx = k / float(n_steps - 1)
+            fy = max(0.0, min(1.0, (log_dists[k] - (-6.0)) / 7.6))
+            curve_pts.append((int(px0 + fx * plot_w), int(py0 + plot_h * (1.0 - fy))))
+        # Always include exact cur_step endpoint
+        fx_cur = cur_step / float(n_steps - 1)
+        fy_cur = div_ratio
+        cur_pt = (int(px0 + fx_cur * plot_w), int(py0 + plot_h * (1.0 - fy_cur)))
+        curve_pts.append(cur_pt)
+        if len(curve_pts) >= 2:
+            draw.line(curve_pts, fill=meter_col, width=3)
+
+        # Vertical scan cursor + glowing live dot
+        draw.line([(cur_pt[0], py0), (cur_pt[0], py0 + plot_h)], fill=lerp_rgb((40, 56, 86), meter_col, 0.55), width=2)
+        safe_ellipse([cur_pt[0] - 6, cur_pt[1] - 6, cur_pt[0] + 6, cur_pt[1] + 6], fill=meter_col, outline=(255, 255, 255), width=2)
+
+    # 3) Bottom formula & takeaway card
+    safe_round_rect(
+        [inner_x0, card_y0, inner_x1, card_y1],
+        radius=16,
+        fill=(13, 22, 44),
+        outline=header_col,
+        width=2,
+    )
+    if scene_idx == 0:
+        f_line = "δ₀ = 10⁻⁶  ->  δ(t) ≈ δ₀ · e^(λt)   |   Hệ tất định 100%"
+        s_line = "CÁNH BƯỚM: Sai số siêu nhỏ ban đầu bị khuếch đại thành khác biệt khổng lồ"
+    elif scene_idx == 1:
+        f_line = "dx/dt=σ(y-x), dy/dt=x(ρ-z)-y, dz/dt=xy-βz  (σ=10, ρ=28, β=8/3)"
+        s_line = "HẤP DẪN TỬ LORENZ: Quỹ đạo bị giam trên đôi cánh bướm nhưng không bao giờ lặp"
+    else:
+        f_line = "λ ≈ +0.906 > 0   |   T_dự_báo ≈ (1/λ)·ln(Δ/δ₀) ≈ 14 ngày"
+        s_line = "GIỚI HẠN VẬT LÝ: Siêu máy tính cũng không thể dự báo bão chính xác quá 2 tuần"
+    draw.text((inner_x0 + 16, card_y0 + 10), f_line, font=fonts["mono_sm"], fill=header_col)
+    draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -5832,6 +6200,7 @@ def main() -> None:
         "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
         "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
         "gametheory": "KEY: Nash: (Phản bội, Phản bội) | Tit-for-Tat -> Hợp tác",
+        "chaos": "KEY: δ(t) ≈ δ₀ · e^(λt) | Lorenz Attractor",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -5976,6 +6345,8 @@ def main() -> None:
             draw_transformer_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "gametheory":
             draw_gametheory_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "chaos":
+            draw_chaos_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

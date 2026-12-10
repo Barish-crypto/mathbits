@@ -63,7 +63,8 @@ export type ViralVisualMode =
   | "quantum"
   | "doubleslit"
   | "transformer"
-  | "gametheory";
+  | "gametheory"
+  | "chaos";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -71,6 +72,9 @@ export function resolveViralVisualMode(
   domainKind: string
 ): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
   const txt = `${topic} ${title}`.toLowerCase();
+  if (/chaos|butterfly|lorenz|hỗn loạn|hon loan|cánh bướm|canh buom/.test(txt)) {
+    return { visualMode: "chaos", sortMode: "merge_sort" };
+  }
   if (/game\s*theory|prisoner|nash|lý thuyết trò chơi|ly thuyet tro choi|tiến thoái lưỡng nan|tien thoai luong nan|tù nhân|tu nhan/.test(txt)) {
     return { visualMode: "gametheory", sortMode: "merge_sort" };
   }
@@ -326,6 +330,7 @@ export async function renderViralMotionVideoOnly(params: {
       doubleslit: [["CÔNG THỨC", "d · sin(θ) = m · λ"], ["CƯỜNG ĐỘ", "I = I₀ cos²(Δφ/2)"], ["QUAN SÁT", "Sóng <-> 2 vạch"]],
       transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song 100%"]],
       gametheory: [["CÂN BẰNG NASH", "(Phản bội, Phản bội)"], ["TỐI ƯU PARETO", "(Hợp tác, Hợp tác)"], ["CHIẾN LƯỢC LẶP", "Tit-for-Tat -> Hợp tác"]],
+      chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];

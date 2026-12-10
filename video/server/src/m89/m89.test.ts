@@ -849,10 +849,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "            v.draw_doubleslit_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_transformer_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_gametheory_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_26_MODES_916_169')",
+      "            v.draw_chaos_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_27_MODES_916_169')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_26_MODES_916_169/);
+    assert.match(out, /OK_ALL_27_MODES_916_169/);
 
     // 2b. Verify fourier, pendulum, idealgas, blackhole, bayes, pagerank & dijkstra resolve accurately and exhibit strong 30fps motion delta (> 1.5)
     const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
@@ -1044,6 +1045,26 @@ describe("M8.9 — Universal Experience Exporter", () => {
       visualMode: "mathematics",
       sortMode: "merge_sort",
     });
+    assert.deepEqual(resolveViralVisualMode("Chaos Theory Butterfly Effect", "Chaos Theory Butterfly Effect", "physics"), {
+      visualMode: "chaos",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Lorenz Attractor Strange Dynamics", "Lorenz Attractor", "mathematics"), {
+      visualMode: "chaos",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Butterfly Effect Weather Prediction", "Butterfly Effect", "physics"), {
+      visualMode: "chaos",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Lý thuyết Hỗn loạn & Hệ Lorenz", "Lý thuyết Hỗn loạn", "physics"), {
+      visualMode: "chaos",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Hiệu ứng Cánh bướm trong dự báo thời tiết", "Cánh bướm", "physics"), {
+      visualMode: "chaos",
+      sortMode: "merge_sort",
+    });
 
     const motionCheck = [
       "import sys, numpy as np",
@@ -1053,7 +1074,7 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "fonts = {k: v.load_font(v.BOLD_FONTS if 'bold' in k or k=='cap' else v.MONO_FONTS, sz) for k, sz in [('bold_xl',58),('bold_lg',44),('bold_md',36),('bold_sm',30),('bold_xs',24),('mono_md',32),('mono_sm',25),('mono_xs',21),('cap',42)]}",
       "rect = (52, 420, 1028, 1290)",
       "accent = (34, 211, 238)",
-      "for fn_name in ('draw_fourier_stage', 'draw_pendulum_stage', 'draw_idealgas_stage', 'draw_blackhole_stage', 'draw_bayes_stage', 'draw_pagerank_stage', 'draw_dijkstra_stage', 'draw_fibonacci_stage', 'draw_crispr_stage', 'draw_quantum_stage', 'draw_doubleslit_stage', 'draw_transformer_stage', 'draw_gametheory_stage'):",
+      "for fn_name in ('draw_fourier_stage', 'draw_pendulum_stage', 'draw_idealgas_stage', 'draw_blackhole_stage', 'draw_bayes_stage', 'draw_pagerank_stage', 'draw_dijkstra_stage', 'draw_fibonacci_stage', 'draw_crispr_stage', 'draw_quantum_stage', 'draw_doubleslit_stage', 'draw_transformer_stage', 'draw_gametheory_stage', 'draw_chaos_stage'):",
       "    fn = getattr(v, fn_name)",
       "    for s_idx in range(3):",
       "        frames = []",
