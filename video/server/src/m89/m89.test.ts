@@ -837,5 +837,30 @@ describe("M8.9 — Universal Experience Exporter", () => {
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
     assert.match(out, /OK_ALL_10_MODES_916_169/);
+
+    // 3. Every autonomous CREATE topic must resolve to a 2-line punchy Vietnamese TikTok hook + valid visual mode
+    const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
+    const poolTopics: Array<[string, string]> = [
+      ["Bitcoin Proof of Work", "cryptography"],
+      ["Neural Network Forward Propagation", "ai"],
+      ["A* Pathfinding", "algorithms"],
+      ["DNA Replication", "biology"],
+      ["Projectile Motion", "physics"],
+      ["Genetic Algorithm", "algorithms"],
+      ["Photosynthesis", "biology"],
+      ["Newtonian Mechanics", "physics"],
+      ["Calculus Derivatives and Integrals", "mathematics"],
+      ["Merge Sort", "algorithms"],
+      ["Binary Search", "algorithms"],
+      ["QuickSort", "algorithms"],
+      ["Atomic Structure and pH Scale", "chemistry"],
+      ["Solar System Orbits and Kepler Laws", "astronomy"],
+    ];
+    for (const [topic, domain] of poolTopics) {
+      const hooks = getViralHookLines(topic, topic, "vi");
+      assert.equal(hooks.length, 2, `Topic "${topic}" must have a 2-line Vietnamese TikTok hook`);
+      const resolved = resolveViralVisualMode(topic, topic, domain);
+      assert.ok(resolved.visualMode, `Topic "${topic}" must resolve to a valid visualMode`);
+    }
   });
 });
