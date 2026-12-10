@@ -151,7 +151,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/dna|helix|photosynthesis|quang hop|cell|genetics/.test(topicFolded)) {
     return "biology_lesson";
   }
-  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|kinematics|khi ly tuong/.test(topicFolded)) {
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt/.test(topicFolded)) {
     return "physics_experiment";
   }
   if (/solar system|orbit|kepler|planet/.test(topicFolded)) {
@@ -160,7 +160,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
     return "chemistry_demonstration";
   }
-  if (/gradient descent|calculus|quadratic|derivative|integral|math/.test(topicFolded)) {
+  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|math/.test(topicFolded)) {
     return "mathematics_lesson";
   }
   const d = ctx.primaryDomain.toLowerCase();
@@ -363,6 +363,116 @@ export function buildSemanticExperiencePlan(
     };
   }
 
+  // 2b. Dijkstra Shortest Path — 3-scene blueprint (aligns dijkstra_* localization)
+  if (/dijkstra/.test(f)) {
+    const dijkstraConcepts = [
+      "Weighted Graph & Source Initialization",
+      "Min-Heap Greedy Edge Relaxation",
+      "O((V+E) log V) & Non-Negative Guarantee",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-dijkstra-1",
+        statement: "Initialize source distance to 0 and all other vertices to infinity on a weighted graph.",
+        targetConcepts: [dijkstraConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify why dist[source] = 0 while every unvisited node begins at infinity.",
+      },
+      {
+        objectiveId: "obj-dijkstra-2",
+        statement: "Pop the minimum-distance vertex from a min-heap and relax outgoing edges via dist[v] = min(dist[v], dist[u] + w).",
+        targetConcepts: [dijkstraConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Trace one relaxation step updating a neighbor with a shorter cumulative cost.",
+      },
+      {
+        objectiveId: "obj-dijkstra-3",
+        statement: "Analyze O((V+E) log V) min-heap complexity and explain why negative edge weights break optimality.",
+        targetConcepts: [dijkstraConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Explain why finalizing a node greedily requires all edge weights w >= 0.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "dijkstra_graph_init",
+        title: "1. Weighted Graph & Source Initialization",
+        purpose: "Assign dist[source] = 0 and infinity to every other node on a weighted graph.",
+        objectiveIndex: 0,
+        concepts: [dijkstraConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Weighted Graph Network with Source Distance 0 and Infinity Frontier",
+        narrationScript:
+          "Dijkstra's algorithm finds the shortest path across a weighted graph by setting the source distance to zero and every other vertex to infinity.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "" },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "dijkstra_greedy_relax",
+        title: "2. Min-Heap Selection & Edge Relaxation",
+        purpose: "Pop the closest unvisited node from the min-heap and relax each adjacent edge.",
+        objectiveIndex: 1,
+        concepts: [dijkstraConcepts[1]!],
+        executionPolicy: "algorithm_driven",
+        durationSec: 6,
+        layout: "step_by_step_algorithm",
+        primaryVisualElement: "Priority Queue Min-Heap & Live Edge Relaxation Trace",
+        narrationScript:
+          "At each step, Dijkstra pops the closest node from the min-heap and relaxes every outgoing edge whenever dist of u plus weight beats the current best distance.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "2:0,2:1,2:2,2:3" },
+          recommendedSteps: 12,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["obstacles", "goalX"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "dijkstra_optimal_limit",
+        title: "3. O((V+E) log V) Optimality & Non-Negative Limit",
+        purpose: "Confirm exact shortest-path optimality when all edge weights are non-negative.",
+        objectiveIndex: 2,
+        concepts: [dijkstraConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Reconstructed Shortest Path & Non-Negative Weight Guarantee",
+        narrationScript:
+          "With a binary min-heap, Dijkstra runs in O of V plus E times log V and guarantees the exact shortest path as long as no edge has a negative weight.",
+        modelBinding: {
+          modelId: "sim_network_routing",
+          engineSource: "m82_simulation",
+          initialParameters: { startX: 0, goalX: 6, obstacles: "2:0,2:1,2:2,2:3,4:3,4:4,4:5" },
+          recommendedSteps: 20,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["startX", "goalX", "obstacles"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Dijkstra Shortest Path — Min-Heap Relaxation & Optimality",
+      description: "Interactive 3-scene shortest-path walkthrough covering graph initialization, min-heap edge relaxation, and O((V+E) log V) non-negative guarantees.",
+      domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   // 3. A* Pathfinding
   if (/a\*|astar|pathfinding|duong di ngan nhat/.test(f)) {
     const objectives: M87LearningObjective[] = [
@@ -486,6 +596,330 @@ export function buildSemanticExperiencePlan(
       title: "DNA Replication, Base Pairing & Gene Translation",
       description: "Multi-modal molecular biology experience combining 3D double-helix context with real Watson-Crick base pairing, transcription, and codon translation.",
       domain: "biology",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4b. Ideal Gas Law — 3-scene blueprint (aligns idealgas_* localization)
+  if (/ideal\s*gas|khi\s*ly\s*tuong|pv\s*=\s*nrt|boyle|charles/.test(f)) {
+    const gasConcepts = [
+      "State Equation PV = nRT",
+      "Boyle & Charles Gas Laws",
+      "22.414 L/mol STP & Real Gas Limits",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-idealgas-1",
+        statement: "Relate pressure P, volume V, moles n, and Kelvin temperature T via PV = nRT.",
+        targetConcepts: [gasConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compute pressure in atmospheres for n = 1 mol at T = 300 K and V = 22.4 L.",
+      },
+      {
+        objectiveId: "obj-idealgas-2",
+        statement: "Observe inverse P-V scaling at constant temperature (Boyle) and thermal expansion with T (Charles).",
+        targetConcepts: [gasConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Halve volumeL while keeping temperatureK constant and check that pressure doubles.",
+      },
+      {
+        objectiveId: "obj-idealgas-3",
+        statement: "Verify the 22.414 L/mol STP benchmark and recognize high-pressure real gas deviations.",
+        targetConcepts: [gasConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Evaluate 1 mol at T = 273.15 K and V = 22.4 L to confirm ~1 atm.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "idealgas_pv_nrt",
+        title: "1. Ideal Gas State Equation PV = nRT",
+        purpose: "Connect pressure P, volume V, amount n, and absolute temperature T in Kelvin.",
+        objectiveIndex: 0,
+        concepts: [gasConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Interactive Gas Piston Cylinder & Live PV = nRT Telemetry",
+        narrationScript:
+          "The Ideal Gas Law links pressure, volume, moles, and Kelvin temperature in one equation: P times V equals n R T with R equal to 8.314.",
+        modelBinding: {
+          modelId: "phys_ideal_gas",
+          engineSource: "m85_science",
+          initialParameters: { moles: 1, temperatureK: 300, volumeL: 22.4 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["moles", "temperatureK", "volumeL"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "idealgas_boyle_charles",
+        title: "2. Boyle Compression & Charles Heating",
+        purpose: "Demonstrate inverse pressure-volume scaling at constant T and expansion under heating.",
+        objectiveIndex: 1,
+        concepts: [gasConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Isothermal P(V) Curve & Thermal Compression Readout",
+        narrationScript:
+          "Hold temperature steady and cut the volume in half: wall collisions occur twice as often, doubling the pressure. Heat the gas, and it expands rapidly.",
+        modelBinding: {
+          modelId: "phys_ideal_gas",
+          engineSource: "m85_science",
+          initialParameters: { moles: 1, temperatureK: 300, volumeL: 11.2 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["volumeL", "temperatureK"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "idealgas_real_limits",
+        title: "3. 22.414 L/mol at STP & Real Gas Deviations",
+        purpose: "Verify standard molar volume and explain why extreme pressure requires real gas corrections.",
+        objectiveIndex: 2,
+        concepts: [gasConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "STP Molar Volume Verification & High-Pressure Limit Panel",
+        narrationScript:
+          "At standard temperature and pressure, one mole of ideal gas occupies 22.414 liters. Under extreme compression near liquefaction, real gases deviate from PV equals nRT.",
+        modelBinding: {
+          modelId: "phys_ideal_gas",
+          engineSource: "m85_science",
+          initialParameters: { moles: 1, temperatureK: 273.15, volumeL: 22.4 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["moles", "temperatureK", "volumeL"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Ideal Gas Law — PV = nRT, Boyle/Charles & Real Gas Limits",
+      description: "Interactive 3-scene thermodynamics lab exploring PV = nRT, isothermal compression, and STP real-gas boundaries.",
+      domain: "physics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4c. Simple Pendulum — 3-scene blueprint (aligns pendulum_* localization)
+  if (/pendulum|con\s*lac/.test(f)) {
+    const pendulumConcepts = [
+      "Period T = 2π·sqrt(L/g)",
+      "Potential & Kinetic Energy Swap",
+      "Small-Angle sin(θ) ≈ θ vs Nonlinearity",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-pendulum-1",
+        statement: "Verify that small-angle pendulum period T = 2π·sqrt(L/g) depends on length L and gravity g, not bob mass.",
+        targetConcepts: [pendulumConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Change mass from 1 kg to 10 kg and observe that period stays unchanged.",
+      },
+      {
+        objectiveId: "obj-pendulum-2",
+        statement: "Track continuous exchange between gravitational potential energy at turning points and kinetic energy at the bottom.",
+        targetConcepts: [pendulumConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare KE and PE at maximum angle versus θ = 0°.",
+      },
+      {
+        objectiveId: "obj-pendulum-3",
+        statement: "Contrast small-angle harmonic motion sin(θ) ≈ θ against large-angle nonlinear period lengthening.",
+        targetConcepts: [pendulumConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Increase angleDeg from 10° to 90° and inspect anharmonicShiftPct.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "pendulum_period_formula",
+        title: "1. Period T = 2π·sqrt(L/g) & Mass Independence",
+        purpose: "Show that period depends on rod length L and gravity g rather than bob mass.",
+        objectiveIndex: 0,
+        concepts: [pendulumConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "RK4 Pendulum Oscillator with Length L and Period Telemetry",
+        narrationScript:
+          "Hanging a heavier bob does not make a simple pendulum swing faster. Its period T equals two pi times the square root of L over g, depending only on length and gravity.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 15, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["length", "g", "mass"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "pendulum_energy_swap",
+        title: "2. Conservation & Potential-Kinetic Energy Swap",
+        purpose: "Visualize PE peaking at both endpoints and converting cleanly into KE at the lowest point.",
+        objectiveIndex: 1,
+        concepts: [pendulumConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Live Potential vs Kinetic Energy Exchange Plot",
+        narrationScript:
+          "At each highest turning point, the bob pauses with maximum potential energy, then accelerates through the bottom where all that energy becomes kinetic energy.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 30, g: 9.81, mass: 2, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "mass", "damping"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "pendulum_small_angle",
+        title: "3. Small-Angle sin(θ) ≈ θ vs Nonlinear Swing",
+        purpose: "Compare small-angle harmonic period against large-angle RK4 nonlinear period shift.",
+        objectiveIndex: 2,
+        concepts: [pendulumConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Small-Angle SHM vs Large-Angle Nonlinear Period Comparator",
+        narrationScript:
+          "For small angles, sine of theta approximates theta and keeps steady clockwork time. Release the pendulum from a wide angle, and the true nonlinear period grows noticeably slower.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 90, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length", "g"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Simple Pendulum — Period Law, Energy Swap & Nonlinearity",
+      description: "Interactive 3-scene RK4 pendulum lab covering T = 2π·sqrt(L/g), mechanical energy conservation, and large-angle anharmonic shift.",
+      domain: "physics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4d. Fourier Transform — 3-scene blueprint (aligns fourier_* localization)
+  if (/fourier/.test(f)) {
+    const fourierConcepts = [
+      "Time-Domain Composite Signal",
+      "Frequency-Domain Projection e^{-iωt}",
+      "Fast Fourier Transform O(N log N)",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-fourier-1",
+        statement: "Decompose a complex time-domain waveform into constituent sinusoidal frequencies.",
+        targetConcepts: [fourierConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Identify how summing distinct sine waves produces a composite signal.",
+      },
+      {
+        objectiveId: "obj-fourier-2",
+        statement: "Interpret frequency-domain projection via complex exponential winding e^{-iωt} and spectral peaks.",
+        targetConcepts: [fourierConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe why matching a test frequency produces a sharp magnitude peak.",
+      },
+      {
+        objectiveId: "obj-fourier-3",
+        statement: "Understand how the Fast Fourier Transform (FFT) reduces complexity from O(N^2) to O(N log N).",
+        targetConcepts: [fourierConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Connect FFT speedup to real-time audio, Wi-Fi, 5G, and MRI imaging.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "fourier_signal_mix",
+        title: "1. Composite Time-Domain Signal to Pure Sine Waves",
+        purpose: "Show how any complex waveform decomposes into summed sinusoids of distinct frequencies.",
+        objectiveIndex: 0,
+        concepts: [fourierConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Composite Waveform & Constituent Sinusoid Decomposition",
+        narrationScript:
+          "How does a computer split a tangled audio wave into individual musical notes? The Fourier Transform decomposes any complex time signal into pure sine waves.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 2, force: 4, dt: 0.5 },
+          recommendedSteps: 4,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "fourier_spectrum_split",
+        title: "2. Frequency Projection via Complex Exponential e^{-iωt}",
+        purpose: "Wrap the signal around the complex unit circle to expose resonant frequency peaks.",
+        objectiveIndex: 1,
+        concepts: [fourierConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Complex Winding Plane & Magnitude Spectrum Peaks",
+        narrationScript:
+          "By multiplying the signal by e to the minus i omega t and integrating across time, only the frequencies present in the signal align to create sharp spectral spikes.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 2, force: 8, dt: 0.25 },
+          recommendedSteps: 8,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "fourier_fft_world",
+        title: "3. Fast Fourier Transform O(N log N) in Modern Tech",
+        purpose: "Contrast O(N^2) DFT against O(N log N) FFT powering Wi-Fi, 5G, MP3, and MRI.",
+        objectiveIndex: 2,
+        concepts: [fourierConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "DFT O(N^2) vs FFT O(N log N) Spectrum Pipeline",
+        narrationScript:
+          "The Fast Fourier Transform slashes computation from O of N squared down to O of N log N, quietly powering Wi-Fi, 5G, MP3 compression, and medical MRI scanners.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 4, force: 12, dt: 0.2 },
+          recommendedSteps: 12,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Fourier Transform — Signal Decomposition, Spectrum & FFT",
+      description: "Interactive 3-scene mathematics lesson linking time-domain signals, complex frequency projection, and O(N log N) FFT.",
+      domain: "mathematics",
       templateId,
       learningObjectives: objectives,
       scenes,

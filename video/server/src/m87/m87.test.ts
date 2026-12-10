@@ -66,6 +66,58 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       assert.ok(ga.scenes.every((s) => s.modelBinding?.modelId === "sim_genetic_algorithm"));
     });
 
+    it("Wave-30 topics (Dijkstra, Fourier, Ideal Gas, Pendulum) use curated 3-scene blueprints aligned with videoLocalization keys", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const cases = [
+        {
+          topic: "Dijkstra Shortest Path",
+          expectedDomain: "algorithms",
+          expectedTemplate: "algorithm_explanation",
+          expectedModelId: "sim_network_routing",
+          expectedKeys: ["dijkstra_graph_init", "dijkstra_greedy_relax", "dijkstra_optimal_limit"],
+        },
+        {
+          topic: "Fourier Transform",
+          expectedDomain: "mathematics",
+          expectedTemplate: "mathematics_lesson",
+          expectedModelId: "sim_mathematical_dynamics",
+          expectedKeys: ["fourier_signal_mix", "fourier_spectrum_split", "fourier_fft_world"],
+        },
+        {
+          topic: "Ideal Gas Law",
+          expectedDomain: "physics",
+          expectedTemplate: "physics_experiment",
+          expectedModelId: "phys_ideal_gas",
+          expectedKeys: ["idealgas_pv_nrt", "idealgas_boyle_charles", "idealgas_real_limits"],
+        },
+        {
+          topic: "Simple Pendulum",
+          expectedDomain: "physics",
+          expectedTemplate: "physics_experiment",
+          expectedModelId: "phys_pendulum",
+          expectedKeys: ["pendulum_period_formula", "pendulum_energy_swap", "pendulum_small_angle"],
+        },
+      ] as const;
+
+      for (const tc of cases) {
+        const exp = await composer.composeFromTopic({ topic: tc.topic });
+        assert.equal(exp.validation.valid, true, `Expected valid experience for "${tc.topic}"`);
+        assert.equal(exp.domain, tc.expectedDomain);
+        assert.equal(exp.templateId, tc.expectedTemplate);
+        assert.equal(exp.scenes.length, 3, `Expected 3 curated scenes for "${tc.topic}"`);
+        for (const key of tc.expectedKeys) {
+          assert.ok(
+            exp.scenes.some((s) => s.sceneId.includes(key)),
+            `Missing curated scene key ${key} in sceneId for "${tc.topic}"`
+          );
+        }
+        assert.ok(
+          exp.scenes.every((s) => s.modelBinding?.modelId === tc.expectedModelId),
+          `Expected all scenes for "${tc.topic}" to bind to ${tc.expectedModelId}`
+        );
+      }
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });
