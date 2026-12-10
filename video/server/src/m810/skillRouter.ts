@@ -345,6 +345,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 5a. CRISPR Gene Editing (before DNA Replication so "CRISPR DNA" routes here)
+  if (/crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "CRISPR Gene Editing",
+      language: detectedLang,
+      domain: "biology",
+      subdomain: "genome_editing_molecular_biology",
+      coreConcepts: [
+        "Guide RNA (20-nt gRNA) Target Recognition",
+        "Cas9 Endonuclease & 5'-NGG-3' PAM Site",
+        "Double-Strand Break (DSB)",
+        "NHEJ Knockout vs HDR Precision Repair",
+      ],
+      relatedConcepts: ["Bacterial Adaptive Immunity", "Off-Target Specificity", "Donor DNA Template"],
+      conceptDependencies: [
+        { from: "Guide RNA (20-nt gRNA) Target Recognition", to: "Cas9 Endonuclease & 5'-NGG-3' PAM Site" },
+        { from: "Cas9 Endonuclease & 5'-NGG-3' PAM Site", to: "Double-Strand Break (DSB)" },
+        { from: "Double-Strand Break (DSB)", to: "NHEJ Knockout vs HDR Precision Repair" },
+      ],
+      learningObjectives: [
+        "Explain how a 20-nucleotide guide RNA directs SpCas9 to a complementary DNA target adjacent to a 5'-NGG-3' PAM.",
+        "Contrast Non-Homologous End Joining (NHEJ) gene knockout against Homology-Directed Repair (HDR) precision editing.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: ["bio_dna_replication"],
+      expectedVisualRepresentations: ["3D DNA Double Helix with Guide RNA, PAM 5'-NGG-3' & Cas9 Cleavage Site"],
+      excludedConcepts: ["bitcoin", "neural network", "sha-256"],
+      recommendedMode: "3D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.5 molecular genetics CRISPR-Cas9 ontology",
+    };
+  }
+
   // 5. DNA Replication
   if (/\bdna\b|adn|double helix|chuoi xoan kep/.test(f)) {
     return {
@@ -454,6 +488,38 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.95,
       evidenceSource: "M7.9/M7.10 + M8.5 Newtonian ontology",
+    };
+  }
+
+  if (/fibonacci|golden\s*ratio|ty\s*le\s*vang/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Fibonacci and Golden Ratio",
+      language: detectedLang,
+      domain: "mathematics",
+      subdomain: "recurrence_and_golden_ratio",
+      coreConcepts: [
+        "Fibonacci Recurrence F(n) = F(n-1) + F(n-2)",
+        "Golden Ratio φ = (1 + √5)/2 ≈ 1.618034",
+        "Ratio Convergence F(n+1)/F(n) -> φ",
+        "Golden Angle 137.5° Phyllotaxis",
+      ],
+      relatedConcepts: ["Binet's Formula", "Golden Spiral", "Characteristic Equation φ² = φ + 1"],
+      conceptDependencies: [
+        { from: "Fibonacci Recurrence F(n) = F(n-1) + F(n-2)", to: "Ratio Convergence F(n+1)/F(n) -> φ" },
+        { from: "Golden Ratio φ = (1 + √5)/2 ≈ 1.618034", to: "Golden Angle 137.5° Phyllotaxis" },
+      ],
+      learningObjectives: [
+        "Generate terms of the Fibonacci recurrence and show that consecutive ratios converge to φ = (1 + √5)/2.",
+        "Explain how the golden angle (~137.5°) optimizes seed packing in botanical phyllotaxis.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Fibonacci Tiled Squares, Golden Spiral & Ratio Convergence Plot"],
+      excludedConcepts: ["bitcoin", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 number theory & Fibonacci golden-ratio ontology",
     };
   }
 
@@ -712,6 +778,39 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.96,
       evidenceSource: "M7.9/M7.10 + astronomy ontology (Kepler / Newtonian gravitation)",
+    };
+  }
+
+  if (/entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|epr\s*paradox/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Quantum Entanglement",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "quantum_information_and_entanglement",
+      coreConcepts: [
+        "Entangled Bell State |Φ+⟩ = (|00⟩ + |11⟩)/√2",
+        "Non-Local Measurement Correlation",
+        "Bell / CHSH Inequality Violation (2√2 > 2)",
+        "No-Communication Theorem (No FTL Signaling)",
+      ],
+      relatedConcepts: ["EPR Paradox", "2022 Nobel Prize Bell Tests", "Quantum Cryptography & QKD"],
+      conceptDependencies: [
+        { from: "Entangled Bell State |Φ+⟩ = (|00⟩ + |11⟩)/√2", to: "Non-Local Measurement Correlation" },
+        { from: "Non-Local Measurement Correlation", to: "Bell / CHSH Inequality Violation (2√2 > 2)" },
+        { from: "Non-Local Measurement Correlation", to: "No-Communication Theorem (No FTL Signaling)" },
+      ],
+      learningObjectives: [
+        "Explain why an entangled Bell state cannot be factored into independent single-particle states.",
+        "Summarize how Bell test violations rule out local hidden variables while preserving relativistic causality via the No-Communication Theorem.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      expectedVisualRepresentations: ["Entangled Bell Pair Spin Correlation & CHSH Bound Comparator"],
+      excludedConcepts: ["bitcoin", "neural network", "faster-than-light messaging"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + quantum information ontology (Bell / CHSH / No-Communication)",
     };
   }
 

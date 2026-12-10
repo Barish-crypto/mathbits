@@ -177,6 +177,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /dijkstra/, title: "Thuật toán Dijkstra — Đường đi ngắn nhất trên đồ thị" },
   { pattern: /gradient descent|ha gradient/, title: "Hạ gradient (Gradient Descent) — Tối ưu hàm mục tiêu" },
   { pattern: /ideal gas|khi ly tuong/, title: "Định luật khí lý tưởng — Phương trình PV = nRT" },
+  { pattern: /entanglement|vuong viu luong tu|bell inequality/, title: "Vướng víu Lượng tử — Liên kết Bí ẩn Xuyên Vũ trụ" },
   { pattern: /quantum|wave particle duality/, title: "Lưỡng tính sóng-hạt trong Vật lý lượng tử" },
   { pattern: /solar system|kepler|planetary orbit/, title: "Hệ Mặt Trời — Quỹ đạo hành tinh theo Kepler" },
   { pattern: /atomic structure|ph scale|bohr|chemistry/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
@@ -188,6 +189,8 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /bayes|bayesian|dinh ly bayes/, title: "Định lý Bayes — Cập nhật Xác suất & Bẫy Tỉ lệ nền" },
   { pattern: /black\s*hole|event\s*horizon|schwarzschild|ho den/, title: "Hố Đen & Chân Trời Sự Kiện — Bán kính Schwarzschild" },
   { pattern: /pagerank|page\s*rank|xep hang trang/, title: "Thuật toán PageRank — Cách Google xếp hạng cả Internet" },
+  { pattern: /fibonacci|golden\s*ratio|ty le vang/, title: "Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618 trong Tự nhiên" },
+  { pattern: /crispr|cas9|gene\s*edit|chinh sua gen/, title: "CRISPR-Cas9 — Chiếc kéo Sinh học Chỉnh sửa Gen" },
 ];
 
 export function localizeTopicTitle(
@@ -686,6 +689,66 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     script:
       "Chỉ cần chạy lặp lũy thừa công thức PR(u) qua vài chục vòng, điểm xếp hạng cả mạng lưới tự hội tụ về một phân bố dừng duy nhất của chuỗi Markov!",
   },
+
+  // 20. Fibonacci & Golden Ratio — Recurrence, Phi 1.618 & Golden Angle 137.5°
+  fib_sequence_growth: {
+    title: "1. Quy luật cộng đơn giản tạo nên cả vũ trụ!",
+    purpose: "Mỗi số bằng tổng 2 số trước: 1, 1, 2, 3, 5, 8, 13, 21...",
+    script:
+      "Bắt đầu từ 1 và 1, cứ lấy 2 số trước cộng lại thành số sau: 2, 3, 5, 8, 13, 21! Quy luật siêu đơn giản này chính là Dãy Fibonacci huyền thoại.",
+  },
+  fib_golden_ratio_phi: {
+    title: "2. Tỷ lệ Vàng φ = 1.618034 xuất hiện bất ngờ!",
+    purpose: "Tỷ số F(n+1)/F(n) hội tụ chính xác về φ = (1 + √5) / 2.",
+    script:
+      "Lấy số sau chia số trước trong dãy Fibonacci, kết quả tiến sát một hằng số kỳ diệu: Tỷ lệ Vàng φ = 1.618 — nghiệm dương của phương trình φ² = φ + 1!",
+  },
+  fib_nature_spiral: {
+    title: "3. Góc vàng 137.5° — Thiết kế tối ưu của tự nhiên!",
+    purpose: "Hoa hướng dương xếp hạt theo góc 137.5° để đón nắng tối đa không che nhau.",
+    script:
+      "Từ bông hoa hướng dương đến quả thông, tự nhiên xoay mỗi hạt đúng góc vàng 137.5 độ — giúp xếp tối đa số hạt mà không hề lãng phí khoảng trống!",
+  },
+
+  // 21. CRISPR Gene Editing — Guide RNA, Cas9 PAM Cut & NHEJ/HDR Repair
+  crispr_guide_rna: {
+    title: "1. Chiếc kéo sinh học sửa lỗi DNA chính xác tuyệt đối!",
+    purpose: "RNA dẫn đường 20 bazơ định vị đúng đoạn gen lỗi giữa 3 tỷ cặp DNA.",
+    script:
+      "Làm sao sửa đúng 1 chữ cái lỗi giữa 3 TỶ cặp base DNA? CRISPR dùng đoạn RNA dẫn đường 20 bazơ như GPS để khóa trúng mục tiêu!",
+  },
+  crispr_cas9_cut: {
+    title: "2. Enzyme Cas9 nhận diện PAM 5'-NGG-3' & Cắt đôi!",
+    purpose: "Khớp đúng vị trí PAM, Cas9 lập tức cắt đứt cả hai mạch xoắn kép DNA.",
+    script:
+      "Khi RNA dẫn đường khớp đúng trình tự và gặp mã khóa PAM 5'-NGG-3', enzyme Cas9 lập tức ra tay cắt đứt cả hai mạch xoắn kép DNA!",
+  },
+  crispr_dna_repair: {
+    title: "3. Tự sửa gen: Tắt gen NHEJ hay Chép mẫu HDR!",
+    purpose: "Tế bào tự vá DNA bằng NHEJ hoặc chép đúng đoạn gen khỏe mạnh theo mẫu HDR.",
+    script:
+      "Sau nhát cắt, tế bào tự kích hoạt cơ chế vá DNA: hoặc tắt gen lỗi qua NHEJ, hoặc chép nguyên mẫu gen khỏe mạnh qua HDR — mở kỷ nguyên y học mới!",
+  },
+
+  // 22. Quantum Entanglement — Bell Pair, Bell Inequality & No-Communication Theorem
+  qe_spooky_pair: {
+    title: "1. Hai hạt cách nhau cả thiên hà vẫn đồng bộ tức thì!",
+    purpose: "Trạng thái Bell |Φ+⟩ khóa chặt spin 2 hạt bất chấp khoảng cách không gian.",
+    script:
+      "Tạo ra một cặp hạt vướng víu lượng tử rồi tách xa hàng tỷ km — ngay khi đo spin hạt thứ nhất, trạng thái hạt còn lại lập tức được xác định tức thì!",
+  },
+  qe_bell_inequality: {
+    title: "2. Bất đẳng thức Bell chứng minh Einstein đã nhầm!",
+    purpose: "Thí nghiệm Bell phá vỡ giới hạn cổ điển S <= 2 đạt 2√2 ≈ 2.83 (Nobel 2022).",
+    script:
+      "Einstein từng gọi đây là tác động ma quái từ xa. Nhưng thí nghiệm Bell đoạt Nobel Vật lý 2022 đã phá vỡ giới hạn cổ điển 2, chứng minh lượng tử là có thật!",
+  },
+  qe_no_ftl_limit: {
+    title: "3. Có truyền tin nhanh hơn ánh sáng được không? KHÔNG!",
+    purpose: "Định lý Không truyền tin giữ vững tốc độ ánh sáng c — nền tảng mật mã lượng tử.",
+    script:
+      "Nhưng vướng víu lượng tử KHÔNG thể truyền tin nhanh hơn ánh sáng vì kết quả đo tại mỗi đầu vẫn ngẫu nhiên — mà lại trở thành chìa khóa của máy tính và mật mã lượng tử!",
+  },
 };
 
 const DANGLING_VI_ENDINGS = new Set([
@@ -863,7 +926,13 @@ export function localizeSceneContent(
 
   const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
   const domainFallbackKey =
-    /bayes|bayesian|xác suất có điều kiện|định lý bayes/.test(topicProbe)
+    /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
+      ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][sceneIndex % 3] ?? null)
+      : /crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicProbe)
+        ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][sceneIndex % 3] ?? null)
+        : /entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(topicProbe)
+          ? (["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"][sceneIndex % 3] ?? null)
+          : /bayes|bayesian|xác suất có điều kiện|định lý bayes/.test(topicProbe)
       ? (["bayes_prior_trap", "bayes_formula_update", "bayes_real_world"][sceneIndex % 3] ?? null)
       : /black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(topicProbe)
         ? (["bh_schwarzschild_radius", "bh_time_dilation", "bh_spaghettification"][sceneIndex % 3] ?? null)

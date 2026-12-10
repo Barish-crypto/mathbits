@@ -170,6 +170,51 @@ describe("M8.7 — Multi-Modal Experience Composer", () => {
       }
     });
 
+    it("Wave-50 topics (Fibonacci and Golden Ratio, CRISPR Gene Editing, Quantum Entanglement) use curated 3-scene blueprints aligned with videoLocalization keys", async () => {
+      const composer = new M87ExperienceComposerEngine();
+      const cases = [
+        {
+          topic: "Fibonacci and Golden Ratio",
+          expectedDomain: "mathematics",
+          expectedTemplate: "mathematics_lesson",
+          expectedModelId: "sim_mathematical_dynamics",
+          expectedKeys: ["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"],
+        },
+        {
+          topic: "CRISPR Gene Editing",
+          expectedDomain: "biology",
+          expectedTemplate: "biology_lesson",
+          expectedModelId: "bio_dna_replication",
+          expectedKeys: ["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"],
+        },
+        {
+          topic: "Quantum Entanglement",
+          expectedDomain: "physics",
+          expectedTemplate: "physics_experiment",
+          expectedModelId: "phys_pendulum",
+          expectedKeys: ["qe_spooky_pair", "qe_bell_inequality", "qe_no_ftl_limit"],
+        },
+      ] as const;
+
+      for (const tc of cases) {
+        const exp = await composer.composeFromTopic({ topic: tc.topic });
+        assert.equal(exp.validation.valid, true, `Expected valid experience for "${tc.topic}"`);
+        assert.equal(exp.domain, tc.expectedDomain);
+        assert.equal(exp.templateId, tc.expectedTemplate);
+        assert.equal(exp.scenes.length, 3, `Expected 3 curated scenes for "${tc.topic}"`);
+        for (const key of tc.expectedKeys) {
+          assert.ok(
+            exp.scenes.some((s) => s.sceneId.includes(key)),
+            `Missing curated scene key ${key} in sceneId for "${tc.topic}"`
+          );
+        }
+        assert.ok(
+          exp.scenes.every((s) => s.modelBinding?.modelId === tc.expectedModelId),
+          `Expected all scenes for "${tc.topic}" to bind to ${tc.expectedModelId}`
+        );
+      }
+    });
+
     it("Neural Network and DNA Replication topics bind strictly to their own domain models", async () => {
       const composer = new M87ExperienceComposerEngine();
       const nn = await composer.composeFromTopic({ topic: "Neural Network Forward Propagation" });

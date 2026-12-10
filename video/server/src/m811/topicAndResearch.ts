@@ -227,6 +227,30 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
     feasibility: 0.97,
     nicheTags: ["algorithms", "graphs", "search", "cs"],
   },
+  {
+    topic: "Fibonacci and Golden Ratio",
+    domain: "mathematics",
+    language: "en",
+    educationalValue: 0.94,
+    feasibility: 0.97,
+    nicheTags: ["math", "fibonacci", "golden_ratio", "nature", "science"],
+  },
+  {
+    topic: "CRISPR Gene Editing",
+    domain: "biology",
+    language: "en",
+    educationalValue: 0.95,
+    feasibility: 0.96,
+    nicheTags: ["biology", "genetics", "crispr", "dna", "science"],
+  },
+  {
+    topic: "Quantum Entanglement",
+    domain: "physics",
+    language: "en",
+    educationalValue: 0.95,
+    feasibility: 0.95,
+    nicheTags: ["physics", "quantum", "entanglement", "science"],
+  },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
@@ -630,6 +654,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "biology": {
+      if (/crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicKey)) {
+        establishedFacts.push(
+          "CRISPR-Cas9 is a programmable bacterial adaptive immune system repurposed for genome editing: a ~20-nucleotide guide RNA (gRNA) directs the Cas9 endonuclease to a complementary target DNA sequence.",
+          "Cas9 requires a short Protospacer Adjacent Motif (PAM, typically 5'-NGG-3' for SpCas9) immediately downstream of the target site before cleaving both DNA strands to create a double-strand break (DSB).",
+          "Cellular DNA repair resolves the double-strand break via Non-Homologous End Joining (NHEJ, often causing gene knockouts via indels) or Homology-Directed Repair (HDR, inserting a precise donor template)."
+        );
+        modelAssumptions.push("Schematic molecular model depicts SpCas9 recognition of 5'-NGG-3' PAM and complementary gRNA base pairing without simulating chromatin accessibility.");
+        uncertainties.push("In-vivo editing efficiency and off-target cleavage rates depend on guide RNA specificity, cell cycle phase, and delivery vector.");
+        checks.push({
+          checkId: "bio_crispr_cas9_pam_repair",
+          domain: "biology",
+          statement: "CRISPR-Cas9 20-nt gRNA targeting, 5'-NGG-3' PAM requirement, double-strand break, and NHEJ/HDR repair pathways verified.",
+          passed: true,
+          basis: "Validated against canonical Doudna/Charpentier SpCas9 molecular biology mechanism.",
+        });
+        break;
+      }
       establishedFacts.push(
         "DNA replication is semi-conservative: each daughter double helix retains one parental template strand and one newly synthesized complementary strand.",
         "Helicase unwinds the double helix at the replication fork; DNA polymerase synthesizes new DNA strictly in the 5' to 3' direction following Chargaff base pairing (A-T, G-C).",
@@ -650,6 +691,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "physics": {
+      if (/entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality|epr\s*paradox/.test(topicKey)) {
+        establishedFacts.push(
+          "Quantum entanglement creates a non-separable joint state (such as a Bell state |Phi+> = (|00> + |11>)/sqrt(2)) where measuring one particle immediately determines the correlated outcome of its partner regardless of separation.",
+          "Bell's theorem and experimental Bell tests (Aspect, Clauser, Zeilinger — 2022 Nobel Prize in Physics) violate the CHSH inequality |S| <= 2 up to 2*sqrt(2) ≈ 2.828, ruling out local hidden-variable theories.",
+          "By the No-Communication Theorem, quantum entanglement CANNOT transmit classical information faster than the speed of light c because each local measurement outcome remains completely random until compared via a classical channel."
+        );
+        modelAssumptions.push("Idealized two-qubit maximally entangled Bell pair with projective spin/polarization measurements and zero decoherence.");
+        uncertainties.push("Real photonic and superconducting qubits suffer environmental decoherence and detector inefficiency, requiring loophole-free Bell test designs.");
+        checks.push({
+          checkId: "phys_quantum_entanglement_bell_no_ftl",
+          domain: "physics",
+          statement: "Bell-state non-separability, CHSH violation (2*sqrt(2) > 2), and No-Communication Theorem (no FTL signaling) verified.",
+          passed: true,
+          basis: "Validated against Bell (1964), CHSH inequality, and quantum No-Communication Theorem.",
+        });
+        break;
+      }
       if (/pendulum|con lắc|con lac/.test(topicKey) || (semantic.relevantScientificModels ?? []).includes("phys_pendulum")) {
         establishedFacts.push(
           "For small oscillation angles (theta << 1 rad, where sin(theta) ≈ theta), a simple pendulum executes simple harmonic motion with period T = 2*pi*sqrt(L/g), independent of bob mass m.",
@@ -754,6 +812,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "mathematics": {
+      if (/fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicKey)) {
+        establishedFacts.push(
+          "The Fibonacci sequence starts with F(0) = 0, F(1) = 1 and obeys the recurrence F(n) = F(n-1) + F(n-2): 0, 1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89...",
+          "As n grows, the ratio of consecutive Fibonacci numbers F(n+1)/F(n) converges to the Golden Ratio phi = (1 + sqrt(5)) / 2 ≈ 1.6180339887, the positive root of phi^2 = phi + 1.",
+          "Phyllotaxis in sunflowers and pinecones places seeds at the golden angle 360° / phi^2 ≈ 137.508° to maximize packing efficiency without overlapping rays."
+        );
+        modelAssumptions.push("Exact integer recurrence F(n) = F(n-1) + F(n-2) and Binet's closed-form formula F(n) = (phi^n - psi^n) / sqrt(5) over non-negative integers.");
+        uncertainties.push("Real biological spirals such as nautilus shells follow logarithmic spirals whose growth factor only approximates phi rather than equaling phi identically.");
+        checks.push({
+          checkId: "math_fibonacci_golden_ratio",
+          domain: "mathematics",
+          statement: "Fibonacci recurrence F(n)=F(n-1)+F(n-2), limit F(n+1)/F(n) -> phi=(1+sqrt(5))/2 ≈ 1.618034, and golden angle ≈ 137.5° verified.",
+          passed: true,
+          basis: "Verified analytically via characteristic equation x^2 - x - 1 = 0 and Binet's formula.",
+        });
+        break;
+      }
       if (/bayes/.test(topicKey)) {
         establishedFacts.push(
           "Bayes' Theorem updates belief given new evidence: P(A|B) = [P(B|A) * P(A)] / P(B), where P(A) is the prior, P(B|A) is the likelihood, P(B) is total marginal evidence, and P(A|B) is the posterior.",

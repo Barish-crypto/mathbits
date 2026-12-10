@@ -312,6 +312,12 @@ function buildDomainEducationalHooks(
       `Xem mảng 8 phần tử tự chia để trị rồi trộn lại chuẩn xác trong từng bước sắp xếp trộn!`,
     ];
   }
+  if (/fibonacci|tỷ lệ vàng|golden\s*ratio/i.test(localizedTitle)) {
+    return [
+      `Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618: vì sao góc vàng 137.5° xuất hiện từ hoa hướng dương đến vũ trụ?`,
+      `Xem tỷ số F(n+1)/F(n) của Dãy Fibonacci hội tụ chính xác về Tỷ lệ Vàng φ = 1.618034!`,
+    ];
+  }
   if (/bayes|xác suất/i.test(localizedTitle)) {
     return [
       `Định lý Bayes: vì sao xét nghiệm đúng 99/100 ca bệnh hiếm nhưng xác suất mắc thật chỉ 1/6?`,
@@ -354,6 +360,12 @@ function buildDomainEducationalHooks(
       `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên quỹ đạo Hệ Mặt Trời!`,
     ];
   }
+  if (/vướng víu lượng tử|entanglement|bell/i.test(localizedTitle)) {
+    return [
+      `Vướng víu Lượng tử: vì sao 2 hạt cách nhau hàng tỷ km vẫn đồng bộ tức thì nhưng KHÔNG truyền tin nhanh hơn ánh sáng?`,
+      `Thí nghiệm bất đẳng thức Bell đoạt Nobel 2022 chứng minh Vướng víu Lượng tử phá vỡ giới hạn cổ điển!`,
+    ];
+  }
   if (/con lắc|pendulum/i.test(localizedTitle)) {
     return [
       `Dao động con lắc đơn: vì sao chu kỳ T = 2π√(L/g) hoàn toàn không phụ thuộc vào khối lượng quả nặng?`,
@@ -370,6 +382,12 @@ function buildDomainEducationalHooks(
     return [
       `Chuyển động ném xiên góc 45°: vì sao vật bay xa gấp 2.6 lần trên Sao Hỏa so với Trái Đất?`,
       `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
+    ];
+  }
+  if (/crispr|cas9|chỉnh sửa gen|gene\s*edit/i.test(localizedTitle)) {
+    return [
+      `CRISPR-Cas9: chiếc kéo sinh học dùng RNA dẫn đường 20 bazơ định vị và sửa lỗi DNA chính xác từng gen!`,
+      `Từ mã khóa PAM 5'-NGG-3' đến cơ chế tự vá NHEJ & HDR — hiểu ngay công nghệ chỉnh sửa gen CRISPR!`,
     ];
   }
   if (/photosynthesis|quang hợp/i.test(localizedTitle)) {

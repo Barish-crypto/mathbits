@@ -148,10 +148,10 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/neural|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
     return "computer_science_lesson";
   }
-  if (/dna|helix|photosynthesis|quang hop|cell|genetics/.test(topicFolded)) {
+  if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(topicFolded)) {
     return "biology_lesson";
   }
-  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt/.test(topicFolded)) {
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality/.test(topicFolded)) {
     return "physics_experiment";
   }
   if (/solar system|orbit|kepler|planet|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
@@ -160,7 +160,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
     return "chemistry_demonstration";
   }
-  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|math/.test(topicFolded)) {
+  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|fibonacci|golden\s*ratio|ty\s*le\s*vang|math/.test(topicFolded)) {
     return "mathematics_lesson";
   }
   const d = ctx.primaryDomain.toLowerCase();
@@ -531,6 +531,113 @@ export function buildSemanticExperiencePlan(
       title: "A* Pathfinding — Heuristic Search & Obstacle Rerouting",
       description: "Step-by-step interactive A* search demonstrating f(n)=g(n)+h(n), open/closed sets, and real obstacle rerouting.",
       domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4.0 CRISPR Gene Editing (Biology — placed before DNA Replication so "CRISPR DNA" matches here)
+  if (/crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(f)) {
+    const crisprConcepts = [
+      "Guide RNA (20-nt gRNA) Target Recognition",
+      "Cas9 Endonuclease & 5'-NGG-3' PAM Cleavage",
+      "DNA Repair: NHEJ Knockout vs HDR Template",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-crispr-1",
+        statement: "Explain how a programmable 20-nucleotide guide RNA locates a complementary DNA target site.",
+        targetConcepts: [crisprConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify complementary base pairing between the 20-nt guide RNA spacer and the target DNA strand.",
+      },
+      {
+        objectiveId: "obj-crispr-2",
+        statement: "Identify why SpCas9 requires a 5'-NGG-3' PAM motif adjacent to the target before creating a double-strand break.",
+        targetConcepts: [crisprConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Locate the 5'-NGG-3' PAM sequence immediately downstream of the cut site.",
+      },
+      {
+        objectiveId: "obj-crispr-3",
+        statement: "Contrast Non-Homologous End Joining (NHEJ) gene knockout against Homology-Directed Repair (HDR) precision insertion.",
+        targetConcepts: [crisprConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare indel knockouts under NHEJ against donor-templated edits under HDR.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "crispr_guide_rna",
+        title: "1. Programmable 20-nt Guide RNA Targeting",
+        purpose: "Show how guide RNA acts as molecular GPS matching a specific 20-base DNA sequence.",
+        objectiveIndex: 0,
+        concepts: [crisprConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "comparison_2d_3d",
+        primaryVisualElement: "3D DNA Double Helix with Complementary 20-nt Guide RNA Complex",
+        narrationScript:
+          "How do scientists edit one letter out of three billion DNA base pairs? CRISPR uses a 20-base guide RNA like molecular GPS to lock onto the exact target gene.",
+        modelBinding: {
+          modelId: "bio_dna_replication",
+          engineSource: "m85_science",
+          initialParameters: { dnaSequence: "ATGGCTAGCTAA" },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "crispr_cas9_cut",
+        title: "2. Cas9 PAM 5'-NGG-3' Recognition & Double-Strand Break",
+        purpose: "Demonstrate Cas9 verifying the 5'-NGG-3' PAM motif and cleaving both DNA strands.",
+        objectiveIndex: 1,
+        concepts: [crisprConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "SpCas9 Endonuclease Cleavage Site at 5'-NGG-3' PAM Motif",
+        narrationScript:
+          "Once the guide RNA matches the target sequence next to a 5-prime NGG 3-prime PAM site, the Cas9 enzyme cuts cleanly through both strands of the DNA helix.",
+        modelBinding: {
+          modelId: "bio_dna_replication",
+          engineSource: "m85_science",
+          initialParameters: { dnaSequence: "ATGGCCGGTTAA" },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "crispr_dna_repair",
+        title: "3. Cellular DNA Repair: NHEJ Knockout vs HDR Precision Edit",
+        purpose: "Compare error-prone NHEJ knockouts with donor-templated HDR precision gene repair.",
+        objectiveIndex: 2,
+        concepts: [crisprConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "NHEJ Knockout vs HDR Donor Template Repair Pathways",
+        narrationScript:
+          "After Cas9 makes the cut, the cell's own repair machinery takes over — either disabling a faulty gene via NHEJ or copying a healthy donor sequence via HDR.",
+        modelBinding: {
+          modelId: "bio_dna_replication",
+          engineSource: "m85_science",
+          initialParameters: { dnaSequence: "ATGCGATCGTAA" },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["dnaSequence"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "CRISPR-Cas9 Gene Editing — Guide RNA, PAM & DNA Repair",
+      description: "Interactive 3-scene molecular biology lesson covering 20-nt gRNA targeting, SpCas9 5'-NGG-3' PAM cleavage, and NHEJ vs HDR repair.",
+      domain: "biology",
       templateId,
       learningObjectives: objectives,
       scenes,
@@ -1247,6 +1354,223 @@ export function buildSemanticExperiencePlan(
       title: "PageRank Algorithm — Link Votes, Random Surfer & Power Iteration",
       description: "Interactive 3-scene algorithm walkthrough covering weighted web-graph votes, d=0.85 random surfer teleportation, and Markov power iteration.",
       domain: "algorithms",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4h. Fibonacci and Golden Ratio — 3-scene blueprint (aligns fib_* localization)
+  if (/fibonacci|golden\s*ratio|ty\s*le\s*vang/.test(f)) {
+    const fibConcepts = [
+      "Fibonacci Recurrence F(n) = F(n-1) + F(n-2)",
+      "Golden Ratio φ = (1 + √5)/2 ≈ 1.618034",
+      "Golden Angle 137.5° Botanical Phyllotaxis",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-fib-1",
+        statement: "Generate Fibonacci terms via F(n) = F(n-1) + F(n-2) starting from F(0) = 0 and F(1) = 1.",
+        targetConcepts: [fibConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify consecutive sums 1, 1, 2, 3, 5, 8, 13, 21, 34, 55.",
+      },
+      {
+        objectiveId: "obj-fib-2",
+        statement: "Demonstrate that consecutive Fibonacci ratios F(n+1)/F(n) converge to φ = (1 + √5)/2 ≈ 1.618034.",
+        targetConcepts: [fibConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Check 55/34 and 89/55 approaching the positive root of φ² = φ + 1.",
+      },
+      {
+        objectiveId: "obj-fib-3",
+        statement: "Connect the golden angle 360°/φ² ≈ 137.5° to optimal seed packing in sunflowers and pinecones.",
+        targetConcepts: [fibConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Observe why irrational golden-angle turns prevent radial spoke overlap.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "fib_sequence_growth",
+        title: "1. Fibonacci Recurrence F(n) = F(n-1) + F(n-2)",
+        purpose: "Build the sequence 1, 1, 2, 3, 5, 8, 13, 21 where each term sums the prior two.",
+        objectiveIndex: 0,
+        concepts: [fibConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Fibonacci Tiled Squares & Exponential Term Growth Plot",
+        narrationScript:
+          "Start with 1 and 1, then add the previous two numbers to get the next: 2, 3, 5, 8, 13, 21. That simple recurrence builds the legendary Fibonacci sequence.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 1, force: 2, dt: 0.5 },
+          recommendedSteps: 5,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "fib_golden_ratio_phi",
+        title: "2. Convergence to Golden Ratio φ = (1 + √5)/2 ≈ 1.618",
+        purpose: "Track F(n+1)/F(n) oscillating tightly onto the irrational constant φ ≈ 1.618034.",
+        objectiveIndex: 1,
+        concepts: [fibConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Consecutive Ratio F(n+1)/F(n) Convergence Curve to φ = 1.618034",
+        narrationScript:
+          "Divide any Fibonacci number by the one before it and the ratio locks onto a remarkable constant: the Golden Ratio phi, approximately 1.618034, solving phi squared equals phi plus one.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 2, force: 5, dt: 0.25 },
+          recommendedSteps: 8,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "fib_nature_spiral",
+        title: "3. Golden Angle 137.5° & Nature's Optimal Packing",
+        purpose: "Show how rotating seeds by 360°/φ² ≈ 137.5° maximizes packing density in phyllotaxis.",
+        objectiveIndex: 2,
+        concepts: [fibConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Phyllotaxis Sunflower Spiral at Golden Angle 137.5°",
+        narrationScript:
+          "From sunflower heads to pinecones, nature places each new seed at the golden angle of 137.5 degrees so spirals pack as densely as possible without wasting space.",
+        modelBinding: {
+          modelId: "sim_mathematical_dynamics",
+          engineSource: "m82_simulation",
+          initialParameters: { mass: 3, force: 8, dt: 0.2 },
+          recommendedSteps: 13,
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["mass", "force", "dt"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Fibonacci and Golden Ratio — Recurrence, φ = 1.618 & Phyllotaxis",
+      description: "Interactive 3-scene mathematics lesson covering F(n)=F(n-1)+F(n-2), convergence to φ=(1+√5)/2, and 137.5° botanical packing.",
+      domain: "mathematics",
+      templateId,
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 4i. Quantum Entanglement — 3-scene blueprint (aligns qe_* localization)
+  if (/entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|epr\s*paradox/.test(f)) {
+    const qeConcepts = [
+      "Non-Separable Bell State |Φ+⟩ = (|00⟩+|11⟩)/√2",
+      "Bell / CHSH Inequality Violation (2√2 > 2)",
+      "No-Communication Theorem (No FTL Signaling)",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-qe-1",
+        statement: "Explain why an entangled Bell state links measurement outcomes of two separated particles instantly.",
+        targetConcepts: [qeConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify that |Φ+⟩ cannot be written as a product of two independent single-qubit states.",
+      },
+      {
+        objectiveId: "obj-qe-2",
+        statement: "Interpret Bell's CHSH inequality violation (2√2 ≈ 2.828 > 2) ruling out local hidden variables.",
+        targetConcepts: [qeConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Compare the classical local-realism bound |S| <= 2 against the quantum Tsirelson bound 2√2.",
+      },
+      {
+        objectiveId: "obj-qe-3",
+        statement: "Apply the No-Communication Theorem to explain why entanglement never sends faster-than-light messages.",
+        targetConcepts: [qeConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Note that each local measurement yields a 50/50 random bit until compared via a classical channel.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "qe_spooky_pair",
+        title: "1. Entangled Bell Pair |Φ+⟩ Across Cosmic Distances",
+        purpose: "Introduce non-separable two-qubit spin correlation independent of spatial separation.",
+        objectiveIndex: 0,
+        concepts: [qeConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "split_screen_explanation",
+        primaryVisualElement: "Entangled Bell State |Φ+⟩ = (|00⟩+|11⟩)/√2 Spin Correlation Stage",
+        narrationScript:
+          "Create an entangled pair of quantum particles and separate them across a galaxy: measuring the spin of one immediately determines the correlated state of its twin.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 15, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "qe_bell_inequality",
+        title: "2. Bell / CHSH Inequality Violation (2√2 > 2)",
+        purpose: "Show how Nobel-winning Bell tests violate the classical bound S <= 2 up to 2√2 ≈ 2.828.",
+        objectiveIndex: 1,
+        concepts: [qeConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Classical Local-Realism Limit (2.0) vs Quantum CHSH Correlation (2.828)",
+        narrationScript:
+          "Einstein called it spooky action at a distance. Yet the 2022 Nobel Prize Bell tests broke the classical limit of 2 up to 2.828, ruling out local hidden variables.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 45, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "qe_no_ftl_limit",
+        title: "3. No-Communication Theorem & Quantum Cryptography",
+        purpose: "Clarify why local randomness prevents FTL signaling while enabling quantum key distribution.",
+        objectiveIndex: 2,
+        concepts: [qeConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "No-Communication Theorem & Quantum Key Distribution (QKD) Channel",
+        narrationScript:
+          "Entanglement cannot send messages faster than light because each local outcome is purely random until compared classically — yet it powers quantum computing and unbreakable quantum cryptography.",
+        modelBinding: {
+          modelId: "phys_pendulum",
+          engineSource: "m85_science",
+          initialParameters: { length: 2, angleDeg: 60, g: 9.81, mass: 1, damping: 0 },
+          isExplanatoryIllustrationOnly: false,
+        },
+        interactiveParameterIds: ["angleDeg", "length"],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: "Quantum Entanglement — Bell States, CHSH Violation & No-Communication",
+      description: "Interactive 3-scene quantum physics lesson covering entangled Bell pairs, CHSH violation (2√2 > 2), and the No-Communication Theorem.",
+      domain: "physics",
       templateId,
       learningObjectives: objectives,
       scenes,

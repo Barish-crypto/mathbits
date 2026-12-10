@@ -606,15 +606,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("11. Produces 22 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
-    const dir = tmpDir("m811-22-unique-");
+  it("11. Produces 25 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-25-unique-");
     const queuePath = path.join(dir, "queue.json");
     const storeDir = path.join(dir, "kg-store");
 
     const selectedNormalized: string[] = [];
     const selectedRaw: string[] = [];
 
-    for (let i = 0; i < 22; i++) {
+    for (let i = 0; i < 25; i++) {
       // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
       const sel = selectAutonomousTopic({
@@ -623,10 +623,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       assert.equal(sel.trendingClaimed, false);
-      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/22 (selected "${sel.normalizedTopic}")`);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/25 (selected "${sel.normalizedTopic}")`);
       assert.ok(
         !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
-        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/22`
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/25`
       );
 
       selectedNormalized.push(sel.normalizedTopic.toLowerCase());
@@ -646,8 +646,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
     }
 
-    assert.equal(selectedNormalized.length, 22);
-    assert.equal(new Set(selectedNormalized).size, 22, `Expected 22/22 unique topics, got: ${selectedRaw.join(", ")}`);
+    assert.equal(selectedNormalized.length, 25);
+    assert.equal(new Set(selectedNormalized).size, 25, `Expected 25/25 unique topics, got: ${selectedRaw.join(", ")}`);
 
     // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
     const isolatedStore = path.join(dir, "kg-isolated");
@@ -720,6 +720,27 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
         expectedCheckId: "algo_pagerank_markov_damping",
         factPattern: /d = 0\.85|Markov chain|PR\(u\)/i,
       },
+      {
+        topic: "Fibonacci and Golden Ratio",
+        expectedNormalized: "Fibonacci and Golden Ratio",
+        expectedDomain: "mathematics",
+        expectedCheckId: "math_fibonacci_golden_ratio",
+        factPattern: /1\.618033|137\.508|F\(n-1\) \+ F\(n-2\)/i,
+      },
+      {
+        topic: "CRISPR Gene Editing",
+        expectedNormalized: "CRISPR Gene Editing",
+        expectedDomain: "biology",
+        expectedCheckId: "bio_crispr_cas9_pam_repair",
+        factPattern: /5'-NGG-3'|Cas9|NHEJ/i,
+      },
+      {
+        topic: "Quantum Entanglement",
+        expectedNormalized: "Quantum Entanglement",
+        expectedDomain: "physics",
+        expectedCheckId: "phys_quantum_entanglement_bell_no_ftl",
+        factPattern: /Bell state|2\.828|No-Communication Theorem/i,
+      },
     ];
 
     for (const c of cases) {
@@ -742,8 +763,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 22 curated catalog topics", async () => {
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 22, "Expected 22 topics in AUTONOMOUS_CURATED_CATALOG");
+  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 25 curated catalog topics", async () => {
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 25, "Expected 25 topics in AUTONOMOUS_CURATED_CATALOG");
 
     const expectedDomainTag: Record<string, string> = {
       cryptography: "Bitcoin",
@@ -767,6 +788,9 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       "Newtonian Mechanics": /Newton/i,
       "Atomic Structure and pH Scale": /pH|Bohr|Carbon/i,
       "Solar System Orbits and Kepler Laws": /Hệ Mặt Trời|Kepler|Sao Mộc/i,
+      "Fibonacci and Golden Ratio": /Fibonacci|1\.618|Tỷ lệ Vàng/i,
+      "CRISPR Gene Editing": /CRISPR|Cas9|PAM/i,
+      "Quantum Entanglement": /Vướng víu Lượng tử|Bell/i,
     };
 
     const viDiacriticRe = /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;

@@ -157,6 +157,9 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/projectile|ném xiên|gravity|trọng trường/.test(txt)) {
       return ["Ném cùng 1 lực — Trên Sao Hỏa", "bay XA GẤP 2.6 LẦN Trái Đất!"];
     }
+    if (/crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(txt)) {
+      return ["CRISPR-Cas9: Chiếc kéo sinh học", "sửa lỗi DNA chính xác từng gen!"];
+    }
     if (/dna|adn|helix|nhân đôi/.test(txt)) {
       return ["3 TỶ cặp base DNA tự nhân đôi", "gần như KHÔNG SAI SÓT!"];
     }
@@ -180,6 +183,12 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     }
     if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
       return ["Thuật toán PageRank giúp Google", "xếp hạng HÀNG TỶ trang web!"];
+    }
+    if (/fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(txt)) {
+      return ["Dãy Fibonacci & Tỷ lệ Vàng 1.618:", "Mật mã ẩn giấu khắp tự nhiên!"];
+    }
+    if (/entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(txt)) {
+      return ["2 hạt cách nhau CẢ THIÊN HÀ", "vẫn đồng bộ tức thì nhờ lượng tử?"];
     }
     if (/bayes|bayesian|định lý bayes|xác suất có điều kiện/.test(txt)) {
       return ["Xét nghiệm chuẩn 99% — Nhưng", "dương tính chỉ có 16.7%?!"];

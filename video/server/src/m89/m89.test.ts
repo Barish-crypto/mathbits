@@ -980,6 +980,9 @@ describe("M8.9 — Universal Experience Exporter", () => {
       ["Bayes Theorem", "mathematics"],
       ["Black Hole Event Horizon", "astronomy"],
       ["PageRank Algorithm", "algorithms"],
+      ["Fibonacci and Golden Ratio", "mathematics"],
+      ["CRISPR Gene Editing", "biology"],
+      ["Quantum Entanglement", "physics"],
     ];
     for (const [topic, domain] of poolTopics) {
       const hooks = getViralHookLines(topic, topic, "vi");
@@ -999,6 +1002,9 @@ describe("M8.9 — Universal Experience Exporter", () => {
       { topic: "Black Hole Event Horizon", domain: "astronomy", expectedTokens: [/Schwarzschild|Chân trời sự kiện/i, /8\.87|thời gian/i, /Spaghettification|mì Ý/i] },
       { topic: "DNA Replication", domain: "biology", expectedTokens: [/3 TỶ|A-T|C-G/i, /Helicase|DNA Polymerase/i, /mRNA|codon|protein/i] },
       { topic: "PageRank Algorithm", domain: "algorithms", expectedTokens: [/Google|PageRank|phiếu bầu/i, /0\.85|lướt web/i, /PR\(u\)|Markov|lặp lũy thừa/i] },
+      { topic: "Fibonacci and Golden Ratio", domain: "mathematics", expectedTokens: [/Fibonacci|1, 1, 2/i, /1\.618|Tỷ lệ Vàng/i, /137\.5|hướng dương/i] },
+      { topic: "CRISPR Gene Editing", domain: "biology", expectedTokens: [/CRISPR|RNA dẫn đường/i, /Cas9|NGG|PAM/i, /NHEJ|HDR/i] },
+      { topic: "Quantum Entanglement", domain: "physics", expectedTokens: [/vướng víu lượng tử|Bell/i, /Nobel|Einstein|Bell/i, /ánh sáng|mật mã lượng tử/i] },
     ];
     for (const item of curatedWaveTopics) {
       const mockExp = {
@@ -1032,11 +1038,17 @@ describe("M8.9 — Universal Experience Exporter", () => {
     }
   });
 
-  it("16. Guarantees every topic in the 22-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line) with zero 9:16 mobile clipping", async () => {
+  it("16. Guarantees every topic in the 25-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
     const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
     const { getViralHookLines } = await import("./viralMotionBridge.js");
 
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 22, "Autonomous curated catalog must contain 22 topics");
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 25, "Autonomous curated catalog must contain 25 topics");
+
+    const wave50Topics = new Set([
+      "Fibonacci and Golden Ratio",
+      "CRISPR Gene Editing",
+      "Quantum Entanglement",
+    ]);
 
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {
       const hooks = getViralHookLines(entry.topic, entry.topic, "vi");
@@ -1045,12 +1057,13 @@ describe("M8.9 — Universal Experience Exporter", () => {
         2,
         `Catalog topic "${entry.topic}" must return exactly 2 Vietnamese hook lines, got ${JSON.stringify(hooks)}`
       );
+      const maxLen = wave50Topics.has(entry.topic) ? 34 : 38;
       for (let i = 0; i < hooks.length; i++) {
         const line = hooks[i]!.trim();
         assert.ok(line.length > 0, `Catalog topic "${entry.topic}" hook line ${i + 1} must be non-empty`);
         assert.ok(
-          line.length <= 38,
-          `Catalog topic "${entry.topic}" hook line ${i + 1} exceeds 38 chars (${line.length}): "${line}"`
+          line.length <= maxLen,
+          `Catalog topic "${entry.topic}" hook line ${i + 1} exceeds ${maxLen} chars (${line.length}): "${line}"`
         );
       }
     }
