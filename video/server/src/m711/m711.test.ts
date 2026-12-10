@@ -25,11 +25,13 @@ function makeMockRes() {
 }
 
 describe("M7.11 — Unified One-Click Universal Video Creation System", () => {
-  it("resolves real canonical 15 Skills from disk without fabricating host agent receipts", () => {
+  it("resolves real canonical 17 Skills (including Skill 16 & Skill 17) from disk without fabricating host agent receipts", () => {
     const mathSkills = resolveCanonicalSkillsForDomain("mathematics", true);
     assert.ok(mathSkills.some((s) => s.skillId === "supreme-ai-orchestrator" && s.skillFileExists));
     assert.ok(mathSkills.some((s) => s.skillId === "mathematics-visualizer" && s.skillFileExists));
     assert.ok(mathSkills.some((s) => s.skillId === "scientific-accuracy-fact-checker" && s.skillFileExists));
+    assert.ok(mathSkills.some((s) => s.skillId === "universal-debugger" && s.skillFileExists));
+    assert.ok(mathSkills.some((s) => s.skillId === "universal-qa-engineer" && s.skillFileExists));
     assert.ok(mathSkills.every((s) => s.executionMode === "LOCAL_NODE_SPEC_ONLY"));
   });
 

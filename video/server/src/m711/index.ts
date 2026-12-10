@@ -109,6 +109,8 @@ export function resolveCanonicalSkillsForDomain(domain: string, simulationRequir
     { skillId: "storyboard-architect", role: "Visual scene & storyboard planning" },
     { skillId: "audio-narration-engineer", role: "Narration, mixing & subtitle sync" },
     { skillId: "video-rendering-engineer", role: "FFmpeg rendering & media integrity" },
+    { skillId: "universal-qa-engineer", role: "Independent QA inspection, media verification & acceptance" },
+    { skillId: "universal-debugger", role: "Root-cause diagnosis & bounded safe repair on failure" },
   ];
 
   const d = domain.toLowerCase();
