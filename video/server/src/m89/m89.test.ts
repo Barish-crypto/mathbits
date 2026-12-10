@@ -836,13 +836,59 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "            v.draw_genetic_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_photosynthesis_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_newton_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_13_MODES_916_169')",
+      "            v.draw_fourier_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "            v.draw_pendulum_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_15_MODES_916_169')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_13_MODES_916_169/);
+    assert.match(out, /OK_ALL_15_MODES_916_169/);
+
+    // 2b. Verify fourier & pendulum resolve accurately and exhibit strong 30fps motion delta (> 1.5)
+    const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
+    assert.deepEqual(resolveViralVisualMode("Fourier Transform", "Fourier Transform", "mathematics"), {
+      visualMode: "fourier",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Biến đổi Fourier & Phổ FFT", "Fourier", "mathematics"), {
+      visualMode: "fourier",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Simple Pendulum", "Simple Pendulum", "physics"), {
+      visualMode: "pendulum",
+      sortMode: "merge_sort",
+    });
+    assert.deepEqual(resolveViralVisualMode("Con lắc đơn", "Dao động con lắc", "physics"), {
+      visualMode: "pendulum",
+      sortMode: "merge_sort",
+    });
+
+    const motionCheck = [
+      "import sys, numpy as np",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "fonts = {k: v.load_font(v.BOLD_FONTS if 'bold' in k or k=='cap' else v.MONO_FONTS, sz) for k, sz in [('bold_xl',58),('bold_lg',44),('bold_md',36),('bold_sm',30),('bold_xs',24),('mono_md',32),('mono_sm',25),('mono_xs',21),('cap',42)]}",
+      "rect = (52, 420, 1028, 1290)",
+      "accent = (34, 211, 238)",
+      "for fn_name in ('draw_fourier_stage', 'draw_pendulum_stage'):",
+      "    fn = getattr(v, fn_name)",
+      "    for s_idx in range(3):",
+      "        frames = []",
+      "        for step in (0.15, 0.45, 0.75):",
+      "            im = Image.new('RGB', (1080, 1920), (8, 12, 24))",
+      "            dr = ImageDraw.Draw(im)",
+      "            fn(dr, rect, s_idx * 6.0 + step * 6.0, step, s_idx, accent, fonts)",
+      "            crop = np.asarray(im.crop(rect), dtype=np.float32)",
+      "            frames.append(crop)",
+      "        d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
+      "        d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
+      "        assert max(d1, d2) > 1.5, f'{fn_name} stage {s_idx} motion delta too low: {d1:.2f}, {d2:.2f}'",
+      "print('OK_FOURIER_PENDULUM_MOTION_DELTA')",
+    ].join("\n");
+    const motionOut = execFileSync("python", ["-c", motionCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    assert.match(motionOut, /OK_FOURIER_PENDULUM_MOTION_DELTA/);
 
     // 3. Every autonomous CREATE topic must resolve to a 2-line punchy Vietnamese TikTok hook + valid visual mode
-    const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
     const poolTopics: Array<[string, string]> = [
       ["Bitcoin Proof of Work", "cryptography"],
       ["Neural Network Forward Propagation", "ai"],

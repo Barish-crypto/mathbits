@@ -1969,6 +1969,375 @@ def draw_newton_stage(
     draw.text((x0 + pad, y1 - 44), "Đẩy khí nóng xuống dưới => Phản lực đẩy tên lửa vút lên vũ trụ!", font=fonts["mono_xs"], fill=(52, 211, 153))
 
 
+def draw_fourier_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Fourier Transform stages:
+      - Scene 0: Composite multi-frequency wave pulsing in real time
+      - Scene 1: Split into 3 colored constituent sine waves (fundamental + 3rd + 5th harmonics)
+      - Scene 2: Live animated frequency spectrum bars (FFT peaks) with glowing peak markers
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    stage = int(scene_idx) % 3
+
+    col_f1 = (34, 211, 238)    # Cyan - Fundamental
+    col_f3 = (250, 204, 21)    # Amber - 3rd Harmonic
+    col_f5 = (244, 114, 182)   # Rose - 5th Harmonic
+    col_sum = (52, 211, 153)   # Emerald - Composite
+
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "TÍN HIỆU HỖN HỢP: f(t) = sin(ωt) + ⅓sin(3ωt) + ⅕sin(5ωt)", font=fonts["mono_sm"], fill=col_sum)
+        gx0, gy0 = x0 + pad, y0 + 68
+        gx1, gy1 = x1 - pad, y1 - 72
+        gw = max(100, gx1 - gx0)
+        gh = max(100, gy1 - gy0)
+        mid_y = (gy0 + gy1) // 2
+
+        draw.rounded_rectangle([gx0, gy0, gx1, gy1], radius=18, fill=(8, 15, 30), outline=(30, 58, 95), width=2)
+        # Subtle oscilloscope grid
+        for gi in range(1, 4):
+            gy_line = gy0 + int(gh * gi / 4)
+            draw.line([(gx0 + 12, gy_line), (gx1 - 12, gy_line)], fill=(20, 36, 60), width=1)
+        for gi in range(1, 6):
+            gx_line = gx0 + int(gw * gi / 6)
+            draw.line([(gx_line, gy0 + 12), (gx_line, gy1 - 12)], fill=(20, 36, 60), width=1)
+        draw.line([(gx0 + 12, mid_y), (gx1 - 12, mid_y)], fill=(51, 65, 85), width=2)
+
+        # Real-time pulsing composite multi-frequency wave
+        phase = t * 3.8
+        pulse = 0.86 + 0.14 * math.sin(t * 4.6)
+        amp_px = gh * 0.31 * pulse
+        n_pts = 110
+        pts: List[Tuple[int, int]] = []
+        for i in range(n_pts):
+            u = (i / float(n_pts - 1)) * 4.0 * math.pi
+            val = (
+                math.sin(u + phase)
+                + (1.0 / 3.0) * math.sin(3.0 * u + phase * 1.45)
+                + (1.0 / 5.0) * math.sin(5.0 * u + phase * 2.1)
+            )
+            px = int(lerp(gx0 + 18, gx1 - 18, i / float(n_pts - 1)))
+            py = int(max(gy0 + 14, min(gy1 - 14, mid_y - val * amp_px)))
+            pts.append((px, py))
+
+        # Outer neon glow + mid ribbon + bright white core
+        draw.line(pts, fill=(16, 110, 92), width=12)
+        draw.line(pts, fill=col_sum, width=5)
+        draw.line(pts, fill=(220, 255, 245), width=2)
+
+        # Live scanning probe bead
+        probe_idx = int(((t * 0.42) % 1.0) * (n_pts - 1))
+        prx, pry = pts[probe_idx]
+        draw.line([(prx, gy0 + 14), (prx, gy1 - 14)], fill=(52, 211, 153), width=2)
+        draw.ellipse([prx - 16, pry - 16, prx + 16, pry + 16], outline=col_sum, width=3)
+        draw.ellipse([prx - 8, pry - 8, prx + 8, pry + 8], fill=(255, 255, 255))
+
+        # Live amplitude badge
+        amp_norm = (mid_y - pry) / max(1.0, gh * 0.35)
+        badge_x = min(gx1 - 190, max(gx0 + 18, prx - 80))
+        draw.rounded_rectangle([badge_x, gy0 + 14, badge_x + 174, gy0 + 48], radius=10, fill=(15, 23, 42), outline=col_sum, width=2)
+        draw.text((badge_x + 12, gy0 + 20), f"f(t) = {amp_norm:+.2f}", font=fonts["mono_xs"], fill=col_sum)
+
+        draw.text((x0 + pad, y1 - 44), "Mọi sóng phức tạp đều là tổng chồng chập của các sóng sin cơ bản!", font=fonts["mono_xs"], fill=col_sum)
+        return
+
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "PHÂN TÁCH FOURIER: 3 SÓNG SIN THÀNH PHẦN (f₁ + 3f₁ + 5f₁)", font=fonts["mono_sm"], fill=col_f1)
+        top_y = y0 + 68
+        bot_y = y1 - 66
+        avail_h = max(180, bot_y - top_y)
+        gap = 14
+        lane_h = max(50, (avail_h - gap * 2) // 3)
+
+        harmonics = [
+            ("f₁  (1x)", "A = 1.00", 1.0, 1.0, col_f1, 3.4),
+            ("3f₁ (3x)", "A = 0.33", 3.0, 0.72, col_f3, 5.2),
+            ("5f₁ (5x)", "A = 0.20", 5.0, 0.56, col_f5, 7.0),
+        ]
+        for idx_h, (lbl, amp_txt, freq_mult, rel_amp, col, spd) in enumerate(harmonics):
+            ly0 = top_y + idx_h * (lane_h + gap)
+            ly1 = min(bot_y, ly0 + lane_h)
+            if ly1 <= ly0 + 10:
+                continue
+            draw.rounded_rectangle([x0 + pad, ly0, x1 - pad, ly1], radius=16, fill=(12, 20, 38), outline=col, width=2)
+            # Left label column
+            label_w = min(150, int(w * 0.22))
+            draw.text((x0 + pad + 14, ly0 + max(8, lane_h // 2 - 22)), lbl, font=fonts["mono_sm"], fill=col)
+            draw.text((x0 + pad + 14, ly0 + max(28, lane_h // 2 + 4)), amp_txt, font=fonts["mono_xs"], fill=(148, 163, 184))
+
+            wx0 = x0 + pad + label_w + 10
+            wx1 = x1 - pad - 18
+            w_mid = (ly0 + ly1) // 2
+            draw.line([(wx0, w_mid), (wx1, w_mid)], fill=(38, 52, 76), width=1)
+
+            wave_amp = max(8.0, (ly1 - ly0) * 0.36 * rel_amp)
+            pts_h: List[Tuple[int, int]] = []
+            n_samples = 96
+            for i in range(n_samples):
+                frac = i / float(n_samples - 1)
+                u = frac * 4.0 * math.pi * freq_mult
+                yv = math.sin(u + t * spd)
+                px = int(lerp(wx0, wx1, frac))
+                py = int(max(ly0 + 8, min(ly1 - 8, w_mid - yv * wave_amp)))
+                pts_h.append((px, py))
+
+            glow_col = lerp_rgb((12, 20, 38), col, 0.45)
+            draw.line(pts_h, fill=glow_col, width=9)
+            draw.line(pts_h, fill=col, width=4)
+
+            # Moving glowing bead riding each harmonic wave
+            bead_idx = int(((t * (0.28 + 0.08 * idx_h)) % 1.0) * (n_samples - 1))
+            bx, by = pts_h[bead_idx]
+            draw.ellipse([bx - 10, by - 10, bx + 10, by + 10], fill=col, outline=(255, 255, 255), width=2)
+
+        draw.text((x0 + pad, y1 - 44), "Fourier tách riêng từng họa âm f₁, 3f₁, 5f₁ với biên độ chính xác!", font=fonts["mono_xs"], fill=col_f3)
+        return
+
+    # Stage 2: Live animated frequency spectrum bars (FFT peaks) with glowing peak markers
+    draw.text((x0 + pad, y0 + 22), "PHỔ TẦN SỐ FFT: ĐỈNH NĂNG LƯỢNG TẠI f₁, 3f₁, 5f₁", font=fonts["mono_sm"], fill=col_f5)
+    sx0, sy0 = x0 + pad, y0 + 68
+    sx1, sy1 = x1 - pad, y1 - 82
+    sw = max(120, sx1 - sx0)
+    sh = max(120, sy1 - sy0)
+    draw.rounded_rectangle([sx0, sy0, sx1, sy1], radius=18, fill=(8, 15, 30), outline=(30, 58, 95), width=2)
+
+    # Horizontal dB gridlines
+    for gi in range(1, 4):
+        gy = sy0 + int(sh * gi / 4)
+        draw.line([(sx0 + 16, gy), (sx1 - 16, gy)], fill=(22, 38, 64), width=1)
+
+    base_y = sy1 - 36
+    max_bar_h = max(40, base_y - (sy0 + 48))
+    draw.line([(sx0 + 18, base_y), (sx1 - 18, base_y)], fill=(100, 116, 139), width=3)
+
+    n_bins = 18
+    bin_gap = 8
+    inner_w = max(100, sw - 48)
+    bar_w = max(8, (inner_w - bin_gap * (n_bins - 1)) // n_bins)
+    rise = ease_out_cubic(min(1.0, 0.25 + t_norm * 1.4))
+
+    peaks: Dict[int, Tuple[float, Tuple[int, int, int], str]] = {
+        2: (0.94, col_f1, "f₁"),
+        7: (0.62, col_f3, "3f₁"),
+        12: (0.44, col_f5, "5f₁"),
+    }
+
+    # Animated frequency scanner beam
+    scan_x = int(lerp(sx0 + 24, sx1 - 24, (t * 0.35) % 1.0))
+    draw.line([(scan_x, sy0 + 16), (scan_x, base_y)], fill=(30, 64, 110), width=3)
+
+    for bi in range(n_bins):
+        bx0 = sx0 + 24 + bi * (bar_w + bin_gap)
+        bx1 = min(sx1 - 20, bx0 + bar_w)
+        if bx1 <= bx0 + 2:
+            continue
+        if bi in peaks:
+            base_amp, col, lbl = peaks[bi]
+            # Live pulsing FFT peak
+            val = base_amp * rise * (0.90 + 0.10 * math.sin(t * 5.2 + bi * 0.7))
+        else:
+            col = (56, 97, 150)
+            lbl = ""
+            val = (0.07 + 0.08 * (0.5 + 0.5 * math.sin(t * 6.4 + bi * 1.3))) * rise
+
+        bh = max(6, int(max_bar_h * max(0.04, min(1.0, val))))
+        by0 = min(base_y - 6, base_y - bh)
+
+        # Glow + crisp bar
+        if bi in peaks:
+            glow_c = lerp_rgb((8, 15, 30), col, 0.42)
+            draw.rounded_rectangle([max(sx0 + 12, bx0 - 4), max(sy0 + 12, by0 - 4), min(sx1 - 12, bx1 + 4), base_y], radius=8, fill=glow_c)
+        draw.rounded_rectangle([bx0, by0, bx1, base_y], radius=6, fill=col)
+
+        # Glowing peak marker above each major harmonic peak
+        if bi in peaks:
+            mx = (bx0 + bx1) // 2
+            my = max(sy0 + 22, by0 - 14)
+            pulse_r = 12 + int(4 * (0.5 + 0.5 * math.sin(t * 7.0 + bi)))
+            draw.ellipse([mx - pulse_r, my - pulse_r, mx + pulse_r, my + pulse_r], outline=col, width=3)
+            draw.ellipse([mx - 6, my - 6, mx + 6, my + 6], fill=(255, 255, 255))
+            draw.text((mx - 14, max(sy0 + 6, my - 34)), lbl, font=fonts["mono_xs"], fill=col)
+            draw.text((mx - 12, base_y + 8), lbl, font=fonts["mono_xs"], fill=col)
+
+    draw.text((x0 + pad, y1 - 44), "Thuật toán FFT tìm đỉnh phổ tần số siêu nhanh trong O(N log N)!", font=fonts["mono_xs"], fill=col_f1)
+
+
+def draw_pendulum_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 high-motion 30fps Simple Pendulum stages (Stage 0–2):
+      - Smooth swinging simple pendulum bob with glowing arc trail
+      - Pivot angle indicator (live arc sector + θ degree readout)
+      - Live animated Kinetic Energy (KE) vs Potential Energy (PE) swap bars
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    stage = int(scene_idx) % 3
+    is_tall = h >= 620
+
+    stage_headers = [
+        ("CON LẮC ĐƠN: T = 2π·√(L/g) — CHU KỲ ĐỘC LẬP KHỐI LƯỢNG", (34, 211, 238)),
+        ("CHUYỂN HÓA NĂNG LƯỢNG: ĐỘNG NĂNG (KE) <-> THẾ NĂNG (PE)", (250, 204, 21)),
+        ("BẢO TOÀN CƠ NĂNG: KE + PE = CONST  (TẠI ĐÁY v = MAX)", (52, 211, 153)),
+    ]
+    hdr_txt, hdr_col = stage_headers[stage]
+    draw.text((x0 + pad, y0 + 22), hdr_txt, font=fonts["mono_sm"], fill=hdr_col)
+
+    # Physics motion parameters (high-motion 30fps swing)
+    omega = 2.65
+    theta_max = math.radians(44.0 if stage == 2 else 40.0)
+    theta = theta_max * math.sin(omega * t)
+    theta_deg = math.degrees(theta)
+
+    pe_ratio = max(0.0, min(1.0, (theta / max(1e-6, theta_max)) ** 2))
+    ke_ratio = max(0.0, min(1.0, 1.0 - pe_ratio))
+
+    col_ke = (34, 211, 238)    # Cyan - Kinetic Energy
+    col_pe = (251, 146, 60)    # Amber-Orange - Potential Energy
+    col_tot = (52, 211, 153)   # Emerald - Total Energy
+
+    # Responsive geometry for 9:16 portrait vs 16:9 landscape
+    if is_tall:
+        px = (x0 + x1) // 2
+        py = y0 + 96
+        rod_len = min(int(w * 0.38), int(h * 0.43))
+        panel_rect = (x0 + pad, y0 + int(h * 0.69), x1 - pad, y1 - 62)
+    else:
+        px = x0 + int(w * 0.33)
+        py = y0 + 86
+        rod_len = min(int(w * 0.25), int(h * 0.56))
+        panel_rect = (x0 + int(w * 0.61), y0 + 74, x1 - pad, y1 - 62)
+
+    # Support ceiling beam
+    beam_half = min(140, int(rod_len * 0.55))
+    draw.rounded_rectangle([px - beam_half, py - 14, px + beam_half, py - 2], radius=6, fill=(51, 65, 85), outline=(148, 163, 184), width=2)
+
+    # Dashed vertical equilibrium line (theta = 0)
+    for dy in range(12, rod_len + 24, 18):
+        y_a = py + dy
+        y_b = min(py + rod_len + 24, y_a + 10)
+        draw.line([(px, y_a), (px, y_b)], fill=(51, 65, 85), width=2)
+
+    # Faint full swing trajectory arc
+    arc_box = [px - rod_len, py - rod_len, px + rod_len, py + rod_len]
+    max_deg = math.degrees(theta_max)
+    draw.arc(arc_box, start=90.0 - max_deg, end=90.0 + max_deg, fill=(30, 58, 95), width=3)
+
+    # Pivot angle indicator (glowing sector arc + degree readout)
+    ind_r = max(36, int(rod_len * 0.24))
+    ind_box = [px - ind_r, py - ind_r, px + ind_r, py + ind_r]
+    a_start = min(90.0, 90.0 - theta_deg)
+    a_end = max(90.0, 90.0 - theta_deg)
+    if a_end - a_start >= 1.0:
+        draw.arc(ind_box, start=a_start, end=a_end, fill=(250, 204, 21), width=5)
+    angle_lbl = f"θ = {theta_deg:+5.1f}°"
+    lbl_x = px + (ind_r + 14 if theta_deg >= 0 else -(ind_r + 132))
+    lbl_x = max(x0 + pad, min(x1 - pad - 130, lbl_x))
+    draw.rounded_rectangle([lbl_x, py + 12, lbl_x + 126, py + 44], radius=10, fill=(15, 23, 42), outline=(250, 204, 21), width=2)
+    draw.text((lbl_x + 10, py + 18), angle_lbl, font=fonts["mono_xs"], fill=(250, 204, 21))
+
+    # Glowing arc trail (24 fading past positions)
+    trail_pts: List[Tuple[int, int]] = []
+    n_trail = 24
+    for k in range(n_trail, 0, -1):
+        th_past = theta_max * math.sin(omega * (t - k * 0.020))
+        tx = int(px + rod_len * math.sin(th_past))
+        ty = int(py + rod_len * math.cos(th_past))
+        trail_pts.append((tx, ty))
+    bx = int(px + rod_len * math.sin(theta))
+    by = int(py + rod_len * math.cos(theta))
+    trail_pts.append((bx, by))
+
+    bob_col = lerp_rgb(col_pe, col_ke, ke_ratio)
+    for idx_t in range(len(trail_pts) - 1):
+        frac = (idx_t + 1) / float(len(trail_pts))
+        tcol = lerp_rgb((10, 17, 34), bob_col, frac * 0.85)
+        draw.line([trail_pts[idx_t], trail_pts[idx_t + 1]], fill=tcol, width=max(2, int(12 * frac)))
+        if idx_t % 3 == 0:
+            tr = max(2, int(7 * frac))
+            ptx, pty = trail_pts[idx_t]
+            draw.ellipse([ptx - tr, pty - tr, ptx + tr, pty + tr], fill=tcol)
+
+    # Pendulum rod (outer glow + bright metallic core)
+    draw.line([(px, py), (bx, by)], fill=(71, 85, 105), width=7)
+    draw.line([(px, py), (bx, by)], fill=(226, 232, 240), width=3)
+
+    # Pivot mount pin
+    draw.ellipse([px - 10, py - 10, px + 10, py + 10], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+
+    # Tangent velocity vector arrow on the bob
+    v_dir = 1.0 if math.cos(omega * t) >= 0 else -1.0
+    v_mag = math.sqrt(ke_ratio) * 68.0
+    if v_mag > 8.0:
+        vx = int(bx + v_dir * v_mag * math.cos(theta))
+        vy = int(by - v_dir * v_mag * math.sin(theta))
+        draw.line([(bx, by), (vx, vy)], fill=col_ke, width=4)
+        draw.ellipse([vx - 5, vy - 5, vx + 5, vy + 5], fill=(255, 255, 255))
+
+    # Glowing pendulum bob
+    r_bob = 28 if is_tall else 24
+    halo_r = r_bob + 9 + int(4 * ke_ratio)
+    draw.ellipse([bx - halo_r, by - halo_r, bx + halo_r, by + halo_r], outline=bob_col, width=3)
+    draw.ellipse([bx - r_bob, by - r_bob, bx + r_bob, by + r_bob], fill=bob_col, outline=(255, 255, 255), width=3)
+    draw.ellipse([bx - r_bob // 2, by - r_bob // 2, bx - 2, by - 2], fill=(255, 255, 255))
+
+    # Live animated Kinetic Energy (KE) vs Potential Energy (PE) swap bars panel
+    px0, py0, px1, py1 = panel_rect
+    pw = max(120, px1 - px0)
+    ph = max(110, py1 - py0)
+    draw.rounded_rectangle([px0, py0, px1, py1], radius=18, fill=(12, 20, 38), outline=(45, 68, 102), width=2)
+    draw.text((px0 + 18, py0 + 12), "NĂNG LƯỢNG TỨC THỜI (KE + PE = 100%)", font=fonts["mono_xs"], fill=col_tot)
+
+    bar_left = px0 + 18
+    bar_right = px1 - 18
+    bar_track_w = max(60, bar_right - bar_left)
+    ke_pct = int(round(ke_ratio * 100))
+    pe_pct = 100 - ke_pct
+
+    bars_spec = [
+        ("ĐỘNG NĂNG  (KE)", ke_ratio, ke_pct, col_ke),
+        ("THẾ NĂNG   (PE)", pe_ratio, pe_pct, col_pe),
+    ]
+    bar_h = max(18, min(30, (ph - 76) // 2))
+    row_step = max(bar_h + 26, (ph - 44) // 2)
+    for bi, (blbl, ratio, pct, bcol) in enumerate(bars_spec):
+        ry_lbl = py0 + 40 + bi * row_step
+        ry_bar = ry_lbl + 22
+        ry_bar_bot = min(py1 - 10, ry_bar + bar_h)
+        if ry_bar_bot <= ry_bar + 4:
+            continue
+        draw.text((bar_left, ry_lbl), f"{blbl}:  {pct:3d}%", font=fonts["mono_xs"], fill=bcol)
+        draw.rounded_rectangle([bar_left, ry_bar, bar_right, ry_bar_bot], radius=8, fill=(20, 32, 56), outline=(51, 65, 85), width=1)
+        fill_w = max(10, int(bar_track_w * max(0.02, min(1.0, ratio))))
+        fill_x1 = min(bar_right, bar_left + fill_w)
+        draw.rounded_rectangle([bar_left, ry_bar, fill_x1, ry_bar_bot], radius=8, fill=bcol)
+        # Bright specular cap at leading edge
+        cap_x0 = max(bar_left, fill_x1 - 6)
+        draw.rounded_rectangle([cap_x0, ry_bar + 2, fill_x1, max(ry_bar + 3, ry_bar_bot - 2)], radius=3, fill=(255, 255, 255))
+
+    footers = [
+        "Quả nặng gấp 10 lần vẫn dao động CÙNG CHU KỲ nếu chiều dài L không đổi!",
+        "Động năng KE đạt cực đại ở đáy, chuyển hóa trọn vẹn thành Thế năng PE ở 2 biên!",
+        "Tổng cơ năng KE + PE luôn không đổi trong dao động điều hòa lý tưởng!",
+    ]
+    draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -2036,6 +2405,8 @@ def main() -> None:
         "genetic": "KEY: Chọn lọc -> Lai ghép -> Đột biến -> Hội tụ tối ưu",
         "photosynthesis": "KEY: 6CO2 + 6H2O + Ánh sáng -> C6H12O6 + 6O2",
         "newton": "KEY: ΣF=0 (Quán tính) | F = m·a | F_phản = -F_đẩy",
+        "fourier": "KEY: F(ω) = ∫ f(t)·e^(-iωt) dt  |  FFT: O(N log N)",
+        "pendulum": "KEY: T = 2π·√(L/g)  |  KE + PE = Const (Bảo toàn cơ năng)",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -2148,6 +2519,10 @@ def main() -> None:
             draw_photosynthesis_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "newton":
             draw_newton_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "fourier":
+            draw_fourier_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "pendulum":
+            draw_pendulum_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
