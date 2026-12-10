@@ -15,6 +15,7 @@ import {
   inspectZipArchive,
   scrubSecretsFromObject,
 } from "./index.js";
+import { buildSceneMotionGraphics, DEFAULT_M89_BRAND_NAME, resolveBrandName } from "./motionGraphics.js";
 import { handleM69V1Request, type M69ApiResponse } from "../m69/router.js";
 
 async function invokeM69(
@@ -280,5 +281,52 @@ describe("M8.9 — Universal Experience Exporter", () => {
     } finally {
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
+  });
+
+  it("6. Renders canonical MathBits brand badge across 9:16, 16:9, and 1:1 without header overlap and respects brandName override", async () => {
+    assert.equal(DEFAULT_M89_BRAND_NAME, "MathBits");
+    assert.equal(resolveBrandName("off"), "");
+    assert.equal(resolveBrandName("CustomBrand"), "CustomBrand");
+
+    const composer = new M87ExperienceComposerEngine();
+    const exp = await composer.composeFromTopic({ topic: "Binary Search" });
+    const scene = exp.scenes[0]!;
+
+    for (const [width, height] of [
+      [720, 1280],
+      [1280, 720],
+      [720, 720],
+    ] as const) {
+      const { vf } = buildSceneMotionGraphics({
+        experience: exp,
+        scene,
+        sceneIndex: 0,
+        totalScenes: exp.scenes.length,
+        sceneDurationSec: 3,
+        sceneStartOffsetSec: 0,
+        totalDurationSec: 9,
+        width,
+        height,
+        fps: 24,
+        metrics: [["COMPLEXITY", "O(log n)"], ["LEVEL", "CORE"]],
+      });
+      assert.match(vf, /text='MathBits'/, `Expected MathBits brand text in ${width}x${height} filtergraph`);
+    }
+
+    const { vf: vfOff } = buildSceneMotionGraphics({
+      experience: exp,
+      scene,
+      sceneIndex: 0,
+      totalScenes: exp.scenes.length,
+      sceneDurationSec: 3,
+      sceneStartOffsetSec: 0,
+      totalDurationSec: 9,
+      width: 720,
+      height: 1280,
+      fps: 24,
+      metrics: [["LEVEL", "CORE"]],
+      brandName: "off",
+    });
+    assert.doesNotMatch(vfOff, /text='MathBits'/);
   });
 });

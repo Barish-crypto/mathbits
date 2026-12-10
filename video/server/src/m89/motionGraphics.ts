@@ -531,6 +531,14 @@ function buildDomainCenterpiece(params: {
   return f;
 }
 
+export const DEFAULT_M89_BRAND_NAME = "MathBits";
+
+export function resolveBrandName(brandName?: string): string {
+  const raw = String(brandName ?? process.env.BRAND_NAME ?? DEFAULT_M89_BRAND_NAME).trim();
+  if (!raw || /^(off|none|false|0)$/i.test(raw)) return "";
+  return raw;
+}
+
 export interface SceneFilterGraphInput {
   experience: M87ComposedExperience;
   scene: M87ComposedScene;
@@ -543,6 +551,7 @@ export interface SceneFilterGraphInput {
   height: number;
   fps: number;
   metrics: Array<[string, string]>;
+  brandName?: string;
 }
 
 export interface SceneFilterGraphResult {
@@ -591,10 +600,20 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   filters.push(`drawbox=x=0:y=0:w=${width}:h=${topBarH}:color=0x000000@0.28:t=fill`);
   filters.push(`drawbox=x=0:y=${height - botBarH}:w=${width}:h=${botBarH}:color=0x000000@0.35:t=fill`);
 
-  // Header pill: DOMAIN | SCENE i/N
+  // Header pill: DOMAIN | SCENE i/N (left) + Brand badge (right)
   const pillY = Math.round(height * (isPortrait ? 0.045 : 0.035));
   const pillH = Math.max(28, Math.round(height * (isPortrait ? 0.032 : 0.052)));
-  const pillW = Math.min(contentW, Math.round(width * (isPortrait ? 0.62 : 0.36)));
+  const brandLabel = resolveBrandName(input.brandName);
+  const brandGap = 12;
+  const brandFontSize = Math.max(13, Math.round(pillH * 0.48));
+  const brandW = brandLabel
+    ? Math.min(
+        Math.round(contentW * (isPortrait ? 0.32 : 0.22)),
+        Math.max(108, Math.round(brandLabel.length * brandFontSize * 0.68) + 32)
+      )
+    : 0;
+  const maxPillW = brandLabel ? Math.max(180, contentW - brandW - brandGap) : contentW;
+  const pillW = Math.min(maxPillW, Math.round(width * (isPortrait ? 0.60 : 0.36)));
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=${pillW}:h=${pillH}:color=0x0f172a@0.85:t=fill`);
   filters.push(`drawbox=x=${padX}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
 
@@ -610,6 +629,20 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
     }
   );
   if (pillText) filters.push(pillText);
+
+  if (brandLabel && brandW > 0) {
+    const brandX = padX + contentW - brandW;
+    filters.push(`drawbox=x=${brandX}:y=${pillY}:w=${brandW}:h=${pillH}:color=0x0f172a@0.90:t=fill`);
+    filters.push(`drawbox=x=${brandX + brandW - 5}:y=${pillY}:w=5:h=${pillH}:color=0x${theme.accent}@0.98:t=fill`);
+    const brandDt = drawTextFilter(fontBold, brandLabel, {
+      x: `${brandX}+(${brandW}-text_w)/2`,
+      y: pillY + Math.round((pillH - brandFontSize) / 2),
+      fontsize: brandFontSize,
+      fontcolor: "0xffffff",
+      shadow: true,
+    });
+    if (brandDt) filters.push(brandDt);
+  }
 
   // Topic Title (bold, wrapped)
   const titleFontSize = Math.max(24, Math.round((isPortrait ? width : height) * (isPortrait ? 0.054 : 0.052)));
@@ -781,6 +814,20 @@ export function buildSceneMotionGraphics(input: SceneFilterGraphInput): SceneFil
   filters.push(
     `drawbox=x=${padX}:y=${progY}:w='max(12,floor(${contentW}*min(1,(${startOffStr}+t)/${totalDurStr})))':h=${progH}:color=0x${theme.accent}@0.98:t=fill`
   );
+
+  // Subtle footer brand signature below progress bar
+  if (brandLabel) {
+    const footerSize = Math.max(12, Math.round(botBarH * 0.18));
+    const footerTop = progY + progH;
+    const footerY = footerTop + Math.max(4, Math.round((height - footerTop - footerSize) / 2));
+    const footerDt = drawTextFilter(fontMono, brandLabel, {
+      x: `${padX + contentW}-text_w`,
+      y: Math.min(height - footerSize - 4, footerY),
+      fontsize: footerSize,
+      fontcolor: "0x94a3b8@0.85",
+    });
+    if (footerDt) filters.push(footerDt);
+  }
 
   // Smooth scene fade in/out transitions
   const fadeDur = Math.min(0.32, sceneDurationSec / 5);
