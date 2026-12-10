@@ -125,6 +125,67 @@ def _summarize_positions(raw_positions):
     }
 
 
+def _ema(values, period):
+    if len(values) < period:
+        return None
+    k = 2.0 / (period + 1)
+    ema = sum(values[:period]) / period
+    for v in values[period:]:
+        ema = v * k + ema * (1.0 - k)
+    return ema
+
+
+def _atr14_points(rates, point):
+    if len(rates) < 15 or point <= 0:
+        return None
+    trs = []
+    for i in range(1, len(rates)):
+        high = float(rates[i]["high"])
+        low = float(rates[i]["low"])
+        prev_close = float(rates[i - 1]["close"])
+        trs.append(max(high - low, abs(high - prev_close), abs(low - prev_close)))
+    if len(trs) < 14:
+        return None
+    return round((sum(trs[-14:]) / 14.0) / point, 1)
+
+
+def _has_ohlc(bar):
+    if isinstance(bar, dict):
+        return "close" in bar and "high" in bar and "low" in bar
+    names = getattr(getattr(bar, "dtype", None), "names", None)
+    return bool(names and "close" in names and "high" in names and "low" in names)
+
+
+def _analyze_tf(rates, point):
+    if rates is None or len(rates) == 0:
+        return None
+    closes = [float(r["close"]) for r in rates]
+    highs = [float(r["high"]) for r in rates]
+    lows = [float(r["low"]) for r in rates]
+    last_close = closes[-1]
+    ema20 = _ema(closes, 20)
+    ema50 = _ema(closes, 50)
+    if ema20 is not None and ema50 is not None:
+        if last_close > ema20 > ema50:
+            bias = "BULLISH"
+        elif last_close < ema20 < ema50:
+            bias = "BEARISH"
+        else:
+            bias = "NEUTRAL"
+    else:
+        bias = "INSUFFICIENT_BARS"
+    lookback = min(20, len(highs))
+    return {
+        "close": round(last_close, 2),
+        "ema20": round(ema20, 2) if ema20 is not None else None,
+        "ema50": round(ema50, 2) if ema50 is not None else None,
+        "bias": bias,
+        "atr14_points": _atr14_points(rates, point),
+        "swing_high_20": round(max(highs[-lookback:]), 2),
+        "swing_low_20": round(min(lows[-lookback:]), 2),
+    }
+
+
 def _read(api, symbol, offset, now, news_csv):
     info = api.account_info()
     term = api.terminal_info()
@@ -181,14 +242,35 @@ def _read(api, symbol, offset, now, news_csv):
     snap["tick_lag_sec"] = round(tick_lag)
 
     bars = {}
+    mtf = {}
+    bull_count = 0
+    bear_count = 0
     for name, period in BAR_PERIODS.items():
-        rates = api.copy_rates_from_pos(symbol, getattr(api, "TIMEFRAME_" + name), 1, 1)
+        rates = api.copy_rates_from_pos(symbol, getattr(api, "TIMEFRAME_" + name), 1, 60)
         if rates is None or len(rates) == 0:
             bars[name] = None
+            mtf[name] = None
             continue
-        close_utc = server_to_utc(int(rates[0]["time"]), offset) + datetime.timedelta(seconds=period)
+        last_bar = rates[-1]
+        close_utc = server_to_utc(int(last_bar["time"]), offset) + datetime.timedelta(seconds=period)
         bars[name] = {"closed_utc": close_utc.isoformat(), "age_sec": round((now - close_utc).total_seconds())}
+        if _has_ohlc(last_bar):
+            tf_info = _analyze_tf(rates, sym.point)
+            mtf[name] = tf_info
+            if tf_info["bias"] == "BULLISH":
+                bull_count += 1
+            elif tf_info["bias"] == "BEARISH":
+                bear_count += 1
+        else:
+            mtf[name] = None
     snap["closed_bars"] = bars
+    snap["mtf_summary"] = mtf
+    snap["mtf_alignment"] = {
+        "bullish": bull_count,
+        "bearish": bear_count,
+        "total": len(BAR_PERIODS),
+        "dominant": "BULLISH" if bull_count > bear_count else ("BEARISH" if bear_count > bull_count else "NEUTRAL"),
+    }
 
     reasons = []
     if tick_lag > TICK_LIMIT_SEC:

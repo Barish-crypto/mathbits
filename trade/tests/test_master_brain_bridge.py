@@ -177,5 +177,18 @@ class BridgeTest(unittest.TestCase):
         self.assertEqual(json.loads(raw.decode("utf-8"))["mt5_connection"], "Unavailable")
 
 
+    def test_mtf_summary_computes_bullish_alignment_and_atr(self):
+        # 60 rising bars -> close > ema20 > ema50 => BULLISH
+        rates = [
+            {"time": 1000 + i * 60, "high": 2400.0 + i * 0.5 + 0.4, "low": 2400.0 + i * 0.5 - 0.4, "close": 2400.0 + i * 0.5}
+            for i in range(60)
+        ]
+        info = self.mod._analyze_tf(rates, 0.01)
+        self.assertEqual(info["bias"], "BULLISH")
+        self.assertGreater(info["ema20"], info["ema50"])
+        self.assertGreater(info["atr14_points"], 0)
+        self.assertEqual(info["swing_high_20"], round(max(r["high"] for r in rates[-20:]), 2))
+
+
 if __name__ == "__main__":
     unittest.main()
