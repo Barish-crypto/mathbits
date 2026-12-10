@@ -1103,6 +1103,134 @@ export function buildSemanticExperiencePlan(
   const engineSource: M87SceneModelBinding["engineSource"] =
     modelId === "alg_gradient_descent" ? "m84_algorithm" : "m85_science";
 
+  if (/photosynthesis|quang hợp/i.test(topic)) {
+    const photoConcepts = ["Light Reaction (H2O -> ATP + O2)", "Calvin Cycle (CO2 -> Glucose)", "Balanced Equation 6CO2 + 6H2O -> C6H12O6 + 6O2"];
+    return {
+      semanticContext,
+      title: `${topic} — Light Reaction & Calvin Cycle`,
+      description: `Interactive 3-scene biology experience covering chloroplast light capture, Calvin cycle CO2 fixation, and the balanced photosynthesis equation.`,
+      domain: "biology",
+      templateId,
+      learningObjectives: [
+        { objectiveId: "obj-photo-1", statement: "Explain how chlorophyll uses sunlight to split H2O into ATP and O2.", targetConcepts: [photoConcepts[0]!], masteryClaimAllowed: false, assessmentHint: "Track photon input and oxygen release." },
+        { objectiveId: "obj-photo-2", statement: "Describe how the Calvin Cycle converts CO2 + ATP into Glucose.", targetConcepts: [photoConcepts[1]!], masteryClaimAllowed: false, assessmentHint: "Trace carbon fixation in the stroma." },
+        { objectiveId: "obj-photo-3", statement: "Verify stoichiometry in 6CO2 + 6H2O -> C6H12O6 + 6O2.", targetConcepts: [photoConcepts[2]!], masteryClaimAllowed: false, assessmentHint: "Balance 6 C, 12 H, and 18 O atoms." },
+      ],
+      scenes: [
+        {
+          sceneKey: "photo_light_capture",
+          title: "1. Light Reaction in Chloroplasts",
+          purpose: "Capture sunlight photons to split H2O into ATP and release O2.",
+          objectiveIndex: 0,
+          concepts: [photoConcepts[0]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps Chloroplast Light Reaction Animation",
+          narrationScript: "Chlorophyll absorbs sunlight photons to split water molecules, generating ATP and releasing oxygen gas.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "photo_calvin_cycle",
+          title: "2. Calvin Cycle Carbon Fixation",
+          purpose: "Use ATP and NADPH to assemble CO2 into glucose (C6H12O6).",
+          objectiveIndex: 1,
+          concepts: [photoConcepts[1]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps Rotating Calvin Cycle Animation",
+          narrationScript: "The Calvin Cycle uses ATP energy to fix atmospheric CO2 into energy-rich glucose molecules.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "photo_equation_summary",
+          title: "3. Balanced Photosynthesis Equation",
+          purpose: "Summarize 6CO2 + 6H2O + Light -> C6H12O6 + 6O2.",
+          objectiveIndex: 2,
+          concepts: [photoConcepts[2]!],
+          executionPolicy: "user_controlled",
+          durationSec: 6,
+          layout: "simulation_with_parameter_panel",
+          primaryVisualElement: "Balanced 6CO2 + 6H2O -> C6H12O6 + 6O2 Summary Stage",
+          narrationScript: "Six CO2 and six H2O molecules under sunlight yield one glucose molecule and six O2 molecules.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+      ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  if (/newton|cơ học newton/i.test(topic)) {
+    const newtonConcepts = ["First Law (Inertia, ΣF=0)", "Second Law (F = m·a)", "Third Law (Action-Reaction)"];
+    return {
+      semanticContext,
+      title: `${topic} — Three Laws of Motion`,
+      description: `Interactive 3-scene physics experience covering inertia, F = m·a acceleration vs mass, and action-reaction rocket propulsion.`,
+      domain: "physics",
+      templateId,
+      learningObjectives: [
+        { objectiveId: "obj-newton-1", statement: "Explain constant-velocity motion under zero net force (inertia).", targetConcepts: [newtonConcepts[0]!], masteryClaimAllowed: false, assessmentHint: "Observe frictionless satellite motion." },
+        { objectiveId: "obj-newton-2", statement: "Calculate acceleration a = F/m for 2 kg vs 8 kg masses under 20 N.", targetConcepts: [newtonConcepts[1]!], masteryClaimAllowed: false, assessmentHint: "Compare 10 m/s^2 vs 2.5 m/s^2." },
+        { objectiveId: "obj-newton-3", statement: "Connect rocket exhaust thrust (-F) to upward reaction force (+F).", targetConcepts: [newtonConcepts[2]!], masteryClaimAllowed: false, assessmentHint: "Identify equal and opposite force pairs." },
+      ],
+      scenes: [
+        {
+          sceneKey: "newton_first_law",
+          title: "1. First Law: Inertia in Deep Space",
+          purpose: "Show constant velocity v = 7.8 km/s when net force is zero.",
+          objectiveIndex: 0,
+          concepts: [newtonConcepts[0]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps Frictionless Satellite Inertia Stage",
+          narrationScript: "With zero friction and zero net force, an object in motion keeps moving at constant velocity forever.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "newton_second_law",
+          title: "2. Second Law: F = m · a Race",
+          purpose: "Compare 2 kg (10 m/s^2) vs 8 kg (2.5 m/s^2) under equal 20 N force.",
+          objectiveIndex: 1,
+          concepts: [newtonConcepts[1]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "30fps F=ma Mass Acceleration Race",
+          narrationScript: "Under the same 20 N force, a 2 kg mass accelerates 4 times faster than an 8 kg mass.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "newton_third_law",
+          title: "3. Third Law: Rocket Action-Reaction",
+          purpose: "Demonstrate downward exhaust force (-F) generating upward thrust (+F).",
+          objectiveIndex: 2,
+          concepts: [newtonConcepts[2]!],
+          executionPolicy: "user_controlled",
+          durationSec: 6,
+          layout: "simulation_with_parameter_panel",
+          primaryVisualElement: "30fps Rocket Action-Reaction Launch Stage",
+          narrationScript: "As a rocket expels hot exhaust downward, an equal and opposite reaction force propels it upward into orbit.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+      ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(topic)) {
     const chemConcepts = ["Bohr Atomic Shells (Carbon Z=6)", "Logarithmic pH Scale", "Balanced Reaction 2H2 + O2 -> 2H2O"];
     return {
