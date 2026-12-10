@@ -1862,6 +1862,81 @@ def draw_photosynthesis_stage(
     draw.text((x0 + pad, y1 - 44), "Nhà máy năng lượng mặt trời sạch lớn nhất hành tinh!", font=fonts["mono_xs"], fill=(250, 204, 21))
 
 
+def draw_newton_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps Newtonian Mechanics stages:
+      - Scene 0: 1st Law (Inertia) — Satellite gliding at constant v in frictionless space (Sum F = 0)
+      - Scene 1: 2nd Law (F = m*a) — Equal 20N force accelerating 2kg (4x faster) vs 8kg mass
+      - Scene 2: 3rd Law (Action-Reaction) — Rocket thrust down (-F) launching rocket upward (+F)
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    cx, cy = (x0 + x1) // 2, y0 + int(h * 0.52)
+    stage = int(scene_idx) % 3
+
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "ĐỊNH LUẬT I NEWTON: QUÁN TÍNH (ΣF = 0 => v = CONST)", font=fonts["mono_sm"], fill=accent)
+        # Frictionless trajectory track
+        draw.line([(x0 + pad, cy), (x1 - pad, cy)], fill=(51, 65, 85), width=3)
+        sx = int(lerp(x0 + pad + 44, x1 - pad - 60, (t * 0.35) % 1.0))
+        # Satellite body + solar wings
+        draw.rounded_rectangle([sx - 28, cy - 20, sx + 28, cy + 20], radius=8, fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+        draw.rounded_rectangle([sx - 56, cy - 10, sx - 32, cy + 10], radius=4, fill=(167, 139, 250))
+        draw.rounded_rectangle([sx + 32, cy - 10, sx + 56, cy + 10], radius=4, fill=(167, 139, 250))
+        # Constant velocity vector arrow
+        draw.line([(sx + 58, cy), (sx + 108, cy)], fill=(52, 211, 153), width=4)
+        draw.text((sx - 36, cy - 52), "v = 7.8 km/s", font=fonts["mono_xs"], fill=(52, 211, 153))
+        draw.text((x0 + pad, y1 - 44), "Không ma sát, không ngoại lực => Bay thẳng đều mãi mãi!", font=fonts["mono_xs"], fill=(203, 213, 225))
+        return
+
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "ĐỊNH LUẬT II NEWTON: F = m · a  (CÙNG LỰC F = 20N)", font=fonts["mono_sm"], fill=(250, 204, 21))
+        track_w = max(120, w - pad * 2 - 140)
+        prog = min(1.0, t_norm * 1.1)
+        # Light mass m=2kg -> a=10 m/s^2 (moves 4x farther!)
+        y_top = y0 + int(h * 0.32)
+        x_light = int(x0 + pad + 40 + track_w * (prog * prog))
+        draw.line([(x0 + pad, y_top + 48), (x1 - pad, y_top + 48)], fill=(51, 65, 85), width=3)
+        draw.rounded_rectangle([x_light, y_top, x_light + 76, y_top + 46], radius=10, fill=(52, 211, 153), outline=(255, 255, 255), width=2)
+        draw.text((x_light + 14, y_top + 12), "2 kg", font=fonts["mono_sm"], fill=(2, 6, 23))
+        draw.text((x0 + pad, y_top - 32), "m = 2 kg  =>  a = 20 / 2 = 10.0 m/s² (NHANH GẤP 4x!)", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+        # Heavy mass m=8kg -> a=2.5 m/s^2
+        y_bot = y0 + int(h * 0.62)
+        x_heavy = int(x0 + pad + 40 + track_w * 0.25 * (prog * prog))
+        draw.line([(x0 + pad, y_bot + 62), (x1 - pad, y_bot + 62)], fill=(51, 65, 85), width=3)
+        draw.rounded_rectangle([x_heavy, y_bot, x_heavy + 108, y_bot + 60], radius=12, fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+        draw.text((x_heavy + 26, y_bot + 18), "8 kg", font=fonts["mono_sm"], fill=(255, 255, 255))
+        draw.text((x0 + pad, y_bot - 32), "m = 8 kg  =>  a = 20 / 8 = 2.5 m/s²", font=fonts["mono_xs"], fill=(248, 113, 113))
+        draw.text((x0 + pad, y1 - 44), "Khối lượng càng lớn, gia tốc a = F/m càng nhỏ!", font=fonts["mono_xs"], fill=(250, 204, 21))
+        return
+
+    # Scene 2: 3rd Law — Action-Reaction Rocket Launch
+    draw.text((x0 + pad, y0 + 22), "ĐỊNH LUẬT III NEWTON: PHẢN LỰC TÊN LỬA (F_phản = -F_đẩy)", font=fonts["mono_sm"], fill=(52, 211, 153))
+    lift = ease_in_out_cubic(min(1.0, t_norm * 1.15))
+    ry = int(lerp(y1 - 155, y0 + 115, lift))
+    # Rocket body
+    draw.polygon([(cx, ry - 44), (cx - 24, ry - 6), (cx + 24, ry - 6)], fill=(244, 63, 94))
+    draw.rounded_rectangle([cx - 24, ry - 6, cx + 24, ry + 54], radius=6, fill=(226, 232, 240), outline=(56, 189, 248), width=2)
+    # Exhaust flame downward
+    flame_h = 36 + int(18 * (0.5 + 0.5 * math.sin(t * 20.0)))
+    draw.polygon([(cx - 16, ry + 54), (cx + 16, ry + 54), (cx, ry + 54 + flame_h)], fill=(251, 146, 60))
+    # Force arrows
+    draw.line([(cx + 64, ry + 40), (cx + 64, ry - 36)], fill=(52, 211, 153), width=5)
+    draw.text((cx + 78, ry - 26), "+F PHẢN LỰC", font=fonts["mono_xs"], fill=(52, 211, 153))
+    draw.line([(cx - 64, ry + 10), (cx - 64, ry + 84)], fill=(244, 63, 94), width=5)
+    draw.text((cx - 188, ry + 48), "-F KHÍ PHỤT", font=fonts["mono_xs"], fill=(248, 113, 113))
+    draw.text((x0 + pad, y1 - 44), "Đẩy khí nóng xuống dưới => Phản lực đẩy tên lửa vút lên vũ trụ!", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+
 # ---------------------------------------------------------------------------
 # MAIN RENDER LOOP (ZERO black intro, balanced full-frame 9:16 layout!)
 # ---------------------------------------------------------------------------
@@ -1928,6 +2003,7 @@ def main() -> None:
         "astronomy": "KEY: v = sqrt(GM/r) | Kepler II | v_esc Trái Đất 11.2 km/s",
         "genetic": "KEY: Chọn lọc -> Lai ghép -> Đột biến -> Hội tụ tối ưu",
         "photosynthesis": "KEY: 6CO2 + 6H2O + Ánh sáng -> C6H12O6 + 6O2",
+        "newton": "KEY: ΣF=0 (Quán tính) | F = m·a | F_phản = -F_đẩy",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -2038,6 +2114,8 @@ def main() -> None:
             draw_genetic_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "photosynthesis":
             draw_photosynthesis_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "newton":
+            draw_newton_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

@@ -835,10 +835,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "            v.draw_astronomy_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_genetic_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_photosynthesis_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_12_MODES_916_169')",
+      "            v.draw_newton_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_13_MODES_916_169')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_12_MODES_916_169/);
+    assert.match(out, /OK_ALL_13_MODES_916_169/);
 
     // 3. Every autonomous CREATE topic must resolve to a 2-line punchy Vietnamese TikTok hook + valid visual mode
     const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");

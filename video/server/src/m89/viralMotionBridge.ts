@@ -49,7 +49,8 @@ export type ViralVisualMode =
   | "chemistry"
   | "astronomy"
   | "genetic"
-  | "photosynthesis";
+  | "photosynthesis"
+  | "newton";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -65,6 +66,9 @@ export function resolveViralVisualMode(
   }
   if (/photosynthesis|quang hợp/.test(txt)) {
     return { visualMode: "photosynthesis", sortMode: "merge_sort" };
+  }
+  if (/newton|cơ học newton/.test(txt)) {
+    return { visualMode: "newton", sortMode: "merge_sort" };
   }
   if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
@@ -211,6 +215,7 @@ export async function renderViralMotionVideoOnly(params: {
       astronomy: [["QUỸ ĐẠO", "Kepler II"], ["TRÁI ĐẤT", "v_esc 11.2 km/s"], ["SAO MỘC", "v_esc 59.5 km/s"]],
       genetic: [["THẾ HỆ", "1 -> 40"], ["CƠ CHẾ", "Lai ghép & Đột biến"], ["FITNESS", "98% Tối ưu"]],
       photosynthesis: [["ĐẦU VÀO", "6CO2 + 6H2O"], ["NĂNG LƯỢNG", "Quang năng -> ATP"], ["ĐẦU RA", "Glucose + 6O2"]],
+      newton: [["ĐỊNH LUẬT I", "ΣF = 0 (Quán tính)"], ["ĐỊNH LUẬT II", "F = m · a"], ["ĐỊNH LUẬT III", "Phản lực tên lửa"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
     };
     const statPills = rawPills.length >= 2 ? rawPills : defaultInsightByMode[visualMode];
