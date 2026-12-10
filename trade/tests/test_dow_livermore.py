@@ -74,6 +74,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("void WriteStatusHeartbeat(bool force = false)", self.src)
         self.assertIn("WriteStatusHeartbeat(false);", self.src)
 
+    def test_free_margin_and_order_calc_margin_guards(self):
+        self.assertIn("InpMinFreeMarginUSD      = 5.0;", self.src)
+        self.assertIn('reason = "low free margin"; return true;', self.src)
+        self.assertIn("OrderCalcMargin(otype, _Symbol, lot, entry, reqMargin)", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -120,6 +120,7 @@ input bool   InpNewsGuardEnabled      = true;        // News blackout from CSV
 input string InpNewsFile              = "news_blackout.csv";
 input int    InpNewsBlackoutMin       = 30;          // Minutes before/after an event
 input int    InpMaxDataLatencySec     = 30;          // Max quote age in seconds (0 = off)
+input double InpMinFreeMarginUSD      = 5.0;         // Minimum free margin required before opening a trade
 input bool   InpAllowRealAccount      = false;       // DEMO-only default: explicit opt-in required for REAL accounts
 
 input group "=== Housekeeping ==="
@@ -663,6 +664,10 @@ bool GuardBlocked(string &reason)
          reason = "max drawdown"; return true;
       }
    }
+   if(InpMinFreeMarginUSD > 0 && AccountInfoDouble(ACCOUNT_MARGIN_FREE) < InpMinFreeMarginUSD)
+   {
+      reason = "low free margin"; return true;
+   }
    if(!MQLInfoInteger(MQL_TESTER))
    {
       if(!TerminalInfoInteger(TERMINAL_CONNECTED)) { reason = "not connected"; return true; }
@@ -810,6 +815,18 @@ bool TryEntry()
    {
       NoteSkip(StringFormat("min lot risks %.2f > budget %.2f", actualRisk, budget));
       return false;
+   }
+
+   double reqMargin = 0.0;
+   ENUM_ORDER_TYPE otype = (sig > 0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   if(OrderCalcMargin(otype, _Symbol, lot, entry, reqMargin))
+   {
+      double freeMargin = AccountInfoDouble(ACCOUNT_MARGIN_FREE);
+      if(freeMargin - reqMargin < InpMinFreeMarginUSD)
+      {
+         NoteSkip(StringFormat("insufficient margin: req=%.2f free=%.2f", reqMargin, freeMargin));
+         return false;
+      }
    }
 
    double tp = 0.0;
