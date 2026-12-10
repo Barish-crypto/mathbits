@@ -78,6 +78,15 @@ class NewsCalendarTest(unittest.TestCase):
         self.assertIn("BROKER SERVER TIME", head)
         self.assertIn("-5", head)
 
+    def test_sync_to_mt5_copies_exact_bytes(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            dst = os.path.join(tmp, "MQL5", "Files", "news_blackout.csv")
+            out = self.mod.sync_to_mt5(CSV, dst)
+            self.assertEqual(out, dst)
+            with open(CSV, "rb") as a, open(dst, "rb") as b:
+                self.assertEqual(a.read(), b.read())
+
     def test_source_calendar_is_vietnam_time(self):
         self.assertEqual(self.data.get("timezone"), "GMT+7")
         for event in self.events:

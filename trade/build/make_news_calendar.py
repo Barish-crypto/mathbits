@@ -19,11 +19,17 @@ import argparse
 import datetime
 import json
 import os
+import shutil
 import sys
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 DEFAULT_SOURCE = os.path.join(ROOT, "news_events.json")
 DEFAULT_OUT = os.path.join(ROOT, "news_blackout.csv")
+DEFAULT_MT5_OUT = os.path.join(
+    os.environ.get("APPDATA", ""),
+    "MetaQuotes", "Terminal", "D0E8209F77C8CF37AD8BF550E51FF075",
+    "MQL5", "Files", "news_blackout.csv",
+)
 VN = datetime.timezone(datetime.timedelta(hours=7))
 
 HEADER = [
@@ -83,6 +89,12 @@ def render(data, active, notes, offset_hours, pad_min):
     return "\n".join(lines) + "\n"
 
 
+def sync_to_mt5(src, dst=DEFAULT_MT5_OUT):
+    os.makedirs(os.path.dirname(dst), exist_ok=True)
+    shutil.copyfile(src, dst)
+    return dst
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--offset-hours", type=float, required=True,
@@ -92,6 +104,9 @@ def main():
     parser.add_argument("--spread-min", type=int, default=30,
                         help="minutes either side for high-impact events (default 30)")
     parser.add_argument("--dry-run", action="store_true", help="print instead of writing")
+    parser.add_argument("--sync-mt5", action="store_true",
+                        help="also copy the generated CSV into MT5 MQL5/Files")
+    parser.add_argument("--mt5-out", default=DEFAULT_MT5_OUT)
     args = parser.parse_args()
 
     if not -12 <= args.offset_hours <= 12:
@@ -112,6 +127,9 @@ def main():
     with open(args.out, "w", encoding="ascii", newline="\r\n") as handle:
         handle.write(text)
     print("wrote %s (%d active timestamps)" % (args.out, len(active)))
+    if args.sync_mt5:
+        dst = sync_to_mt5(args.out, args.mt5_out)
+        print("synced -> %s" % dst)
     return 0
 
 
