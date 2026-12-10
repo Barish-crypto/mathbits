@@ -792,30 +792,129 @@ def draw_physics_stage(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
+    """3 distinct 30fps Physics Projectile stages: Launch Vectors -> Earth vs Mars -> Air Drag RK4."""
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
-    pad = 40
-    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  QUỸ ĐẠO NÉM XIÊN RK4 (TRÁI ĐẤT vs SAO HỎA)", font=fonts["mono_sm"], fill=accent)
+    pad = 36
 
-    ax0, ay0 = x0 + pad + 16, y0 + 88
-    ax1, ay1 = x1 - pad, y1 - 92
+    stage_titles = [
+        "CẢNH 1  |  PHÂN TÍCH VẬN TỐC v0 & GÓC BẮN 45° (TRÁI ĐẤT)",
+        "CẢNH 2  |  ĐUA TẦM XA: TRÁI ĐẤT (g=9.81) vs SAO HỎA (g=3.71)",
+        "CẢNH 3  |  CHÂN KHÔNG vs LỰC CẢN KHÔNG KHÍ (MÔ PHỎNG RK4)",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 22),
+        stage_titles[min(scene_idx, len(stage_titles) - 1)],
+        font=fonts["mono_sm"],
+        fill=accent,
+    )
+
+    ax0, ay0 = x0 + pad + 20, y0 + 86
+    ax1, ay1 = x1 - pad - 14, y1 - 138
+    gw = max(60, ax1 - ax0)
+    gh = max(60, ay1 - ay0)
+
+    # Ground + vertical height axis
     draw.line([(ax0, ay1), (ax1, ay1)], fill=(148, 163, 184), width=3)
     draw.line([(ax0, ay0), (ax0, ay1)], fill=(148, 163, 184), width=3)
-    gw, gh = ax1 - ax0, ay1 - ay0
 
-    earth_pts = [(ax0 + int(gw * 0.38 * (k / 59.0)), ay1 - int(gh * 0.36 * 4 * (k / 59.0) * (1 - k / 59.0))) for k in range(60)]
-    draw.line(earth_pts, fill=(56, 189, 248), width=5)
+    prog_u = ease_out_cubic(min(1.0, t_norm * 1.1))
 
-    prog_u = ease_out_cubic(t_norm)
-    mars_n = max(2, int(80 * prog_u))
-    mars_pts = [(ax0 + int(gw * 0.94 * (k / 79.0)), ay1 - int(gh * 0.88 * 4 * (k / 79.0) * (1 - k / 79.0))) for k in range(mars_n)]
-    if len(mars_pts) >= 2:
-        draw.line(mars_pts, fill=(251, 191, 36), width=6)
-        mx, my = mars_pts[-1]
-        draw.ellipse([mx - 16, my - 16, mx + 16, my + 16], fill=(254, 240, 138), outline=(245, 158, 11), width=4)
+    # ------------------------------------------------------------------
+    # SCENE 0: Velocity Vector Decomposition (vx, vy) + Earth Parabola
+    # ------------------------------------------------------------------
+    if scene_idx == 0:
+        n_pts = max(2, int(70 * prog_u))
+        pts = [
+            (
+                ax0 + int(gw * 0.86 * (k / 69.0)),
+                ay1 - int(gh * 0.72 * 4 * (k / 69.0) * (1 - k / 69.0)),
+            )
+            for k in range(n_pts)
+        ]
+        if len(pts) >= 2:
+            draw.line(pts, fill=(56, 189, 248), width=6)
+            bx, by = pts[-1]
+            # Live vx & vy velocity vector arrows on the moving projectile
+            u_cur = (n_pts - 1) / 69.0
+            vx_len = 86
+            vy_len = int(86 * (1.0 - 2.0 * u_cur))
+            draw.line([(bx, by), (bx + vx_len, by)], fill=(52, 211, 153), width=4)
+            draw.line([(bx, by), (bx, by - vy_len)], fill=(250, 204, 21), width=4)
+            draw.ellipse([bx - 14, by - 14, bx + 14, by + 14], fill=(254, 240, 138), outline=(56, 189, 248), width=4)
 
-    draw.text((ax0 + 24, ay1 - int(gh * 0.44)), "Trái Đất (g=9.81): 40.8m", font=fonts["mono_xs"], fill=(56, 189, 248))
-    draw.text((ax0 + int(gw * 0.36), ay0 + 18), "Sao Hỏa (g=3.71): 107.8m (XA GẤP 2.6x!)", font=fonts["mono_sm"], fill=(251, 191, 36))
+        draw.rounded_rectangle([ax0 + 14, ay0 + 10, ax0 + 360, ay0 + 54], radius=12, fill=(12, 34, 64), outline=(56, 189, 248), width=2)
+        draw.text((ax0 + 28, ay0 + 20), "v0 = 20 m/s  |  Góc θ = 45°", font=fonts["mono_sm"], fill=(125, 211, 252))
+
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(56, 189, 248), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Tầm xa Trái Đất: R = v0^2·sin(2θ)/g = {40.8 * prog_u:.1f} m", font=fonts["bold_sm"], fill=(250, 204, 21))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "vx = const (xanh lá)  |  vy giảm đều do trọng lực g = 9.81 m/s^2", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+    # ------------------------------------------------------------------
+    # SCENE 1: Earth (40.8m) vs Mars (107.8m — 2.6x farther!) Race
+    # ------------------------------------------------------------------
+    elif scene_idx == 1:
+        earth_n = max(2, int(60 * min(1.0, prog_u * 1.35)))
+        earth_pts = [
+            (ax0 + int(gw * 0.37 * (k / 59.0)), ay1 - int(gh * 0.34 * 4 * (k / 59.0) * (1 - k / 59.0)))
+            for k in range(earth_n)
+        ]
+        if len(earth_pts) >= 2:
+            draw.line(earth_pts, fill=(56, 189, 248), width=5)
+            ex, ey = earth_pts[-1]
+            draw.ellipse([ex - 11, ey - 11, ex + 11, ey + 11], fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+
+        mars_n = max(2, int(80 * prog_u))
+        mars_pts = [
+            (ax0 + int(gw * 0.94 * (k / 79.0)), ay1 - int(gh * 0.86 * 4 * (k / 79.0) * (1 - k / 79.0)))
+            for k in range(mars_n)
+        ]
+        if len(mars_pts) >= 2:
+            draw.line(mars_pts, fill=(251, 191, 36), width=6)
+            mx, my = mars_pts[-1]
+            draw.ellipse([mx - 16, my - 16, mx + 16, my + 16], fill=(254, 240, 138), outline=(245, 158, 11), width=4)
+
+        draw.text((ax0 + 20, ay1 - int(gh * 0.42)), "Trái Đất (g=9.81): 40.8m", font=fonts["mono_xs"], fill=(56, 189, 248))
+        draw.text((ax0 + int(gw * 0.30), ay0 + 14), "Sao Hỏa (g=3.71): 107.8m (XA 2.6x!)", font=fonts["mono_sm"], fill=(251, 191, 36))
+
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(251, 191, 36), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Sao Hỏa: {107.8 * prog_u:.1f} m   vs   Trái Đất: {40.8 * min(1.0, prog_u * 1.35):.1f} m", font=fonts["bold_sm"], fill=(251, 191, 36))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "Cùng 1 lực ném — Trọng trường yếu hơn 2.6x -> Tầm xa gấp 2.6x!", font=fonts["mono_xs"], fill=(110, 231, 183))
+
+    # ------------------------------------------------------------------
+    # SCENE 2+: Vacuum Symmetry vs Air Drag (RK4) Energy Loss
+    # ------------------------------------------------------------------
+    else:
+        vac_pts = [
+            (ax0 + int(gw * 0.90 * (k / 69.0)), ay1 - int(gh * 0.78 * 4 * (k / 69.0) * (1 - k / 69.0)))
+            for k in range(70)
+        ]
+        # Dashed vacuum reference curve
+        for k in range(0, len(vac_pts) - 1, 2):
+            draw.line([vac_pts[k], vac_pts[k + 1]], fill=(56, 189, 248), width=4)
+
+        # Asymmetric air-drag trajectory (drops steeper and lands ~30% shorter)
+        drag_n = max(2, int(70 * prog_u))
+        drag_pts = []
+        for k in range(drag_n):
+            u = k / 69.0
+            dx_u = 0.64 * (1.0 - math.exp(-1.9 * u)) / (1.0 - math.exp(-1.9))
+            dy_u = 0.62 * 4 * u * (1.0 - u) * (1.0 - 0.22 * u)
+            drag_pts.append((ax0 + int(gw * dx_u), ay1 - int(gh * dy_u)))
+        if len(drag_pts) >= 2:
+            draw.line(drag_pts, fill=(244, 63, 94), width=6)
+            dx_p, dy_p = drag_pts[-1]
+            draw.ellipse([dx_p - 14, dy_p - 14, dx_p + 14, dy_p + 14], fill=(244, 63, 94), outline=(255, 255, 255), width=3)
+
+        draw.text((ax0 + int(gw * 0.48), ay0 + 14), "Chân không (đối xứng): 40.8m", font=fonts["mono_xs"], fill=(56, 189, 248))
+        draw.text((ax0 + 20, ay0 + 50), "Có lực cản không khí (RK4): 28.4m", font=fonts["mono_xs"], fill=(248, 113, 113))
+
+        fbox = [x0 + pad, y1 - 110, x1 - pad, y1 - 24]
+        draw.rounded_rectangle(fbox, radius=18, fill=(15, 23, 46), outline=(244, 63, 94), width=2)
+        draw.text((fbox[0] + 22, fbox[1] + 14), f"Lực cản khí động học làm mất ~{int(30 * prog_u)}% tầm xa!", font=fonts["bold_sm"], fill=(248, 113, 113))
+        draw.text((fbox[0] + 22, fbox[1] + 50), "Động năng tiêu hao dần -> Quỹ đạo rơi dốc, mất tính đối xứng parabol!", font=fonts["mono_xs"], fill=(148, 163, 184))
 
 
 def draw_dna_stage(
@@ -1236,28 +1335,42 @@ def draw_astar_stage(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
+    """3 distinct 30fps A* Pathfinding stages: Heuristic Wave -> Open/Closed Avoidance -> Optimal Path."""
     x0, y0, x1, y1 = rect
     sw, sh = x1 - x0, y1 - y0
     pad = 36
-    draw.text((x0 + pad, y0 + 22), f"CẢNH {scene_idx + 1}  |  A* PATHFINDING  f(n) = g(n) + h(n)", font=fonts["mono_sm"], fill=accent)
+
+    stage_titles = [
+        "CẢNH 1  |  HÀM CHI PHÍ A*:  f(n) = g(n) + h(n) (MANHATTAN)",
+        "CẢNH 2  |  MỞ RỘNG TẬP OPEN / CLOSED & NÉ VẬT CẢN",
+        "CẢNH 3  |  TRUY VẾT ĐƯỜNG ĐI NGẮN NHẤT TỐI ƯU S -> G!",
+    ]
+    draw.text(
+        (x0 + pad, y0 + 22),
+        stage_titles[min(scene_idx, len(stage_titles) - 1)],
+        font=fonts["mono_sm"],
+        fill=accent,
+    )
 
     cols, rows = 8, 6
     gap = 10
     grid_top = y0 + 78
-    cell = min(int((sw - pad * 2 - gap * (cols - 1)) / cols), int((sh - 160 - gap * (rows - 1)) / rows))
+    cell = min(int((sw - pad * 2 - gap * (cols - 1)) / cols), int((sh - 190 - gap * (rows - 1)) / rows))
     gw = cols * cell + (cols - 1) * gap
     gx0 = x0 + (sw - gw) // 2
 
     walls = {(2, 0), (2, 1), (2, 2), (2, 3), (5, 2), (5, 3), (5, 4), (5, 5)}
     path = [(0, 0), (0, 1), (0, 2), (0, 3), (0, 4), (1, 4), (2, 4), (3, 4), (3, 3), (3, 2), (3, 1), (4, 1), (5, 1), (6, 1), (6, 2), (6, 3), (6, 4), (6, 5), (7, 5)]
     path_idx = {p: i for i, p in enumerate(path)}
-    wave_r = t_norm * 14.0
-    path_lim = int(max(0.0, (t_norm - 0.25) / 0.70) * len(path))
+
+    wave_r = (t_norm * 10.0) if scene_idx == 0 else ((4.0 + t_norm * 11.0) if scene_idx == 1 else 15.0)
+    path_lim = -1 if scene_idx == 0 else (int(t_norm * 6) if scene_idx == 1 else int(ease_out_cubic(t_norm) * len(path)))
 
     for r in range(rows):
         for c in range(cols):
             cx = gx0 + c * (cell + gap)
             cy = grid_top + r * (cell + gap)
+            dist = c + r
             if (c, r) == (0, 0):
                 col = (34, 211, 238)
             elif (c, r) == (7, 5):
@@ -1266,13 +1379,38 @@ def draw_astar_stage(
                 col = (239, 68, 68)
             elif (c, r) in path_idx and path_idx[(c, r)] <= path_lim:
                 col = (251, 191, 36)
-            elif (c + r) <= wave_r:
-                col = (14, 74, 110)
+            elif dist <= wave_r:
+                col = (56, 78, 128) if (scene_idx == 1 and abs(dist - wave_r) < 1.3) else (14, 74, 110)
             else:
                 col = (22, 33, 56)
             draw.rounded_rectangle([cx, cy, cx + cell, cy + cell], radius=12, fill=col)
 
-    draw.text((x0 + pad, y1 - 66), "S(0,0) -> G(7,5)  |  VƯỢT VẬT CẢN TÌM ĐƯỜNG NGẮN NHẤT!", font=fonts["mono_sm"], fill=(251, 191, 36))
+            # Cell labels: S, G, or live f(n) heuristic cost in Scene 0
+            if (c, r) == (0, 0):
+                draw.text((cx + cell // 2 - 8, cy + cell // 2 - 14), "S", font=fonts["bold_sm"], fill=(2, 6, 23))
+            elif (c, r) == (7, 5):
+                draw.text((cx + cell // 2 - 10, cy + cell // 2 - 14), "G", font=fonts["bold_sm"], fill=(2, 6, 23))
+            elif scene_idx == 0 and (c, r) not in walls and dist <= wave_r:
+                f_cost = dist + abs(7 - c) + abs(5 - r)
+                draw.text((cx + cell // 2 - 12, cy + cell // 2 - 10), f"{f_cost}", font=fonts["mono_xs"], fill=(186, 230, 253))
+
+    # Glowing moving beacon on the optimal path in Scene 2+
+    if scene_idx >= 2 and path_lim >= 0:
+        cur_p = path[min(len(path) - 1, path_lim)]
+        bx = gx0 + cur_p[0] * (cell + gap) + cell // 2
+        by = grid_top + cur_p[1] * (cell + gap) + cell // 2
+        draw.ellipse([bx - 16, by - 16, bx + 16, by + 16], fill=(254, 240, 138), outline=(245, 158, 11), width=4)
+
+    foot_msg = (
+        "g(n): khoảng cách đã đi   |   h(n): ước lượng tới đích G(7,5)"
+        if scene_idx == 0
+        else (
+            "Ưu tiên mở rộng ô có f(n) nhỏ nhất -> Tự vòng qua tường đỏ!"
+            if scene_idx == 1
+            else "ĐƯỜNG ĐI NGẮN NHẤT: 18 BƯỚC  —  TỐI ƯU 100% TRONG ~1ms!"
+        )
+    )
+    draw.text((x0 + pad, y1 - 68), foot_msg, font=fonts["mono_sm"], fill=(52, 211, 153) if scene_idx >= 2 else (251, 191, 36))
 
 
 # ---------------------------------------------------------------------------
