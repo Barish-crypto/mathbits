@@ -68,6 +68,18 @@ class SystemCheckTest(unittest.TestCase):
         self.assertTrue(rep["maintenance_exit_ready"])
         self.assertEqual(rep["ea_heartbeat"], "ALIVE")
 
+    def test_is_healthy_for_deploy_requires_connected_fresh_and_all_synced(self):
+        good = {
+            "mt5_connection": "Connected",
+            "market_data_status": "Fresh & Synchronized",
+            "parity": {"a": "SYNCED", "b": "SYNCED"},
+        }
+        self.assertTrue(self.mod.is_healthy_for_deploy(good))
+        bad_parity = dict(good, parity={"a": "SYNCED", "b": "OUT_OF_SYNC"})
+        self.assertFalse(self.mod.is_healthy_for_deploy(bad_parity))
+        bad_data = dict(good, market_data_status="Stale")
+        self.assertFalse(self.mod.is_healthy_for_deploy(bad_data))
+
 
 if __name__ == "__main__":
     unittest.main()

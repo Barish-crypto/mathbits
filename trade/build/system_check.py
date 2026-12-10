@@ -85,11 +85,21 @@ def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, sna
     }
 
 
+def is_healthy_for_deploy(rep):
+    return (
+        rep.get("mt5_connection") == "Connected"
+        and rep.get("market_data_status") == "Fresh & Synchronized"
+        and all(v == "SYNCED" for v in (rep.get("parity") or {}).values())
+    )
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Read-only operational check for the Gold trading system.")
     parser.add_argument("--mt5-dir", default=DEFAULT_MT5)
     parser.add_argument("--state", default=DEFAULT_STATE)
     parser.add_argument("--snap", default=DEFAULT_SNAP)
+    parser.add_argument("--strict", action="store_true",
+                        help="exit non-zero if MT5 is not fresh/connected or any deploy file is out of sync")
     args = parser.parse_args(argv)
     rep = collect_report(mt5_dir=args.mt5_dir, state_path=args.state, snap_path=args.snap)
     print(
@@ -100,6 +110,8 @@ def main(argv=None):
         f"EA={rep['ea_heartbeat']} ({rep['ea_name']})"
     )
     print("Deploy parity:", ", ".join(f"{k}={v}" for k, v in rep["parity"].items()))
+    if args.strict and not is_healthy_for_deploy(rep):
+        return 1
     return 0
 
 
