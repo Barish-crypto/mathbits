@@ -10,6 +10,7 @@
  * without fabricating pass results.
  */
 import fs from "node:fs";
+import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
@@ -80,15 +81,80 @@ print(json.dumps({
 
 export async function generateTikTokCoverImage(mp4Path: string, coverOutPath: string): Promise<boolean> {
   if (!mp4Path || !fs.existsSync(mp4Path)) return false;
+
+  const ffmpegCmd = getFFmpegCommand();
+  const outDir = path.dirname(coverOutPath);
+  const ext = path.extname(coverOutPath) || ".png";
+  const base = path.basename(coverOutPath, ext);
+  const uniqueTag = `${process.pid}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+  const tempPaths: string[] = [];
+
+  const extractCandidate = async (
+    ts: number,
+    label: string
+  ): Promise<{ path: string; size: number } | null> => {
+    const candPath = path.join(outDir, `${base}.tmp.${uniqueTag}.${label}${ext}`);
+    tempPaths.push(candPath);
+    try {
+      await execFileAsync(
+        ffmpegCmd,
+        ["-y", "-v", "error", "-ss", String(ts), "-i", mp4Path, "-frames:v", "1", candPath],
+        { timeout: 10_000 }
+      );
+      if (fs.existsSync(candPath)) {
+        const size = fs.statSync(candPath).size;
+        if (size > 2_000) {
+          return { path: candPath, size };
+        }
+      }
+    } catch {
+      // Timestamp may exceed short video duration; ignore and fall back
+    }
+    return null;
+  };
+
   try {
-    await execFileAsync(
-      getFFmpegCommand(),
-      ["-y", "-v", "error", "-ss", "1.2", "-i", mp4Path, "-frames:v", "1", "-q:v", "2", coverOutPath],
-      { timeout: 20_000 }
+    fs.mkdirSync(outDir, { recursive: true });
+
+    const candidateTimestamps = [0.8, 1.2, 1.8];
+    const results = await Promise.all(
+      candidateTimestamps.map((ts, idx) => extractCandidate(ts, `c${idx}`))
     );
+    let valid = results.filter((r): r is { path: string; size: number } => r !== null);
+
+    // Resilient fallback for videos shorter than 0.8s–1.8s
+    if (valid.length === 0) {
+      const fallback = await extractCandidate(0.5, "fb05");
+      if (fallback) {
+        valid = [fallback];
+      } else {
+        const fallbackZero = await extractCandidate(0.0, "fb00");
+        if (fallbackZero) valid = [fallbackZero];
+      }
+    }
+
+    if (valid.length === 0) return false;
+
+    // Pick the sharpest/richest non-dark frame (highest lossless PNG byte size = highest entropy/detail)
+    valid.sort((a, b) => b.size - a.size);
+    const best = valid[0];
+
+    if (fs.existsSync(coverOutPath)) {
+      fs.unlinkSync(coverOutPath);
+    }
+    fs.renameSync(best.path, coverOutPath);
+
     return fs.existsSync(coverOutPath) && fs.statSync(coverOutPath).size > 2_000;
   } catch {
     return false;
+  } finally {
+    for (const p of tempPaths) {
+      try {
+        if (fs.existsSync(p)) fs.unlinkSync(p);
+      } catch {
+        // Ignore cleanup errors
+      }
+    }
   }
 }
 

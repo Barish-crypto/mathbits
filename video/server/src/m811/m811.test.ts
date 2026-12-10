@@ -162,6 +162,22 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(fs.existsSync(mp4.filePath));
     assert.equal(mp4.jobId, res.job.jobId);
 
+    const cover = res.job.artifacts.find((a) => a.kind === "cover_image");
+    assert.ok(cover, "Expected cover_image artifact in job.artifacts");
+    assert.equal(cover.kind, "cover_image");
+    assert.equal(cover.fileName, "cover.png");
+    assert.equal(cover.mimeType, "image/png");
+    assert.equal(cover.validationStatus, "VALID");
+    assert.equal(path.dirname(cover.filePath), path.dirname(mp4.filePath));
+    assert.ok(fs.existsSync(cover.filePath), "Expected cover.png to exist on disk");
+    const coverSize = fs.statSync(cover.filePath).size;
+    assert.ok(coverSize > 5_000, `Expected cover.png size > 5,000 bytes, got ${coverSize}`);
+    assert.equal(
+      fs.readdirSync(path.dirname(mp4.filePath)).filter((f) => f.includes(".tmp.")).length,
+      0,
+      "Expected temporary cover candidate files to be cleaned up"
+    );
+
     const offline = res.job.artifacts.find((a) => a.kind === "standalone_offline");
     assert.ok(offline && offline.validationStatus === "VALID");
 
