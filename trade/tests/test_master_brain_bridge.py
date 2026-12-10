@@ -299,6 +299,7 @@ class BridgeTest(unittest.TestCase):
     def test_evaluate_session_classifies_overlap_rollover_and_weekend(self):
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 10, 14, 0, tzinfo=UTC), 2), "LONDON_NY_OVERLAP")
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 10, 21, 15, tzinfo=UTC), 2), "ROLLOVER_BREAK")
+        self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 10, 22, 10, tzinfo=UTC), 2), "ROLLOVER_BREAK")
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 12, 10, 0, tzinfo=UTC), 2), "WEEKEND")
         self.assertEqual(self.mod.evaluate_session(datetime.datetime(2026, 12, 10, 3, 0, tzinfo=UTC), 2), "ASIA")
 

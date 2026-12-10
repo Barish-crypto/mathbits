@@ -145,7 +145,7 @@ def evaluate_session(now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS):
     if wd == 5 or (wd == 6 and now_utc.hour < 22) or (wd == 4 and now_utc.hour >= 22):
         return "WEEKEND"
     server_hour = (now_utc + datetime.timedelta(hours=server_offset_hours)).hour
-    if server_hour == 23:
+    if server_hour in (23, 0):
         return "ROLLOVER_BREAK"
     h = now_utc.hour
     if 13 <= h < 17:
