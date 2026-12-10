@@ -79,6 +79,10 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn('reason = "low free margin"; return true;', self.src)
         self.assertIn("OrderCalcMargin(otype, _Symbol, lot, entry, reqMargin)", self.src)
 
+    def test_pyramiding_respects_circuit_breakers_and_margin(self):
+        self.assertIn("if(GuardBlocked(pyrBlock)) return;", self.src)
+        self.assertIn("OrderCalcMargin(addType, _Symbol, addLot, price, addMargin)", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()

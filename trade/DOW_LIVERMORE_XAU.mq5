@@ -937,6 +937,9 @@ void ManagePosition()
    if(!InpEnablePyramid) return;
    if(g_units >= InpMaxUnits) return;
 
+   string pyrBlock;
+   if(GuardBlocked(pyrBlock)) return;
+
    double equity = AccountInfoDouble(ACCOUNT_EQUITY);
    if(equity < InpEquityPerUnit * g_units) return;
 
@@ -972,6 +975,14 @@ void ManagePosition()
       if(InpVerbose)
          PrintFormat("[PYRAMID] blocked: total risk %.2f > cap %.2f", totalRisk, cap);
       return;
+   }
+
+   double addMargin = 0.0;
+   ENUM_ORDER_TYPE addType = (dir > 0) ? ORDER_TYPE_BUY : ORDER_TYPE_SELL;
+   if(OrderCalcMargin(addType, _Symbol, addLot, price, addMargin))
+   {
+      if(AccountInfoDouble(ACCOUNT_MARGIN_FREE) - addMargin < InpMinFreeMarginUSD)
+         return;
    }
 
    string cmt = StringFormat("%s ADD%d", InpComment, g_units + 1);
