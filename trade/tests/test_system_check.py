@@ -57,6 +57,7 @@ class SystemCheckTest(unittest.TestCase):
                 json.dump({
                     "mt5_connection": "Connected",
                     "account": {"trade_mode": "DEMO"},
+                    "session": "LONDON_NY_OVERLAP",
                     "market_data_status": "Fresh & Synchronized",
                     "news_control_state": "NORMAL",
                     "ea_heartbeat": {"status": "ALIVE", "ea": "GOLD_SCALPER_V2"},
@@ -65,6 +66,7 @@ class SystemCheckTest(unittest.TestCase):
             rep = self.mod.collect_report(root=tmp, mt5_dir=tmp, state_path=st, snap_path=sn)
         self.assertFalse(rep["maintenance_mode"])
         self.assertEqual(rep["trade_mode"], "DEMO")
+        self.assertEqual(rep["session"], "LONDON_NY_OVERLAP")
         self.assertTrue(rep["maintenance_exit_ready"])
         self.assertEqual(rep["ea_heartbeat"], "ALIVE")
 

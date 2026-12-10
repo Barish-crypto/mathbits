@@ -94,6 +94,7 @@ def collect_report(root=ROOT, mt5_dir=DEFAULT_MT5, state_path=DEFAULT_STATE, sna
         "maintenance_mode": maint,
         "mt5_connection": snap.get("mt5_connection", "Unavailable"),
         "trade_mode": (snap.get("account") or {}).get("trade_mode", "UNKNOWN"),
+        "session": snap.get("session", "UNKNOWN"),
         "market_data_status": snap.get("market_data_status", "Unavailable"),
         "snapshot_age_sec": snap_age,
         "news_control_state": snap.get("news_control_state", "BLOCK_NEW_ENTRIES"),
@@ -132,8 +133,8 @@ def main(argv=None):
             f"Maintenance={'ON' if rep['maintenance_mode'] else 'OFF'} "
             f"(exit_ready={rep['maintenance_exit_ready']}) | "
             f"MT5={rep['mt5_connection']} ({rep['trade_mode']}) | "
-            f"Data={rep['market_data_status']} | News={rep['news_control_state']} | "
-            f"EA={rep['ea_heartbeat']} ({rep['ea_name']})"
+            f"Session={rep['session']} | Data={rep['market_data_status']} | "
+            f"News={rep['news_control_state']} | EA={rep['ea_heartbeat']} ({rep['ea_name']})"
         )
         print("Deploy parity:", ", ".join(f"{k}={v}" for k, v in rep["parity"].items()))
     if args.strict and not is_healthy_for_deploy(rep):
