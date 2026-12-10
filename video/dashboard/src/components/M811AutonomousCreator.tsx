@@ -227,6 +227,7 @@ export function M811AutonomousCreator() {
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [networkError, setNetworkError] = useState<string | null>(null);
+  const [elapsedSec, setElapsedSec] = useState(0);
   const pollTimerRef = useRef<number | null>(null);
 
   const loadStatus = useCallback(async () => {
@@ -292,9 +293,10 @@ export function M811AutonomousCreator() {
   }, [currentJob, pollJob]);
 
   const isRunning = Boolean(currentJob && ACTIVE_STATES.has(currentJob.state));
+  const isMaintenance = Boolean(statusData?.maintenanceMode);
 
-  const handleCreateClick = async () => {
-    if (submitting || isRunning) return;
+  const handleCreateClick = useCallback(async () => {
+    if (submitting || isRunning || isMaintenance) return;
     setSubmitting(true);
     setNetworkError(null);
     try {
@@ -322,12 +324,46 @@ export function M811AutonomousCreator() {
     } finally {
       setSubmitting(false);
     }
-  };
+  }, [isMaintenance, isRunning, loadStatus, submitting]);
+
+  // Real elapsed timer while a job is running (anchored to job.createdAt)
+  useEffect(() => {
+    if (!isRunning || !currentJob?.createdAt) {
+      setElapsedSec(0);
+      return;
+    }
+    const startMs = Date.parse(currentJob.createdAt);
+    const tick = () => {
+      const diff = Number.isFinite(startMs) ? Math.max(0, Math.floor((Date.now() - startMs) / 1000)) : 0;
+      setElapsedSec(diff);
+    };
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
+  }, [currentJob?.createdAt, isRunning]);
+
+  // Keyboard shortcut: press "C" to trigger CREATE when idle
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
+      const target = ev.target as HTMLElement | null;
+      if (target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable)) {
+        return;
+      }
+      if (ev.key.toLowerCase() === "c") {
+        void handleCreateClick();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [handleCreateClick]);
 
   const visitedStates = new Set<M811JobState>(
     currentJob ? [...currentJob.stateHistory.map((h) => h.to), currentJob.state] : []
   );
-  const isMaintenance = Boolean(statusData?.maintenanceMode);
+  const currentStageLabel =
+    PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ?? currentJob?.state ?? "Running";
+  const formattedElapsed = `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
   const videoArtifact = getValidVideoArtifact(currentJob);
   const currentMusic = currentJob ? getMusicDisplay(currentJob, videoArtifact) : null;
 
@@ -361,16 +397,86 @@ export function M811AutonomousCreator() {
           </div>
         )}
 
-        <div className="pt-1">
-          <button
-            type="button"
-            data-testid="m811-create-button"
-            onClick={handleCreateClick}
-            disabled={submitting || isRunning || isMaintenance}
-            className="inline-flex min-w-[240px] sm:min-w-[260px] items-center justify-center rounded-xl bg-cyan-400 px-10 py-5 text-xl font-bold tracking-[0.18em] text-slate-950 shadow-[0_12px_36px_rgba(34,211,238,0.28)] transition hover:bg-cyan-300 hover:shadow-[0_14px_42px_rgba(34,211,238,0.38)] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-50"
+        <div className="pt-2 flex flex-col items-center gap-3">
+          <div className="relative inline-flex group">
+            <span
+              aria-hidden="true"
+              className={`pointer-events-none absolute -inset-1.5 rounded-2xl blur-xl transition duration-500 ${
+                isMaintenance
+                  ? "bg-amber-500/15 opacity-60"
+                  : submitting || isRunning
+                    ? "bg-gradient-to-r from-cyan-400/50 via-indigo-400/50 to-emerald-400/50 opacity-90 animate-pulse"
+                    : "bg-gradient-to-r from-cyan-400/35 via-sky-300/45 to-cyan-400/35 opacity-75 group-hover:opacity-100"
+              }`}
+            />
+            <button
+              type="button"
+              data-testid="m811-create-button"
+              onClick={handleCreateClick}
+              disabled={submitting || isRunning || isMaintenance}
+              aria-busy={submitting || isRunning}
+              aria-label={
+                isMaintenance
+                  ? "CREATE disabled during maintenance mode"
+                  : isRunning
+                    ? `CREATE running: ${currentStageLabel}`
+                    : "CREATE autonomous educational video (shortcut: C)"
+              }
+              title={
+                isMaintenance
+                  ? "Hệ thống đang bảo trì"
+                  : isRunning
+                    ? `Đang chạy: ${currentStageLabel} (${formattedElapsed})`
+                    : "Nhấn để tạo video STEM 9:16 tự động (phím tắt: C)"
+              }
+              className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                isMaintenance
+                  ? "cursor-not-allowed bg-slate-800 text-slate-400 ring-1 ring-slate-700"
+                  : submitting || isRunning
+                    ? "cursor-wait bg-gradient-to-r from-cyan-500/80 via-sky-400/80 to-indigo-400/80 text-slate-950 ring-1 ring-inset ring-white/30 shadow-[0_10px_34px_rgba(34,211,238,0.28)]"
+                    : "bg-gradient-to-r from-cyan-400 via-sky-300 to-cyan-400 text-slate-950 ring-1 ring-inset ring-white/50 shadow-[0_14px_40px_rgba(34,211,238,0.34)] hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_18px_48px_rgba(34,211,238,0.48)] active:translate-y-0 active:scale-[0.98]"
+              }`}
+            >
+              CREATE
+            </button>
+          </div>
+
+          <p
+            data-testid="m811-create-feedback"
+            role="status"
+            aria-live="polite"
+            className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
-            CREATE
-          </button>
+            {isMaintenance ? (
+              <span className="text-amber-300">Đang bảo trì · Tạm khóa tạo video mới</span>
+            ) : submitting ? (
+              <>
+                <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
+                <span className="text-cyan-200 font-medium">Đang khởi tạo phiên sản xuất tự động...</span>
+              </>
+            ) : isRunning ? (
+              <>
+                <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
+                <span className="text-cyan-200 font-medium">
+                  Đang chạy: {currentStageLabel}
+                </span>
+                <span className="rounded-md border border-cyan-500/30 bg-cyan-950/60 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
+                  {formattedElapsed}
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+                <span>
+                  Sẵn sàng · Nhấn <strong className="text-white">CREATE</strong> hoặc phím{" "}
+                  <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
+                    C
+                  </kbd>{" "}
+                  để tự động tạo video 9:16
+                </span>
+              </>
+            )}
+          </p>
         </div>
 
         {/* Minimal System Status (informational only) */}
