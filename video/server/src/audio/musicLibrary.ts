@@ -238,14 +238,30 @@ export function pickLocalTrendMusic(
   const sorted = files
     .slice()
     .sort((a, b) => scoreLocalMusic(b) - scoreLocalMusic(a) || a.localeCompare(b));
-  const excluded = (opts?.excludeTracks || []).map(normalizeMusicKey).filter(Boolean);
+  const extractTrackIdKey = (raw: string): string | null => {
+    const m = raw.match(/(?:^|[^0-9])(\d{5,8})(?:[^0-9]|$)/);
+    return m ? `id:${m[1]}` : null;
+  };
+  const excludedKeysRaw = opts?.excludeTracks || [];
+  const excluded = excludedKeysRaw
+    .flatMap((t) => {
+      const norm = normalizeMusicKey(t);
+      const idKey = extractTrackIdKey(t);
+      return [norm, idKey].filter((x): x is string => Boolean(x));
+    });
   if (!excluded.length || sorted.length === 1) return sorted[0] || null;
 
   const excludedSet = new Set(excluded);
   const trackKeys = (f: string): string[] => {
     const keys = [normalizeMusicKey(f)];
+    const idFromPath = extractTrackIdKey(path.basename(f));
+    if (idFromPath) keys.push(idFromPath);
     const title = attributionForLocalMusic(f).title;
-    if (title) keys.push(normalizeMusicKey(title));
+    if (title) {
+      keys.push(normalizeMusicKey(title));
+      const idFromTitle = extractTrackIdKey(title);
+      if (idFromTitle) keys.push(idFromTitle);
+    }
     return keys.filter(Boolean);
   };
 
