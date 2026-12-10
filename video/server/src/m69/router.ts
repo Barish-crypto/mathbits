@@ -3693,6 +3693,185 @@ export async function handleM69V1Request(
       return true;
     }
 
+    // ── M8.6 Real-Time Parameter & Experiment Controller ─────────────────────
+    if (path === "/api/v1/controller/models" && method === "GET") {
+      const { listM86ControllableModels } = await import("../m86/index.js");
+      const models = listM86ControllableModels();
+      sendOk({ models, total: models.length });
+      return true;
+    }
+
+    if (path === "/api/v1/controller/parameters" && method === "GET") {
+      const { getM86ModelParameters } = await import("../m86/index.js");
+      const modelId = typeof req.query?.modelId === "string" ? req.query.modelId.trim() : "";
+      if (!modelId) {
+        sendErr("VALIDATION_ERROR", "Missing required query param: modelId", {});
+        return true;
+      }
+      try {
+        const parameters = getM86ModelParameters(modelId);
+        sendOk({ modelId, parameters, total: parameters.length });
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Model not found", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/controller/sessions" && method === "POST") {
+      const { getSharedM86Controller } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.modelId !== "string" || !b.modelId.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: modelId", {});
+        return true;
+      }
+      try {
+        const session = getSharedM86Controller().createSession({
+          modelId: b.modelId.trim(),
+          initialParameters: (b.initialParameters && typeof b.initialParameters === "object" ? b.initialParameters : undefined) as Record<string, unknown> | undefined,
+          updateMode: b.updateMode === "apply_to_run" ? "apply_to_run" : "live",
+          seed: typeof b.seed === "number" ? b.seed : undefined,
+        });
+        sendOk(session, { status: 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Failed to create controller session", {});
+      }
+      return true;
+    }
+
+    const m86SessMatch = /^\/api\/v1\/controller\/sessions\/([a-zA-Z0-9_-]+)$/.exec(path);
+    if (m86SessMatch && method === "GET") {
+      const { getSharedM86Controller } = await import("../m86/index.js");
+      const found = getSharedM86Controller().getSession(m86SessMatch[1]!);
+      if (!found) {
+        sendErr("RESOURCE_NOT_FOUND", `Controller session ${m86SessMatch[1]} not found`, {});
+        return true;
+      }
+      sendOk(found);
+      return true;
+    }
+
+    if (m86SessMatch && method === "DELETE") {
+      const { getSharedM86Controller } = await import("../m86/index.js");
+      sendOk({ sessionId: m86SessMatch[1], disposed: getSharedM86Controller().disposeSession(m86SessMatch[1]!) });
+      return true;
+    }
+
+    const m86ParamMatch = /^\/api\/v1\/controller\/sessions\/([a-zA-Z0-9_-]+)\/parameters$/.exec(path);
+    if (m86ParamMatch && method === "POST") {
+      const { getSharedM86Controller } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (!b.parameters || typeof b.parameters !== "object") {
+        sendErr("VALIDATION_ERROR", "Missing required field: parameters object", {});
+        return true;
+      }
+      try {
+        const updated = getSharedM86Controller().updateParameters(
+          m86ParamMatch[1]!,
+          b.parameters as Record<string, unknown>,
+          {
+            forceApplyNow: Boolean(b.forceApplyNow),
+            clientRevision: typeof b.clientRevision === "number" ? b.clientRevision : undefined,
+          }
+        );
+        sendOk(updated);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Parameter update rejected", {});
+      }
+      return true;
+    }
+
+    const m86CtrlMatch = /^\/api\/v1\/controller\/sessions\/([a-zA-Z0-9_-]+)\/control$/.exec(path);
+    if (m86CtrlMatch && method === "POST") {
+      const { getSharedM86Controller } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      if (typeof b.action !== "string" || !b.action.trim()) {
+        sendErr("VALIDATION_ERROR", "Missing required field: action", {});
+        return true;
+      }
+      try {
+        const updated = getSharedM86Controller().control(m86CtrlMatch[1]!, b as any);
+        sendOk(updated);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Control command failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/controller/presets" && method === "GET") {
+      const { defaultM86PresetStore } = await import("../m86/index.js");
+      const modelId = typeof req.query?.modelId === "string" ? req.query.modelId : undefined;
+      const presets = defaultM86PresetStore.list(modelId);
+      sendOk({ presets, total: presets.length });
+      return true;
+    }
+
+    if (path === "/api/v1/controller/presets" && method === "POST") {
+      const { defaultM86PresetStore } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const saved = defaultM86PresetStore.savePreset({
+          name: String(b.name ?? ""),
+          description: typeof b.description === "string" ? b.description : "",
+          modelId: String(b.modelId ?? ""),
+          modelVersion: typeof b.modelVersion === "string" ? b.modelVersion : undefined,
+          parameters: (b.parameters && typeof b.parameters === "object" ? b.parameters : {}) as Record<string, unknown>,
+          seed: typeof b.seed === "number" ? b.seed : undefined,
+          confirmOverwrite: Boolean(b.confirmOverwrite),
+        });
+        sendOk(saved, { status: 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Preset save failed", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/controller/presets/import" && method === "POST") {
+      const { defaultM86PresetStore } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const imported = defaultM86PresetStore.importPreset(
+          typeof b.presetJson === "string" ? b.presetJson : JSON.stringify(b.preset ?? {}),
+          Boolean(b.confirmOverwrite)
+        );
+        sendOk(imported, { status: 201 });
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Preset import failed", {});
+      }
+      return true;
+    }
+
+    const m86DupMatch = /^\/api\/v1\/controller\/presets\/([a-zA-Z0-9_-]+)\/duplicate$/.exec(path);
+    if (m86DupMatch && method === "POST") {
+      const { defaultM86PresetStore } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const dup = defaultM86PresetStore.duplicatePreset(
+          m86DupMatch[1]!,
+          typeof b.name === "string" ? b.name : undefined
+        );
+        sendOk(dup, { status: 201 });
+      } catch (err) {
+        sendErr("RESOURCE_NOT_FOUND", err instanceof Error ? err.message : "Preset not found", {});
+      }
+      return true;
+    }
+
+    if (path === "/api/v1/controller/compare" && method === "POST") {
+      const { compareM86Configurations } = await import("../m86/index.js");
+      const b = (req.body ?? {}) as Record<string, unknown>;
+      try {
+        const cmp = compareM86Configurations({
+          modelId: String(b.modelId ?? ""),
+          modelVersion: typeof b.modelVersion === "string" ? b.modelVersion : undefined,
+          configurations: Array.isArray(b.configurations) ? (b.configurations as any[]) : [],
+        });
+        sendOk(cmp);
+      } catch (err) {
+        sendErr("VALIDATION_ERROR", err instanceof Error ? err.message : "Multi-run comparison failed", {});
+      }
+      return true;
+    }
+
     // Any unknown /api/v1/* route returns canonical 404 envelope
     sendErr("RESOURCE_NOT_FOUND", `Unknown API v1 endpoint: ${method} ${path}`, {
       method,

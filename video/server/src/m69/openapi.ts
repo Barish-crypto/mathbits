@@ -199,6 +199,19 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/science/experiments", tag: "InteractiveScienceLab", summary: "List saved M8.5 scientific experiment snapshots", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/science/experiments", tag: "InteractiveScienceLab", summary: "Execute and persist an M8.5 scientific experiment snapshot", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "GET", path: "/api/v1/science/experiments/{id}/export", tag: "InteractiveScienceLab", summary: "Export a saved M8.5 scientific experiment as JSON or CSV", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  // M8.6 Real-Time Parameter & Experiment Controller
+  { method: "GET", path: "/api/v1/controller/models", tag: "RealtimeExperimentController", summary: "List all unified M8.2/M8.4/M8.5 controllable models and their canonical parameter schemas", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/controller/parameters", tag: "RealtimeExperimentController", summary: "Inspect centralized schema-driven parameter definitions, units, bounds, and dependencies for a modelId", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/sessions", tag: "RealtimeExperimentController", summary: "Initialize an M8.6 real-time experiment controller session with explicit 8-state machine and revision guard", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/controller/sessions/{id}", tag: "RealtimeExperimentController", summary: "Inspect controller session state, parameters, live outputs, visualization, timeline, and snapshots", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "DELETE", path: "/api/v1/controller/sessions/{id}", tag: "RealtimeExperimentController", summary: "Dispose an M8.6 controller session cleanly on unmount/cleanup", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/sessions/{id}/parameters", tag: "RealtimeExperimentController", summary: "Apply live or apply-to-run parameter updates with model-boundary validation, undo history, and revision guard", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/sessions/{id}/control", tag: "RealtimeExperimentController", summary: "Execute state-machine controls (start, pause, resume, stop, cancel, reset, step_forward, step_backward, undo, redo, restore_defaults, snapshots)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/controller/presets", tag: "RealtimeExperimentController", summary: "List schema-validated M8.6 experiment presets", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/presets", tag: "RealtimeExperimentController", summary: "Save a schema-validated M8.6 experiment preset with overwrite confirmation guard", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/presets/import", tag: "RealtimeExperimentController", summary: "Import and schema-validate a JSON experiment preset", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/presets/{id}/duplicate", tag: "RealtimeExperimentController", summary: "Duplicate an existing M8.6 experiment preset", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/controller/compare", tag: "RealtimeExperimentController", summary: "Run and compare multiple configurations of the same model preserving full provenance and overlay charts", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 ];
 
 export function buildM69OpenApiSpec(): Record<string, unknown> {

@@ -7,6 +7,7 @@ import { M82InteractiveSimulationLab } from "@/components/M82InteractiveSimulati
 import { M83UniversalExperienceStudio } from "@/components/M83UniversalExperienceStudio";
 import { M84AlgorithmMathLab } from "@/components/M84AlgorithmMathLab";
 import { M85InteractiveScienceLab } from "@/components/M85InteractiveScienceLab";
+import { M86RealtimeExperimentController } from "@/components/M86RealtimeExperimentController";
 
 type VisualStatus = {
   visualScorePass: number;
@@ -119,6 +120,8 @@ export default function VisualPage() {
       <M82InteractiveSimulationLab />
       <M83UniversalExperienceStudio />
       <M84AlgorithmMathLab />
+      <M86RealtimeExperimentController />
+
       <M85InteractiveScienceLab />
 
       {error && (
