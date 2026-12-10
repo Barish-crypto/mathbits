@@ -48,6 +48,12 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("InpAllowCounterTrend  = false", self.src)
         self.assertNotIn("InpAllowCounterTrend  = true", self.src)
 
+    def test_strict_livermore_requires_htf_trend_and_breakout_filters(self):
+        self.assertIn("Livermore setup rejected: D1/H1 trend neutral", self.src)
+        self.assertIn("if(body_ratio < InpConfirmBodyMin) return false;", self.src)
+        self.assertIn("if(s[0].tick_volume < InpMinTickVolume) return false;", self.src)
+        self.assertIn("Spread %I64d points exceeds limit %.0f", self.src)
+
     def test_trailing_step_is_tighter(self):
         self.assertIn("InpTrailStepR         = 0.05", self.src)
         self.assertNotIn("InpTrailStepR         = 0.25", self.src)

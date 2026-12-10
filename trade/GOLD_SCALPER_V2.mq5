@@ -1125,8 +1125,8 @@ public:
    }
 
    // V6.06: when the sweep is advisory, the setup still needs a liquidity
-   // level. Use the same prior-bar extreme the sweep test would have used,
-   // but do not require price to penetrate and recover from it.
+   // Livermore-style pivot breakout: require a directional close beyond the
+   // prior M1 bar extreme with sufficient body strength and tick volume.
    bool M1PivotBreakout(bool &is_buy, double &level)
    {
       is_buy = false;
@@ -1136,8 +1136,13 @@ public:
       ArraySetAsSeries(s, true);
       if(CopyRates(_Symbol, PERIOD_M1, 2, 1, p) < 1) return false;
       if(CopyRates(_Symbol, PERIOD_M1, 1, 1, s) < 1) return false;
-      if(s[0].close > p[0].high) { is_buy = true; level = p[0].high; return true; }
-      if(s[0].close < p[0].low)  { is_buy = false; level = p[0].low; return true; }
+      double range = s[0].high - s[0].low;
+      if(range <= 0.0) return false;
+      double body_ratio = MathAbs(s[0].close - s[0].open) / range;
+      if(body_ratio < InpConfirmBodyMin) return false;
+      if(s[0].tick_volume < InpMinTickVolume) return false;
+      if(s[0].close > p[0].high && s[0].close > s[0].open) { is_buy = true; level = p[0].high; return true; }
+      if(s[0].close < p[0].low  && s[0].close < s[0].open) { is_buy = false; level = p[0].low; return true; }
       return false;
    }
 
@@ -2467,7 +2472,7 @@ private:
 
       long spread = SymbolInfoInteger(m_symbol, SYMBOL_SPREAD);
       if(spread > InpMaxSpreadPoints)
-         LogOnce("WARNING", "SPREAD", StringFormat("Spread %I64d points exceeds limit %d", spread, InpMaxSpreadPoints), true);
+         LogOnce("WARNING", "SPREAD", StringFormat("Spread %I64d points exceeds limit %.0f", spread, InpMaxSpreadPoints), true);
 
       int lag = 0;
       int allowed = 0;
@@ -3679,13 +3684,12 @@ bool ChooseEntry(bool &want_buy, bool &scalp, string &why)
 
    if(InpLivermoreMode)
    {
-      // Trend first, pivot breakout confirms. M45/M30 is not used.
+      // Strict Livermore: require higher-timeframe D1/H1 trend (line of least
+      // resistance); never fall back to M5/M1 when D1/H1 is neutral.
       ENUM_TREND dir = swing;
-      if(dir == TREND_NEUTRAL) dir = m5;
-      if(dir == TREND_NEUTRAL) dir = pull;
       if(dir == TREND_NEUTRAL)
       {
-         why = "Livermore setup rejected: no usable direction";
+         why = "Livermore setup rejected: D1/H1 trend neutral";
          return false;
       }
       want_buy = (dir == TREND_UP);
