@@ -348,12 +348,27 @@ export async function resolveTrendEpicMusic(
   const tryLocal = async (): Promise<MusicRenderResult | null> => {
     const local = pickLocalTrendMusic(resolveLocalMusicDir(), opts);
     if (!local) return null;
-    // Vary start offset when a track has been used before in the exclusion window
-    // so even after cycling through all local files, no two reels get the identical slice.
+    // Vary start offset using seed + usage count; on full-length tracks (>=400KB),
+    // skip the slow 0-8s cinematic intro so TikTok hooks open with immediate musical energy.
     const usedCount = (opts?.excludeTracks || []).filter(
       (t) => normalizeMusicKey(t) === normalizeMusicKey(local)
     ).length;
-    const startOffsetSec = usedCount > 0 ? (usedCount * 11) % 33 : 0;
+    const isFullLengthTrack = (() => {
+      try {
+        return fs.statSync(local).size >= 400_000;
+      } catch {
+        return false;
+      }
+    })();
+    const seedHash = (opts?.seed || "")
+      .split("")
+      .reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) >>> 0, 0);
+    const energeticOffsets = [8, 16, 24, 32];
+    const startOffsetSec = isFullLengthTrack
+      ? energeticOffsets[(seedHash + usedCount) % energeticOffsets.length]!
+      : usedCount > 0
+        ? (usedCount * 11) % 33
+        : 0;
     try {
       return await copyOrLoopMusicToDuration(local, outPath, durationSec, startOffsetSec);
     } catch {
