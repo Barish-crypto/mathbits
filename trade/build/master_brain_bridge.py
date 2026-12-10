@@ -139,6 +139,24 @@ def server_to_utc(epoch, offset_hours):
     return datetime.datetime.fromtimestamp(epoch - offset_hours * 3600, UTC)
 
 
+def evaluate_session(now_utc, server_offset_hours=DEFAULT_SERVER_OFFSET_HOURS):
+    """Classify the active XAUUSD trading session from UTC and broker server time."""
+    wd = now_utc.weekday()  # Mon=0 .. Sun=6
+    if wd == 5 or (wd == 6 and now_utc.hour < 22) or (wd == 4 and now_utc.hour >= 22):
+        return "WEEKEND"
+    server_hour = (now_utc + datetime.timedelta(hours=server_offset_hours)).hour
+    if server_hour == 23:
+        return "ROLLOVER_BREAK"
+    h = now_utc.hour
+    if 13 <= h < 17:
+        return "LONDON_NY_OVERLAP"
+    if 8 <= h < 13:
+        return "LONDON"
+    if 17 <= h < 21:
+        return "NEW_YORK"
+    return "ASIA"
+
+
 def evaluate_risk_budget(equity, m1_atr_points, risk_pct=3.0, nominal_cap_usd=5.0, min_lot_usd_per_pt=0.01):
     """Check whether a 0.01-lot 1.0x M1-ATR stop fits inside min(equity*risk%, nominal_cap)."""
     if equity is None or equity <= 0 or m1_atr_points is None or m1_atr_points <= 0:
@@ -314,6 +332,7 @@ def _read(api, symbol, offset, now, news_csv, ea_log=None):
         "mt5_connection": "Connected",
         "symbol": symbol,
         "server_offset_hours": offset,
+        "session": evaluate_session(now, offset),
         "news_control_state": news_state,
         "news_detail": news_detail,
         "ea_heartbeat": ea_hb,
