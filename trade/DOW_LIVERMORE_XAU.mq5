@@ -610,8 +610,13 @@ void UpdateDayContext()
    if(dayStart != g_dayStamp)
    {
       g_dayStamp = dayStart;
-      g_dayStartEquity = AccountInfoDouble(ACCOUNT_EQUITY);
-      g_dayTrades = 0;
+      int todayClosed = 0;
+      double todayPL = ClosedPL(dayStart, TimeCurrent(), todayClosed);
+      double curEq = AccountInfoDouble(ACCOUNT_EQUITY);
+      // Reconstruct start-of-day equity from realized deals so a mid-day restart
+      // cannot wipe out the daily loss limit or daily trade counter.
+      g_dayStartEquity = MathMax(curEq, curEq - todayPL);
+      g_dayTrades = todayClosed;
       g_consecLosses = 0;   // the consecutive-loss breaker is a daily breaker
    }
    double eq = AccountInfoDouble(ACCOUNT_EQUITY);

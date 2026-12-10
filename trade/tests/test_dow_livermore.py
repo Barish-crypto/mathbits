@@ -105,6 +105,11 @@ class DowLivermoreGuardTest(unittest.TestCase):
         self.assertIn("InpAllowUnaffordable=false", text)
         self.assertIn("InpBreakEvenEnabled=true", text)
 
+    def test_update_day_context_reconstructs_daily_loss_after_restart(self):
+        self.assertIn("double todayPL = ClosedPL(dayStart, TimeCurrent(), todayClosed);", self.src)
+        self.assertIn("g_dayStartEquity = MathMax(curEq, curEq - todayPL);", self.src)
+        self.assertIn("g_dayTrades = todayClosed;", self.src)
+
 
 if __name__ == "__main__":
     unittest.main()
