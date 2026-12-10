@@ -119,6 +119,12 @@ interface M811AutonomousJob {
       };
     };
   } | null;
+  visualFrameQa?: {
+    status: "PASSED" | "WARN" | "SKIPPED";
+    openingLuma: number | null;
+    avgSceneDelta: number | null;
+    motionDelta: number | null;
+  } | null;
   error: {
     code: string;
     message: string;
@@ -703,6 +709,26 @@ export function M811AutonomousCreator() {
                             ) : null}
                           </>
                         )}
+                      </div>
+                    )}
+                    {currentJob.visualFrameQa && currentJob.visualFrameQa.status !== "SKIPPED" && (
+                      <div
+                        className={`rounded-lg border px-3 py-2 text-xs ${
+                          currentJob.visualFrameQa.status === "PASSED"
+                            ? "border-cyan-800/50 bg-cyan-950/30 text-cyan-200"
+                            : "border-amber-700/50 bg-amber-950/30 text-amber-200"
+                        }`}
+                      >
+                        <strong>Visual Frame QA ({currentJob.visualFrameQa.status}):</strong>{" "}
+                        {currentJob.visualFrameQa.openingLuma !== null
+                          ? `Mở đầu sáng ${currentJob.visualFrameQa.openingLuma} luma (không khung đen)`
+                          : "Đã kiểm tra mở đầu"}
+                        {currentJob.visualFrameQa.avgSceneDelta !== null
+                          ? ` · Khác biệt cảnh Δ=${currentJob.visualFrameQa.avgSceneDelta}`
+                          : ""}
+                        {currentJob.visualFrameQa.motionDelta !== null
+                          ? ` · Chuyển động Δ=${currentJob.visualFrameQa.motionDelta}`
+                          : ""}
                       </div>
                     )}
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (

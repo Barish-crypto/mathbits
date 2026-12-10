@@ -804,6 +804,7 @@ export class M811AutonomousCreatorService {
           for (const w of visualFrameQa.warnings) job.warnings.push(w);
         }
       }
+      job.visualFrameQa = visualFrameQa;
 
       const knowledgeAndLearning = recordJobToKnowledgeAndLearning({
         storeDir: this.storeDir,

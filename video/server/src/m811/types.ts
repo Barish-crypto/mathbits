@@ -3,6 +3,7 @@
  */
 import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
 import type { M31TikTokProductionIntegration } from "./tiktokIntegration.js";
+import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -214,6 +215,7 @@ export interface M811AutonomousJob {
   };
   quality: M811QualitySummary | null;
   tiktokIntegration?: M31TikTokProductionIntegration | null;
+  visualFrameQa?: M811VisualFrameQaResult | null;
   artifacts: M811ArtifactRecord[];
   performance: {
     totalDurationMs: number;
