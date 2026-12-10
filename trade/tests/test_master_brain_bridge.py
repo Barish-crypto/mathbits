@@ -282,9 +282,13 @@ class BridgeTest(unittest.TestCase):
         too_wide = self.mod.evaluate_risk_budget(163.82, 650.0)
         self.assertFalse(too_wide["m1_affordable"])
 
-        capped = self.mod.evaluate_risk_budget(500.0, 480.0)
+        capped = self.mod.evaluate_risk_budget(500.0, 480.0, spread_points=15)
         self.assertEqual(capped["effective_cap_usd"], 5.0)
         self.assertTrue(capped["m1_affordable"])
+        self.assertTrue(capped["spread_ok"])
+
+        wide_spread = self.mod.evaluate_risk_budget(163.82, 300.0, spread_points=85)
+        self.assertFalse(wide_spread["spread_ok"])
 
     def test_gold_monitor_1m_bat_is_portable_ascii_crlf(self):
         bat = os.path.join(ROOT, "GOLD_MONITOR_1M.bat")
