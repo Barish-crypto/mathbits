@@ -1005,23 +1005,23 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
-  // Wave 48 domain classification so newly added STEM topics never silently fall back to physics/projectile KPIs
+  // Wave 48–49 domain classification so newly added STEM topics never silently fall back to physics/projectile KPIs
   const wave48Domain =
-    /huffman|bloom\s*filter/.test(f)
+    /huffman|bloom\s*filter|trie|prefix\s*tree|knapsack|dynamic\s*programming|consistent\s*hashing/.test(f)
       ? "algorithms"
-      : /monte\s*carlo|euler'?s?\s*identity/.test(f)
+      : /monte\s*carlo|euler'?s?\s*identity|monty\s*hall|mandelbrot|fractal|central\s*limit|bell\s*curve/.test(f)
         ? "mathematics"
-        : /gradient\s*descent|k-?means|unsupervised\s*cluster/.test(f)
+        : /gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b/.test(f)
           ? "ai"
-          : /action\s*potential|neuron\s*action/.test(f)
+          : /action\s*potential|neuron\s*action|mrna\s*vaccine|atp\s*synthase|epigenetics/.test(f)
             ? "biology"
-            : /catalyst|activation\s*energy/.test(f)
+            : /catalyst|activation\s*energy|solid-?state\s*battery|lithium\s*ion|hydrogen\s*bonding|electrolysis/.test(f)
               ? "chemistry"
-              : /gravitational\s*lensing/.test(f)
+              : /gravitational\s*lensing|neutron\s*star|pulsar|cosmic\s*microwave|lagrange\s*point/.test(f)
                 ? "astronomy"
-                : /diffie-?hellman|key\s*exchange/.test(f)
+                : /diffie-?hellman|key\s*exchange|zero\s*knowledge|elliptic\s*curve|merkle\s*tree/.test(f)
                   ? "cryptography"
-                  : /doppler\s*effect|time\s*dilation|special\s*relativity/.test(f)
+                  : /doppler\s*effect|time\s*dilation|special\s*relativity|superconduct|bernoulli|nuclear\s*fusion/.test(f)
                     ? "physics"
                     : null;
 

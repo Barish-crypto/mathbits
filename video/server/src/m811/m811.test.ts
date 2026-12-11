@@ -612,15 +612,15 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("11. Produces 42 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
-    const dir = tmpDir("m811-42-unique-");
+  it("11. Produces 66 consecutive unique autonomous topics with zero duplicates and honors Knowledge Graph deduplication when job history is empty", () => {
+    const dir = tmpDir("m811-66-unique-");
     const queuePath = path.join(dir, "queue.json");
     const storeDir = path.join(dir, "kg-store");
 
     const selectedNormalized: string[] = [];
     const selectedRaw: string[] = [];
 
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 66; i++) {
       // Simulate empty job history (previouslyProduced = []) so deduplication relies solely on knowledge_graph.json
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(storeDir);
       const sel = selectAutonomousTopic({
@@ -629,10 +629,10 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
 
       assert.equal(sel.trendingClaimed, false);
-      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/42 (selected "${sel.normalizedTopic}")`);
+      assert.equal(sel.rotationUsed, false, `Unexpected rotation on run ${i + 1}/66 (selected "${sel.normalizedTopic}")`);
       assert.ok(
         !selectedNormalized.includes(sel.normalizedTopic.toLowerCase()),
-        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/42`
+        `Duplicate normalized topic "${sel.normalizedTopic}" selected on run ${i + 1}/66`
       );
 
       selectedNormalized.push(sel.normalizedTopic.toLowerCase());
@@ -652,8 +652,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       });
     }
 
-    assert.equal(selectedNormalized.length, 42);
-    assert.equal(new Set(selectedNormalized).size, 42, `Expected 42/42 unique topics, got: ${selectedRaw.join(", ")}`);
+    assert.equal(selectedNormalized.length, 66);
+    assert.equal(new Set(selectedNormalized).size, 66, `Expected 66/66 unique topics, got: ${selectedRaw.join(", ")}`);
 
     // Explicitly verify loadProducedTopicsFromKnowledgeGraph prevents repeating a topic even when previouslyProduced is empty
     const isolatedStore = path.join(dir, "kg-isolated");
@@ -804,8 +804,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     }
   });
 
-  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 42 curated catalog topics", async () => {
-    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 42, "Expected 42 topics in AUTONOMOUS_CURATED_CATALOG");
+  it("13. Generates non-empty Vietnamese TikTok metadata with #MathBits, core tags, and domain hashtags for all 66 curated catalog topics", async () => {
+    assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 66, "Expected 66 topics in AUTONOMOUS_CURATED_CATALOG");
 
     const expectedDomainTag: Record<string, string> = {
       cryptography: "Bitcoin",
@@ -1050,7 +1050,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     const seen: string[] = [];
     let thrown: unknown = null;
 
-    for (let i = 0; i < 80 && thrown === null; i++) {
+    for (let i = 0; i < 100 && thrown === null; i++) {
       let sel: ReturnType<typeof selectAutonomousTopic> | null = null;
       try {
         sel = selectAutonomousTopic({ queuePath, producedTopics: produced });
@@ -1070,7 +1070,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(thrown instanceof Error, "Expected selection to throw once every candidate was already produced");
     assert.equal((thrown as Error).name, "TopicPoolExhaustedError");
     assert.match((thrown as Error).message, /TOPIC_POOL_EXHAUSTED/);
-    assert.ok(seen.length >= 42, `Expected at least 42 unique topics before exhaustion, got ${seen.length}`);
+    assert.ok(seen.length >= 66, `Expected at least 66 unique topics before exhaustion, got ${seen.length}`);
     assert.equal(new Set(seen).size, seen.length, "Every pick before exhaustion must be unique");
   });
 });

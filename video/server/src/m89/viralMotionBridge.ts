@@ -207,6 +207,79 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/diffie-?hellman/.test(txt)) {
       return ["Tạo chung MẬT KHẨU BÍ MẬT", "giữa nơi công cộng: Diffie-Hellman!"];
     }
+    // Wave 49 — +24 STEM topics (each line <= 34 chars for zero 9:16 mobile clipping)
+    if (/trie|prefix\s*tree/.test(txt)) {
+      return ["Gõ 2 chữ đã gợi ý cả câu:", "Cây tiền tố Trie nhanh cỡ nào?"];
+    }
+    if (/knapsack|dynamic\s*programming/.test(txt)) {
+      return ["Bài toán Cái túi: Quy hoạch động", "tối ưu giá trị trong tích tắc!"];
+    }
+    if (/consistent\s*hashing/.test(txt)) {
+      return ["Thêm máy chủ không sập cache:", "Vòng băm Consistent Hashing!"];
+    }
+    if (/monty\s*hall/.test(txt)) {
+      return ["Đổi cửa tăng GẤP ĐÔI tỉ lệ thắng?", "Nghịch lý xác suất Monty Hall!"];
+    }
+    if (/mandelbrot|fractal/.test(txt)) {
+      return ["Công thức 3 ký tự z² + c tạo ra", "vũ trụ vô hạn Mandelbrot!"];
+    }
+    if (/central\s*limit|bell\s*curve/.test(txt)) {
+      return ["Vì sao mọi thứ trong tự nhiên", "đều hội tụ về Hình Chuông?"];
+    }
+    if (/superconduct/.test(txt)) {
+      return ["Điện trở BẰNG 0 — Tàu đệm từ", "bay lơ lửng nhờ Siêu dẫn!"];
+    }
+    if (/bernoulli|airplane\s*lift/.test(txt)) {
+      return ["Máy bay 400 tấn bay lên trời", "nhờ định luật Bernoulli thế nào?"];
+    }
+    if (/nuclear\s*fusion/.test(txt)) {
+      return ["Nhiệt hạch: Mặt Trời đốt Hydro", "tạo năng lượng sạch vô tận!"];
+    }
+    if (/diffusion\s*model/.test(txt)) {
+      return ["Từ nhiễu hạt trắng vẽ thành ảnh:", "Bí mật AI Diffusion Models!"];
+    }
+    if (/q-?learning|reinforcement\s*learning/.test(txt)) {
+      return ["AI tự chơi game phá đảo kỷ lục", "nhờ Học tăng cường Q-Learning!"];
+    }
+    if (/convolutional|\bcnn\b/.test(txt)) {
+      return ["AI nhìn ảnh như mắt người nhờ", "Mạng tích chập CNN thế nào?"];
+    }
+    if (/mrna\s*vaccine/.test(txt)) {
+      return ["Vaccine mRNA dạy tế bào tạo", "lá chắn miễn dịch thế nào?"];
+    }
+    if (/atp\s*synthase/.test(txt)) {
+      return ["Động cơ nano quay 9.000 vòng/phút", "trong từng tế bào: ATP Synthase!"];
+    }
+    if (/epigenetics/.test(txt)) {
+      return ["Cùng 1 bộ gen nhưng khác số phận:", "Công tắc bật-tắt Epigenetics!"];
+    }
+    if (/solid-?state\s*battery|lithium\s*ion/.test(txt)) {
+      return ["Bên trong pin Thể Rắn: Ion chạy", "qua điện phân rắn siêu an toàn!"];
+    }
+    if (/hydrogen\s*bonding|water\s*anomaly/.test(txt)) {
+      return ["Vì sao băng NỔI trên mặt nước?", "Bí mật liên kết Hydro kỳ diệu!"];
+    }
+    if (/electrolysis/.test(txt)) {
+      return ["Dùng dòng điện tách nước thành", "khí Hydro xanh: Điện phân!"];
+    }
+    if (/neutron\s*star|pulsar/.test(txt)) {
+      return ["1 thìa sao Neutron nặng TỶ tấn", "và quay 700 vòng mỗi giây!"];
+    }
+    if (/cosmic\s*microwave|big\s*bang/.test(txt)) {
+      return ["Bức xạ nền vũ trụ: Bức ảnh", "em bé của Big Bang 13.8 tỷ năm!"];
+    }
+    if (/lagrange\s*point/.test(txt)) {
+      return ["Bãi đỗ xe giữa không gian: Điểm", "Lagrange giữ kính James Webb!"];
+    }
+    if (/zero\s*knowledge|\bzkp\b/.test(txt)) {
+      return ["Chứng minh bạn biết mật khẩu", "mà KHÔNG HỀ TIẾT LỘ nó: ZKP!"];
+    }
+    if (/elliptic\s*curve|\becc\b/.test(txt)) {
+      return ["Khóa ngắn gấp 10 lần RSA nhưng", "bảo mật tương đương: Mật mã ECC!"];
+    }
+    if (/merkle\s*tree/.test(txt)) {
+      return ["Xác minh 1 giao dịch trong hàng", "triệu bản ghi: Cây Merkle!"];
+    }
     if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
       return ["QuickSort nhanh thần tốc...", "nhưng 1 lỗi làm nó chậm O(n^2)!"];
     }
