@@ -96,6 +96,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /,\s*450\s*\)/);
     assert.match(comp, /res\.status === 429/);
     assert.match(comp, /musicAttribution\?\.creditLine/);
+    // M8.11 60 FPS + Unified Content Verifier + Grok Vision QA + TikTok Auto-Publish status strip
+    assert.doesNotMatch(comp, /30\s*fps/i, "Must not reference hardcoded 30fps");
+    assert.match(comp, /60 FPS/);
+    assert.match(comp, /data-testid="m811-verification-publish-strip"/);
+    assert.match(comp, /data-testid="m811-unified-verifier-card"/);
+    assert.match(comp, /data-testid="m811-grok-vision-qa-card"/);
+    assert.match(comp, /data-testid="m811-tiktok-autopublish-card"/);
+    assert.match(comp, /shouldAutoPublishToTikTok/);
+    assert.match(comp, /coverApplied/);
   });
 
   it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {

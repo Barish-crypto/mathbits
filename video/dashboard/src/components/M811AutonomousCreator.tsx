@@ -125,6 +125,51 @@ interface M811AutonomousJob {
     avgSceneDelta: number | null;
     motionDelta: number | null;
   } | null;
+  grokVisionQa?: {
+    status: "PASSED" | "WARN" | "BLOCKED" | "SKIPPED";
+    model: string;
+    provider: string;
+    framesReviewed: string[];
+    findings: Array<{
+      severity: "High" | "Medium" | "Low";
+      category: string;
+      location: string;
+      finding: string;
+    }>;
+    highCount: number;
+    mediumCount: number;
+    lowCount: number;
+    reviewerSummary: string;
+    checkedAt: string;
+    error?: string;
+  } | null;
+  unifiedVerification?: {
+    status: "PASS" | "WARN" | "BLOCKED";
+    shouldAutoPublishToTikTok: boolean;
+    highCount: number;
+    mediumCount: number;
+    lowCount: number;
+    layersRun: string[];
+    issues: Array<{
+      layer: string;
+      severity: "High" | "Medium" | "Low";
+      message: string;
+      autoRepairable: boolean;
+    }>;
+    summary: string;
+    checkedAt: string;
+  } | null;
+  tiktokAutoPublish?: {
+    enabled: boolean;
+    attempted: boolean;
+    published: boolean;
+    privacyLevel: string;
+    publishId?: string;
+    url?: string;
+    error?: string;
+    coverApplied?: boolean;
+    checkedAt: string;
+  } | null;
   musicAttribution?: {
     title: string;
     provider: string;
@@ -183,7 +228,7 @@ const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
   { id: "COMPOSING", label: "Dựng cảnh 9:16" },
   { id: "VALIDATING", label: "Kiểm duyệt M8.8" },
   { id: "REPAIRING", label: "Tự động sửa lỗi" },
-  { id: "RENDERING", label: "Render video 30fps" },
+  { id: "RENDERING", label: "Render video 60 FPS" },
   { id: "EXPORTING", label: "Đóng gói trải nghiệm" },
   { id: "SAVING", label: "QA khung hình & lưu tri thức" },
   { id: "COMPLETED", label: "Hoàn tất" },
@@ -697,11 +742,13 @@ export function M811AutonomousCreator() {
                     </div>
                     <p className="text-slate-200">
                       <strong>Evidence Coverage:</strong>{" "}
-                      {(currentJob.quality.evidenceCoverage <= 1
-                        ? currentJob.quality.evidenceCoverage * 100
-                        : currentJob.quality.evidenceCoverage
-                      ).toFixed(1)}
-                      % · <strong>Critical Failures:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
+                      {Number.isFinite(currentJob.quality.evidenceCoverage)
+                        ? `${(currentJob.quality.evidenceCoverage <= 1
+                            ? currentJob.quality.evidenceCoverage * 100
+                            : currentJob.quality.evidenceCoverage
+                          ).toFixed(1)}%`
+                        : "—"}{" "}
+                      · <strong>Critical Failures:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
                       <strong>Self-Repairs:</strong> {currentJob.quality.repairsApplied}
                     </p>
                     <p className="text-slate-400">
@@ -768,12 +815,187 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.performance && (
                       <p className="text-slate-500">
-                        Completed in {(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s · RSS{" "}
-                        {currentJob.performance.memoryRssMb} MB · Paid APIs: {currentJob.performance.externalPaidApiCalls}
+                        Completed in{" "}
+                        {Number.isFinite(currentJob.performance.totalDurationMs)
+                          ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
+                          : "—"}{" "}
+                        · RSS {currentJob.performance.memoryRssMb} MB · Paid APIs: {currentJob.performance.externalPaidApiCalls}
                       </p>
                     )}
                   </div>
                 )}
+              </div>
+
+              {/* Compact Verification, Grok Vision QA & TikTok Auto-Publish Status Strip */}
+              <div
+                data-testid="m811-verification-publish-strip"
+                className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs"
+              >
+                {/* 1. Unified Content Verifier */}
+                <div
+                  data-testid="m811-unified-verifier-card"
+                  className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-slate-200">Unified Content Verifier</span>
+                    {currentJob.unifiedVerification ? (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          currentJob.unifiedVerification.status === "PASS"
+                            ? "border-emerald-600/50 bg-emerald-950/60 text-emerald-300"
+                            : currentJob.unifiedVerification.status === "WARN"
+                              ? "border-amber-600/50 bg-amber-950/60 text-amber-300"
+                              : "border-rose-600/50 bg-rose-950/60 text-rose-300"
+                        }`}
+                      >
+                        {currentJob.unifiedVerification.status}
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
+                        N/A
+                      </span>
+                    )}
+                  </div>
+                  {currentJob.unifiedVerification ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span
+                          className={`rounded-md border px-2 py-0.5 text-[10px] font-medium ${
+                            currentJob.unifiedVerification.shouldAutoPublishToTikTok
+                              ? "border-emerald-700/50 bg-emerald-950/40 text-emerald-300"
+                              : "border-rose-700/50 bg-rose-950/40 text-rose-300"
+                          }`}
+                        >
+                          TikTok Auto-Publish:{" "}
+                          {currentJob.unifiedVerification.shouldAutoPublishToTikTok ? "Allowed" : "Blocked"}
+                        </span>
+                        <span className="font-mono text-[10px] text-slate-400">
+                          H:{currentJob.unifiedVerification.highCount} M:{currentJob.unifiedVerification.mediumCount} L:
+                          {currentJob.unifiedVerification.lowCount}
+                        </span>
+                      </div>
+                      <p className="text-slate-400 leading-relaxed">{currentJob.unifiedVerification.summary}</p>
+                    </>
+                  ) : (
+                    <p className="text-slate-500">Verification report unavailable for this historical run.</p>
+                  )}
+                </div>
+
+                {/* 2. Grok Vision QA */}
+                <div
+                  data-testid="m811-grok-vision-qa-card"
+                  className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-slate-200">Grok Vision QA</span>
+                    {currentJob.grokVisionQa ? (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          currentJob.grokVisionQa.status === "PASSED"
+                            ? "border-emerald-600/50 bg-emerald-950/60 text-emerald-300"
+                            : currentJob.grokVisionQa.status === "WARN"
+                              ? "border-amber-600/50 bg-amber-950/60 text-amber-300"
+                              : currentJob.grokVisionQa.status === "BLOCKED"
+                                ? "border-rose-600/50 bg-rose-950/60 text-rose-300"
+                                : "border-slate-700 bg-slate-900 text-slate-300"
+                        }`}
+                      >
+                        {currentJob.grokVisionQa.status}
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
+                        SKIPPED
+                      </span>
+                    )}
+                  </div>
+                  {currentJob.grokVisionQa ? (
+                    <>
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 font-mono text-cyan-200">
+                          {currentJob.grokVisionQa.model}
+                        </span>
+                        <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
+                          {currentJob.grokVisionQa.findings.length} finding
+                          {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
+                          {currentJob.grokVisionQa.findings.length > 0
+                            ? ` (H:${currentJob.grokVisionQa.highCount} M:${currentJob.grokVisionQa.mediumCount} L:${currentJob.grokVisionQa.lowCount})`
+                            : ""}
+                        </span>
+                      </div>
+                      <p className="text-slate-400 leading-relaxed">
+                        {currentJob.grokVisionQa.reviewerSummary || "No summary provided."}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-slate-500">Grok Vision QA was not enabled or did not run for this job.</p>
+                  )}
+                </div>
+
+                {/* 3. TikTok Auto-Publish */}
+                <div
+                  data-testid="m811-tiktok-autopublish-card"
+                  className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="font-semibold text-slate-200">TikTok Auto-Publish</span>
+                    {currentJob.tiktokAutoPublish?.published ? (
+                      <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
+                        PUBLISHED
+                      </span>
+                    ) : currentJob.tiktokAutoPublish?.enabled ? (
+                      <span
+                        className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                          currentJob.tiktokAutoPublish.attempted
+                            ? "border-rose-600/50 bg-rose-950/60 text-rose-300"
+                            : "border-amber-600/50 bg-amber-950/60 text-amber-300"
+                        }`}
+                      >
+                        {currentJob.tiktokAutoPublish.attempted ? "FAILED" : "SKIPPED"}
+                      </span>
+                    ) : (
+                      <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
+                        DISABLED
+                      </span>
+                    )}
+                  </div>
+                  {currentJob.tiktokAutoPublish?.published ? (
+                    <div className="space-y-1 text-slate-300">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
+                          ID: {currentJob.tiktokAutoPublish.publishId ?? "—"}
+                        </span>
+                        <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
+                          Cover: {currentJob.tiktokAutoPublish.coverApplied ? "Applied" : "Original MP4"}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-slate-400">
+                        Privacy: {currentJob.tiktokAutoPublish.privacyLevel}
+                        {currentJob.tiktokAutoPublish.url ? (
+                          <>
+                            {" "}
+                            ·{" "}
+                            <a
+                              href={currentJob.tiktokAutoPublish.url}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="text-cyan-400 hover:underline"
+                            >
+                              View post
+                            </a>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                  ) : currentJob.tiktokAutoPublish?.enabled ? (
+                    <p className="text-amber-200/90 leading-relaxed">
+                      {currentJob.tiktokAutoPublish.error || "Skipped before upload."}
+                    </p>
+                  ) : (
+                    <p className="text-slate-500">
+                      {currentJob.tiktokAutoPublish?.error || "Disabled (M811_TIKTOK_AUTO_PUBLISH is off)."}
+                    </p>
+                  )}
+                </div>
               </div>
 
               {/* Embedded Verified MP4 Preview */}
@@ -787,6 +1009,7 @@ export function M811AutonomousCreator() {
                       </span>
                       <span className="font-mono text-slate-400">
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
+                        {videoArtifact.mediaDetails?.fps ? `${videoArtifact.mediaDetails.fps} FPS · ` : ""}
                         {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
                         {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
                       </span>

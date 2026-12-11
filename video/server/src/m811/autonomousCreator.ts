@@ -404,6 +404,9 @@ export class M811AutonomousCreatorService {
       },
       quality: null,
       tiktokIntegration: null,
+      grokVisionQa: null,
+      unifiedVerification: null,
+      tiktokAutoPublish: null,
       musicAttribution: null,
       artifacts: [],
       performance: null,
@@ -1186,6 +1189,7 @@ export class M811AutonomousCreatorService {
         visualFrameQa,
         grokVisionQa,
       });
+      job.unifiedVerification = unifiedVerification;
 
       // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
@@ -1346,6 +1350,7 @@ export class M811AutonomousCreatorService {
           }
         }
       }
+      job.tiktokAutoPublish = tiktokAutoPublish;
 
       const qualityReportPath = path.join(jobArtifactDir, "quality_and_provenance.json");
       atomicWriteJson(qualityReportPath, {
