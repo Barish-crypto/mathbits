@@ -325,4 +325,28 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(formatTikTokHashtagsLine([]), "#MathBits");
     assert.equal(formatTikTokHashtagsLine(undefined), "#MathBits");
   });
+
+  it("CATALOG-WIDE SUBTITLE & PILL HYGIENE (66/66): zero dangling ,;: cue endings, all cues <= 68 chars, all curated statPills <= 20 chars", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const cueIssues: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const exp = await composer.composeFromTopic({ topic: entry.topic });
+      for (let i = 0; i < exp.scenes.length; i++) {
+        const loc = localizeSceneContent(exp.scenes[i]!, exp, i, "vi");
+        for (const c of loc.subtitleCues ?? []) {
+          const t = c.text.trim();
+          if (/[,;:]$/.test(t)) cueIssues.push(`DANGLING_PUNCT(${entry.topic} s${i}): ${t}`);
+          if (t.length > 68) cueIssues.push(`LONG_CUE(${t.length} ${entry.topic} s${i}): ${t}`);
+        }
+      }
+    }
+    const pillIssues: string[] = [];
+    for (const spec of CURATED_STEM_REGISTRY) {
+      for (const [k, v] of spec.statPills) {
+        if (v.length > 20) pillIssues.push(`LONG_PILL(${v.length} ${spec.id}): ${k}=${v}`);
+      }
+    }
+    assert.deepEqual(cueIssues, [], `Subtitle hygiene defects:\n${cueIssues.join("\n")}`);
+    assert.deepEqual(pillIssues, [], `Stat pill length defects:\n${pillIssues.join("\n")}`);
+  });
 });

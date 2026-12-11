@@ -620,7 +620,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /q-?learning|markov\s*decision/i,
     domain: "ai",
     keyFormula: "KEY: Q(s,a) ← Q(s,a) + α·[r + γ·max Q(s',a') - Q(s,a)]",
-    statPills: [["PHƯƠNG TRÌNH", "Bellman Update"], ["CHIẾT KHẤU", "0 < γ < 1"], ["CÂN BẰNG", "ε-Greedy Thử/Khai thác"]],
+    statPills: [["PHƯƠNG TRÌNH", "Bellman Update"], ["CHIẾT KHẤU", "0 < γ < 1"], ["CÂN BẰNG", "ε-Greedy Thử / Khai"]],
     scenes: [
       {
         title: "1. Học qua thử–sai & phần thưởng như huấn luyện thú cưng!",
@@ -647,7 +647,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /convolutional|\bcnn\b/i,
     domain: "ai",
     keyFormula: "KEY: (I * K)[i,j] = Σ I[i+m, j+n] · K[m,n]  |  Tích chập + Pooling",
-    statPills: [["BỘ LỌC KERNEL", "Ma trận 3×3"], ["CHIA SẺ TRỌNG SỐ", "Bất biến dịch chuyển"], ["PHÂN CẤP", "Cạnh -> Bộ phận -> Vật"]],
+    statPills: [["BỘ LỌC KERNEL", "Ma trận 3×3"], ["CHIA SẺ TRỌNG SỐ", "Bất biến dịch chuyển"], ["PHÂN CẤP", "Cạnh -> Vật thể"]],
     scenes: [
       {
         title: "1. Bộ lọc Kernel 3×3 trượt khắp ảnh để săn đường biên!",
@@ -923,7 +923,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /cosmic\s*microwave|big\s*bang/i,
     domain: "astronomy",
     keyFormula: "KEY: T_CMB = 2.725 K  |  Phát ra lúc t ≈ 380,000 năm (z ≈ 1100)",
-    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "~10⁻⁵ (Hạt giống sao)"]],
+    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "~10⁻⁵ (Mầm thiên hà)"]],
     scenes: [
       {
         title: "1. Bức ảnh 'em bé' của vũ trụ lúc mới 380.000 năm tuổi!",

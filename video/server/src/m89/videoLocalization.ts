@@ -976,48 +976,58 @@ export function splitViralVietnameseCues(
     .map((s) => s.trim())
     .filter(Boolean);
 
-  const chunks: string[] = [];
-  for (const clause of rawClauses) {
-    if (clause.length <= maxCharsPerCue) {
-      chunks.push(clause);
-      continue;
+  const splitClauseToFit = (clause: string): string[] => {
+    const trimmed = clause.trim();
+    if (!trimmed) return [];
+    if (trimmed.length <= maxCharsPerCue) return [trimmed];
+
+    // Try splitting on comma / colon / semicolon first if balanced
+    const subParts = trimmed.split(/(?<=[,:;])\s+/).map((s) => s.trim()).filter(Boolean);
+    if (subParts.length > 1 && subParts.every((p) => p.length >= 14)) {
+      return subParts.flatMap((p) => (p.length <= maxCharsPerCue ? [p] : splitClauseToFit(p)));
     }
-    // Try splitting on comma / colon first if balanced
-    const subParts = clause.split(/(?<=[,:;])\s+/).map((s) => s.trim()).filter(Boolean);
-    if (subParts.length > 1 && subParts.every((p) => p.length <= maxCharsPerCue && p.length >= 14)) {
-      chunks.push(...subParts);
-      continue;
-    }
-    // Otherwise split cleanly near midpoint avoiding dangling Vietnamese conjunctions
-    const words = clause.split(" ");
+
+    // Otherwise split cleanly near midpoint avoiding dangling Vietnamese conjunctions & compound splits
+    const words = trimmed.split(" ");
+    if (words.length <= 2) return [trimmed];
     let splitIdx = Math.ceil(words.length / 2);
     while (splitIdx > 2 && DANGLING_VI_ENDINGS.has(words[splitIdx - 1]!.toLowerCase().replace(/[,:;.!?]+$/, ""))) {
       splitIdx--;
     }
     const left = words.slice(0, splitIdx).join(" ").trim();
     const right = words.slice(splitIdx).join(" ").trim();
-    if (left) chunks.push(left);
-    if (right) chunks.push(right);
+    const out: string[] = [];
+    if (left) out.push(...(left.length <= maxCharsPerCue ? [left] : splitClauseToFit(left)));
+    if (right) out.push(...(right.length <= maxCharsPerCue ? [right] : splitClauseToFit(right)));
+    return out;
+  };
+
+  const chunks: string[] = [];
+  for (const clause of rawClauses) {
+    chunks.push(...splitClauseToFit(clause));
   }
 
   // Merge tiny trailing fragments (< 16 chars) back into previous cue,
-  // but NEVER merge across a completed sentence boundary (! . ?)
+  // NEVER merging across a completed sentence boundary (! . ?) and NEVER exceeding maxCharsPerCue
   const merged: string[] = [];
   for (const ch of chunks) {
     const prev = merged.length > 0 ? merged[merged.length - 1]! : "";
     const prevEndsSentence = /[.!?]$/.test(prev);
-    if (merged.length > 0 && !prevEndsSentence && ch.length < 16 && prev.length + ch.length + 1 <= maxCharsPerCue + 12) {
+    if (merged.length > 0 && !prevEndsSentence && ch.length < 16 && prev.length + ch.length + 1 <= maxCharsPerCue) {
       merged[merged.length - 1] = `${prev} ${ch}`;
     } else {
       merged.push(ch);
     }
   }
 
-  const weights = merged.map((c) => Math.max(8, c.length));
+  // Strip dangling clause-break punctuation (, ; :) from visual caption cards while keeping (. ! ?)
+  const polished = merged.map((c) => c.replace(/[,;:]+$/g, "").trim()).filter(Boolean);
+
+  const weights = polished.map((c) => Math.max(8, c.length));
   const totalW = weights.reduce((a, b) => a + b, 0);
   let cursor = 0;
-  return merged.map((text, idx) => {
-    const share = idx === merged.length - 1 ? totalDurSec - cursor : Number(((weights[idx]! / totalW) * totalDurSec).toFixed(3));
+  return polished.map((text, idx) => {
+    const share = idx === polished.length - 1 ? totalDurSec - cursor : Number(((weights[idx]! / totalW) * totalDurSec).toFixed(3));
     const startSec = Number(cursor.toFixed(3));
     const endSec = Number(Math.min(totalDurSec, cursor + Math.max(0.8, share)).toFixed(3));
     cursor = endSec;
