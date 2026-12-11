@@ -17,6 +17,7 @@ export interface CuratedStemSceneSpec {
 export type CuratedDiagramType =
   | "tree_nodes"
   | "ring_hash"
+  | "lagrange_orbits"
   | "unit_circle"
   | "einstein_lens"
   | "bell_curve"
@@ -29,6 +30,7 @@ export type CuratedDiagramType =
   | "dart_circle"
   | "grid_kernel"
   | "molecular_rotor"
+  | "hydrogen_lattice"
   | "ribosome_mrna"
   | "epigenetic_switch"
   | "battery_cell"
@@ -55,7 +57,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   merkle_tree: "tree_nodes",
   consistent_hashing: "ring_hash",
   euler_identity: "unit_circle",
-  lagrange_points: "ring_hash",
+  lagrange_points: "lagrange_orbits",
   gravitational_lensing: "einstein_lens",
   central_limit_theorem: "bell_curve",
   catalyst_activation: "bell_curve",
@@ -78,7 +80,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   mrna_vaccine: "ribosome_mrna",
   epigenetics: "epigenetic_switch",
   solid_state_battery: "battery_cell",
-  hydrogen_bonding: "molecular_rotor",
+  hydrogen_bonding: "hydrogen_lattice",
   electrolysis_water: "electrolysis_cell",
   nuclear_fusion: "nuclear_fusion",
   bernoulli_principle: "airflow_foil",

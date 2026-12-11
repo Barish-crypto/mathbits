@@ -1615,6 +1615,87 @@ def _draw_stem_diagram(
         draw.text((cx - 12, cy - 10), "KEY", font=fonts["mono_xs"], fill=gold)
         return
 
+    if diagram_type == "lagrange_orbits":
+        # Sun-Earth rotating frame with all 5 real Lagrange equilibrium points L1, L2 (JWST), L3, L4/L5 (+-60 deg)
+        for k in range(12):
+            sx_s = dx0 + 22 + int(((k * 131 + 19) % 97) / 97.0 * max(40, dw - 44))
+            sy_s = dy0 + 18 + int(((k * 71 + 23) % 89) / 89.0 * max(40, dh - 36))
+            draw.ellipse([sx_s - 1, sy_s - 1, sx_s + 1, sy_s + 1], fill=(71, 85, 105))
+        r_orb = max(44, min(dw // 3 - 10, dh // 2 - 26))
+        # Slowly rotating orbital frame so Earth + L1..L5 co-rotate smoothly together
+        orb_ang = t * 0.35 + scene_idx * 0.4
+        cos_a, sin_a = math.cos(orb_ang), math.sin(orb_ang)
+        # Earth orbital circle
+        draw.ellipse([cx - r_orb, cy - r_orb, cx + r_orb, cy + r_orb], outline=(38, 52, 82), width=2)
+        # Sun at center
+        draw.ellipse([cx - 18, cy - 18, cx + 18, cy + 18], fill=gold, outline=(254, 249, 195), width=3)
+        # Earth on orbit at orb_ang
+        ex, ey = int(cx + r_orb * cos_a), int(cy + r_orb * sin_a)
+        draw.ellipse([ex - 11, ey - 11, ex + 11, ey + 11], fill=(56, 189, 248), outline=(255, 255, 255), width=2)
+        # Equilateral triangle guides for L4 (+60 deg) & L5 (-60 deg)
+        l4_ang = orb_ang - math.pi / 3.0
+        l5_ang = orb_ang + math.pi / 3.0
+        l4 = (int(cx + r_orb * math.cos(l4_ang)), int(cy + r_orb * math.sin(l4_ang)))
+        l5 = (int(cx + r_orb * math.cos(l5_ang)), int(cy + r_orb * math.sin(l5_ang)))
+        draw.line([(cx, cy), l4, (ex, ey)], fill=(30, 58, 82), width=2)
+        draw.line([(cx, cy), l5, (ex, ey)], fill=(30, 58, 82), width=2)
+        # Collinear L1 (0.72 R), L2 (1.28 R - JWST!), L3 (-1.0 R)
+        l1 = (int(cx + r_orb * 0.70 * cos_a), int(cy + r_orb * 0.70 * sin_a))
+        l2 = (int(cx + r_orb * 1.28 * cos_a), int(cy + r_orb * 1.28 * sin_a))
+        l3 = (int(cx - r_orb * cos_a), int(cy - r_orb * sin_a))
+        draw.line([l3, l2], fill=(40, 54, 78), width=2)
+        pulse_jwst = 12 + int(4 * math.sin(t * 4.5))
+        draw.ellipse([l2[0] - pulse_jwst, l2[1] - pulse_jwst, l2[0] + pulse_jwst, l2[1] + pulse_jwst], outline=gold, width=2)
+        for lbl_l, pt_l, col_l in (("L1", l1, accent), ("L2 JWST", l2, gold), ("L3", l3, rose), ("L4", l4, mint), ("L5", l5, mint)):
+            draw.ellipse([pt_l[0] - 6, pt_l[1] - 6, pt_l[0] + 6, pt_l[1] + 6], fill=col_l, outline=(255, 255, 255), width=2)
+            draw.text((pt_l[0] + 9, pt_l[1] - 9), lbl_l, font=fonts["mono_xs"], fill=col_l)
+        return
+
+    if diagram_type == "hydrogen_lattice":
+        # Open hexagonal H2O ice crystal lattice showing O-H covalent bonds & pulsing O...H hydrogen bonds + empty center cavity
+        r_hex = max(46, min(dw // 4, dh // 2 - 34))
+        wobble = 3.0 * math.sin(t * 3.2)
+        verts: List[Tuple[int, int]] = []
+        for k in range(6):
+            ang = k * (math.pi / 3.0) - math.pi / 6.0 + 0.04 * math.sin(t * 1.5)
+            vx = int(cx + (r_hex + wobble * (1 if k % 2 == 0 else -1)) * math.cos(ang))
+            vy = int(cy + (r_hex + wobble * (1 if k % 2 == 0 else -1)) * math.sin(ang))
+            verts.append((vx, vy))
+        # Empty hexagonal ice cavity highlight in center
+        draw.polygon(verts, fill=(10, 26, 48))
+        draw.text((cx - 46, cy - 10), "KHOẢNG RỖNG", font=fonts["mono_xs"], fill=(125, 211, 252))
+        # Draw dashed golden Hydrogen bonds (O...H) & solid cyan covalent O-H bonds along hexagon edges
+        for k in range(6):
+            p0 = verts[k]
+            p1 = verts[(k + 1) % 6]
+            # Hydrogen atom sits 38% along edge from O(p0) -> O(p1)
+            hx = int(lerp(p0[0], p1[0], 0.36))
+            hy = int(lerp(p0[1], p1[1], 0.36))
+            # Solid covalent O-H bond
+            draw.line([p0, (hx, hy)], fill=accent, width=4)
+            # Dashed golden Hydrogen bond H...O
+            for seg in range(3):
+                ua = lerp(0.46, 0.88, seg / 3.0)
+                ub = lerp(0.46, 0.88, (seg + 0.55) / 3.0)
+                draw.line(
+                    [(int(lerp(p0[0], p1[0], ua)), int(lerp(p0[1], p1[1], ua))),
+                     (int(lerp(p0[0], p1[0], ub)), int(lerp(p0[1], p1[1], ub)))],
+                    fill=gold, width=3,
+                )
+            draw.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], fill=(248, 250, 252), outline=accent, width=2)
+        # Oxygen atoms (red/rose) at the 6 hexagonal vertices
+        for vx, vy in verts:
+            draw.ellipse([vx - 12, vy - 12, vx + 12, vy + 12], fill=rose, outline=(254, 205, 211), width=2)
+            draw.text((vx - 6, vy - 9), "O", font=fonts["mono_xs"], fill=(255, 255, 255))
+        # Legend on right side if room
+        lx_leg = cx + r_hex + 38
+        if lx_leg + 110 < dx1:
+            draw.text((lx_leg, cy - 30), "O (δ-)", font=fonts["mono_xs"], fill=rose)
+            draw.text((lx_leg, cy - 6), "H (δ+)", font=fonts["mono_xs"], fill=(248, 250, 252))
+            draw.text((lx_leg, cy + 18), "—  O-H", font=fonts["mono_xs"], fill=accent)
+            draw.text((lx_leg, cy + 40), "-- H...O", font=fonts["mono_xs"], fill=gold)
+        return
+
     if diagram_type == "ribosome_mrna":
         # mRNA Vaccine: glowing cyan mRNA strand -> sliding golden Ribosome translating codons -> growing Spike antigen + Y-shaped Antibodies
         strand_y = cy + 28
