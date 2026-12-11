@@ -1164,42 +1164,121 @@ def draw_concept_stage(
     scene_idx: int,
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
+    scene_meta: Optional[Dict[str, Any]] = None,
 ) -> None:
-    """Neutral concept stage for topics without an accurate dedicated visual.
+    """Data-driven 3-step animated concept flow stage for topics without a bespoke visual.
 
-    Draws only an abstract animated node network. It makes no physical, biological or numerical
-    claim; the formula and numbers are carried by the caption and key line.
+    Renders the scene's actual concepts, animated step progression, connecting energy pulses,
+    and real scene summary — never unrelated physics/math claims or empty boilerplate.
     """
     x0, y0, x1, y1 = rect
     w, h = x1 - x0, y1 - y0
     pad = 28
-    draw.text((x0 + pad, y0 + 22), f"MINH HỌA KHÁI NIỆM  |  CẢNH {int(scene_idx) + 1}", font=fonts["mono_sm"], fill=accent)
+    meta = scene_meta or {}
+    raw_cards = meta.get("conceptCards") or []
+    cards: List[str] = [str(c).strip() for c in raw_cards if str(c).strip()][:3]
+    if not cards:
+        cards = [
+            f"1. Cơ chế nền tảng (Cảnh {int(scene_idx) + 1})",
+            "2. Quy luật & mối liên hệ cốt lõi",
+            "3. Ứng dụng thực tế trong khoa học",
+        ]
+    while len(cards) < 3:
+        cards.append(f"Bước {len(cards) + 1}: Phân tích khái niệm")
 
-    cols, rows = 5, 3
-    nodes: List[Tuple[int, int]] = []
-    for r in range(rows):
-        for c in range(cols):
-            px = int(x0 + pad + 60 + (w - 2 * pad - 120) * c / (cols - 1))
-            py = int(y0 + int(h * 0.30) + (h * 0.40) * r / (rows - 1))
-            nodes.append((px, py))
+    summary = str(meta.get("conceptSummary") or "").strip()
 
-    for i, (px, py) in enumerate(nodes):
-        c, r = i % cols, i // cols
-        for dc, dr in ((1, 0), (0, 1)):
-            nc, nr = c + dc, r + dr
-            if nc < cols and nr < rows:
-                qx, qy = nodes[nr * cols + nc]
-                draw.line([(px, py), (qx, qy)], fill=(51, 65, 85), width=3)
-                pulse = (t * 0.6 + i * 0.17) % 1.0
-                bx, by = int(lerp(px, qx, pulse)), int(lerp(py, qy, pulse))
-                draw.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=accent)
+    def fit_line(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
+        s = txt.strip()
+        if not s or max_w <= 20:
+            return ""
+        if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
+            return s
+        ell = "…"
+        lo, hi = 1, len(s)
+        best = ell
+        while lo <= hi:
+            mid = (lo + hi) // 2
+            cand = s[:mid].rstrip() + ell
+            if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
+                best = cand
+                lo = mid + 1
+            else:
+                hi = mid - 1
+        return best
 
-    for i, (px, py) in enumerate(nodes):
-        glow = 0.5 + 0.5 * math.sin(t * 3.0 + i * 0.7)
-        rad = 12 + int(4 * glow)
-        draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(15, 23, 42), outline=accent, width=3)
+    def wrap_2_lines(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> List[str]:
+        words = txt.split()
+        if not words:
+            return [""]
+        l1: List[str] = []
+        idx = 0
+        while idx < len(words):
+            cand = " ".join(l1 + [words[idx]])
+            if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w or not l1:
+                l1.append(words[idx])
+                idx += 1
+            else:
+                break
+        line1 = " ".join(l1)
+        if idx >= len(words):
+            return [fit_line(line1, fnt, max_w)]
+        rest = " ".join(words[idx:])
+        return [fit_line(line1, fnt, max_w), fit_line(rest, fnt, max_w)]
 
-    draw.text((x0 + pad, y1 - 44), "Công thức & số liệu: xem phần dưới.", font=fonts["mono_xs"], fill=(203, 213, 225))
+    header = f"CẢNH {int(scene_idx) + 1}  |  SƠ ĐỒ CƠ CHẾ CỐT LÕI"
+    draw.text((x0 + pad, y0 + 22), fit_line(header, fonts["mono_sm"], w - 2 * pad), font=fonts["mono_sm"], fill=accent)
+
+    # Active step progresses 0 -> 1 -> 2 across t_norm
+    active_step = min(2, int(max(0.0, min(0.999, t_norm)) * 3.0))
+    top_y = y0 + 76
+    bot_y = y1 - 68
+    avail_h = max(180, bot_y - top_y)
+    gap_y = max(18, int(avail_h * 0.08))
+    card_h = max(48, (avail_h - 2 * gap_y) // 3)
+    cx = (x0 + x1) // 2
+
+    for idx_c in range(3):
+        cy0 = top_y + idx_c * (card_h + gap_y)
+        cy1 = cy0 + card_h
+        is_active = idx_c == active_step
+        is_done = idx_c < active_step
+        outline_col = (250, 204, 21) if is_active else (accent if is_done else (51, 65, 85))
+        fill_col = (20, 32, 58) if is_active else (15, 23, 42)
+        draw.rounded_rectangle([x0 + pad, cy0, x1 - pad, cy1], radius=16, fill=fill_col, outline=outline_col, width=3 if is_active else 2)
+
+        # Step badge circle on left
+        badge_r = min(22, max(14, card_h // 3))
+        bx = x0 + pad + 18 + badge_r
+        by = (cy0 + cy1) // 2
+        badge_fill = (250, 204, 21) if is_active else (accent if is_done else (30, 41, 59))
+        badge_txt = (2, 6, 23) if (is_active or is_done) else (203, 213, 225)
+        draw.ellipse([bx - badge_r, by - badge_r, bx + badge_r, by + badge_r], fill=badge_fill)
+        draw.text((bx - 7, by - 12), str(idx_c + 1), font=fonts["mono_sm"], fill=badge_txt)
+
+        # Card text (1-2 lines fitted cleanly inside card)
+        tx0 = bx + badge_r + 18
+        text_max_w = max(80, (x1 - pad - 18) - tx0)
+        card_font = fonts["bold_xs"]
+        lines = wrap_2_lines(cards[idx_c], card_font, text_max_w)
+        txt_col = (248, 250, 252) if is_active else (203, 213, 225)
+        if len(lines) == 1:
+            draw.text((tx0, by - 14), lines[0], font=card_font, fill=txt_col)
+        else:
+            draw.text((tx0, by - 28), lines[0], font=card_font, fill=txt_col)
+            draw.text((tx0, by + 2), lines[1], font=card_font, fill=txt_col)
+
+        # Animated energy pulse arrow connecting card idx_c -> idx_c + 1
+        if idx_c < 2:
+            ay0 = cy1 + 2
+            ay1 = cy1 + gap_y - 2
+            draw.line([(cx, ay0), (cx, ay1)], fill=accent if idx_c < active_step else (71, 85, 105), width=3)
+            pulse_u = (t * 1.1 + idx_c * 0.4) % 1.0
+            py = int(lerp(ay0, ay1, pulse_u))
+            draw.ellipse([cx - 5, py - 5, cx + 5, py + 5], fill=(250, 204, 21))
+
+    if summary:
+        draw.text((x0 + pad, y1 - 44), fit_line(summary, fonts["mono_xs"], w - 2 * pad), font=fonts["mono_xs"], fill=(203, 213, 225))
 
 
 def draw_dna_stage(
@@ -6926,7 +7005,7 @@ def main() -> None:
         elif visual_mode == "action_potential":
             draw_action_potential_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "concept":
-            draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+            draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts, sc)
         else:
             live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
 
@@ -7011,7 +7090,8 @@ def main() -> None:
             draw.rounded_rectangle([pb_x0, pb_y, pb_x1, pb_y + 8], radius=4, fill=(30, 41, 59))
             draw.rounded_rectangle([pb_x0, pb_y, pb_x0 + max(16, int((pb_x1 - pb_x0) * global_t_norm)), pb_y + 8], radius=4, fill=(52, 211, 153) if is_final_cta else accent)
             # Key takeaway formula -> switches to crisp Save & Follow CTA in final 2.5s
-            foot_text = f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!" if is_final_cta else takeaway_str
+            active_takeaway = (sc.get("conceptKeyLine") or takeaway_str) if visual_mode == "concept" else takeaway_str
+            foot_text = f"LƯU LẠI ĐỂ ÔN TẬP  |  THEO DÕI @{brand_name}!" if is_final_cta else active_takeaway
             foot_fit = (wrap_lines_exact(draw, foot_text, fonts["mono_xs"], content_w - 40, max_lines=1) or [foot_text[:56]])[0]
             foot_col = (52, 211, 153) if is_final_cta else ((148, 163, 184) if s_idx < len(scenes) - 1 else (250, 204, 21))
             draw.text((pad_x + 20, foot_top + 36), foot_fit, font=fonts["mono_xs"], fill=foot_col)

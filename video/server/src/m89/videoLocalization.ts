@@ -1046,7 +1046,9 @@ export function localizeSceneContent(
   let purpose = scene.purpose || scene.conceptsCovered.slice(0, 3).join(" | ");
   let localizedScript: string | null = null;
 
-  const topicProbe = `${experience.topic} ${experience.title} ${experience.domain}`.toLowerCase();
+  // Probe ONLY the topic & title — never experience.domain — so e.g. Gravitational Lensing (astronomy)
+  // never gets hijacked by Solar System/Kepler scripts, and Catalyst/Battery (chemistry) never gets Bohr/pH scripts.
+  const topicProbe = `${experience.topic} ${experience.title}`.toLowerCase();
   const domainFallbackKey =
     /\brsa\b|public\s*key|asymmetric\s*encrypt|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicProbe)
       ? (["rsa_trapdoor_primes", "rsa_public_private_keys", "rsa_modular_https"][sceneIndex % 3] ?? null)
@@ -1088,9 +1090,9 @@ export function localizeSceneContent(
                         ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
                         : /newton|cơ học newton/.test(topicProbe)
                           ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
-                          : /chem|atom|molecule|\bph\b|hóa học|nguyên tử/.test(topicProbe)
+                          : /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(topicProbe)
                             ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
-                            : /astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/.test(topicProbe)
+                            : /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
                               ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
                               : null;
   const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;

@@ -142,7 +142,7 @@ export function resolveViralVisualMode(
   if (/\bdna\b|\brna\b|\bmrna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
     return { visualMode: "biology", sortMode: "merge_sort" };
   }
-  if (/chem|atom|molecule|acid[- ]?base|\bacid\b|\bph\s*(?:scale|=|level)|thang\s*ph|hóa học|nguyên tử|phân tử/.test(txt) || domainKind === "chemistry") {
+  if (/atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(txt)) {
     return { visualMode: "chemistry", sortMode: "merge_sort" };
   }
   if (/black\s*hole|hố đen|ho den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
@@ -154,7 +154,7 @@ export function resolveViralVisualMode(
   if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
     return { visualMode: "fibonacci", sortMode: "merge_sort" };
   }
-  if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
+  if (/solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(txt)) {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
   }
   // Domain fallbacks only use a domain visual when the topic actually matches that visual's subject.
@@ -486,7 +486,45 @@ export async function renderViralMotionVideoOnly(params: {
       action_potential: [["ĐIỆN THẾ NGHỈ", "-70 mV"], ["NGƯỠNG KÍCH", "-55 mV"], ["ĐỈNH XUNG", "+40 mV (100 m/s)"]],
       concept: [["LOẠI", "Minh họa khái niệm"], ["SỐ LIỆU", "Xem công thức"], ["NỘI DUNG", "Theo bài học"]],
     };
-    const statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
+    let statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
+    // For data-driven concept scenes, build topic-grounded pills & cards instead of generic boilerplate.
+    const cleanConcepts = (scene.conceptsCovered ?? [])
+      .map((c) => String(c || "").trim())
+      .filter(
+        (c) =>
+          c.length > 0 &&
+          !/^(model parameters|computed dynamics|mechanism|relationships|core mechanism|parameters|interactive exploration|verification)$/i.test(c) &&
+          c.toLowerCase() !== experience.topic.trim().toLowerCase()
+      );
+    const hookFull = hookLines.join(" ").trim();
+    const shortTopicLabel = experience.topic.trim().slice(0, 22);
+    const conceptCards: string[] = [];
+    if (i === 0 && hookFull) conceptCards.push(hookFull);
+    for (const c of cleanConcepts) {
+      if (conceptCards.length >= 3) break;
+      if (!conceptCards.some((x) => x.toLowerCase() === c.toLowerCase())) conceptCards.push(c);
+    }
+    if (conceptCards.length < 3 && loc.purpose) {
+      const pClean = loc.purpose.trim();
+      if (pClean && !conceptCards.includes(pClean)) conceptCards.push(pClean);
+    }
+    while (conceptCards.length < 3) {
+      const fallbackSteps = [
+        `Cơ chế cốt lõi của ${experience.topic}`,
+        `Nguyên lý vận hành & yếu tố quyết định (${theme.badge})`,
+        `Ý nghĩa & ứng dụng thực tế trong đời sống`,
+      ];
+      conceptCards.push(fallbackSteps[conceptCards.length]!);
+    }
+    const conceptKeyLine = `KEY: ${hookFull || experience.topic}`;
+    if (visualMode === "concept") {
+      const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
+      statPills = [
+        ["LĨNH VỰC", theme.badge],
+        ["CHỦ ĐỀ", shortTopicLabel],
+        ["TRỌNG TÂM", focusLabel.slice(0, 22)],
+      ];
+    }
 
     // Scale cues proportionally to rendered scene duration
     const rawDur = Math.max(0.5, Number(scene.durationSec) || dur);
@@ -507,6 +545,9 @@ export async function renderViralMotionVideoOnly(params: {
       durationSec: dur,
       statPills,
       cues,
+      conceptCards: conceptCards.slice(0, 3),
+      conceptSummary: loc.purpose || hookFull || experience.topic,
+      conceptKeyLine,
     };
   });
 

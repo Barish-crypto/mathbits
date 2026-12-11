@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
+import { localizeSceneContent } from "./videoLocalization.js";
 import { resolveViralVisualMode } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
@@ -57,6 +58,40 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(text, /-70 mV/);
     assert.match(text, /-55 mV/);
     assert.match(text, /\+40 mV/);
+  });
+
+  it("REGRESSION m811_job_1796951131079_2794dd: Gravitational Lensing & non-Bohr Chemistry never get Solar System/Kepler or Bohr/pH scripts or visuals", () => {
+    const lensing = "Gravitational Lensing Spacetime";
+    assert.equal(resolveViralVisualMode(lensing, lensing, "astronomy").visualMode, "concept");
+    const lensingPlan = buildSemanticExperiencePlan(lensing);
+    const fakeLensingExp = {
+      topic: lensing,
+      title: lensingPlan.title,
+      domain: "astronomy",
+      scenes: lensingPlan.scenes,
+    } as any;
+    for (let i = 0; i < lensingPlan.scenes.length; i++) {
+      const loc = localizeSceneContent(
+        {
+          sceneId: `sc-${i}`,
+          title: lensingPlan.scenes[i]!.title,
+          purpose: lensingPlan.scenes[i]!.purpose,
+          conceptsCovered: lensingPlan.scenes[i]!.concepts,
+          durationSec: 6,
+          subtitleCues: [],
+        } as any,
+        fakeLensingExp,
+        i,
+        "vi"
+      );
+      const blob = `${loc.title} ${loc.purpose} ${loc.subtitleCues.map((c) => c.text).join(" ")}`.toLowerCase();
+      assert.doesNotMatch(blob, /kepler|sao thủy|hệ mặt trời|cận nhật/, `Lensing scene ${i} hijacked by Solar System script: ${blob}`);
+    }
+
+    const catalyst = "Catalyst Activation Energy";
+    assert.equal(resolveViralVisualMode(catalyst, catalyst, "chemistry").visualMode, "concept");
+    assert.equal(resolveViralVisualMode("Solar System Planetary Orbits", "Solar System", "astronomy").visualMode, "astronomy");
+    assert.equal(resolveViralVisualMode("Atomic Structure and pH Scale", "Atomic Structure", "chemistry").visualMode, "chemistry");
   });
 
   it("Invariant over the whole catalog: physics/sorting/calculus visuals only for matching topics", () => {
