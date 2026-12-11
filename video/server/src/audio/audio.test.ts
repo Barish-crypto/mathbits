@@ -70,13 +70,16 @@ describe("pronunciation", () => {
   });
 
   it("expands Vietnamese STEM symbols and arrows for natural TTS speech", () => {
-    const s = expandPronunciation("SHA-256 đạt O(1) => tách H2O và CO2 -> O(n log n)", "vi");
+    const s = expandPronunciation("SHA-256 đạt O(1) => tách H2O và CO2 -> O(n log n) và dp[i][w] từ O(2^N) xuống O(N·W)", "vi");
     assert.match(s, /ét hát ây hai năm sáu/i);
     assert.match(s, /ô một/i);
     assert.match(s, /dẫn tới/i);
     assert.match(s, /hát hai ô/i);
     assert.match(s, /xê ô hai/i);
     assert.match(s, /ô nờ lốc nờ/i);
+    assert.match(s, /đê pê i vê kép/i);
+    assert.match(s, /ô hai mũ nờ/i);
+    assert.match(s, /ô nờ nhân vê kép/i);
     assert.ok(!s.includes("=>") && !s.includes("->"), `ASCII arrows should be spoken words, got: ${s}`);
   });
 

@@ -750,4 +750,62 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       assert.ok(!/^[&/]/.test(c.text), `Cue must never start with dangling connector: "${c.text}"`);
     }
   });
+
+  it("KNAPSACK DP SCIENTIFIC ACCURACY, ATOMIC BIG-O HIGHLIGHTING & DP_TABLE BACKTRACKING REGRESSION", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const exp = await composer.composeFromTopic({ topic: "Dynamic Programming Knapsack" });
+    assert.equal(exp.scenes.length, 3);
+    const localized = exp.scenes.map((sc, i) => localizeSceneContent(sc, exp, i, "vi"));
+    const allText = localized.map((l) => `${l.title} ${l.purpose} ${l.subtitleCues.map((c) => c.text).join(" ")}`).join(" | ");
+
+    // Scientific accuracy: 2^50 ≈ 1.13e15 ops (~13 days at 10^9 ops/s), never exaggerated as "hàng triệu năm"
+    assert.ok(!/hàng triệu năm/i.test(allText), `Knapsack 2^50 must not exaggerate as 'hàng triệu năm': ${allText}`);
+    assert.ok(/1 triệu tỷ/i.test(allText), `Knapsack script should state > 1 triệu tỷ phép thử accurately`);
+    assert.ok(/O\(N·W\)/.test(allText), `Knapsack Scene 3 script should use atomic O(N·W) notation`);
+    assert.ok(!/O\(N nhân W\)/.test(allText), `Knapsack Scene 3 must not split O(N nhân W) across highlight tokens`);
+
+    // Cue splitter must never leave dangling Vietnamese connectors like 'rồi' at end of any cue
+    for (const l of localized) {
+      for (const c of l.subtitleCues) {
+        assert.ok(!/\s(?:rồi|hoặc|hay|và|nhưng|nên|vì|mà)$/i.test(c.text.trim()), `Dangling cue ending: "${c.text}"`);
+      }
+    }
+    const splitCheck = splitViralVietnameseCues(
+      "Quy hoạch động lập bảng dp[i][w]: bỏ qua món i, hoặc cho vào túi rồi cộng giá trị phần sức chứa còn lại!",
+      6,
+      68
+    );
+    for (const c of splitCheck) {
+      assert.ok(!/\srồi$/i.test(c.text.trim()), `Splitter must not end a cue on 'rồi': "${c.text}"`);
+    }
+
+    // Verify Python renderer atomic Big-O tokenization, unbalanced-paren rejection, and 3-scene dp_table progression + backtracking
+    const rendererPath = path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py");
+    const pyScript = [
+      "import importlib.util, numpy as np",
+      "from PIL import Image, ImageDraw",
+      `spec = importlib.util.spec_from_file_location('vmr', r'${rendererPath}')`,
+      "vmr = importlib.util.module_from_spec(spec)",
+      "spec.loader.exec_module(vmr)",
+      "assert not vmr.is_emphasis_word('O(N'), 'Unbalanced paren half-token O(N must not highlight'",
+      "assert vmr.is_emphasis_word('O(N·W)'), 'O(N·W) must highlight'",
+      "assert vmr.is_emphasis_word('O(n log n)'), 'O(n log n) must highlight'",
+      "assert vmr.is_emphasis_word('dp[i][w]:'), 'dp[i][w] must highlight'",
+      "toks = vmr.tokenize_caption_line('giảm xuống O(N·W) và O(n log n) nhờ bảng dp[i][w]:')",
+      "assert 'O(N·W)' in toks and 'O(n log n)' in toks and 'dp[i][w]:' in toks, f'Bad tokens: {toks}'",
+      "fonts = {k: vmr.load_font(vmr.MONO_FONTS if 'mono' in k else vmr.BOLD_FONTS, sz) for k, sz in [('mono_sm', 22), ('mono_xs', 18), ('bold_xs', 24)]}",
+      "imgs = []",
+      "for s_idx, tn in [(0, 0.5), (1, 0.85), (2, 0.35), (2, 0.85)]:",
+      "    im = Image.new('RGB', (960, 460), (8, 13, 28))",
+      "    d = ImageDraw.Draw(im)",
+      "    vmr._draw_stem_diagram(d, (20, 20, 940, 440), 'dp_table', s_idx * 6.0 + tn * 6.0, tn, s_idx, (56, 189, 248), fonts)",
+      "    imgs.append(np.asarray(im, dtype=np.int16))",
+      "for a, b in [(0, 1), (1, 2), (2, 3)]:",
+      "    diff = float(np.abs(imgs[a] - imgs[b]).mean())",
+      "    assert diff > 0.25, f'dp_table stages {a} vs {b} must visually progress (diff={diff:.3f})'",
+      "print('DP_TABLE_AND_HIGHLIGHT_OK')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
+    assert.ok(out.includes("DP_TABLE_AND_HIGHLIGHT_OK"), `Unexpected Python QA output: ${out}`);
+  });
 });

@@ -146,7 +146,23 @@ def balanced_wrap(draw, text, font, max_w, max_lines=3):
     if text_width(draw, text, font) <= max_w:
         return [text]
 
-    # Try 2-line balanced split first
+    # Try 2-line balanced split first (prefer breaking near semantic connectors like & / : / —)
+    def break_penalty(left_words, right_words):
+        pen = 0
+        if not left_words or not right_words:
+            return 0
+        lw_last = left_words[-1].lower()
+        rw_first = right_words[0].lower()
+        # Small bonus for breaking right before '&' or after ':' / '—'
+        if rw_first == "&":
+            pen -= 140
+        elif lw_last.endswith(":") or lw_last in ("&", "—", "–", "-"):
+            pen -= 80
+        # Penalize breaking inside common 2-word Vietnamese compound phrases
+        if lw_last in ("cái", "quy", "bài", "thuật", "độ", "hệ", "mạng", "cây", "bảng", "lỗ", "hố", "vật", "phản", "liên", "quỹ", "tỉ", "tỷ", "định", "nguyên"):
+            pen += 180
+        return pen
+
     best_2 = None
     best_2_diff = 10**9
     for i in range(1, len(words)):
@@ -155,7 +171,7 @@ def balanced_wrap(draw, text, font, max_w, max_lines=3):
         w1 = text_width(draw, l1, font)
         w2 = text_width(draw, l2, font)
         if w1 <= max_w and w2 <= max_w:
-            diff = abs(w1 - w2)
+            diff = abs(w1 - w2) + break_penalty(words[:i], words[i:])
             if diff < best_2_diff:
                 best_2_diff = diff
                 best_2 = [l1, l2]
@@ -179,7 +195,7 @@ def balanced_wrap(draw, text, font, max_w, max_lines=3):
                 l3 = " ".join(words[j:])
                 w3 = text_width(draw, l3, font)
                 if w3 <= max_w:
-                    score = max(w1, w2, w3) - min(w1, w2, w3)
+                    score = (max(w1, w2, w3) - min(w1, w2, w3)) + break_penalty(words[:i], words[i:j]) + break_penalty(words[i:j], words[j:])
                     if score < best_3_score:
                         best_3_score = score
                         best_3 = [l1, l2, l3]

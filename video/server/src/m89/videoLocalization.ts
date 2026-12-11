@@ -888,8 +888,13 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
 const DANGLING_VI_ENDINGS = new Set([
   "và",
   "hoặc",
+  "hay",
   "nhưng",
   "nên",
+  "rồi",
+  "mà",
+  "vì",
+  "vẫn",
   "của",
   "với",
   "cho",

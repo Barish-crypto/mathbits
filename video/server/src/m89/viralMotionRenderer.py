@@ -79,16 +79,32 @@ KEYWORD_RE = re.compile(
 
 
 def is_emphasis_word(word: str) -> bool:
-    clean = re.sub(r"^[,.;:!?\"'()—-]+|[,.;:!?\"'()—-]+$", "", word)
+    raw = word.strip()
+    if raw.count("(") != raw.count(")") or raw.count("[") != raw.count("]"):
+        return False
+    clean = re.sub(r"^[,.;:!?\"'()—-]+|[,.;:!?\"'()—-]+$", "", raw)
     if not clean:
         return False
+    if re.match(r"^(?:O\([^)]+\)|dp\[[^\]]+\](?:\[[^\]]+\])*)$", raw.strip(",.;:!?\"'—-"), re.IGNORECASE):
+        return True
     if KEYWORD_RE.match(clean):
         return True
     if any(ch.isdigit() for ch in clean) and len(clean) >= 2:
         return True
-    if clean.isupper() and len(clean) >= 2:
+    if clean.isupper() and len(clean) >= 2 and "(" not in clean and ")" not in clean:
         return True
     return False
+
+
+_ATOMIC_CAPTION_TOKEN_RE = re.compile(
+    r"O\([^)]+\)[,.;:!?]?|dp\[[^\]]+\](?:\[[^\]]+\])*[,.;:!?]?|\S+",
+    re.IGNORECASE,
+)
+
+
+def tokenize_caption_line(line: str) -> List[str]:
+    """Tokenize a caption line keeping Big-O / DP expressions like O(n log n) or O(N·W) intact."""
+    return _ATOMIC_CAPTION_TOKEN_RE.findall(line)
 
 
 def build_backdrop(w: int, h: int, accent: Tuple[int, int, int], accent2: Tuple[int, int, int]) -> Image.Image:
@@ -1826,6 +1842,10 @@ def _draw_stem_diagram(
 
     if diagram_type == "dp_table":
         # 0/1 Knapsack Dynamic Programming table: dp[i][w] = max(dp[i-1][w], dp[i-1][w-wi] + vi)
+        # Monotonic 3-scene progression:
+        #   Scene 0: fills row i=1 (w=2, v=3) across W=0..5
+        #   Scene 1: fills row i=2 (w=3, v=4) across W=0..5 -> non-greedy jump dp[2][5] = 7
+        #   Scene 2: fills row i=3 (w=4, v=5) then crowns dp[3][5] = 7 & traces optimal backtracking path
         items = [
             ("i=0 (rỗng)", 0, 0),
             ("i=1 w2 v3", 2, 3),
@@ -1840,39 +1860,59 @@ def _draw_stem_diagram(
         ]
         n_rows, n_cols = 4, 6
         row_lbl_w = min(132, max(92, int(dw * 0.17)))
-        info_w = min(220, max(168, int(dw * 0.27)))
+        info_w = min(244, max(186, int(dw * 0.29)))
         avail_tbl_w = max(180, dw - row_lbl_w - info_w - 52)
-        cell_w = max(32, min(62, avail_tbl_w // n_cols))
-        cell_h = max(22, min(36, (dh - 84) // (n_rows + 1)))
+        cell_w = max(32, min(60, avail_tbl_w // n_cols))
+        cell_h = max(24, min(38, (dh - 84) // (n_rows + 1)))
         tx0 = dx0 + 20 + row_lbl_w
         ty0 = dy0 + 36 + cell_h
 
-        # Active cell cycles across rows 1..3, cols 0..5 (18 transitions)
-        step_idx = int((t * 2.1 + scene_idx * 6) % 18)
+        tn = max(0.0, min(0.999, float(t_norm)))
+        s_mod = int(scene_idx) % 3
+        backtrack_phase = (s_mod == 2 and tn >= 0.65)
+        if s_mod == 0:
+            step_idx = min(5, int(tn * 6.0))
+        elif s_mod == 1:
+            step_idx = 6 + min(5, int(tn * 6.0))
+        else:
+            if backtrack_phase:
+                step_idx = 17
+            else:
+                step_idx = 12 + min(5, int((tn / 0.65) * 6.0))
+
         ar = 1 + (step_idx // n_cols)
         ac = step_idx % n_cols
         _, wi_cur, vi_cur = items[ar]
         can_take = ac >= wi_cur
+        # Exact optimal backtracking trail for dp[3][5]=7: (3,5)->(2,5) [skip i=3], (2,5)->(1,2) [take i=2], (1,2)->(0,0) [take i=1]
+        bt_nodes = {(3, 5), (2, 5), (1, 2), (0, 0)}
 
         # Column headers W=0..5
         for c in range(n_cols):
             cx_c = tx0 + c * cell_w
-            draw.text((cx_c + max(4, cell_w // 2 - 14), ty0 - cell_h + 4), f"W={c}", font=fonts["mono_xs"], fill=accent if c == ac else (148, 163, 184))
+            is_col_hi = (c == 5) if backtrack_phase else (c == ac)
+            draw.text((cx_c + max(4, cell_w // 2 - 14), ty0 - cell_h + 4), f"W={c}", font=fonts["mono_xs"], fill=mint if (backtrack_phase and c == 5) else (accent if is_col_hi else (148, 163, 184)))
 
         # Draw rows and DP cells
         for r in range(n_rows):
             ry = ty0 + r * cell_h
             lbl_r = items[r][0]
-            draw.text((dx0 + 18, ry + max(2, cell_h // 2 - 9)), lbl_r, font=fonts["mono_xs"], fill=gold if r == ar else (148, 163, 184))
+            lbl_col = (mint if r in (1, 2) else (148, 163, 184)) if backtrack_phase else (gold if r == ar else (148, 163, 184))
+            draw.text((dx0 + 18, ry + max(2, cell_h // 2 - 9)), lbl_r, font=fonts["mono_xs"], fill=lbl_col)
             for c in range(n_cols):
                 cx_c = tx0 + c * cell_w
-                is_active = (r == ar and c == ac)
-                is_skip_src = (r == ar - 1 and c == ac)
-                is_take_src = (can_take and r == ar - 1 and c == ac - wi_cur)
+                is_active = (not backtrack_phase) and (r == ar and c == ac)
+                is_skip_src = (not backtrack_phase) and (r == ar - 1 and c == ac)
+                is_take_src = (not backtrack_phase) and (can_take and r == ar - 1 and c == ac - wi_cur)
                 is_filled = (r == 0) or ((r - 1) * n_cols + c <= step_idx)
                 is_opt = (r == 3 and c == 5 and is_filled)
+                is_bt = backtrack_phase and ((r, c) in bt_nodes)
 
-                if is_active:
+                if is_opt and backtrack_phase:
+                    fc, oc, tc = (66, 52, 16), gold, (255, 255, 255)
+                elif is_bt:
+                    fc, oc, tc = (16, 62, 48), mint, mint
+                elif is_active:
                     fc, oc, tc = (66, 52, 16), gold, (255, 255, 255)
                 elif is_take_src:
                     fc, oc, tc = (16, 56, 48), mint, mint
@@ -1885,34 +1925,61 @@ def _draw_stem_diagram(
                 else:
                     fc, oc, tc = (10, 16, 30), (34, 45, 66), (71, 85, 105)
 
-                draw.rectangle([cx_c, ry, cx_c + cell_w - 3, ry + cell_h - 3], fill=fc, outline=oc, width=2 if (is_active or is_skip_src or is_take_src or is_opt) else 1)
+                draw.rectangle([cx_c, ry, cx_c + cell_w - 3, ry + cell_h - 3], fill=fc, outline=oc, width=2 if (is_active or is_skip_src or is_take_src or is_opt or is_bt) else 1)
                 val_txt = str(dp_vals[r][c]) if is_filled else "?"
                 draw.text((cx_c + max(6, cell_w // 2 - 6), ry + max(2, cell_h // 2 - 9)), val_txt, font=fonts["mono_xs"], fill=tc)
 
-        # Recurrence connector lines from source cells to active cell
-        act_cx = tx0 + ac * cell_w + cell_w // 2 - 1
-        act_cy = ty0 + ar * cell_h + 2
-        skip_cy = ty0 + (ar - 1) * cell_h + cell_h - 4
-        draw.line([(act_cx, skip_cy), (act_cx, act_cy)], fill=accent, width=2)
-        if can_take:
-            take_cx = tx0 + (ac - wi_cur) * cell_w + cell_w // 2 - 1
-            draw.line([(take_cx, skip_cy), (act_cx - 4, act_cy)], fill=mint, width=2)
+        # Recurrence or Backtracking connector lines
+        if backtrack_phase:
+            bt_edges = [((3, 5), (2, 5), accent), ((2, 5), (1, 2), mint), ((1, 2), (0, 0), mint)]
+            for (r1, c1), (r2, c2), ecol in bt_edges:
+                x1e = tx0 + c1 * cell_w + cell_w // 2 - 1
+                y1e = ty0 + r1 * cell_h + 2
+                x2e = tx0 + c2 * cell_w + cell_w // 2 - 1
+                y2e = ty0 + r2 * cell_h + cell_h - 4
+                draw.line([(x1e, y1e), (x2e, y2e)], fill=ecol, width=3)
+        else:
+            act_cx = tx0 + ac * cell_w + cell_w // 2 - 1
+            act_cy = ty0 + ar * cell_h + 2
+            skip_cy = ty0 + (ar - 1) * cell_h + cell_h - 4
+            draw.line([(act_cx, skip_cy), (act_cx, act_cy)], fill=accent, width=2)
+            if can_take:
+                take_cx = tx0 + (ac - wi_cur) * cell_w + cell_w // 2 - 1
+                draw.line([(take_cx, skip_cy), (act_cx - 4, act_cy)], fill=mint, width=2)
 
-        # Right live recurrence panel
+        # Right live recurrence / optimal backtracking panel
         px0 = tx0 + n_cols * cell_w + 14
         px1 = dx1 - 16
-        py0 = dy0 + 40
-        py1 = dy1 - 30
+        py0 = dy0 + 36
+        py1 = dy1 - 28
+        panel_h = py1 - py0
         if px1 - px0 >= 120:
-            draw.rounded_rectangle([px0, py0, px1, py1], radius=12, fill=(14, 24, 44), outline=gold, width=2)
-            skip_v = dp_vals[ar - 1][ac]
-            take_v = (dp_vals[ar - 1][ac - wi_cur] + vi_cur) if can_take else -1
-            best_v = dp_vals[ar][ac]
-            draw.text((px0 + 10, py0 + 10), f"dp[{ar}][{ac}]", font=fonts["mono_sm"], fill=gold)
-            draw.text((px0 + 10, py0 + 36), f"Bỏ: {skip_v}", font=fonts["mono_xs"], fill=accent)
-            take_str = f"Chọn: {take_v}" if can_take else "Chọn: --"
-            draw.text((px0 + 10, py0 + 58), take_str, font=fonts["mono_xs"], fill=mint if can_take else (100, 116, 139))
-            draw.text((px0 + 10, py0 + 82), f"MAX = {best_v}", font=fonts["mono_sm"], fill=mint if best_v == 7 else (255, 255, 255))
+            draw.rounded_rectangle([px0, py0, px1, py1], radius=12, fill=(14, 24, 44), outline=mint if backtrack_phase else gold, width=2)
+            if backtrack_phase:
+                draw.text((px0 + 12, py0 + 10), "TỐI ƯU: dp[3][5]", font=fonts["mono_sm"], fill=gold)
+                draw.text((px0 + 12, py0 + 38), "MAX = 7 (W = 5)", font=fonts["mono_sm"], fill=mint)
+                draw.line([(px0 + 12, py0 + 66), (px1 - 12, py0 + 66)], fill=(51, 65, 85), width=1)
+                if panel_h >= 120:
+                    draw.text((px0 + 12, py0 + 74), "Truy vết ngược:", font=fonts["mono_xs"], fill=(203, 213, 225))
+                    draw.text((px0 + 12, py0 + 96), "+ Món 1 (w2, v3)", font=fonts["mono_xs"], fill=mint)
+                    draw.text((px0 + 12, py0 + 118), "+ Món 2 (w3, v4)", font=fonts["mono_xs"], fill=mint)
+                if panel_h >= 158:
+                    draw.text((px0 + 12, py0 + 140), "- Bỏ Món 3 (w4)", font=fonts["mono_xs"], fill=accent)
+            else:
+                skip_v = dp_vals[ar - 1][ac]
+                prev_take = dp_vals[ar - 1][ac - wi_cur] if can_take else 0
+                take_v = (prev_take + vi_cur) if can_take else -1
+                best_v = dp_vals[ar][ac]
+                draw.text((px0 + 12, py0 + 10), f"dp[{ar}][{ac}]", font=fonts["mono_sm"], fill=gold)
+                draw.text((px0 + 12, py0 + 36), f"Món {ar}: w={wi_cur}, v={vi_cur}", font=fonts["mono_xs"], fill=(203, 213, 225))
+                draw.line([(px0 + 12, py0 + 58), (px1 - 12, py0 + 58)], fill=(51, 65, 85), width=1)
+                draw.text((px0 + 12, py0 + 66), f"Bỏ: dp[{ar-1}][{ac}] = {skip_v}", font=fonts["mono_xs"], fill=accent)
+                take_str = f"Chọn: {prev_take}+{vi_cur} = {take_v}" if can_take else f"Chọn: w{wi_cur} > W{ac}"
+                draw.text((px0 + 12, py0 + 88), take_str, font=fonts["mono_xs"], fill=mint if can_take else (100, 116, 139))
+                draw.text((px0 + 12, py0 + 114), f"=> MAX = {best_v}", font=fonts["mono_sm"], fill=mint if best_v == 7 else (255, 255, 255))
+                if panel_h >= 162:
+                    winner = "Nhánh CHỌN thắng!" if (can_take and take_v > skip_v) else "Giữ nhánh BỎ"
+                    draw.text((px0 + 12, py0 + 142), winner, font=fonts["mono_xs"], fill=mint if (can_take and take_v > skip_v) else accent)
         return
 
     if diagram_type == "three_doors":
@@ -3315,7 +3382,7 @@ def draw_natural_viral_caption(
     start_y = y0 + (ch - total_h) // 2 - 4
 
     for li, line in enumerate(lines):
-        words = line.split()
+        words = tokenize_caption_line(line)
         lw = draw.textbbox((0, 0), line, font=cap_font)[2]
         cur_x = x0 + (cw - lw) // 2
         ly = start_y + li * line_h

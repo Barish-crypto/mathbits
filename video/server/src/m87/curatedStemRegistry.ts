@@ -282,20 +282,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     scenes: [
       {
         title: "1. Bài toán cái túi 0/1: 50 món có 2^50 cách!",
-        purpose: "Thử mọi tổ hợp chọn/bỏ tốn O(2^N), vượt quá khả năng máy tính khi N > 40.",
-        script: "Với ba lô sức chứa W và 50 món đồ, thử hết 2 mũ 50 tổ hợp sẽ tốn hàng triệu năm. Tham lam chọn món đắt nhất cũng dễ sai!",
-        cards: ["Mỗi món đồ i có khối lượng w_i và giá trị v_i", "Vét cạn 2^50 ≈ 1.12 triệu tỷ tổ hợp — bất khả thi", "Chiến lược tham lam không đảm bảo tổng giá trị lớn nhất"],
+        purpose: "Thử mọi tổ hợp chọn/bỏ tốn O(2^N): với 50 món đã hơn 1 triệu tỷ trường hợp.",
+        script: "Với ba lô sức chứa W và 50 món đồ, vét cạn 2 mũ 50 sẽ hơn 1 triệu tỷ phép thử — máy tính thông thường không kham nổi. Tham lam chọn món đắt nhất cũng dễ sai!",
+        cards: ["Mỗi món đồ i có khối lượng w_i và giá trị v_i", "Vét cạn 2^50 ≈ 1.13 triệu tỷ tổ hợp — quá tải CPU", "Chiến lược tham lam không đảm bảo tổng giá trị lớn nhất"],
       },
       {
         title: "2. Công thức Quy hoạch động: Chọn hay Bỏ món i?",
         purpose: "Lập bảng dp[i][w] lưu giá trị tối ưu từ các bài toán con trùng lặp.",
-        script: "Quy hoạch động lập bảng dp[i][w]: ở mỗi ô chỉ so sánh 2 nhánh — bỏ qua món i, hoặc cho vào túi rồi cộng giá trị phần sức chứa còn lại!",
+        script: "Quy hoạch động lập bảng dp[i][w]: mỗi ô chỉ so sánh 2 nhánh — bỏ qua món i, hoặc chọn món i cộng giá trị phần sức chứa còn lại!",
         cards: ["Nhánh 1 (Bỏ): giữ nguyên dp[i-1][w]", "Nhánh 2 (Chọn): v_i + dp[i-1][w - w_i]", "Lấy max(Nhánh 1, Nhánh 2) — không tính lại bài con"],
       },
       {
         title: "3. Giảm từ O(2^N) xuống O(N·W) & Ứng dụng",
         purpose: "Tìm chính xác nghiệm tối ưu toàn cục cho phân bổ ngân sách, container và Cloud.",
-        script: "Nhờ lưu bảng trạng thái, bài toán giảm xuống O(N nhân W) — ứng dụng trong tối ưu danh mục đầu tư, xếp hàng logistics và cấp phát Cloud!",
+        script: "Nhờ lưu bảng trạng thái, bài toán giảm xuống O(N·W) — ứng dụng trong tối ưu danh mục đầu tư, xếp hàng logistics và cấp phát Cloud!",
         cards: ["Độ phức tạp giả đa thức O(N · W), bộ nhớ O(W)", "Truy vết ngược bảng dp để lấy đúng danh sách món", "Ứng dụng: phân bổ ngân sách, xếp container, cắt vật liệu"],
       },
     ],
