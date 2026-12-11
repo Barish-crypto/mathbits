@@ -1497,24 +1497,76 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "bell_curve":
-        gx0, gy0, gx1, gy1 = dx0 + 28, dy0 + 20, dx1 - 28, dy1 - 24
+        # 3-scene Central Limit Theorem progression:
+        #   Scene 0: Raw skewed/uniform samples (n=1..5) starting to average toward center
+        #   Scene 1: Gaussian Bell Curve N(mu, sigma^2/n) with shaded +-1sigma (68%) & +-2sigma (95%)
+        #   Scene 2: Narrowing Standard Error SE = sigma/sqrt(n) (wide n=10 vs tall narrow n=100)
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        gx0, gy0, gx1, gy1 = dx0 + 36, dy0 + 36, dx1 - 36, dy1 - 34
         draw.line([(gx0, gy1), (gx1, gy1)], fill=(100, 116, 139), width=2)
         draw.line([(gx0, gy0), (gx0, gy1)], fill=(100, 116, 139), width=2)
-        pts_hi: List[Tuple[int, int]] = []
-        pts_lo: List[Tuple[int, int]] = []
-        steps = 48
+        mu_x = (gx0 + gx1) // 2
+
+        if s_mod == 0:
+            # Animated histogram bars morphing from flat/skewed (n=1) into bell silhouette (n=10)
+            n_bins = 13
+            bw = max(12, (gx1 - gx0 - 24) // n_bins - 4)
+            for b in range(n_bins):
+                u = (b + 0.5) / n_bins
+                flat_h = 0.42 + 0.25 * (1.0 - u)
+                bell_h = math.exp(-((u - 0.5) ** 2) / 0.042)
+                h_val = lerp(flat_h, bell_h, ease_out_cubic(tn))
+                bx0 = gx0 + 14 + b * (bw + 4)
+                by0 = int(lerp(gy1 - 4, gy0 + 18, h_val))
+                col_b = accent if abs(u - 0.5) < 0.22 else (56, 120, 180)
+                draw.rounded_rectangle([bx0, by0, bx0 + bw, gy1 - 2], radius=4, fill=col_b, outline=(148, 163, 184), width=1)
+            n_cur = int(lerp(1, 30, tn))
+            draw.text((gx1 - 150, gy0 + 2), f"Cỡ mẫu n = {n_cur}", font=fonts["mono_xs"], fill=gold)
+            draw.text((mu_x - 36, gy1 + 5), "Trung bình μ", font=fonts["mono_xs"], fill=(203, 213, 225))
+            return
+
+        if s_mod == 1:
+            # Shaded +-1sigma (68%) & +-2sigma (95%) under crisp bell curve
+            steps = 60
+            pts: List[Tuple[int, int]] = []
+            for i in range(steps + 1):
+                u = i / steps
+                x = int(lerp(gx0 + 8, gx1 - 8, u))
+                g = math.exp(-((u - 0.5) ** 2) / 0.036)
+                y = int(lerp(gy1 - 4, gy0 + 14, g))
+                pts.append((x, y))
+                if abs(u - 0.5) <= 0.14:
+                    draw.line([(x, y), (x, gy1 - 2)], fill=(20, 66, 78), width=3)
+                elif abs(u - 0.5) <= 0.28:
+                    draw.line([(x, y), (x, gy1 - 2)], fill=(18, 42, 66), width=3)
+            draw.line(pts, fill=mint, width=4)
+            draw.line([(mu_x, gy0 + 14), (mu_x, gy1)], fill=gold, width=2)
+            draw.text((mu_x - 34, gy0 + 4), "68% (±1σ)", font=fonts["mono_xs"], fill=gold)
+            draw.text((gx1 - 128, gy0 + 26), "95% (±2σ)", font=fonts["mono_xs"], fill=accent)
+            draw.text((mu_x - 6, gy1 + 4), "μ", font=fonts["mono_xs"], fill=gold)
+            idx_dot = min(steps, int((0.18 + 0.64 * (0.5 + 0.5 * math.sin(t * 2.0))) * steps))
+            bx, by = pts[idx_dot]
+            draw.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=gold, outline=(255, 255, 255), width=2)
+            return
+
+        # Scene 2: Narrowing SE = sigma / sqrt(n) comparing wide n=10 (rose) vs sharp n=100 (mint)
+        steps = 60
+        pts_wide: List[Tuple[int, int]] = []
+        pts_sharp: List[Tuple[int, int]] = []
+        sharp_var = lerp(0.055, 0.012, ease_out_cubic(tn))
         for i in range(steps + 1):
             u = i / steps
-            x = int(lerp(gx0, gx1, u))
-            g_hi = math.exp(-((u - 0.5) ** 2) / 0.045)
-            g_lo = 0.55 * math.exp(-((u - 0.5) ** 2) / 0.065)
-            pts_hi.append((x, int(lerp(gy1 - 6, gy0 + 10, g_hi))))
-            pts_lo.append((x, int(lerp(gy1 - 6, gy0 + 10, g_lo))))
-        draw.line(pts_hi, fill=rose, width=3)
-        draw.line(pts_lo, fill=mint, width=4)
-        idx_dot = min(steps, int(((t * 0.45 + t_norm * 0.5) % 1.0) * steps))
-        bx, by = pts_lo[idx_dot]
-        draw.ellipse([bx - 9, by - 9, bx + 9, by + 9], fill=gold, outline=(255, 255, 255), width=2)
+            x = int(lerp(gx0 + 8, gx1 - 8, u))
+            gw = 0.52 * math.exp(-((u - 0.5) ** 2) / 0.075)
+            gs = math.exp(-((u - 0.5) ** 2) / sharp_var)
+            pts_wide.append((x, int(lerp(gy1 - 4, gy0 + 14, gw))))
+            pts_sharp.append((x, int(lerp(gy1 - 4, gy0 + 14, gs))))
+        draw.line(pts_wide, fill=rose, width=3)
+        draw.line(pts_sharp, fill=mint, width=4)
+        draw.text((gx0 + 12, gy0 + 6), "n nhỏ (rộng)", font=fonts["mono_xs"], fill=rose)
+        draw.text((gx1 - 168, gy0 + 6), "n lớn: SE = σ/√n", font=fonts["mono_xs"], fill=mint)
+        draw.text((mu_x - 6, gy1 + 4), "μ", font=fonts["mono_xs"], fill=gold)
         return
 
     if diagram_type == "activation_curve":
@@ -1852,48 +1904,80 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "clusters":
+        # 3-scene K-Means Clustering progression:
+        #   Scene 0: Init K=3 centroids C1/C2/C3 over unlabeled data cloud
+        #   Scene 1: Assign each point to nearest centroid with dashed spokes
+        #   Scene 2: Recompute centroids -> tight converged clusters with boundary rings
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
         centers = [
-            (dx0 + int(dw * 0.25), dy0 + int(dh * 0.36), accent),
-            (dx0 + int(dw * 0.72), dy0 + int(dh * 0.34), mint),
-            (dx0 + int(dw * 0.50), dy0 + int(dh * 0.72), gold),
+            (dx0 + int(dw * 0.24), dy0 + int(dh * 0.44), accent, "C1"),
+            (dx0 + int(dw * 0.72), dy0 + int(dh * 0.40), mint, "C2"),
+            (dx0 + int(dw * 0.48), dy0 + int(dh * 0.74), gold, "C3"),
         ]
-        pull = 0.35 + 0.65 * ease_out_cubic(min(1.0, t_norm * 1.15))
-        for ci, (ccx, ccy, col) in enumerate(centers):
-            ring_r = int(lerp(42, 26, pull))
-            draw.ellipse([ccx - ring_r, ccy - ring_r, ccx + ring_r, ccy + ring_r], outline=col, width=2)
+        pull = 0.15 if s_mod == 0 else (lerp(0.25, 0.65, ease_out_cubic(tn)) if s_mod == 1 else lerp(0.70, 1.0, ease_out_cubic(tn)))
+        for ci, (ccx, ccy, col, clbl) in enumerate(centers):
+            if s_mod == 2:
+                ring_r = int(lerp(42, 32, tn))
+                draw.ellipse([ccx - ring_r, ccy - ring_r, ccx + ring_r, ccy + ring_r], outline=col, width=2)
             for k in range(6):
-                a = k * (math.pi / 3.0) + ci * 0.5 + t * 0.4
-                dist = lerp(46, 16 + (k % 3) * 7, pull)
+                a = k * (math.pi / 3.0) + ci * 0.55 + t * (0.25 if s_mod < 2 else 0.12)
+                dist = lerp(48, 16 + (k % 3) * 7, pull)
                 px, py = int(ccx + dist * math.cos(a)), int(ccy + dist * math.sin(a))
-                draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=col)
-            draw.ellipse([ccx - 8, ccy - 8, ccx + 8, ccy + 8], fill=(255, 255, 255), outline=col, width=3)
+                if s_mod == 1:
+                    draw.line([(px, py), (ccx, ccy)], fill=(51, 65, 85), width=1)
+                pcol = (148, 163, 184) if s_mod == 0 else col
+                draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=pcol)
+            # Centroid marker + label
+            cx_m = int(ccx + (18 * (1.0 - tn) * (1 if ci % 2 == 0 else -1) if s_mod < 2 else 0))
+            draw.ellipse([cx_m - 10, ccy - 10, cx_m + 10, ccy + 10], fill=(255, 255, 255), outline=col, width=3)
+            draw.text((cx_m + 12, ccy - 10), clbl, font=fonts["mono_xs"], fill=col)
+        step_txt = ["B1: Khởi tạo K=3 tâm", "B2: Gán cụm gần nhất", "B3: Cập nhật tâm => Hội tụ!"][s_mod]
+        stw = draw.textbbox((0, 0), step_txt, font=fonts["mono_xs"])[2]
+        draw.text((dx1 - stw - 18, dy0 + 14), step_txt, font=fonts["mono_xs"], fill=gold if s_mod == 2 else accent)
         return
 
     if diagram_type == "loss_valley":
-        # Gradient Descent: convex U-shaped loss valley L(theta) with animated descent steps -> global minimum
-        gx0, gy0, gx1, gy1 = dx0 + 36, dy0 + 28, dx1 - 36, dy1 - 28
+        # 3-scene Gradient Descent progression on convex L(theta):
+        #   Scene 0: Tangent slope & update step theta <- theta - eta * grad(L)
+        #   Scene 1: Learning rate eta contrast (smooth gold vs oscillating rose overshoot)
+        #   Scene 2: Global minimum theta* convergence (grad(L) = 0, Loss -> min)
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        gx0, gy0, gx1, gy1 = dx0 + 40, dy0 + 36, dx1 - 40, dy1 - 32
         draw.line([(gx0, gy1), (gx1, gy1)], fill=(100, 116, 139), width=2)
         draw.line([(gx0, gy0), (gx0, gy1)], fill=(100, 116, 139), width=2)
         steps = 48
         pts: List[Tuple[int, int]] = []
         for i in range(steps + 1):
             u = i / steps
-            s = (u - 0.5) * 2.0  # [-1, 1]
-            val = s * s  # convex parabola opening upward
+            s = (u - 0.5) * 2.0
             x = int(lerp(gx0 + 10, gx1 - 10, u))
-            y = int(lerp(gy1 - 14, gy0 + 10, val))
+            y = int(lerp(gy1 - 14, gy0 + 10, s * s))
             pts.append((x, y))
         draw.line(pts, fill=accent, width=4)
-        # Global minimum marker at bottom center
         min_x, min_y = pts[steps // 2]
         draw.ellipse([min_x - 7, min_y - 7, min_x + 7, min_y + 7], fill=mint, outline=(255, 255, 255), width=2)
-        # Animated gradient step trail descending from left wall -> bottom minimum
-        prog = ease_out_cubic(min(1.0, (t_norm * 1.15) % 1.0))
-        cur_u = lerp(0.10, 0.50, prog)
+        draw.text((min_x - 28, gy1 + 4), "θ* (min)", font=fonts["mono_xs"], fill=mint)
+        draw.text((gx0 + 8, gy0 + 2), "L(θ)", font=fonts["mono_xs"], fill=accent)
+
+        if s_mod == 1:
+            # Overshooting zigzag (rose) for too-large learning rate eta vs smooth gold ball
+            zig_u = [0.12, 0.86, 0.16, 0.82, 0.22]
+            for k in range(len(zig_u) - 1):
+                ua, ub = zig_u[k], zig_u[k + 1]
+                pa = (int(lerp(gx0 + 10, gx1 - 10, ua)), int(lerp(gy1 - 14, gy0 + 10, ((ua - 0.5) * 2) ** 2)))
+                pb = (int(lerp(gx0 + 10, gx1 - 10, ub)), int(lerp(gy1 - 14, gy0 + 10, ((ub - 0.5) * 2) ** 2)))
+                draw.line([pa, pb], fill=rose, width=2)
+            ov_lbl = "η quá lớn: vọt lố!"
+            ov_w = draw.textbbox((0, 0), ov_lbl, font=fonts["mono_xs"])[2]
+            draw.text((gx1 - ov_w - 8, gy0 + 4), ov_lbl, font=fonts["mono_xs"], fill=rose)
+        prog = ease_out_cubic(tn)
+        cur_u = lerp(0.12, 0.36, prog) if s_mod == 0 else (lerp(0.22, 0.46, prog) if s_mod == 1 else lerp(0.36, 0.50, prog))
         trail_n = 5
         prev_pt: Optional[Tuple[int, int]] = None
         for k in range(trail_n):
-            uk = lerp(0.10, cur_u, k / max(1, trail_n - 1))
+            uk = lerp(0.12 if s_mod == 0 else 0.22, cur_u, k / max(1, trail_n - 1))
             sk = (uk - 0.5) * 2.0
             px = int(lerp(gx0 + 10, gx1 - 10, uk))
             py = int(lerp(gy1 - 14, gy0 + 10, sk * sk))
@@ -1902,6 +1986,10 @@ def _draw_stem_diagram(
             r_dot = 9 if k == trail_n - 1 else 5
             draw.ellipse([px - r_dot, py - r_dot, px + r_dot, py + r_dot], fill=gold if k == trail_n - 1 else rose, outline=(255, 255, 255), width=2 if k == trail_n - 1 else 1)
             prev_pt = (px, py)
+        loss_val = ((cur_u - 0.5) * 2.0) ** 2
+        lbl_gd = f"dL/dθ < 0 -> bước xuống" if s_mod == 0 else (f"η vừa: L = {loss_val:.2f}" if s_mod == 1 else f"dL/dθ ≈ 0 | L = {loss_val:.3f}")
+        gd_w = draw.textbbox((0, 0), lbl_gd, font=fonts["mono_xs"])[2]
+        draw.text((gx1 - gd_w - 8, gy0 + (26 if s_mod == 1 else 4)), lbl_gd, font=fonts["mono_xs"], fill=mint if s_mod == 2 else gold)
         return
 
     if diagram_type == "mandelbrot_set":
@@ -1965,13 +2053,16 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "grid_kernel":
-        # Animated 5x5 grid with sliding 3x3 highlight window (CNN Convolution, Knapsack DP, Bloom Filter)
-        cell = max(18, min((dh - 44) // 5, (dw - 140) // 9))
+        # 3-scene CNN Convolution progression: 5x5 Input Matrix * 3x3 Kernel -> 3x3 Feature Map + live sum readout
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        cell = max(20, min((dh - 78) // 5, (dw - 190) // 9))
         grid_w = 5 * cell
-        gx0 = dx0 + max(24, (dw - grid_w - 110) // 2)
-        gy0 = cy - grid_w // 2
-        step_pos = int((t * 1.8 + scene_idx * 3) % 9)
+        gx0 = dx0 + max(28, (dw - grid_w - 3 * cell - 86) // 2)
+        gy0 = cy - grid_w // 2 + 8
+        step_pos = min(8, int((s_mod * 3 + tn * 3.0))) if s_mod < 2 else min(8, int(tn * 9.0))
         kr, kc = step_pos // 3, step_pos % 3
+        draw.text((gx0, gy0 - 22), "Ảnh vào 5×5 (Kernel 3×3)", font=fonts["mono_xs"], fill=accent)
         for r in range(5):
             for c in range(5):
                 x_a = gx0 + c * cell
@@ -1980,20 +2071,27 @@ def _draw_stem_diagram(
                 fill_c = (28, 48, 84) if in_k else (15, 23, 42)
                 out_c = gold if in_k else slate
                 draw.rectangle([x_a, y_a, x_a + cell - 2, y_a + cell - 2], fill=fill_c, outline=out_c, width=2 if in_k else 1)
-        # Highlight outer 3x3 sliding window
+                val_px = (r + c) % 2
+                draw.text((x_a + max(4, cell // 2 - 4), y_a + max(2, cell // 2 - 8)), str(val_px), font=fonts["mono_xs"], fill=gold if in_k else (100, 116, 139))
         kx0, ky0 = gx0 + kc * cell, gy0 + kr * cell
         draw.rectangle([kx0, ky0, kx0 + 3 * cell - 2, ky0 + 3 * cell - 2], outline=gold, width=3)
-        # Arrow -> 3x3 output feature map on right
-        ox0 = gx0 + grid_w + 48
-        oy0 = cy - (3 * cell) // 2
-        draw.line([(gx0 + grid_w + 10, cy), (ox0 - 10, cy)], fill=accent, width=3)
+        ox0 = gx0 + grid_w + 74
+        oy0 = cy - (3 * cell) // 2 + 8
+        draw.line([(gx0 + grid_w + 10, cy + 8), (ox0 - 10, cy + 8)], fill=accent, width=3)
+        sig_lbl = "Σ(I·K)"
+        sig_w = draw.textbbox((0, 0), sig_lbl, font=fonts["mono_xs"])[2]
+        draw.text((gx0 + grid_w + (74 - sig_w) // 2, cy - 18), sig_lbl, font=fonts["mono_xs"], fill=gold)
+        draw.text((ox0 - 8, oy0 - 22), "Feature Map 3×3", font=fonts["mono_xs"], fill=mint)
         for r in range(3):
             for c in range(3):
                 xa, ya = ox0 + c * cell, oy0 + r * cell
                 done = (r * 3 + c) <= step_pos
                 is_cur = (r == kr and c == kc)
-                fc = gold if is_cur else (accent if done else (15, 23, 42))
+                fc = gold if is_cur else (mint if (done and s_mod == 2) else (accent if done else (15, 23, 42)))
                 draw.rectangle([xa, ya, xa + cell - 2, ya + cell - 2], fill=fc, outline=(255, 255, 255) if is_cur else slate, width=2)
+                if done:
+                    fval = 3 + ((r + c) % 3)
+                    draw.text((xa + max(4, cell // 2 - 4), ya + max(2, cell // 2 - 8)), str(fval), font=fonts["mono_xs"], fill=(15, 23, 42))
         return
 
     if diagram_type == "dp_table":
@@ -2329,24 +2427,54 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "crypto_exchange":
-        lx, rx = dx0 + int(dw * 0.20), dx0 + int(dw * 0.80)
-        box_r = min(30, dh // 4)
+        # 3-scene Diffie-Hellman Key Exchange progression:
+        #   Scene 0: Public (g, p) + Alice keeps secret a, Bob keeps secret b
+        #   Scene 1: Exchange A = g^a mod p & B = g^b mod p over public channel (Eve watches, cannot invert!)
+        #   Scene 2: Both compute identical shared secret K = g^(ab) mod p
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        lx, rx = dx0 + int(dw * 0.17), dx0 + int(dw * 0.83)
+        box_r = min(34, dh // 4)
         draw.rounded_rectangle([lx - box_r, cy - box_r, lx + box_r, cy + box_r], radius=12, fill=(15, 23, 42), outline=accent, width=3)
         draw.rounded_rectangle([rx - box_r, cy - box_r, rx + box_r, cy + box_r], radius=12, fill=(15, 23, 42), outline=mint, width=3)
-        draw.text((lx - 9, cy - 11), "A", font=fonts["mono_sm"], fill=accent)
-        draw.text((rx - 9, cy - 11), "B", font=fonts["mono_sm"], fill=mint)
-        # Bidirectional encrypted packets
-        draw.line([(lx + box_r + 6, cy - 14), (rx - box_r - 6, cy - 14)], fill=slate, width=3)
-        draw.line([(lx + box_r + 6, cy + 14), (rx - box_r - 6, cy + 14)], fill=slate, width=3)
-        u1 = (t * 0.7) % 1.0
-        u2 = (t * 0.7 + 0.5) % 1.0
-        p1x = int(lerp(lx + box_r + 10, rx - box_r - 10, u1))
-        p2x = int(lerp(rx - box_r - 10, lx + box_r + 10, u2))
-        draw.ellipse([p1x - 8, cy - 22, p1x + 8, cy - 6], fill=gold)
-        draw.ellipse([p2x - 8, cy + 6, p2x + 8, cy + 22], fill=mint)
-        # Center lock shield
-        draw.rounded_rectangle([cx - 22, cy - 18, cx + 22, cy + 18], radius=8, fill=(20, 32, 58), outline=gold, width=2)
-        draw.text((cx - 12, cy - 10), "KEY", font=fonts["mono_xs"], fill=gold)
+        draw.text((lx - 24, cy - 18), "Alice", font=fonts["mono_xs"], fill=accent)
+        draw.text((lx - 20, cy + 4), "bí: a", font=fonts["mono_xs"], fill=gold)
+        draw.text((rx - 16, cy - 18), "Bob", font=fonts["mono_xs"], fill=mint)
+        draw.text((rx - 20, cy + 4), "bí: b", font=fonts["mono_xs"], fill=gold)
+
+        draw.line([(lx + box_r + 8, cy - 18), (rx - box_r - 8, cy - 18)], fill=slate, width=3)
+        draw.line([(lx + box_r + 8, cy + 18), (rx - box_r - 8, cy + 18)], fill=slate, width=3)
+        u1 = (t * 0.65) % 1.0
+        u2 = (t * 0.65 + 0.5) % 1.0
+        p1x = int(lerp(lx + box_r + 14, rx - box_r - 14, u1))
+        p2x = int(lerp(rx - box_r - 14, lx + box_r + 14, u2))
+        draw.ellipse([p1x - 8, cy - 26, p1x + 8, cy - 10], fill=gold, outline=(255, 255, 255), width=2)
+        draw.ellipse([p2x - 8, cy + 10, p2x + 8, cy + 26], fill=mint, outline=(255, 255, 255), width=2)
+
+        if s_mod == 0:
+            t0 = "Công khai g, p"
+            w0 = draw.textbbox((0, 0), t0, font=fonts["mono_xs"])[2]
+            draw.rounded_rectangle([cx - w0 // 2 - 16, dy0 + 34, cx + w0 // 2 + 16, dy0 + 64], radius=8, fill=(20, 32, 58), outline=gold, width=2)
+            draw.text((cx - w0 // 2, dy0 + 40), t0, font=fonts["mono_xs"], fill=gold)
+            t0b = "Không gửi a hay b!"
+            w0b = draw.textbbox((0, 0), t0b, font=fonts["mono_xs"])[2]
+            draw.text((cx - w0b // 2, cy + 36), t0b, font=fonts["mono_xs"], fill=(203, 213, 225))
+        elif s_mod == 1:
+            t1a, t1b = "A = g^a mod p ->", "<- B = g^b mod p"
+            draw.text((cx - draw.textbbox((0, 0), t1a, font=fonts["mono_xs"])[2] // 2, cy - 42), t1a, font=fonts["mono_xs"], fill=gold)
+            draw.text((cx - draw.textbbox((0, 0), t1b, font=fonts["mono_xs"])[2] // 2, cy + 28), t1b, font=fonts["mono_xs"], fill=mint)
+            t1e = "Eve: bó tay!"
+            w1e = draw.textbbox((0, 0), t1e, font=fonts["mono_xs"])[2]
+            draw.rounded_rectangle([cx - w1e // 2 - 16, dy0 + 34, cx + w1e // 2 + 16, dy0 + 62], radius=8, fill=(58, 18, 30), outline=rose, width=2)
+            draw.text((cx - w1e // 2, dy0 + 39), t1e, font=fonts["mono_xs"], fill=rose)
+        else:
+            t2k = "K = g^(ab) mod p"
+            w2k = draw.textbbox((0, 0), t2k, font=fonts["mono_xs"])[2]
+            draw.rounded_rectangle([cx - w2k // 2 - 18, cy - 22, cx + w2k // 2 + 18, cy + 22], radius=10, fill=(16, 56, 46), outline=mint, width=3)
+            draw.text((cx - w2k // 2, cy - 11), t2k, font=fonts["mono_xs"], fill=mint)
+            t2h = "Khóa chung khớp!"
+            w2h = draw.textbbox((0, 0), t2h, font=fonts["mono_xs"])[2]
+            draw.text((cx - w2h // 2, dy0 + 38), t2h, font=fonts["mono_xs"], fill=gold)
         return
 
     if diagram_type == "lagrange_orbits":
@@ -2651,35 +2779,152 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "molecular_rotor":
-        r_outer = max(28, min(dw, dh) // 2 - 22)
-        r_inner = int(r_outer * 0.42)
-        draw.ellipse([cx - r_outer, cy - r_outer, cx + r_outer, cy + r_outer], outline=slate, width=2)
+        # 3-scene ATP Synthase F0/F1 Molecular Turbine:
+        #   Scene 0: H+ proton gradient flowing across membrane turning F0 ring
+        #   Scene 1: Spinning F0 rotor (~9,000 RPM) driving gamma shaft
+        #   Scene 2: F1 head pressing ADP + Pi => ATP energy packets
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        rcx = dx0 + int(dw * 0.36) if dw >= 500 else cx
+        r_outer = max(32, min(int(dw * 0.22), dh // 2 - 30))
+        r_inner = int(r_outer * 0.44)
+        # Membrane band behind rotor
+        draw.rectangle([dx0 + 20, cy - 14, dx1 - 20, cy + 14], fill=(18, 30, 52), outline=(40, 58, 86), width=1)
+        draw.ellipse([rcx - r_outer, cy - r_outer, rcx + r_outer, cy + r_outer], outline=slate, width=2)
+        spin_spd = 1.6 if s_mod == 0 else (3.4 if s_mod == 1 else 2.4)
         for k in range(6):
-            a = k * (math.pi / 3.0) + t * 1.4
-            ox, oy = int(cx + r_outer * math.cos(a)), int(cy + r_outer * math.sin(a))
-            draw.line([(cx, cy), (ox, oy)], fill=accent if k % 2 == 0 else mint, width=3)
-            draw.ellipse([ox - 11, oy - 11, ox + 11, oy + 11], fill=(15, 23, 42), outline=gold if k == 0 else accent, width=3)
-        draw.ellipse([cx - r_inner, cy - r_inner, cx + r_inner, cy + r_inner], fill=(20, 32, 58), outline=mint, width=3)
+            a = k * (math.pi / 3.0) + t * spin_spd
+            ox, oy = int(rcx + r_outer * math.cos(a)), int(cy + r_outer * math.sin(a))
+            draw.line([(rcx, cy), (ox, oy)], fill=accent if k % 2 == 0 else mint, width=3)
+            draw.ellipse([ox - 10, oy - 10, ox + 10, oy + 10], fill=(15, 23, 42), outline=gold if k == 0 else accent, width=3)
+        draw.ellipse([rcx - r_inner, cy - r_inner, rcx + r_inner, cy + r_inner], fill=(20, 32, 58), outline=mint, width=3)
+        draw.text((rcx - 16, cy - 9), "F0/F1", font=fonts["mono_xs"], fill=mint)
+        # Falling H+ proton dots through rotor
+        for k in range(4):
+            u_h = (t * 0.9 + k * 0.25) % 1.0
+            hy = int(lerp(dy0 + 34, dy1 - 26, u_h))
+            hx = rcx - r_outer - 22 + (k % 2) * 14
+            draw.ellipse([hx - 6, hy - 6, hx + 6, hy + 6], fill=gold, outline=(255, 255, 255), width=1)
+        draw.text((max(dx0 + 16, rcx - r_outer - 52), dy0 + 34), "H+", font=fonts["mono_xs"], fill=gold)
+        px0 = rcx + r_outer + 34
+        px1 = dx1 - 18
+        if px1 - px0 >= 150:
+            draw.rounded_rectangle([px0, dy0 + 38, px1, dy1 - 30], radius=12, fill=(14, 24, 44), outline=mint if s_mod == 2 else gold, width=2)
+            if s_mod == 0:
+                draw.text((px0 + 12, dy0 + 48), "DÒNG PROTON H+", font=fonts["mono_sm"], fill=gold)
+                draw.text((px0 + 12, dy0 + 80), "Chênh nồng độ màng", font=fonts["mono_xs"], fill=(203, 213, 225))
+                draw.text((px0 + 12, dy0 + 108), "Thác H+ quay tua-bin", font=fonts["mono_xs"], fill=accent)
+            elif s_mod == 1:
+                draw.text((px0 + 12, dy0 + 48), "TUA-BIN SINH HỌC", font=fonts["mono_sm"], fill=accent)
+                draw.text((px0 + 12, dy0 + 80), "~9.000 vòng/phút", font=fonts["mono_xs"], fill=gold)
+                draw.text((px0 + 12, dy0 + 108), "Trục γ xoay đầu F1", font=fonts["mono_xs"], fill=mint)
+            else:
+                draw.text((px0 + 12, dy0 + 48), "TỔNG HỢP ATP", font=fonts["mono_sm"], fill=mint)
+                draw.text((px0 + 12, dy0 + 80), "ADP + Pi => ATP!", font=fonts["mono_xs"], fill=gold)
+                draw.text((px0 + 12, dy0 + 108), "1 vòng -> 3 ATP", font=fonts["mono_xs"], fill=accent)
         return
 
     if diagram_type == "airflow_foil":
-        # Animated streamlines over curved wing / spinning pulsar beam
-        for k in range(5):
-            fy = int(lerp(dy0 + 22, dy1 - 22, k / 4.0))
-            pts: List[Tuple[int, int]] = []
+        # 3-scene Bernoulli & Aerodynamics progression (clear top/bottom margins for corner badges):
+        #   Scene 0: Venturi pipe constriction (wide v1 slow / P1 high -> narrow throat v2 FAST / P2 LOW)
+        #   Scene 1: Real cambered airfoil with fast top flow, downward wake (Newton 3), and bold LIFT arrow up
+        #   Scene 2: Inverted F1 wing (DOWNFORCE arrow down) + spinning Magnus curveball
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        top_y = dy0 + 50
+        bot_y = dy1 - 44
+        mid_y = (top_y + bot_y) // 2
+
+        if s_mod == 0:
+            # Venturi tube walls narrowing cleanly at center throat
+            upper_w: List[Tuple[int, int]] = []
+            lower_w: List[Tuple[int, int]] = []
             for i in range(41):
                 u = i / 40.0
-                fx = int(lerp(dx0 + 18, dx1 - 18, u))
-                bump = -24 * math.exp(-((u - 0.48) ** 2) / 0.03) if k < 2 else (14 * math.exp(-((u - 0.48) ** 2) / 0.03) if k > 2 else 0)
-                pts.append((fx, int(fy + bump)))
-            draw.line(pts, fill=accent if k < 2 else (100, 116, 139), width=3 if k < 2 else 2)
-            # Fast dot on top streamlines, slower dot on bottom
-            spd = 1.15 if k < 2 else 0.55
-            di = min(40, int(((t * spd + k * 0.2) % 1.0) * 40))
-            bx, by = pts[di]
-            draw.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=gold if k < 2 else mint)
-        # Central airfoil / body
-        draw.polygon([(cx - 56, cy + 4), (cx - 12, cy - 16), (cx + 62, cy + 4), (cx - 12, cy + 12)], fill=(226, 232, 240), outline=accent)
+                fx = int(lerp(dx0 + 28, dx1 - 28, u))
+                pinch = 24 * math.exp(-((u - 0.50) ** 2) / 0.032)
+                upper_w.append((fx, int(top_y + 12 + pinch)))
+                lower_w.append((fx, int(bot_y - 12 - pinch)))
+            draw.line(upper_w, fill=(148, 163, 184), width=3)
+            draw.line(lower_w, fill=(148, 163, 184), width=3)
+            # 3 animated streamlines accelerating through throat
+            for k in (-1, 0, 1):
+                pts_v: List[Tuple[int, int]] = []
+                for i in range(41):
+                    u = i / 40.0
+                    fx = int(lerp(dx0 + 28, dx1 - 28, u))
+                    half_h = (bot_y - top_y - 36) * 0.5 - 22 * math.exp(-((u - 0.50) ** 2) / 0.032)
+                    pts_v.append((fx, int(mid_y + k * half_h * 0.55)))
+                draw.line(pts_v, fill=accent if k == 0 else (56, 120, 180), width=3 if k == 0 else 2)
+                di = min(40, int(((t * 0.95 + (k + 1) * 0.28) % 1.0) * 40))
+                bx, by = pts_v[di]
+                in_throat = 0.36 <= (di / 40.0) <= 0.64
+                draw.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=gold if in_throat else mint, outline=(255, 255, 255), width=1)
+            lbl_v1 = "Rộng: v₁ chậm | P₁ CAO"
+            lbl_v2 = "Hẹp: v₂ NHANH | P₂ THẤP"
+            w_v1 = draw.textbbox((0, 0), lbl_v1, font=fonts["mono_xs"])[2]
+            w_v2 = draw.textbbox((0, 0), lbl_v2, font=fonts["mono_xs"])[2]
+            draw.text((dx1 - w_v1 - 24, top_y - 6), lbl_v1, font=fonts["mono_xs"], fill=mint)
+            draw.text((cx - w_v2 // 2, bot_y - 6), lbl_v2, font=fonts["mono_xs"], fill=gold)
+            return
+
+        if s_mod == 1:
+            # Real cambered NACA-style airfoil + fast top streamlines + Newton 3 downwash + upward LIFT vector
+            for k in range(5):
+                fy = int(lerp(top_y + 10, bot_y - 10, k / 4.0))
+                pts: List[Tuple[int, int]] = []
+                for i in range(41):
+                    u = i / 40.0
+                    fx = int(lerp(dx0 + 24, dx1 - 24, u))
+                    bump = (-20 * math.exp(-((u - 0.45) ** 2) / 0.035) + 10 * max(0.0, u - 0.55)) if k < 2 else (10 * math.exp(-((u - 0.48) ** 2) / 0.04) + 10 * max(0.0, u - 0.55))
+                    pts.append((fx, int(fy + bump)))
+                draw.line(pts, fill=accent if k < 2 else (100, 116, 139), width=3 if k < 2 else 2)
+                spd = 1.25 if k < 2 else 0.55
+                di = min(40, int(((t * spd + k * 0.21) % 1.0) * 40))
+                bx, by = pts[di]
+                draw.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=gold if k < 2 else mint)
+            # Smooth cambered airfoil wing profile
+            wing_pts = [
+                (cx - 88, mid_y + 2), (cx - 68, mid_y - 14), (cx - 28, mid_y - 22),
+                (cx + 22, mid_y - 14), (cx + 84, mid_y + 8),
+                (cx + 18, mid_y + 8), (cx - 42, mid_y + 10), (cx - 80, mid_y + 8),
+            ]
+            draw.polygon(wing_pts, fill=(226, 232, 240), outline=accent)
+            # Bold upward LIFT vector arrow
+            lx_a = cx - 8
+            draw.line([(lx_a, mid_y - 24), (lx_a, top_y + 4)], fill=mint, width=5)
+            draw.polygon([(lx_a, top_y), (lx_a - 10, top_y + 16), (lx_a + 10, top_y + 16)], fill=mint)
+            draw.text((lx_a + 16, top_y + 2), "LỰC NÂNG ↑", font=fonts["mono_sm"], fill=mint)
+            lbl_low = "Dưới: v chậm, P CAO"
+            w_low = draw.textbbox((0, 0), lbl_low, font=fonts["mono_xs"])[2]
+            draw.text((dx1 - w_low - 24, bot_y - 8), lbl_low, font=fonts["mono_xs"], fill=(203, 213, 225))
+            return
+
+        # Scene 2: Inverted F1 Wing (DOWNFORCE ↓) on left + Magnus spinning ball curve on right
+        f1_cx = dx0 + int(dw * 0.30)
+        f1_wing = [
+            (f1_cx - 64, mid_y - 8), (f1_cx - 24, mid_y - 10), (f1_cx + 62, mid_y - 14),
+            (f1_cx + 24, mid_y + 8), (f1_cx - 26, mid_y + 16), (f1_cx - 60, mid_y + 6),
+        ]
+        draw.polygon(f1_wing, fill=(226, 232, 240), outline=gold)
+        draw.line([(f1_cx, mid_y + 18), (f1_cx, bot_y - 8)], fill=rose, width=5)
+        draw.polygon([(f1_cx, bot_y - 4), (f1_cx - 9, bot_y - 18), (f1_cx + 9, bot_y - 18)], fill=rose)
+        draw.text((f1_cx - 54, top_y + 2), "Cánh F1 ngược", font=fonts["mono_xs"], fill=gold)
+        draw.text((f1_cx + 14, bot_y - 28), "ÉP XUỐNG ↓", font=fonts["mono_xs"], fill=rose)
+        # Right: Magnus spinning soccer ball + curved trajectory
+        mg_x0 = dx0 + int(dw * 0.56)
+        mg_x1 = dx1 - 34
+        curve_pts: List[Tuple[int, int]] = []
+        for i in range(25):
+            u = i / 24.0
+            px = int(lerp(mg_x0, mg_x1, u))
+            py = int(mid_y + 24 - 46 * (u * u))
+            curve_pts.append((px, py))
+        draw.line(curve_pts, fill=accent, width=3)
+        bi = min(24, int(((t * 0.85) % 1.0) * 24))
+        bx, by = curve_pts[bi]
+        draw.ellipse([bx - 12, by - 12, bx + 12, by + 12], fill=(248, 250, 252), outline=mint, width=3)
+        draw.text((mg_x0, top_y + 2), "Hiệu ứng Magnus", font=fonts["mono_xs"], fill=mint)
         return
 
     if diagram_type == "trie_prefix":

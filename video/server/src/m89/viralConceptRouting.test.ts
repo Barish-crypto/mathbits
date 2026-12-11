@@ -916,4 +916,30 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.match(out, /RING_HASH_3SCENE_OK/);
   });
+
+  it("BATCH 7-ARCHETYPE 3-SCENE PROGRESSION GUARDRAIL: airflow_foil, bell_curve, clusters, loss_valley, grid_kernel, crypto_exchange & molecular_rotor progress visually across all 3 scenes", () => {
+    const rendererPath = path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py");
+    const pyScript = [
+      "import importlib.util, numpy as np",
+      "from PIL import Image, ImageDraw",
+      `spec = importlib.util.spec_from_file_location('vmr', r'${rendererPath}')`,
+      "vmr = importlib.util.module_from_spec(spec)",
+      "spec.loader.exec_module(vmr)",
+      "fonts = vmr.build_fonts(1.0)",
+      "for dt in ('airflow_foil', 'bell_curve', 'clusters', 'loss_valley', 'grid_kernel', 'crypto_exchange', 'molecular_rotor'):",
+      "    imgs = []",
+      "    for sc_i in (0, 1, 2):",
+      "        im = Image.new('RGB', (960, 460), (8, 13, 28))",
+      "        dr = ImageDraw.Draw(im)",
+      "        vmr._draw_stem_diagram(dr, (20, 20, 940, 440), dt, sc_i * 6.0 + 3.0, 0.55, sc_i, (34, 211, 238), fonts)",
+      "        imgs.append(np.asarray(im, dtype=np.int16))",
+      "    d01 = float(np.abs(imgs[0] - imgs[1]).mean())",
+      "    d12 = float(np.abs(imgs[1] - imgs[2]).mean())",
+      "    d02 = float(np.abs(imgs[0] - imgs[2]).mean())",
+      "    assert d01 > 0.20 and d12 > 0.20 and d02 > 0.20, f'{dt} scenes not distinct: d01={d01:.3f} d12={d12:.3f} d02={d02:.3f}'",
+      "print('ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
+    assert.match(out, /ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK/);
+  });
 });
