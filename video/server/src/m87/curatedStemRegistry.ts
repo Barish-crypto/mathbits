@@ -21,6 +21,7 @@ export type CuratedDiagramType =
   | "wave_pulse"
   | "clusters"
   | "crypto_exchange"
+  | "three_doors"
   | "molecular_rotor"
   | "airflow_foil";
 
@@ -60,7 +61,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   diffie_hellman: "crypto_exchange",
   zero_knowledge_proof: "crypto_exchange",
   elliptic_curve_crypto: "crypto_exchange",
-  monty_hall: "crypto_exchange",
+  monty_hall: "three_doors",
   atp_synthase: "molecular_rotor",
   mrna_vaccine: "molecular_rotor",
   epigenetics: "molecular_rotor",
@@ -75,6 +76,49 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
 export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {
   if (!spec) return "tree_nodes";
   return spec.diagramType ?? DIAGRAM_TYPE_BY_ID[spec.id] ?? "tree_nodes";
+}
+
+const CURATED_TITLE_VI_BY_ID: Record<string, string> = {
+  huffman_coding: "Mã hóa Nén Dữ liệu Huffman",
+  bloom_filter: "Bộ lọc Xác suất Bloom Filter",
+  trie_autocomplete: "Cây Tiền tố Trie & Gợi ý Tự động",
+  knapsack_dp: "Bài toán Cái túi & Quy hoạch động",
+  consistent_hashing: "Băm Nhất quán Consistent Hashing",
+  euler_identity: "Đồng nhất thức Euler e^(iπ) + 1 = 0",
+  central_limit_theorem: "Định lý Giới hạn Trung tâm",
+  monte_carlo_pi: "Mô phỏng Monte Carlo ước lượng số Pi",
+  mandelbrot_fractal: "Tập hợp Fractal Mandelbrot",
+  monty_hall: "Nghịch lý Xác suất Monty Hall",
+  doppler_effect: "Hiệu ứng Doppler Sóng & Ánh sáng",
+  bernoulli_principle: "Nguyên lý Bernoulli & Lực nâng Cánh",
+  special_relativity: "Thuyết Tương đối Hẹp Einstein",
+  superconductivity: "Hiện tượng Siêu dẫn & Hiệu ứng Meissner",
+  nuclear_fusion: "Phản ứng Nhiệt hạch Hợp nhân",
+  kmeans_clustering: "Thuật toán Phân cụm K-Means",
+  gradient_descent: "Tối ưu hóa Gradient Descent",
+  cnn_convolution: "Mạng Nơ-ron Tích chập CNN",
+  diffusion_models: "Mô hình Khuếch tán AI Diffusion",
+  q_learning: "Học Tăng cường Q-Learning",
+  atp_synthase: "Động cơ Sinh học ATP Synthase",
+  mrna_vaccine: "Cơ chế Vắc-xin mRNA",
+  epigenetics: "Di truyền học Biểu sinh Epigenetics",
+  catalyst_activation: "Chất Xúc tác & Năng lượng Hoạt hóa",
+  solid_state_battery: "Pin Thể rắn Solid-State Battery",
+  hydrogen_bonding: "Liên kết Hydro & Tính chất của Nước",
+  electrolysis_water: "Điện phân Nước tạo Hydro Xanh",
+  gravitational_lensing: "Thấu kính Hấp dẫn & Không-Thời gian",
+  neutron_star_pulsar: "Sao Neutron & Xung Pulsar",
+  cosmic_microwave_background: "Bức xạ Phông Vi sóng Vũ trụ CMB",
+  lagrange_points: "Điểm Cân bằng Hấp dẫn Lagrange",
+  diffie_hellman: "Trao đổi Khóa Diffie-Hellman",
+  zero_knowledge_proof: "Chứng minh Không Tiết lộ ZKP",
+  merkle_tree: "Cây Băm Merkle Tree & Blockchain",
+  elliptic_curve_crypto: "Mật mã Đường cong Elliptic ECC",
+};
+
+export function resolveCuratedVietnameseTitle(spec: CuratedStemTopicSpec | null): string | null {
+  if (!spec) return null;
+  return CURATED_TITLE_VI_BY_ID[spec.id] ?? null;
 }
 
 export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [

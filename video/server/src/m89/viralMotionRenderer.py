@@ -1254,6 +1254,84 @@ def _draw_stem_diagram(
             draw.ellipse([ccx - 8, ccy - 8, ccx + 8, ccy + 8], fill=(255, 255, 255), outline=col, width=3)
         return
 
+    if diagram_type == "three_doors":
+        # Monty Hall Probability Paradox: 3 animated doors (Scenes 0-1) & 100-door visual proof (Scene 2)
+        if scene_idx >= 2:
+            # 100-door visual contrast: [CỬA BẠN: 1%]  --  [MC LOẠI 98 DÊ]  -->  [CỬA CUỐI: 99%]
+            pad_x = 18
+            y_mid = (dy0 + dy1) // 2
+            box_h = max(68, int(dh * 0.62))
+            by0, by1 = y_mid - box_h // 2, y_mid + box_h // 2
+            bw1 = max(72, int(dw * 0.25))
+            bw2 = max(90, int(dw * 0.34))
+            bw3 = max(72, int(dw * 0.27))
+            x1a = dx0 + pad_x
+            x2a = x1a + bw1 + 14
+            x3a = dx1 - pad_x - bw3
+            draw.rounded_rectangle([x1a, by0, x1a + bw1, by1], radius=12, fill=(15, 23, 42), outline=accent, width=3)
+            draw.text((x1a + 16, by0 + 16), "CỬA BẠN", font=fonts["mono_xs"], fill=accent)
+            draw.text((x1a + 16, by0 + 52), "1%", font=fonts["bold_md"], fill=(248, 250, 252))
+            draw.text((x1a + 16, by1 - 30), "Giữ nguyên", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+            draw.rounded_rectangle([x2a, by0 + 10, x2a + bw2, by1 - 10], radius=12, fill=(38, 16, 26), outline=rose, width=2)
+            draw.text((x2a + 14, by0 + 24), "MC LOẠI 98 CỬA DÊ", font=fonts["mono_xs"], fill=rose)
+            draw.text((x2a + 14, by0 + 56), "0% — ĐÃ MỞ", font=fonts["bold_xs"], fill=rose)
+            draw.line([(x2a + 16, by1 - 24), (x2a + bw2 - 16, by1 - 24)], fill=rose, width=3)
+
+            pulse = 0.5 + 0.5 * math.sin(t * 5.0)
+            draw.rounded_rectangle([x3a, by0, x3a + bw3, by1], radius=12, fill=(28, 34, 20), outline=gold, width=4 if pulse > 0.4 else 3)
+            draw.text((x3a + 16, by0 + 16), "ĐỔI CỬA", font=fonts["mono_xs"], fill=gold)
+            draw.text((x3a + 16, by0 + 52), "99%!", font=fonts["bold_md"], fill=gold)
+            draw.text((x3a + 16, by1 - 30), "Gom 99/100", font=fonts["mono_xs"], fill=gold)
+            return
+
+        # Scenes 0-1: 3 doors with animated player pick (Door 1), MC goat reveal (Door 3), switch arrow -> Door 2 (2/3)
+        door_gap = max(14, int(dw * 0.05))
+        door_w = max(54, min(140, (dw - 4 * door_gap) // 3))
+        total_w = 3 * door_w + 2 * door_gap
+        start_x = cx - total_w // 2
+        door_y0 = dy0 + 18
+        door_y1 = dy1 - 18
+        mc_open = t_norm > 0.25 or scene_idx >= 1
+        show_switch = t_norm > 0.48 or scene_idx >= 1
+
+        door_centers: List[int] = []
+        for idx_d in range(3):
+            x_a = start_x + idx_d * (door_w + door_gap)
+            x_b = x_a + door_w
+            door_centers.append((x_a + x_b) // 2)
+            if idx_d == 0:
+                outline_c, fill_c = accent, (15, 28, 50)
+                top_lbl, mid_lbl, bot_lbl, bot_col = "CỬA 1", "BẠN CHỌN", "1/3", accent
+            elif idx_d == 1:
+                outline_c = gold if show_switch else slate
+                fill_c = (32, 34, 18) if show_switch else (15, 23, 42)
+                top_lbl = "CỬA 2"
+                mid_lbl = "ĐỔI → XE!" if show_switch else "?"
+                bot_lbl = "2/3 (67%)" if show_switch else "1/3"
+                bot_col = gold if show_switch else (148, 163, 184)
+            else:
+                outline_c = rose if mc_open else slate
+                fill_c = (38, 16, 26) if mc_open else (15, 23, 42)
+                top_lbl = "CỬA 3"
+                mid_lbl = "MC MỞ: DÊ" if mc_open else "?"
+                bot_lbl = "LOẠI (0%)" if mc_open else "1/3"
+                bot_col = rose if mc_open else (148, 163, 184)
+
+            draw.rounded_rectangle([x_a, door_y0, x_b, door_y1], radius=12, fill=fill_c, outline=outline_c, width=3 if (idx_d == 0 or (idx_d == 1 and show_switch)) else 2)
+            draw.text((x_a + 10, door_y0 + 10), top_lbl, font=fonts["mono_xs"], fill=(203, 213, 225))
+            draw.text((x_a + 10, (door_y0 + door_y1) // 2 - 10), mid_lbl, font=fonts["mono_xs"], fill=bot_col)
+            draw.text((x_a + 10, door_y1 - 28), bot_lbl, font=fonts["mono_xs"], fill=bot_col)
+
+        if show_switch:
+            # Animated gold transfer pulse from Door 1 -> Door 2
+            u_sw = (t * 1.1) % 1.0
+            sx = int(lerp(door_centers[0], door_centers[1], u_sw))
+            sy = door_y0 + 4
+            draw.line([(door_centers[0], sy), (door_centers[1], sy)], fill=gold, width=3)
+            draw.ellipse([sx - 6, sy - 6, sx + 6, sy + 6], fill=gold, outline=(255, 255, 255), width=2)
+        return
+
     if diagram_type == "crypto_exchange":
         lx, rx = dx0 + int(dw * 0.20), dx0 + int(dw * 0.80)
         box_r = min(30, dh // 4)
@@ -7105,17 +7183,18 @@ def main() -> None:
             sub_fit = sub_txt.strip()
             if draw.textbbox((0, 0), sub_fit, font=fonts["reg_sm"])[2] > content_w:
                 ell = "…"
-                lo, hi = 1, len(sub_fit)
-                best = ell
-                while lo <= hi:
-                    mid = (lo + hi) // 2
-                    cand = sub_fit[:mid].rstrip() + ell
+                words = sub_fit.split()
+                acc_w: List[str] = []
+                for wd in words:
+                    cand = (" ".join(acc_w + [wd])) + ell
                     if draw.textbbox((0, 0), cand, font=fonts["reg_sm"])[2] <= content_w:
-                        best = cand
-                        lo = mid + 1
+                        acc_w.append(wd)
                     else:
-                        hi = mid - 1
-                sub_fit = best
+                        break
+                if acc_w:
+                    sub_fit = " ".join(acc_w).rstrip(",;:-") + ell
+                else:
+                    sub_fit = sub_fit[:20].rstrip() + ell
             if sub_fit:
                 draw.text((pad_x, sub_y), sub_fit, font=fonts["reg_sm"], fill=(203, 213, 225))
 

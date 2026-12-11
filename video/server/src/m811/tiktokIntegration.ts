@@ -12,6 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import type { M87ComposedExperience } from "../m87/types.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import {
   DEFAULT_M89_VIDEO_LOCALE,
   localizeSceneContent,
@@ -239,9 +240,10 @@ function buildContentInputsFromExperience(
 function buildDomainEducationalHooks(
   domain: string,
   localizedTitle: string,
-  locale: M89VideoLocale
+  locale: M89VideoLocale,
+  rawTopic = ""
 ): string[] {
-  const d = domain.toLowerCase();
+  const probe = `${rawTopic} ${localizedTitle}`;
   if (locale !== "vi") {
     return [
       `How does ${localizedTitle} work step by step in under 30 seconds?`,
@@ -249,189 +251,206 @@ function buildDomainEducationalHooks(
     ];
   }
 
-  // Specific topic hooks MUST run before generic domain fallbacks so newer topics
-  // (Bayes, Fourier, Black Hole, Ideal Gas, Pendulum, Dijkstra, PageRank, Newton, RSA, Chaos)
-  // never inherit another topic's hook from the same domain.
-  if (/\brsa\b|khóa công khai|public\s*key/i.test(localizedTitle)) {
+  // Curated STEM registry topics (Wave 48-49) MUST resolve to their own real hook & key formula
+  // before any legacy topic regex runs — never hijacked by Calculus/Projectile/Bohr/Bitcoin hooks.
+  const curatedSpec = findCuratedStemSpec(probe);
+  if (curatedSpec) {
+    const cleanKey = curatedSpec.keyFormula.replace(/^KEY:\s*/i, "").trim();
+    const s0 = curatedSpec.scenes[0];
+    return [
+      `${localizedTitle}: ${s0.purpose}`,
+      `${localizedTitle} — ${cleanKey}`,
+    ];
+  }
+
+  // Specific topic hooks only (NEVER broad domain fallbacks like || /math|calc/.test(d))
+  if (/\brsa\b|khóa công khai|public\s*key/i.test(probe)) {
     return [
       `Mã hóa Khóa Công khai RSA: vì sao nhân 2 số nguyên tố p × q chỉ mất 1 giây nhưng tách ngược tốn hàng tỷ năm?`,
       `Giải mã công thức c = m^e mod n và m = c^d mod n của RSA — chiếc khiên bảo vệ HTTPS và cả Internet!`,
     ];
   }
-  if (/bitcoin|sha-?256/i.test(localizedTitle) || /crypto|bitcoin|hash/.test(d)) {
+  if (/bitcoin|sha-?256|proof\s*of\s*work/i.test(probe)) {
     return [
       `Vì sao Bitcoin cần thử hàng tỷ Nonce chỉ để tìm mã băm SHA-256 hợp lệ?`,
       `Xem mã băm SHA-256 của Bitcoin đảo lộn một nửa số bit chỉ khi đổi Nonce đi 1 đơn vị!`,
     ];
   }
-  if (/transformer|attention|chú ý/i.test(localizedTitle)) {
+  if (/transformer|attention|chú ý/i.test(probe)) {
     return [
       `Kiến trúc Transformer & Self-Attention: công thức softmax(QK^T / √d_k)·V giúp AI hiểu ngữ cảnh cả câu như thế nào?`,
       `Từ 3 vector Q, K, V đến Multi-Head Attention — giải mã trái tim của mọi mô hình ngôn ngữ lớn AI!`,
     ];
   }
-  if (/nơ-ron|neural/i.test(localizedTitle) || /ai|neural|machine/.test(d)) {
+  if (/forward\s*propagation|backprop|lan truyền thuận|mạng nơ-ron/i.test(probe) && !/convolution|cnn|action\s*potential/i.test(probe)) {
     return [
       `Mạng nơ-ron biến đầu vào thành dự đoán chính xác sau 24 vòng huấn luyện như thế nào?`,
       `Nhìn sai số MSE của mạng nơ-ron giảm trực tiếp qua từng bước lan truyền thuận!`,
     ];
   }
-  if (/pagerank|page\s*rank/i.test(localizedTitle)) {
+  if (/pagerank|page\s*rank/i.test(probe)) {
     return [
       `Thuật toán PageRank giúp Google xếp hạng hàng tỷ trang web trên Internet như thế nào?`,
       `Bí mật hệ số d = 0.85 và bước đi ngẫu nhiên Markov đứng sau thuật toán PageRank!`,
     ];
   }
-  if (/dijkstra/i.test(localizedTitle)) {
+  if (/dijkstra/i.test(probe)) {
     return [
       `Thuật toán Dijkstra tìm đường đi ngắn nhất trên đồ thị trọng số dương bằng cách nào?`,
       `Xem thuật toán Dijkstra nới lỏng từng cạnh đồ thị với độ phức tạp O((V + E) log V) trực quan!`,
     ];
   }
-  if (/a\*|astar|tìm đường|pathfinding/i.test(localizedTitle) || /a\*|astar|pathfinding/.test(d)) {
+  if (/a\*|astar|tìm đường|pathfinding/i.test(probe)) {
     return [
       `Thuật toán tìm đường A* tránh tường vật cản và tìm lộ trình ngắn nhất như thế nào?`,
       `Bí mật của hàm f(n) = g(n) + h(n) giúp thuật toán tìm đường A* vượt vật cản tối ưu!`,
     ];
   }
-  if (/binary\s*search|tìm kiếm nhị phân/i.test(localizedTitle)) {
+  if (/binary\s*search|tìm kiếm nhị phân/i.test(probe)) {
     return [
       `Tìm kiếm nhị phân tìm đúng 1 phần tử trong 1 triệu số chỉ sau tối đa 20 bước!`,
       `Mỗi bước loại bỏ ngay một nửa dữ liệu — bí mật tốc độ O(log2 n) của tìm kiếm nhị phân!`,
     ];
   }
-  if (/quick\s*sort|sắp xếp nhanh/i.test(localizedTitle)) {
+  if (/quick\s*sort|sắp xếp nhanh/i.test(probe)) {
     return [
       `Sắp xếp nhanh QuickSort phân hoạch mảng quanh Pivot qua từng bước đệ quy như thế nào?`,
       `Xem sắp xếp nhanh QuickSort phân hoạch mảng bằng con trỏ Pivot nhanh thần tốc!`,
     ];
   }
-  if (/bubble\s*sort|sắp xếp nổi bọt/i.test(localizedTitle)) {
+  if (/bubble\s*sort|sắp xếp nổi bọt/i.test(probe)) {
     return [
       `Thuật toán sắp xếp nổi bọt Bubble Sort đẩy số lớn nhất về cuối mảng từng bước thế nào?`,
       `Hiểu ngay độ phức tạp O(n^2) của sắp xếp nổi bọt qua mô phỏng hoán đổi trực tiếp!`,
     ];
   }
-  if (/genetic\s*algorithm|di truyền/i.test(localizedTitle)) {
+  if (/genetic\s*algorithm|thuật toán di truyền/i.test(probe)) {
     return [
       `Thuật toán di truyền lai ghép và đột biến quần thể để tìm cực trị tối ưu như thế nào?`,
       `Xem quần thể AI tự tiến hóa qua từng thế hệ chọn lọc tự nhiên ngay trên đồ thị!`,
     ];
   }
-  if (/merge\s*sort|sắp xếp trộn|sort/i.test(localizedTitle) || /sort/.test(d)) {
+  if (/merge\s*sort|sắp xếp trộn/i.test(probe)) {
     return [
       `Vì sao sắp xếp trộn Merge Sort luôn giữ vững tốc độ O(n log n) kể cả với dữ liệu xấu nhất?`,
       `Xem mảng 8 phần tử tự chia để trị rồi trộn lại chuẩn xác trong từng bước sắp xếp trộn!`,
     ];
   }
-  if (/fibonacci|tỷ lệ vàng|golden\s*ratio/i.test(localizedTitle)) {
+  if (/fibonacci|tỷ lệ vàng|golden\s*ratio/i.test(probe)) {
     return [
       `Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618: vì sao góc vàng 137.5° xuất hiện từ hoa hướng dương đến vũ trụ?`,
       `Xem tỷ số F(n+1)/F(n) của Dãy Fibonacci hội tụ chính xác về Tỷ lệ Vàng φ = 1.618034!`,
     ];
   }
-  if (/lý thuyết trò chơi|game\s*theory|tù nhân|prisoner|nash/i.test(localizedTitle)) {
+  if (/lý thuyết trò chơi|game\s*theory|tù nhân|prisoner|nash/i.test(probe)) {
     return [
       `Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân: vì sao hai người lý trí lại tự rơi vào bẫy Cân bằng Nash?`,
       `Từ ma trận thưởng phạt đến chiến lược Tit-for-Tat: hiểu ngay Cân bằng Nash trong Lý thuyết Trò chơi!`,
     ];
   }
-  if (/bayes|xác suất/i.test(localizedTitle)) {
+  if (/bayes/i.test(probe)) {
     return [
       `Định lý Bayes: vì sao xét nghiệm đúng 99/100 ca bệnh hiếm nhưng xác suất mắc thật chỉ 1/6?`,
       `Hiểu ngay công thức Định lý Bayes P(A|B) và bẫy tỉ lệ nền qua mô phỏng trực quan!`,
     ];
   }
-  if (/fourier|phổ tần số/i.test(localizedTitle)) {
+  if (/fourier|phổ tần số/i.test(probe)) {
     return [
       `Biến đổi Fourier tách sóng âm phức tạp thành từng tần số sin thuần khiết như thế nào?`,
       `Từ nhạc MP3, Wi-Fi 5G đến ảnh MRI — tất cả đều chạy nhờ Biến đổi Fourier O(N log N)!`,
     ];
   }
-  if (/giải tích|đạo hàm|tích phân|calculus|derivative|integral/i.test(localizedTitle) || /math|calc/.test(d)) {
+  if (/giải tích|đạo hàm|tích phân|calculus|derivative|integral/i.test(probe)) {
     return [
       `Giải tích trực quan: khi Δx tiến về 0, cát tuyến biến thành tiếp tuyến đạo hàm f'(x) = 2x thế nào?`,
       `Nhìn trực tiếp đạo hàm f'(x) = 2x và tích phân ∫x^2 dx = 9.00 trên cùng một đồ thị!`,
     ];
   }
-  if (/khí lý tưởng|ideal\s*gas|pv\s*=\s*nrt/i.test(localizedTitle)) {
+  if (/khí lý tưởng|ideal\s*gas|pv\s*=\s*nrt/i.test(probe)) {
     return [
       `Định luật khí lý tưởng PV = nRT: khi tăng nhiệt độ hoặc nén thể tích, áp suất biến đổi ra sao?`,
       `Xem các phân tử khí va chạm trực tiếp giải thích định luật khí lý tưởng PV = nRT!`,
     ];
   }
-  if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(localizedTitle) || /chem/.test(d)) {
+  if (/atomic\s*structure|bohr|\bph\s*scale\b|thang\s*đo\s*ph|cấu\s*trúc\s*nguyên\s*tử/i.test(probe)) {
     return [
       `Mỗi bậc trên thang đo pH thay đổi độ axit gấp 10 lần — xem mô phỏng nguyên tử Bohr & 2H2 + O2!`,
-      `Từ 4 electron hóa trị của nguyên tử Carbon đến thang đo pH logarit chỉ trong 20 giây!`,
+      `Từ 4 electron hóa trị của nguyên tử Carbon đến thang đo pH logarit chỉ trong 18 giây!`,
     ];
   }
-  if (/hố đen|black\s*hole|chân trời sự kiện|event\s*horizon|schwarzschild/i.test(localizedTitle)) {
+  if (/hố đen|black\s*hole|chân trời sự kiện|event\s*horizon|schwarzschild/i.test(probe)) {
     return [
       `Chân trời sự kiện Hố Đen: vượt qua bán kính Schwarzschild r_s = 2GM/c^2, ngay cả ánh sáng cũng không thể thoát!`,
       `Nếu nén Trái Đất thành Hố Đen, bán kính Schwarzschild chỉ còn 8.87 mm — xem độ giãn thời gian hấp dẫn!`,
     ];
   }
-  if (/astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/i.test(localizedTitle) || /astro/.test(d)) {
+  if (/solar\s*system|planetary\s*orbit|kepler|hệ mặt trời/i.test(probe)) {
     return [
       `Muốn thoát khỏi lực hút Sao Mộc trong Hệ Mặt Trời, tên lửa phải bay 59.5 km/giây — so với Trái Đất 11.2 km/s!`,
       `Xem hành tinh tăng tốc ở điểm Cận Nhật theo Định luật Kepler II ngay trên quỹ đạo Hệ Mặt Trời!`,
     ];
   }
-  if (/hỗn loạn|cánh bướm|chaos|butterfly|lorenz/i.test(localizedTitle)) {
+  if (/hỗn loạn|cánh bướm|chaos|butterfly|lorenz/i.test(probe)) {
     return [
       `Hiệu ứng Cánh bướm & Hệ Lorenz: vì sao sai số 0.0001 làm dự báo thời tiết đảo lộn sau 2 tuần?`,
       `Giải mã Lý thuyết Hỗn loạn, Hấp dẫn tử Lorenz (σ=10, ρ=28, β=8/3) và số mũ Lyapunov dương!`,
     ];
   }
-  if (/hai khe|khe kép|double\s*slit|two\s*slit/i.test(localizedTitle)) {
+  if (/hai khe|khe kép|double\s*slit|two\s*slit/i.test(probe)) {
     return [
       `Thí nghiệm Hai Khe: vì sao bắn từng electron một lại hiện vân giao thoa sóng, nhưng đặt máy dò thì biến mất?`,
       `Giải mã lưỡng tính sóng-hạt và công thức giao thoa |ψ1 + ψ2|² trong Thí nghiệm Hai Khe kinh điển!`,
     ];
   }
-  if (/vướng víu lượng tử|entanglement|bell/i.test(localizedTitle)) {
+  if (/vướng víu lượng tử|entanglement|bell/i.test(probe)) {
     return [
       `Vướng víu Lượng tử: vì sao 2 hạt cách nhau hàng tỷ km vẫn đồng bộ tức thì nhưng KHÔNG truyền tin nhanh hơn ánh sáng?`,
       `Thí nghiệm bất đẳng thức Bell đoạt Nobel 2022 chứng minh Vướng víu Lượng tử phá vỡ giới hạn cổ điển!`,
     ];
   }
-  if (/con lắc|pendulum/i.test(localizedTitle)) {
+  if (/con lắc|pendulum/i.test(probe)) {
     return [
       `Dao động con lắc đơn: vì sao chu kỳ T = 2π√(L/g) hoàn toàn không phụ thuộc vào khối lượng quả nặng?`,
       `Xem động năng và thế năng đổi chỗ liên tục trong dao động con lắc đơn bảo toàn cơ năng!`,
     ];
   }
-  if (/newton|cơ học/i.test(localizedTitle)) {
+  if (/newton|cơ học newton/i.test(probe)) {
     return [
       `Cơ học Newton: chỉ với F = m·a, 3 định luật chuyển động dự đoán từ quả táo rơi đến quỹ đạo vệ tinh!`,
       `Hiểu trực quan quán tính, gia tốc và phản lực trong cơ học Newton qua mô phỏng sống động!`,
     ];
   }
-  if (/ném xiên|projectile|ballistic/i.test(localizedTitle) || /phys/.test(d)) {
+  if (/ném xiên|projectile|ballistic/i.test(probe)) {
     return [
       `Chuyển động ném xiên góc 45°: vì sao vật bay xa gấp 2.6 lần trên Sao Hỏa so với Trái Đất?`,
       `So sánh trực tiếp quỹ đạo ném xiên RK4: chân không Trái Đất, Sao Hỏa và lực cản không khí!`,
     ];
   }
-  if (/crispr|cas9|chỉnh sửa gen|gene\s*edit/i.test(localizedTitle)) {
+  if (/action\s*potential|điện thế hoạt động|xung thần kinh/i.test(probe)) {
+    return [
+      `Điện thế Hoạt động Nơ-ron: tín hiệu thần kinh bắn vọt từ -70 mV lên +40 mV và nhảy cóc qua bao Myelin 120 m/s!`,
+      `Kênh Na+ mở ồ ạt khử cực màng tế bào — bí mật tốc độ truyền xung của bộ não người!`,
+    ];
+  }
+  if (/crispr|cas9|chỉnh sửa gen|gene\s*edit/i.test(probe)) {
     return [
       `CRISPR-Cas9: chiếc kéo sinh học dùng RNA dẫn đường 20 bazơ định vị và sửa lỗi DNA chính xác từng gen!`,
       `Từ mã khóa PAM 5'-NGG-3' đến cơ chế tự vá NHEJ & HDR — hiểu ngay công nghệ chỉnh sửa gen CRISPR!`,
     ];
   }
-  if (/photosynthesis|quang hợp/i.test(localizedTitle)) {
+  if (/photosynthesis|quang hợp/i.test(probe)) {
     return [
       `Quang hợp ở thực vật: cây xanh dùng ánh sáng Mặt Trời biến CO2 và nước thành Glucose và Oxy thế nào?`,
       `Khám phá cỗ máy quang hợp 6CO2 + 6H2O -> C6H12O6 + 6O2 trong từng tế bào thực vật!`,
     ];
   }
-  if (/dna|adn|nhân đôi|codon/i.test(localizedTitle) || /bio/.test(d)) {
+  if (/dna\s*replication|nhân đôi dna|nhân đôi adn|codon/i.test(probe)) {
     return [
       `Quá trình nhân đôi DNA tách chuỗi xoắn kép và dịch mã bộ ba codon thành axit amin như thế nào?`,
       `Theo dõi từng cặp bazơ A-T, C-G bắt cặp bổ sung và mở chạc ba nhân đôi DNA thật!`,
     ];
   }
+  void domain;
   return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 18 giây!`];
 }
 
@@ -488,7 +507,12 @@ export async function runM31TikTokIntegration(params: {
   );
 
   // 1. M15 Content Intelligence (reuse existing hookEngine, retentionEngine, contentScore)
-  const domainHooks = buildDomainEducationalHooks(params.experience.domain, localizedTitle, locale);
+  const domainHooks = buildDomainEducationalHooks(
+    params.experience.domain,
+    localizedTitle,
+    locale,
+    params.experience.topic || ""
+  );
   const hooks = generateHooks({
     topic: localizedTitle,
     script,

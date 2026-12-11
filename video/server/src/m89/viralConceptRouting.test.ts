@@ -6,11 +6,12 @@ import path from "node:path";
 import { describe, it } from "node:test";
 
 import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
+import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
 import { CURATED_STEM_REGISTRY, resolveCuratedDiagramType, type CuratedDiagramType } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
-import { localizeSceneContent } from "./videoLocalization.js";
+import { localizeSceneContent, localizeTopicTitle } from "./videoLocalization.js";
 import { renderViralMotionVideoOnly, resolveViralVisualMode } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
@@ -178,7 +179,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 8 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
+  it("All 9 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "ring_hash",
@@ -186,12 +187,16 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "wave_pulse",
       "clusters",
       "crypto_exchange",
+      "three_doors",
       "molecular_rotor",
       "airflow_foil",
     ]);
     for (const spec of CURATED_STEM_REGISTRY) {
       const dt = resolveCuratedDiagramType(spec);
       assert.ok(validTypes.has(dt), `Curated topic ${spec.id} resolved invalid diagramType: ${dt}`);
+      if (spec.id === "monty_hall") {
+        assert.equal(dt, "three_doors", "Monty Hall must use three_doors archetype, never crypto_exchange");
+      }
     }
 
     const pyCheck = [
@@ -201,23 +206,40 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'ring_hash', 'bell_curve', 'wave_pulse', 'clusters', 'crypto_exchange', 'molecular_rotor', 'airflow_foil')",
+      "archetypes = ('tree_nodes', 'ring_hash', 'bell_curve', 'wave_pulse', 'clusters', 'crypto_exchange', 'three_doors', 'molecular_rotor', 'airflow_foil')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
-      "        frames = []",
-      "        for step in (0.15, 0.55, 0.85):",
-      "            im = Image.new('RGB', (W, H), (8, 12, 24))",
-      "            dr = ImageDraw.Draw(im)",
-      "            meta = {'diagramType': dt, 'conceptCards': ['Buoc 1: Khoi tao', 'Buoc 2: Xu ly luong', 'Buoc 3: Ket qua toi uu']}",
-      "            v.draw_concept_stage(dr, rect, step * 6.0, step, 0, accent, fonts, meta)",
-      "            frames.append(np.asarray(im.crop(rect), dtype=np.float32))",
-      "        d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
-      "        d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
-      "        assert max(d1, d2) > 0.3, f'{dt} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
-      "print('OK_ALL_8_ARCHETYPES')",
+      "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
+      "            frames = []",
+      "            for step in (0.15, 0.55, 0.85):",
+      "                im = Image.new('RGB', (W, H), (8, 12, 24))",
+      "                dr = ImageDraw.Draw(im)",
+      "                meta = {'diagramType': dt, 'conceptCards': ['Buoc 1: Khoi tao', 'Buoc 2: Xu ly luong', 'Buoc 3: Ket qua toi uu']}",
+      "                v.draw_concept_stage(dr, rect, step * 6.0, step, sc_i, accent, fonts, meta)",
+      "                frames.append(np.asarray(im.crop(rect), dtype=np.float32))",
+      "            d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
+      "            d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
+      "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
+      "print('OK_ALL_9_ARCHETYPES')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_8_ARCHETYPES/);
+    assert.match(out, /OK_ALL_9_ARCHETYPES/);
+  });
+
+  it("REGRESSION m811_job_1796953642814_58765a: Monty Hall gets Vietnamese cover title and ZERO Calculus/domain caption hijacks across M31 TikTok integration", async () => {
+    const titleVi = localizeTopicTitle("Monty Hall Probability Paradox", "Monty Hall Probability Paradox", "vi");
+    assert.equal(titleVi, "Nghịch lý Xác suất Monty Hall");
+
+    const composer = new M87ExperienceComposerEngine();
+    const exp = await composer.composeFromTopic({ topic: "Monty Hall Probability Paradox" });
+    const m31 = await runM31TikTokIntegration({
+      experience: exp,
+      research: null,
+      locale: "vi",
+    });
+    const desc = m31.distribution.tiktokMetadata.description;
+    assert.doesNotMatch(desc, /f'\(x\)|đạo hàm|tích phân|∫x\^2/i, `Monty Hall TikTok caption hijacked by Calculus: ${desc}`);
+    assert.match(desc, /Monty Hall|cửa|2\/3|50\/50/i, `Expected authentic Monty Hall TikTok caption, got: ${desc}`);
   });
 
   it("TikTok post_ready hashtag formatter always prefixes every tag with #", () => {

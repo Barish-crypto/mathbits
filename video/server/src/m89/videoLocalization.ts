@@ -9,7 +9,11 @@
  * Brand badge ("MathBits") is intentionally NOT translated.
  */
 import type { M87ComposedExperience, M87ComposedScene, M87SubtitleCueRecord } from "../m87/types.js";
-import { findCuratedStemSceneByKey, findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import {
+  findCuratedStemSceneByKey,
+  findCuratedStemSpec,
+  resolveCuratedVietnameseTitle,
+} from "../m87/curatedStemRegistry.js";
 import { buildVoiceSyncedSubtitles, clampSubtitleCuesToMediaCap } from "../pipeline/subtitleTiming.js";
 
 export type M89VideoLocale = "vi" | "en";
@@ -210,6 +214,10 @@ export function localizeTopicTitle(
     if (entry.pattern.test(combined)) {
       return entry.title;
     }
+  }
+  const curatedViTitle = resolveCuratedVietnameseTitle(findCuratedStemSpec(`${rawTopic} ${rawTitle}`));
+  if (curatedViTitle) {
+    return curatedViTitle;
   }
   const cleaned = (rawTitle || rawTopic)
     .replace(/\s*[—-]\s*Multi-Modal Interactive Experience$/i, "")
