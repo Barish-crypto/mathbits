@@ -19,7 +19,7 @@ import {
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
-import { renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
+import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
 const SORT_RE = /sort|sắp xếp|sap xep/i;
@@ -520,11 +520,14 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
   });
 
-  it("CATALOG-WIDE ZERO-TRUNCATION TYPOGRAPHY GUARDRAIL (66/66): zero purpose lines cut off past 2 lines of reg_xs at 9:16 content_w=929, and zero card/pill/KEY overflows", async () => {
+  it("CATALOG-WIDE ZERO-TRUNCATION TYPOGRAPHY GUARDRAIL (66/66): zero purpose/hook/title/stage-footer overflows at 9:16 content_w=929, and zero card/pill/KEY overflows", async () => {
     const composer = new M87ExperienceComposerEngine();
     const purposes: Array<{ topic: string; sceneIdx: number; purpose: string }> = [];
+    const hooks: Array<{ topic: string; lines: string[] }> = [];
+    const titles: Array<{ topic: string; sceneIdx: number; title: string }> = [];
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {
       const exp = await composer.composeFromTopic({ topic: entry.topic });
+      hooks.push({ topic: entry.topic, lines: getViralHookLines(exp.topic, exp.title, "vi") });
       const curatedSpec = findCuratedStemSpec(entry.topic);
       if (curatedSpec) {
         assert.ok(
@@ -547,6 +550,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       for (let i = 0; i < exp.scenes.length; i++) {
         const loc = localizeSceneContent(exp.scenes[i]!, exp, i, "vi");
         purposes.push({ topic: entry.topic, sceneIdx: i, purpose: loc.purpose });
+        titles.push({ topic: entry.topic, sceneIdx: i, title: loc.title });
       }
     }
     const curatedPayload = CURATED_STEM_REGISTRY.map((s) => ({
@@ -556,13 +560,25 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       cards: s.scenes.flatMap((sc) => sc.cards),
     }));
     const pyCheck = [
-      "import sys, json",
+      "import ast, sys, json",
       "sys.path.insert(0, 'src/m89')",
       "import viralMotionRenderer as v",
       "from PIL import Image, ImageDraw",
       "im = Image.new('RGB', (1080, 1920)); dr = ImageDraw.Draw(im); f = v.build_fonts(1.0)",
       "payload = json.loads(sys.stdin.read())",
       "over = []",
+      "for h in payload['hooks']:",
+      "    lines = h['lines']",
+      "    ok2 = len(lines) == 2 and all(l.strip() and dr.textbbox((0,0), l.strip(), font=f['hook'])[2] <= 929 for l in lines)",
+      "    if not ok2:",
+      "        w4 = v.wrap_lines_exact(dr, ' '.join(lines), f['hook'], 929, 4)",
+      "        if len(w4) > 2:",
+      "            over.append(f\"HOOK_OVER({h['topic']}): {len(w4)} lines\")",
+      "for t in payload['titles']:",
+      "    if t['sceneIdx'] == 0: continue",
+      "    w4 = v.wrap_lines_exact(dr, t['title'], f['hook'], 929, 4)",
+      "    if len(w4) > 2:",
+      "        over.append(f\"TITLE_OVER({t['topic']}#s{t['sceneIdx']}): {len(w4)} lines\")",
       "for item in payload['purposes']:",
       "    lines = v.wrap_lines_exact(dr, item['purpose'], f['reg_xs'], 929, 4)",
       "    if len(lines) > 2:",
@@ -576,12 +592,22 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "    for card in s['cards']:",
       "        if dr.textbbox((0, 0), card, font=f['bold_xs'])[2] > 850:",
       "            over.append(f\"CARD_OVER({s['id']}): {card}\")",
+      "# Guard all stage footer/header string literals in viralMotionRenderer.py against 9:16 stage width (>855px at mono_xs)",
+      "src_py = open('src/m89/viralMotionRenderer.py', encoding='utf-8').read()",
+      "tree = ast.parse(src_py)",
+      "doclines = {n.body[0].value.lineno for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.Module)) and n.body and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}",
+      "for n in ast.walk(tree):",
+      "    if isinstance(n, ast.Constant) and isinstance(n.value, str) and n.lineno not in doclines:",
+      "        s_val = n.value.strip()",
+      "        if len(s_val) >= 60 and '\\n' not in s_val and not s_val.startswith(('^', 'C:\\\\', '/')):",
+      "            if dr.textbbox((0, 0), s_val, font=f['mono_xs'])[2] > 855:",
+      "                over.append(f'STAGE_STR_OVER(L{n.lineno}): {s_val[:48]}')",
       "assert not over, 'Typography overflows: ' + '; '.join(over[:10])",
       "print('OK_ZERO_TRUNCATION_66')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], {
       cwd: process.cwd(),
-      input: JSON.stringify({ purposes, curated: curatedPayload }),
+      input: JSON.stringify({ purposes, hooks, titles, curated: curatedPayload }),
       encoding: "utf8",
       timeout: 30_000,
     });

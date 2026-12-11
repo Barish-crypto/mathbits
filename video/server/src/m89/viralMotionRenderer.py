@@ -4340,9 +4340,9 @@ def draw_idealgas_stage(
         draw.rounded_rectangle([cap_x0, ry_bar + 2, fill_x1, max(ry_bar + 3, ry_bar_bot - 2)], radius=2, fill=(255, 255, 255))
 
     footers = [
-        "Nén piston làm thể tích V giảm -> Phân tử va chạm thành bình dày đặc -> Áp suất P tăng vọt!",
-        "Tăng nhiệt độ T -> Động năng trung bình tăng -> Phân tử lao nhanh hơn làm P tăng mạnh!",
-        "PV = nRT liên kết chặt chẽ Áp suất, Thể tích và Nhiệt độ trong mọi quá trình khí lý tưởng!",
+        "Nén piston (V giảm) -> Phân tử va chạm dày đặc -> Áp suất P tăng vọt!",
+        "Tăng nhiệt độ T -> Phân tử lao nhanh hơn -> Áp suất P tăng mạnh!",
+        "PV = nRT liên kết Áp suất P, Thể tích V và Nhiệt độ T của khí lý tưởng!",
     ]
     draw.text((x0 + pad, y1 - 44), footers[stage], font=fonts["mono_xs"], fill=hdr_col)
 
