@@ -658,6 +658,7 @@ export async function renderViralMotionVideoOnly(params: {
   });
 
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
+  const topCuratedStem = findCuratedStemSpec(`${experience.topic} ${experience.title}`);
   const payload = {
     width,
     height,
@@ -669,6 +670,7 @@ export async function renderViralMotionVideoOnly(params: {
     domainBadge: theme.badge,
     visualMode,
     sortMode,
+    contentFormat: topCuratedStem?.contentFormat ?? "explainer",
     brandName,
     hookLines,
     totalDurationSec,

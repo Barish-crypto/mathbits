@@ -9513,6 +9513,8 @@ def main() -> None:
     pad_x = int(w * (0.055 if is_portrait else 0.045))
     right_safe_x = int(w * (0.915 if is_portrait else 0.955))
     content_w = right_safe_x - pad_x
+    content_format = str(spec.get("contentFormat", "explainer"))
+    is_viral_compact = content_format in ("myth_vs_fact", "quiz_reveal")
 
     for frame_idx in range(total_frames):
         t = frame_idx / float(fps)
@@ -9539,11 +9541,38 @@ def main() -> None:
         # 2. Sleek Top HUD Bar
         top_y = int(h * (0.040 if is_portrait else 0.038))
         pill_h = int(50 * scale)
-        badge_txt = f"  {domain_badge}  |  {s_idx + 1}/{len(scenes)}  "
+        badge_col = accent
+        if content_format == "myth_vs_fact":
+            if s_idx == 0:
+                if t_local < 1.4:
+                    badge_txt = f"  LẦM TƯỞNG  |  {s_idx + 1}/{len(scenes)}  "
+                    badge_col = (248, 113, 113)
+                else:
+                    badge_txt = f"  SỰ THẬT  |  {s_idx + 1}/{len(scenes)}  "
+                    badge_col = (52, 211, 153)
+            elif s_idx == 1:
+                badge_txt = f"  CHỨNG MINH  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (56, 189, 248)
+            else:
+                badge_txt = f"  HỆ QUẢ  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (52, 211, 153)
+        elif content_format == "quiz_reveal":
+            if s_idx == 0:
+                rem_s = max(0.0, 2.0 - t_local)
+                badge_txt = f"  THỬ THÁCH {rem_s:.1f}s  |  {s_idx + 1}/{len(scenes)}  " if rem_s > 0.05 else f"  ĐOÁN XONG CHƯA?  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (250, 204, 21)
+            elif s_idx == 1:
+                badge_txt = f"  ĐÁP ÁN  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (52, 211, 153)
+            else:
+                badge_txt = f"  QUY LUẬT  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = accent
+        else:
+            badge_txt = f"  {domain_badge}  |  {s_idx + 1}/{len(scenes)}  "
         bb = draw.textbbox((0, 0), badge_txt, font=fonts["mono_sm"])
         bw = bb[2] - bb[0] + 16
-        draw.rounded_rectangle([pad_x, top_y, pad_x + bw, top_y + pill_h], radius=24, fill=(15, 23, 42), outline=accent, width=2)
-        draw.text((pad_x + 8, top_y + (pill_h - (bb[3] - bb[1])) // 2 - 2), badge_txt, font=fonts["mono_sm"], fill=accent)
+        draw.rounded_rectangle([pad_x, top_y, pad_x + bw, top_y + pill_h], radius=24, fill=(15, 23, 42), outline=badge_col, width=2)
+        draw.text((pad_x + 8, top_y + (pill_h - (bb[3] - bb[1])) // 2 - 2), badge_txt, font=fonts["mono_sm"], fill=badge_col)
 
         if brand_name:
             brb = draw.textbbox((0, 0), brand_name, font=fonts["bold_sm"])
@@ -9563,11 +9592,18 @@ def main() -> None:
             headline_src = " ".join(hook_lines) if s_idx == 0 else sc.get("title", " ".join(hook_lines))
             h_lines = wrap_lines_exact(draw, headline_src, fonts["hook"], content_w, max_lines=2)
         for li, hl in enumerate(h_lines):
-            col = (255, 255, 255) if li == 0 else accent
+            if li == 0:
+                col = (255, 255, 255)
+            elif content_format == "myth_vs_fact" and s_idx == 0:
+                col = (248, 113, 113) if t_local < 1.4 else (52, 211, 153)
+            elif content_format == "quiz_reveal" and s_idx == 0:
+                col = (250, 204, 21)
+            else:
+                col = accent
             draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)
 
         sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.16) + int(8 * scale)
-        sub_txt = sc.get("purpose", "").strip()
+        sub_txt = "" if is_viral_compact else sc.get("purpose", "").strip()
         sub_lines: List[str] = []
         sub_font = fonts["reg_sm"]
         if sub_txt:
@@ -9587,23 +9623,29 @@ def main() -> None:
         else:
             sub_block_h = int(14 * scale)
 
-        # 4. LARGE HERO ANIMATION STAGE (44.5% of screen height on 9:16 — trims 1% if 2-line subtitle wraps)
+        # 4. LARGE HERO ANIMATION STAGE (expanded to 48.5% on compact viral formats for cleaner TikTok framing)
         stage_top = sub_y + sub_block_h
         if is_portrait:
-            stage_h = int(h * (0.435 if len(sub_lines) >= 2 else 0.445))
+            stage_h = int(h * (0.485 if is_viral_compact else (0.435 if len(sub_lines) >= 2 else 0.445)))
             stage_rect = (pad_x, stage_top, right_safe_x, stage_top + stage_h)
         else:
-            stage_h = int(h * (0.485 if len(sub_lines) >= 2 else 0.50))
+            stage_h = int(h * (0.51 if is_viral_compact else (0.485 if len(sub_lines) >= 2 else 0.50)))
             stage_rect = (pad_x, stage_top, pad_x + int(content_w * 0.66), stage_top + stage_h)
 
         # Crisp 0.22s kinetic neon top-sweep pulse on scene cuts (s_idx > 0) for TikTok retention pacing
         cut_pulse = (1.0 - t_local / 0.22) if (s_idx > 0 and t_local < 0.22) else 0.0
-        stage_border_col = (255, 255, 255) if cut_pulse > 0.45 else accent
+        stage_border_col = (255, 255, 255) if cut_pulse > 0.45 else (badge_col if is_viral_compact else accent)
         draw.rounded_rectangle(stage_rect, radius=30, fill=(10, 17, 34), outline=stage_border_col, width=4 if cut_pulse > 0.1 else 3)
         if cut_pulse > 0.02:
             sx0, sy0, sx1, _ = stage_rect
             sweep_w = max(24, int((sx1 - sx0 - 60) * (1.0 - cut_pulse)))
             draw.rounded_rectangle([sx0 + 30, sy0 - 2, sx0 + 30 + sweep_w, sy0 + 4], radius=3, fill=accent2)
+        elif content_format == "quiz_reveal" and s_idx == 0 and t_local < 2.0:
+            # Visual 2-second countdown bar along the top edge of the stage
+            sx0, sy0, sx1, _ = stage_rect
+            rem_ratio = max(0.0, 1.0 - t_local / 2.0)
+            bar_w = max(12, int((sx1 - sx0 - 60) * rem_ratio))
+            draw.rounded_rectangle([sx0 + 30, sy0 - 2, sx0 + 30 + bar_w, sy0 + 5], radius=3, fill=(250, 204, 21))
 
         live_comps, live_swaps = 0, 0
         if visual_mode == "binary_search":

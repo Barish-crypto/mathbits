@@ -23,6 +23,7 @@ import { resolveDomainTheme } from "./motionGraphics.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
 import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
+import { buildSceneVoiceoverText, buildTransitionSfxFilter } from "./videoExporter.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
 const SORT_RE = /sort|sắp xếp|sap xep/i;
@@ -233,11 +234,14 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     for (const spec of CURATED_STEM_REGISTRY) {
       const dt = resolveCuratedDiagramType(spec);
       assert.ok(validTypes.has(dt), `Curated topic ${spec.id} resolved invalid diagramType: ${dt}`);
-      assert.ok(
-        !seenDiagramTypes.has(dt),
-        `Curated topic ${spec.id} shares diagramType ${dt} with ${seenDiagramTypes.get(dt)} — every curated STEM topic must have a dedicated archetype`,
-      );
-      seenDiagramTypes.set(dt, spec.id);
+      const isViralCompact = spec.contentFormat === "myth_vs_fact" || spec.contentFormat === "quiz_reveal";
+      if (!isViralCompact) {
+        assert.ok(
+          !seenDiagramTypes.has(dt),
+          `Curated topic ${spec.id} shares diagramType ${dt} with ${seenDiagramTypes.get(dt)} — every explainer STEM topic must have a dedicated archetype`,
+        );
+        seenDiagramTypes.set(dt, spec.id);
+      }
       if (spec.id === "monty_hall") {
         assert.equal(dt, "three_doors", "Monty Hall must use three_doors archetype, never crypto_exchange");
       }
@@ -989,9 +993,12 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
   });
 
-  it("MYTH_VS_FACT VIRAL FORMAT STATIC AUDIT: <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+  it("VIRAL FORMATS STATIC AUDIT (15 topics: 10 myth_vs_fact + 5 quiz_reveal): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
-    assert.ok(mythSpecs.length >= 1, "Expected at least 1 myth_vs_fact curated STEM spec");
+    const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
+    assert.equal(mythSpecs.length, 10, "Expected 10 myth_vs_fact curated STEM specs");
+    assert.equal(quizSpecs.length, 5, "Expected 5 quiz_reveal curated STEM specs");
+    const viralSpecs = [...mythSpecs, ...quizSpecs];
 
     const issSpec = findCuratedStemSpec("ISS Microgravity Myth");
     assert.ok(issSpec, "Expected iss_microgravity_myth curated spec");
@@ -1005,9 +1012,9 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
 
     const asciiTildeBeforeNumRe = /~(?=\s*[-+]?\d)/;
     const unlocalizedEnglishRe =
-      /\b(microgravity|weightlessness|gravity|orbital\s+speed|free\s+fall|altitude|scene|step|myth|fact)\b/i;
+      /\b(microgravity|weightlessness|gravity|orbital\s+speed|free\s+fall|altitude|scene|step|myth|fact|quiz|reveal)\b/i;
 
-    for (const spec of mythSpecs) {
+    for (const spec of viralSpecs) {
       // 1. Hook narration within <= 2.0 seconds
       assert.ok(spec.hookNarration && spec.hookNarration.trim().length > 0, `${spec.id}: missing hookNarration`);
       const hookSec = estimateSpokenSec(spec.hookNarration!, 3.2);
@@ -1048,7 +1055,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       }
 
       // 4. Skill 12 scientific_fact_check must pass with 0 High or Medium issues
-      const semantic = buildM810SemanticTruth("ISS Microgravity Myth", "vi");
+      const semantic = buildM810SemanticTruth(spec.id.replace(/_/g, " "), "vi");
       const research = conductAutonomousResearch(semantic);
       const sciIssues = runScientificFactCheck({
         topic: semantic.normalizedTopic,
@@ -1064,5 +1071,16 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
         `${spec.id}: scientific_fact_check reported issues: ${blocking.map((i) => i.message).join("; ")}`
       );
     }
+
+    // 5. Voiceover & procedural SFX helper checks (Round 2)
+    const sfxFilter = buildTransitionSfxFilter([6, 6, 6]);
+    assert.ok(sfxFilter && sfxFilter.includes("adelay=6000|6000") && sfxFilter.includes("adelay=12000|12000"));
+    assert.equal(buildTransitionSfxFilter([6]), null);
+    const voPlan = buildSemanticExperiencePlan("ISS Microgravity Myth");
+    const voText = buildSceneVoiceoverText(
+      { topic: "ISS Microgravity Myth", title: voPlan.title, domain: "astronomy", scenes: voPlan.scenes } as any,
+      "vi"
+    );
+    assert.ok(voText.includes("Không trọng lực trên ISS? SAI!"));
   });
 });

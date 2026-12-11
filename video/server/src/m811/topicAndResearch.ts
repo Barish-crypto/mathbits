@@ -585,6 +585,29 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
   },
 ];
 
+/**
+ * 15 high-retention short-form STEM viral topics (10 myth_vs_fact + 5 quiz_reveal)
+ * backed by CURATED_STEM_REGISTRY. Opt-in via `preferViralFormats: true` or `M811_PREFER_VIRAL=1`
+ * so autonomous creation prioritizes viral formats without breaking the 66-topic baseline catalog.
+ */
+export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
+  { topic: "ISS Microgravity Myth", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "space", "myth_vs_fact", "viral"] },
+  { topic: "Everest Boiling Point Myth", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "myth_vs_fact", "viral"] },
+  { topic: "Goldfish Memory 3 Seconds Myth", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "neuroscience", "myth_vs_fact", "viral"] },
+  { topic: "10% Brain Usage Myth", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "brain", "myth_vs_fact", "viral"] },
+  { topic: "Lightning Never Strikes Twice Myth", domain: "physics", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["physics", "electricity", "myth_vs_fact", "viral"] },
+  { topic: "Glass Is a Liquid Myth", domain: "chemistry", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["chemistry", "materials", "myth_vs_fact", "viral"] },
+  { topic: "Seasons Distance Myth", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "earth", "myth_vs_fact", "viral"] },
+  { topic: "Dark Side of the Moon Myth", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "moon", "myth_vs_fact", "viral"] },
+  { topic: "Sugar Hyperactivity Myth", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "nutrition", "myth_vs_fact", "viral"] },
+  { topic: "Microwave Radiation Myth", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "waves", "myth_vs_fact", "viral"] },
+  { topic: "Vacuum Fall Feather vs Iron Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "gravity", "quiz_reveal", "viral"] },
+  { topic: "Paper Fold 42 Times to Moon Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "exponentials", "quiz_reveal", "viral"] },
+  { topic: "Birthday Paradox 23 People Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "probability", "quiz_reveal", "viral"] },
+  { topic: "Mpemba Hot Water Freeze Quiz", domain: "physics", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "quiz_reveal", "viral"] },
+  { topic: "Sound in Space Explosion Quiz", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "waves", "quiz_reveal", "viral"] },
+];
+
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
   USER_TOPIC_QUEUE: 0.35,
   SAVED_BACKLOG: 0.25,
@@ -623,6 +646,7 @@ export function selectAutonomousTopic(params: {
   producedTopics: Array<{ topic: string; normalizedTopic: string; domain: string }>;
   topic?: string;
   forceTopic?: string;
+  preferViralFormats?: boolean;
   learningDomainStats?: Record<string, { runs: number; avgScore: number; visualQaPassRate: number }>;
 }): M811TopicSelectionRecord {
   const brandPref = readBrandPreference();
@@ -722,6 +746,16 @@ export function selectAutonomousTopic(params: {
   queueState.userQueue.forEach((t, i) => addCandidate(t, "USER_TOPIC_QUEUE", 0.95, 0.95, 0.95, i));
   queueState.savedBacklog.forEach((t, i) => addCandidate(t, "SAVED_BACKLOG", 0.92, 0.94, 0.9, i));
   queueState.configuredSeries.forEach((t, i) => addCandidate(t, "CONFIGURED_SERIES", 0.92, 0.94, 0.9, i));
+
+  // Optional viral-first pool (myth_vs_fact + quiz_reveal) when explicitly enabled or M811_PREFER_VIRAL=1
+  const preferViral =
+    params.preferViralFormats === true ||
+    (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
+  if (preferViral) {
+    VIRAL_CURATED_TOPICS.forEach((entry, idx) => {
+      addCandidate(entry.topic, "CONFIGURED_SERIES", entry.educationalValue, entry.feasibility, 0.96, idx);
+    });
+  }
 
   // Add curated multi-domain educational catalog (verified M8 executable models!)
   const nicheLower = (brandPref.nicheId ?? "").toLowerCase();

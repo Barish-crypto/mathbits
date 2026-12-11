@@ -75,6 +75,27 @@ export function buildContentFormatPromptGuidance(
       ],
     };
   }
+  if (contentFormat === "quiz_reveal") {
+    const sampleHook = curated?.hookNarration ?? "Bạn đoán đúng trong 2 giây?";
+    if (role === "ScriptwriterAgent") {
+      return {
+        contentFormat,
+        hookHint: `Quiz-Reveal <=2s hook (<=6-10 words, e.g. "${sampleHook}") -> pause tension -> surprising verified reveal & equation -> comment-driving takeaway.`,
+        patches: [
+          `[format:quiz_reveal] Open in <=2.0s with a rapid A/B or numeric bet question, reveal the verified counterintuitive answer with governing math/physics in Scene 2, and end with a memorable takeaway.`,
+          `[format:vi_hygiene] Never use ASCII '~' before numbers (use '≈' or 'khoảng') and keep all on-screen labels localized in Vietnamese.`,
+        ],
+      };
+    }
+    return {
+      contentFormat,
+      storyboardHint:
+        "3 scenes x 6s (18s): Scene 1 = 2s Quiz Bet + tension; Scene 2 = Surprising Reveal & governing formula; Scene 3 = Real-world generalization & comment prompt.",
+      patches: [
+        `[format:quiz_reveal] Structure 3 scenes in 18s: S1 2s Quiz Challenge -> S2 Reveal & Formula -> S3 Real-World Takeaway.`,
+      ],
+    };
+  }
   return { contentFormat, patches: [] };
 }
 

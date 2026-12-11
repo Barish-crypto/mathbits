@@ -262,6 +262,10 @@ export interface M811TriggerOptions {
   idempotencyKey?: string;
   /** Optional explicit user topic; when omitted/blank, zero-config autonomous mode runs unchanged */
   topic?: string;
+  /** Audio policy for MP4 export (defaults to "music_only", or M811_AUDIO_MODE=voice_and_music for free Vietnamese Edge TTS + SFX + ducked music) */
+  audioMode?: "music_only" | "voice_and_music";
+  /** When true (or M811_PREFER_VIRAL=1), prioritize viral myth_vs_fact / quiz_reveal STEM topics in autonomous selection */
+  preferViralFormats?: boolean;
   /** Default true for UI responsiveness; false or waitForCompletion for synchronous runs/tests */
   async?: boolean;
   /** Production profile defaults to real vertical 9:16 MP4 + standalone offline package */

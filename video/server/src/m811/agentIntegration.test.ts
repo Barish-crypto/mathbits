@@ -20,6 +20,7 @@ import {
   repairVietnameseCueBoundaries,
   splitViralVietnameseCues,
 } from "../m89/videoLocalization.js";
+import { M89UniversalExperienceExporter } from "../m89/index.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 import {
@@ -29,7 +30,7 @@ import {
   cleanGrowthHashtags,
   loadPriorLessonPatches,
 } from "./agentIntegration.js";
-import { AUTONOMOUS_CURATED_CATALOG, selectAutonomousTopic } from "./topicAndResearch.js";
+import { AUTONOMOUS_CURATED_CATALOG, VIRAL_CURATED_TOPICS, selectAutonomousTopic } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
   it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
@@ -38,12 +39,17 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-agents-test-"));
 
     try {
+      const exporter = new M89UniversalExperienceExporter({
+        exportRootDir: path.join(tmpDir, "m89"),
+      });
       const m810 = new M810UniversalExperienceCreator({
         storeDir: path.join(tmpDir, "m810"),
+        exporter,
       });
       const service = new M811AutonomousCreatorService({
         storeDir: path.join(tmpDir, "m811"),
         m810Creator: m810,
+        exporter,
       });
 
       const res = await service.triggerAutonomousCreate({
@@ -271,10 +277,12 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(hardResult.unresolved.length, 1);
 
       // M8.10 persistence: repair mutates the live experience cues, visible via getJob
-      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810") });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: path.join(tmpDir, "m89") });
+      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810"), exporter });
       const service = new M811AutonomousCreatorService({
         storeDir: path.join(tmpDir, "m811"),
         m810Creator: m810,
+        exporter,
       });
       const res = await service.triggerAutonomousCreate({
         tenantId: "tenant-repair-test",
@@ -422,10 +430,12 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(blankSel.sourcePriorityUsed, "AUTONOMOUS_CURATED_CATALOG");
 
       // 2. End-to-end M8.11 Create: custom topic runs honest domain classification & research
-      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810") });
+      const exporter = new M89UniversalExperienceExporter({ exportRootDir: path.join(tmpDir, "m89") });
+      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810"), exporter });
       const service = new M811AutonomousCreatorService({
         storeDir: path.join(tmpDir, "m811"),
         m810Creator: m810,
+        exporter,
       });
 
       const customJob = await service.triggerAutonomousCreate({
@@ -542,5 +552,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     const explainerGuidance = buildContentFormatPromptGuidance("Huffman Coding Compression", "ScriptwriterAgent");
     assert.equal(explainerGuidance.contentFormat, "explainer");
     assert.deepEqual(explainerGuidance.patches, []);
+
+    const quizScriptGuidance = buildContentFormatPromptGuidance("Paper Fold 42 Times to Moon Quiz", "ScriptwriterAgent");
+    assert.equal(quizScriptGuidance.contentFormat, "quiz_reveal");
+    assert.ok(quizScriptGuidance.hookHint && /<=2s/.test(quizScriptGuidance.hookHint));
+    assert.ok(quizScriptGuidance.patches.some((p) => p.includes("[format:quiz_reveal]")));
+
+    const tmpQueue = path.join(os.tmpdir(), `m811-viral-queue-${Date.now()}.json`);
+    const viralPick = selectAutonomousTopic({
+      queuePath: tmpQueue,
+      producedTopics: [],
+      preferViralFormats: true,
+    });
+    assert.equal(VIRAL_CURATED_TOPICS.length, 15);
+    assert.ok(
+      VIRAL_CURATED_TOPICS.some((v) => v.topic === viralPick.selectedTopic),
+      `Expected preferViralFormats to select from VIRAL_CURATED_TOPICS, got "${viralPick.selectedTopic}"`
+    );
   });
 });

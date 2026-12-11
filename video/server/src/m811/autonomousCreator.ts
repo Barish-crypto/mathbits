@@ -517,6 +517,7 @@ export class M811AutonomousCreatorService {
         producedTopics: mergedProduced,
         topic: opts.topic,
         forceTopic: opts._testForceTopic,
+        preferViralFormats: opts.preferViralFormats,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
@@ -817,6 +818,10 @@ export class M811AutonomousCreatorService {
           .slice(0, 12)
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
+        const requestedAudioMode: "music_only" | "voice_and_music" =
+          opts.audioMode ??
+          (process.env.M811_AUDIO_MODE === "voice_and_music" ? "voice_and_music" : "music_only");
+
         const mp4Export = await this.m810.exportFromJob({
           jobId: job.m810JobId!,
           actor: { id: job.tenantId, role: "owner" },
@@ -829,7 +834,7 @@ export class M811AutonomousCreatorService {
             bitrateKbps: 5500,
             includeSubtitles: true,
             includeAudio: true,
-            audioMode: "music_only",
+            audioMode: requestedAudioMode,
             locale: "vi",
             excludeMusicTracks: recentMusicTracks,
             acknowledgeWarnings: true,
@@ -850,10 +855,13 @@ export class M811AutonomousCreatorService {
         loudnormTargetLufs = typeof valMeta.loudnormTargetLufs === "number" ? valMeta.loudnormTargetLufs : undefined;
         tiktokSafeZoneCompliant = valMeta.tiktokSafeZoneCompliant !== false;
 
-        job.audioSubtitleStatus.audioMode = "music_only";
-        job.audioSubtitleStatus.voiceUsed = false;
-        job.audioSubtitleStatus.narrationTracks = 0;
-        job.audioSubtitleStatus.status = "MUSIC_ONLY";
+        const actualVoiceUsed = Boolean(valMeta.voiceUsed ?? false);
+        const actualAudioMode: "music_only" | "voice_and_music" =
+          valMeta.audioMode === "voice_and_music" && actualVoiceUsed ? "voice_and_music" : "music_only";
+        job.audioSubtitleStatus.audioMode = actualAudioMode;
+        job.audioSubtitleStatus.voiceUsed = actualVoiceUsed;
+        job.audioSubtitleStatus.narrationTracks = actualVoiceUsed ? 1 : 0;
+        job.audioSubtitleStatus.status = actualVoiceUsed ? "READY" : "MUSIC_ONLY";
         if (typeof valMeta.musicTrackTitle === "string" && valMeta.musicTrackTitle.length > 0) {
           job.audioSubtitleStatus.musicTrackTitle = valMeta.musicTrackTitle;
         }
@@ -914,8 +922,8 @@ export class M811AutonomousCreatorService {
                     videoCodec: String(valMeta.videoCodec ?? "h264"),
                     audioCodec: String(valMeta.audioCodec ?? "aac"),
                     frameDecoded: Boolean(valMeta.frameDecoded ?? true),
-                    audioMode: "music_only",
-                    voiceUsed: false,
+                    audioMode: actualAudioMode,
+                    voiceUsed: actualVoiceUsed,
                     musicTrackTitle:
                       typeof valMeta.musicTrackTitle === "string" ? valMeta.musicTrackTitle : undefined,
                     musicProvider:
@@ -1078,7 +1086,9 @@ export class M811AutonomousCreatorService {
                       bitrateKbps: 5500,
                       includeSubtitles: true,
                       includeAudio: true,
-                      audioMode: "music_only",
+                      audioMode:
+                        opts.audioMode ??
+                        (process.env.M811_AUDIO_MODE === "voice_and_music" ? "voice_and_music" : "music_only"),
                       locale: "vi",
                       excludeMusicTracks: recentMusicTracks,
                       acknowledgeWarnings: true,

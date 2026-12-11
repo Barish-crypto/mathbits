@@ -14,6 +14,7 @@ import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { trackedExecFile } from "../utils/trackedExec.js";
 import { formatSrtTimestamp } from "../utils/srtTime.js";
 import { renderMoodMusic, resolveTrendEpicMusic } from "../audio/musicLibrary.js";
+import { edgeTtsSynthesize } from "../providers/adapters/edgeTtsAdapter.js";
 import { assertSizeWithinLimit, DEFAULT_EXPORT_TIMEOUT_MS, DEFAULT_MAX_ARTIFACT_BYTES } from "./security.js";
 import { buildSceneMotionGraphics } from "./motionGraphics.js";
 import { buildSceneSimulationSnapshots } from "./sceneSimulationStates.js";
@@ -154,6 +155,53 @@ export function buildExperienceSrt(
     globalOffset = sceneEnd;
   }
   return lines.join("\n");
+}
+
+/** Collect clean localized voiceover narration across all scenes for free Edge TTS synthesis. */
+export function buildSceneVoiceoverText(
+  exp: M87ComposedExperience,
+  locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
+): string {
+  const parts: string[] = [];
+  for (let i = 0; i < exp.scenes.length; i++) {
+    const scene = exp.scenes[i]!;
+    const loc = localizeSceneContent(scene, exp, i, locale);
+    const cueText = loc.subtitleCues
+      .map((c) => c.text.trim())
+      .filter(Boolean)
+      .join(" ")
+      .replace(/\s+/g, " ")
+      .trim();
+    const chosen = cueText || loc.purpose.trim() || loc.title.trim();
+    if (chosen) parts.push(chosen);
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Build a local $0 FFmpeg lavfi filter producing subtle crisp transition chimes at each scene boundary.
+ * Returns null when there is only 1 scene.
+ */
+export function buildTransitionSfxFilter(sceneDurs: number[]): string | null {
+  if (sceneDurs.length <= 1) return null;
+  const cutsMs: number[] = [];
+  let acc = 0;
+  for (let i = 0; i < sceneDurs.length - 1; i++) {
+    acc += Math.max(0.5, Number(sceneDurs[i]) || 3);
+    cutsMs.push(Math.round(acc * 1000));
+  }
+  if (!cutsMs.length) return null;
+  const branches: string[] = [];
+  const labels: string[] = [];
+  cutsMs.forEach((ms, idx) => {
+    const freq = idx % 2 === 0 ? 740 : 880;
+    const lbl = `[sfx${idx}]`;
+    branches.push(
+      `sine=frequency=${freq}:sample_rate=48000:duration=0.08,afade=t=in:st=0:d=0.015,afade=t=out:st=0.04:d=0.04,aformat=channel_layouts=stereo,adelay=${ms}|${ms}${lbl}`
+    );
+    labels.push(lbl);
+  });
+  return `${branches.join(";")};${labels.join("")}amix=inputs=${labels.length}:normalize=0,volume=0.22[sfx]`;
 }
 
 export interface VideoExportOutput {
@@ -401,6 +449,8 @@ export async function renderExperienceToMp4(params: {
     };
 
     const audioMode: M89AudioMode = options.audioMode ?? "music_only";
+    let effectiveAudioMode: M89AudioMode = audioMode;
+    let voiceUsed = false;
     const mp4Path = path.join(outputDir, "experience.mp4");
     let musicTrackTitle: string | undefined;
     let musicProvider: string | undefined;
@@ -414,7 +464,7 @@ export async function renderExperienceToMp4(params: {
       const videoOnlyPath = path.join(tempDir, "video_only.mp4");
       await buildVideoOnlyWithTransitions(videoOnlyPath);
 
-      // Music-only bed (no voice/TTS): prefers local royalty-free Pixabay/epic tracks,
+      // Background music bed: prefers local royalty-free Pixabay/epic tracks,
       // rotates away from recently used tracks, and falls back to procedural epic_trend music.
       const musicBedPath = path.join(tempDir, "music_bed.mp3");
       const musicHistoryPath = resolveRecentMusicHistoryPath(recentMusicHistoryPath);
@@ -442,42 +492,122 @@ export async function renderExperienceToMp4(params: {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
 
+      // Optional free Edge Neural TTS voiceover when audioMode === "voice_and_music"
+      let voicePath: string | null = null;
+      if (audioMode === "voice_and_music") {
+        const voiceText = buildSceneVoiceoverText(experience, locale);
+        if (voiceText.length >= 4) {
+          const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
+          try {
+            const ttsRes = await edgeTtsSynthesize(voiceText, candidateVoicePath, locale, {
+              ratePercent: 12,
+              writeSubtitles: false,
+            });
+            if (fs.existsSync(ttsRes.localPath) && fs.statSync(ttsRes.localPath).size > 512) {
+              voicePath = ttsRes.localPath;
+              voiceUsed = true;
+            }
+          } catch (ttsErr) {
+            console.warn(
+              "[m89] Edge TTS unavailable; falling back cleanly to music_only:",
+              ttsErr instanceof Error ? ttsErr.message : String(ttsErr)
+            );
+            voicePath = null;
+            voiceUsed = false;
+            effectiveAudioMode = "music_only";
+          }
+        } else {
+          effectiveAudioMode = "music_only";
+        }
+      }
+
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
-      const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+      const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs);
 
-      await trackedExecFile(
-        FFMPEG,
-        [
-          "-y",
-          "-i",
-          videoOnlyPath,
-          "-i",
-          musicRes.localPath,
-          "-map",
-          "0:v:0",
-          "-map",
-          "1:a:0",
-          "-c:v",
-          "copy",
-          "-af",
-          audioFilter,
-          "-c:a",
-          "aac",
-          "-b:a",
-          "192k",
-          "-ar",
-          "48000",
-          "-ac",
-          "2",
-          "-shortest",
-          "-movflags",
-          "+faststart",
-          mp4Path,
-        ],
-        { timeout: timeoutMs }
-      );
+      if (voicePath) {
+        const filterParts: string[] = [
+          `[1:a]volume=0.22,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
+          `[2:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
+        ];
+        let mixInputs = "[bgm][vo]";
+        let mixCount = 2;
+        if (sfxFilter) {
+          filterParts.push(sfxFilter);
+          mixInputs += "[sfx]";
+          mixCount = 3;
+        }
+        filterParts.push(
+          `${mixInputs}amix=inputs=${mixCount}:duration=first:dropout_transition=0:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=11[aout]`
+        );
+        await trackedExecFile(
+          FFMPEG,
+          [
+            "-y",
+            "-i",
+            videoOnlyPath,
+            "-i",
+            musicRes.localPath,
+            "-i",
+            voicePath,
+            "-filter_complex",
+            filterParts.join(";"),
+            "-map",
+            "0:v:0",
+            "-map",
+            "[aout]",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            mp4Path,
+          ],
+          { timeout: timeoutMs }
+        );
+      } else {
+        const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
+        await trackedExecFile(
+          FFMPEG,
+          [
+            "-y",
+            "-i",
+            videoOnlyPath,
+            "-i",
+            musicRes.localPath,
+            "-map",
+            "0:v:0",
+            "-map",
+            "1:a:0",
+            "-c:v",
+            "copy",
+            "-af",
+            audioFilter,
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-ar",
+            "48000",
+            "-ac",
+            "2",
+            "-shortest",
+            "-movflags",
+            "+faststart",
+            mp4Path,
+          ],
+          { timeout: timeoutMs }
+        );
+      }
       loudnormApplied = true;
     } else {
       await buildVideoOnlyWithTransitions(mp4Path);
@@ -508,8 +638,8 @@ export async function renderExperienceToMp4(params: {
       width,
       height,
       fps,
-      audioMode,
-      voiceUsed: false,
+      audioMode: effectiveAudioMode,
+      voiceUsed,
       musicTrackTitle,
       musicProvider,
       musicAuthor,
