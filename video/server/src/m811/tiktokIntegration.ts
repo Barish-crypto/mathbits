@@ -167,7 +167,7 @@ function buildContentInputsFromExperience(
     firstScene?.subtitleCues?.[0]?.text ||
     firstScene?.purpose ||
     (locale === "vi"
-      ? `${localizedTitle}: xem cơ chế hoạt động thực tế trong 24 giây.`
+      ? `${localizedTitle}: xem cơ chế hoạt động thực tế trong 18 giây.`
       : `${localizedTitle}: watch how the mechanism actually works in 24 seconds.`);
 
   // Avoid duplicating hookLine in body so M15 retention engine evaluates real script pacing cleanly
@@ -432,7 +432,7 @@ function buildDomainEducationalHooks(
       `Theo dõi từng cặp bazơ A-T, C-G bắt cặp bổ sung và mở chạc ba nhân đôi DNA thật!`,
     ];
   }
-  return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 24 giây!`];
+  return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 18 giây!`];
 }
 
 const DOMAIN_HASHTAG_VI: Record<string, string> = {

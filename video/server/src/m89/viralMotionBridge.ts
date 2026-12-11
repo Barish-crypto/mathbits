@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { M87ComposedExperience } from "../m87/types.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
 import {
@@ -488,6 +489,8 @@ export async function renderViralMotionVideoOnly(params: {
     };
     let statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
     // For data-driven concept scenes, build topic-grounded pills & cards instead of generic boilerplate.
+    const curatedStem = findCuratedStemSpec(`${experience.topic} ${experience.title}`);
+    const curatedScene = curatedStem?.scenes[i % 3];
     const cleanConcepts = (scene.conceptsCovered ?? [])
       .map((c) => String(c || "").trim())
       .filter(
@@ -498,32 +501,38 @@ export async function renderViralMotionVideoOnly(params: {
       );
     const hookFull = hookLines.join(" ").trim();
     const shortTopicLabel = experience.topic.trim().slice(0, 22);
-    const conceptCards: string[] = [];
-    if (i === 0 && hookFull) conceptCards.push(hookFull);
-    for (const c of cleanConcepts) {
-      if (conceptCards.length >= 3) break;
-      if (!conceptCards.some((x) => x.toLowerCase() === c.toLowerCase())) conceptCards.push(c);
+    const conceptCards: string[] = curatedScene ? [...curatedScene.cards] : [];
+    if (!curatedScene) {
+      if (i === 0 && hookFull) conceptCards.push(hookFull);
+      for (const c of cleanConcepts) {
+        if (conceptCards.length >= 3) break;
+        if (!conceptCards.some((x) => x.toLowerCase() === c.toLowerCase())) conceptCards.push(c);
+      }
+      if (conceptCards.length < 3 && loc.purpose) {
+        const pClean = loc.purpose.trim();
+        if (pClean && !conceptCards.includes(pClean)) conceptCards.push(pClean);
+      }
+      while (conceptCards.length < 3) {
+        const fallbackSteps = [
+          `Cơ chế cốt lõi của ${experience.topic}`,
+          `Nguyên lý vận hành & yếu tố quyết định (${theme.badge})`,
+          `Ý nghĩa & ứng dụng thực tế trong đời sống`,
+        ];
+        conceptCards.push(fallbackSteps[conceptCards.length]!);
+      }
     }
-    if (conceptCards.length < 3 && loc.purpose) {
-      const pClean = loc.purpose.trim();
-      if (pClean && !conceptCards.includes(pClean)) conceptCards.push(pClean);
-    }
-    while (conceptCards.length < 3) {
-      const fallbackSteps = [
-        `Cơ chế cốt lõi của ${experience.topic}`,
-        `Nguyên lý vận hành & yếu tố quyết định (${theme.badge})`,
-        `Ý nghĩa & ứng dụng thực tế trong đời sống`,
-      ];
-      conceptCards.push(fallbackSteps[conceptCards.length]!);
-    }
-    const conceptKeyLine = `KEY: ${hookFull || experience.topic}`;
+    const conceptKeyLine = curatedStem ? curatedStem.keyFormula : `KEY: ${hookFull || experience.topic}`;
     if (visualMode === "concept") {
-      const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
-      statPills = [
-        ["LĨNH VỰC", theme.badge],
-        ["CHỦ ĐỀ", shortTopicLabel],
-        ["TRỌNG TÂM", focusLabel.slice(0, 22)],
-      ];
+      if (curatedStem) {
+        statPills = curatedStem.statPills.map(([k, v]) => [k, v] as [string, string]);
+      } else {
+        const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
+        statPills = [
+          ["LĨNH VỰC", theme.badge],
+          ["CHỦ ĐỀ", shortTopicLabel],
+          ["TRỌNG TÂM", focusLabel.slice(0, 22)],
+        ];
+      }
     }
 
     // Scale cues proportionally to rendered scene duration

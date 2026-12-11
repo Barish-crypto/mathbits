@@ -123,6 +123,47 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
   });
 
+  it("REGRESSION m811_job_1796952438213_6ce4f1: ALL 66 catalog topics produce >=3 curated scenes with real Vietnamese content and ZERO generic boilerplate", () => {
+    const genericOffenders: string[] = [];
+    const boilerplateOffenders: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const plan = buildSemanticExperiencePlan(entry.topic);
+      if (plan.scenes.length < 3 || plan.scenes.some((s) => s.sceneKey === "gen_concept_intro" || s.sceneKey === "gen_interactive_lab")) {
+        genericOffenders.push(`${entry.topic} (${plan.scenes.length} scenes: ${plan.scenes.map((s) => s.sceneKey).join(",")})`);
+        continue;
+      }
+      const fakeExp = {
+        topic: entry.topic,
+        title: plan.title,
+        domain: plan.domain,
+        scenes: plan.scenes,
+      } as any;
+      for (let i = 0; i < plan.scenes.length; i++) {
+        const sc = plan.scenes[i]!;
+        const loc = localizeSceneContent(
+          {
+            sceneId: `sc-${i}`,
+            sceneKey: sc.sceneKey,
+            title: sc.title,
+            purpose: sc.purpose,
+            conceptsCovered: sc.concepts,
+            durationSec: sc.durationSec,
+            subtitleCues: [],
+          } as any,
+          fakeExp,
+          i,
+          "vi"
+        );
+        const blob = `${loc.title} ${loc.purpose} ${loc.subtitleCues.map((c) => c.text).join(" ")}`;
+        if (/qua mô hình tính toán trực quan|điều chỉnh các tham số của|khảo sát tham số trực tiếp/i.test(blob)) {
+          boilerplateOffenders.push(`${entry.topic} scene ${i}: ${blob.slice(0, 100)}`);
+        }
+      }
+    }
+    assert.deepEqual(genericOffenders, [], `Catalog topics still hitting 2-scene generic fallback:\n${genericOffenders.join("\n")}`);
+    assert.deepEqual(boilerplateOffenders, [], `Catalog topics still emitting generic boilerplate:\n${boilerplateOffenders.join("\n")}`);
+  });
+
   it("Invariant over the whole catalog: physics/sorting/calculus visuals only for matching topics", () => {
     const offenders: string[] = [];
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {

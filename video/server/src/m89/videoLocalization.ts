@@ -9,6 +9,7 @@
  * Brand badge ("MathBits") is intentionally NOT translated.
  */
 import type { M87ComposedExperience, M87ComposedScene, M87SubtitleCueRecord } from "../m87/types.js";
+import { findCuratedStemSceneByKey, findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { buildVoiceSyncedSubtitles, clampSubtitleCuesToMediaCap } from "../pipeline/subtitleTiming.js";
 
 export type M89VideoLocale = "vi" | "en";
@@ -1097,11 +1098,23 @@ export function localizeSceneContent(
                               : null;
   const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
 
+  const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
+  const curatedByTopic = !resolvedTplKey && !curatedByKey ? findCuratedStemSpec(topicProbe) : null;
+
   if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {
     const tpl = SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]!;
     title = tpl.title;
     purpose = tpl.purpose;
     localizedScript = tpl.script;
+  } else if (curatedByKey) {
+    title = curatedByKey.scene.title;
+    purpose = curatedByKey.scene.purpose;
+    localizedScript = curatedByKey.scene.script;
+  } else if (curatedByTopic) {
+    const scSpec = curatedByTopic.scenes[sceneIndex % 3]!;
+    title = scSpec.title;
+    purpose = scSpec.purpose;
+    localizedScript = scSpec.script;
   } else if (key === "gen_concept_intro" || /^1\.\s*Core Concepts of/i.test(scene.title)) {
     title = `1. Khái niệm cốt lõi: ${shortTopic}`;
     purpose = `Giới thiệu cơ chế nền tảng của ${shortTopic} gắn với mô hình tính toán thực.`;

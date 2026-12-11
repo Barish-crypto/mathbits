@@ -9,6 +9,7 @@ import { buildCanonicalSemanticContext } from "../m81/semanticAdapter.js";
 import type { M81SemanticContext } from "../m81/types.js";
 import { planM83RenderMode } from "../m83/modePlanner.js";
 import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/unitsAndValidation.js";
+import { findCuratedStemSpec } from "./curatedStemRegistry.js";
 
 /** M8.2 simulation used for generic (non-science-keyword) topics, keyed by classified domain. */
 const UNMATCHED_TOPIC_SIMULATION_BY_DOMAIN: Record<string, string> = {
@@ -3134,6 +3135,69 @@ export function buildSemanticExperiencePlan(
           blocksAutoAdvance: false,
         },
       ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  // 6b. Data-driven Curated STEM Knowledge Registry (covers all 34 Wave 48-49 topics with 3 verified scenes)
+  const curatedStem = findCuratedStemSpec(topic);
+  if (curatedStem) {
+    const curatedModelId =
+      detectedScience.matched
+        ? detectedScience.modelId
+        : (UNMATCHED_TOPIC_SIMULATION_BY_DOMAIN[curatedStem.domain] ?? "sim_system_dynamics");
+    const curatedEngineSource: M87SceneModelBinding["engineSource"] = detectedScience.matched
+      ? "m85_science"
+      : "m82_simulation";
+    const curatedTemplateId =
+      curatedStem.domain === "algorithms" || curatedStem.domain === "cryptography"
+        ? "algorithm_explanation"
+        : curatedStem.domain === "mathematics"
+          ? "mathematics_lesson"
+          : curatedStem.domain === "ai"
+            ? "computer_science_lesson"
+            : curatedStem.domain === "biology"
+              ? "biology_lesson"
+              : curatedStem.domain === "chemistry"
+                ? "chemistry_demonstration"
+                : curatedStem.domain === "astronomy"
+                  ? "spatial_3d_exploration"
+                  : "physics_experiment";
+    const curatedObjectives: M87LearningObjective[] = curatedStem.scenes.map((sc, idx) => ({
+      objectiveId: `obj-${curatedStem.id}-${idx + 1}`,
+      statement: sc.purpose,
+      targetConcepts: [...sc.cards],
+      masteryClaimAllowed: false,
+      assessmentHint: sc.cards[0],
+    }));
+    const curatedScenes: PlannedSceneBlueprint[] = curatedStem.scenes.map((sc, idx) => ({
+      sceneKey: `curated_stem_${curatedStem.id}_${idx}`,
+      title: sc.title,
+      purpose: sc.purpose,
+      objectiveIndex: idx,
+      concepts: [...sc.cards],
+      executionPolicy: idx === 2 ? "user_controlled" : idx === 1 ? "simulation_driven" : "fixed_duration",
+      durationSec: 6,
+      layout: M87_TEMPLATE_REGISTRY[curatedTemplateId].defaultLayout,
+      primaryVisualElement: `${sc.title} (${curatedStem.keyFormula})`,
+      narrationScript: sc.script,
+      modelBinding: {
+        modelId: curatedModelId,
+        engineSource: curatedEngineSource,
+        initialParameters: {},
+        isExplanatoryIllustrationOnly: !detectedScience.matched,
+      },
+      interactiveParameterIds: [],
+      blocksAutoAdvance: idx === 2,
+    }));
+    return {
+      semanticContext,
+      title: `${topic} — ${curatedStem.scenes[0].title.replace(/^\d+\.\s*/, "")}`,
+      description: `${curatedStem.scenes[0].purpose} ${curatedStem.keyFormula}`,
+      domain: curatedStem.domain,
+      templateId: curatedTemplateId,
+      learningObjectives: curatedObjectives,
+      scenes: curatedScenes,
       spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
     };
   }
