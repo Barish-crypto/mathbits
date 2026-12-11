@@ -1615,6 +1615,90 @@ def _draw_stem_diagram(
         draw.text((cx - 12, cy - 10), "KEY", font=fonts["mono_xs"], fill=gold)
         return
 
+    if diagram_type == "ribosome_mrna":
+        # mRNA Vaccine: glowing cyan mRNA strand -> sliding golden Ribosome translating codons -> growing Spike antigen + Y-shaped Antibodies
+        strand_y = cy + 28
+        sx0, sx1 = dx0 + 30, dx1 - 30
+        draw.line([(sx0, strand_y), (sx1, strand_y)], fill=accent, width=4)
+        # Codon base ticks along mRNA strand
+        codons = ["A", "U", "G", "C", "G", "A", "U", "C", "A", "G", "U", "A"]
+        for i, base in enumerate(codons):
+            bx = int(lerp(sx0 + 18, sx1 - 18, i / max(1, len(codons) - 1)))
+            bcol = mint if base in ("A", "U") else (56, 189, 248)
+            draw.line([(bx, strand_y), (bx, strand_y - 12)], fill=bcol, width=3)
+        # Sliding golden Ribosome (large top subunit + small bottom subunit)
+        u_rib = (t * 0.28 + scene_idx * 0.25) % 1.0
+        rx = int(lerp(sx0 + 70, dx0 + int(dw * 0.62), u_rib))
+        draw.rounded_rectangle([rx - 36, strand_y - 44, rx + 36, strand_y + 4], radius=18, fill=(58, 44, 16), outline=gold, width=3)
+        draw.rounded_rectangle([rx - 28, strand_y + 4, rx + 28, strand_y + 26], radius=12, fill=(40, 32, 16), outline=gold, width=2)
+        draw.text((rx - 30, strand_y - 30), "RIBO", font=fonts["mono_xs"], fill=gold)
+        # Growing Spike Protein bead chain emerging out the top of the Ribosome
+        n_beads = 3 + int(u_rib * 5)
+        prev_b: Optional[Tuple[int, int]] = None
+        for k in range(n_beads):
+            px_b = int(rx + math.sin(k * 0.9 + t * 2.0) * 14)
+            py_b = strand_y - 54 - k * 14
+            if py_b < dy0 + 20:
+                break
+            if prev_b is not None:
+                draw.line([prev_b, (px_b, py_b)], fill=mint, width=3)
+            draw.ellipse([px_b - 6, py_b - 6, px_b + 6, py_b + 6], fill=mint, outline=(255, 255, 255), width=1)
+            prev_b = (px_b, py_b)
+        # Y-shaped Antibodies on the right docking toward the Spike antigen
+        ab_x = dx1 - max(96, int(dw * 0.19))
+        ab_y = cy - 18
+        pulse_ab = int(6 * math.sin(t * 3.5))
+        for off_y, col_ab in ((-26, mint), (20, (192, 132, 252))):
+            ax_c = ab_x - pulse_ab
+            ay_c = ab_y + off_y
+            draw.line([(ax_c + 24, ay_c), (ax_c, ay_c)], fill=col_ab, width=4)
+            draw.line([(ax_c, ay_c), (ax_c - 14, ay_c - 12)], fill=col_ab, width=4)
+            draw.line([(ax_c, ay_c), (ax_c - 14, ay_c + 12)], fill=col_ab, width=4)
+        draw.text((ab_x - 36, dy0 + 20), "KHÁNG THỂ", font=fonts["mono_xs"], fill=mint)
+        return
+
+    if diagram_type == "epigenetic_switch":
+        # Epigenetics: identical DNA helix with Methyl (OFF/locked) left zone vs Acetyl (ON/active transcription) right zone
+        gx0, gx1 = dx0 + 30, dx1 - 30
+        mid_x = cx
+        # Left zone box: METHYL -> GENE OFF (tightly coiled, dimmed rose)
+        draw.rounded_rectangle([gx0, dy0 + 32, mid_x - 10, dy1 - 34], radius=12, fill=(32, 14, 24), outline=rose, width=2)
+        draw.text((gx0 + 12, dy0 + 38), "METHYL (-CH3)  |  TẮT GEN", font=fonts["mono_xs"], fill=rose)
+        # Right zone box: ACETYL -> GENE ON (open chromatin, active emerald)
+        draw.rounded_rectangle([mid_x + 10, dy0 + 32, gx1, dy1 - 34], radius=12, fill=(10, 34, 34), outline=mint, width=2)
+        draw.text((mid_x + 22, dy0 + 38), "ACETYL  |  BẬT GEN", font=fonts["mono_xs"], fill=mint)
+        # Continuous DNA double-helix wave (same DNA code across both zones!)
+        pts_a: List[Tuple[int, int]] = []
+        pts_b: List[Tuple[int, int]] = []
+        for i in range(65):
+            u = i / 64.0
+            x = int(lerp(gx0 + 14, gx1 - 14, u))
+            is_left = x < mid_x
+            amp = 14 if is_left else 24  # tightly compacted on left, open chromatin on right
+            freq = 16.0 if is_left else 9.0
+            y1 = int(cy + 8 + amp * math.sin(u * freq + (0.0 if is_left else t * 2.2)))
+            y2 = int(cy + 8 - amp * math.sin(u * freq + (0.0 if is_left else t * 2.2)))
+            pts_a.append((x, y1))
+            pts_b.append((x, y2))
+            if i % 4 == 0:
+                draw.line([(x, y1), (x, y2)], fill=(120, 53, 70) if is_left else (45, 140, 120), width=2)
+        draw.line(pts_a, fill=accent, width=3)
+        draw.line(pts_b, fill=(148, 163, 184), width=3)
+        # Methyl red lock tags on left
+        for k in range(3):
+            tx = int(lerp(gx0 + 48, mid_x - 42, k / 2.0))
+            ty = cy - 18
+            draw.ellipse([tx - 9, ty - 9, tx + 9, ty + 9], fill=rose, outline=(255, 255, 255), width=2)
+        # Acetyl golden-green open tags + moving RNA Polymerase glow on right
+        for k in range(3):
+            tx = int(lerp(mid_x + 48, gx1 - 48, k / 2.0))
+            ty = cy - 26
+            draw.ellipse([tx - 8, ty - 8, tx + 8, ty + 8], fill=mint, outline=(255, 255, 255), width=2)
+        u_pol = (t * 0.55) % 1.0
+        pol_x = int(lerp(mid_x + 30, gx1 - 30, u_pol))
+        draw.ellipse([pol_x - 11, cy - 3, pol_x + 11, cy + 19], fill=gold, outline=(255, 255, 255), width=2)
+        return
+
     if diagram_type == "battery_cell":
         # Solid-State Battery: Anode (Li) | Solid Ceramic Electrolyte (blocks Dendrites) | Cathode + animated Li+ flow
         pad_x = max(24, int(dw * 0.06))

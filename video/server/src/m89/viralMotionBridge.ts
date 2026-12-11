@@ -80,6 +80,11 @@ export function resolveViralVisualMode(
   title: string,
   domainKind: string
 ): { visualMode: ViralVisualMode; sortMode: "quick_sort" | "merge_sort" | "bubble_sort" } {
+  // Curated Wave 48-49 STEM specs always route to the concept stage with their dedicated animated STEM
+  // archetype so legacy broad patterns (e.g. DNA/biology, Bohr/chemistry, SHA/crypto) can never hijack them.
+  if (findCuratedStemSpec(topic)) {
+    return { visualMode: "concept", sortMode: "merge_sort" };
+  }
   const txt = `${topic} ${title}`.toLowerCase();
   if (/\brsa\b|public\s*key|khóa công khai|khoa cong khai/.test(txt)) {
     return { visualMode: "rsa", sortMode: "merge_sort" };
@@ -144,7 +149,7 @@ export function resolveViralVisualMode(
   if (/merge\s*sort|sắp xếp trộn|sorting/.test(txt)) {
     return { visualMode: "sorting", sortMode: "merge_sort" };
   }
-  if (/\bdna\b|\brna\b|\bmrna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
+  if (/\bdna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
     return { visualMode: "biology", sortMode: "merge_sort" };
   }
   if (/atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(txt)) {

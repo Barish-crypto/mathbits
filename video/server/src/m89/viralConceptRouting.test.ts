@@ -186,7 +186,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 19 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
+  it("All 21 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "ring_hash",
@@ -202,6 +202,8 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "dart_circle",
       "grid_kernel",
       "molecular_rotor",
+      "ribosome_mrna",
+      "epigenetic_switch",
       "battery_cell",
       "electrolysis_cell",
       "nuclear_fusion",
@@ -241,6 +243,12 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       if (spec.id === "nuclear_fusion") {
         assert.equal(dt, "nuclear_fusion", "Nuclear Fusion must use nuclear_fusion archetype");
       }
+      if (spec.id === "mrna_vaccine") {
+        assert.equal(dt, "ribosome_mrna", "mRNA Vaccine must use ribosome_mrna archetype, never DNA biology hijack");
+      }
+      if (spec.id === "epigenetics") {
+        assert.equal(dt, "epigenetic_switch", "Epigenetics must use epigenetic_switch archetype, never DNA biology hijack");
+      }
       if (spec.id === "cnn_convolution" || spec.id === "knapsack_dp") {
         assert.equal(dt, "grid_kernel", `${spec.id} must use grid_kernel archetype`);
       }
@@ -253,7 +261,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'ring_hash', 'unit_circle', 'einstein_lens', 'bell_curve', 'loss_valley', 'wave_pulse', 'clusters', 'mandelbrot_set', 'crypto_exchange', 'three_doors', 'dart_circle', 'grid_kernel', 'molecular_rotor', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
+      "archetypes = ('tree_nodes', 'ring_hash', 'unit_circle', 'einstein_lens', 'bell_curve', 'loss_valley', 'wave_pulse', 'clusters', 'mandelbrot_set', 'crypto_exchange', 'three_doors', 'dart_circle', 'grid_kernel', 'molecular_rotor', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
@@ -267,10 +275,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "            d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
       "            d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
       "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
-      "print('OK_ALL_19_ARCHETYPES')",
+      "print('OK_ALL_21_ARCHETYPES')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_19_ARCHETYPES/);
+    assert.match(out, /OK_ALL_21_ARCHETYPES/);
   });
 
   it("REGRESSION m811_job_1796953642814_58765a: Monty Hall gets Vietnamese cover title and ZERO Calculus/domain caption hijacks across M31 TikTok integration", async () => {
@@ -460,6 +468,18 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
         assert.ok(
           exp.scenes[0]?.sceneId.includes("curated_"),
           `Curated topic "${entry.topic}" (${curatedSpec.id}) was hijacked in M8.7 planner by ${exp.scenes[0]?.sceneId} (${exp.title})`
+        );
+        const vm = resolveViralVisualMode(exp.topic, exp.title, exp.domain);
+        assert.equal(
+          vm.visualMode,
+          "concept",
+          `Curated topic "${entry.topic}" (${curatedSpec.id}) was hijacked in resolveViralVisualMode by "${vm.visualMode}"`
+        );
+        const loc0 = localizeSceneContent(exp.scenes[0]!, exp, 0, "vi");
+        assert.equal(
+          loc0.purpose,
+          curatedSpec.scenes[0].purpose,
+          `Curated topic "${entry.topic}" (${curatedSpec.id}) purpose was hijacked in localizeSceneContent: got "${loc0.purpose}"`
         );
       }
       for (let i = 0; i < exp.scenes.length; i++) {

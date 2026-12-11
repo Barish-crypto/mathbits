@@ -29,6 +29,8 @@ export type CuratedDiagramType =
   | "dart_circle"
   | "grid_kernel"
   | "molecular_rotor"
+  | "ribosome_mrna"
+  | "epigenetic_switch"
   | "battery_cell"
   | "electrolysis_cell"
   | "nuclear_fusion"
@@ -73,8 +75,8 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   elliptic_curve_crypto: "crypto_exchange",
   monty_hall: "three_doors",
   atp_synthase: "molecular_rotor",
-  mrna_vaccine: "molecular_rotor",
-  epigenetics: "molecular_rotor",
+  mrna_vaccine: "ribosome_mrna",
+  epigenetics: "epigenetic_switch",
   solid_state_battery: "battery_cell",
   hydrogen_bonding: "molecular_rotor",
   electrolysis_water: "electrolysis_cell",

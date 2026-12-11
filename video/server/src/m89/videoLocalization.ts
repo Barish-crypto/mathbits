@@ -1117,10 +1117,10 @@ export function localizeSceneContent(
                             : /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
                               ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
                               : null;
-  const resolvedTplKey = (key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null) ?? domainFallbackKey;
-
   const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
-  const curatedByTopic = !resolvedTplKey && !curatedByKey ? findCuratedStemSpec(topicProbe) : null;
+  const exactTplKey = key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null;
+  const curatedByTopic = !exactTplKey && !curatedByKey ? findCuratedStemSpec(experience.topic) : null;
+  const resolvedTplKey = exactTplKey ?? (curatedByKey || curatedByTopic ? null : domainFallbackKey);
 
   if (resolvedTplKey && SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]) {
     const tpl = SCENE_TEMPLATES_VI_BY_KEY[resolvedTplKey]!;
