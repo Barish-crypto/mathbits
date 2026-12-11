@@ -4,6 +4,7 @@
 import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
 import type { M31TikTokProductionIntegration } from "./tiktokIntegration.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
+import type { M811AgentExecutionSummary } from "./agentIntegration.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
 
@@ -227,6 +228,7 @@ export interface M811AutonomousJob {
   tiktokIntegration?: M31TikTokProductionIntegration | null;
   visualFrameQa?: M811VisualFrameQaResult | null;
   musicAttribution?: M811MusicAttribution | null;
+  agentExecution?: M811AgentExecutionSummary | null;
   artifacts: M811ArtifactRecord[];
   performance: {
     totalDurationMs: number;
@@ -252,6 +254,8 @@ export interface M811TriggerOptions {
   tenantId: string;
   ownerId: string;
   idempotencyKey?: string;
+  /** Optional explicit user topic; when omitted/blank, zero-config autonomous mode runs unchanged */
+  topic?: string;
   /** Default true for UI responsiveness; false or waitForCompletion for synchronous runs/tests */
   async?: boolean;
   /** Production profile defaults to real vertical 9:16 MP4 + standalone offline package */

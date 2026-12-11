@@ -2,3 +2,4 @@ export * from "./types.js";
 export * from "./topicAndResearch.js";
 export * from "./autonomousCreator.js";
 export * from "./tiktokIntegration.js";
+export * from "./agentIntegration.js";

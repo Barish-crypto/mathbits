@@ -30,6 +30,7 @@ import { localizeTopicTitle } from "../m89/videoLocalization.js";
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
+import { M811AgentSession } from "./agentIntegration.js";
 import {
   loadLearningDomainStats,
   loadProducedTopicsFromKnowledgeGraph,
@@ -462,6 +463,11 @@ export class M811AutonomousCreatorService {
     const overallStart = performance.now();
     const stageDurations: Record<string, number> = {};
     const produceVideo = opts.produceVideo !== false;
+    const agentSession = new M811AgentSession({
+      jobId: job.jobId,
+      userId: job.ownerId,
+      warnings: job.warnings,
+    });
 
     const recordStageDur = (name: string, startMs: number) => {
       stageDurations[name] = Number((performance.now() - startMs).toFixed(2));
@@ -492,10 +498,20 @@ export class M811AutonomousCreatorService {
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
+        topic: opts.topic,
         forceTopic: opts._testForceTopic,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
+      await agentSession.runManager({
+        topic: selection.selectedTopic,
+        language: selection.language,
+      });
+      await agentSession.runTrendHunter({
+        topic: selection.selectedTopic,
+        language: selection.language,
+      });
+      job.agentExecution = agentSession.buildSummary();
       recordStageDur("SELECTING_TOPIC", stageStart);
 
       // ── STAGE 2: RESEARCHING ──
@@ -507,12 +523,29 @@ export class M811AutonomousCreatorService {
       job.semanticTruth = canonicalSemantic;
       const research = conductAutonomousResearch(canonicalSemantic);
       job.research = research;
+      const agentResearch = await agentSession.runResearch({
+        topic: selection.selectedTopic,
+        language: selection.language,
+      });
+      job.agentExecution = agentSession.buildSummary();
       recordStageDur("RESEARCHING", stageStart);
 
       // ── STAGE 3: PLANNING ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
       this.transition(job, "PLANNING", stageStart, "Planning concepts, learning objectives, 17-Skill routing & scenes");
+      const researchSummary =
+        agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
+      await agentSession.runScriptwriter({
+        topic: selection.selectedTopic,
+        researchSummary,
+        language: selection.language,
+      });
+      await agentSession.runStoryboard({
+        topic: selection.selectedTopic,
+        language: selection.language,
+      });
+      job.agentExecution = agentSession.buildSummary();
       recordStageDur("PLANNING", stageStart);
 
       // ── STAGE 4 & 5: GENERATING & COMPOSING (delegates directly to M8.10 -> M8.1-M8.8; zero duplicate engines) ──
@@ -560,6 +593,13 @@ export class M811AutonomousCreatorService {
           { code: m810Job.error?.code ?? "CORE_GENERATION_FAILED", stage: "GENERATING" as M811JobState, recoverable: true }
         );
       }
+
+      await agentSession.runVisualGenerator({
+        topic: selection.selectedTopic,
+        language: selection.language,
+        sceneTitles: m810Job.experience?.scenes.map((sc) => sc.title) ?? [],
+      });
+      job.agentExecution = agentSession.buildSummary();
 
       // ── STAGE 5: COMPOSING ──
       stageStart = performance.now();
@@ -645,6 +685,19 @@ export class M811AutonomousCreatorService {
         repairIterations: m810Job.repairAppliedCount > 0 ? 1 : 0,
         revalidated: m810Job.repairAppliedCount > 0 ? qr.releaseGate.decision !== "BLOCKED" : true,
       };
+
+      await agentSession.runQaInspector({
+        language: selection.language,
+        productionSuccess: releaseDecision !== "BLOCKED",
+        liveResults: [
+          {
+            checkType: "m88_quality_gate",
+            passed: releaseDecision !== "BLOCKED",
+            details: `score=${qr.weightedScore}, decision=${releaseDecision}, critical=${criticalCount}, warnings=${warnCount}`,
+          },
+        ],
+      });
+      job.agentExecution = agentSession.buildSummary();
 
       if (m810Job.status === "BLOCKED" || qr.releaseGate.decision === "BLOCKED") {
         throw Object.assign(
@@ -798,7 +851,19 @@ export class M811AutonomousCreatorService {
             createdAt: new Date().toISOString(),
           });
         }
+        await agentSession.runVideoGenerator({
+          m811Stage: "RENDERING",
+          renderedMp4Path,
+          sceneCount: job.sceneCount,
+        });
+        job.agentExecution = agentSession.buildSummary();
         recordStageDur("RENDERING", stageStart);
+      } else {
+        await agentSession.runVideoGenerator({
+          m811Stage: "COMPOSING",
+          sceneCount: job.sceneCount,
+        });
+        job.agentExecution = agentSession.buildSummary();
       }
 
       // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
@@ -859,6 +924,12 @@ export class M811AutonomousCreatorService {
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
       this.transition(job, "SAVING", stageStart, "Persisting immutable job artifacts, provenance & version record");
+
+      await agentSession.runGrowthOptimizer({
+        topic: selection.selectedTopic,
+        language: selection.language,
+      });
+      job.agentExecution = agentSession.buildSummary();
 
       if (m810Job.experience) {
         try {
