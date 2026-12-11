@@ -10,6 +10,19 @@ import {
   type SocialOAuthAdapter,
 } from "./types.js";
 
+/** Caption = title + normalized hashtags (each tag starts with '#', deduped, max 2200 chars). */
+export function buildTikTokCaption(title: string, hashtags?: string[]): string {
+  const tags = Array.from(
+    new Set(
+      (hashtags || [])
+        .map((t) => t.trim().replace(/\s+/g, ""))
+        .filter(Boolean)
+        .map((t) => (t.startsWith("#") ? t : `#${t}`))
+    )
+  );
+  return `${(title || "").trim()} ${tags.join(" ")}`.trim().slice(0, 2200);
+}
+
 /**
  * TikTok Login Kit + Content Posting API (OpenAPI-compatible flow).
  * Docs: https://developers.tiktok.com/doc/content-posting-api-get-started
@@ -151,7 +164,7 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
             },
             body: JSON.stringify({
               post_info: {
-                title: `${request.title} ${(request.hashtags || []).join(" ")}`.trim().slice(0, 2200),
+                title: buildTikTokCaption(request.title, request.hashtags),
                 privacy_level: privacyLevel,
                 disable_duet: false,
                 disable_comment: false,

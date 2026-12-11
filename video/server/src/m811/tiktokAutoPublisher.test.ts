@@ -24,6 +24,15 @@ describe("M8.11 TikTok Auto-Publisher", () => {
     }
   });
 
+  it("caption includes normalized hashtags (adds #, dedupes, keeps order)", async () => {
+    const { buildTikTokCaption } = await import("../publishing/oauth/tiktok.js");
+    assert.equal(
+      buildTikTokCaption("Bức xạ nền vũ trụ", ["MathBits", "#STEM", "#MathBits", " ThiênVăn "]),
+      "Bức xạ nền vũ trụ #MathBits #STEM #ThiênVăn"
+    );
+    assert.equal(buildTikTokCaption("Hi", []), "Hi");
+  });
+
   it("uploads local MP4 via TikTok FILE_UPLOAD init + PUT when enabled", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-"));
     const mp4 = path.join(tmpDir, "experience.mp4");
