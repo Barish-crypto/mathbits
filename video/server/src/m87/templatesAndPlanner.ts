@@ -155,7 +155,7 @@ function fold(s: string): string {
 }
 
 export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicFolded: string): M87TemplateId {
-  if (/bitcoin|proof of work|sha-?256|\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|genetic algorithm/.test(topicFolded)) {
+  if (/bitcoin|proof of work|sha-?256|cryptographic\s*hash|ham\s*bam|blockchain|\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|a\*|astar|pathfinding|dijkstra|pagerank|page\s*rank|xep\s*hang\s*trang|merge sort|quicksort|bubble sort|sap\s*xep|genetic algorithm/.test(topicFolded)) {
     return "algorithm_explanation";
   }
   if (/neural|transformer|attention|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
@@ -164,16 +164,16 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen|action\s*potential|neuron\s*action|xung\s*than\s*kinh/.test(topicFolded)) {
     return "biology_lesson";
   }
-  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep|chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(topicFolded)) {
+  if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|roi\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep|hai\s*khe|khe\s*doi|chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(topicFolded)) {
     return "physics_experiment";
   }
-  if (/solar system|orbit|kepler|planet|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
+  if (/solar system|orbit|kepler|planet|he\s*mat\s*troi|quy\s*dao\s*hanh\s*tinh|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|lo\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
     return "spatial_3d_exploration";
   }
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
     return "chemistry_demonstration";
   }
-  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|fibonacci|golden\s*ratio|ty\s*le\s*vang|game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi|math/.test(topicFolded)) {
+  if (/gradient descent|calculus|quadratic|derivative|integral|fourier|bayes|bayesian|dinh\s*ly\s*bayes|fibonacci|golden\s*ratio|ty\s*le\s*vang|ti\s*le\s*vang|game\s*theory|prisoner'?s?\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi|math/.test(topicFolded)) {
     return "mathematics_lesson";
   }
   const d = ctx.primaryDomain.toLowerCase();
@@ -306,8 +306,8 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  // 1. Bitcoin Proof of Work (strict cryptographic sequence — ZERO neural network leakage)
-  if (/bitcoin|proof of work|dao bitcoin|thuat toan bitcoin/.test(f)) {
+  // 1. Bitcoin Proof of Work & SHA-256 Cryptographic Hash (strict cryptographic sequence — ZERO neural network leakage)
+  if (!findCuratedStemSpec(topic) && /bitcoin|proof of work|dao bitcoin|thuat toan bitcoin|sha-?256|cryptographic\s*hash|ham\s*bam|blockchain/.test(f)) {
     const objectives: M87LearningObjective[] = [
       { objectiveId: "obj-btc-1", statement: "Understand how block data and a mutable nonce form the SHA-256 input header.", targetConcepts: ["Block Data", "Nonce"], masteryClaimAllowed: false, assessmentHint: "Explain why changing 1 bit of the nonce completely alters the digest." },
       { objectiveId: "obj-btc-2", statement: "Observe real SHA-256 hashing, target difficulty leading zeros, and hash rejection.", targetConcepts: ["SHA-256", "Target Difficulty", "Hash Rejection"], masteryClaimAllowed: false, assessmentHint: "Adjust difficultyZeros and compare rejected vs valid hashes." },
@@ -1481,7 +1481,7 @@ export function buildSemanticExperiencePlan(
   }
 
   // 4f. Black Hole Event Horizon — 3-scene blueprint (aligns bh_* localization)
-  if (/black\s*hole|event\s*horizon|schwarzschild|ho\s*den|chan\s*troi\s*su\s*kien/.test(f)) {
+  if (/black\s*hole|event\s*horizon|schwarzschild|ho\s*den|lo\s*den|chan\s*troi\s*su\s*kien/.test(f)) {
     const bhConcepts = [
       "Schwarzschild Radius r_s = 2GM/c^2",
       "Gravitational Time Dilation Near r_s",
@@ -1698,7 +1698,7 @@ export function buildSemanticExperiencePlan(
   }
 
   // 4h. Fibonacci and Golden Ratio — 3-scene blueprint (aligns fib_* localization)
-  if (/fibonacci|golden\s*ratio|ty\s*le\s*vang/.test(f)) {
+  if (/fibonacci|golden\s*ratio|ty\s*le\s*vang|ti\s*le\s*vang/.test(f)) {
     const fibConcepts = [
       "Fibonacci Recurrence F(n) = F(n-1) + F(n-2)",
       "Golden Ratio φ = (1 + √5)/2 ≈ 1.618034",
@@ -1808,7 +1808,7 @@ export function buildSemanticExperiencePlan(
   }
 
   // 4i. Quantum Entanglement — 3-scene blueprint (aligns qe_* localization)
-  if (/entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|epr\s*paradox/.test(f)) {
+  if (/entanglement|vuong\s*viu\s*luong\s*tu|roi\s*luong\s*tu|bell'?s?\s*inequality|epr\s*paradox/.test(f)) {
     const qeConcepts = [
       "Non-Separable Bell State |Φ+⟩ = (|00⟩+|11⟩)/√2",
       "Bell / CHSH Inequality Violation (2√2 > 2)",
@@ -2025,7 +2025,7 @@ export function buildSemanticExperiencePlan(
   }
 
   // 4k. Double Slit Experiment — 3-scene blueprint (aligns ds_* localization)
-  if (/double\s*slit|two\s*slit|khe\s*kep|thi\s*nghiem\s*young|young'?s?\s*slit/.test(f)) {
+  if (/double\s*slit|two\s*slit|khe\s*kep|hai\s*khe|khe\s*doi|thi\s*nghiem\s*young|young'?s?\s*slit/.test(f)) {
     const dsConcepts = [
       "Interference Fringes d·sin(θ) = m·λ",
       "Single-Particle Wave Superposition |ψ1 + ψ2|²",
@@ -2508,7 +2508,7 @@ export function buildSemanticExperiencePlan(
   }
 
   // 5c. Merge Sort & Comparison Sorting (real M8.4 sorting trace rendered in M8.9)
-  if (/merge sort|sap xep tron|quicksort|quick sort|bubble sort|sorting algorithm/.test(f)) {
+  if (/merge sort|sap xep tron|quicksort|quick sort|sap xep nhanh|bubble sort|sap xep noi bot|sorting algorithm/.test(f)) {
     const isQuick = /quick/.test(f);
     const isBubble = /bubble|noi bot/.test(f);
     const label = isQuick ? "QuickSort" : isBubble ? "Bubble Sort" : "Merge Sort";
@@ -2883,7 +2883,7 @@ export function buildSemanticExperiencePlan(
     : (UNMATCHED_TOPIC_SIMULATION_BY_DOMAIN[nonScienceDomain ?? ""] ?? "sim_system_dynamics");
   const engineSource: M87SceneModelBinding["engineSource"] = detectedScience.matched ? "m85_science" : "m82_simulation";
 
-  if (/photosynthesis|quang hợp/i.test(topic)) {
+  if (/photosynthesis|quang\s*hop/.test(f)) {
     const photoConcepts = ["Light Reaction (H2O -> ATP + O2)", "Calvin Cycle (CO2 -> Glucose)", "Balanced Equation 6CO2 + 6H2O -> C6H12O6 + 6O2"];
     return {
       semanticContext,
@@ -2947,7 +2947,7 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  if (/newton|cơ học newton/i.test(topic)) {
+  if (/newton|co\s*hoc\s*newton|dinh\s*luat\s*newton/.test(f)) {
     const newtonConcepts = ["First Law (Inertia, ΣF=0)", "Second Law (F = m·a)", "Third Law (Action-Reaction)"];
     return {
       semanticContext,
@@ -3078,7 +3078,7 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  if (/astro|solar|planet|kepler|orbit|thiên văn|hệ mặt trời/i.test(topic)) {
+  if (!findCuratedStemSpec(topic) && /astro|solar|planet|kepler|orbit|thien\s*van|he\s*mat\s*troi|quy\s*dao\s*hanh\s*tinh/.test(f)) {
     const astroConcepts = ["Orbital Speed v = sqrt(GM/r)", "Kepler's Second Law", "Escape Velocity v_esc = sqrt(2GM/R)"];
     return {
       semanticContext,

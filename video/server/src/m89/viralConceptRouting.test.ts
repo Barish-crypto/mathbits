@@ -18,7 +18,7 @@ import {
 } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
-import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle } from "./videoLocalization.js";
+import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
 import { renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
@@ -684,5 +684,44 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       }
     }
     assert.deepEqual(offenders, [], `Stat-pill telemetry leaks/hijacks:\n${offenders.join("\n")}`);
+  });
+
+  it("NATURAL VIETNAMESE & ENGLISH SYNONYM ROUTING GUARDRAIL: real user phrasings never fall into 2-scene generic boilerplate or broken '& ' cues", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const cases: Array<[string, string]> = [
+      ["SHA-256 Cryptographic Hash and Blockchain", "cryptography"],
+      ["Hàm băm SHA-256 và Blockchain", "cryptography"],
+      ["Rối lượng tử là gì", "quantum"],
+      ["Thí nghiệm hai khe ánh sáng", "doubleslit"],
+      ["Lỗ đen vũ trụ và chân trời sự kiện", "blackhole"],
+      ["Tỉ lệ vàng và dãy Fibonacci", "fibonacci"],
+      ["Sắp xếp nổi bọt Bubble Sort", "sorting"],
+      ["Sắp xếp nhanh Quick Sort", "sorting"],
+      ["Quá trình quang hop ở thực vật", "photosynthesis"],
+      ["Định luật Newton về chuyển động", "newton"],
+      ["Hệ Mặt Trời và quỹ đạo hành tinh", "astronomy"],
+      ["Merkle Tree Blockchain", "concept"],
+      ["Consistent Hashing Ring", "concept"],
+    ];
+    for (const [query, expectedMode] of cases) {
+      const exp = await composer.composeFromTopic({ topic: query });
+      assert.ok(exp.scenes.length >= 3, `Query "${query}" fell into generic <3-scene boilerplate (${exp.scenes.length} scenes)`);
+      assert.ok(
+        !exp.scenes.some((s) => /gen_concept_intro|gen_interactive_lab/.test(s.sceneId)),
+        `Query "${query}" hit generic boilerplate sceneIds: ${exp.scenes.map((s) => s.sceneId).join(", ")}`
+      );
+      const vm = resolveViralVisualMode(exp.topic, exp.title, exp.domain).visualMode;
+      assert.equal(vm, expectedMode, `Query "${query}" expected visualMode=${expectedMode}, got ${vm}`);
+    }
+    // Subtitle splitter never produces a cue starting with a dangling '& '
+    const cues = splitViralVietnameseCues(
+      "Điều chỉnh các tham số của Hàm băm mật mã SHA-256 & Hiệu ứng tuyết lở để kiểm chứng giả thuyết.",
+      6,
+      68
+    );
+    assert.ok(cues.length >= 2);
+    for (const c of cues) {
+      assert.ok(!/^[&/]/.test(c.text), `Cue must never start with dangling connector: "${c.text}"`);
+    }
   });
 });

@@ -991,7 +991,11 @@ export function splitViralVietnameseCues(
     const words = trimmed.split(" ");
     if (words.length <= 2) return [trimmed];
     let splitIdx = Math.ceil(words.length / 2);
-    while (splitIdx > 2 && DANGLING_VI_ENDINGS.has(words[splitIdx - 1]!.toLowerCase().replace(/[,:;.!?]+$/, ""))) {
+    while (
+      splitIdx > 2 &&
+      (DANGLING_VI_ENDINGS.has(words[splitIdx - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")) ||
+        /^[&/+—–-]$/.test(words[splitIdx]!))
+    ) {
       splitIdx--;
     }
     const left = words.slice(0, splitIdx).join(" ").trim();
@@ -1020,8 +1024,8 @@ export function splitViralVietnameseCues(
     }
   }
 
-  // Strip dangling clause-break punctuation (, ; :) from visual caption cards while keeping (. ! ?)
-  const polished = merged.map((c) => c.replace(/[,;:]+$/g, "").trim()).filter(Boolean);
+  // Strip dangling clause-break punctuation (, ; :) from end and stray leading connectors (& /) from visual caption cards
+  const polished = merged.map((c) => c.replace(/^[\s&/]+|[,;:]+$/g, "").trim()).filter(Boolean);
 
   const weights = polished.map((c) => Math.max(8, c.length));
   const totalW = weights.reduce((a, b) => a + b, 0);

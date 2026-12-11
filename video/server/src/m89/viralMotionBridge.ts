@@ -101,7 +101,7 @@ export function resolveViralVisualMode(
   if (/double\s*slit|two\s*slit|khe\s*đôi|khe\s*doi|hai\s*khe|khe\s*kép|khe\s*kep|giao\s*thoa/.test(txt)) {
     return { visualMode: "doubleslit", sortMode: "merge_sort" };
   }
-  if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
+  if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|rối lượng tử|roi luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
     return { visualMode: "quantum", sortMode: "merge_sort" };
   }
   if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
@@ -116,7 +116,7 @@ export function resolveViralVisualMode(
   if (/genetic\s*algorithm|di truyền/.test(txt)) {
     return { visualMode: "genetic", sortMode: "merge_sort" };
   }
-  if (/photosynthesis|quang hợp/.test(txt)) {
+  if (/photosynthesis|quang hợp|quang hop/.test(txt)) {
     return { visualMode: "photosynthesis", sortMode: "merge_sort" };
   }
   if (/fourier|biến đổi fourier|phổ tần số|\bfft\b/.test(txt)) {
@@ -128,7 +128,7 @@ export function resolveViralVisualMode(
   if (/ideal\s*gas|pv\s*=\s*nrt|khí lý tưởng|khi ly tuong/.test(txt)) {
     return { visualMode: "idealgas", sortMode: "merge_sort" };
   }
-  if (/newton|cơ học newton/.test(txt)) {
+  if (/newton|cơ học newton|co hoc newton|định luật newton|dinh luat newton/.test(txt)) {
     return { visualMode: "newton", sortMode: "merge_sort" };
   }
   if (/pagerank|page\s*rank|xếp hạng trang|xep hang trang|google\s*search/.test(txt)) {
@@ -140,13 +140,13 @@ export function resolveViralVisualMode(
   if (/a\*|astar|pathfinding|tìm đường/.test(txt)) {
     return { visualMode: "astar", sortMode: "merge_sort" };
   }
-  if (/quick\s*sort|sắp xếp nhanh/.test(txt)) {
+  if (/quick\s*sort|sắp xếp nhanh|sap xep nhanh/.test(txt)) {
     return { visualMode: "sorting", sortMode: "quick_sort" };
   }
-  if (/bubble\s*sort|sắp xếp nổi bọt/.test(txt)) {
+  if (/bubble\s*sort|sắp xếp nổi bọt|sap xep noi bot/.test(txt)) {
     return { visualMode: "sorting", sortMode: "bubble_sort" };
   }
-  if (/merge\s*sort|sắp xếp trộn|sorting/.test(txt)) {
+  if (/merge\s*sort|sắp xếp trộn|sap xep tron|sorting/.test(txt)) {
     return { visualMode: "sorting", sortMode: "merge_sort" };
   }
   if (/\bdna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
@@ -155,7 +155,7 @@ export function resolveViralVisualMode(
   if (/atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(txt)) {
     return { visualMode: "chemistry", sortMode: "merge_sort" };
   }
-  if (/black\s*hole|hố đen|ho den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
+  if (/black\s*hole|hố đen|ho den|lỗ đen|lo den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
     return { visualMode: "blackhole", sortMode: "merge_sort" };
   }
   if (/bayes|bayesian|định lý bayes|dinh ly bayes|xác suất có điều kiện|xac suat co dieu kien/.test(txt)) {
@@ -164,7 +164,7 @@ export function resolveViralVisualMode(
   if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
     return { visualMode: "fibonacci", sortMode: "merge_sort" };
   }
-  if (/solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(txt)) {
+  if (/solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|he\s*mat\s*troi|quỹ\s*đạo\s*hành\s*tinh|quy\s*dao\s*hanh\s*tinh/.test(txt)) {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
   }
   // Domain fallbacks only use a domain visual when the topic actually matches that visual's subject.
@@ -173,7 +173,7 @@ export function resolveViralVisualMode(
   if (domainKind === "ai" && /neural|neuron|nơ-?ron|backprop|perceptron|deep learning|mạng nơ/.test(txt)) {
     return { visualMode: "ai", sortMode: "merge_sort" };
   }
-  if (domainKind === "cryptography" && /bitcoin|sha-?256|proof of work|blockchain|hash|băm|ma bam/.test(txt)) {
+  if (/bitcoin|sha-?256|proof of work|blockchain|cryptographic\s*hash|hàm\s*băm|ham\s*bam/.test(txt)) {
     return { visualMode: "cryptography", sortMode: "merge_sort" };
   }
   if (domainKind === "physics" && /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/.test(txt)) {
