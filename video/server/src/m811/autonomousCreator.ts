@@ -1154,6 +1154,7 @@ export class M811AutonomousCreatorService {
         const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
         tiktokAutoPublish = await autoPublishToTikTok({
           videoPath: renderedMp4Path,
+          coverPath: path.join(jobArtifactDir, "cover.png"),
           title: growthCaption,
           description: ttMeta?.description,
           hashtags: growthHashtags,

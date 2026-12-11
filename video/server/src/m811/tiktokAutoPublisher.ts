@@ -9,6 +9,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { isUsableSecret } from "../providers/providerUtils.js";
 import { TikTokOAuthAdapter } from "../publishing/oauth/tiktok.js";
+import { buildTikTokUploadVideo } from "./tiktokCoverUpload.js";
 
 export type TikTokPrivacyLevel =
   | "PUBLIC_TO_EVERYONE"
@@ -25,6 +26,8 @@ export interface M811TikTokAutoPublishResult {
   url?: string;
   error?: string;
   activationHints?: string[];
+  coverApplied?: boolean;
+  uploadVideoPath?: string;
   checkedAt: string;
 }
 
@@ -102,6 +105,7 @@ export async function autoPublishToTikTok(params: {
   title: string;
   description?: string;
   hashtags?: string[];
+  coverPath?: string;
   adapter?: TikTokOAuthAdapter;
 }): Promise<M811TikTokAutoPublishResult> {
   const checkedAt = new Date().toISOString();
@@ -145,11 +149,42 @@ export async function autoPublishToTikTok(params: {
     };
   }
 
+  let uploadVideoPath = params.videoPath;
+  let coverApplied = false;
+  if (params.coverPath) {
+    if (fs.existsSync(params.coverPath)) {
+      uploadVideoPath = path.join(path.dirname(params.videoPath), "tiktok_upload.mp4");
+      try {
+        await buildTikTokUploadVideo({
+          coverPng: params.coverPath,
+          videoMp4: params.videoPath,
+          outPath: uploadVideoPath,
+        });
+        coverApplied = true;
+      } catch (err) {
+        return {
+          enabled: true,
+          attempted: false,
+          published: false,
+          privacyLevel,
+          coverApplied: false,
+          uploadVideoPath: params.videoPath,
+          error: `Không thể tạo tiktok_upload.mp4: ${err instanceof Error ? err.message : String(err)}`,
+          checkedAt,
+        };
+      }
+    } else {
+      console.warn(
+        `[M811 TikTok] coverPath không tồn tại (${params.coverPath}); upload experience.mp4 gốc.`
+      );
+    }
+  }
+
   const res = await adapter.publish(
     { accessToken },
     {
       videoUrl: "",
-      videoPath: params.videoPath,
+      videoPath: uploadVideoPath,
       title: params.title,
       description: params.description,
       hashtags: params.hashtags,
@@ -166,6 +201,8 @@ export async function autoPublishToTikTok(params: {
     url: res.url,
     error: res.error,
     activationHints: res.activationHints,
+    coverApplied,
+    uploadVideoPath,
     checkedAt,
   };
 }
