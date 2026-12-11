@@ -10,6 +10,10 @@ import { AnalyticsService } from "../analytics/analyticsService.js";
 import { logger } from "../utils/logger.js";
 import type { AuthUser } from "../security/authMiddleware.js";
 import { canAccessResource } from "../security/ownership.js";
+import { checkHealth } from "../security/healthCheck.js";
+import { isUsableJwtSecret, resolveJwtSecret, signJwt } from "../security/jwt.js";
+import { isDemoAuthEnabled, isProductionEnv } from "../security/secrets.js";
+import { finiteOr } from "../utils/finiteNumber.js";
 import { RenderJobManager } from "../rendering/renderJobManager.js";
 import {
   LEGACY_API_SUB_ROUTERS,
@@ -52,6 +56,64 @@ export class ApiRouter {
     const user = req.user;
 
     try {
+      // Core public health probe (used by MO-DASHBOARD.bat and dashboard backend.ts)
+      if (path === "/health" && method === "GET") {
+        const health = checkHealth();
+        res.json(health);
+        return;
+      }
+
+      // Local demo JWT mint (used by dashboard backend.ts auto-remint when token expires)
+      if (path === "/api/auth/token" && method === "POST") {
+        if (!isDemoAuthEnabled()) {
+          const reason = isProductionEnv()
+            ? "Demo token minting disabled in production (set DEMO_AUTH_ENABLED=true only for explicit break-glass)"
+            : "Demo token minting disabled (DEMO_AUTH_ENABLED=false)";
+          res.status(403).json({ error: reason });
+          return;
+        }
+        if (!isUsableJwtSecret(process.env.JWT_SECRET)) {
+          res.status(503).json({
+            error: "Set usable JWT_SECRET before minting tokens",
+          });
+          return;
+        }
+        try {
+          const secret = resolveJwtSecret();
+          const body = (req.body || {}) as { userId?: string; email?: string; role?: string };
+          const userId = body.userId || "user-1";
+          const email =
+            typeof body.email === "string" && body.email.trim()
+              ? body.email.trim()
+              : `${userId}@local.demo`;
+          let role: "owner" | "admin" | "viewer" = "owner";
+          if (body.role === "viewer" || body.role === "owner") {
+            role = body.role;
+          } else if (body.role === "admin") {
+            const allowAdmin =
+              (process.env.DEMO_AUTH_ALLOW_ADMIN || "false").toLowerCase() === "true";
+            if (!allowAdmin) {
+              res.status(403).json({
+                error:
+                  "Demo mint cannot issue admin; set DEMO_AUTH_ALLOW_ADMIN=true for local break-glass only",
+              });
+              return;
+            }
+            role = "admin";
+          }
+          const token = signJwt({ sub: userId, email, role }, secret);
+          res.status(201).json({
+            token,
+            tokenType: "Bearer",
+            expiresIn: Math.max(60, Math.floor(finiteOr(process.env.JWT_EXPIRES_SEC, 86_400))),
+            user: { id: userId, email, role },
+          });
+        } catch (e) {
+          res.status(500).json({ error: e instanceof Error ? e.message : String(e) });
+        }
+        return;
+      }
+
       // M6.9: Unified versioned platform API (/api/v1/*)
       if (path === "/api/v1" || path.startsWith("/api/v1/")) {
         const { handleM69V1Request } = await import("../m69/index.js");
