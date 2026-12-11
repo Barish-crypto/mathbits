@@ -16,11 +16,14 @@ export interface CuratedStemSceneSpec {
 
 export type CuratedDiagramType =
   | "tree_nodes"
+  | "trie_prefix"
+  | "merkle_hash"
   | "ring_hash"
   | "lagrange_orbits"
   | "unit_circle"
   | "einstein_lens"
   | "bell_curve"
+  | "activation_curve"
   | "loss_valley"
   | "wave_pulse"
   | "light_clock"
@@ -36,6 +39,7 @@ export type CuratedDiagramType =
   | "three_doors"
   | "dart_circle"
   | "grid_kernel"
+  | "dp_table"
   | "bloom_bits"
   | "molecular_rotor"
   | "hydrogen_lattice"
@@ -60,15 +64,15 @@ export interface CuratedStemTopicSpec {
 const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   huffman_coding: "tree_nodes",
   bloom_filter: "bloom_bits",
-  trie_autocomplete: "tree_nodes",
-  knapsack_dp: "grid_kernel",
-  merkle_tree: "tree_nodes",
+  trie_autocomplete: "trie_prefix",
+  knapsack_dp: "dp_table",
+  merkle_tree: "merkle_hash",
   consistent_hashing: "ring_hash",
   euler_identity: "unit_circle",
   lagrange_points: "lagrange_orbits",
   gravitational_lensing: "einstein_lens",
   central_limit_theorem: "bell_curve",
-  catalyst_activation: "bell_curve",
+  catalyst_activation: "activation_curve",
   monte_carlo_pi: "dart_circle",
   gradient_descent: "loss_valley",
   doppler_effect: "wave_pulse",

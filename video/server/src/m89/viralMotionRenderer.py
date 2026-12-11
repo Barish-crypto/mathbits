@@ -1350,6 +1350,67 @@ def _draw_stem_diagram(
         draw.ellipse([bx - 9, by - 9, bx + 9, by + 9], fill=gold, outline=(255, 255, 255), width=2)
         return
 
+    if diagram_type == "activation_curve":
+        # Catalyst Reaction Coordinate Energy Profile:
+        # Reactants shelf -> high uncatalyzed Ea barrier (rose) vs lower catalyzed Ea' barrier (mint) -> lower Products shelf (ΔH unchanged)
+        gx0, gy0, gx1, gy1 = dx0 + 44, dy0 + 36, dx1 - 36, dy1 - 30
+        draw.line([(gx0, gy1), (gx1, gy1)], fill=(100, 116, 139), width=2)
+        draw.line([(gx0, gy0), (gx0, gy1)], fill=(100, 116, 139), width=2)
+        draw.text((gx0 - 24, gy0 - 2), "E", font=fonts["mono_xs"], fill=(203, 213, 225))
+
+        def _smoothstep(a: float, b: float, x_v: float) -> float:
+            s = max(0.0, min(1.0, (x_v - a) / max(1e-6, b - a)))
+            return s * s * (3.0 - 2.0 * s)
+
+        pts_uncat: List[Tuple[int, int]] = []
+        pts_cat: List[Tuple[int, int]] = []
+        steps = 64
+        r_lvl, p_lvl = 0.44, 0.16
+        for i in range(steps + 1):
+            u = i / float(steps)
+            px = int(lerp(gx0 + 8, gx1 - 8, u))
+            base = lerp(r_lvl, p_lvl, _smoothstep(0.22, 0.74, u))
+            bump = math.exp(-(((u - 0.46) / 0.135) ** 2))
+            y_hi = min(0.95, base + 0.56 * bump)
+            y_lo = min(0.95, base + 0.24 * bump)
+            pts_uncat.append((px, int(lerp(gy1 - 6, gy0 + 4, y_hi))))
+            pts_cat.append((px, int(lerp(gy1 - 6, gy0 + 4, y_lo))))
+
+        # Horizontal reactant reference line (dashed) to show Ea and Ea' drop clearly
+        y_react = int(lerp(gy1 - 6, gy0 + 4, r_lvl))
+        y_prod = int(lerp(gy1 - 6, gy0 + 4, p_lvl))
+        peak_x = int(lerp(gx0 + 8, gx1 - 8, 0.46))
+        for seg_x in range(gx0 + 12, gx1 - 20, 14):
+            draw.line([(seg_x, y_react), (min(gx1 - 18, seg_x + 7), y_react)], fill=(71, 85, 105), width=2)
+
+        # Draw uncatalyzed (rose) and catalyzed (mint) reaction paths
+        draw.line(pts_uncat, fill=rose, width=3)
+        draw.line(pts_cat, fill=mint, width=4)
+
+        # Vertical Ea / Ea' / ΔH markers (placed cleanly clear of curves)
+        peak_hi_y = pts_uncat[int(0.46 * steps)][1]
+        peak_lo_y = pts_cat[int(0.46 * steps)][1]
+        draw.line([(peak_x - 14, peak_hi_y), (peak_x - 14, y_react)], fill=rose, width=2)
+        draw.text((peak_x - 46, (peak_hi_y + peak_lo_y) // 2 - 12), "Ea", font=fonts["mono_xs"], fill=rose)
+        draw.line([(peak_x + 14, peak_lo_y), (peak_x + 14, y_react)], fill=mint, width=2)
+        draw.text((peak_x + 22, y_react + 4), "Ea'", font=fonts["mono_xs"], fill=mint)
+
+        # ΔH bracket on right (unchanged enthalpy)
+        dh_x = gx1 - 38
+        draw.line([(dh_x, y_react), (dh_x, y_prod)], fill=gold, width=2)
+        draw.text((dh_x - 36, (y_react + y_prod) // 2 - 8), "ΔH", font=fonts["mono_xs"], fill=gold)
+
+        # Reactant / Product labels
+        draw.text((gx0 + 14, y_react - 22), "Chất đầu", font=fonts["mono_xs"], fill=(203, 213, 225))
+        draw.text((gx1 - 132, y_prod - 22), "Sản phẩm", font=fonts["mono_xs"], fill=accent)
+
+        # Animated glowing reactant molecule climbing over the lower catalyzed path
+        idx_dot = min(steps, int(((t * 0.45 + t_norm * 0.4) % 1.0) * steps))
+        bx, by = pts_cat[idx_dot]
+        draw.ellipse([bx - 12, by - 12, bx + 12, by + 12], outline=mint, width=2)
+        draw.ellipse([bx - 7, by - 7, bx + 7, by + 7], fill=gold, outline=(255, 255, 255), width=2)
+        return
+
     if diagram_type == "light_clock":
         # Special Relativity Einstein Light Clock: stationary vertical photon (v=0) vs moving diagonal zig-zag photon (v=0.866c -> gamma=2)
         pad_l = 28
@@ -1707,6 +1768,97 @@ def _draw_stem_diagram(
                 is_cur = (r == kr and c == kc)
                 fc = gold if is_cur else (accent if done else (15, 23, 42))
                 draw.rectangle([xa, ya, xa + cell - 2, ya + cell - 2], fill=fc, outline=(255, 255, 255) if is_cur else slate, width=2)
+        return
+
+    if diagram_type == "dp_table":
+        # 0/1 Knapsack Dynamic Programming table: dp[i][w] = max(dp[i-1][w], dp[i-1][w-wi] + vi)
+        items = [
+            ("i=0 (rỗng)", 0, 0),
+            ("i=1 w2 v3", 2, 3),
+            ("i=2 w3 v4", 3, 4),
+            ("i=3 w4 v5", 4, 5),
+        ]
+        dp_vals = [
+            [0, 0, 0, 0, 0, 0],
+            [0, 0, 3, 3, 3, 3],
+            [0, 0, 3, 4, 4, 7],
+            [0, 0, 3, 4, 5, 7],
+        ]
+        n_rows, n_cols = 4, 6
+        row_lbl_w = min(132, max(92, int(dw * 0.17)))
+        info_w = min(220, max(168, int(dw * 0.27)))
+        avail_tbl_w = max(180, dw - row_lbl_w - info_w - 52)
+        cell_w = max(32, min(62, avail_tbl_w // n_cols))
+        cell_h = max(22, min(36, (dh - 84) // (n_rows + 1)))
+        tx0 = dx0 + 20 + row_lbl_w
+        ty0 = dy0 + 36 + cell_h
+
+        # Active cell cycles across rows 1..3, cols 0..5 (18 transitions)
+        step_idx = int((t * 2.1 + scene_idx * 6) % 18)
+        ar = 1 + (step_idx // n_cols)
+        ac = step_idx % n_cols
+        _, wi_cur, vi_cur = items[ar]
+        can_take = ac >= wi_cur
+
+        # Column headers W=0..5
+        for c in range(n_cols):
+            cx_c = tx0 + c * cell_w
+            draw.text((cx_c + max(4, cell_w // 2 - 14), ty0 - cell_h + 4), f"W={c}", font=fonts["mono_xs"], fill=accent if c == ac else (148, 163, 184))
+
+        # Draw rows and DP cells
+        for r in range(n_rows):
+            ry = ty0 + r * cell_h
+            lbl_r = items[r][0]
+            draw.text((dx0 + 18, ry + max(2, cell_h // 2 - 9)), lbl_r, font=fonts["mono_xs"], fill=gold if r == ar else (148, 163, 184))
+            for c in range(n_cols):
+                cx_c = tx0 + c * cell_w
+                is_active = (r == ar and c == ac)
+                is_skip_src = (r == ar - 1 and c == ac)
+                is_take_src = (can_take and r == ar - 1 and c == ac - wi_cur)
+                is_filled = (r == 0) or ((r - 1) * n_cols + c <= step_idx)
+                is_opt = (r == 3 and c == 5 and is_filled)
+
+                if is_active:
+                    fc, oc, tc = (66, 52, 16), gold, (255, 255, 255)
+                elif is_take_src:
+                    fc, oc, tc = (16, 56, 48), mint, mint
+                elif is_skip_src:
+                    fc, oc, tc = (18, 46, 76), accent, accent
+                elif is_opt:
+                    fc, oc, tc = (16, 62, 46), mint, mint
+                elif is_filled:
+                    fc, oc, tc = (18, 30, 52), (51, 65, 85), (226, 232, 240)
+                else:
+                    fc, oc, tc = (10, 16, 30), (34, 45, 66), (71, 85, 105)
+
+                draw.rectangle([cx_c, ry, cx_c + cell_w - 3, ry + cell_h - 3], fill=fc, outline=oc, width=2 if (is_active or is_skip_src or is_take_src or is_opt) else 1)
+                val_txt = str(dp_vals[r][c]) if is_filled else "?"
+                draw.text((cx_c + max(6, cell_w // 2 - 6), ry + max(2, cell_h // 2 - 9)), val_txt, font=fonts["mono_xs"], fill=tc)
+
+        # Recurrence connector lines from source cells to active cell
+        act_cx = tx0 + ac * cell_w + cell_w // 2 - 1
+        act_cy = ty0 + ar * cell_h + 2
+        skip_cy = ty0 + (ar - 1) * cell_h + cell_h - 4
+        draw.line([(act_cx, skip_cy), (act_cx, act_cy)], fill=accent, width=2)
+        if can_take:
+            take_cx = tx0 + (ac - wi_cur) * cell_w + cell_w // 2 - 1
+            draw.line([(take_cx, skip_cy), (act_cx - 4, act_cy)], fill=mint, width=2)
+
+        # Right live recurrence panel
+        px0 = tx0 + n_cols * cell_w + 14
+        px1 = dx1 - 16
+        py0 = dy0 + 40
+        py1 = dy1 - 30
+        if px1 - px0 >= 120:
+            draw.rounded_rectangle([px0, py0, px1, py1], radius=12, fill=(14, 24, 44), outline=gold, width=2)
+            skip_v = dp_vals[ar - 1][ac]
+            take_v = (dp_vals[ar - 1][ac - wi_cur] + vi_cur) if can_take else -1
+            best_v = dp_vals[ar][ac]
+            draw.text((px0 + 10, py0 + 10), f"dp[{ar}][{ac}]", font=fonts["mono_sm"], fill=gold)
+            draw.text((px0 + 10, py0 + 36), f"Bỏ: {skip_v}", font=fonts["mono_xs"], fill=accent)
+            take_str = f"Chọn: {take_v}" if can_take else "Chọn: --"
+            draw.text((px0 + 10, py0 + 58), take_str, font=fonts["mono_xs"], fill=mint if can_take else (100, 116, 139))
+            draw.text((px0 + 10, py0 + 82), f"MAX = {best_v}", font=fonts["mono_sm"], fill=mint if best_v == 7 else (255, 255, 255))
         return
 
     if diagram_type == "three_doors":
@@ -2253,28 +2405,191 @@ def _draw_stem_diagram(
         draw.polygon([(cx - 56, cy + 4), (cx - 12, cy - 16), (cx + 62, cy + 4), (cx - 12, cy + 12)], fill=(226, 232, 240), outline=accent)
         return
 
-    # Default: "tree_nodes" — animated branching Trie / Huffman / Merkle tree with live traversal pulse
-    root = (cx, dy0 + 28)
-    lvl1 = [(dx0 + int(dw * 0.28), cy), (dx0 + int(dw * 0.72), cy)]
-    lvl2 = [
-        (dx0 + int(dw * 0.16), dy1 - 28),
-        (dx0 + int(dw * 0.40), dy1 - 28),
-        (dx0 + int(dw * 0.60), dy1 - 28),
-        (dx0 + int(dw * 0.84), dy1 - 28),
+    if diagram_type == "trie_prefix":
+        # Character-labeled Prefix Tree (Trie) with live autocomplete query ("ca" -> cat, car | "co" -> code)
+        query_mode = int((t * 0.45 + scene_idx) % 2)
+        q_str = "ca" if query_mode == 0 else "co"
+        sugg_str = "cat, car" if query_mode == 0 else "code"
+
+        # Top-right live autocomplete query badge (stays clear of top-left lbl_l)
+        qb_w = min(260, max(180, int(dw * 0.31)))
+        qbx0, qby0 = dx1 - qb_w - 18, dy0 + 10
+        draw.rounded_rectangle([qbx0, qby0, dx1 - 18, qby0 + 56], radius=10, fill=(14, 24, 44), outline=gold, width=2)
+        draw.text((qbx0 + 12, qby0 + 6), f'GÕ: "{q_str}_"', font=fonts["mono_xs"], fill=gold)
+        draw.text((qbx0 + 12, qby0 + 30), f"Gợi ý: {sugg_str}", font=fonts["mono_xs"], fill=mint)
+
+        # Compact 4-row Trie geometry on left/center
+        tx_mid = dx0 + int(dw * 0.42)
+        y_r = dy0 + 44
+        y_1 = dy0 + int(dh * 0.36)
+        y_2 = dy0 + int(dh * 0.60)
+        y_3 = dy1 - 44
+
+        n_root = (tx_mid, y_r)
+        n_c = (tx_mid, y_1)
+        n_a = (tx_mid - int(dw * 0.16), y_2)
+        n_o = (tx_mid + int(dw * 0.16), y_2)
+        n_t = (n_a[0] - int(dw * 0.10), y_3)
+        n_r = (n_a[0] + int(dw * 0.08), y_3)
+        n_d = (n_o[0], y_3)
+
+        trie_edges = [
+            (n_root, n_c, True),
+            (n_c, n_a, query_mode == 0),
+            (n_c, n_o, query_mode == 1),
+            (n_a, n_t, query_mode == 0),
+            (n_a, n_r, query_mode == 0),
+            (n_o, n_d, query_mode == 1),
+        ]
+        u_pulse = (t * 1.45) % 1.0
+        for p0, p1, is_hot in trie_edges:
+            draw.line([p0, p1], fill=gold if is_hot else slate, width=4 if is_hot else 2)
+            if is_hot:
+                px, py = int(lerp(p0[0], p1[0], u_pulse)), int(lerp(p0[1], p1[1], u_pulse))
+                draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=mint)
+
+        trie_nodes = [
+            (n_root, "*", True, ""),
+            (n_c, "c", True, ""),
+            (n_a, "a", query_mode == 0, ""),
+            (n_o, "o", query_mode == 1, ""),
+            (n_t, "t", query_mode == 0, "cat"),
+            (n_r, "r", query_mode == 0, "car"),
+            (n_d, "d", query_mode == 1, "code"),
+        ]
+        nr = 15
+        for (nx, ny), ch, is_hot, word_lbl in trie_nodes:
+            fc = (22, 48, 64) if is_hot else (15, 23, 42)
+            oc = gold if (is_hot and not word_lbl) else (mint if (is_hot and word_lbl) else accent)
+            draw.ellipse([nx - nr, ny - nr, nx + nr, ny + nr], fill=fc, outline=oc, width=3 if is_hot else 2)
+            draw.text((nx - 5, ny - 10), ch, font=fonts["mono_xs"], fill=(255, 255, 255) if is_hot else (148, 163, 184))
+            if word_lbl:
+                draw.text((nx - 18, ny + nr + 3), word_lbl, font=fonts["mono_xs"], fill=mint if is_hot else (100, 116, 139))
+        return
+
+    if diagram_type == "merkle_hash":
+        # Bottom-up Cryptographic Merkle Tree with live tamper propagation: Tx3* -> H34* -> ROOT !=
+        tamper_cycle = (t * 0.42 + scene_idx * 0.35) % 1.0
+        is_tampered = tamper_cycle >= 0.35
+
+        y_top = dy0 + 42
+        y_mid = dy0 + int(dh * 0.48)
+        y_bot = dy1 - 52
+
+        root_pt = (cx, y_top)
+        h12_pt = (dx0 + int(dw * 0.28), y_mid)
+        h34_pt = (dx0 + int(dw * 0.72), y_mid)
+        tx_pts = [
+            (dx0 + int(dw * 0.16), y_bot),
+            (dx0 + int(dw * 0.40), y_bot),
+            (dx0 + int(dw * 0.60), y_bot),
+            (dx0 + int(dw * 0.84), y_bot),
+        ]
+
+        # Bottom-up edges (child -> parent)
+        m_edges = [
+            (tx_pts[0], h12_pt, False),
+            (tx_pts[1], h12_pt, False),
+            (tx_pts[2], h34_pt, is_tampered),
+            (tx_pts[3], h34_pt, False),
+            (h12_pt, root_pt, False),
+            (h34_pt, root_pt, is_tampered),
+        ]
+        u_up = (t * 1.35) % 1.0
+        for p_child, p_parent, bad in m_edges:
+            col_e = rose if bad else (mint if not is_tampered else slate)
+            draw.line([p_child, p_parent], fill=col_e, width=4 if bad else 2)
+            if bad or not is_tampered:
+                px = int(lerp(p_child[0], p_parent[0], u_up))
+                py = int(lerp(p_child[1], p_parent[1], u_up))
+                draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=rose if bad else mint)
+
+        # Draw bottom Tx boxes
+        for idx_tx, (tx, ty) in enumerate(tx_pts):
+            bad_tx = is_tampered and idx_tx == 2
+            bw, bh = 58, 28
+            fc = (68, 20, 34) if bad_tx else (15, 23, 42)
+            oc = rose if bad_tx else accent
+            draw.rounded_rectangle([tx - bw // 2, ty - bh // 2, tx + bw // 2, ty + bh // 2], radius=8, fill=fc, outline=oc, width=3 if bad_tx else 2)
+            lbl = "Tx3!" if bad_tx else f"Tx{idx_tx + 1}"
+            draw.text((tx - 18, ty - 9), lbl, font=fonts["mono_xs"], fill=rose if bad_tx else (226, 232, 240))
+
+        # Draw middle pair-hash pills
+        for (hx, hy), h_lbl, bad_h in [(h12_pt, "H12", False), (h34_pt, "H34!" if is_tampered else "H34", is_tampered)]:
+            bw, bh = 74, 28
+            fc = (68, 20, 34) if bad_h else (18, 36, 58)
+            oc = rose if bad_h else mint
+            draw.rounded_rectangle([hx - bw // 2, hy - bh // 2, hx + bw // 2, hy + bh // 2], radius=10, fill=fc, outline=oc, width=3 if bad_h else 2)
+            draw.text((hx - 20, hy - 9), h_lbl, font=fonts["mono_xs"], fill=rose if bad_h else mint)
+
+        # Draw top Merkle Root pill
+        rx, ry = root_pt
+        rw_box, rh_box = 186, 32
+        r_fc = (74, 18, 34) if is_tampered else (16, 52, 46)
+        r_oc = rose if is_tampered else mint
+        r_txt = "ROOT #E71C != " if is_tampered else "ROOT #9A4F OK"
+        draw.rounded_rectangle([rx - rw_box // 2, ry - rh_box // 2, rx + rw_box // 2, ry + rh_box // 2], radius=10, fill=r_fc, outline=r_oc, width=3)
+        draw.text((rx - 74, ry - 9), r_txt, font=fonts["mono_xs"], fill=(255, 255, 255))
+        return
+
+    # Default: "tree_nodes" — Mathematically exact asymmetric Huffman Frequency Prefix-Code Tree
+    # A(45%) -> "0" (1 bit!), D(30%) -> "10" (2 bits), B(13%) -> "110" (3 bits), C(12%) -> "111" (3 bits)
+    n_100 = (dx0 + int(dw * 0.42), dy0 + 42)
+    n_a = (dx0 + int(dw * 0.20), dy0 + int(dh * 0.44))
+    n_55 = (dx0 + int(dw * 0.62), dy0 + int(dh * 0.42))
+    n_d = (dx0 + int(dw * 0.45), dy0 + int(dh * 0.67))
+    n_25 = (dx0 + int(dw * 0.77), dy0 + int(dh * 0.64))
+    n_b = (dx0 + int(dw * 0.65), dy1 - 44)
+    n_c = (dx0 + int(dw * 0.87), dy1 - 44)
+
+    huff_leaves = [
+        (n_a, "A:45%", "0", [0]),
+        (n_d, "D:30%", "10", [1, 2]),
+        (n_b, "B:13%", "110", [1, 3, 4]),
+        (n_c, "C:12%", "111", [1, 3, 5]),
     ]
-    edges = [(root, lvl1[0]), (root, lvl1[1]), (lvl1[0], lvl2[0]), (lvl1[0], lvl2[1]), (lvl1[1], lvl2[2]), (lvl1[1], lvl2[3])]
+    huff_edges = [
+        (n_100, n_a, "0"),
+        (n_100, n_55, "1"),
+        (n_55, n_d, "0"),
+        (n_55, n_25, "1"),
+        (n_25, n_b, "0"),
+        (n_25, n_c, "1"),
+    ]
     active_leaf = int(t * 0.8 + scene_idx) % 4
-    active_branch = active_leaf // 2
-    for idx_e, (p0, p1) in enumerate(edges):
-        is_hot = (idx_e == active_branch) or (idx_e == 2 + active_leaf)
+    hot_edges = set(huff_leaves[active_leaf][3])
+    for idx_e, (p0, p1, bit_lbl) in enumerate(huff_edges):
+        is_hot = idx_e in hot_edges
         draw.line([p0, p1], fill=gold if is_hot else slate, width=4 if is_hot else 2)
+        mx_e, my_e = (p0[0] + p1[0]) // 2, (p0[1] + p1[1]) // 2
+        off_x = -18 if bit_lbl == "0" else 10
+        draw.text((mx_e + off_x, my_e - 10), bit_lbl, font=fonts["mono_xs"], fill=gold if is_hot else (148, 163, 184))
         if is_hot:
             u = (t * 1.4) % 1.0
             px, py = int(lerp(p0[0], p1[0], u)), int(lerp(p0[1], p1[1], u))
-            draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=gold)
-    for node_pt, is_hot in [(root, True)] + [(p, i == active_branch) for i, p in enumerate(lvl1)] + [(p, i == active_leaf) for i, p in enumerate(lvl2)]:
-        nx, ny = node_pt
-        draw.ellipse([nx - 12, ny - 12, nx + 12, ny + 12], fill=(20, 32, 58), outline=gold if is_hot else accent, width=3)
+            draw.ellipse([px - 5, py - 5, px + 5, py + 5], fill=gold)
+
+    # Internal sum nodes (wide pills so 100 / 55 / 25 fit with generous padding)
+    internals = [
+        (n_100, "100%", True),
+        (n_55, "55%", 1 in hot_edges),
+        (n_25, "25%", 3 in hot_edges),
+    ]
+    for (nx, ny), sum_lbl, is_hot in internals:
+        rw_n = 28 if len(sum_lbl) >= 4 else 24
+        draw.rounded_rectangle([nx - rw_n, ny - 14, nx + rw_n, ny + 14], radius=12, fill=(20, 32, 58), outline=gold if is_hot else accent, width=3 if is_hot else 2)
+        draw.text((nx - (20 if len(sum_lbl) >= 4 else 14), ny - 9), sum_lbl, font=fonts["mono_xs"], fill=(255, 255, 255))
+
+    # Leaf frequency badges
+    for i, ((nx, ny), lbl_f, _, _) in enumerate(huff_leaves):
+        is_hot = i == active_leaf
+        draw.rounded_rectangle([nx - 34, ny - 14, nx + 34, ny + 14], radius=8, fill=(22, 48, 64) if is_hot else (15, 23, 42), outline=gold if is_hot else accent, width=3 if is_hot else 2)
+        draw.text((nx - 24, ny - 9), lbl_f, font=fonts["mono_xs"], fill=gold if is_hot else (226, 232, 240))
+
+    # Top-right active Huffman variable-length bit code readout
+    _, cur_lbl, cur_code, _ = huff_leaves[active_leaf]
+    draw.rounded_rectangle([dx1 - 210, dy0 + 10, dx1 - 18, dy0 + 38], radius=8, fill=(14, 24, 44), outline=gold, width=2)
+    draw.text((dx1 - 198, dy0 + 15), f"{cur_lbl[0]} -> {cur_code} ({len(cur_code)} bit)", font=fonts["mono_xs"], fill=mint)
 
 
 def draw_concept_stage(

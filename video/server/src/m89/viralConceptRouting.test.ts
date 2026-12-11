@@ -186,14 +186,17 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 31 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
+  it("All 35 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", () => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
+      "trie_prefix",
+      "merkle_hash",
       "ring_hash",
       "lagrange_orbits",
       "unit_circle",
       "einstein_lens",
       "bell_curve",
+      "activation_curve",
       "loss_valley",
       "wave_pulse",
       "light_clock",
@@ -209,6 +212,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "three_doors",
       "dart_circle",
       "grid_kernel",
+      "dp_table",
       "bloom_bits",
       "molecular_rotor",
       "hydrogen_lattice",
@@ -220,9 +224,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "airflow_foil",
       "pulsar_beam",
     ]);
+    const seenDiagramTypes = new Map<CuratedDiagramType, string>();
     for (const spec of CURATED_STEM_REGISTRY) {
       const dt = resolveCuratedDiagramType(spec);
       assert.ok(validTypes.has(dt), `Curated topic ${spec.id} resolved invalid diagramType: ${dt}`);
+      assert.ok(
+        !seenDiagramTypes.has(dt),
+        `Curated topic ${spec.id} shares diagramType ${dt} with ${seenDiagramTypes.get(dt)} — every curated STEM topic must have a dedicated archetype`,
+      );
+      seenDiagramTypes.set(dt, spec.id);
       if (spec.id === "monty_hall") {
         assert.equal(dt, "three_doors", "Monty Hall must use three_doors archetype, never crypto_exchange");
       }
@@ -268,6 +278,18 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       if (spec.id === "bloom_filter") {
         assert.equal(dt, "bloom_bits", "Bloom Filter must use bloom_bits archetype");
       }
+      if (spec.id === "catalyst_activation") {
+        assert.equal(dt, "activation_curve", "Catalyst Activation must use activation_curve archetype, never bell_curve");
+      }
+      if (spec.id === "knapsack_dp") {
+        assert.equal(dt, "dp_table", "0/1 Knapsack DP must use dp_table archetype, never CNN grid_kernel");
+      }
+      if (spec.id === "trie_autocomplete") {
+        assert.equal(dt, "trie_prefix", "Trie Autocomplete must use trie_prefix archetype");
+      }
+      if (spec.id === "merkle_tree") {
+        assert.equal(dt, "merkle_hash", "Merkle Tree must use merkle_hash archetype");
+      }
       if (spec.id === "neutron_star_pulsar") {
         assert.equal(dt, "pulsar_beam", "Neutron Star Pulsar must use pulsar_beam archetype, never airflow_foil");
       }
@@ -289,8 +311,8 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       if (spec.id === "epigenetics") {
         assert.equal(dt, "epigenetic_switch", "Epigenetics must use epigenetic_switch archetype, never DNA biology hijack");
       }
-      if (spec.id === "cnn_convolution" || spec.id === "knapsack_dp") {
-        assert.equal(dt, "grid_kernel", `${spec.id} must use grid_kernel archetype`);
+      if (spec.id === "cnn_convolution") {
+        assert.equal(dt, "grid_kernel", "CNN Convolution must use grid_kernel archetype");
       }
     }
 
@@ -301,7 +323,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'loss_valley', 'wave_pulse', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
+      "archetypes = ('tree_nodes', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
@@ -315,10 +337,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "            d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
       "            d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
       "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
-      "print('OK_ALL_31_ARCHETYPES')",
+      "print('OK_ALL_35_ARCHETYPES')",
     ].join("\n");
-    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_31_ARCHETYPES/);
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    assert.match(out, /OK_ALL_35_ARCHETYPES/);
   });
 
   it("REGRESSION m811_job_1796953642814_58765a: Monty Hall gets Vietnamese cover title and ZERO Calculus/domain caption hijacks across M31 TikTok integration", async () => {
