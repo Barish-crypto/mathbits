@@ -3011,7 +3011,10 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  if (/chem|atom|molecule|bohr|\bph\b|hóa học|nguyên tử/i.test(topic)) {
+  if (
+    !findCuratedStemSpec(topic) &&
+    /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/i.test(topic)
+  ) {
     const chemConcepts = ["Bohr Atomic Shells (Carbon Z=6)", "Logarithmic pH Scale", "Balanced Reaction 2H2 + O2 -> 2H2O"];
     return {
       semanticContext,

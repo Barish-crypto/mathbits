@@ -1615,6 +1615,142 @@ def _draw_stem_diagram(
         draw.text((cx - 12, cy - 10), "KEY", font=fonts["mono_xs"], fill=gold)
         return
 
+    if diagram_type == "battery_cell":
+        # Solid-State Battery: Anode (Li) | Solid Ceramic Electrolyte (blocks Dendrites) | Cathode + animated Li+ flow
+        pad_x = max(24, int(dw * 0.06))
+        top_b, bot_b = dy0 + 36, dy1 - 36
+        elec_w = max(56, int(dw * 0.14))
+        sep_w = max(66, int(dw * 0.18))
+        ax0, ax1 = dx0 + pad_x, dx0 + pad_x + elec_w
+        cx_b0, cx_b1 = dx1 - pad_x - elec_w, dx1 - pad_x
+        sx0, sx1 = cx - sep_w // 2, cx + sep_w // 2
+        # Anode (left), Ceramic Solid Electrolyte (center), Cathode (right)
+        draw.rounded_rectangle([ax0, top_b, ax1, bot_b], radius=10, fill=(14, 48, 56), outline=mint, width=3)
+        draw.text((ax0 + 10, top_b + 10), "ANODE", font=fonts["mono_xs"], fill=mint)
+        draw.text((ax0 + 18, cy - 10), "Li", font=fonts["bold_sm"], fill=(248, 250, 252))
+
+        draw.rounded_rectangle([sx0, top_b - 6, sx1, bot_b + 6], radius=10, fill=(38, 34, 18), outline=gold, width=3)
+        for gy in range(top_b + 10, bot_b - 6, 22):
+            draw.line([(sx0 + 8, gy), (sx1 - 8, gy)], fill=(78, 66, 30), width=2)
+        draw.text((sx0 + 10, top_b + 6), "RẮN", font=fonts["mono_xs"], fill=gold)
+
+        draw.rounded_rectangle([cx_b0, top_b, cx_b1, bot_b], radius=10, fill=(36, 20, 62), outline=(168, 85, 247), width=3)
+        draw.text((cx_b0 + 6, top_b + 10), "CATHODE", font=fonts["mono_xs"], fill=(216, 180, 254))
+        draw.text((cx_b0 + 16, cy - 10), "Li+", font=fonts["bold_sm"], fill=(248, 250, 252))
+
+        # Animated Li+ ions gliding smoothly from Anode -> through Solid Ceramic -> Cathode
+        for row_i, ry_frac in enumerate((0.30, 0.52, 0.74)):
+            ry = int(lerp(top_b + 16, bot_b - 16, ry_frac))
+            for k in range(2):
+                u_ion = (t * 0.55 + row_i * 0.27 + k * 0.5) % 1.0
+                ix = int(lerp(ax1 + 8, cx_b0 - 8, u_ion))
+                draw.ellipse([ix - 9, ry - 9, ix + 9, ry + 9], fill=accent, outline=(255, 255, 255), width=2)
+
+        # Jagged Dendrite spike trying to grow from Anode -> halted at solid ceramic wall
+        dent_y = int(lerp(top_b, bot_b, 0.82))
+        dent_reach = lerp(0.55, 0.96, 0.5 + 0.5 * math.sin(t * 2.8))
+        tip_x = int(lerp(ax1, sx0 - 4, dent_reach))
+        mid_x = (ax1 + tip_x) // 2
+        draw.line([(ax1, dent_y), (mid_x, dent_y - 10), (tip_x, dent_y)], fill=rose, width=4)
+        draw.ellipse([sx0 - 7, dent_y - 7, sx0 + 7, dent_y + 7], outline=gold, width=3)
+        return
+
+    if diagram_type == "electrolysis_cell":
+        # Water Electrolysis: 2H2O -> 2H2 (Cathode -) + O2 (Anode +) with exact 2:1 rising bubble streams
+        tank_x0, tank_x1 = dx0 + max(42, int(dw * 0.14)), dx1 - max(42, int(dw * 0.14))
+        tank_y0, tank_y1 = dy0 + 44, dy1 - 30
+        water_top = tank_y0 + 26
+        # Water volume + subtle top ripple
+        draw.rounded_rectangle([tank_x0, water_top, tank_x1, tank_y1], radius=10, fill=(10, 34, 58))
+        draw.rounded_rectangle([tank_x0, tank_y0, tank_x1, tank_y1], radius=12, outline=slate, width=3)
+        draw.line([(tank_x0 + 4, water_top), (tank_x1 - 4, water_top)], fill=accent, width=2)
+        # Left Cathode (-) & Right Anode (+) electrodes
+        lx = int(lerp(tank_x0, tank_x1, 0.28))
+        rx = int(lerp(tank_x0, tank_x1, 0.72))
+        rod_w = 18
+        draw.rounded_rectangle([lx - rod_w // 2, tank_y0 - 8, lx + rod_w // 2, tank_y1 - 20], radius=6, fill=(30, 58, 92), outline=accent, width=2)
+        draw.rounded_rectangle([rx - rod_w // 2, tank_y0 - 8, rx + rod_w // 2, tank_y1 - 20], radius=6, fill=(68, 46, 20), outline=gold, width=2)
+        # Top DC power bridge
+        wire_y = dy0 + 22
+        draw.line([(lx, tank_y0 - 8), (lx, wire_y), (cx - 26, wire_y)], fill=accent, width=3)
+        draw.line([(rx, tank_y0 - 8), (rx, wire_y), (cx + 26, wire_y)], fill=gold, width=3)
+        draw.rounded_rectangle([cx - 26, wire_y - 11, cx + 26, wire_y + 11], radius=6, fill=(15, 23, 42), outline=mint, width=2)
+        draw.text((cx - 14, wire_y - 9), "DC", font=fonts["mono_xs"], fill=mint)
+        # 8 rising H2 bubbles at Cathode (-) vs 4 rising O2 bubbles at Anode (+) -> exact 2:1 ratio
+        for k in range(8):
+            u_b = (t * 0.65 + k * 0.125) % 1.0
+            by = int(lerp(tank_y1 - 24, water_top + 8, u_b))
+            bx = int(lx + math.sin(t * 4.0 + k * 1.7) * 14 + (-16 if k % 2 == 0 else 16))
+            br = 5 + (k % 3)
+            draw.ellipse([bx - br, by - br, bx + br, by + br], outline=accent, width=2)
+        for k in range(4):
+            u_b = (t * 0.55 + k * 0.25) % 1.0
+            by = int(lerp(tank_y1 - 24, water_top + 8, u_b))
+            bx = int(rx + math.sin(t * 3.2 + k * 2.1) * 12 + (-14 if k % 2 == 0 else 14))
+            br = 6 + (k % 2)
+            draw.ellipse([bx - br, by - br, bx + br, by + br], outline=gold, width=2)
+        draw.text((lx - 26, tank_y1 - 24), "2H₂ (-)", font=fonts["mono_xs"], fill=accent)
+        draw.text((rx - 24, tank_y1 - 24), "O₂ (+)", font=fonts["mono_xs"], fill=gold)
+        return
+
+    if diagram_type == "nuclear_fusion":
+        # D + T -> He-4 + n + 17.6 MeV animated nuclear fusion collision & energy burst
+        u_f = (t_norm * 1.15) % 1.0
+        def draw_nucleon(nx: int, ny: int, is_proton: bool) -> None:
+            col_f = rose if is_proton else (100, 116, 139)
+            out_f = (254, 205, 211) if is_proton else (203, 213, 225)
+            draw.ellipse([nx - 11, ny - 11, nx + 11, ny + 11], fill=col_f, outline=out_f, width=2)
+
+        if u_f < 0.44:
+            # Approach phase: Deuterium (left) + Tritium (right) rushing toward center
+            p_app = ease_out_cubic(u_f / 0.44)
+            d_x = int(lerp(dx0 + int(dw * 0.20), cx - 22, p_app))
+            t_x = int(lerp(dx1 - int(dw * 0.20), cx + 22, p_app))
+            # Deuterium (1p + 1n)
+            draw_nucleon(d_x - 8, cy - 5, True)
+            draw_nucleon(d_x + 8, cy + 5, False)
+            draw.text((d_x - 28, cy + 22), "D (²H)", font=fonts["mono_xs"], fill=accent)
+            # Tritium (1p + 2n)
+            draw_nucleon(t_x, cy - 9, True)
+            draw_nucleon(t_x - 10, cy + 7, False)
+            draw_nucleon(t_x + 10, cy + 7, False)
+            draw.text((t_x - 28, cy + 22), "T (³H)", font=fonts["mono_xs"], fill=gold)
+            draw.line([(d_x + 24, cy), (t_x - 24, cy)], fill=(71, 85, 105), width=2)
+        elif u_f < 0.62:
+            # Fusion Flash! Blinding radial burst
+            p_fl = (u_f - 0.44) / 0.18
+            r_burst = int(lerp(18, min(dw, dh) * 0.40, p_fl))
+            draw.ellipse([cx - r_burst, cy - r_burst, cx + r_burst, cy + r_burst], outline=gold, width=4)
+            r_in = max(12, int(r_burst * 0.55))
+            draw.ellipse([cx - r_in, cy - r_in, cx + r_in, cy + r_in], fill=(254, 240, 138), outline=(255, 255, 255), width=3)
+            for k in range(8):
+                ang = k * (math.pi / 4.0) + p_fl * 0.6
+                draw.line(
+                    [(int(cx + r_in * math.cos(ang)), int(cy + r_in * math.sin(ang))),
+                     (int(cx + (r_burst + 16) * math.cos(ang)), int(cy + (r_burst + 16) * math.sin(ang)))],
+                    fill=gold, width=3,
+                )
+            draw.text((cx - 46, cy - 10), "17.6 MeV", font=fonts["mono_xs"], fill=(15, 23, 42))
+        else:
+            # Products recoil: He-4 (left) + fast Neutron n (right) + residual golden shockwave
+            p_out = ease_out_cubic((u_f - 0.62) / 0.38)
+            r_wave = int(lerp(40, min(dw, dh) * 0.46, p_out))
+            draw.ellipse([cx - r_wave, cy - r_wave, cx + r_wave, cy + r_wave], outline=(113, 94, 30), width=2)
+            he_x = int(lerp(cx - 16, dx0 + int(dw * 0.28), p_out))
+            n_x = int(lerp(cx + 16, dx1 - int(dw * 0.18), p_out))
+            # He-4 cluster (2p + 2n)
+            draw_nucleon(he_x - 8, cy - 8, True)
+            draw_nucleon(he_x + 8, cy + 8, True)
+            draw_nucleon(he_x + 8, cy - 8, False)
+            draw_nucleon(he_x - 8, cy + 8, False)
+            draw.text((he_x - 24, cy + 24), "He-4", font=fonts["mono_xs"], fill=mint)
+            # High-speed Neutron with golden streak
+            draw.line([(cx + 12, cy), (n_x - 10, cy)], fill=gold, width=4)
+            draw_nucleon(n_x, cy, False)
+            draw.text((n_x - 26, cy + 20), "n (14.1)", font=fonts["mono_xs"], fill=gold)
+            draw.text((cx - 48, dy0 + 26), "+17.6 MeV!", font=fonts["bold_xs"], fill=gold)
+        return
+
     if diagram_type == "molecular_rotor":
         r_outer = max(28, min(dw, dh) // 2 - 22)
         r_inner = int(r_outer * 0.42)

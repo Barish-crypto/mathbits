@@ -29,6 +29,9 @@ export type CuratedDiagramType =
   | "dart_circle"
   | "grid_kernel"
   | "molecular_rotor"
+  | "battery_cell"
+  | "electrolysis_cell"
+  | "nuclear_fusion"
   | "airflow_foil"
   | "pulsar_beam";
 
@@ -72,10 +75,10 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   atp_synthase: "molecular_rotor",
   mrna_vaccine: "molecular_rotor",
   epigenetics: "molecular_rotor",
-  solid_state_battery: "molecular_rotor",
+  solid_state_battery: "battery_cell",
   hydrogen_bonding: "molecular_rotor",
-  electrolysis_water: "molecular_rotor",
-  nuclear_fusion: "molecular_rotor",
+  electrolysis_water: "electrolysis_cell",
+  nuclear_fusion: "nuclear_fusion",
   bernoulli_principle: "airflow_foil",
   neutron_star_pulsar: "pulsar_beam",
 };
