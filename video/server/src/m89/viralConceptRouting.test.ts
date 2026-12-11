@@ -942,4 +942,47 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /ALL_7_UPGRADED_ARCHETYPES_3SCENE_OK/);
   });
+
+  it("REGRESSION m811_job_1796986771019_1b23b0: Superconductivity 3-scene meissner_levitation progression, continuous motion, clean Tc typography & non-orphan Vietnamese wrap", () => {
+    const spec = findCuratedStemSpec("Superconductivity Zero Resistance");
+    assert.ok(spec, "Expected superconductivity curated STEM spec");
+    const blob = [spec!.keyFormula, ...spec!.scenes.map((s) => `${s.title} ${s.purpose} ${s.script} ${s.cards.join(" ")}`)].join(" | ");
+    assert.ok(!/\bT_c\b/.test(blob), "Superconductivity text must use clean 'Tc', not raw ASCII 'T_c'");
+    assert.ok(!/\bB_trong\b/.test(blob), "Superconductivity text must not expose raw ASCII 'B_trong'");
+    assert.ok(/loại II/i.test(blob), "Superconductivity Scene 2 must clarify Type-II flux pinning");
+    assert.ok(/603 km\/h/.test(blob), "Superconductivity Scene 3 must cite 603 km/h SCMaglev record");
+
+    const rendererPath = path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py");
+    const pyScript = [
+      "import importlib.util, numpy as np",
+      "from PIL import Image, ImageDraw",
+      `spec = importlib.util.spec_from_file_location('vmr', r'${rendererPath}')`,
+      "vmr = importlib.util.module_from_spec(spec)",
+      "spec.loader.exec_module(vmr)",
+      "fonts = vmr.build_fonts(1.0)",
+      "def render(sc_i, t_sec):",
+      "    im = Image.new('RGB', (960, 460), (8, 13, 28))",
+      "    dr = ImageDraw.Draw(im)",
+      "    vmr._draw_stem_diagram(dr, (20, 20, 940, 440), 'meissner_levitation', t_sec, (t_sec % 6.0) / 6.0, sc_i, (34, 211, 238), fonts)",
+      "    return np.asarray(im, dtype=np.int16)",
+      "s0, s1, s2 = render(0, 2.5), render(1, 8.5), render(2, 14.5)",
+      "for name, a, b in [('0-1', s0, s1), ('1-2', s1, s2), ('0-2', s0, s2)]:",
+      "    d = float(np.abs(a - b).mean())",
+      "    assert d > 0.35, f'meissner_levitation scenes {name} not visually distinct (diff={d:.3f})'",
+      "# Verify continuous intra-scene motion (eliminates freeze frames)",
+      "for sc_i, t0, t1 in [(0, 1.0, 2.5), (1, 7.0, 8.5), (2, 13.0, 14.5)]:",
+      "    dm = float(np.abs(render(sc_i, t0) - render(sc_i, t1)).mean())",
+      "    assert dm > 0.12, f'meissner_levitation scene {sc_i} looks frozen (motion={dm:.3f})'",
+      "# Verify Vietnamese compound-word caption wrap doesn't split 'tới / hạn Tc'",
+      "d_tmp = ImageDraw.Draw(Image.new('RGB', (10, 10)))",
+      "cap = 'Khi làm lạnh vật liệu siêu dẫn dưới nhiệt độ tới hạn Tc'",
+      "cap_font = vmr.load_font(vmr.BOLD_FONTS, 38)",
+      "lines = vmr.wrap_lines_exact(d_tmp, cap, cap_font, 860, max_lines=2)",
+      "assert ' '.join(lines) == cap, f'Words dropped: {lines}'",
+      "assert len(lines) == 2 and not lines[0].endswith('tới') and len(lines[1].split()) >= 3, f'Bad orphan/compound wrap: {lines}'",
+      "print('SUPERCONDUCTIVITY_REGRESSION_OK')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
+    assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
+  });
 });

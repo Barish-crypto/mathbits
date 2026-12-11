@@ -159,8 +159,8 @@ def balanced_wrap(draw, text, font, max_w, max_lines=3):
         elif lw_last.endswith(":") or lw_last in ("&", "—", "–", "-"):
             pen -= 80
         # Penalize breaking inside common 2-word Vietnamese compound phrases
-        if lw_last in ("cái", "quy", "bài", "thuật", "độ", "hệ", "mạng", "cây", "bảng", "lỗ", "hố", "vật", "phản", "liên", "quỹ", "tỉ", "tỷ", "định", "nguyên"):
-            pen += 180
+        if lw_last in ("cái", "quy", "bài", "thuật", "độ", "hệ", "mạng", "cây", "bảng", "lỗ", "hố", "vật", "phản", "liên", "quỹ", "tỉ", "tỷ", "định", "nguyên", "hiệu", "hiện", "siêu", "tới", "từ", "điện", "nhiệt", "năng", "lực", "bức", "thấu", "trao", "chứng", "điểm"):
+            pen += 450
         return pen
 
     best_2 = None

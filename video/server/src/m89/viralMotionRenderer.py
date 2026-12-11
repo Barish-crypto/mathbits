@@ -156,20 +156,33 @@ def wrap_lines_exact(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeT
     if cur and len(lines) < max_lines:
         lines.append(cur)
     out = lines[:max_lines]
-    # Rebalance 2-line captions when greedy wrapping leaves a single orphan word (e.g. "đỏ!")
-    # or drops words; keep the split only if both halves fit inside max_w.
+    # Rebalance 2-line captions when greedy wrapping leaves a short/orphan tail (e.g. "đỏ!" or "hạn Tc")
+    # or drops words; also penalize splitting common 2-syllable Vietnamese compounds across lines.
     covers_all = " ".join(out) == " ".join(words)
-    if max_lines == 2 and len(words) >= 3 and (not covers_all or (len(out) == 2 and len(out[1].split()) == 1)):
+    vi_no_split_last = {
+        "tới", "siêu", "hiệu", "hiện", "từ", "điện", "vật", "nhiệt", "năng",
+        "mạng", "tinh", "lượng", "cộng", "đường", "thuyết", "cặp", "nam",
+    }
+    tail_w = draw.textbbox((0, 0), out[1], font=font)[2] if len(out) == 2 else max_w
+    needs_rebalance = (
+        not covers_all
+        or (len(out) == 2 and (len(out[1].split()) == 1 or (len(words) >= 6 and len(out[1].split()) <= 2) or tail_w < max_w * 0.36))
+    )
+    if max_lines == 2 and len(words) >= 3 and needs_rebalance:
         best: Optional[List[str]] = None
-        best_diff = 10**9
+        best_score = 10**9
         for i in range(1, len(words)):
             l1 = " ".join(words[:i])
             l2 = " ".join(words[i:])
             w1 = draw.textbbox((0, 0), l1, font=font)[2]
             w2 = draw.textbbox((0, 0), l2, font=font)[2]
-            if w1 <= max_w and w2 <= max_w and abs(w1 - w2) < best_diff:
-                best_diff = abs(w1 - w2)
-                best = [l1, l2]
+            if w1 <= max_w and w2 <= max_w:
+                last_tok = words[i - 1].lower().strip(",.;:!?()—-")
+                pen = 160 if last_tok in vi_no_split_last else 0
+                score = abs(w1 - w2) + pen
+                if score < best_score:
+                    best_score = score
+                    best = [l1, l2]
         if best is not None:
             return best
     return out
@@ -1667,40 +1680,188 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "meissner_levitation":
-        # Superconductivity Meissner Effect: levitating N/S magnet floating above T < Tc superconductor with expelled B-field lines
-        disc_w = min(220, int(dw * 0.42))
-        disc_h = 44
-        disc_y0 = cy + 28
-        disc_y1 = disc_y0 + disc_h
-        # Expelled magnetic field curves wrapping smoothly AROUND (never inside) the superconductor disc
-        for k_arc, (rx_a, ry_a) in enumerate(((disc_w // 2 + 34, 62), (disc_w // 2 + 70, 86))):
-            pts_l: List[Tuple[int, int]] = []
-            pts_r: List[Tuple[int, int]] = []
-            for i in range(25):
-                u = i / 24.0
-                ang = lerp(-math.pi * 0.42, math.pi * 0.48, u)
-                # Left & right symmetric expelled B-field arches curving around the disc
-                pts_r.append((int(cx + rx_a * math.cos(ang)), int(cy + 14 + ry_a * math.sin(ang))))
-                pts_l.append((int(cx - rx_a * math.cos(ang)), int(cy + 14 + ry_a * math.sin(ang))))
-            col_b = accent if k_arc == 0 else (56, 189, 248)
-            draw.line(pts_r, fill=col_b, width=2)
-            draw.line(pts_l, fill=col_b, width=2)
-        # Cooled Superconductor base disc (B = 0 inside)
-        draw.rounded_rectangle([cx - disc_w // 2, disc_y0, cx + disc_w // 2, disc_y1], radius=14, fill=(10, 44, 66), outline=accent, width=3)
-        draw.text((cx - 72, disc_y0 + 13), "SIÊU DẪN  (B = 0)", font=fonts["mono_xs"], fill=accent)
-        # Levitating Bar Magnet gently bobbing in mid-air above the superconductor
-        bob = int(7 * math.sin(t * 3.0))
-        mag_w, mag_h = 128, 36
-        my0 = cy - 48 + bob
-        my1 = my0 + mag_h
-        draw.rounded_rectangle([cx - mag_w // 2, my0, cx, my1], radius=8, fill=rose, outline=(254, 205, 211), width=2)
-        draw.rounded_rectangle([cx, my0, cx + mag_w // 2, my1], radius=8, fill=(37, 99, 235), outline=(191, 219, 254), width=2)
-        draw.text((cx - mag_w // 2 + 22, my0 + 8), "N", font=fonts["bold_xs"], fill=(255, 255, 255))
-        draw.text((cx + 24, my0 + 8), "S", font=fonts["bold_xs"], fill=(255, 255, 255))
-        # Subtle levitation cushion rings between magnet & superconductor
-        gap_y = (my1 + disc_y0) // 2
-        draw.line([(cx - 42, gap_y), (cx + 42, gap_y)], fill=gold, width=2)
-        draw.text((cx + disc_w // 2 + 78, my0 + 8), "LƠ LỬNG!", font=fonts["mono_xs"], fill=gold)
+        # Superconductivity 3-scene physics progression (REGRESSION m811_job_1796986771019_1b23b0):
+        #   Scene 0: R(T) phase-transition cliff (Cu I²R loss vs Superconductor R = 0 Ω at T < Tc) + persistent current ring
+        #   Scene 1: 2-panel mechanism — BCS Cooper pair gliding through phonon lattice + Meissner B = 0 levitation / flux pinning
+        #   Scene 2: 3-column real-world tech showcase — MRI 3T coil, SCMaglev 603 km/h train, 15 mK Transmon Qubit
+        s_mod = int(scene_idx) % 3
+        emerald = (16, 185, 129)
+        violet = (167, 139, 250)
+        u_loop = (t * 0.24) % 1.0
+
+        if s_mod == 0:
+            # Left panel: R(T) cliff chart comparing Normal Copper vs Superconductor
+            lx0, ly0, lx1, ly1 = dx0 + 18, dy0 + 36, dx0 + int(dw * 0.56), dy1 - 24
+            draw.rounded_rectangle([lx0, ly0, lx1, ly1], radius=12, fill=(9, 17, 36), outline=(51, 65, 85), width=2)
+            ax0, ay1_ax = lx0 + 44, ly1 - 36
+            ax1, ay0_ax = lx1 - 22, ly0 + 30
+            draw.line([(ax0, ay0_ax), (ax0, ay1_ax), (ax1, ay1_ax)], fill=(148, 163, 184), width=2)
+            draw.text((lx0 + 14, ly0 + 8), "R(T) vs Nhiệt độ T", font=fonts["mono_xs"], fill=accent)
+            draw.text((ax1 - 28, ay1_ax + 6), "T(K)", font=fonts["mono_xs"], fill=(148, 163, 184))
+            draw.text((lx0 + 8, ay0_ax - 4), "R", font=fonts["mono_xs"], fill=(148, 163, 184))
+
+            # Normal metal (Copper): monotonic linear decrease, never reaches 0
+            cu_pts = [
+                (int(lerp(ax0 + 6, ax1 - 10, i / 20.0)), int(lerp(ay1_ax - 38, ay0_ax + 12, i / 20.0)))
+                for i in range(21)
+            ]
+            draw.line(cu_pts, fill=rose, width=3)
+            draw.text((ax1 - 134, ay0_ax - 10), "Đồng: I²R nóng", font=fonts["mono_xs"], fill=rose)
+
+            # Superconductor curve: drops vertically at Tc to R = 0 Ω!
+            tc_x = int(lerp(ax0 + 10, ax1 - 10, 0.44))
+            sc_pts = [
+                (ax0 + 6, ay1_ax - 3),
+                (tc_x, ay1_ax - 3),
+                (tc_x + 4, int(lerp(ay1_ax - 12, ay0_ax + 26, 0.42))),
+                (ax1 - 10, ay0_ax + 24),
+            ]
+            draw.line(sc_pts, fill=accent, width=4)
+            draw.line([(tc_x, ay0_ax + 8), (tc_x, ay1_ax)], fill=gold, width=2)
+            draw.text((tc_x - 10, ay1_ax + 6), "Tc", font=fonts["mono_xs"], fill=gold)
+            draw.text((ax0 + 10, ay1_ax - 24), "R = 0 Ω!", font=fonts["mono_xs"], fill=emerald)
+
+            # Animated cooling cursor sweeping right -> left across Tc
+            cool_u = (t * 0.28) % 1.0
+            cur_x = int(lerp(ax1 - 16, ax0 + 16, cool_u))
+            if cur_x > tc_x:
+                cur_y = int(lerp(ay0_ax + 24, int(lerp(ay1_ax - 12, ay0_ax + 26, 0.42)), (ax1 - 10 - cur_x) / max(1, (ax1 - 10 - tc_x))))
+                dot_c = gold
+            else:
+                cur_y = ay1_ax - 3
+                dot_c = emerald
+            draw.ellipse([cur_x - 8, cur_y - 8, cur_x + 8, cur_y + 8], fill=dot_c, outline=(255, 255, 255), width=2)
+
+            # Right panel: Persistent zero-loss superconducting current ring
+            rx0, ry0, rx1, ry1 = lx1 + 14, dy0 + 36, dx1 - 18, dy1 - 24
+            draw.rounded_rectangle([rx0, ry0, rx1, ry1], radius=12, fill=(9, 17, 36), outline=accent, width=2)
+            rcx, rcy = (rx0 + rx1) // 2, (ry0 + ry1) // 2 + 2
+            rad_x = min(98, (rx1 - rx0) // 2 - 26)
+            rad_y = min(56, (ry1 - ry0) // 2 - 36)
+            draw.text((rx0 + 14, ry0 + 8), "Vòng siêu dẫn vĩnh cửu", font=fonts["mono_xs"], fill=emerald)
+            draw.ellipse([rcx - rad_x, rcy - rad_y, rcx + rad_x, rcy + rad_y], outline=(30, 64, 102), width=14)
+            draw.ellipse([rcx - rad_x, rcy - rad_y, rcx + rad_x, rcy + rad_y], outline=accent, width=3)
+            # 6 glowing electron packets orbiting smoothly without decay
+            for k in range(6):
+                ang = (t * 2.2 + k * (2.0 * math.pi / 6.0))
+                ex = int(rcx + rad_x * math.cos(ang))
+                ey = int(rcy + rad_y * math.sin(ang))
+                draw.ellipse([ex - 7, ey - 7, ex + 7, ey + 7], fill=gold if k % 2 == 0 else accent, outline=(255, 255, 255), width=2)
+            draw.text((rcx - 42, rcy - 10), "I = const", font=fonts["mono_xs"], fill=(255, 255, 255))
+            draw.text((rx0 + 16, ry1 - 24), "Hg: 4.2K  |  YBCO: 93K", font=fonts["mono_xs"], fill=gold)
+            return
+
+        if s_mod == 1:
+            # Left panel: BCS Cooper Pair gliding smoothly through ion lattice with phonon pinch
+            lx0, ly0, lx1, ly1 = dx0 + 18, dy0 + 36, dx0 + int(dw * 0.49), dy1 - 24
+            draw.rounded_rectangle([lx0, ly0, lx1, ly1], radius=12, fill=(9, 17, 36), outline=(56, 189, 248), width=2)
+            draw.text((lx0 + 14, ly0 + 8), "Cặp Cooper (BCS + Phonon)", font=fonts["mono_xs"], fill=accent)
+            # Cooper pair horizontal motion across crystal lattice
+            pair_x = lerp(lx0 + 52, lx1 - 52, (t * 0.34) % 1.0)
+            pair_y = (ly0 + ly1) // 2 + 8
+            # Two rows of positive ions that gently flex INWARD toward the passing Cooper pair (phonon attraction)
+            for row_sign in (-1, 1):
+                base_iy = pair_y + row_sign * 48
+                for col in range(6):
+                    ix = int(lerp(lx0 + 34, lx1 - 34, col / 5.0))
+                    dist = abs(ix - pair_x)
+                    pinch = int(max(0.0, 1.0 - dist / 85.0) * 14)
+                    iy = base_iy - row_sign * pinch
+                    ic = gold if pinch > 4 else (99, 102, 241)
+                    draw.ellipse([ix - 9, iy - 9, ix + 9, iy + 9], fill=(15, 23, 42), outline=ic, width=2)
+                    draw.text((ix - 4, iy - 8), "+", font=fonts["mono_xs"], fill=ic)
+            # Paired Cooper electrons linked by a glowing phonon bond
+            e1x, e2x = int(pair_x - 22), int(pair_x + 22)
+            draw.line([(e1x, pair_y), (e2x, pair_y)], fill=gold, width=4)
+            for ex in (e1x, e2x):
+                draw.ellipse([ex - 12, pair_y - 12, ex + 12, pair_y + 12], fill=accent, outline=(255, 255, 255), width=2)
+                draw.text((ex - 5, pair_y - 8), "e-", font=fonts["mono_xs"], fill=(7, 11, 24))
+            draw.text((lx0 + 14, ly1 - 24), "Lướt đồng bộ — không tán xạ", font=fonts["mono_xs"], fill=emerald)
+
+            # Right panel: Meissner Effect (B = 0) + Flux Pinning levitation
+            rx0, ry0, rx1, ry1 = lx1 + 14, dy0 + 36, dx1 - 18, dy1 - 24
+            draw.rounded_rectangle([rx0, ry0, rx1, ry1], radius=12, fill=(9, 17, 36), outline=accent, width=2)
+            draw.text((rx0 + 14, ry0 + 8), "Hiệu ứng Meissner (B = 0)", font=fonts["mono_xs"], fill=gold)
+            mcx, mcy = (rx0 + rx1) // 2, (ry0 + ry1) // 2 + 12
+            disc_w, disc_h = min(200, (rx1 - rx0) - 90), 38
+            disc_y0 = mcy + 18
+            disc_y1 = disc_y0 + disc_h
+            # Dynamic expelled B-field arches pulsing smoothly around the disc
+            pulse = 1.0 + 0.06 * math.sin(t * 4.0)
+            for k_arc, (rx_a, ry_a) in enumerate(((int((disc_w // 2 + 26) * pulse), 52), (int((disc_w // 2 + 52) * pulse), 72))):
+                pts_l: List[Tuple[int, int]] = []
+                pts_r: List[Tuple[int, int]] = []
+                for i in range(21):
+                    u = i / 20.0
+                    ang = lerp(-math.pi * 0.42, math.pi * 0.46, u)
+                    pts_r.append((int(mcx + rx_a * math.cos(ang)), int(mcy + 6 + ry_a * math.sin(ang))))
+                    pts_l.append((int(mcx - rx_a * math.cos(ang)), int(mcy + 6 + ry_a * math.sin(ang))))
+                col_b = accent if k_arc == 0 else (56, 189, 248)
+                draw.line(pts_r, fill=col_b, width=2)
+                draw.line(pts_l, fill=col_b, width=2)
+            draw.rounded_rectangle([mcx - disc_w // 2, disc_y0, mcx + disc_w // 2, disc_y1], radius=12, fill=(10, 44, 66), outline=accent, width=3)
+            draw.text((mcx - 62, disc_y0 + 10), "SIÊU DẪN (B=0)", font=fonts["mono_xs"], fill=accent)
+            bob = int(8 * math.sin(t * 3.6))
+            mag_w, mag_h = 112, 32
+            my0 = mcy - 44 + bob
+            my1 = my0 + mag_h
+            draw.rounded_rectangle([mcx - mag_w // 2, my0, mcx, my1], radius=7, fill=rose, outline=(254, 205, 211), width=2)
+            draw.rounded_rectangle([mcx, my0, mcx + mag_w // 2, my1], radius=7, fill=(37, 99, 235), outline=(191, 219, 254), width=2)
+            draw.text((mcx - mag_w // 2 + 18, my0 + 6), "N", font=fonts["bold_xs"], fill=(255, 255, 255))
+            draw.text((mcx + 20, my0 + 6), "S", font=fonts["bold_xs"], fill=(255, 255, 255))
+            draw.text((rx0 + 14, ry1 - 24), "Loại II: Khóa từ thông giữ ổn định", font=fonts["mono_xs"], fill=(191, 219, 254))
+            return
+
+        # Scene 2 (s_mod == 2): 3-column animated technology showcase (MRI 3T | SCMaglev 603 km/h | Transmon Qubit 15 mK)
+        gap = 12
+        pad_x = 18
+        col_w = (dw - pad_x * 2 - gap * 2) // 3
+        ty0, ty1 = dy0 + 36, dy1 - 24
+        for idx_c in range(3):
+            cx0 = dx0 + pad_x + idx_c * (col_w + gap)
+            cx1 = cx0 + col_w
+            ccx, ccy = (cx0 + cx1) // 2, (ty0 + ty1) // 2 + 4
+            border_c = (accent, gold, violet)[idx_c]
+            draw.rounded_rectangle([cx0, ty0, cx1, ty1], radius=12, fill=(9, 17, 36), outline=border_c, width=2)
+
+            if idx_c == 0:
+                draw.text((cx0 + 14, ty0 + 8), "1. Máy MRI 3T", font=fonts["mono_xs"], fill=accent)
+                # Pulsing superconducting solenoid bore + concentric magnetic field rings
+                for r_ring in range(3):
+                    rr = int(20 + ((t * 28 + r_ring * 16) % 44))
+                    draw.ellipse([ccx - rr, ccy - rr, ccx + rr, ccy + rr], outline=(56, 189, 248), width=2)
+                draw.ellipse([ccx - 42, ccy - 42, ccx + 42, ccy + 42], outline=accent, width=5)
+                draw.ellipse([ccx - 20, ccy - 20, ccx + 20, ccy + 20], fill=(15, 23, 42), outline=(148, 163, 184), width=2)
+                draw.text((ccx - 14, ccy - 8), "3T", font=fonts["bold_xs"], fill=gold)
+                draw.text((cx0 + 14, ty1 - 24), "B cực ổn định, I²R=0", font=fonts["mono_xs"], fill=(203, 213, 225))
+            elif idx_c == 1:
+                draw.text((cx0 + 14, ty0 + 8), "2. Tàu SCMaglev", font=fonts["mono_xs"], fill=gold)
+                # Track + glowing magnetic levitation cushion + gliding aerodynamic train nose
+                track_y = ccy + 28
+                draw.line([(cx0 + 14, track_y), (cx1 - 14, track_y)], fill=accent, width=4)
+                for k_coil in range(5):
+                    kx = int(lerp(cx0 + 26, cx1 - 26, k_coil / 4.0))
+                    draw.rectangle([kx - 8, track_y + 2, kx + 8, track_y + 10], fill=(37, 99, 235))
+                train_shift = int(26 * math.sin(t * 2.8))
+                tx0_tr = ccx - 52 + train_shift
+                tx1_tr = ccx + 52 + train_shift
+                ty0_tr = track_y - 34
+                draw.rounded_rectangle([tx0_tr, ty0_tr, tx1_tr, track_y - 10], radius=10, fill=(241, 245, 249), outline=accent, width=2)
+                draw.rectangle([tx0_tr + 14, ty0_tr + 7, tx1_tr - 18, ty0_tr + 14], fill=(15, 23, 42))
+                draw.line([(tx0_tr + 8, track_y - 5), (tx1_tr - 8, track_y - 5)], fill=gold, width=2)
+                draw.text((cx0 + 14, ty1 - 24), "Kỷ lục 603 km/h", font=fonts["mono_xs"], fill=gold)
+            else:
+                draw.text((cx0 + 14, ty0 + 8), "3. Chip Qubit", font=fonts["mono_xs"], fill=violet)
+                # Superconducting transmon qubit phase ring + oscillating state vector
+                draw.ellipse([ccx - 40, ccy - 40, ccx + 40, ccy + 40], outline=violet, width=3)
+                draw.ellipse([ccx - 40, ccy - 14, ccx + 40, ccy + 14], outline=(99, 102, 241), width=2)
+                q_ang = t * 3.1
+                qx = int(ccx + 34 * math.cos(q_ang))
+                qy = int(ccy + 34 * math.sin(q_ang))
+                draw.line([(ccx, ccy), (qx, qy)], fill=gold, width=3)
+                draw.ellipse([qx - 6, qy - 6, qx + 6, qy + 6], fill=gold, outline=(255, 255, 255), width=2)
+                draw.text((ccx - 14, ccy - 62), "|0>", font=fonts["mono_xs"], fill=accent)
+                draw.text((cx0 + 14, ty1 - 24), "Transmon ở 15 mK", font=fonts["mono_xs"], fill=emerald)
         return
 
     if diagram_type == "doppler_rings":
