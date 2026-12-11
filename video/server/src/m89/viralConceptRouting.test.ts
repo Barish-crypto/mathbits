@@ -1,10 +1,14 @@
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import { describe, it } from "node:test";
 
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
+import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeSceneContent } from "./videoLocalization.js";
-import { resolveViralVisualMode } from "./viralMotionBridge.js";
+import { renderViralMotionVideoOnly, resolveViralVisualMode } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
 const SORT_RE = /sort|sắp xếp|sap xep/i;
@@ -92,6 +96,31 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralVisualMode(catalyst, catalyst, "chemistry").visualMode, "concept");
     assert.equal(resolveViralVisualMode("Solar System Planetary Orbits", "Solar System", "astronomy").visualMode, "astronomy");
     assert.equal(resolveViralVisualMode("Atomic Structure and pH Scale", "Atomic Structure", "chemistry").visualMode, "chemistry");
+  });
+
+  it("REGRESSION m811_job_1796951989549_174acd: concept stage renders end-to-end via viralMotionRenderer.py (never crashes/falls back to legacy FFmpeg)", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m89-concept-e2e-"));
+    try {
+      const composer = new M87ExperienceComposerEngine();
+      const exp = await composer.composeFromTopic({ topic: "Catalyst Activation Energy" });
+      const destMp4 = path.join(tmpDir, "viral_concept.mp4");
+      const ok = await renderViralMotionVideoOnly({
+        experience: exp,
+        sceneSnapshots: null,
+        sceneDurs: [1, 1],
+        width: 540,
+        height: 960,
+        fps: 15,
+        bitrateKbps: 1200,
+        tempDir: tmpDir,
+        destVideoPath: destMp4,
+        timeoutMs: 60_000,
+      });
+      assert.equal(ok, true, "renderViralMotionVideoOnly must succeed for concept visual mode");
+      assert.ok(fs.existsSync(destMp4) && fs.statSync(destMp4).size > 5000, "Output MP4 must exist and be non-empty");
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it("Invariant over the whole catalog: physics/sorting/calculus visuals only for matching topics", () => {

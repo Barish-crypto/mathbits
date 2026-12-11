@@ -1224,6 +1224,12 @@ const METRIC_KEY_LABELS_VI: Record<string, string> = {
   pressurepa: "ÁP SUẤT (Pa)",
   pvproductj: "TÍCH PV (J)",
   nrtproductj: "TÍCH nRT (J)",
+  rateconstantuncatalyzed: "TỐC ĐỘ KHÔNG XÚC TÁC",
+  rateconstantcatalyzed: "TỐC ĐỘ CÓ XÚC TÁC",
+  speedupfactor: "HỆ SỐ TĂNG TỐC",
+  halflifecatalyzeds: "BÁN RÃ CÓ XÚC TÁC (s)",
+  halflifeuncatalyzeds: "BÁN RÃ KHÔNG XÚC TÁC (s)",
+  activationenergykj: "NĂNG LƯỢNG HOẠT HÓA (kJ)",
   result: "KẾT QUẢ",
 };
 

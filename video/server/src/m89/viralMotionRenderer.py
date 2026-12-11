@@ -6771,6 +6771,21 @@ def draw_rsa_stage(
     draw.text((inner_x0 + 16, card_y0 + (34 if compact else 42)), s_line, font=fonts["mono_xs"], fill=(226, 232, 240))
 
 
+def build_fonts(scale: float) -> Dict[str, ImageFont.FreeTypeFont]:
+    """Single source of truth for renderer font keys (used by both production main() and tests)."""
+    return {
+        "hook": load_font(BOLD_FONTS, max(30, int(48 * scale))),
+        "bold_md": load_font(BOLD_FONTS, max(24, int(36 * scale))),
+        "bold_sm": load_font(BOLD_FONTS, max(20, int(28 * scale))),
+        "bold_xs": load_font(BOLD_FONTS, max(16, int(23 * scale))),
+        "caption": load_font(BOLD_FONTS, max(26, int(38 * scale))),
+        "reg_sm": load_font(REG_FONTS, max(18, int(25 * scale))),
+        "mono_md": load_font(MONO_FONTS, max(18, int(26 * scale))),
+        "mono_sm": load_font(MONO_FONTS, max(16, int(22 * scale))),
+        "mono_xs": load_font(MONO_FONTS, max(14, int(18 * scale))),
+    }
+
+
 def main() -> None:
     if len(sys.argv) < 3:
         sys.exit("Usage: viralMotionRenderer.py <payload.json> <output_video.mp4>")
@@ -6795,16 +6810,7 @@ def main() -> None:
     total_frames = max(fps, int(round(total_dur * fps)))
 
     scale = (w / 1080.0) if is_portrait else (h / 1080.0)
-    fonts = {
-        "hook": load_font(BOLD_FONTS, max(30, int(48 * scale))),
-        "bold_md": load_font(BOLD_FONTS, max(24, int(36 * scale))),
-        "bold_sm": load_font(BOLD_FONTS, max(20, int(28 * scale))),
-        "caption": load_font(BOLD_FONTS, max(26, int(38 * scale))),
-        "reg_sm": load_font(REG_FONTS, max(18, int(25 * scale))),
-        "mono_md": load_font(MONO_FONTS, max(18, int(26 * scale))),
-        "mono_sm": load_font(MONO_FONTS, max(16, int(22 * scale))),
-        "mono_xs": load_font(MONO_FONTS, max(14, int(18 * scale))),
-    }
+    fonts = build_fonts(scale)
 
     backdrop = build_backdrop(w, h, accent, accent2)
     sort_events = build_sorting_events(sort_mode, [38, 27, 43, 3, 9, 82, 10, 19]) if visual_mode == "sorting" else []
