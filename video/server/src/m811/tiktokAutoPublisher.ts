@@ -1,0 +1,143 @@
+/**
+ * M8.11 TikTok Auto-Publisher (Official Content Posting API — FILE_UPLOAD).
+ *
+ * Opt-in via M811_TIKTOK_AUTO_PUBLISH=1.
+ * Reads OAuth access token from TIKTOK_ACCESS_TOKEN or gitignored server/data/.tiktok_access_token.
+ * Defaults privacy_level to PUBLIC_TO_EVERYONE (override with TIKTOK_PRIVACY_LEVEL=SELF_ONLY before app audit).
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { isUsableSecret } from "../providers/providerUtils.js";
+import { TikTokOAuthAdapter } from "../publishing/oauth/tiktok.js";
+
+export type TikTokPrivacyLevel =
+  | "PUBLIC_TO_EVERYONE"
+  | "MUTUAL_FOLLOW_FRIENDS"
+  | "FOLLOWER_OF_CREATOR"
+  | "SELF_ONLY";
+
+export interface M811TikTokAutoPublishResult {
+  enabled: boolean;
+  attempted: boolean;
+  published: boolean;
+  privacyLevel: TikTokPrivacyLevel;
+  publishId?: string;
+  url?: string;
+  error?: string;
+  activationHints?: string[];
+  checkedAt: string;
+}
+
+export function isTikTokAutoPublishEnabled(): boolean {
+  const flag = (process.env.M811_TIKTOK_AUTO_PUBLISH || "").trim().toLowerCase();
+  return flag === "1" || flag === "true" || flag === "on";
+}
+
+export function getTikTokAccessToken(): string | null {
+  const fromEnv = (process.env.TIKTOK_ACCESS_TOKEN || "").trim();
+  if (isUsableSecret(fromEnv)) return fromEnv;
+
+  const candidates = [
+    process.env.TIKTOK_TOKEN_FILE,
+    path.resolve(process.cwd(), "data", ".tiktok_access_token"),
+    path.resolve(process.cwd(), "server", "data", ".tiktok_access_token"),
+  ].filter((p): p is string => Boolean(p));
+
+  for (const filePath of candidates) {
+    try {
+      if (fs.existsSync(filePath)) {
+        const raw = fs.readFileSync(filePath, "utf8").trim();
+        if (isUsableSecret(raw)) return raw;
+      }
+    } catch {
+      // ignore unreadable token file
+    }
+  }
+  return null;
+}
+
+function resolvePrivacyLevel(): TikTokPrivacyLevel {
+  const raw = (process.env.TIKTOK_PRIVACY_LEVEL || "PUBLIC_TO_EVERYONE").trim().toUpperCase();
+  if (
+    raw === "PUBLIC_TO_EVERYONE" ||
+    raw === "MUTUAL_FOLLOW_FRIENDS" ||
+    raw === "FOLLOWER_OF_CREATOR" ||
+    raw === "SELF_ONLY"
+  ) {
+    return raw;
+  }
+  return "PUBLIC_TO_EVERYONE";
+}
+
+export async function autoPublishToTikTok(params: {
+  videoPath: string;
+  title: string;
+  description?: string;
+  hashtags?: string[];
+  adapter?: TikTokOAuthAdapter;
+}): Promise<M811TikTokAutoPublishResult> {
+  const checkedAt = new Date().toISOString();
+  const privacyLevel = resolvePrivacyLevel();
+
+  if (!isTikTokAutoPublishEnabled()) {
+    return {
+      enabled: false,
+      attempted: false,
+      published: false,
+      privacyLevel,
+      checkedAt,
+    };
+  }
+
+  const adapter = params.adapter ?? new TikTokOAuthAdapter();
+  const accessToken = getTikTokAccessToken();
+
+  if (!adapter.isConfigured() || !accessToken) {
+    return {
+      enabled: true,
+      attempted: false,
+      published: false,
+      privacyLevel,
+      error: !adapter.isConfigured()
+        ? "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET chưa được cấu hình"
+        : "Thiếu TIKTOK_ACCESS_TOKEN (hoặc file server/data/.tiktok_access_token)",
+      activationHints: adapter.getActivationHints(),
+      checkedAt,
+    };
+  }
+
+  if (!params.videoPath || !fs.existsSync(params.videoPath)) {
+    return {
+      enabled: true,
+      attempted: false,
+      published: false,
+      privacyLevel,
+      error: `Không tìm thấy file video: ${params.videoPath}`,
+      checkedAt,
+    };
+  }
+
+  const res = await adapter.publish(
+    { accessToken },
+    {
+      videoUrl: "",
+      videoPath: params.videoPath,
+      title: params.title,
+      description: params.description,
+      hashtags: params.hashtags,
+      privacyLevel,
+    }
+  );
+
+  return {
+    enabled: true,
+    attempted: true,
+    published: res.success,
+    privacyLevel,
+    publishId: res.platformPostId,
+    url: res.url,
+    error: res.error,
+    activationHints: res.activationHints,
+    checkedAt,
+  };
+}

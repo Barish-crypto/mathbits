@@ -33,6 +33,7 @@ import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import { learnFromGrokVisionQa } from "./dynamicQaLearner.js";
+import { autoPublishToTikTok, isTikTokAutoPublishEnabled, type M811TikTokAutoPublishResult } from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import {
   loadLearningDomainStats,
@@ -1146,6 +1147,22 @@ export class M811AutonomousCreatorService {
         visualFrameQa,
       });
 
+      let tiktokAutoPublish: M811TikTokAutoPublishResult | null = null;
+      if (renderedMp4Path && isTikTokAutoPublishEnabled()) {
+        const ttMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
+        const growthCaption = ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, "vi");
+        const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
+        tiktokAutoPublish = await autoPublishToTikTok({
+          videoPath: renderedMp4Path,
+          title: growthCaption,
+          description: ttMeta?.description,
+          hashtags: growthHashtags,
+        });
+        if (!tiktokAutoPublish.published && tiktokAutoPublish.error) {
+          job.warnings.push(`TikTok Auto-Publish: ${tiktokAutoPublish.error}`);
+        }
+      }
+
       const qualityReportPath = path.join(jobArtifactDir, "quality_and_provenance.json");
       atomicWriteJson(qualityReportPath, {
         schemaVersion: M811_SCHEMA_VERSION,
@@ -1159,6 +1176,7 @@ export class M811AutonomousCreatorService {
         qualityReport: qr,
         visualFrameQa,
         grokVisionQa,
+        tiktokAutoPublish,
         musicAttribution,
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,

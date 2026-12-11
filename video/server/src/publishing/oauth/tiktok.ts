@@ -1,3 +1,4 @@
+import fs from "node:fs";
 import { logger } from "../../utils/logger.js";
 import { isUsableSecret, withRetryAndTimeout } from "../../providers/providerUtils.js";
 import {
@@ -123,29 +124,40 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
       };
     }
     try {
-      logger.info("TikTok publish start", { title: request.title });
-      // Direct Post (simplified): inbox/upload query then publish.
+      const useFileUpload = Boolean(request.videoPath && fs.existsSync(request.videoPath));
+      const privacyLevel = request.privacyLevel || process.env.TIKTOK_PRIVACY_LEVEL || "PUBLIC_TO_EVERYONE";
+      logger.info("TikTok publish start", { title: request.title, mode: useFileUpload ? "FILE_UPLOAD" : "PULL_FROM_URL", privacyLevel });
+
       const result = await withRetryAndTimeout(
         async (signal) => {
+          const videoBytes = useFileUpload ? fs.readFileSync(request.videoPath!) : null;
+          const sourceInfo = videoBytes
+            ? {
+                source: "FILE_UPLOAD",
+                video_size: videoBytes.byteLength,
+                chunk_size: videoBytes.byteLength,
+                total_chunk_count: 1,
+              }
+            : {
+                source: "PULL_FROM_URL",
+                video_url: request.videoUrl,
+              };
+
           const init = await fetch(`${this.apiBase}/v2/post/publish/video/init/`, {
             method: "POST",
             headers: {
               Authorization: `Bearer ${tokens.accessToken}`,
-              "Content-Type": "application/json",
+              "Content-Type": "application/json; charset=UTF-8",
             },
             body: JSON.stringify({
               post_info: {
-                title: request.title,
-                description: `${request.description || ""} ${(request.hashtags || []).join(" ")}`.trim(),
-                privacy_level: process.env.TIKTOK_PRIVACY_LEVEL || "SELF_ONLY",
+                title: `${request.title} ${(request.hashtags || []).join(" ")}`.trim().slice(0, 2200),
+                privacy_level: privacyLevel,
                 disable_duet: false,
                 disable_comment: false,
                 disable_stitch: false,
               },
-              source_info: {
-                source: "PULL_FROM_URL",
-                video_url: request.videoUrl,
-              },
+              source_info: sourceInfo,
             }),
             signal,
           });
@@ -153,16 +165,37 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
             throw new Error(`TikTok publish init failed: ${init.status} ${await init.text()}`);
           }
           const data = (await init.json()) as {
-            data?: { publish_id?: string };
-            error?: { message?: string };
+            data?: { publish_id?: string; upload_url?: string };
+            error?: { code?: string; message?: string };
           };
           const publishId = data.data?.publish_id;
           if (!publishId) {
             throw new Error(data.error?.message || "TikTok publish_id missing");
           }
+
+          if (videoBytes) {
+            const uploadUrl = data.data?.upload_url;
+            if (!uploadUrl) {
+              throw new Error("TikTok FILE_UPLOAD init response missing upload_url");
+            }
+            const total = videoBytes.byteLength;
+            const putRes = await fetch(uploadUrl, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "video/mp4",
+                "Content-Length": String(total),
+                "Content-Range": `bytes 0-${total - 1}/${total}`,
+              },
+              body: new Uint8Array(videoBytes),
+              signal,
+            });
+            if (!putRes.ok) {
+              throw new Error(`TikTok video PUT upload failed: ${putRes.status} ${await putRes.text()}`);
+            }
+          }
           return publishId;
         },
-        { label: "tiktok:publish", retries: 1, timeoutMs: 60_000 }
+        { label: "tiktok:publish", retries: 1, timeoutMs: 120_000 }
       );
 
       return {

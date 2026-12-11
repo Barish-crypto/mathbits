@@ -28,10 +28,13 @@ export interface OAuthAccountProfile {
 
 export interface PublishRequest {
   videoUrl: string;
+  /** Optional local MP4 path for direct FILE_UPLOAD (used by TikTok Content Posting API). */
+  videoPath?: string;
   title: string;
   description?: string;
   hashtags?: string[];
   thumbnailUrl?: string;
+  privacyLevel?: "PUBLIC_TO_EVERYONE" | "MUTUAL_FOLLOW_FRIENDS" | "FOLLOWER_OF_CREATOR" | "SELF_ONLY";
 }
 
 export interface PublishResult {

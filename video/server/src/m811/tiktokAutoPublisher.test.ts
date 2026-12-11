@@ -1,0 +1,89 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { autoPublishToTikTok } from "./tiktokAutoPublisher.js";
+import { TikTokOAuthAdapter } from "../publishing/oauth/tiktok.js";
+
+describe("M8.11 TikTok Auto-Publisher", () => {
+  it("stays disabled by default when M811_TIKTOK_AUTO_PUBLISH is not set", async () => {
+    const prev = process.env.M811_TIKTOK_AUTO_PUBLISH;
+    delete process.env.M811_TIKTOK_AUTO_PUBLISH;
+    try {
+      const res = await autoPublishToTikTok({
+        videoPath: "/nonexistent.mp4",
+        title: "Test",
+      });
+      assert.equal(res.enabled, false);
+      assert.equal(res.attempted, false);
+      assert.equal(res.published, false);
+    } finally {
+      if (prev === undefined) delete process.env.M811_TIKTOK_AUTO_PUBLISH;
+      else process.env.M811_TIKTOK_AUTO_PUBLISH = prev;
+    }
+  });
+
+  it("uploads local MP4 via TikTok FILE_UPLOAD init + PUT when enabled", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-"));
+    const mp4 = path.join(tmpDir, "experience.mp4");
+    fs.writeFileSync(mp4, Buffer.from("fake-mp4-bytes-123456"));
+
+    const prevFlag = process.env.M811_TIKTOK_AUTO_PUBLISH;
+    const prevKey = process.env.TIKTOK_CLIENT_KEY;
+    const prevSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const prevToken = process.env.TIKTOK_ACCESS_TOKEN;
+    const prevPrivacy = process.env.TIKTOK_PRIVACY_LEVEL;
+    const origFetch = globalThis.fetch;
+
+    process.env.M811_TIKTOK_AUTO_PUBLISH = "1";
+    process.env.TIKTOK_CLIENT_KEY = "real_client_key_123456";
+    process.env.TIKTOK_CLIENT_SECRET = "real_client_secret_123456";
+    process.env.TIKTOK_ACCESS_TOKEN = "act.real_tiktok_token_123456";
+    process.env.TIKTOK_PRIVACY_LEVEL = "PUBLIC_TO_EVERYONE";
+
+    const calls: Array<{ url: string; method: string; body?: string; contentRange?: string | null }> = [];
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method || "GET";
+      const headers = new Headers(init?.headers);
+      if (url.includes("/v2/post/publish/video/init/")) {
+        calls.push({ url, method, body: typeof init?.body === "string" ? init.body : undefined });
+        return new Response(
+          JSON.stringify({ data: { publish_id: "pub_123", upload_url: "https://upload.tiktok.test/put/1" } }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      calls.push({ url, method, contentRange: headers.get("Content-Range") });
+      return new Response("", { status: 201 });
+    }) as typeof fetch;
+
+    try {
+      const res = await autoPublishToTikTok({
+        videoPath: mp4,
+        title: "Bức xạ nền vũ trụ",
+        hashtags: ["#MathBits", "#ThienVan"],
+        adapter: new TikTokOAuthAdapter(),
+      });
+      assert.equal(res.enabled, true);
+      assert.equal(res.attempted, true);
+      assert.equal(res.published, true);
+      assert.equal(res.publishId, "pub_123");
+      assert.equal(res.privacyLevel, "PUBLIC_TO_EVERYONE");
+      assert.equal(calls.length, 2);
+      const initPayload = JSON.parse(calls[0]!.body || "{}");
+      assert.equal(initPayload.source_info.source, "FILE_UPLOAD");
+      assert.equal(initPayload.post_info.privacy_level, "PUBLIC_TO_EVERYONE");
+      assert.equal(calls[1]!.method, "PUT");
+      assert.match(calls[1]!.contentRange || "", /^bytes 0-\d+\/\d+$/);
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevFlag === undefined) delete process.env.M811_TIKTOK_AUTO_PUBLISH; else process.env.M811_TIKTOK_AUTO_PUBLISH = prevFlag;
+      if (prevKey === undefined) delete process.env.TIKTOK_CLIENT_KEY; else process.env.TIKTOK_CLIENT_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.TIKTOK_CLIENT_SECRET; else process.env.TIKTOK_CLIENT_SECRET = prevSecret;
+      if (prevToken === undefined) delete process.env.TIKTOK_ACCESS_TOKEN; else process.env.TIKTOK_ACCESS_TOKEN = prevToken;
+      if (prevPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL; else process.env.TIKTOK_PRIVACY_LEVEL = prevPrivacy;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+});
