@@ -477,7 +477,7 @@ export async function renderViralMotionVideoOnly(params: {
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],
       crispr: [["ENZYME", "Cas9 + sgRNA"], ["MỤC TIÊU", "PAM (NGG)"], ["SỬA CHỮA", "Cắt đôi -> HDR/NHEJ"]],
-      quantum: [["TRẠNG THÁI", "|Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
+      quantum: [["TRẠNG THÁI", "|Ψ⁻> = (|↑↓>-|↓↑>)/√2"], ["BELL CHSH", "S = 2√2 ≈ 2.83 > 2"], ["ĐO LƯỜNG", "Khóa spin ngược tức thì"]],
       doubleslit: [["CÔNG THỨC", "d · sin(θ) = m · λ"], ["CƯỜNG ĐỘ", "I = I₀ cos²(Δφ/2)"], ["QUAN SÁT", "Sóng <-> 2 vạch"]],
       transformer: [["CÔNG THỨC", "softmax(QKᵀ/√d_k)V"], ["CƠ CHẾ", "Multi-Head Q/K/V"], ["XỬ LÝ", "Song song"]],
       gametheory: [["CÂN BẰNG NASH", "(Phản bội, Phản bội)"], ["TỐI ƯU PARETO", "(Hợp tác, Hợp tác)"], ["CHIẾN LƯỢC LẶP", "Tit-for-Tat -> Hợp tác"]],

@@ -401,7 +401,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "doppler_effect",
     match: /doppler/i,
     domain: "physics",
-    keyFormula: "KEY: f' = f · (v ± v_o) / (v ∓ v_s)  |  Âm thanh ~343 m/s",
+    keyFormula: "KEY: f' = f · (v ± v_o) / (v ± v_s)  |  Âm thanh ~343 m/s",
     statPills: [["LAO TỚI", "Sóng nén -> Cao"], ["CHẠY XA", "Sóng giãn -> Trầm"], ["VŨ TRỤ", "Dịch đỏ Redshift"]],
     scenes: [
       {
@@ -414,7 +414,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Công thức Doppler & Tiếng nổ siêu thanh Mach 1",
         purpose: "f' = f·(v)/(v - v_s); khi v_s >= v sóng chồng chất tạo sóng xung kích nón Mach.",
         script: "Nếu vật bay nhanh bằng hoặc vượt tốc độ âm thanh 343 m/s, các vòng sóng chồng khít lên nhau tạo ra bức tường sóng xung kích nổ vang trời!",
-        cards: ["Công thức tổng quát: f' = f · (v ± v_o) / (v ∓ v_s)", "v_s = v (Mach 1): mặt sóng chồng khít tạo Sonic Boom", "Cả sóng cơ (âm thanh) lẫn sóng điện từ đều có hiệu ứng Doppler"],
+        cards: ["Công thức tổng quát: f' = f · (v ± v_o) / (v ± v_s)", "v_s = v (Mach 1): mặt sóng chồng khít tạo Sonic Boom", "Cả sóng cơ (âm thanh) lẫn sóng điện từ đều có hiệu ứng Doppler"],
       },
       {
         title: "3. Từ Súng bắn tốc độ, Siêu âm tim tới Vũ trụ giãn nở",
@@ -538,20 +538,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "gradient_descent",
     match: /gradient\s*descent/i,
     domain: "ai",
-    keyFormula: "KEY: θ_(t+1) = θ_t - η · ∇L(θ_t)  |  Đi ngược hướng dốc để cực tiểu Loss",
-    statPills: [["CẬP NHẬT", "θ = θ - η·∇L"], ["LEARNING RATE", "η quá lớn => Vọt"], ["BIẾN THỂ", "SGD / Adam"]],
+    keyFormula: "KEY: θ_(t+1) = θ_t - η · grad L(θ_t)  |  Đi ngược hướng dốc để cực tiểu Loss",
+    statPills: [["CẬP NHẬT", "θ = θ - η·grad L"], ["LEARNING RATE", "η quá lớn => Vọt"], ["BIẾN THỂ", "SGD / Adam"]],
     scenes: [
       {
         title: "1. Xuống núi giữa sương mù bằng cách dò độ dốc!",
         purpose: "Mục tiêu huấn luyện AI là tìm trọng số θ sao cho hàm mất mát Loss(θ) thấp nhất.",
         script: "Huấn luyện AI giống như đi xuống đáy thung lũng giữa sương mù. Ta tính đạo hàm Gradient tại chỗ đang đứng rồi bước ngược chiều dốc lên!",
-        cards: ["Hàm mất mát L(θ) đo độ sai lệch giữa dự đoán và đáp án", "Gradient ∇L(θ) chỉ hướng dốc LÊN nhanh nhất", "Đi ngược chiều -∇L(θ) giúp hạ dần sai số về cực tiểu"],
+        cards: ["Hàm mất mát L(θ) đo độ sai lệch giữa dự đoán và đáp án", "Gradient grad L(θ) chỉ hướng dốc LÊN nhanh nhất", "Đi ngược chiều -grad L(θ) giúp hạ dần sai số về cực tiểu"],
       },
       {
         title: "2. Tốc độ học η: Quá nhỏ thì lê bước, quá lớn thì văng!",
         purpose: "Chọn Learning Rate η quyết định tốc độ hội tụ hay phân kỳ dao động.",
         script: "Bước nhảy Learning Rate quá nhỏ khiến mô hình học chậm rì; nhưng quá lớn sẽ nhảy vọt qua đáy thung lũng làm sai số nổ tung!",
-        cards: ["Công thức cốt lõi: θ_mới = θ_cũ - η · ∇L(θ_cũ)", "η quá nhỏ => hội tụ chậm, dễ kẹt ở cực tiểu địa phương", "η quá lớn => dao động mạnh quanh đáy hoặc phân kỳ"],
+        cards: ["Công thức cốt lõi: θ_mới = θ_cũ - η · grad L(θ_cũ)", "η quá nhỏ => hội tụ chậm, dễ kẹt ở cực tiểu địa phương", "η quá lớn => dao động mạnh quanh đáy hoặc phân kỳ"],
       },
       {
         title: "3. Mini-Batch SGD & Adam huấn luyện mọi LLM hiện đại",
@@ -895,7 +895,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "neutron_star_pulsar",
     match: /neutron\s*star|pulsar/i,
     domain: "astronomy",
-    keyFormula: "KEY: L = I · ω = Hằng số  |  R ≈ 10–12 km, M ≈ 1.4–2 M_☉, quay tới 716 vòng/s",
+    keyFormula: "KEY: L = I · ω = Hằng số  |  R ≈ 10–12 km, M ≈ 1.4–2 M_Sun, quay tới 716 vòng/s",
     statPills: [["BÁN KÍNH", "~10 – 12 km"], ["MẬT ĐỘ", "~10¹⁴ g/cm³"], ["TỐC ĐỘ QUAY", "Lên tới 716 Hz"]],
     scenes: [
       {

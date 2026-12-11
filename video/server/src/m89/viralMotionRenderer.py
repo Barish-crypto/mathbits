@@ -5066,7 +5066,7 @@ def draw_quantum_stage(
         draw.ellipse([bx0, by0, bx1, by1], fill=fill, outline=outline, width=width)
 
     headers = [
-        "VƯỚNG VÍU LƯỢNG TỬ: CẶP QUBIT A-B CHỒNG CHẤT |Ψ⁻⟩",
+        "VƯỚNG VÍU LƯỢNG TỬ: CẶP QUBIT A-B CHỒNG CHẤT |Ψ⁻>",
         "ĐO LƯỜNG SỤP ĐỔ HÀM SÓNG & VI PHẠM BẤT ĐẲNG THỨC BELL",
         "MẬT MÃ LƯỢNG TỬ QKD: ĐỒNG BỘ TỨC THÌ, KHÔNG VƯỢT C",
     ]
@@ -5116,7 +5116,7 @@ def draw_quantum_stage(
     mid_x = (qa_cx + qb_cx) // 2
 
     # Periodic measurement collapse cycle:
-    # Superposition spin -> sharp measurement trigger -> locked opposite spins (|↑⟩ vs |↓⟩)
+    # Superposition spin -> sharp measurement trigger -> locked opposite spins (|↑> vs |↓>)
     cycle_speed = 0.48 if scene_idx == 0 else (0.58 if scene_idx == 1 else 0.52)
     cycle_val = t * cycle_speed
     cycle_idx = int(math.floor(cycle_val))
@@ -5201,7 +5201,7 @@ def draw_quantum_stage(
             draw.text((mid_x - 134, qkd_y + 5), f"QKD KEY A:{shown_a[:5]} | B:{shown_b[:5]}", font=fonts["mono_xs"], fill=emerald)
         else:
             lbl_y = max(work_y0 + 6, q_cy - wave_amp - 36)
-            badge_txt = "SỤP ĐỔ TỨC THÌ: KHÓA SPIN!" if collapsed else "CHỒNG CHẤT |Ψ⁻⟩ = (|↑↓⟩-|↓↑⟩)/√2"
+            badge_txt = "SỤP ĐỔ TỨC THÌ: KHÓA SPIN!" if collapsed else "CHỒNG CHẤT |Ψ⁻> = (|↑↓>-|↓↑>)/√2"
             b_col = gold if collapsed else violet
             b_fill = (44, 32, 10) if collapsed else (26, 18, 54)
             bw_half = min(int(wave_span * 0.48), 185)
@@ -5249,16 +5249,16 @@ def draw_quantum_stage(
             spin_ang = t * 5.4 + (0.0 if is_left else math.pi)
             vx = int(cx + math.cos(spin_ang) * vec_len * 0.82)
             vy = int(cy + math.sin(spin_ang) * vec_len)
-            # Ghost opposite vector to emphasize superposition |↑⟩ + |↓⟩
+            # Ghost opposite vector to emphasize superposition |↑> + |↓>
             gx = int(cx - math.cos(spin_ang) * vec_len * 0.65)
             gy = int(cy - math.sin(spin_ang) * vec_len * 0.8)
             draw.line([(cx, cy), (gx, gy)], fill=lerp_rgb(violet, (20, 30, 60), 0.45), width=3)
             draw.line([(cx, cy), (vx, vy)], fill=cyan_bright if is_left else violet, width=6)
             safe_ellipse([vx - 8, vy - 8, vx + 8, vy + 8], fill=(255, 255, 255), outline=primary_col, width=2)
-            state_txt = "|↑⟩+|↓⟩"
+            state_txt = "|↑>+|↓>"
             state_badge_col = violet
         else:
-            # Collapsed & locked strictly to |↑⟩ or |↓⟩
+            # Collapsed & locked strictly to |↑> or |↓>
             vy = cy - vec_len if spin_up else cy + vec_len
             vx = cx
             draw.line([(cx, cy + (vec_len // 2 if spin_up else -vec_len // 2)), (vx, vy)], fill=state_col, width=7)
@@ -5269,7 +5269,7 @@ def draw_quantum_stage(
             else:
                 draw.polygon([(vx, vy + 6), (vx - ah, vy - ah), (vx + ah, vy - ah)], fill=state_col)
             safe_ellipse([cx - 6, cy - 6, cx + 6, cy + 6], fill=(255, 255, 255))
-            state_txt = "|↑⟩ UP" if spin_up else "|↓⟩ DOWN"
+            state_txt = "|↑> UP" if spin_up else "|↓> DOWN"
             state_badge_col = state_col
 
         # Scene 1: animated measurement laser probe aiming at Qubit A/B
@@ -5335,7 +5335,7 @@ def draw_quantum_stage(
     # 4) Bottom narrative card
     safe_round_rect([x0 + pad, card_y0, x1 - pad, card_y1], radius=16, fill=(15, 23, 46), outline=cyan if scene_idx != 1 else gold, width=2)
     if scene_idx == 0:
-        c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2"
+        c_title = "Cặp hạt A-B chia sẻ 1 hàm sóng duy nhất |Ψ⁻> = (|↑↓> - |↓↑>)/√2"
         c_sub = "Trước khi đo, cả hai đều chồng chất — đo A lập tức xác định spin ngược của B"
     elif scene_idx == 1:
         c_title = "Thí nghiệm Bell chứng minh CHSH S = 2√2 ≈ 2.83 > 2 (Nobel Vật lý 2022)"
@@ -6931,7 +6931,7 @@ def draw_rsa_stage(
         prb = draw.textbbox((0, 0), pr_lbl, font=fonts["mono_xs"])
         draw.text((lock_cx - (prb[2] - prb[0]) // 2, flow_y - lock_rad - 34), pr_lbl, font=fonts["mono_xs"], fill=emerald)
 
-        pkt_txt = "M = 65 ✓" if unlocked_done else "C = 2790"
+        pkt_txt = "M = 65 (OK)" if unlocked_done else "C = 2790"
         pkt_col = emerald if unlocked_done else gold
         pb = draw.textbbox((0, 0), pkt_txt, font=fonts["mono_xs"])
         pw = pb[2] - pb[0] + 20
@@ -7099,7 +7099,7 @@ def main() -> None:
         "dijkstra": "KEY: d[v] = min(d[v], d[u] + w(u,v))  |  O((V+E) log V)",
         "fibonacci": "KEY: φ = (1 + √5) / 2 ≈ 1.618  |  F(n+1)/F(n) → φ  |  137.5°",
         "crispr": "KEY: Cas9 + sgRNA + PAM (NGG) -> Cut -> Repair",
-        "quantum": "KEY: |Ψ⁻⟩ = (|↑↓⟩ - |↓↑⟩)/√2 | Bell S = 2√2 > 2",
+        "quantum": "KEY: |Ψ⁻> = (|↑↓> - |↓↑>)/√2 | Bell S = 2√2 > 2",
         "doubleslit": "KEY: d · sin(θ) = m · λ | Giao thoa sóng-hạt",
         "transformer": "KEY: Attention(Q,K,V) = softmax(QKᵀ/√d_k)V",
         "gametheory": "KEY: Nash: (Phản bội, Phản bội) | Tit-for-Tat -> Hợp tác",

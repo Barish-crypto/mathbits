@@ -170,6 +170,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /transformer|self attention|neural attention|co che chu y/, title: "Kiến trúc Transformer & Cơ chế Self-Attention trong AI" },
   { pattern: /neural network|forward propagation|mang no ron/, title: "Lan truyền thuận của mạng nơ-ron & Huấn luyện" },
   { pattern: /\ba\*|\bastar\b|pathfinding/, title: "Thuật toán tìm đường A* — Heuristic & Tránh vật cản" },
+  { pattern: /crispr|cas9|gene\s*edit|chinh sua gen/, title: "CRISPR-Cas9 — Chiếc kéo Sinh học Chỉnh sửa Gen" },
   { pattern: /\bdna\b|double helix|base pairing|replication/, title: "Nhân đôi DNA, Bắt cặp bổ sung & Dịch mã gen" },
   { pattern: /projectile motion|nem xien|ballistic/, title: "Chuyển động ném xiên — Động lực học RK4 & Trọng trường" },
   { pattern: /genetic algorithm|thuat toan di truyen/, title: "Thuật toán di truyền — Tiến hóa quần thể có kiểm soát" },
@@ -187,7 +188,8 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /double\s*slit|two\s*slit|khe\s*kep/, title: "Thí nghiệm Hai Khe — Lưỡng tính Sóng-Hạt Lượng tử" },
   { pattern: /quantum|wave particle duality/, title: "Lưỡng tính sóng-hạt trong Vật lý lượng tử" },
   { pattern: /solar system|kepler|planetary orbit/, title: "Hệ Mặt Trời — Quỹ đạo hành tinh theo Kepler" },
-  { pattern: /atomic structure|ph scale|bohr|chemistry/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
+  { pattern: /atomic structure|ph scale|bohr/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
+  { pattern: /action\s*potential|dien the hoat dong|xung than kinh/, title: "Điện thế Hoạt động Nơ-ron — Tín hiệu Thần kinh" },
   { pattern: /sha-?256|cryptographic hash/, title: "Hàm băm mật mã SHA-256 & Hiệu ứng tuyết lở" },
   { pattern: /chemical kinetics|reaction rate|arrhenius/, title: "Động hóa học — Tốc độ phản ứng & Phương trình Arrhenius" },
   { pattern: /acid base|ph titration/, title: "Cân bằng axit-bazơ & Thang đo pH" },
@@ -197,7 +199,6 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /black\s*hole|event\s*horizon|schwarzschild|ho den/, title: "Hố Đen & Chân Trời Sự Kiện — Bán kính Schwarzschild" },
   { pattern: /pagerank|page\s*rank|xep hang trang/, title: "Thuật toán PageRank — Cách Google xếp hạng cả Internet" },
   { pattern: /fibonacci|golden\s*ratio|ty le vang/, title: "Dãy Fibonacci & Tỷ lệ Vàng φ = 1.618 trong Tự nhiên" },
-  { pattern: /crispr|cas9|gene\s*edit|chinh sua gen/, title: "CRISPR-Cas9 — Chiếc kéo Sinh học Chỉnh sửa Gen" },
   { pattern: /game\s*theory|prisoner\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi/, title: "Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân" },
   { pattern: /\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai/, title: "Mã hóa Khóa Công khai RSA — Bí mật Bảo vệ cả Internet" },
   { pattern: /chaos\s*theory|butterfly\s*effect|lorenz\s*attractor|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/, title: "Lý thuyết Hỗn loạn & Hiệu ứng Cánh bướm — Hệ Lorenz" },
@@ -209,15 +210,17 @@ export function localizeTopicTitle(
   locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
 ): string {
   if (locale !== "vi") return rawTitle || rawTopic;
+  // Check exact Wave 48-49 curated STEM registry FIRST (matched strictly on rawTopic before rawTitle)
+  // so legacy broad patterns (e.g. "dna", "chemistry") can never hijack Epigenetics or Solid-State Battery.
+  const curatedViTitle = resolveCuratedVietnameseTitle(findCuratedStemSpec(rawTopic || rawTitle));
+  if (curatedViTitle) {
+    return curatedViTitle;
+  }
   const combined = foldKey(`${rawTopic} ${rawTitle}`);
   for (const entry of CURATED_TOPIC_TITLES_VI) {
     if (entry.pattern.test(combined)) {
       return entry.title;
     }
-  }
-  const curatedViTitle = resolveCuratedVietnameseTitle(findCuratedStemSpec(`${rawTopic} ${rawTitle}`));
-  if (curatedViTitle) {
-    return curatedViTitle;
   }
   const cleaned = (rawTitle || rawTopic)
     .replace(/\s*[—-]\s*Multi-Modal Interactive Experience$/i, "")
@@ -767,7 +770,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 22. Quantum Entanglement — Bell Pair, Bell Inequality & No-Communication Theorem
   qe_spooky_pair: {
     title: "1. Hai hạt cách nhau cả thiên hà vẫn đồng bộ tức thì!",
-    purpose: "Trạng thái Bell |Φ+⟩ khóa chặt spin 2 hạt bất chấp khoảng cách không gian.",
+    purpose: "Trạng thái Bell |Φ+> khóa chặt spin 2 hạt bất chấp khoảng cách không gian.",
     script:
       "Tạo ra một cặp hạt vướng víu lượng tử rồi tách xa hàng tỷ km — ngay khi đo spin hạt thứ nhất, trạng thái hạt còn lại lập tức được xác định tức thì!",
   },

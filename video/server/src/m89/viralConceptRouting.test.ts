@@ -242,6 +242,81 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(desc, /Monty Hall|cửa|2\/3|50\/50/i, `Expected authentic Monty Hall TikTok caption, got: ${desc}`);
   });
 
+  it("CATALOG-WIDE GUARDRAIL (66/66): zero English cover titles, zero M31 TikTok caption hijacks, and zero Pillow .notdef tofu glyphs", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const titleIssues: string[] = [];
+    const captionIssues: string[] = [];
+
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const exp = await composer.composeFromTopic({ topic: entry.topic });
+      const titleVi = localizeTopicTitle(exp.title, entry.topic, "vi");
+      const tLow = entry.topic.toLowerCase();
+
+      // Must be localized into Vietnamese (not raw English passthrough)
+      if (titleVi === entry.topic || (/^[A-Za-z0-9\s\-&:+/()]+$/.test(titleVi) && !/sao neutron/i.test(titleVi))) {
+        titleIssues.push(`UNLOCALIZED_TITLE: ${entry.topic} => ${titleVi}`);
+      }
+      if (/bohr|thang đo ph/i.test(titleVi) && !/atomic|ph\b|bohr/.test(tLow)) {
+        titleIssues.push(`TITLE_BOHR_HIJACK: ${entry.topic} => ${titleVi}`);
+      }
+      if (/nhân đôi dna|dịch mã gen/i.test(titleVi) && !/dna/.test(tLow)) {
+        titleIssues.push(`TITLE_DNA_HIJACK: ${entry.topic} => ${titleVi}`);
+      }
+
+      const m31 = await runM31TikTokIntegration({
+        experience: exp,
+        research: null,
+        locale: "vi",
+      });
+      const desc = m31.distribution.tiktokMetadata.description;
+      if (/f'\(x\)|∫x\^2/i.test(desc) && !/calculus|derivative|integral/.test(tLow)) {
+        captionIssues.push(`CAP_CALC_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+      if (/sao hỏa|ném xiên/i.test(desc) && !/projectile/.test(tLow)) {
+        captionIssues.push(`CAP_PROJ_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+      if (/bohr|thang đo ph/i.test(desc) && !/atomic|ph\b|bohr/.test(tLow)) {
+        captionIssues.push(`CAP_BOHR_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+      if (/bitcoin|sha-?256/i.test(desc) && !/bitcoin/.test(tLow)) {
+        captionIssues.push(`CAP_BTC_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+      if (/sao mộc|kepler/i.test(desc) && !/solar|kepler/.test(tLow)) {
+        captionIssues.push(`CAP_SOLAR_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+      if (/nhân đôi dna|bộ ba codon/i.test(desc) && !/dna/.test(tLow)) {
+        captionIssues.push(`CAP_DNA_HIJACK: ${entry.topic} => ${desc.split("\n")[0]}`);
+      }
+    }
+
+    assert.deepEqual(titleIssues, [], `Cover/title localization defects:\n${titleIssues.join("\n")}`);
+    assert.deepEqual(captionIssues, [], `TikTok M31 caption hijack defects:\n${captionIssues.join("\n")}`);
+
+    // Verify ZERO Pillow .notdef tofu glyphs across all rendered strings in registry, localization & renderer
+    const tofuCheck = [
+      "import sys, pathlib",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "fonts = v.build_fonts(1.0)",
+      "files = ['src/m87/curatedStemRegistry.ts', 'src/m89/viralMotionRenderer.py', 'src/m89/videoLocalization.ts', 'src/m89/viralMotionBridge.ts']",
+      "raw = ''",
+      "for fp in files:",
+      "    for line in pathlib.Path(fp).read_text(encoding='utf-8').splitlines():",
+      "        s = line.strip()",
+      "        if s.startswith('//') or s.startswith('#') or s.startswith('*'): continue",
+      "        raw += line",
+      "chars = sorted(set(ch for ch in raw if ord(ch) > 127))",
+      "for k in ('bold_sm', 'reg_sm', 'mono_xs'):",
+      "    f = fonts[k]",
+      "    notdef = bytes(f.getmask('\\uffff'))",
+      "    bad = [(c, hex(ord(c))) for c in chars if bytes(f.getmask(c)) == notdef]",
+      "    assert not bad, f'Tofu glyphs found in {k}: {bad}'",
+      "print('OK_ZERO_TOFU_GLYPHS')",
+    ].join("\n");
+    const tofuOut = execFileSync("python", ["-c", tofuCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    assert.match(tofuOut, /OK_ZERO_TOFU_GLYPHS/);
+  });
+
   it("TikTok post_ready hashtag formatter always prefixes every tag with #", () => {
     assert.equal(
       formatTikTokHashtagsLine(["MathBits", "#ThuatToan", "  STEM  ", ""]),
