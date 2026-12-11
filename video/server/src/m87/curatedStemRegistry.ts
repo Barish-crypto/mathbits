@@ -23,6 +23,8 @@ export type CuratedDiagramType =
   | "bell_curve"
   | "loss_valley"
   | "wave_pulse"
+  | "light_clock"
+  | "meissner_levitation"
   | "clusters"
   | "mandelbrot_set"
   | "crypto_exchange"
@@ -64,8 +66,8 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   monte_carlo_pi: "dart_circle",
   gradient_descent: "loss_valley",
   doppler_effect: "wave_pulse",
-  special_relativity: "wave_pulse",
-  superconductivity: "wave_pulse",
+  special_relativity: "light_clock",
+  superconductivity: "meissner_levitation",
   cosmic_microwave_background: "wave_pulse",
   kmeans_clustering: "clusters",
   diffusion_models: "clusters",

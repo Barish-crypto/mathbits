@@ -1350,6 +1350,79 @@ def _draw_stem_diagram(
         draw.ellipse([bx - 9, by - 9, bx + 9, by + 9], fill=gold, outline=(255, 255, 255), width=2)
         return
 
+    if diagram_type == "light_clock":
+        # Special Relativity Einstein Light Clock: stationary vertical photon (v=0) vs moving diagonal zig-zag photon (v=0.866c -> gamma=2)
+        pad_l = 28
+        mid_x = dx0 + int(dw * 0.36)
+        # Left panel: Stationary clock (v = 0)
+        lx0, lx1 = dx0 + pad_l, mid_x - 16
+        my_top, my_bot = dy0 + 54, dy1 - 38
+        draw.rounded_rectangle([lx0, dy0 + 30, lx1, dy1 - 24], radius=12, fill=(10, 22, 42), outline=slate, width=2)
+        draw.text((lx0 + 12, dy0 + 34), "v = 0  (Δt)", font=fonts["mono_xs"], fill=mint)
+        lcx = (lx0 + lx1) // 2
+        draw.line([(lcx - 36, my_top), (lcx + 36, my_top)], fill=(203, 213, 225), width=4)
+        draw.line([(lcx - 36, my_bot), (lcx + 36, my_bot)], fill=(203, 213, 225), width=4)
+        draw.line([(lcx, my_top + 4), (lcx, my_bot - 4)], fill=(45, 90, 90), width=2)
+        # Vertical bounce (2 full ticks per cycle)
+        ph_v = (t * 1.4) % 2.0
+        u_v = ph_v if ph_v <= 1.0 else (2.0 - ph_v)
+        py_v = int(lerp(my_bot - 6, my_top + 6, u_v))
+        draw.ellipse([lcx - 8, py_v - 8, lcx + 8, py_v + 8], fill=mint, outline=(255, 255, 255), width=2)
+
+        # Right panel: Moving clock at v = 0.866c (diagonal zig-zag path 2x longer -> 1 tick per cycle!)
+        rx0, rx1 = mid_x + 8, dx1 - pad_l
+        draw.rounded_rectangle([rx0, dy0 + 30, rx1, dy1 - 24], radius=12, fill=(14, 20, 44), outline=accent, width=2)
+        draw.text((rx0 + 14, dy0 + 34), "v = 0.866c  (Δt' = 2·Δt)", font=fonts["mono_xs"], fill=gold)
+        zx0, zx1 = rx0 + 28, rx1 - 28
+        z_mid = (zx0 + zx1) // 2
+        # Diagonal light path zig-zag
+        draw.line([(zx0, my_bot - 4), (z_mid, my_top + 4), (zx1, my_bot - 4)], fill=gold, width=3)
+        # Moving mirrors gliding across with photon
+        u_m = (t * 0.7) % 1.0  # Half frequency because hypotenuse is 2x longer at same speed c!
+        mx_cur = int(lerp(zx0, zx1, u_m))
+        draw.line([(mx_cur - 28, my_top), (mx_cur + 28, my_top)], fill=(203, 213, 225), width=4)
+        draw.line([(mx_cur - 28, my_bot), (mx_cur + 28, my_bot)], fill=(203, 213, 225), width=4)
+        py_m = int(lerp(my_bot - 6, my_top + 6, u_m * 2.0 if u_m <= 0.5 else (1.0 - u_m) * 2.0))
+        draw.ellipse([mx_cur - 9, py_m - 9, mx_cur + 9, py_m + 9], fill=gold, outline=(255, 255, 255), width=2)
+        return
+
+    if diagram_type == "meissner_levitation":
+        # Superconductivity Meissner Effect: levitating N/S magnet floating above T < Tc superconductor with expelled B-field lines
+        disc_w = min(220, int(dw * 0.42))
+        disc_h = 44
+        disc_y0 = cy + 28
+        disc_y1 = disc_y0 + disc_h
+        # Expelled magnetic field curves wrapping smoothly AROUND (never inside) the superconductor disc
+        for k_arc, (rx_a, ry_a) in enumerate(((disc_w // 2 + 34, 62), (disc_w // 2 + 70, 86))):
+            pts_l: List[Tuple[int, int]] = []
+            pts_r: List[Tuple[int, int]] = []
+            for i in range(25):
+                u = i / 24.0
+                ang = lerp(-math.pi * 0.42, math.pi * 0.48, u)
+                # Left & right symmetric expelled B-field arches curving around the disc
+                pts_r.append((int(cx + rx_a * math.cos(ang)), int(cy + 14 + ry_a * math.sin(ang))))
+                pts_l.append((int(cx - rx_a * math.cos(ang)), int(cy + 14 + ry_a * math.sin(ang))))
+            col_b = accent if k_arc == 0 else (56, 189, 248)
+            draw.line(pts_r, fill=col_b, width=2)
+            draw.line(pts_l, fill=col_b, width=2)
+        # Cooled Superconductor base disc (B = 0 inside)
+        draw.rounded_rectangle([cx - disc_w // 2, disc_y0, cx + disc_w // 2, disc_y1], radius=14, fill=(10, 44, 66), outline=accent, width=3)
+        draw.text((cx - 72, disc_y0 + 13), "SIÊU DẪN  (B = 0)", font=fonts["mono_xs"], fill=accent)
+        # Levitating Bar Magnet gently bobbing in mid-air above the superconductor
+        bob = int(7 * math.sin(t * 3.0))
+        mag_w, mag_h = 128, 36
+        my0 = cy - 48 + bob
+        my1 = my0 + mag_h
+        draw.rounded_rectangle([cx - mag_w // 2, my0, cx, my1], radius=8, fill=rose, outline=(254, 205, 211), width=2)
+        draw.rounded_rectangle([cx, my0, cx + mag_w // 2, my1], radius=8, fill=(37, 99, 235), outline=(191, 219, 254), width=2)
+        draw.text((cx - mag_w // 2 + 22, my0 + 8), "N", font=fonts["bold_xs"], fill=(255, 255, 255))
+        draw.text((cx + 24, my0 + 8), "S", font=fonts["bold_xs"], fill=(255, 255, 255))
+        # Subtle levitation cushion rings between magnet & superconductor
+        gap_y = (my1 + disc_y0) // 2
+        draw.line([(cx - 42, gap_y), (cx + 42, gap_y)], fill=gold, width=2)
+        draw.text((cx + disc_w // 2 + 78, my0 + 8), "LƠ LỬNG!", font=fonts["mono_xs"], fill=gold)
+        return
+
     if diagram_type == "wave_pulse":
         gx0, gx1 = dx0 + 24, dx1 - 24
         draw.line([(gx0, cy), (gx1, cy)], fill=slate, width=2)
