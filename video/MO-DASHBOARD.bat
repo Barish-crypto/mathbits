@@ -56,7 +56,7 @@ if defined LAN_IP (
 
 echo.
 echo ========================================
-echo  %BRAND_NAME% - M8.11 Autonomous Creator Studio (1080p 30fps)
+echo  %BRAND_NAME% - M8.11 Autonomous Creator Studio (1080p 60fps)
 echo  FE (Create Studio): %FE_URL%
 echo  BE bind: 0.0.0.0:%BE_PORT%
 echo  Brand: %BRAND_NAME% ^| Locale: %M89_VIDEO_LOCALE% ^| Audio: %FREE_AUDIO_MODE% (no voice)
