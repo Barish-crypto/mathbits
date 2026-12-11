@@ -14,13 +14,67 @@ export interface CuratedStemSceneSpec {
   cards: [string, string, string];
 }
 
+export type CuratedDiagramType =
+  | "tree_nodes"
+  | "ring_hash"
+  | "bell_curve"
+  | "wave_pulse"
+  | "clusters"
+  | "crypto_exchange"
+  | "molecular_rotor"
+  | "airflow_foil";
+
 export interface CuratedStemTopicSpec {
   id: string;
   match: RegExp;
   domain: "algorithms" | "mathematics" | "physics" | "ai" | "biology" | "chemistry" | "astronomy" | "cryptography";
+  diagramType?: CuratedDiagramType;
   keyFormula: string;
   statPills: [[string, string], [string, string], [string, string]];
   scenes: [CuratedStemSceneSpec, CuratedStemSceneSpec, CuratedStemSceneSpec];
+}
+
+const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
+  huffman_coding: "tree_nodes",
+  bloom_filter: "tree_nodes",
+  trie_autocomplete: "tree_nodes",
+  knapsack_dp: "tree_nodes",
+  merkle_tree: "tree_nodes",
+  consistent_hashing: "ring_hash",
+  euler_identity: "ring_hash",
+  lagrange_points: "ring_hash",
+  gravitational_lensing: "ring_hash",
+  central_limit_theorem: "bell_curve",
+  catalyst_activation: "bell_curve",
+  monte_carlo_pi: "bell_curve",
+  gradient_descent: "bell_curve",
+  doppler_effect: "wave_pulse",
+  special_relativity: "wave_pulse",
+  superconductivity: "wave_pulse",
+  cosmic_microwave_background: "wave_pulse",
+  kmeans_clustering: "clusters",
+  diffusion_models: "clusters",
+  q_learning: "clusters",
+  cnn_convolution: "clusters",
+  mandelbrot_fractal: "clusters",
+  diffie_hellman: "crypto_exchange",
+  zero_knowledge_proof: "crypto_exchange",
+  elliptic_curve_crypto: "crypto_exchange",
+  monty_hall: "crypto_exchange",
+  atp_synthase: "molecular_rotor",
+  mrna_vaccine: "molecular_rotor",
+  epigenetics: "molecular_rotor",
+  solid_state_battery: "molecular_rotor",
+  hydrogen_bonding: "molecular_rotor",
+  electrolysis_water: "molecular_rotor",
+  nuclear_fusion: "molecular_rotor",
+  bernoulli_principle: "airflow_foil",
+  neutron_star_pulsar: "airflow_foil",
+};
+
+export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {
+  if (!spec) return "tree_nodes";
+  return spec.diagramType ?? DIAGRAM_TYPE_BY_ID[spec.id] ?? "tree_nodes";
 }
 
 export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [

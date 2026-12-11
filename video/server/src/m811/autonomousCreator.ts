@@ -47,6 +47,15 @@ import {
   type M811TriggerResult,
 } from "./types.js";
 
+export function formatTikTokHashtagsLine(hashtags?: string[] | null): string {
+  if (!hashtags?.length) return "#MathBits";
+  const cleaned = hashtags
+    .map((h) => String(h).trim())
+    .filter(Boolean)
+    .map((h) => (h.startsWith("#") ? h : `#${h}`));
+  return cleaned.length > 0 ? cleaned.join(" ") : "#MathBits";
+}
+
 export function buildMusicAttribution(input: {
   title?: string | null;
   provider?: string | null;
@@ -952,7 +961,7 @@ export class M811AutonomousCreatorService {
         "vi"
       );
       const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-      const hashLine = tiktokMeta?.hashtags?.length ? tiktokMeta.hashtags.join(" ") : "#MathBits";
+      const hashLine = formatTikTokHashtagsLine(tiktokMeta?.hashtags);
       const captionBody = tiktokMeta?.description
         ? `${tiktokMeta.description}\n${hashLine}`
         : `${postTitle} ${hashLine}`;

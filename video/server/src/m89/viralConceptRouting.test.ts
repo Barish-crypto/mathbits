@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 
+import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
+import { CURATED_STEM_REGISTRY, resolveCuratedDiagramType, type CuratedDiagramType } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeSceneContent } from "./videoLocalization.js";
@@ -173,5 +176,56 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       if (visualMode === "mathematics" && !CALCULUS_RE.test(entry.topic)) offenders.push(`${entry.topic} -> mathematics`);
     }
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
+  });
+
+  it("All 8 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps to a valid archetype", () => {
+    const validTypes = new Set<CuratedDiagramType>([
+      "tree_nodes",
+      "ring_hash",
+      "bell_curve",
+      "wave_pulse",
+      "clusters",
+      "crypto_exchange",
+      "molecular_rotor",
+      "airflow_foil",
+    ]);
+    for (const spec of CURATED_STEM_REGISTRY) {
+      const dt = resolveCuratedDiagramType(spec);
+      assert.ok(validTypes.has(dt), `Curated topic ${spec.id} resolved invalid diagramType: ${dt}`);
+    }
+
+    const pyCheck = [
+      "import sys, numpy as np",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "fonts = v.build_fonts(1.0)",
+      "accent = (34, 211, 238)",
+      "archetypes = ('tree_nodes', 'ring_hash', 'bell_curve', 'wave_pulse', 'clusters', 'crypto_exchange', 'molecular_rotor', 'airflow_foil')",
+      "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
+      "    for dt in archetypes:",
+      "        frames = []",
+      "        for step in (0.15, 0.55, 0.85):",
+      "            im = Image.new('RGB', (W, H), (8, 12, 24))",
+      "            dr = ImageDraw.Draw(im)",
+      "            meta = {'diagramType': dt, 'conceptCards': ['Buoc 1: Khoi tao', 'Buoc 2: Xu ly luong', 'Buoc 3: Ket qua toi uu']}",
+      "            v.draw_concept_stage(dr, rect, step * 6.0, step, 0, accent, fonts, meta)",
+      "            frames.append(np.asarray(im.crop(rect), dtype=np.float32))",
+      "        d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
+      "        d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
+      "        assert max(d1, d2) > 0.3, f'{dt} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
+      "print('OK_ALL_8_ARCHETYPES')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
+    assert.match(out, /OK_ALL_8_ARCHETYPES/);
+  });
+
+  it("TikTok post_ready hashtag formatter always prefixes every tag with #", () => {
+    assert.equal(
+      formatTikTokHashtagsLine(["MathBits", "#ThuatToan", "  STEM  ", ""]),
+      "#MathBits #ThuatToan #STEM"
+    );
+    assert.equal(formatTikTokHashtagsLine([]), "#MathBits");
+    assert.equal(formatTikTokHashtagsLine(undefined), "#MathBits");
   });
 });
