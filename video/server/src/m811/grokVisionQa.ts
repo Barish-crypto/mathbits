@@ -31,7 +31,7 @@ export interface M811GrokVisionQaResult {
   error?: string;
 }
 
-const DEFAULT_MODEL = "grok-4.7";
+const DEFAULT_MODEL = "grok-4.3";
 const DEFAULT_BASE = "https://api.x.ai/v1";
 
 export function getXaiApiKey(): string | undefined {
@@ -166,6 +166,54 @@ Trả JSON thuần (không markdown):
 Nếu không có lỗi đáng kể, findings = [].`;
 }
 
+interface XaiModelInfo {
+  id: string;
+  created?: number;
+  input_modalities?: string[];
+  output_modalities?: string[];
+  prompt_text_token_price?: number;
+  completion_text_token_price?: number;
+}
+
+/**
+ * Auto model selection: if XAI_VISION_MODEL is set, use it. Otherwise pick the cheapest
+ * image-capable text-output model from xAI's catalog (prompt+completion price), newest on ties.
+ * Falls back to DEFAULT_MODEL when the catalog cannot be read.
+ */
+export async function resolveXaiVisionModel(params: {
+  apiKey: string;
+  baseUrl?: string;
+  fetchImpl?: typeof fetch;
+}): Promise<string> {
+  const explicit = process.env.XAI_VISION_MODEL?.trim();
+  if (explicit) return explicit;
+  const baseUrl = (params.baseUrl || process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
+  try {
+    const fetchFn = params.fetchImpl ?? fetch;
+    const res = await fetchFn(`${baseUrl}/language-models`, {
+      headers: { Authorization: `Bearer ${params.apiKey}` },
+    });
+    if (!res.ok) return DEFAULT_MODEL;
+    const body = (await res.json()) as { models?: XaiModelInfo[] };
+    const candidates = (body.models ?? []).filter(
+      (m) =>
+        (m.input_modalities ?? []).includes("image") &&
+        (m.output_modalities ?? []).includes("text") &&
+        !/multi-agent/i.test(m.id)
+    );
+    if (candidates.length === 0) return DEFAULT_MODEL;
+    candidates.sort((a, b) => {
+      const costA = (a.prompt_text_token_price ?? Infinity) + (a.completion_text_token_price ?? Infinity);
+      const costB = (b.prompt_text_token_price ?? Infinity) + (b.completion_text_token_price ?? Infinity);
+      if (costA !== costB) return costA - costB;
+      return (b.created ?? 0) - (a.created ?? 0);
+    });
+    return candidates[0]!.id;
+  } catch {
+    return DEFAULT_MODEL;
+  }
+}
+
 export async function runGrokVisionQa(params: {
   qaFramesDir: string;
   topic: string;
@@ -207,8 +255,8 @@ export async function runGrokVisionQa(params: {
     };
   }
 
-  const model = (process.env.XAI_VISION_MODEL || DEFAULT_MODEL).trim();
   const baseUrl = (process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
+  const model = await resolveXaiVisionModel({ apiKey, baseUrl, fetchImpl: params.fetchImpl });
   const frameNames = frames.map((f) => path.basename(f));
   const prompt = buildQaPrompt({
     topic: params.topic,

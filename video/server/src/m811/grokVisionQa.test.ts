@@ -3,9 +3,38 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
-import { parseGrokVisionQaJson, runGrokVisionQa } from "./grokVisionQa.js";
+import { parseGrokVisionQaJson, resolveXaiVisionModel, runGrokVisionQa } from "./grokVisionQa.js";
 
 describe("M8.11 Grok Vision QA", () => {
+  it("auto model selection picks the cheapest image-capable text model from the catalog", async () => {
+    const prev = process.env.XAI_VISION_MODEL;
+    delete process.env.XAI_VISION_MODEL;
+    try {
+      const catalog = {
+        models: [
+          { id: "grok-text-only", created: 3, input_modalities: ["text"], output_modalities: ["text"], prompt_text_token_price: 1, completion_text_token_price: 1 },
+          { id: "grok-expensive", created: 2, input_modalities: ["text", "image"], output_modalities: ["text"], prompt_text_token_price: 20000, completion_text_token_price: 60000 },
+          { id: "grok-cheap-old", created: 1, input_modalities: ["text", "image"], output_modalities: ["text"], prompt_text_token_price: 12500, completion_text_token_price: 25000 },
+          { id: "grok-cheap-new", created: 4, input_modalities: ["text", "image"], output_modalities: ["text"], prompt_text_token_price: 12500, completion_text_token_price: 25000 },
+          { id: "grok-multi-agent-x", created: 5, input_modalities: ["text", "image"], output_modalities: ["text"], prompt_text_token_price: 1, completion_text_token_price: 1 },
+        ],
+      };
+      const fetchImpl: typeof fetch = async () =>
+        new Response(JSON.stringify(catalog), { status: 200, headers: { "Content-Type": "application/json" } });
+      const model = await resolveXaiVisionModel({ apiKey: "xai-test", fetchImpl });
+      assert.equal(model, "grok-cheap-new");
+
+      const failing: typeof fetch = async () => new Response("nope", { status: 500 });
+      assert.equal(await resolveXaiVisionModel({ apiKey: "xai-test", fetchImpl: failing }), "grok-4.3");
+
+      process.env.XAI_VISION_MODEL = "grok-custom";
+      assert.equal(await resolveXaiVisionModel({ apiKey: "xai-test", fetchImpl }), "grok-custom");
+    } finally {
+      if (prev === undefined) delete process.env.XAI_VISION_MODEL;
+      else process.env.XAI_VISION_MODEL = prev;
+    }
+  });
+
   it("parseGrokVisionQaJson extracts findings from JSON payload", () => {
     const raw = `Here is the report:\n{"reviewerSummary":"OK overall","findings":[{"severity":"High","category":"diagram","location":"Cảnh 3","finding":"English label Hydrogen Bonding Wa..."}]}`;
     const parsed = parseGrokVisionQaJson(raw);
