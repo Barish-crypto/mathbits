@@ -104,6 +104,51 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
     );
   }
 
+  async refreshToken(refreshToken: string): Promise<OAuthTokens> {
+    if (!this.isConfigured()) {
+      throw new Error(`TikTok OAuth not configured. ${this.getActivationHints().join("; ")}`);
+    }
+    const trimmed = refreshToken.trim();
+    if (!isUsableSecret(trimmed)) {
+      throw new Error("TikTok refresh_token is missing or invalid");
+    }
+    return withRetryAndTimeout(
+      async (signal) => {
+        const response = await fetch(`${this.apiBase}/v2/oauth/token/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: new URLSearchParams({
+            client_key: this.clientKey,
+            client_secret: this.clientSecret,
+            grant_type: "refresh_token",
+            refresh_token: trimmed,
+          }),
+          signal,
+        });
+        if (!response.ok) {
+          throw new Error(`TikTok token refresh failed: ${response.status} ${await response.text()}`);
+        }
+        const data = (await response.json()) as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+          scope?: string;
+          token_type?: string;
+        };
+        if (!data.access_token) throw new Error("TikTok token refresh missing access_token");
+        return {
+          accessToken: data.access_token,
+          refreshToken: data.refresh_token || trimmed,
+          expiresAt: expiresAtFromExpiresIn(data.expires_in ?? 7200),
+          scope: data.scope,
+          tokenType: data.token_type,
+          raw: data as Record<string, unknown>,
+        };
+      },
+      { label: "tiktok:refresh", retries: 2, timeoutMs: 20_000 }
+    );
+  }
+
   async fetchProfile(tokens: OAuthTokens): Promise<OAuthAccountProfile> {
     return withRetryAndTimeout(
       async (signal) => {

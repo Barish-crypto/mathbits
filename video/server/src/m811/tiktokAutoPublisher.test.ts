@@ -158,4 +158,126 @@ describe("M8.11 TikTok Auto-Publisher", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("automatically refreshes expiring token from JSON token store and persists refreshed tokens before publish", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-refresh-"));
+    const mp4 = path.join(tmpDir, "experience.mp4");
+    const tokenStorePath = path.join(tmpDir, ".tiktok_tokens.json");
+    fs.writeFileSync(mp4, Buffer.from("fake-mp4-bytes-refresh-test"));
+    fs.writeFileSync(
+      tokenStorePath,
+      JSON.stringify(
+        {
+          accessToken: "act.expiring_soon_token_123456",
+          refreshToken: "rft.initial_refresh_token_123456",
+          expiresAt: Date.now() + 2 * 60 * 1000, // 2 minutes left (< 5 min buffer)
+        },
+        null,
+        2
+      ),
+      "utf8"
+    );
+
+    const prevFlag = process.env.M811_TIKTOK_AUTO_PUBLISH;
+    const prevKey = process.env.TIKTOK_CLIENT_KEY;
+    const prevSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const prevToken = process.env.TIKTOK_ACCESS_TOKEN;
+    const prevPrivacy = process.env.TIKTOK_PRIVACY_LEVEL;
+    const origFetch = globalThis.fetch;
+
+    process.env.M811_TIKTOK_AUTO_PUBLISH = "1";
+    process.env.TIKTOK_CLIENT_KEY = "real_client_key_123456";
+    process.env.TIKTOK_CLIENT_SECRET = "real_client_secret_123456";
+    delete process.env.TIKTOK_ACCESS_TOKEN;
+    process.env.TIKTOK_PRIVACY_LEVEL = "PUBLIC_TO_EVERYONE";
+
+    let refreshRequestBody = "";
+    let initAuthHeader = "";
+    let refreshCalls = 0;
+
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      const headers = new Headers(init?.headers);
+      if (url.includes("/v2/oauth/token/")) {
+        refreshCalls += 1;
+        refreshRequestBody = init?.body ? String(init.body) : "";
+        return new Response(
+          JSON.stringify({
+            access_token: "act.refreshed_token_987654",
+            refresh_token: "rft.rotated_refresh_token_987654",
+            expires_in: 7200,
+            token_type: "Bearer",
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      if (url.includes("/v2/post/publish/video/init/")) {
+        initAuthHeader = headers.get("Authorization") || "";
+        return new Response(
+          JSON.stringify({
+            data: {
+              publish_id: "pub_refreshed_456",
+              upload_url: "https://upload.tiktok.test/put/refreshed",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("", { status: 201 });
+    }) as typeof fetch;
+
+    try {
+      const res = await autoPublishToTikTok({
+        videoPath: mp4,
+        title: "Bayes Theorem",
+        hashtags: ["#MathBits"],
+        adapter: new TikTokOAuthAdapter(),
+        tokenStorePath,
+      });
+
+      assert.equal(res.enabled, true);
+      assert.equal(res.attempted, true);
+      assert.equal(res.published, true);
+      assert.equal(res.tokenRefreshed, true);
+      assert.equal(res.publishId, "pub_refreshed_456");
+      assert.equal(refreshCalls, 1);
+
+      const form = new URLSearchParams(refreshRequestBody);
+      assert.equal(form.get("grant_type"), "refresh_token");
+      assert.equal(form.get("client_key"), "real_client_key_123456");
+      assert.equal(form.get("client_secret"), "real_client_secret_123456");
+      assert.equal(form.get("refresh_token"), "rft.initial_refresh_token_123456");
+
+      assert.equal(initAuthHeader, "Bearer act.refreshed_token_987654");
+
+      const persisted = JSON.parse(fs.readFileSync(tokenStorePath, "utf8")) as {
+        accessToken: string;
+        refreshToken: string;
+        expiresAt: number;
+      };
+      assert.equal(persisted.accessToken, "act.refreshed_token_987654");
+      assert.equal(persisted.refreshToken, "rft.rotated_refresh_token_987654");
+      assert.ok(persisted.expiresAt > Date.now() + 7000 * 1000);
+
+      // Second publish with fresh token (> 5 min left) must NOT trigger another refresh
+      const res2 = await autoPublishToTikTok({
+        videoPath: mp4,
+        title: "Bayes Theorem Part 2",
+        hashtags: ["#MathBits"],
+        adapter: new TikTokOAuthAdapter(),
+        tokenStorePath,
+      });
+      assert.equal(res2.published, true);
+      assert.equal(res2.tokenRefreshed, false);
+      assert.equal(refreshCalls, 1, "Fresh token should not trigger refresh");
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevFlag === undefined) delete process.env.M811_TIKTOK_AUTO_PUBLISH; else process.env.M811_TIKTOK_AUTO_PUBLISH = prevFlag;
+      if (prevKey === undefined) delete process.env.TIKTOK_CLIENT_KEY; else process.env.TIKTOK_CLIENT_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.TIKTOK_CLIENT_SECRET; else process.env.TIKTOK_CLIENT_SECRET = prevSecret;
+      if (prevToken === undefined) delete process.env.TIKTOK_ACCESS_TOKEN; else process.env.TIKTOK_ACCESS_TOKEN = prevToken;
+      if (prevPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL; else process.env.TIKTOK_PRIVACY_LEVEL = prevPrivacy;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

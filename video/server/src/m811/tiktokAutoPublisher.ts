@@ -2,9 +2,12 @@
  * M8.11 TikTok Auto-Publisher (Official Content Posting API — FILE_UPLOAD).
  *
  * Opt-in via M811_TIKTOK_AUTO_PUBLISH=1.
- * Reads OAuth access token from TIKTOK_ACCESS_TOKEN or gitignored server/data/.tiktok_access_token.
+ * Reads OAuth tokens from TIKTOK_ACCESS_TOKEN, gitignored server/data/.tiktok_tokens.json,
+ * or legacy server/data/.tiktok_access_token. Automatically refreshes expiring tokens when
+ * refreshToken is present.
  * Defaults privacy_level to PUBLIC_TO_EVERYONE (override with TIKTOK_PRIVACY_LEVEL=SELF_ONLY before app audit).
  */
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { isUsableSecret } from "../providers/providerUtils.js";
@@ -17,6 +20,20 @@ export type TikTokPrivacyLevel =
   | "FOLLOWER_OF_CREATOR"
   | "SELF_ONLY";
 
+export interface TikTokStoredTokens {
+  accessToken: string;
+  refreshToken?: string;
+  expiresAt?: number;
+}
+
+export interface LoadedTikTokTokens {
+  tokens: TikTokStoredTokens;
+  source: "env" | "json_store" | "legacy_file";
+  storePath?: string;
+}
+
+export const TIKTOK_TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
+
 export interface M811TikTokAutoPublishResult {
   enabled: boolean;
   attempted: boolean;
@@ -28,6 +45,7 @@ export interface M811TikTokAutoPublishResult {
   activationHints?: string[];
   coverApplied?: boolean;
   uploadVideoPath?: string;
+  tokenRefreshed?: boolean;
   checkedAt: string;
 }
 
@@ -64,27 +82,116 @@ export function isTikTokAutoPublishEnabled(): boolean {
   return flag === "1" || flag === "true" || flag === "on";
 }
 
-export function getTikTokAccessToken(): string | null {
-  const fromEnv = (process.env.TIKTOK_ACCESS_TOKEN || "").trim();
-  if (isUsableSecret(fromEnv)) return fromEnv;
+export function resolveTikTokTokenStorePath(overridePath?: string): string {
+  if (overridePath?.trim()) return path.resolve(overridePath.trim());
+  if (process.env.TIKTOK_TOKENS_JSON_FILE?.trim()) {
+    return path.resolve(process.env.TIKTOK_TOKENS_JSON_FILE.trim());
+  }
+  const cwdData = path.resolve(process.cwd(), "data", ".tiktok_tokens.json");
+  const cwdServerData = path.resolve(process.cwd(), "server", "data", ".tiktok_tokens.json");
+  if (fs.existsSync(cwdData)) return cwdData;
+  if (fs.existsSync(cwdServerData)) return cwdServerData;
+  if (fs.existsSync(path.resolve(process.cwd(), "server", "data"))) return cwdServerData;
+  return cwdData;
+}
 
-  const candidates = [
+function readJsonTokenStore(filePath: string): TikTokStoredTokens | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const parsed = JSON.parse(fs.readFileSync(filePath, "utf8")) as Partial<TikTokStoredTokens>;
+    if (!parsed || typeof parsed !== "object") return null;
+    const accessToken = typeof parsed.accessToken === "string" ? parsed.accessToken.trim() : "";
+    const refreshToken =
+      typeof parsed.refreshToken === "string" && isUsableSecret(parsed.refreshToken.trim())
+        ? parsed.refreshToken.trim()
+        : undefined;
+    const expiresAt =
+      typeof parsed.expiresAt === "number" && Number.isFinite(parsed.expiresAt)
+        ? parsed.expiresAt
+        : undefined;
+    if (!isUsableSecret(accessToken) && !refreshToken) return null;
+    return { accessToken, refreshToken, expiresAt };
+  } catch {
+    return null;
+  }
+}
+
+export function saveTikTokTokens(filePath: string, tokens: TikTokStoredTokens): void {
+  const dir = path.dirname(filePath);
+  fs.mkdirSync(dir, { recursive: true });
+  const payload: TikTokStoredTokens = {
+    accessToken: tokens.accessToken,
+    ...(tokens.refreshToken ? { refreshToken: tokens.refreshToken } : {}),
+    ...(typeof tokens.expiresAt === "number" && Number.isFinite(tokens.expiresAt)
+      ? { expiresAt: tokens.expiresAt }
+      : {}),
+  };
+  const tmp = `${filePath}.${crypto.randomBytes(4).toString("hex")}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(payload, null, 2), "utf8");
+  fs.renameSync(tmp, filePath);
+}
+
+export function isTikTokTokenExpiringSoon(
+  expiresAt?: number,
+  nowMs = Date.now(),
+  bufferMs = TIKTOK_TOKEN_REFRESH_BUFFER_MS
+): boolean {
+  if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) return false;
+  return expiresAt - nowMs <= bufferMs;
+}
+
+export function loadTikTokTokens(overrideStorePath?: string): LoadedTikTokTokens | null {
+  if (overrideStorePath?.trim()) {
+    const resolved = path.resolve(overrideStorePath.trim());
+    const fromOverride = readJsonTokenStore(resolved);
+    if (fromOverride) {
+      return { tokens: fromOverride, source: "json_store", storePath: resolved };
+    }
+  }
+
+  const fromEnv = (process.env.TIKTOK_ACCESS_TOKEN || "").trim();
+  if (isUsableSecret(fromEnv)) {
+    return { tokens: { accessToken: fromEnv }, source: "env" };
+  }
+
+  const jsonCandidates = [
+    process.env.TIKTOK_TOKENS_JSON_FILE,
+    path.resolve(process.cwd(), "data", ".tiktok_tokens.json"),
+    path.resolve(process.cwd(), "server", "data", ".tiktok_tokens.json"),
+  ].filter((p): p is string => Boolean(p && p.trim()));
+
+  for (const filePath of jsonCandidates) {
+    const resolved = path.resolve(filePath);
+    const parsed = readJsonTokenStore(resolved);
+    if (parsed) {
+      return { tokens: parsed, source: "json_store", storePath: resolved };
+    }
+  }
+
+  const legacyCandidates = [
     process.env.TIKTOK_TOKEN_FILE,
     path.resolve(process.cwd(), "data", ".tiktok_access_token"),
     path.resolve(process.cwd(), "server", "data", ".tiktok_access_token"),
   ].filter((p): p is string => Boolean(p));
 
-  for (const filePath of candidates) {
+  for (const filePath of legacyCandidates) {
     try {
       if (fs.existsSync(filePath)) {
         const raw = fs.readFileSync(filePath, "utf8").trim();
-        if (isUsableSecret(raw)) return raw;
+        if (isUsableSecret(raw)) {
+          return { tokens: { accessToken: raw }, source: "legacy_file", storePath: filePath };
+        }
       }
     } catch {
       // ignore unreadable token file
     }
   }
   return null;
+}
+
+export function getTikTokAccessToken(): string | null {
+  const loaded = loadTikTokTokens();
+  return loaded && isUsableSecret(loaded.tokens.accessToken) ? loaded.tokens.accessToken : null;
 }
 
 export function resolveTikTokPrivacyLevel(): TikTokPrivacyLevel {
@@ -108,6 +215,7 @@ export async function autoPublishToTikTok(params: {
   coverPath?: string;
   adapter?: TikTokOAuthAdapter;
   grokVisionQa?: { highCount: number } | null;
+  tokenStorePath?: string;
 }): Promise<M811TikTokAutoPublishResult> {
   const checkedAt = new Date().toISOString();
   const privacyLevel = resolveTikTokPrivacyLevel();
@@ -134,9 +242,9 @@ export async function autoPublishToTikTok(params: {
   }
 
   const adapter = params.adapter ?? new TikTokOAuthAdapter();
-  const accessToken = getTikTokAccessToken();
+  const loadedTokens = loadTikTokTokens(params.tokenStorePath);
 
-  if (!adapter.isConfigured() || !accessToken) {
+  if (!adapter.isConfigured() || !loadedTokens) {
     return {
       enabled: true,
       attempted: false,
@@ -144,7 +252,7 @@ export async function autoPublishToTikTok(params: {
       privacyLevel,
       error: !adapter.isConfigured()
         ? "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET chưa được cấu hình"
-        : "Thiếu TIKTOK_ACCESS_TOKEN (hoặc file server/data/.tiktok_access_token)",
+        : "Thiếu TIKTOK_ACCESS_TOKEN (hoặc file server/data/.tiktok_tokens.json / server/data/.tiktok_access_token)",
       activationHints: adapter.getActivationHints(),
       checkedAt,
     };
@@ -157,6 +265,52 @@ export async function autoPublishToTikTok(params: {
       published: false,
       privacyLevel,
       error: `Không tìm thấy file video: ${params.videoPath}`,
+      checkedAt,
+    };
+  }
+
+  let activeTokens: TikTokStoredTokens = { ...loadedTokens.tokens };
+  let tokenRefreshed = false;
+  const needsRefresh =
+    Boolean(activeTokens.refreshToken && isUsableSecret(activeTokens.refreshToken)) &&
+    (!isUsableSecret(activeTokens.accessToken) || isTikTokTokenExpiringSoon(activeTokens.expiresAt));
+
+  if (needsRefresh) {
+    try {
+      const refreshed = await adapter.refreshToken(activeTokens.refreshToken!);
+      activeTokens = {
+        accessToken: refreshed.accessToken,
+        refreshToken: refreshed.refreshToken ?? activeTokens.refreshToken,
+        expiresAt: refreshed.expiresAt,
+      };
+      const persistPath =
+        loadedTokens.source === "json_store" && loadedTokens.storePath
+          ? loadedTokens.storePath
+          : resolveTikTokTokenStorePath(params.tokenStorePath);
+      saveTikTokTokens(persistPath, activeTokens);
+      tokenRefreshed = true;
+    } catch (err) {
+      return {
+        enabled: true,
+        attempted: false,
+        published: false,
+        privacyLevel,
+        tokenRefreshed: false,
+        error: `TikTok token refresh failed: ${err instanceof Error ? err.message : String(err)}`,
+        activationHints: adapter.getActivationHints(),
+        checkedAt,
+      };
+    }
+  }
+
+  if (!isUsableSecret(activeTokens.accessToken)) {
+    return {
+      enabled: true,
+      attempted: false,
+      published: false,
+      privacyLevel,
+      error: "Thiếu TIKTOK_ACCESS_TOKEN hợp lệ sau khi kiểm tra token store",
+      activationHints: adapter.getActivationHints(),
       checkedAt,
     };
   }
@@ -181,6 +335,7 @@ export async function autoPublishToTikTok(params: {
           privacyLevel,
           coverApplied: false,
           uploadVideoPath: params.videoPath,
+          tokenRefreshed,
           error: `Không thể tạo tiktok_upload.mp4: ${err instanceof Error ? err.message : String(err)}`,
           checkedAt,
         };
@@ -193,7 +348,11 @@ export async function autoPublishToTikTok(params: {
   }
 
   const res = await adapter.publish(
-    { accessToken },
+    {
+      accessToken: activeTokens.accessToken,
+      refreshToken: activeTokens.refreshToken,
+      expiresAt: activeTokens.expiresAt,
+    },
     {
       videoUrl: "",
       videoPath: uploadVideoPath,
@@ -215,6 +374,7 @@ export async function autoPublishToTikTok(params: {
     activationHints: res.activationHints,
     coverApplied,
     uploadVideoPath,
+    tokenRefreshed,
     checkedAt,
   };
 }

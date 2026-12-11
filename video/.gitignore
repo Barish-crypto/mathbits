@@ -106,6 +106,7 @@ server/data/quality_probes/vp90_sample/concat.txt
 server/data/m811_autonomous/
 server/data/m811_learned_rules.json
 server/data/.tiktok_access_token
+server/data/.tiktok_tokens.json
 server/data/_tmp_*/
 
 # Python bytecode caches.

@@ -23,6 +23,7 @@ import {
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 import { M811AgentSession, loadPriorLessonPatches } from "./agentIntegration.js";
+import { AUTONOMOUS_CURATED_CATALOG, selectAutonomousTopic } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
   it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
@@ -363,6 +364,81 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(sciCheck, "Expected scientific_fact_check in logicAudit when High issue occurs");
       assert.equal(sciCheck.passed, false);
     } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("supports optional custom topic override on Create while preserving autonomous catalog selection when omitted", async () => {
+    const prevAgentLlm = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-custom-topic-test-"));
+    const queuePath = path.join(tmpDir, "topic_queue.json");
+
+    try {
+      // 1. Unit-level topic selector: explicit trimmed topic vs omitted / blank
+      const customSel = selectAutonomousTopic({
+        queuePath,
+        producedTopics: [],
+        topic: "   Bayes Theorem   ",
+      });
+      assert.equal(customSel.selectedTopic, "Bayes Theorem");
+      assert.equal(customSel.domain, "mathematics");
+      assert.equal(customSel.sourcePriorityUsed, "USER_TOPIC_QUEUE");
+      assert.equal(customSel.rotationUsed, false);
+      assert.equal(customSel.trendingClaimed, false);
+
+      const defaultSel = selectAutonomousTopic({
+        queuePath,
+        producedTopics: [],
+      });
+      assert.equal(defaultSel.sourcePriorityUsed, "AUTONOMOUS_CURATED_CATALOG");
+      assert.equal(defaultSel.trendingClaimed, false);
+      assert.ok(
+        AUTONOMOUS_CURATED_CATALOG.some((c) => c.topic === defaultSel.selectedTopic),
+        `Expected autonomous catalog topic, got "${defaultSel.selectedTopic}"`
+      );
+
+      const blankSel = selectAutonomousTopic({
+        queuePath,
+        producedTopics: [],
+        topic: "   ",
+      });
+      assert.equal(blankSel.sourcePriorityUsed, "AUTONOMOUS_CURATED_CATALOG");
+
+      // 2. End-to-end M8.11 Create: custom topic runs honest domain classification & research
+      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810") });
+      const service = new M811AutonomousCreatorService({
+        storeDir: path.join(tmpDir, "m811"),
+        m810Creator: m810,
+      });
+
+      const customJob = await service.triggerAutonomousCreate({
+        tenantId: "tenant-custom-topic",
+        ownerId: "owner-custom-topic",
+        topic: "  Bayes Theorem  ",
+        async: false,
+        produceVideo: false,
+      });
+      assert.equal(customJob.job.state, "COMPLETED");
+      assert.equal(customJob.job.topicSelection?.selectedTopic, "Bayes Theorem");
+      assert.equal(customJob.job.topicSelection?.domain, "mathematics");
+      assert.equal(customJob.job.topicSelection?.trendingClaimed, false);
+      assert.equal(customJob.job.research?.fabricatedCitations, false);
+      assert.ok((customJob.job.research?.establishedFacts.length ?? 0) >= 1);
+
+      // 3. End-to-end M8.11 Create with omitted topic preserves autonomous catalog selection
+      const autoJob = await service.triggerAutonomousCreate({
+        tenantId: "tenant-custom-topic",
+        ownerId: "owner-custom-topic",
+        async: false,
+        produceVideo: false,
+      });
+      assert.equal(autoJob.job.state, "COMPLETED");
+      assert.equal(autoJob.job.topicSelection?.sourcePriorityUsed, "AUTONOMOUS_CURATED_CATALOG");
+      assert.notEqual(autoJob.job.topicSelection?.selectedTopic, "Bayes Theorem");
+    } finally {
+      if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prevAgentLlm;
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
