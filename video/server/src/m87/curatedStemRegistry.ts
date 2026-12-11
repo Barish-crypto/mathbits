@@ -31,9 +31,12 @@ export type CuratedDiagramType =
   | "q_gridworld"
   | "mandelbrot_set"
   | "crypto_exchange"
+  | "elliptic_curve"
+  | "zkp_cave"
   | "three_doors"
   | "dart_circle"
   | "grid_kernel"
+  | "bloom_bits"
   | "molecular_rotor"
   | "hydrogen_lattice"
   | "ribosome_mrna"
@@ -56,7 +59,7 @@ export interface CuratedStemTopicSpec {
 
 const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   huffman_coding: "tree_nodes",
-  bloom_filter: "grid_kernel",
+  bloom_filter: "bloom_bits",
   trie_autocomplete: "tree_nodes",
   knapsack_dp: "grid_kernel",
   merkle_tree: "tree_nodes",
@@ -78,8 +81,8 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   cnn_convolution: "grid_kernel",
   mandelbrot_fractal: "mandelbrot_set",
   diffie_hellman: "crypto_exchange",
-  zero_knowledge_proof: "crypto_exchange",
-  elliptic_curve_crypto: "crypto_exchange",
+  zero_knowledge_proof: "zkp_cave",
+  elliptic_curve_crypto: "elliptic_curve",
   monty_hall: "three_doors",
   atp_synthase: "molecular_rotor",
   mrna_vaccine: "ribosome_mrna",

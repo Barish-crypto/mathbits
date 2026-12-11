@@ -1787,6 +1787,118 @@ def _draw_stem_diagram(
             draw.ellipse([sx - 6, sy - 6, sx + 6, sy + 6], fill=gold, outline=(255, 255, 255), width=2)
         return
 
+    if diagram_type == "elliptic_curve":
+        # Exact mathematical Elliptic Curve y^2 = x^3 - x + 1 with live geometric group law P + Q = R (secant + reflection)
+        gx0, gx1 = dx0 + 34, dx1 - 34
+        gy0, gy1 = dy0 + 30, dy1 - 28
+        # Map math x in [-1.5, 2.2], y in [-2.6, 2.6] -> screen box
+        def to_sc(mx: float, my: float) -> Tuple[int, int]:
+            sx = int(lerp(gx0, gx1, (mx + 1.55) / 3.80))
+            sy = int(lerp(gy1, gy0, (my + 2.60) / 5.20))
+            return (sx, sy)
+        # Coordinate axes
+        ax_y = to_sc(0.0, 0.0)[1]
+        ax_x = to_sc(0.0, 0.0)[0]
+        draw.line([(gx0, ax_y), (gx1, ax_y)], fill=(51, 65, 85), width=2)
+        draw.line([(ax_x, gy0), (ax_x, gy1)], fill=(51, 65, 85), width=2)
+        # Plot upper and lower branches of y^2 = x^3 - x + 1 (real root x0 ≈ -1.32472)
+        up_pts: List[Tuple[int, int]] = []
+        lo_pts: List[Tuple[int, int]] = []
+        for i in range(65):
+            mx = lerp(-1.3245, 1.98, i / 64.0)
+            rhs = max(0.0, mx * mx * mx - mx + 1.0)
+            my = math.sqrt(rhs)
+            up_pts.append(to_sc(mx, my))
+            lo_pts.append(to_sc(mx, -my))
+        draw.line(up_pts, fill=accent, width=4)
+        draw.line(lo_pts, fill=accent, width=4)
+        # Exact group addition P + Q = R with smoothly gliding Q
+        x1 = -1.05
+        y1 = math.sqrt(max(0.0, x1 ** 3 - x1 + 1.0))
+        x2 = lerp(-0.35, 0.45, 0.5 + 0.5 * math.sin(t * 1.1 + scene_idx))
+        y2 = math.sqrt(max(0.0, x2 ** 3 - x2 + 1.0))
+        m = (y2 - y1) / (x2 - x1)
+        x3 = m * m - x1 - x2
+        y3 = y1 + m * (x3 - x1)  # point -R on curve
+        p_sc, q_sc = to_sc(x1, y1), to_sc(x2, y2)
+        nr_sc, r_sc = to_sc(x3, y3), to_sc(x3, -y3)
+        # Secant chord P -> Q -> -R
+        draw.line([p_sc, nr_sc], fill=gold, width=3)
+        # Vertical reflection -R -> R = P + Q
+        for seg in range(5):
+            ua, ub = seg / 5.0, (seg + 0.55) / 5.0
+            draw.line([(nr_sc[0], int(lerp(nr_sc[1], r_sc[1], ua))), (nr_sc[0], int(lerp(nr_sc[1], r_sc[1], ub)))], fill=mint, width=3)
+        for pt, lbl, col in ((p_sc, "P", accent), (q_sc, "Q", accent), (nr_sc, "-R", gold), (r_sc, "P+Q", mint)):
+            draw.ellipse([pt[0] - 8, pt[1] - 8, pt[0] + 8, pt[1] + 8], fill=col, outline=(255, 255, 255), width=2)
+            draw.text((pt[0] + 10, pt[1] - 12), lbl, font=fonts["mono_xs"], fill=col)
+        return
+
+    if diagram_type == "zkp_cave":
+        # Ali Baba ZKP Cave: Verifier at left entrance, branches A (top) & B (bottom), Secret Door on right, Prover dot
+        r_cav = max(44, min(dw // 4 + 14, dh // 2 - 30))
+        ccx = cx + 28
+        # Cave circular tunnel (branches A & B)
+        draw.ellipse([ccx - r_cav, cy - r_cav, ccx + r_cav, cy + r_cav], outline=(48, 68, 102), width=14)
+        draw.ellipse([ccx - r_cav, cy - r_cav, ccx + r_cav, cy + r_cav], outline=accent, width=2)
+        # Entrance corridor on left
+        ent_x = ccx - r_cav - 64
+        draw.line([(ent_x, cy), (ccx - r_cav, cy)], fill=(48, 68, 102), width=14)
+        draw.line([(ent_x, cy), (ccx - r_cav, cy)], fill=accent, width=2)
+        # Secret Door on far right of loop
+        door_x = ccx + r_cav
+        draw.rounded_rectangle([door_x - 10, cy - 22, door_x + 10, cy + 22], radius=5, fill=(58, 42, 14), outline=gold, width=3)
+        draw.text((door_x + 16, cy - 10), "CỬA BÍ MẬT", font=fonts["mono_xs"], fill=gold)
+        draw.text((ccx - 10, cy - r_cav - 22), "NHÁNH A", font=fonts["mono_xs"], fill=mint)
+        draw.text((ccx - 10, cy + r_cav + 6), "NHÁNH B", font=fonts["mono_xs"], fill=accent)
+        # Verifier node at entrance
+        draw.ellipse([ent_x - 12, cy - 12, ent_x + 12, cy + 12], fill=(30, 41, 59), outline=gold, width=3)
+        chal = "RA A!" if int(t * 0.8 + scene_idx) % 2 == 0 else "RA B!"
+        draw.text((ent_x - 42, cy - 34), f"HỎI: {chal}", font=fonts["mono_xs"], fill=gold)
+        # Animated Prover dot traversing upper/lower loop through the Secret Door
+        ang_p = (t * 1.45 + scene_idx * 1.2) % (2.0 * math.pi)
+        px = int(ccx + r_cav * math.cos(ang_p))
+        py = int(cy + r_cav * math.sin(ang_p))
+        draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=mint, outline=(255, 255, 255), width=2)
+        rnd = 1 + int((t * 2.5 + scene_idx * 4) % 20)
+        draw.text((dx0 + 26, dy1 - 30), f"VÒNG {rnd}/20: ĐÚNG 100%", font=fonts["mono_xs"], fill=mint)
+        return
+
+    if diagram_type == "bloom_bits":
+        # Bloom Filter: Input key -> k=3 parallel hash arrows h1, h2, h3 -> 12-bit horizontal array flipping exact bits to 1
+        n_bits = 12
+        cell_w = max(24, min((dw - 80) // n_bits, 56))
+        arr_w = n_bits * cell_w
+        ax0 = cx - arr_w // 2
+        ay0 = cy + 28
+        cell_h = 44
+        # Top input token box
+        in_x0, in_y0 = cx - 72, dy0 + 30
+        draw.rounded_rectangle([in_x0, in_y0, cx + 72, in_y0 + 38], radius=10, fill=(18, 34, 58), outline=accent, width=3)
+        keys = ('"apple"', '"user_42"', '"url_99"')
+        key_idx = int(t * 0.45 + scene_idx) % 3
+        draw.text((in_x0 + 22, in_y0 + 10), keys[key_idx], font=fonts["mono_xs"], fill=(248, 250, 252))
+        targets_by_key = ((1, 5, 9), (2, 7, 10), (0, 5, 11))
+        active_bits = targets_by_key[key_idx]
+        u_pulse = (t * 0.9) % 1.0
+        # 3 parallel hash arrows h1, h2, h3
+        for hi, bit_i in enumerate(active_bits):
+            bx_c = ax0 + bit_i * cell_w + cell_w // 2
+            sx_c = cx + (hi - 1) * 34
+            sy_c = in_y0 + 38
+            draw.line([(sx_c, sy_c), (bx_c, ay0 - 4)], fill=gold if hi == 1 else accent, width=3)
+            # Animated hash pulse dot traveling down arrow
+            px = int(lerp(sx_c, bx_c, u_pulse))
+            py = int(lerp(sy_c, ay0 - 4, u_pulse))
+            draw.ellipse([px - 6, py - 6, px + 6, py + 6], fill=gold, outline=(255, 255, 255), width=2)
+            draw.text(((sx_c + bx_c) // 2 + 6, (sy_c + ay0) // 2 - 8), f"h{hi + 1}", font=fonts["mono_xs"], fill=gold)
+        # 12-bit horizontal array
+        for bi in range(n_bits):
+            bx = ax0 + bi * cell_w
+            is_one = bi in active_bits
+            draw.rectangle([bx, ay0, bx + cell_w - 3, ay0 + cell_h], fill=(16, 62, 54) if is_one else (15, 23, 42), outline=mint if is_one else slate, width=3 if is_one else 2)
+            draw.text((bx + cell_w // 2 - 5, ay0 + 12), "1" if is_one else "0", font=fonts["mono_sm"], fill=mint if is_one else (100, 116, 139))
+        return
+
     if diagram_type == "crypto_exchange":
         lx, rx = dx0 + int(dw * 0.20), dx0 + int(dw * 0.80)
         box_r = min(30, dh // 4)
