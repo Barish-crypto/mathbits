@@ -172,7 +172,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   cnn_convolution: ["Bộ lọc Kernel 3×3 trượt", "Trích xuất đặc trưng ảnh"],
   mandelbrot_fractal: ["Mặt phẳng phức z² + c", "Tự đồng dạng vô hạn"],
   diffie_hellman: ["Alice (a) <-> Bob (b)", "Khóa chung g^(ab) mod p"],
-  zero_knowledge_proof: ["Người chứng minh <-> Kiểm định", "Đúng 100% không lộ bí mật"],
+  zero_knowledge_proof: ["Người chứng minh <-> Kiểm định", "Xác thực không lộ bí mật"],
   elliptic_curve_crypto: ["Đường cong y² = x³ + ax + b", "Khóa 256-bit siêu gọn"],
   monty_hall: ["3 cửa: 1 xe, 2 dê", "Đổi cửa: 2/3 (66.7%)"],
   atp_synthase: ["Dòng proton H+ quay rotor", "Tổng hợp ~100 ATP/giây"],
@@ -805,7 +805,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       {
         title: "1. Cùng 1 bộ DNA — Vì sao tế bào da khác hẳn tế bào não?",
         purpose: "Di truyền biểu sinh đóng vai trò công tắc bật/tắt gen mà không đổi một chữ DNA nào.",
-        script: "Tế bào da và tế bào thần kinh có DNA giống hệt nhau 100%! Điều khiến chúng khác biệt là các 'công tắc' Biểu sinh quyết định gen nào được bật hay tắt!",
+        script: "Tế bào da và tế bào thần kinh dùng chung cùng một bộ DNA! Điều khiến chúng khác biệt là các 'công tắc' Biểu sinh quyết định gen nào được bật hay tắt!",
         cards: ["Bộ gen giống như 1 cuốn sách có 20.000 chương", "Biểu sinh gắn thẻ đánh dấu: chương nào đọc, chương nào khóa", "Không làm thay đổi trình tự chữ cái A–T–C–G của DNA"],
       },
       {
@@ -1059,7 +1059,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
       {
         title: "2. Phép mũ đồng dư: (g^b)^a = (g^a)^b = g^(ab) mod p!",
-        purpose: "Tính lũy thừa theo modulo mất mili-giây, nhưng giải ngược logarit rời rạc bất khả thi.",
+        purpose: "Tính lũy thừa theo modulo mất mili-giây, nhưng giải ngược logarit rời rạc gần như bất khả thi trên máy tính cổ điển.",
         script: "Alice lấy B nhận được nâng mũ a; Bob lấy A nâng mũ b. Cả hai thu được đúng một khóa chung g mũ (a·b) mod p, còn kẻ nghe lén bó tay trước logarit rời rạc!",
         cards: ["Alice tính: K = B^a mod p = g^(ab) mod p", "Bob tính: K = A^b mod p = g^(ab) mod p (trùng khớp 100%!)", "Kẻ nghe lén biết g, p, g^a, g^b nhưng không tìm nổi a, b"],
       },

@@ -315,10 +315,10 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
 
   // 4. DNA Replication
   dna_helix_pairing: {
-    title: "1. 3 tỷ cặp base DNA ghép đôi tuyệt đối",
+    title: "1. 3 tỷ cặp base DNA ghép đôi bổ sung đặc hiệu",
     purpose: "Hai mạch xoắn kép bắt cặp nghiêm ngặt theo luật A-T và C-G.",
     script:
-      "Cơ thể bạn chứa 3 TỶ cặp base DNA xoắn kép! Mọi bậc thang đều tuân theo luật ghép đôi tuyệt đối: A luôn đi với T, C luôn đi với G.",
+      "Cơ thể bạn chứa 3 TỶ cặp base DNA xoắn kép! Mọi bậc thang đều tuân theo luật ghép đôi bổ sung: A đi với T, C đi với G.",
   },
   dna_strand_separation: {
     title: "2. Enzyme Helicase kéo mở khóa DNA",
@@ -749,7 +749,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
 
   // 21. CRISPR Gene Editing — Guide RNA, Cas9 PAM Cut & NHEJ/HDR Repair
   crispr_guide_rna: {
-    title: "1. Chiếc kéo sinh học sửa lỗi DNA chính xác tuyệt đối!",
+    title: "1. Chiếc kéo sinh học cắt DNA đúng điểm mục tiêu!",
     purpose: "RNA dẫn đường 20 bazơ định vị đúng đoạn gen lỗi giữa 3 tỷ cặp DNA.",
     script:
       "Làm sao sửa đúng 1 chữ cái lỗi giữa 3 TỶ cặp base DNA? CRISPR dùng đoạn RNA dẫn đường 20 bazơ như GPS để khóa trúng mục tiêu!",
@@ -847,7 +847,7 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
   // 26. RSA Public Key Encryption — Prime Trapdoor, Public/Private Keys & HTTPS
   rsa_trapdoor_primes: {
     title: "1. Phép nhân 1 giây — Tách ngược mất hàng tỷ năm!",
-    purpose: "Nhân 2 số nguyên tố lớn p × q = n cực dễ, nhưng phân tích ngược n bất khả thi.",
+    purpose: "Nhân 2 số nguyên tố lớn p × q = n cực dễ, nhưng phân tích ngược n gần như bất khả thi trên máy tính cổ điển.",
     script:
       "Nhân hai số nguyên tố khổng lồ p và q thành n = p·q chỉ tốn 1 phần triệu giây — nhưng cho trước n 2048 bit rồi tách ngược lại p và q sẽ khiến siêu máy tính mất hàng tỷ năm!",
   },
