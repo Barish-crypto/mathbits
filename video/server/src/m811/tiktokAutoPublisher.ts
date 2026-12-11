@@ -87,7 +87,7 @@ export function getTikTokAccessToken(): string | null {
   return null;
 }
 
-function resolvePrivacyLevel(): TikTokPrivacyLevel {
+export function resolveTikTokPrivacyLevel(): TikTokPrivacyLevel {
   const raw = (process.env.TIKTOK_PRIVACY_LEVEL || "PUBLIC_TO_EVERYONE").trim().toUpperCase();
   if (
     raw === "PUBLIC_TO_EVERYONE" ||
@@ -107,9 +107,10 @@ export async function autoPublishToTikTok(params: {
   hashtags?: string[];
   coverPath?: string;
   adapter?: TikTokOAuthAdapter;
+  grokVisionQa?: { highCount: number } | null;
 }): Promise<M811TikTokAutoPublishResult> {
   const checkedAt = new Date().toISOString();
-  const privacyLevel = resolvePrivacyLevel();
+  const privacyLevel = resolveTikTokPrivacyLevel();
 
   if (!isTikTokAutoPublishEnabled()) {
     return {
@@ -117,6 +118,17 @@ export async function autoPublishToTikTok(params: {
       attempted: false,
       published: false,
       privacyLevel,
+      checkedAt,
+    };
+  }
+
+  if (params.grokVisionQa && params.grokVisionQa.highCount > 0) {
+    return {
+      enabled: true,
+      attempted: false,
+      published: false,
+      privacyLevel,
+      error: "Skipped due to High Grok Vision QA findings",
       checkedAt,
     };
   }

@@ -109,4 +109,53 @@ describe("M8.11 TikTok Auto-Publisher", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("skips TikTok auto-publish when Grok Vision QA has High findings", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-grok-high-"));
+    const mp4 = path.join(tmpDir, "experience.mp4");
+    fs.writeFileSync(mp4, Buffer.from("fake-mp4-bytes-123456"));
+
+    const prevFlag = process.env.M811_TIKTOK_AUTO_PUBLISH;
+    const prevKey = process.env.TIKTOK_CLIENT_KEY;
+    const prevSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const prevToken = process.env.TIKTOK_ACCESS_TOKEN;
+    const prevPrivacy = process.env.TIKTOK_PRIVACY_LEVEL;
+    const origFetch = globalThis.fetch;
+
+    process.env.M811_TIKTOK_AUTO_PUBLISH = "1";
+    process.env.TIKTOK_CLIENT_KEY = "real_client_key_123456";
+    process.env.TIKTOK_CLIENT_SECRET = "real_client_secret_123456";
+    process.env.TIKTOK_ACCESS_TOKEN = "act.real_tiktok_token_123456";
+    process.env.TIKTOK_PRIVACY_LEVEL = "SELF_ONLY";
+
+    let fetchCalls = 0;
+    globalThis.fetch = (async () => {
+      fetchCalls += 1;
+      return new Response("", { status: 200 });
+    }) as typeof fetch;
+
+    try {
+      const res = await autoPublishToTikTok({
+        videoPath: mp4,
+        title: "Merge Sort",
+        hashtags: ["#MathBits"],
+        grokVisionQa: { highCount: 2 },
+        adapter: new TikTokOAuthAdapter(),
+      });
+      assert.equal(res.enabled, true);
+      assert.equal(res.attempted, false);
+      assert.equal(res.published, false);
+      assert.equal(res.privacyLevel, "SELF_ONLY");
+      assert.equal(res.error, "Skipped due to High Grok Vision QA findings");
+      assert.equal(fetchCalls, 0, "TikTok upload API must not be called when Grok QA has High findings");
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevFlag === undefined) delete process.env.M811_TIKTOK_AUTO_PUBLISH; else process.env.M811_TIKTOK_AUTO_PUBLISH = prevFlag;
+      if (prevKey === undefined) delete process.env.TIKTOK_CLIENT_KEY; else process.env.TIKTOK_CLIENT_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.TIKTOK_CLIENT_SECRET; else process.env.TIKTOK_CLIENT_SECRET = prevSecret;
+      if (prevToken === undefined) delete process.env.TIKTOK_ACCESS_TOKEN; else process.env.TIKTOK_ACCESS_TOKEN = prevToken;
+      if (prevPrivacy === undefined) delete process.env.TIKTOK_PRIVACY_LEVEL; else process.env.TIKTOK_PRIVACY_LEVEL = prevPrivacy;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

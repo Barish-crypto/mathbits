@@ -1297,7 +1297,7 @@ def _draw_process_flow(
         items.append(f"Bước {len(items) + 1}")
     gap = max(34, int(dw * 0.06))
     nw = (dw - 2 * gap - 24) // 3
-    nh = min(dh - 40, 200)
+    nh = min(dh - 60, 320) if dh > 320 else min(dh - 40, 200)
     ny0 = dy0 + (dh - nh) // 2
     active = int(t * 1.1) % 3
     spans = []
@@ -3483,15 +3483,28 @@ def draw_concept_stage(
     header = f"CẢNH {int(scene_idx) + 1}  |  MÔ PHỎNG & SƠ ĐỒ CƠ CHẾ"
     draw.text((x0 + pad, y0 + 18), fit_line(header, fonts["mono_sm"], w - 2 * pad), font=fonts["mono_sm"], fill=accent)
 
-    # Top animated STEM diagram (~36% of stage height) + topic-specific corner label badges
-    diag_top = y0 + 54
-    diag_h = max(110, int(h * 0.36))
-    diag_bot = diag_top + diag_h
     # Per-scene visual role (user-approved direction): each scene gets its own diagram.
     #   CẢNH 1 (role 0) -> topic archetype (overview; generic topics use the concept map)
     #   CẢNH 2 (role 1) -> animated process chain built from this scene's cards (mechanism)
     #   CẢNH 3 (role 2) -> concept map centred on the topic with this scene's cards (application)
     scene_role = int(scene_idx) % 3
+    # When the top diagram already renders the same 3 concept cards (process flow / concept map),
+    # skip the bottom numbered list and expand the diagram to fill the full stage height.
+    _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
+    diagram_reuses_card_text = (
+        scene_role == 1
+        or scene_role == 2
+        or (scene_role == 0 and diagram_type == "concept_map")
+        or (scene_role == 0 and diagram_type in _SKIP_BOTTOM_DEDICATED_SCENE1)
+    )
+
+    # Top animated STEM diagram (~36% of stage height, or full stage when reusing card text) + topic-specific corner label badges
+    diag_top = y0 + 54
+    if diagram_reuses_card_text:
+        diag_h = max(220, (y1 - 24) - diag_top)
+    else:
+        diag_h = max(110, int(h * 0.36))
+    diag_bot = diag_top + diag_h
     diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
     concept_center = str(meta.get("conceptCenter") or "")
     if scene_role == 1:
@@ -3532,27 +3545,7 @@ def draw_concept_stage(
             else:
                 draw.text((x1 - pad - 24 - rw, diag_bot - 22), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
 
-    # When the top diagram already renders the same 3 concept cards (process flow / concept map),
-    # skip the bottom numbered list to avoid duplicate blocks in one scene.
-    # Skip bottom numbered cards when the top diagram already labels the same 3 concept steps.
-    _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
-    diagram_reuses_card_text = (
-        scene_role == 1
-        or scene_role == 2
-        or (scene_role == 0 and diagram_type == "concept_map")
-        or (scene_role == 0 and diagram_type in _SKIP_BOTTOM_DEDICATED_SCENE1)
-    )
-
     if diagram_reuses_card_text:
-        foot = str(meta.get("conceptKeyLine") or meta.get("conceptSummary") or "").strip()
-        if foot:
-            fy = min(y1 - 36, diag_bot + 28)
-            draw.text(
-                (x0 + pad, fy),
-                fit_line(foot, fonts["mono_xs"], w - 2 * pad),
-                font=fonts["mono_xs"],
-                fill=(203, 213, 225),
-            )
         return
 
     # Bottom 3 compact animated concept step cards (~54% of stage height)

@@ -33,7 +33,12 @@ import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import { learnFromGrokVisionQa } from "./dynamicQaLearner.js";
-import { autoPublishToTikTok, isTikTokAutoPublishEnabled, type M811TikTokAutoPublishResult } from "./tiktokAutoPublisher.js";
+import {
+  autoPublishToTikTok,
+  isTikTokAutoPublishEnabled,
+  resolveTikTokPrivacyLevel,
+  type M811TikTokAutoPublishResult,
+} from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import {
   loadLearningDomainStats,
@@ -770,6 +775,7 @@ export class M811AutonomousCreatorService {
       let musicAttribution: M811MusicAttribution | null = null;
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       let grokVisionQa: M811GrokVisionQaResult | null = null;
+      let recentMusicTracks: string[] = [];
 
       if (produceVideo) {
         stageStart = performance.now();
@@ -781,7 +787,7 @@ export class M811AutonomousCreatorService {
           "Rendering real 9:16 vertical MP4 (music-only, no voice) via local FFmpeg & validating with FFprobe"
         );
 
-        const recentMusicTracks = [...this.jobs.values()]
+        recentMusicTracks = [...this.jobs.values()]
           .filter(
             (j) =>
               j.tenantId === job.tenantId &&
@@ -949,7 +955,10 @@ export class M811AutonomousCreatorService {
         }
         job.visualFrameQa = visualFrameQa;
 
-        const runGrokQa = Boolean(opts._testGrokVisionBlocked) || isGrokVisionQaEnabled();
+        const runGrokQa =
+          Boolean(opts._testGrokVisionBlocked) ||
+          Boolean(opts._testGrokVisionHighWarn) ||
+          isGrokVisionQaEnabled();
         if (runGrokQa) {
           const subtitleExcerpt = fs.existsSync(subtitlesPath)
             ? fs.readFileSync(subtitlesPath, "utf8")
@@ -974,6 +983,26 @@ export class M811AutonomousCreatorService {
               reviewerSummary: "Simulated BLOCKED (test hook)",
               checkedAt: new Date().toISOString(),
             };
+          } else if (opts._testGrokVisionHighWarn) {
+            grokVisionQa = {
+              status: "WARN",
+              model: "test-hook",
+              provider: "xai",
+              framesReviewed: [],
+              findings: [
+                {
+                  severity: "High",
+                  category: "subtitle",
+                  location: "test",
+                  finding: "Simulated High finding (non-blocking) for TikTok auto-publish skip test",
+                },
+              ],
+              highCount: 1,
+              mediumCount: 0,
+              lowCount: 0,
+              reviewerSummary: "Simulated WARN with 1 High finding (test hook)",
+              checkedAt: new Date().toISOString(),
+            };
           } else {
             grokVisionQa = await runGrokVisionQa({
               qaFramesDir,
@@ -984,7 +1013,7 @@ export class M811AutonomousCreatorService {
           }
           agentSession.recordGrokVisionQa(grokVisionQa);
           job.agentExecution = agentSession.buildSummary();
-          if (!opts._testGrokVisionBlocked) {
+          if (!opts._testGrokVisionBlocked && !opts._testGrokVisionHighWarn) {
             try {
               const learned = learnFromGrokVisionQa(grokVisionQa);
               if (learned.addedCompounds.length > 0 || learned.addedLabels.length > 0) {
@@ -996,6 +1025,128 @@ export class M811AutonomousCreatorService {
                   parts.push(`${learned.addedLabels.length} label(s): ${learned.addedLabels.join(", ")}`);
                 }
                 job.warnings.push(`M8.11 dynamic QA learner saved ${parts.join("; ")}`);
+
+                // 1. Repair experience subtitle cues using the newly learned compounds
+                try {
+                  this.m810.repairExperienceSubtitleCues({
+                    jobId: m810Job.jobId,
+                    actor: { id: job.tenantId, role: "owner" },
+                    repair: (cues) => repairVietnameseCueBoundaries(cues),
+                  });
+                  const refreshed = this.m810.getJob(m810Job.jobId, { id: job.tenantId, role: "owner" });
+                  if (refreshed?.experience) m810Job.experience = refreshed.experience;
+                } catch (repErr) {
+                  job.warnings.push(
+                    `Grok auto-repair subtitle cue pass warning: ${repErr instanceof Error ? repErr.message : String(repErr)}`
+                  );
+                }
+
+                // 2. Re-render vertical MP4 ONCE (max 1 repair pass) to overwrite renderedMp4Path + subtitles.srt
+                try {
+                  const repairedExport = await this.m810.exportFromJob({
+                    jobId: job.m810JobId!,
+                    actor: { id: job.tenantId, role: "owner" },
+                    formatId: "video_mp4",
+                    options: {
+                      aspectRatio: "9:16",
+                      width: 1080,
+                      height: 1920,
+                      fps: 30,
+                      bitrateKbps: 5500,
+                      includeSubtitles: true,
+                      includeAudio: true,
+                      audioMode: "music_only",
+                      locale: "vi",
+                      excludeMusicTracks: recentMusicTracks,
+                      acknowledgeWarnings: true,
+                    },
+                  });
+
+                  if (repairedExport.status === "COMPLETED" && repairedExport.validation?.valid) {
+                    for (const art of repairedExport.artifacts) {
+                      let srcPath = art.internalPath;
+                      if (!srcPath || !fs.existsSync(srcPath)) {
+                        try {
+                          srcPath = this.exporter.resolveAuthorizedDownload({
+                            jobId: repairedExport.jobId,
+                            artifactId: art.artifactId,
+                            actor: { id: job.tenantId, role: "owner" },
+                          }).filePath;
+                        } catch {
+                          continue;
+                        }
+                      }
+                      if (!srcPath || !fs.existsSync(srcPath)) continue;
+                      const isMp4 = art.fileName.endsWith(".mp4");
+                      const isSrt = art.fileName.endsWith(".srt");
+                      const destPath = isMp4
+                        ? renderedMp4Path
+                        : path.join(jobArtifactDir, path.basename(art.fileName));
+                      fs.copyFileSync(srcPath, destPath);
+                      if (isSrt) {
+                        renderedSrtPath = destPath;
+                        fs.copyFileSync(srcPath, subtitlesPath);
+                      }
+                      const kind: M811ArtifactRecord["kind"] = isMp4
+                        ? "video_mp4"
+                        : isSrt
+                          ? "subtitle_srt"
+                          : "frame_preview_png";
+                      const existingArt = collectedArtifacts.find((a) => a.kind === kind);
+                      if (existingArt) {
+                        existingArt.filePath = destPath;
+                        existingArt.bytes = fs.statSync(destPath).size;
+                        existingArt.sha256 = sha256File(destPath);
+                        existingArt.createdAt = new Date().toISOString();
+                      }
+                    }
+
+                    // Clear old qa_frames before refreshing from the repaired MP4
+                    if (fs.existsSync(qaFramesDir)) {
+                      for (const f of fs.readdirSync(qaFramesDir)) {
+                        if (/\.(png|jpe?g|webp)$/i.test(f)) {
+                          try {
+                            fs.unlinkSync(path.join(qaFramesDir, f));
+                          } catch {
+                            // ignore
+                          }
+                        }
+                      }
+                    }
+                    try {
+                      await deepInspectMp4(renderedMp4Path, qaFramesDir);
+                    } catch (inspectErr) {
+                      job.warnings.push(
+                        `QA frame re-extraction after Grok auto-repair warning: ${inspectErr instanceof Error ? inspectErr.message : String(inspectErr)}`
+                      );
+                    }
+
+                    // Re-run Grok Vision QA ONCE after the single repair pass
+                    const updatedSubtitleExcerpt = fs.existsSync(subtitlesPath)
+                      ? fs.readFileSync(subtitlesPath, "utf8")
+                      : m810Job.experience.scenes.flatMap((sc) => sc.subtitleCues.map((c) => c.text)).join(" ");
+                    grokVisionQa = await runGrokVisionQa({
+                      qaFramesDir,
+                      topic: selection.selectedTopic,
+                      domain: selection.domain,
+                      subtitleExcerpt: updatedSubtitleExcerpt,
+                    });
+                    agentSession.recordGrokVisionQa(grokVisionQa);
+                    job.agentExecution = agentSession.buildSummary();
+
+                    job.warnings.push(
+                      `Grok auto-repair re-rendered video after learning ${learned.addedCompounds.length} compound(s), ${learned.addedLabels.length} label(s)`
+                    );
+                  } else {
+                    job.warnings.push(
+                      `Grok auto-repair re-render skipped: ${repairedExport.error?.message ?? "validation warning"}`
+                    );
+                  }
+                } catch (rerenderErr) {
+                  job.warnings.push(
+                    `Grok auto-repair re-render failed: ${rerenderErr instanceof Error ? rerenderErr.message : String(rerenderErr)}`
+                  );
+                }
               }
             } catch (learnErr) {
               job.warnings.push(
@@ -1149,18 +1300,33 @@ export class M811AutonomousCreatorService {
 
       let tiktokAutoPublish: M811TikTokAutoPublishResult | null = null;
       if (renderedMp4Path && isTikTokAutoPublishEnabled()) {
-        const ttMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-        const growthCaption = ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, "vi");
-        const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
-        tiktokAutoPublish = await autoPublishToTikTok({
-          videoPath: renderedMp4Path,
-          coverPath: path.join(jobArtifactDir, "cover.png"),
-          title: growthCaption,
-          description: ttMeta?.description,
-          hashtags: growthHashtags,
-        });
-        if (!tiktokAutoPublish.published && tiktokAutoPublish.error) {
-          job.warnings.push(`TikTok Auto-Publish: ${tiktokAutoPublish.error}`);
+        if (grokVisionQa && grokVisionQa.highCount > 0) {
+          job.warnings.push(
+            `TikTok Auto-Publish skipped: Grok Vision QA still has ${grokVisionQa.highCount} High finding(s)`
+          );
+          tiktokAutoPublish = {
+            enabled: true,
+            attempted: false,
+            published: false,
+            privacyLevel: resolveTikTokPrivacyLevel(),
+            error: "Skipped due to High Grok Vision QA findings",
+            checkedAt: new Date().toISOString(),
+          };
+        } else {
+          const ttMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
+          const growthCaption = ttMeta?.title || localizeTopicTitle(selection.selectedTopic, selection.selectedTopic, "vi");
+          const growthHashtags = ttMeta?.hashtags ?? ["#MathBits", "#STEM"];
+          tiktokAutoPublish = await autoPublishToTikTok({
+            videoPath: renderedMp4Path,
+            coverPath: path.join(jobArtifactDir, "cover.png"),
+            title: growthCaption,
+            description: ttMeta?.description,
+            hashtags: growthHashtags,
+            grokVisionQa,
+          });
+          if (!tiktokAutoPublish.published && tiktokAutoPublish.error) {
+            job.warnings.push(`TikTok Auto-Publish: ${tiktokAutoPublish.error}`);
+          }
         }
       }
 

@@ -268,6 +268,8 @@ export interface M811TriggerOptions {
   _testForceTopic?: string;
   /** Simulates Grok Vision QA BLOCKED after render (no xAI call; fails before EXPORTING) */
   _testGrokVisionBlocked?: boolean;
+  /** Simulates Grok Vision QA WARN with 1 High finding (no xAI call; reaches SAVING to verify TikTok auto-publish skip) */
+  _testGrokVisionHighWarn?: boolean;
 }
 
 export interface M811TriggerResult {
