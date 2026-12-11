@@ -11,7 +11,7 @@ const execFileAsync = promisify(execFile);
 
 export const TIKTOK_UPLOAD_W = 1080;
 export const TIKTOK_UPLOAD_H = 1920;
-export const TIKTOK_UPLOAD_FPS = 30;
+export const TIKTOK_UPLOAD_FPS = 60;
 export const TIKTOK_COVER_STILL_SEC = 1;
 
 const SCALE_PAD = `scale=${TIKTOK_UPLOAD_W}:${TIKTOK_UPLOAD_H}:force_original_aspect_ratio=decrease,pad=${TIKTOK_UPLOAD_W}:${TIKTOK_UPLOAD_H}:(ow-iw)/2:(oh-ih)/2,setsar=1`;

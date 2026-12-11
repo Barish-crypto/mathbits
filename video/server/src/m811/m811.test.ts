@@ -163,7 +163,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(mp4.bytes > 10_000, `MP4 too small: ${mp4.bytes}`);
     assert.equal(mp4.mediaDetails?.width, 1080);
     assert.equal(mp4.mediaDetails?.height, 1920);
-    assert.equal(mp4.mediaDetails?.fps, 30);
+    assert.equal(mp4.mediaDetails?.fps, 60);
     assert.equal(mp4.mediaDetails?.loudnormApplied, true);
     assert.equal(mp4.mediaDetails?.loudnormTargetLufs, -14);
     assert.equal(mp4.mediaDetails?.tiktokSafeZoneCompliant, true);

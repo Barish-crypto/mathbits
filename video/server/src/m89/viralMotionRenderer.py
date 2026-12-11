@@ -1,6 +1,6 @@
 """
-M8.9 Viral TikTok Motion Graphics Renderer v2 (30fps RGB24 -> FFmpeg stdin)
-Upgraded for zero black intro, distinct per-scene animated diagrams, true 30fps
+M8.9 Viral TikTok Motion Graphics Renderer v2 (60fps RGB24 -> FFmpeg stdin)
+Upgraded for zero black intro, distinct per-scene animated diagrams, true 60fps
 pulsing neurons/synapses/charts, natural keyword-emphasized captions, and full
 balanced 9:16 vertical composition.
 """
@@ -9251,7 +9251,7 @@ def main() -> None:
         spec = json.load(f)
 
     out_mp4 = sys.argv[2]
-    w, h, fps = int(spec["width"]), int(spec["height"]), int(spec["fps"])
+    w, h, fps = int(spec["width"]), int(spec["height"]), int(spec.get("fps", 60))
     bitrate_kbps = int(spec.get("bitrateKbps", 5500))
     is_portrait = h > w
 
@@ -9349,7 +9349,7 @@ def main() -> None:
     ffmpeg_cmd = [
         "ffmpeg", "-y", "-v", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", str(fps), "-i", "pipe:0",
-        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.1",
+        "-c:v", "libx264", "-preset", "veryfast", "-profile:v", "high", "-level", "4.2" if fps > 30 else "4.1",
         "-pix_fmt", "yuv420p", "-b:v", f"{bitrate_kbps}k", "-maxrate", f"{int(bitrate_kbps * 1.4)}k",
         "-bufsize", f"{bitrate_kbps * 2}k", "-an", "-movflags", "+faststart", out_mp4,
     ]

@@ -124,6 +124,7 @@ export function buildExperienceSrt(
   const lines: string[] = [];
   let cueIndex = 1;
   let globalOffset = 0;
+  let prevCueEnd = 0;
 
   for (let i = 0; i < exp.scenes.length; i++) {
     const scene = exp.scenes[i]!;
@@ -131,17 +132,26 @@ export function buildExperienceSrt(
     const rawSceneDur = Math.max(0.5, Number(scene.durationSec) || 3);
     const targetDur = renderedSceneDurs?.[i] ?? rawSceneDur;
     const scale = targetDur / rawSceneDur;
+    const sceneEnd = globalOffset + targetDur;
     for (const cue of localized.subtitleCues) {
       const scaledStart = Math.max(0, (Number(cue.startSec) || 0) * scale);
       const scaledEnd = Math.min(targetDur, (Number(cue.endSec) || rawSceneDur) * scale);
-      const start = Math.max(0, globalOffset + scaledStart);
-      const end = Math.max(start + 0.3, Math.min(globalOffset + targetDur, globalOffset + scaledEnd));
+      const floorStart = Math.max(globalOffset, prevCueEnd);
+      let start = Math.max(floorStart, globalOffset + scaledStart);
+      const end = Math.min(sceneEnd, Math.max(start + 0.3, globalOffset + scaledEnd));
+      if (end - start < 0.3) {
+        start = Math.max(floorStart, end - 0.3);
+      }
+      if (start >= sceneEnd || end - start < 0.001) {
+        continue;
+      }
       lines.push(String(cueIndex++));
       lines.push(`${formatSrtTimestamp(start)} --> ${formatSrtTimestamp(end)}`);
       lines.push(cue.text.replace(/\r?\n/g, " ").trim());
       lines.push("");
+      prevCueEnd = end;
     }
-    globalOffset += targetDur;
+    globalOffset = sceneEnd;
   }
   return lines.join("\n");
 }
@@ -155,6 +165,7 @@ export interface VideoExportOutput {
   height: number;
   fps: number;
   audioMode: M89AudioMode;
+  voiceUsed?: boolean;
   musicTrackTitle?: string;
   musicProvider?: string;
   musicAuthor?: string;
@@ -182,7 +193,7 @@ export async function renderExperienceToMp4(params: {
 
   const width = Number(options.width ?? 1920);
   const height = Number(options.height ?? 1080);
-  const fps = Number(options.fps ?? 30);
+  const fps = Number(options.fps ?? 60);
   const bitrateKbps = Number(options.bitrateKbps ?? 5500);
   const locale: M89VideoLocale = options.locale ?? DEFAULT_M89_VIDEO_LOCALE;
   const timeoutMs = Number(options.timeoutMs ?? DEFAULT_EXPORT_TIMEOUT_MS);
@@ -296,7 +307,7 @@ export async function renderExperienceToMp4(params: {
           "-profile:v",
           "high",
           "-level",
-          "4.1",
+          fps > 30 ? "4.2" : "4.1",
           "-pix_fmt",
           "yuv420p",
           "-b:v",
@@ -371,7 +382,7 @@ export async function renderExperienceToMp4(params: {
           "-profile:v",
           "high",
           "-level",
-          "4.1",
+          fps > 30 ? "4.2" : "4.1",
           "-pix_fmt",
           "yuv420p",
           "-b:v",
@@ -431,10 +442,10 @@ export async function renderExperienceToMp4(params: {
         recordRecentMusicTrack(musicTrackTitle, musicHistoryPath, RECENT_MUSIC_HISTORY_LIMIT);
       }
 
-      // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out
+      // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
-      const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)}`;
+      const audioFilter = `loudnorm=I=-14:TP=-1.5:LRA=11,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}`;
 
       await trackedExecFile(
         FFMPEG,
@@ -457,7 +468,7 @@ export async function renderExperienceToMp4(params: {
           "-b:a",
           "192k",
           "-ar",
-          "44100",
+          "48000",
           "-ac",
           "2",
           "-shortest",
@@ -498,6 +509,7 @@ export async function renderExperienceToMp4(params: {
       height,
       fps,
       audioMode,
+      voiceUsed: false,
       musicTrackTitle,
       musicProvider,
       musicAuthor,
@@ -530,6 +542,7 @@ export async function validateExportedMp4(params: {
   expectedDurationSec: number;
   expectAudio: boolean;
   audioMode?: M89AudioMode;
+  voiceUsed?: boolean;
   musicTrackTitle?: string;
   musicProvider?: string;
   musicAuthor?: string;
@@ -567,6 +580,7 @@ export async function validateExportedMp4(params: {
     streams?: Array<{
       codec_type?: string;
       codec_name?: string;
+      pix_fmt?: string;
       width?: number;
       height?: number;
       r_frame_rate?: string;
@@ -592,13 +606,14 @@ export async function validateExportedMp4(params: {
   metadata.sizeBytes = Number(info.format?.size ?? 0);
   metadata.durationSec = durationSec;
   metadata.videoCodec = vStream?.codec_name ?? null;
+  metadata.pixFmt = vStream?.pix_fmt ?? null;
   metadata.width = vStream?.width ?? null;
   metadata.height = vStream?.height ?? null;
   metadata.rFrameRate = vStream?.r_frame_rate ?? null;
   metadata.fps = parsedFps;
   metadata.audioCodec = aStream?.codec_name ?? null;
   metadata.audioMode = params.audioMode ?? "music_only";
-  metadata.voiceUsed = (params.audioMode ?? "music_only") !== "music_only";
+  metadata.voiceUsed = Boolean(params.voiceUsed);
   if (params.musicTrackTitle) metadata.musicTrackTitle = params.musicTrackTitle;
   if (params.musicProvider) metadata.musicProvider = params.musicProvider;
   if (params.musicAuthor) metadata.musicAuthor = params.musicAuthor;
@@ -613,6 +628,18 @@ export async function validateExportedMp4(params: {
     checksPassed.push(`FFprobe verified video stream ${vStream.codec_name} at ${vStream.width}x${vStream.height} (${vStream.r_frame_rate})`);
   } else {
     checksFailed.push(`Video stream dimensions mismatch: expected ${params.expectedWidth}x${params.expectedHeight}, got ${vStream?.width}x${vStream?.height}`);
+  }
+
+  if (vStream?.codec_name === "h264") {
+    checksPassed.push("FFprobe verified video codec h264");
+  } else {
+    checksFailed.push(`Video codec mismatch: expected h264, got ${vStream?.codec_name ?? "missing"}`);
+  }
+
+  if (vStream?.pix_fmt === "yuv420p") {
+    checksPassed.push("FFprobe verified pixel format yuv420p");
+  } else {
+    checksFailed.push(`Video pixel format mismatch: expected yuv420p, got ${vStream?.pix_fmt ?? "missing"}`);
   }
 
   if (Number.isFinite(durationSec) && Math.abs(durationSec - params.expectedDurationSec) <= 1.2) {

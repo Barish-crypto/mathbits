@@ -468,7 +468,7 @@ export async function renderViralMotionVideoOnly(params: {
   sceneDurs: number[];
   width: number;
   height: number;
-  fps: number;
+  fps?: number;
   bitrateKbps: number;
   locale?: M89VideoLocale;
   brandName?: string;
@@ -485,12 +485,12 @@ export async function renderViralMotionVideoOnly(params: {
     sceneDurs,
     width,
     height,
-    fps,
     bitrateKbps,
     tempDir,
     destVideoPath,
     timeoutMs,
   } = params;
+  const fps = Number(params.fps ?? 60);
   const locale: M89VideoLocale = params.locale ?? DEFAULT_M89_VIDEO_LOCALE;
   const brandName = resolveBrandName(params.brandName);
   const theme = resolveDomainTheme(experience.domain, experience.topic, locale);

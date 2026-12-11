@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import {
   TIKTOK_COVER_STILL_SEC,
+  TIKTOK_UPLOAD_FPS,
   TIKTOK_UPLOAD_H,
   TIKTOK_UPLOAD_W,
   buildTikTokUploadVideo,
@@ -25,7 +26,7 @@ try {
   ffmpegOk = false;
 }
 
-async function probeOut(file: string): Promise<{ width: number; height: number; duration: number }> {
+async function probeOut(file: string): Promise<{ width: number; height: number; duration: number; fps: number }> {
   const { stdout } = await execFileAsync(
     ffprobe,
     [
@@ -34,7 +35,7 @@ async function probeOut(file: string): Promise<{ width: number; height: number; 
       "-select_streams",
       "v:0",
       "-show_entries",
-      "stream=width,height",
+      "stream=width,height,r_frame_rate",
       "-show_entries",
       "format=duration",
       "-of",
@@ -44,13 +45,16 @@ async function probeOut(file: string): Promise<{ width: number; height: number; 
     { windowsHide: true }
   );
   const j = JSON.parse(stdout) as {
-    streams: Array<{ width: number; height: number }>;
+    streams: Array<{ width: number; height: number; r_frame_rate?: string }>;
     format: { duration: string };
   };
+  const rateParts = (j.streams[0]!.r_frame_rate ?? "0/1").split("/");
+  const fps = Number(rateParts[0]) / Math.max(1, Number(rateParts[1] ?? 1));
   return {
     width: j.streams[0]!.width,
     height: j.streams[0]!.height,
     duration: Number(j.format.duration),
+    fps,
   };
 }
 
@@ -81,7 +85,7 @@ describe("buildTikTokUploadVideo", { skip: ffmpegOk ? false : "ffmpeg not found 
         "-f",
         "lavfi",
         "-i",
-        `testsrc2=s=640x360:r=30:d=${EXPERIENCE_DUR_SEC}`,
+        `testsrc2=s=640x360:r=60:d=${EXPERIENCE_DUR_SEC}`,
         "-f",
         "lavfi",
         "-i",
@@ -101,7 +105,7 @@ describe("buildTikTokUploadVideo", { skip: ffmpegOk ? false : "ffmpeg not found 
     if (dir) fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it("prepends 1s cover still and normalizes to 1080x1920", async () => {
+  it("prepends 1s cover still and normalizes to 1080x1920 @ 60fps", async () => {
     await buildTikTokUploadVideo({
       coverPng,
       videoMp4: experienceMp4,
@@ -113,6 +117,8 @@ describe("buildTikTokUploadVideo", { skip: ffmpegOk ? false : "ffmpeg not found 
     const out = await probeOut(outMp4);
     assert.equal(out.width, TIKTOK_UPLOAD_W);
     assert.equal(out.height, TIKTOK_UPLOAD_H);
+    assert.equal(out.fps, TIKTOK_UPLOAD_FPS);
+    assert.equal(TIKTOK_UPLOAD_FPS, 60);
     const expected = src.duration + TIKTOK_COVER_STILL_SEC;
     assert.ok(
       Math.abs(out.duration - expected) < 0.25,

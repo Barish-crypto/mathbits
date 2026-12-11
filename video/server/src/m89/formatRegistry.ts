@@ -69,7 +69,7 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
     offlineCapable: true,
     supportedFeatures: [
       "Vertical 9:16, Landscape 16:9, and Square 1:1 profiles",
-      "Configurable resolution, frame rate (24/30 fps), and video bitrate",
+      "Configurable resolution, frame rate (24/30/60 fps), and video bitrate",
       "Real experience scene states, model readouts & safe-zone framing",
       "Synchronized AAC stereo background music (music-only default, no voice/TTS) & companion SRT subtitle file",
       "Independent FFprobe + frame-decode stream validation",
@@ -85,7 +85,7 @@ export const M89_FORMAT_REGISTRY: readonly M89FormatDescriptor[] = [
       aspectRatio: "16:9",
       width: 1920,
       height: 1080,
-      fps: 30,
+      fps: 60,
       bitrateKbps: 5500,
       includeSubtitles: true,
       includeAudio: true,
@@ -249,7 +249,7 @@ export function validateFormatOptions(formatId: M89ExportFormatId, options: M89E
     if (!Number.isFinite(w) || !Number.isFinite(h) || w < 240 || h < 240 || w > 3840 || h > 3840 || w % 2 !== 0 || h % 2 !== 0) {
       throw new Error(`VALIDATION_ERROR: Video dimensions must be even integers between 240 and 3840 (got ${w}x${h}).`);
     }
-    const fps = Number(merged.fps ?? 30);
+    const fps = Number(merged.fps ?? 60);
     if (!Number.isFinite(fps) || fps < 12 || fps > 60) {
       throw new Error(`VALIDATION_ERROR: Video fps must be between 12 and 60 (got ${fps}).`);
     }
