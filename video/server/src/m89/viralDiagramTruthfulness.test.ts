@@ -67,4 +67,34 @@ describe("Diagram truthfulness for topics without a dedicated archetype", () => 
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /OK_CONCEPT_MAP/);
   });
+
+
+  it("each of the 3 scenes shows a visually distinct diagram (archetype -> process chain -> concept map), with motion", () => {
+    const pyCheck = [
+      "import sys, hashlib",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "import numpy as np",
+      "fonts = v.build_fonts(1.0)",
+      "accent = (34, 211, 238)",
+      "rect = (52, 420, 1028, 1290)",
+      "cards = ['Ánh sáng kích hoạt chuỗi phản ứng', 'Năng lượng được lưu thành ATP', 'Carbon được cố định thành đường']",
+      "def frame(dt, sc, t, center='Quang hợp'):",
+      "    im = Image.new('RGB', (1080, 1920), (8, 12, 24))",
+      "    dr = ImageDraw.Draw(im)",
+      "    meta = {'diagramType': dt, 'conceptCards': cards, 'conceptCenter': center}",
+      "    v.draw_concept_stage(dr, rect, t, t, sc, accent, fonts, meta)",
+      "    return np.asarray(im.crop(rect), dtype=np.float32)",
+      "for dt in ('pulsar_beam', 'concept_map'):",
+      "    s0, s1, s2 = frame(dt, 0, 2.0), frame(dt, 1, 2.0), frame(dt, 2, 2.0)",
+      "    h = [hashlib.sha256(x.tobytes()).hexdigest() for x in (s0, s1, s2)]",
+      "    assert len(set(h)) == 3, f'{dt}: scenes not distinct {h}'",
+      "    a, b = frame(dt, 1, 0.5), frame(dt, 1, 3.1)",
+      "    assert float(np.mean(np.abs(a - b))) > 0.25, f'{dt}: process chain has no motion'",
+      "print('OK_PER_SCENE_VISUALS')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    assert.match(out, /OK_PER_SCENE_VISUALS/);
+  });
 });

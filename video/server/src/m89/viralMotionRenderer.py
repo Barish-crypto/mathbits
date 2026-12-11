@@ -1256,6 +1256,76 @@ def draw_action_potential_stage(
     draw.text((x0 + pad, y1 - 44), "Nhảy cóc qua eo Ranvier => Nhanh gấp ~100 lần!", font=fonts["mono_xs"], fill=(250, 204, 21))
 
 
+def _wrap_fit(draw: ImageDraw.ImageDraw, txt: str, fnt: ImageFont.FreeTypeFont, max_w: int, max_lines: int) -> List[str]:
+    """Word-wrap `txt` into at most `max_lines` lines of width `max_w`, ellipsizing overflow."""
+    words = " ".join(str(txt).split()).split(" ")
+    lines: List[str] = []
+    i = 0
+    while i < len(words) and len(lines) < max_lines:
+        cur = words[i]
+        i += 1
+        while i < len(words) and draw.textbbox((0, 0), cur + " " + words[i], font=fnt)[2] <= max_w:
+            cur += " " + words[i]
+            i += 1
+        lines.append(cur)
+    if i < len(words) and lines:
+        lines[-1] = lines[-1] + "…"
+    for k in range(len(lines)):
+        s = lines[k]
+        while len(s) > 2 and draw.textbbox((0, 0), s, font=fnt)[2] > max_w:
+            s = s[:-2].rstrip() + "…"
+        lines[k] = s
+    return lines
+
+
+def _draw_process_flow(
+    draw: ImageDraw.ImageDraw,
+    box: Tuple[int, int, int, int],
+    t: float,
+    steps: List[str],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """Animated 3-step process chain (scene 2 visual). Labels are the scene's own concept cards."""
+    dx0, dy0, dx1, dy1 = box
+    dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
+    gold = (250, 204, 21)
+    mint = (52, 211, 153)
+    slate = (51, 65, 85)
+    draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(7, 13, 28), outline=(30, 41, 59), width=2)
+    items = [" ".join(str(s).split()) for s in steps if str(s).strip()][:3]
+    while len(items) < 3:
+        items.append(f"Bước {len(items) + 1}")
+    gap = max(34, int(dw * 0.06))
+    nw = (dw - 2 * gap - 24) // 3
+    nh = min(dh - 40, 200)
+    ny0 = dy0 + (dh - nh) // 2
+    active = int(t * 1.1) % 3
+    spans = []
+    for k in range(3):
+        nx0 = dx0 + 12 + k * (nw + gap)
+        nx1 = nx0 + nw
+        spans.append((nx0, nx1))
+        on = k == active
+        draw.rounded_rectangle([nx0, ny0, nx1, ny0 + nh], radius=14, fill=(15, 23, 42), outline=gold if on else mint, width=3 if on else 2)
+        bx, by = nx0 + 28, ny0 + 28
+        draw.ellipse([bx - 17, by - 17, bx + 17, by + 17], fill=gold if on else mint)
+        num = str(k + 1)
+        nb = draw.textbbox((0, 0), num, font=fonts["bold_sm"])
+        draw.text((bx - (nb[2] - nb[0]) // 2, by - (nb[3] - nb[1]) // 2 - nb[1]), num, font=fonts["bold_sm"], fill=(7, 13, 28))
+        ly = by + 30
+        for ln in _wrap_fit(draw, items[k], fonts["reg_sm"], nw - 28, 4):
+            draw.text((nx0 + 14, ly), ln, font=fonts["reg_sm"], fill=(241, 245, 249))
+            ly += 30
+    ay = ny0 + nh // 2
+    for k in range(2):
+        ax0 = spans[k][1] + 6
+        ax1 = spans[k + 1][0] - 6
+        draw.line([(ax0, ay), (ax1, ay)], fill=slate, width=3)
+        draw.polygon([(ax1, ay), (ax1 - 12, ay - 8), (ax1 - 12, ay + 8)], fill=mint)
+        px = int(ax0 + (ax1 - ax0) * ((t * 0.8 + k * 0.5) % 1.0))
+        draw.ellipse([px - 6, ay - 6, px + 6, ay + 6], fill=gold)
+
+
 def _draw_stem_diagram(
     draw: ImageDraw.ImageDraw,
     box: Tuple[int, int, int, int],
@@ -3407,18 +3477,31 @@ def draw_concept_stage(
     diag_top = y0 + 54
     diag_h = max(110, int(h * 0.36))
     diag_bot = diag_top + diag_h
-    _draw_stem_diagram(
-        draw,
-        (x0 + pad, diag_top, x1 - pad, diag_bot),
-        diagram_type,
-        t,
-        t_norm,
-        scene_idx,
-        accent,
-        fonts,
-        concept_nodes=cards,
-        concept_center=str(meta.get("conceptCenter") or ""),
-    )
+    # Per-scene visual role (user-approved direction): each scene gets its own diagram.
+    #   CẢNH 1 (role 0) -> topic archetype (overview; generic topics use the concept map)
+    #   CẢNH 2 (role 1) -> animated process chain built from this scene's cards (mechanism)
+    #   CẢNH 3 (role 2) -> concept map centred on the topic with this scene's cards (application)
+    scene_role = int(scene_idx) % 3
+    diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
+    concept_center = str(meta.get("conceptCenter") or "")
+    if scene_role == 1:
+        _draw_process_flow(draw, diag_box, t, cards, fonts)
+    elif scene_role == 2 and diagram_type != "concept_map":
+        _draw_stem_diagram(draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
+                           concept_nodes=cards, concept_center=concept_center)
+    else:
+        _draw_stem_diagram(
+            draw,
+            diag_box,
+            diagram_type,
+            t,
+            t_norm,
+            scene_idx,
+            accent,
+            fonts,
+            concept_nodes=cards,
+            concept_center=concept_center,
+        )
     diag_labels = meta.get("diagramLabels") or []
     if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors":
         lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
