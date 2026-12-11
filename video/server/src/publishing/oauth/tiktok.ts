@@ -10,8 +10,8 @@ import {
   type SocialOAuthAdapter,
 } from "./types.js";
 
-/** Caption = title + normalized hashtags (each tag starts with '#', deduped, max 2200 chars). */
-export function buildTikTokCaption(title: string, hashtags?: string[]): string {
+/** Caption = body (description if non-empty else title) + normalized hashtags (deduped, max 2200 chars). */
+export function buildTikTokCaption(title: string, hashtags?: string[], description?: string): string {
   const tags = Array.from(
     new Set(
       (hashtags || [])
@@ -20,7 +20,9 @@ export function buildTikTokCaption(title: string, hashtags?: string[]): string {
         .map((t) => (t.startsWith("#") ? t : `#${t}`))
     )
   );
-  return `${(title || "").trim()} ${tags.join(" ")}`.trim().slice(0, 2200);
+  const desc = (description || "").trim();
+  const body = desc ? desc : (title || "").trim();
+  return `${body} ${tags.join(" ")}`.trim().slice(0, 2200);
 }
 
 /**
@@ -164,7 +166,7 @@ export class TikTokOAuthAdapter implements SocialOAuthAdapter {
             },
             body: JSON.stringify({
               post_info: {
-                title: buildTikTokCaption(request.title, request.hashtags),
+                title: buildTikTokCaption(request.title, request.hashtags, request.description),
                 privacy_level: privacyLevel,
                 disable_duet: false,
                 disable_comment: false,

@@ -24,13 +24,20 @@ describe("M8.11 TikTok Auto-Publisher", () => {
     }
   });
 
-  it("caption includes normalized hashtags (adds #, dedupes, keeps order)", async () => {
+  it("caption uses description body when set; else title; appends normalized hashtags", async () => {
     const { buildTikTokCaption } = await import("../publishing/oauth/tiktok.js");
     assert.equal(
       buildTikTokCaption("Bức xạ nền vũ trụ", ["MathBits", "#STEM", "#MathBits", " ThiênVăn "]),
       "Bức xạ nền vũ trụ #MathBits #STEM #ThiênVăn"
     );
     assert.equal(buildTikTokCaption("Hi", []), "Hi");
+    const fullBody =
+      "Bức xạ nền vũ trụ là ánh sáng sóng thấp nhất trong chân trời radio — MathBits giải thích nhanh.";
+    assert.equal(
+      buildTikTokCaption("Bức xạ nền vũ trụ", ["#MathBits", "#ThienVan"], fullBody),
+      `${fullBody} #MathBits #ThienVan`
+    );
+    assert.equal(buildTikTokCaption("Short title", ["tag"], "   "), "Short title #tag");
   });
 
   it("uploads local MP4 via TikTok FILE_UPLOAD init + PUT when enabled", async () => {
@@ -68,9 +75,12 @@ describe("M8.11 TikTok Auto-Publisher", () => {
     }) as typeof fetch;
 
     try {
+      const captionBody =
+        "Bức xạ nền vũ trụ là ánh sáng sóng thấp nhất trong chân trời radio — đây là phần mô tả đầy đủ cho TikTok.";
       const res = await autoPublishToTikTok({
         videoPath: mp4,
         title: "Bức xạ nền vũ trụ",
+        description: captionBody,
         hashtags: ["#MathBits", "#ThienVan"],
         adapter: new TikTokOAuthAdapter(),
       });
@@ -83,6 +93,10 @@ describe("M8.11 TikTok Auto-Publisher", () => {
       const initPayload = JSON.parse(calls[0]!.body || "{}");
       assert.equal(initPayload.source_info.source, "FILE_UPLOAD");
       assert.equal(initPayload.post_info.privacy_level, "PUBLIC_TO_EVERYONE");
+      assert.equal(
+        initPayload.post_info.title,
+        `${captionBody} #MathBits #ThienVan`
+      );
       assert.equal(calls[1]!.method, "PUT");
       assert.match(calls[1]!.contentRange || "", /^bytes 0-\d+\/\d+$/);
     } finally {
