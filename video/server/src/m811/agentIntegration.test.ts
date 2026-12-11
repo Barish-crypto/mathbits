@@ -304,4 +304,66 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });
+
+  it("loadPriorLessonPatches appends dynamic learned rules and runQaInspector runs scientific fact-check", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-learned-sci-test-"));
+    const lessonPath = path.join(tmpDir, "agent_lessons.json");
+    const learnedPath = path.join(tmpDir, "learned_rules.json");
+
+    try {
+      fs.writeFileSync(
+        learnedPath,
+        JSON.stringify(
+          {
+            version: 1,
+            updatedAt: new Date().toISOString(),
+            viCompoundPairs: ["kết tụ", "sóng hấp dẫn"],
+            labelTranslations: { Recombination: "Tái kết hợp", "Event Horizon": "Chân trời sự kiện" },
+          },
+          null,
+          2
+        ),
+        "utf8"
+      );
+
+      const patches = loadPriorLessonPatches("StoryboardAgent", lessonPath, learnedPath);
+      assert.ok(
+        patches.some((p) => p.includes("[learned:vi_compounds]") && p.includes("kết tụ")),
+        `Expected learned vi_compounds patch, got: ${patches.join(" | ")}`
+      );
+      assert.ok(
+        patches.some((p) => p.includes("[learned:label_translations]") && p.includes("Recombination -> Tái kết hợp")),
+        `Expected learned label_translations patch, got: ${patches.join(" | ")}`
+      );
+
+      const warnings: string[] = [];
+      const session = new M811AgentSession({
+        jobId: "job-sci-qa-test",
+        userId: "owner-sci-qa-test",
+        warnings,
+        lessonStorePath: lessonPath,
+      });
+      await session.runQaInspector({
+        language: "vi",
+        productionSuccess: true,
+        liveResults: [],
+        narrationTexts: ["Nhiệt độ đạt -10 K thấp hơn không độ tuyệt đối."],
+        claims: ["Absolute zero is 0 K."],
+      });
+
+      const summary = session.buildSummary();
+      const qaRecord = summary.records.find((r) => r.agentId === "qa_inspector");
+      assert.ok(qaRecord, "Expected qa_inspector execution record");
+      assert.match(qaRecord.outputSummary, /sciIssues=1 \(High=1\)/);
+      assert.ok(
+        warnings.some((w) => w.includes("Scientific Fact-Check [High]") && w.includes("negative Kelvin")),
+        `Expected scientific warning, got: ${warnings.join(" | ")}`
+      );
+      const sciCheck = summary.logicAudit.checks.find((c) => c.checkId === "scientific_fact_check");
+      assert.ok(sciCheck, "Expected scientific_fact_check in logicAudit when High issue occurs");
+      assert.equal(sciCheck.passed, false);
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
 });

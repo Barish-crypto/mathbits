@@ -32,11 +32,14 @@ import type {
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { M811JobState } from "./types.js";
 import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
+import { loadLearnedRules } from "./dynamicQaLearner.js";
+import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
 
-/** Build lesson patches for creative agents from the persisted self-improve store. */
+/** Build lesson patches for creative agents from the persisted self-improve store + dynamic QA learned rules. */
 export function loadPriorLessonPatches(
   agentClassName: "ScriptwriterAgent" | "StoryboardAgent",
-  storePath?: string
+  storePath?: string,
+  learnedRulesPath?: string
 ): string[] {
   const lessons = loadLessons(storePath);
   const base = promptPatchesFromLessons(lessons, agentClassName);
@@ -44,7 +47,27 @@ export function loadPriorLessonPatches(
     .filter((l) => l.category === "subtitle")
     .slice(-3)
     .map((l) => `[lesson:subtitle] ${l.fixHint}`);
-  return [...new Set([...base, ...subtitle])].slice(0, 8);
+
+  const learnedPatches: string[] = [];
+  const learned = loadLearnedRules(learnedRulesPath);
+  if (learned.viCompoundPairs.length > 0) {
+    const sample = learned.viCompoundPairs.slice(-8).join(", ");
+    learnedPatches.push(
+      `[learned:vi_compounds] Keep these Vietnamese compound words intact on the same subtitle cue: ${sample}`
+    );
+  }
+  const labelEntries = Object.entries(learned.labelTranslations);
+  if (labelEntries.length > 0) {
+    const sample = labelEntries
+      .slice(-8)
+      .map(([en, vi]) => `${en} -> ${vi}`)
+      .join("; ");
+    learnedPatches.push(
+      `[learned:label_translations] Localize English on-screen labels into Vietnamese: ${sample}`
+    );
+  }
+
+  return [...new Set([...base, ...subtitle, ...learnedPatches])].slice(0, 10);
 }
 
 
@@ -122,6 +145,7 @@ export class M811AgentSession {
   private lastStoryboard: Storyboard | null = null;
   private lastVisualAssets: VisualAsset[] = [];
   private lastGrowthMetadata: Metadata | undefined;
+  private lastScientificIssues: UnifiedVerificationIssue[] = [];
 
   constructor(params: { jobId: string; userId: string; warnings: string[]; lessonStorePath?: string }) {
     this.workflowId = `wf-m811-${params.jobId}`;
@@ -464,6 +488,16 @@ export class M811AgentSession {
       });
     }
 
+    // 6. Scientific fact-check (appended when QAInspector detected High-severity scientific issues)
+    const sciHigh = this.lastScientificIssues.filter((i) => i.severity === "High");
+    if (sciHigh.length > 0) {
+      checks.push({
+        checkId: "scientific_fact_check",
+        passed: false,
+        details: `${sciHigh.length} high-severity scientific issue(s): ${sciHigh.map((i) => i.message).join("; ")}`,
+      });
+    }
+
     const passedCount = checks.filter((c) => c.passed).length;
     return {
       passed: passedCount === checks.length,
@@ -481,6 +515,9 @@ export class M811AgentSession {
     productionSuccess: boolean;
     liveResults: QualityCheckResult[];
     subtitleCues?: ReadonlyArray<{ text: string }>;
+    narrationTexts?: ReadonlyArray<string>;
+    statPills?: ReadonlyArray<StatPillInput>;
+    claims?: ReadonlyArray<string>;
   }): Promise<void> {
     const preGrowthAudit = this.evaluateLogicAudit(false);
     const logicLiveResults: QualityCheckResult[] = preGrowthAudit.checks.map((c) => ({
@@ -500,24 +537,52 @@ export class M811AgentSession {
       });
     }
 
+    const narrationTexts =
+      params.narrationTexts ??
+      (this.lastScript ? [this.lastScript.hook, this.lastScript.body, this.lastScript.cta].filter(Boolean) : []);
+    const claims =
+      params.claims ?? this.lastResearchClaims.map((c) => c.claim).filter(Boolean);
+    const sciIssues = runScientificFactCheck({
+      topic: this.topic || "unknown",
+      narrationTexts,
+      statPills: params.statPills,
+      claims,
+    });
+    this.lastScientificIssues = sciIssues;
+    const sciHigh = sciIssues.filter((i) => i.severity === "High");
+    logicLiveResults.push({
+      checkType: "agent_logic:scientific_fact_check",
+      passed: sciHigh.length === 0,
+      details:
+        sciIssues.length === 0
+          ? "Scientific fact-check passed (0 issues)"
+          : `${sciIssues.length} issue(s) (High=${sciHigh.length}): ${sciIssues.map((i) => i.message).slice(0, 3).join("; ")}`,
+    });
+    for (const issue of sciIssues) {
+      if (issue.severity === "High" || issue.severity === "Medium") {
+        this.warnings.push(`Scientific Fact-Check [${issue.severity}]: ${issue.message}`);
+      }
+    }
+
+    const scientificOk = sciHigh.length === 0;
     const res = await this.qaInspector.execute(
       {
         videoJobId: this.ctx.jobId,
-        checks: ["m88_quality_gate", "agent_logic_consistency", "duration_integrity"],
+        checks: ["m88_quality_gate", "agent_logic_consistency", "scientific_fact_check", "duration_integrity"],
         videoPath: params.videoPath,
         expectedDurationSec: params.expectedDurationSec ?? this.durationTargetSec,
         actualDurationSec: params.actualDurationSec ?? this.lastStoryboard?.totalDurationSec,
         liveResults: [...params.liveResults, ...logicLiveResults],
-        productionSuccess: params.productionSuccess && preGrowthAudit.passed,
+        productionSuccess: params.productionSuccess && preGrowthAudit.passed && scientificOk,
         visualPassed: params.productionSuccess,
         audioPassed: true,
-        contentPassed: params.productionSuccess && preGrowthAudit.passed,
+        contentPassed: params.productionSuccess && preGrowthAudit.passed && scientificOk,
         language: params.language,
       },
       this.ctx
     );
     this.recordResult("qa_inspector", "VALIDATING", res, (d) => {
-      return `passed=${d.passed}, checks=${d.results.length}, logicAudit=${preGrowthAudit.passedCount}/${preGrowthAudit.totalChecks}`;
+      return `passed=${d.passed}, checks=${d.results.length}, logicAudit=${preGrowthAudit.passedCount}/${preGrowthAudit.totalChecks}, sciIssues=${sciIssues.length} (High=${sciHigh.length})`;
     });
   }
 
