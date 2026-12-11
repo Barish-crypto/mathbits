@@ -16,6 +16,7 @@ import { VisualGeneratorAgent } from "../agents/visualGenerator.js";
 import { VideoGeneratorAgent } from "../agents/videoGenerator.js";
 import { QAInspectorAgent } from "../agents/qaInspector.js";
 import { GrowthOptimizerAgent } from "../agents/growthOptimizer.js";
+import { auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
 import type {
   AgentContext,
   AgentResult,
@@ -438,6 +439,7 @@ export class M811AgentSession {
     actualDurationSec?: number;
     productionSuccess: boolean;
     liveResults: QualityCheckResult[];
+    subtitleCues?: ReadonlyArray<{ text: string }>;
   }): Promise<void> {
     const preGrowthAudit = this.evaluateLogicAudit(false);
     const logicLiveResults: QualityCheckResult[] = preGrowthAudit.checks.map((c) => ({
@@ -445,6 +447,17 @@ export class M811AgentSession {
       passed: c.passed,
       details: c.details,
     }));
+
+    if (params.subtitleCues && params.subtitleCues.length > 0 && params.language.toLowerCase().startsWith("vi")) {
+      const subAudit = auditVietnameseSubtitleCues(params.subtitleCues);
+      logicLiveResults.push({
+        checkType: "agent_logic:no_vietnamese_compound_split",
+        passed: subAudit.passed,
+        details: subAudit.passed
+          ? `Checked ${params.subtitleCues.length} cues: 0 split Vietnamese compounds`
+          : `Split compounds detected: ${subAudit.splitPairs.join(", ")}`,
+      });
+    }
 
     const res = await this.qaInspector.execute(
       {

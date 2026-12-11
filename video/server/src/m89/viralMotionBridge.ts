@@ -564,7 +564,11 @@ export async function renderViralMotionVideoOnly(params: {
           c.toLowerCase() !== experience.topic.trim().toLowerCase()
       );
     const hookFull = hookLines.join(" ").trim();
-    const shortTopicLabel = experience.topic.trim().slice(0, 22);
+    const localizedTopic = localizeTopicTitle(experience.topic, locale).trim();
+    const shortTopicLabel =
+      localizedTopic.length <= 26
+        ? localizedTopic
+        : localizedTopic.slice(0, 26).replace(/\s+\S*$/, "").trim() || localizedTopic.slice(0, 26);
     const conceptCards: string[] = curatedScene ? [...curatedScene.cards] : [];
     if (!curatedScene) {
       if (i === 0 && hookFull) conceptCards.push(hookFull);

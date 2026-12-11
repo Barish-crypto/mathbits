@@ -3301,16 +3301,26 @@ def _draw_stem_diagram(
             s = " ".join(str(txt).split())
             if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
                 return s
-            lo, hi, best = 1, len(s), "…"
-            while lo <= hi:
-                mid = (lo + hi) // 2
-                cand = s[:mid].rstrip() + "…"
+            words = s.split(" ")
+            best = ""
+            for w_tok in words:
+                cand = f"{best} {w_tok}".strip()
                 if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
                     best = cand
+                else:
+                    break
+            if best:
+                return best
+            lo, hi, fallback = 1, len(s), ""
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                cand = s[:mid].rstrip()
+                if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
+                    fallback = cand
                     lo = mid + 1
                 else:
                     hi = mid - 1
-            return best
+            return fallback or s[:1]
 
         nodes = [" ".join(str(s).split()) for s in (concept_nodes or []) if str(s).strip()][:3]
         while len(nodes) < 3:

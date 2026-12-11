@@ -9,6 +9,7 @@
  * Brand badge ("MathBits") is intentionally NOT translated.
  */
 import type { M87ComposedExperience, M87ComposedScene, M87SubtitleCueRecord } from "../m87/types.js";
+import { isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import {
   findCuratedStemSceneByKey,
   findCuratedStemSpec,
@@ -28,7 +29,9 @@ export type VisualDomainBadgeKey =
   | "biology"
   | "chemistry"
   | "mathematics"
-  | "algorithms";
+  | "algorithms"
+  | "computer_science"
+  | "science";
 
 const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, string>> = {
   vi: {
@@ -40,6 +43,8 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
     chemistry: "HÓA HỌC",
     mathematics: "TOÁN HỌC",
     algorithms: "THUẬT TOÁN",
+    computer_science: "KHOA HỌC MÁY TÍNH",
+    science: "KHOA HỌC",
   },
   en: {
     cryptography: "CRYPTOGRAPHY",
@@ -50,6 +55,8 @@ const DOMAIN_BADGE_MAP: Record<M89VideoLocale, Record<VisualDomainBadgeKey, stri
     chemistry: "CHEMISTRY",
     mathematics: "MATHEMATICS",
     algorithms: "ALGORITHMS",
+    computer_science: "COMPUTER SCIENCE",
+    science: "SCIENCE",
   },
 };
 
@@ -186,7 +193,9 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /ideal gas|khi ly tuong/, title: "Định luật khí lý tưởng — Phương trình PV = nRT" },
   { pattern: /entanglement|vuong viu luong tu|bell inequality/, title: "Vướng víu Lượng tử — Liên kết Bí ẩn Xuyên Vũ trụ" },
   { pattern: /double\s*slit|two\s*slit|khe\s*kep/, title: "Thí nghiệm Hai Khe — Lưỡng tính Sóng-Hạt Lượng tử" },
+  { pattern: /quantum\s*comput|qubit|quantum\s*gate|may\s*tinh\s*luong\s*tu/, title: "Máy tính Lượng tử — Qubit, Chồng chập & Cổng Lượng tử" },
   { pattern: /quantum|wave particle duality/, title: "Lưỡng tính sóng-hạt trong Vật lý lượng tử" },
+  { pattern: /molecular\s*orbital|atomic\s*orbital|electron\s*orbital|orbital\s*hybridization|hybridization\s*of\s*atomic\s*orbital|hybrid\s*orbital|obitan\s*phan\s*tu|obitan\s*nguyen\s*tu|lai\s*hoa\s*obitan/, title: "Obitan Phân tử & Nguyên tử — Liên kết σ, π và Lai hóa" },
   { pattern: /solar system|kepler|planetary orbit/, title: "Hệ Mặt Trời — Quỹ đạo hành tinh theo Kepler" },
   { pattern: /atomic structure|ph scale|bohr/, title: "Cấu tạo Nguyên tử Bohr & Thang đo pH" },
   { pattern: /action\s*potential|dien the hoat dong|xung than kinh/, title: "Điện thế Hoạt động Nơ-ron — Tín hiệu Thần kinh" },
@@ -202,6 +211,12 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /game\s*theory|prisoner\s*dilemma|nash\s*equilibrium|ly\s*thuyet\s*tro\s*choi/, title: "Lý thuyết Trò chơi & Thế tiến thoái lưỡng nan của Tù nhân" },
   { pattern: /\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai/, title: "Mã hóa Khóa Công khai RSA — Bí mật Bảo vệ cả Internet" },
   { pattern: /chaos\s*theory|butterfly\s*effect|lorenz\s*attractor|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/, title: "Lý thuyết Hỗn loạn & Hiệu ứng Cánh bướm — Hệ Lorenz" },
+  { pattern: /eigenvalue|eigenvector|tri\s*rieng|vecto\s*rieng/, title: "Trị riêng & Vectơ riêng (Eigenvalues & Eigenvectors)" },
+  { pattern: /euler\s*'?s?\s*identity|dong\s*nhat\s*thuc\s*euler/, title: "Đồng nhất thức Euler — e^(iπ) + 1 = 0" },
+  { pattern: /maxwell\s*'?s?\s*equation|phuong\s*trinh\s*maxwell/, title: "Phương trình Maxwell — Điện từ trường & Sóng ánh sáng" },
+  { pattern: /general\s*relativity|tuong\s*doi\s*rong/, title: "Thuyết Tương đối Rộng — Không-Thời gian Cong & Hấp dẫn" },
+  { pattern: /turing\s*machine|halting\s*problem|may\s*turing|bai\s*toan\s*dung/, title: "Máy Turing & Bài toán Dừng — Giới hạn của Tính toán" },
+  { pattern: /plate\s*tectonic|subduction|kien\s*tao\s*mang/, title: "Kiến tạo Mảng & Đới Hút chìm — Động lực học Vỏ Trái Đất" },
 ];
 
 export function localizeTopicTitle(
@@ -485,6 +500,25 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
     purpose: "Bảo toàn nguyên tử: 4 nguyên tử H và 2 O tạo thành 2 phân tử nước.",
     script:
       "Khi 2 phân tử Hydro va chạm 1 phân tử Oxy, không một nguyên tử nào biến mất — 4 Hydro và 2 Oxy tái cấu trúc thành đúng 2 phân tử nước H2O!",
+  },
+
+  chem_atomic_orbitals: {
+    title: "1. Obitan nguyên tử s, p là đám mây xác suất lượng tử!",
+    purpose: "Electron không quay tròn phẳng mà phân bố trong obitan cầu s và hình số 8 của obitan p.",
+    script:
+      "Electron không quay theo vòng tròn phẳng mà tồn tại trong đám mây xác suất 3D gọi là obitan nguyên tử — gồm obitan s hình cầu và obitan p hình quả tạ đối xứng!",
+  },
+  chem_molecular_bonding: {
+    title: "2. Chồng lấn tạo Obitan phân tử liên kết σ, π và phản liên kết σ*, π*",
+    purpose: "Chồng lấn cùng pha tăng mật độ electron giữa hai hạt nhân; ngược pha tạo nút phản liên kết.",
+    script:
+      "Khi hai obitan nguyên tử chồng lấn cùng pha, mật độ electron tập trung giữa hai hạt nhân tạo obitan phân tử liên kết σ và π bền vững; ngược pha tạo obitan phản liên kết σ* và π* năng lượng cao hơn!",
+  },
+  chem_orbital_hybridization: {
+    title: "3. Lai hóa obitan sp, sp², sp³ quyết định hình học phân tử!",
+    purpose: "Tổ hợp obitan s và p tạo các obitan lai hóa giải thích góc liên kết 109.5° của CH4 và 120° của C2H4.",
+    script:
+      "Sự lai hóa giữa obitan s và p tạo ra các obitan sp, sp² và sp³ — chính là chìa khóa giải thích vì sao phân tử metan CH4 có cấu trúc tứ diện với góc liên kết 109.5 độ!",
   },
 
   // 9. Astronomy — Solar System, Kepler II & Escape Velocity
@@ -961,12 +995,64 @@ const DANGLING_VI_ENDINGS = new Set([
   "lớp",
   "càng",
   "không",
+  "máy",
+  "lượng",
+  "trị",
+  "vectơ",
+  "phương",
+  "tương",
+  "bài",
+  "kiến",
+  "đới",
+  "hút",
+  "cổng",
+  "sóng",
+  "điện",
+  "từ",
+  "tí",
+  "kính",
+  "giúp",
 ]);
 
 /**
  * Splits a Vietnamese educational script into clean, punchy clause-based cues
  * (never ending a caption card on a dangling conjunction like "hợp lệ và" or "thao tác mỗi").
  */
+const VI_COMPOUND_PAIRS = new Set([
+  "phát hiện", "hấp dẫn", "chính xác", "nguyên tử", "định vị", "vũ trụ",
+  "siêu tân", "tân tinh", "mô-men", "động lượng", "bảo toàn", "liên kết",
+  "tinh thể", "lục giác", "xoắn kép", "bề mặt", "mao dẫn", "khối lượng",
+  "nhiệt độ", "bức xạ", "từ trường", "thành phố", "mặt trời", "mặt nước",
+  "trái đất", "đồng hồ", "trượt băng", "vận động", "cộng hóa", "phân tử",
+  "điện tích", "vật chất", "năng lượng", "tốc độ", "áp suất", "trọng lực",
+  "quỹ đạo", "hố đen", "lượng tử", "thuật toán", "độ phức", "trực quan",
+  "sóng hấp", "sóng vô", "vô tuyến", "hải đăng", "mili-giây", "nguyên lý",
+]);
+
+function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
+  const a = leftWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
+  const b = rightWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
+  return VI_COMPOUND_PAIRS.has(`${a} ${b}`);
+}
+
+/** QA check: detect if adjacent subtitle cues split a Vietnamese compound word across boundary. */
+export function auditVietnameseSubtitleCues(
+  cues: ReadonlyArray<{ text: string }>
+): { passed: boolean; splitPairs: string[] } {
+  const splitPairs: string[] = [];
+  for (let i = 0; i < cues.length - 1; i++) {
+    const leftWords = cues[i]!.text.trim().split(/\s+/).filter(Boolean);
+    const rightWords = cues[i + 1]!.text.trim().split(/\s+/).filter(Boolean);
+    if (leftWords.length === 0 || rightWords.length === 0) continue;
+    const last = leftWords[leftWords.length - 1]!;
+    const first = rightWords[0]!;
+    if (isSplitInsideViCompound(last, first)) {
+      splitPairs.push(`${last} | ${first}`);
+    }
+  }
+  return { passed: splitPairs.length === 0, splitPairs };
+}
+
 export function splitViralVietnameseCues(
   script: string,
   totalDurSec: number,
@@ -999,7 +1085,8 @@ export function splitViralVietnameseCues(
     while (
       splitIdx > 2 &&
       (DANGLING_VI_ENDINGS.has(words[splitIdx - 1]!.toLowerCase().replace(/[,:;.!?]+$/, "")) ||
-        /^[&/+—–-]$/.test(words[splitIdx]!))
+        /^[&/+—–-]$/.test(words[splitIdx]!) ||
+        isSplitInsideViCompound(words[splitIdx - 1]!, words[splitIdx]!))
     ) {
       splitIdx--;
     }
@@ -1034,11 +1121,19 @@ export function splitViralVietnameseCues(
 
   const weights = polished.map((c) => Math.max(8, c.length));
   const totalW = weights.reduce((a, b) => a + b, 0);
+  const minShare = Math.min(1.1, totalDurSec / Math.max(1, polished.length));
   let cursor = 0;
   return polished.map((text, idx) => {
-    const share = idx === polished.length - 1 ? totalDurSec - cursor : Number(((weights[idx]! / totalW) * totalDurSec).toFixed(3));
     const startSec = Number(cursor.toFixed(3));
-    const endSec = Number(Math.min(totalDurSec, cursor + Math.max(0.8, share)).toFixed(3));
+    const endSec =
+      idx === polished.length - 1
+        ? Number(totalDurSec.toFixed(3))
+        : Number(
+            Math.min(
+              totalDurSec - (polished.length - 1 - idx) * minShare,
+              cursor + Math.max(minShare, (weights[idx]! / totalW) * totalDurSec)
+            ).toFixed(3)
+          );
     cursor = endSec;
     return { text, startSec, endSec };
   });
@@ -1121,11 +1216,13 @@ export function localizeSceneContent(
                         ? (["genalg_population", "genalg_crossover_mutation", "genalg_convergence"][sceneIndex % 3] ?? null)
                         : /newton|cơ học newton/.test(topicProbe)
                           ? (["newton_first_law", "newton_second_law", "newton_third_law"][sceneIndex % 3] ?? null)
-                          : /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(topicProbe)
-                            ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
-                            : /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
-                              ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
-                              : null;
+                          : isChemistryOrbitalTopic(topicProbe)
+                            ? (["chem_atomic_orbitals", "chem_molecular_bonding", "chem_orbital_hybridization"][sceneIndex % 3] ?? null)
+                            : /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(topicProbe)
+                              ? (["chem_bohr_atom", "chem_ph_scale", "chem_water_reaction"][sceneIndex % 3] ?? null)
+                              : !isChemistryOrbitalTopic(topicProbe) && /solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|quỹ\s*đạo\s*hành\s*tinh/.test(topicProbe)
+                                ? (["astro_solar_orbits", "astro_kepler_second", "astro_escape_velocity"][sceneIndex % 3] ?? null)
+                                : null;
   const curatedByKey = findCuratedStemSceneByKey(key ?? undefined);
   const exactTplKey = key && SCENE_TEMPLATES_VI_BY_KEY[key] ? key : null;
   const curatedByTopic = !exactTplKey && !curatedByKey ? findCuratedStemSpec(experience.topic) : null;
@@ -1153,6 +1250,10 @@ export function localizeSceneContent(
     title = `2. Khảo sát tham số trực tiếp`;
     purpose = `Thay đổi tham số đầu vào và quan sát kết quả tính toán cập nhật tức thì.`;
     localizedScript = `Điều chỉnh các tham số của ${shortTopic} để kiểm chứng giả thuyết. Hệ thống tự động tính lại toàn bộ trạng thái và hiển thị kết quả ngay lập tức.`;
+  } else if (key === "gen_synthesis_applications" || /^3\.\s*Key Takeaway & Applications/i.test(scene.title)) {
+    title = `3. Tổng kết & Ứng dụng thực tế`;
+    purpose = `Tổng hợp bản chất cốt lõi và các ứng dụng thực tiễn của ${shortTopic}.`;
+    localizedScript = `Kết nối nguyên lý nền tảng của ${shortTopic} với các hệ thống trong thực tế và kiểm chứng cách thay đổi giả định làm biến đổi kết quả.`;
   } else {
     // Best-effort cleanup of common English step prefixes when custom scenes are provided
     title = title.replace(/^Step\s+(\d+)/i, "Bước $1");
@@ -1273,6 +1374,15 @@ const METRIC_KEY_LABELS_VI: Record<string, string> = {
   halflifecatalyzeds: "BÁN RÃ CÓ XÚC TÁC (s)",
   halflifeuncatalyzeds: "BÁN RÃ KHÔNG XÚC TÁC (s)",
   activationenergykj: "NĂNG LƯỢNG HOẠT HÓA (kJ)",
+  qubits: "SỐ QUBIT",
+  eigenvalue: "TRỊ RIÊNG (λ)",
+  eigenvector: "VECTƠ RIÊNG",
+  determinant: "ĐỊNH THỨC det(A)",
+  frequency: "TẦN SỐ (Hz)",
+  wavelength: "BƯỚC SÓNG (λ)",
+  entropy: "ENTROPY",
+  states: "TRẠNG THÁI",
+  platevelocity: "TỐC ĐỘ MẢNG (cm/năm)",
   result: "KẾT QUẢ",
 };
 
@@ -1291,6 +1401,20 @@ const METRIC_VALUE_LABELS_VI: Record<string, string> = {
   acidic: "AXIT",
   basic: "BAZƠ",
   neutral: "TRUNG TÍNH",
+  converged: "HỘI TỤ",
+  diverged: "PHÂN KỲ",
+  stable: "ỔN ĐỊNH",
+  unstable: "KHÔNG ỔN ĐỊNH",
+  pass: "ĐẠT",
+  fail: "KHÔNG ĐẠT",
+  valid: "HỢP LỆ",
+  invalid: "KHÔNG HỢP LỆ",
+  quantum: "LƯỢNG TỬ",
+  classical: "CỔ ĐIỂN",
+  subduction: "HÚT CHÌM",
+  convergent: "HỘI TỤ",
+  divergent: "PHÂN KỲ",
+  transform: "TRƯỢT NGANG",
 };
 
 export function localizeMetricLabel(rawKey: string, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {

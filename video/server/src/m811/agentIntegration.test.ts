@@ -11,6 +11,7 @@ import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
 import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
 import { GrowthOptimizerAgent, sanitizeHashtags, truncateWordBoundary } from "../agents/growthOptimizer.js";
+import { auditVietnameseSubtitleCues, splitViralVietnameseCues } from "../m89/videoLocalization.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 
@@ -157,5 +158,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;
     }
+  });
+
+  it("splitViralVietnameseCues + auditVietnameseSubtitleCues never splits Vietnamese compound words like 'phát hiện'", () => {
+    const script =
+      "Pulsar mili-giây phát nhịp đều đặn, chính xác chẳng kém đồng hồ nguyên tử, giúp NASA định vị tàu vũ trụ và phát hiện sóng hấp dẫn nền của vũ trụ!";
+    const cues = splitViralVietnameseCues(script, 6, 48);
+    assert.ok(cues.length >= 2);
+    const audit = auditVietnameseSubtitleCues(cues);
+    assert.equal(audit.passed, true, `Unexpected split compounds: ${audit.splitPairs.join(", ")}`);
+
+    // Verify audit catches a bad manual split
+    const badAudit = auditVietnameseSubtitleCues([
+      { text: "giúp NASA định vị tàu vũ trụ và phát" },
+      { text: "hiện sóng hấp dẫn nền của vũ trụ!" },
+    ]);
+    assert.equal(badAudit.passed, false);
+    assert.ok(badAudit.splitPairs.includes("phát | hiện"));
   });
 });

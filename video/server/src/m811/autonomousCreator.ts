@@ -686,9 +686,12 @@ export class M811AutonomousCreatorService {
         revalidated: m810Job.repairAppliedCount > 0 ? qr.releaseGate.decision !== "BLOCKED" : true,
       };
 
+      const allSubtitleCues =
+        m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [];
       await agentSession.runQaInspector({
         language: selection.language,
         productionSuccess: releaseDecision !== "BLOCKED",
+        subtitleCues: allSubtitleCues,
         liveResults: [
           {
             checkType: "m88_quality_gate",
