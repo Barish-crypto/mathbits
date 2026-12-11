@@ -27,7 +27,7 @@ import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
 import { localizeTopicTitle } from "../m89/videoLocalization.js";
-import { conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
+import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
 import {
@@ -220,6 +220,22 @@ export class M811AutonomousCreatorService {
     const history = this.listJobs(tenantId);
     const activeJobId = this.activeJobByTenant.get(tenantId) ?? null;
     const activeJob = activeJobId ? this.jobs.get(activeJobId) ?? null : null;
+    const producedSet = new Set<string>();
+    for (const j of history) {
+      if (j.state === "COMPLETED" && j.topicSelection) {
+        producedSet.add(j.topicSelection.selectedTopic.toLowerCase());
+        producedSet.add(j.topicSelection.normalizedTopic.toLowerCase());
+      }
+    }
+    for (const kg of loadProducedTopicsFromKnowledgeGraph(this.storeDir)) {
+      producedSet.add(kg.topic.toLowerCase());
+      producedSet.add(kg.normalizedTopic.toLowerCase());
+    }
+    const catalogTotalCount = AUTONOMOUS_CURATED_CATALOG.length;
+    const remainingTopicsCount = AUTONOMOUS_CURATED_CATALOG.filter(
+      (e) => !producedSet.has(e.topic.toLowerCase())
+    ).length;
+
     return {
       schemaVersion: M811_SCHEMA_VERSION,
       systemState: activeJob && M811_ACTIVE_STATES.has(activeJob.state) ? "RUNNING" : "IDLE",
@@ -227,6 +243,8 @@ export class M811AutonomousCreatorService {
       totalCompleted: history.filter((j) => j.state === "COMPLETED").length,
       totalFailed: history.filter((j) => j.state === "FAILED").length,
       totalJobs: history.length,
+      catalogTotalCount,
+      remainingTopicsCount,
       providerPolicy: "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH" as const,
       skillsAvailableCount: this.m810.listCanonicalSkills().filter((s) => s.skillFileExists).length,
       recentHistory: history.slice(0, 20),
@@ -925,6 +943,33 @@ export class M811AutonomousCreatorService {
         versionId: job.versionId,
         savedAt: new Date().toISOString(),
       });
+
+      // Write copy-ready TikTok post bundle (post_ready.txt) right alongside experience.mp4 and cover.png
+      const postReadyPath = path.join(jobArtifactDir, "post_ready.txt");
+      const postTitle = localizeTopicTitle(
+        m810Job.experience?.title || selection.selectedTopic,
+        m810Job.experience?.topic || selection.selectedTopic,
+        "vi"
+      );
+      const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
+      const hashLine = tiktokMeta?.hashtags?.length ? tiktokMeta.hashtags.join(" ") : "#MathBits";
+      const captionBody = tiktokMeta?.description
+        ? `${tiktokMeta.description}\n${hashLine}`
+        : `${postTitle} ${hashLine}`;
+      const captionLines = [
+        `=== MATHBITS TIKTOK POST READY ===`,
+        `Chủ đề: ${postTitle} (${selection.domain})`,
+        ``,
+        `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
+        captionBody,
+        ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
+        ``,
+        `--- FILES ---`,
+        `Video: ${renderedMp4Path || "(none)"}`,
+        `Cover: ${path.join(jobArtifactDir, "cover.png")}`,
+        ``,
+      ];
+      fs.writeFileSync(postReadyPath, captionLines.join("\n"), "utf8");
       collectedArtifacts.push({
         artifactId: `${job.jobId}_quality_report`,
         jobId: job.jobId,

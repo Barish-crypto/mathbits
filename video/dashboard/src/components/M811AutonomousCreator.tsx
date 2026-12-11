@@ -153,6 +153,8 @@ interface M811StatusPayload {
   totalJobs: number;
   providerPolicy: string;
   skillsAvailableCount: number;
+  catalogTotalCount?: number;
+  remainingTopicsCount?: number;
   recentHistory: M811AutonomousJob[];
   maintenanceMode?: boolean;
   maintenanceMessage?: string | null;
@@ -635,9 +637,15 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-rose-700/70 bg-rose-950/50 p-4 text-sm text-rose-200 space-y-1"
             >
               <div className="font-semibold">
-                Failed at stage {currentJob.error.stage} ({currentJob.error.code})
+                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
+                  ? "Đã hết chủ đề mới chưa sản xuất (tránh trùng nội dung)"
+                  : `Failed at stage ${currentJob.error.stage} (${currentJob.error.code})`}
               </div>
-              <p>{currentJob.error.message}</p>
+              <p>
+                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
+                  ? "Toàn bộ chủ đề hiện có đã được tạo video. Vui lòng thêm chủ đề mới vào hàng đợi (USER_TOPIC_QUEUE) trước khi bấm CREATE."
+                  : currentJob.error.message}
+              </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
                   ? "This failure is recoverable. Click CREATE when ready to start a fresh autonomous run."

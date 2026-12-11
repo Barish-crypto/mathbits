@@ -1227,6 +1227,14 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "Chaos Theory Butterfly Effect",
     ]);
 
+    const forbiddenByDomain: Record<string, ReadonlySet<string>> = {
+      biology: new Set(["chemistry", "physics", "cryptography", "astronomy", "sorting"]),
+      chemistry: new Set(["biology", "cryptography", "astronomy", "sorting"]),
+      cryptography: new Set(["biology", "chemistry", "physics", "astronomy"]),
+      astronomy: new Set(["biology", "chemistry", "cryptography", "sorting"]),
+      ai: new Set(["biology", "chemistry", "physics", "astronomy"]),
+    };
+
     for (const entry of AUTONOMOUS_CURATED_CATALOG) {
       const hooks = getViralHookLines(entry.topic, entry.topic, "vi");
       assert.equal(
@@ -1234,6 +1242,14 @@ describe("M8.9 — Universal Experience Exporter", () => {
         2,
         `Catalog topic "${entry.topic}" must return exactly 2 Vietnamese hook lines, got ${JSON.stringify(hooks)}`
       );
+      const { visualMode } = resolveViralVisualMode(entry.topic, hooks.join(" "), entry.domain);
+      const forbidden = forbiddenByDomain[entry.domain];
+      if (forbidden) {
+        assert.ok(
+          !forbidden.has(visualMode),
+          `Domain hijack on "${entry.topic}" (domain=${entry.domain}): routed to incompatible visualMode "${visualMode}"`
+        );
+      }
       const maxLen = strict34Topics.has(entry.topic) ? 34 : 38;
       for (let i = 0; i < hooks.length; i++) {
         const line = hooks[i]!.trim();

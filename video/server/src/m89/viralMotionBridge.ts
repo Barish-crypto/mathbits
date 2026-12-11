@@ -136,7 +136,7 @@ export function resolveViralVisualMode(
   if (/\bdna\b|\brna\b|\bmrna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
     return { visualMode: "biology", sortMode: "merge_sort" };
   }
-  if (/chem|atom|molecule|acid[- ]?base|\bacid\b|\bph\b|hóa học|nguyên tử|phân tử/.test(txt) || domainKind === "chemistry") {
+  if (/chem|atom|molecule|acid[- ]?base|\bacid\b|\bph\s*(?:scale|=|level)|thang\s*ph|hóa học|nguyên tử|phân tử/.test(txt) || domainKind === "chemistry") {
     return { visualMode: "chemistry", sortMode: "merge_sort" };
   }
   if (/black\s*hole|hố đen|ho den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
