@@ -117,6 +117,99 @@ export interface M811AgentExecutionSummary {
 
 const VALID_HASHTAG_RE = /^#[\p{L}\p{N}_]{2,28}$/u;
 
+const TRAILING_TAG_STOPWORDS = new Set([
+  "and",
+  "or",
+  "of",
+  "in",
+  "to",
+  "into",
+  "for",
+  "the",
+  "a",
+  "an",
+  "on",
+  "with",
+  "by",
+  "from",
+  "và",
+  "của",
+  "cho",
+  "trong",
+  "với",
+  "từ",
+  "về",
+  "tại",
+]);
+
+/** Build a clean word-boundary hashtag from a topic (never mid-word truncated like #ElectrolysisSplittingWat). */
+export function buildCleanWordBoundaryTopicTag(topic: string, maxLen = 24): string {
+  const words = String(topic || "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  if (words.length === 0) return "#MathBits";
+
+  const kept: string[] = [];
+  let len = 0;
+  for (const w of words) {
+    if (len + w.length > maxLen) break;
+    kept.push(w);
+    len += w.length;
+  }
+  while (kept.length > 1 && TRAILING_TAG_STOPWORDS.has(kept[kept.length - 1]!.toLowerCase())) {
+    kept.pop();
+  }
+  if (kept.length === 0) {
+    return `#${words[0]!.slice(0, maxLen)}`;
+  }
+  const slug = kept.join("");
+  return slug.length >= 2 ? `#${slug}` : "#MathBits";
+}
+
+/** Ensure growth hashtags are clean word-boundary tags and replace any mid-word truncated topic slug. */
+export function cleanGrowthHashtags(rawTags: string[], topic: string): string[] {
+  const words = String(topic || "")
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean);
+  const fullConcatLower = words.join("").toLowerCase();
+  const validWordBoundaryPrefixes = new Set<string>();
+  let acc = "";
+  for (const w of words) {
+    acc += w.toLowerCase();
+    validWordBoundaryPrefixes.add(acc);
+  }
+  const cleanTopicTag = buildCleanWordBoundaryTopicTag(topic, 24);
+
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of rawTags) {
+    const stripped = String(raw || "")
+      .replace(/^#+/, "")
+      .replace(/[^\p{L}\p{N}_]+/gu, "");
+    if (stripped.length < 2) continue;
+
+    const lower = stripped.toLowerCase();
+    const isMidWordTopicCut =
+      fullConcatLower.length > 0 &&
+      stripped.length < fullConcatLower.length &&
+      fullConcatLower.startsWith(lower) &&
+      !validWordBoundaryPrefixes.has(lower);
+
+    const candidate = isMidWordTopicCut
+      ? cleanTopicTag
+      : stripped.length <= 28
+        ? `#${stripped}`
+        : buildCleanWordBoundaryTopicTag(stripped, 24);
+
+    if (!VALID_HASHTAG_RE.test(candidate)) continue;
+    const key = candidate.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(candidate);
+  }
+  return out;
+}
+
 export class M811AgentSession {
   private readonly ctx: AgentContext;
   private readonly records: M811AgentExecutionRecord[] = [];
@@ -623,6 +716,12 @@ export class M811AgentSession {
       },
       this.ctx
     );
+    if (res.success && res.data?.metadata) {
+      res.data.metadata = {
+        ...res.data.metadata,
+        hashtags: cleanGrowthHashtags(res.data.metadata.hashtags, params.topic),
+      };
+    }
     const data = this.recordResult("growth_optimizer", "SAVING", res, (d) => {
       this.lastGrowthMetadata = d.metadata;
       return `title="${d.metadata.title.slice(0, 50)}", hashtags=${d.metadata.hashtags.length}`;

@@ -17,13 +17,7 @@ async function invoke(
   const res: ApiResponse = {
     status(code: number) {
       statusCode = code;
-      return {
-        json(data: unknown) {
-          payload = data;
-        },
-        sendFile() {},
-        setHeader() {},
-      };
+      return res;
     },
     json(data: unknown) {
       payload = data;

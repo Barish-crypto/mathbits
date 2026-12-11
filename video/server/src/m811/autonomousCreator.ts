@@ -520,13 +520,21 @@ export class M811AutonomousCreatorService {
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
+      const agentLanguage = "vi";
+      const agentDurationTargetSec = 18;
+      const localizedAgentTopic = localizeTopicTitle(
+        selection.selectedTopic,
+        selection.selectedTopic,
+        agentLanguage
+      );
       await agentSession.runManager({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
+        durationTargetSec: agentDurationTargetSec,
       });
       await agentSession.runTrendHunter({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
       });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("SELECTING_TOPIC", stageStart);
@@ -541,8 +549,8 @@ export class M811AutonomousCreatorService {
       const research = conductAutonomousResearch(canonicalSemantic);
       job.research = research;
       const agentResearch = await agentSession.runResearch({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
       });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("RESEARCHING", stageStart);
@@ -554,13 +562,15 @@ export class M811AutonomousCreatorService {
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
       await agentSession.runScriptwriter({
-        topic: selection.selectedTopic,
+        topic: localizedAgentTopic,
         researchSummary,
-        language: selection.language,
+        language: agentLanguage,
+        durationTargetSec: agentDurationTargetSec,
       });
       await agentSession.runStoryboard({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
+        durationTargetSec: agentDurationTargetSec,
       });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("PLANNING", stageStart);
@@ -612,8 +622,8 @@ export class M811AutonomousCreatorService {
       }
 
       await agentSession.runVisualGenerator({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
         sceneTitles: m810Job.experience?.scenes.map((sc) => sc.title) ?? [],
       });
       job.agentExecution = agentSession.buildSummary();
@@ -748,7 +758,8 @@ export class M811AutonomousCreatorService {
       const allSubtitleCues =
         m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [];
       await agentSession.runQaInspector({
-        language: selection.language,
+        language: agentLanguage,
+        expectedDurationSec: agentDurationTargetSec,
         productionSuccess: releaseDecision !== "BLOCKED",
         subtitleCues: allSubtitleCues,
         liveResults: [
@@ -782,6 +793,7 @@ export class M811AutonomousCreatorService {
       let musicAttribution: M811MusicAttribution | null = null;
       let visualFrameQa: M811VisualFrameQaResult | null = null;
       let grokVisionQa: M811GrokVisionQaResult | null = null;
+      let latestDeepInspect: { freezeEvents?: number; duplicatePairs?: number } | null = null;
       let recentMusicTracks: string[] = [];
 
       if (produceVideo) {
@@ -944,7 +956,11 @@ export class M811AutonomousCreatorService {
           fs.readdirSync(qaFramesDir).some((f) => /\.(png|jpe?g|webp)$/i.test(f));
         if (!hasQaFrameImages) {
           try {
-            await deepInspectMp4(renderedMp4Path, qaFramesDir);
+            const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
+            latestDeepInspect = {
+              freezeEvents: deepReport.freezeEvents,
+              duplicatePairs: deepReport.duplicatePairs,
+            };
           } catch (err) {
             job.warnings.push(
               `QA frame extraction before Grok Vision QA warning: ${err instanceof Error ? err.message : String(err)}`
@@ -1121,7 +1137,11 @@ export class M811AutonomousCreatorService {
                       }
                     }
                     try {
-                      await deepInspectMp4(renderedMp4Path, qaFramesDir);
+                      const deepReport = await deepInspectMp4(renderedMp4Path, qaFramesDir);
+                      latestDeepInspect = {
+                        freezeEvents: deepReport.freezeEvents,
+                        duplicatePairs: deepReport.duplicatePairs,
+                      };
                     } catch (inspectErr) {
                       job.warnings.push(
                         `QA frame re-extraction after Grok auto-repair warning: ${inspectErr instanceof Error ? inspectErr.message : String(inspectErr)}`
@@ -1177,7 +1197,7 @@ export class M811AutonomousCreatorService {
         job.grokVisionQa = grokVisionQa;
       }
 
-      const unifiedVerification: UnifiedVerificationReport = runUnifiedContentVerification({
+      let unifiedVerification: UnifiedVerificationReport = runUnifiedContentVerification({
         topic: selection.selectedTopic,
         domain: selection.domain,
         subtitleCues:
@@ -1187,6 +1207,7 @@ export class M811AutonomousCreatorService {
         statPills: [],
         claims: job.research?.establishedFacts ?? [],
         visualFrameQa,
+        mp4DeepInspect: latestDeepInspect ?? job.tiktokIntegration?.mediaVerification?.mp4DeepInspect ?? null,
         grokVisionQa,
       });
       job.unifiedVerification = unifiedVerification;
@@ -1251,8 +1272,8 @@ export class M811AutonomousCreatorService {
       this.transition(job, "SAVING", stageStart, "Persisting immutable job artifacts, provenance & version record");
 
       await agentSession.runGrowthOptimizer({
-        topic: selection.selectedTopic,
-        language: selection.language,
+        topic: localizedAgentTopic,
+        language: agentLanguage,
       });
       job.agentExecution = agentSession.buildSummary();
 
@@ -1269,6 +1290,22 @@ export class M811AutonomousCreatorService {
             loudnormTargetLufs,
             tiktokSafeZoneCompliant,
           });
+          if (!latestDeepInspect && job.tiktokIntegration?.mediaVerification?.mp4DeepInspect) {
+            unifiedVerification = runUnifiedContentVerification({
+              topic: selection.selectedTopic,
+              domain: selection.domain,
+              subtitleCues:
+                m810Job.experience.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [],
+              narrationTexts:
+                m810Job.experience.scenes.flatMap((sc) => sc.narrationSegments.map((n) => n.text)) ?? [],
+              statPills: [],
+              claims: job.research?.establishedFacts ?? [],
+              visualFrameQa,
+              mp4DeepInspect: job.tiktokIntegration.mediaVerification.mp4DeepInspect,
+              grokVisionQa,
+            });
+            job.unifiedVerification = unifiedVerification;
+          }
         } catch (err) {
           job.warnings.push(
             `M31 TikTok integration evaluation warning: ${err instanceof Error ? err.message : String(err)}`
@@ -1370,6 +1407,8 @@ export class M811AutonomousCreatorService {
         musicAttribution,
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
+        agentExecution: job.agentExecution ?? null,
+        warnings: job.warnings,
         versionId: job.versionId,
         savedAt: new Date().toISOString(),
       });

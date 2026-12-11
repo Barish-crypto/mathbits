@@ -59,6 +59,7 @@ export interface UnifiedContentVerificationInput {
   statPills?: ReadonlyArray<StatPillInput>;
   claims?: ReadonlyArray<string>;
   visualFrameQa?: M811VisualFrameQaResult | null;
+  mp4DeepInspect?: { freezeEvents?: number; duplicatePairs?: number } | null;
   grokVisionQa?: M811GrokVisionQaResult | null;
 }
 
@@ -146,6 +147,13 @@ const PROBABILITY_OR_COMPOSITION_RE =
 
 const RELATIVE_GROWTH_RE =
   /(?:tăng|tang|gấp|gap|increase|growth|faster|nhanh\s*hơn|mạnh\s*hơn|cao\s*hơn|lớn\s*hơn|nhiều\s*hơn|vượt|speedup)/i;
+
+const ELECTROLYSIS_CONTEXT_RE =
+  /(?:điện\s*phân|dien\s*phan|electrolysis|tách\s*nước|tach\s*nuoc|water\s*splitting|catot|anot|cathode|anode|bán\s*phản\s*ứng|half[\s-]*reaction|(?<![\p{L}])\d*\s*e\s*[-−⁻](?![\p{L}\p{N}]))/iu;
+const OH_ION_RE = /(?<![\p{L}\p{N}])(?:\d+\s*)?OH\s*[-−⁻](?![\p{L}\p{N}])/u;
+const H_ION_RE = /(?<![\p{L}\p{N}])(?:\d+\s*)?H\s*[+⁺](?![\p{L}\p{N}])/u;
+const NEUTRAL_WATER_BALANCE_RE =
+  /(?:(?:\d*\s*)?H\s*[+⁺]\s*\+\s*(?:\d*\s*)?OH\s*[-−⁻]|(?:\d*\s*)?OH\s*[-−⁻]\s*\+\s*(?:\d*\s*)?H\s*[+⁺])\s*(?:->|→|⇌|=)\s*(?:\d*\s*)?H[2₂]O|neutral\s+water\s+balance|cân\s*bằng\s*nước\s*trung\s*tính|trung\s*hòa\s*(?:tạo\s*)?(?:nước|H[2₂]O)/iu;
 
 /**
  * Skill 12 — Scientific Fact Check layer.
@@ -290,6 +298,22 @@ export function runScientificFactCheck(
     }
   }
 
+  // 4. Mixed alkaline (OH-) and acidic (H+) electrolysis half-reactions without neutral water balance
+  const contentText = allSegments.map((s) => s.text).join("\n");
+  const contextText = `${input.topic ?? ""}\n${contentText}`;
+  if (
+    ELECTROLYSIS_CONTEXT_RE.test(contextText) &&
+    OH_ION_RE.test(contentText) &&
+    H_ION_RE.test(contentText) &&
+    !NEUTRAL_WATER_BALANCE_RE.test(contentText)
+  ) {
+    pushIssue(
+      "High",
+      "Mixed alkaline (OH-) and acidic (H+) electrolysis half-reactions detected without neutral water balance (H+ + OH- -> H2O)",
+      false
+    );
+  }
+
   return issues;
 }
 
@@ -329,44 +353,58 @@ export function runUnifiedContentVerification(
     }
   }
 
-  // Layer 3: Visual Frame QA
-  if (input.visualFrameQa) {
+  // Layer 3: Visual Frame QA (and/or mp4DeepInspect freeze/duplicate check)
+  if (input.visualFrameQa || input.mp4DeepInspect) {
     layersRun.push("visual_frame_qa");
-    const vqa = input.visualFrameQa;
-    let recordedSpecific = false;
-    if (vqa.openingNotBlack === false) {
-      recordedSpecific = true;
-      issues.push({
-        layer: "visual_frame_qa",
-        severity: "High",
-        message: `Visual Frame QA: Opening frame at 0.0s is too dark/black (luma=${vqa.openingLuma})`,
-        autoRepairable: false,
-      });
-    }
-    if (vqa.scenesVisuallyDistinct === false) {
-      recordedSpecific = true;
-      issues.push({
-        layer: "visual_frame_qa",
-        severity: "High",
-        message: `Visual Frame QA: Consecutive scenes look visually identical (avgSceneDelta=${vqa.avgSceneDelta})`,
-        autoRepairable: false,
-      });
-    }
-    if (vqa.motionDetected === false) {
-      recordedSpecific = true;
-      issues.push({
-        layer: "visual_frame_qa",
-        severity: "Medium",
-        message: `Visual Frame QA: Low intra-scene motion detected (motionDelta=${vqa.motionDelta})`,
-        autoRepairable: false,
-      });
-    }
-    if (!recordedSpecific && vqa.status === "WARN" && vqa.warnings.length > 0) {
-      for (const w of vqa.warnings) {
+    if (input.visualFrameQa) {
+      const vqa = input.visualFrameQa;
+      let recordedSpecific = false;
+      if (vqa.openingNotBlack === false) {
+        recordedSpecific = true;
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: "High",
+          message: `Visual Frame QA: Opening frame at 0.0s is too dark/black (luma=${vqa.openingLuma})`,
+          autoRepairable: false,
+        });
+      }
+      if (vqa.scenesVisuallyDistinct === false) {
+        recordedSpecific = true;
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: "High",
+          message: `Visual Frame QA: Consecutive scenes look visually identical (avgSceneDelta=${vqa.avgSceneDelta})`,
+          autoRepairable: false,
+        });
+      }
+      if (vqa.motionDetected === false) {
+        recordedSpecific = true;
         issues.push({
           layer: "visual_frame_qa",
           severity: "Medium",
-          message: w,
+          message: `Visual Frame QA: Low intra-scene motion detected (motionDelta=${vqa.motionDelta})`,
+          autoRepairable: false,
+        });
+      }
+      if (!recordedSpecific && vqa.status === "WARN" && vqa.warnings.length > 0) {
+        for (const w of vqa.warnings) {
+          issues.push({
+            layer: "visual_frame_qa",
+            severity: "Medium",
+            message: w,
+            autoRepairable: false,
+          });
+        }
+      }
+    }
+    if (input.mp4DeepInspect) {
+      const freezeEvents = input.mp4DeepInspect.freezeEvents ?? 0;
+      const duplicatePairs = input.mp4DeepInspect.duplicatePairs ?? 0;
+      if (freezeEvents >= 3 || duplicatePairs >= 4) {
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: "Medium",
+          message: `MP4 deep inspect detected static/frozen frames (freezeEvents=${freezeEvents}, duplicatePairs=${duplicatePairs})`,
           autoRepairable: false,
         });
       }

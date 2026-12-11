@@ -22,7 +22,12 @@ import {
 } from "../m89/videoLocalization.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
-import { M811AgentSession, loadPriorLessonPatches } from "./agentIntegration.js";
+import {
+  M811AgentSession,
+  buildCleanWordBoundaryTopicTag,
+  cleanGrowthHashtags,
+  loadPriorLessonPatches,
+} from "./agentIntegration.js";
 import { AUTONOMOUS_CURATED_CATALOG, selectAutonomousTopic } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
@@ -67,8 +72,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       }
 
       assert.ok(exec.scriptPreview && exec.scriptPreview.hook.length > 0, "ScriptwriterAgent output missing");
-      assert.ok((exec.storyboardSceneCount ?? 0) > 0, "StoryboardAgent scene count missing");
+      assert.equal(exec.scriptPreview.language, "vi", "Canonical agents should align with Vietnamese video locale");
+      assert.equal(exec.storyboardSceneCount, 3, "18s target duration should produce 3 scenes");
       assert.ok(exec.growthMetadata && exec.growthMetadata.title.length > 0, "GrowthOptimizerAgent metadata missing");
+
+      const qualityArtifact = res.job.artifacts.find((a) => a.kind === "quality_report");
+      assert.ok(qualityArtifact && fs.existsSync(qualityArtifact.filePath), "quality_and_provenance.json must exist");
+      const qualityJson = JSON.parse(fs.readFileSync(qualityArtifact.filePath, "utf8")) as {
+        agentExecution?: { allCatalogAgentsExecuted?: boolean } | null;
+        warnings?: string[];
+      };
+      assert.equal(qualityJson.agentExecution?.allCatalogAgentsExecuted, true);
+      assert.ok(Array.isArray(qualityJson.warnings), "quality_and_provenance.json must persist warnings array");
 
       assert.equal(exec.logicAudit.passed, true, `Logic audit failed: ${JSON.stringify(exec.logicAudit.checks)}`);
       assert.equal(exec.logicAudit.totalChecks, 5);
@@ -440,6 +455,36 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prevAgentLlm;
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("ensures growth hashtags are clean word-boundary tags (never mid-word truncated like #ElectrolysisSplittingWat)", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const longTopic = "Electrolysis Splitting Water into Hydrogen and Oxygen";
+      assert.equal(buildCleanWordBoundaryTopicTag(longTopic), "#ElectrolysisSplitting");
+
+      const cleaned = cleanGrowthHashtags(
+        ["#ElectrolysisSplittingWat", "#hoahoc", "#khoahoc", "#MathBits"],
+        longTopic
+      );
+      assert.ok(cleaned.includes("#ElectrolysisSplitting"));
+      assert.ok(!cleaned.includes("#ElectrolysisSplittingWat"));
+
+      const session = new M811AgentSession({
+        jobId: "job-hashtag-boundary-test",
+        userId: "owner-hashtag-boundary-test",
+        warnings: [],
+      });
+      await session.runGrowthOptimizer({ topic: longTopic, language: "vi" });
+      const tags = session.buildSummary().growthMetadata?.hashtags ?? [];
+      assert.ok(tags.length >= 3);
+      assert.ok(!tags.includes("#ElectrolysisSplittingWat"), `Mid-word truncated hashtag leaked: ${tags.join(", ")}`);
+      assert.ok(tags.includes("#ElectrolysisSplitting"), `Expected clean word-boundary tag, got: ${tags.join(", ")}`);
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
     }
   });
 });

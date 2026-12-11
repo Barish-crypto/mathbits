@@ -3297,61 +3297,155 @@ def _draw_stem_diagram(
         def _clamp(v: int, lo: int, hi: int) -> int:
             return max(lo, min(hi, v))
 
-        def _fit_txt(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
-            s = " ".join(str(txt).split())
-            if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
-                return s
-            words = s.split(" ")
-            best = ""
-            for w_tok in words:
-                cand = f"{best} {w_tok}".strip()
-                if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
-                    best = cand
-                else:
-                    break
-            if best:
-                return best
-            lo, hi, fallback = 1, len(s), ""
-            while lo <= hi:
-                mid = (lo + hi) // 2
-                cand = s[:mid].rstrip()
-                if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
-                    fallback = cand
-                    lo = mid + 1
-                else:
-                    hi = mid - 1
-            return fallback or s[:1]
-
         nodes = [" ".join(str(s).split()) for s in (concept_nodes or []) if str(s).strip()][:3]
         while len(nodes) < 3:
             nodes.append(f"Ý {len(nodes) + 1}")
-        center_txt = " ".join(str(concept_center or "KHÁI NIỆM CỐT LÕI").split())[:26]
-        node_w = min(int(dw * 0.46), 340)
-        node_h = 58
-        rx = min(int(dw * 0.36), dw // 2 - node_w // 2 - 14)
-        ry = min(int(dh * 0.36), dh // 2 - node_h // 2 - 12)
-        pts = [(cx, cy - ry), (cx + rx, cy + int(ry * 0.9)), (cx - rx, cy + int(ry * 0.9))]
-        pts = [(_clamp(px, dx0 + node_w // 2 + 8, dx1 - node_w // 2 - 8), _clamp(py, dy0 + node_h // 2 + 6, dy1 - node_h // 2 - 6)) for px, py in pts]
-        active = int(t * 1.1) % 3
-        for k, (px, py) in enumerate(pts):
-            draw.line([(cx, cy), (px, py)], fill=slate, width=3)
-            phase = (t * 0.55 + k / 3.0) % 1.0
-            ex, ey = int(cx + (px - cx) * phase), int(cy + (py - cy) * phase)
-            draw.ellipse([ex - 6, ey - 6, ex + 6, ey + 6], fill=gold)
-        # Centre node (topic)
-        cw, ch = node_w + 24, node_h + 8
-        draw.rounded_rectangle([cx - cw // 2, cy - ch // 2, cx + cw // 2, cy + ch // 2], radius=14, fill=(16, 52, 46), outline=accent, width=3)
-        ct = _fit_txt(center_txt, fonts["bold_sm"], cw - 28)
-        cbb = draw.textbbox((0, 0), ct, font=fonts["bold_sm"])
-        draw.text((cx - (cbb[2] - cbb[0]) // 2, cy - (cbb[3] - cbb[1]) // 2 - cbb[1]), ct, font=fonts["bold_sm"], fill=(240, 253, 250))
-        # Satellite nodes (this scene's concept cards); one pulses at a time
+        center_txt = " ".join(str(concept_center or "KHÁI NIỆM CỐT LÕI").split())
+
+        t_clamped = max(0.0, min(1.0, float(t_norm)))
+        active = min(2, int(max(0.0, min(0.999, t_clamped)) * 3.0))
+
+        reg_bb = draw.textbbox((0, 0), "AgỆ", font=fonts["reg_sm"])
+        reg_lh = max(22, (reg_bb[3] - reg_bb[1]) + 6)
+        bold_bb = draw.textbbox((0, 0), "AgỆ", font=fonts["bold_sm"])
+        bold_lh = max(24, (bold_bb[3] - bold_bb[1]) + 6)
+
+        bar_reserve = 30
+        usable_y1 = dy1 - bar_reserve
+        usable_dh = max(100, usable_y1 - dy0)
+
+        # Wide satellite cards with guaranteed non-overlapping horizontal fit
+        node_w = min(int(dw * 0.48), 420, max(160, (dw - 36) // 2))
+        badge_r = 15 if dh > 320 else 12
+        badge_pad = badge_r * 2 + 24
+        sat_max_w = max(80, node_w - badge_pad - 16)
+        sat_lines = [_wrap_fit(draw, nodes[k], fonts["reg_sm"], sat_max_w, 3) for k in range(3)]
+        max_sat_lines = max(1, max(len(ls) for ls in sat_lines))
+        needed_h = max_sat_lines * reg_lh + 28
+        if dh > 320:
+            node_h = max(108, min(132, needed_h, int(usable_dh * 0.30)))
+        else:
+            node_h = max(68, min(104, needed_h, int(usable_dh * 0.34)))
+
+        cw = min(dw - 24, max(node_w, min(int(dw * 0.52), 450)))
+        center_lines = _wrap_fit(draw, center_txt, fonts["bold_sm"], max(100, cw - 32), 2)
+        needed_ch = max(1, len(center_lines)) * bold_lh + 26
+        ch = max(72, min(116, needed_ch, int(usable_dh * 0.26))) if dh > 320 else max(56, min(86, needed_ch, int(usable_dh * 0.28)))
+
+        py_top = dy0 + node_h // 2 + 10
+        py_bot = usable_y1 - node_h // 2 - 8
+        cy_map = (py_top + py_bot) // 2
+        rx = max(node_w // 2 + 8, min(int(dw * 0.36), dw // 2 - node_w // 2 - 10))
+        pts = [
+            (cx, py_top),
+            (cx + rx, py_bot),
+            (cx - rx, py_bot),
+        ]
+        pts = [
+            (
+                _clamp(px, dx0 + node_w // 2 + 8, dx1 - node_w // 2 - 8),
+                _clamp(py, dy0 + node_h // 2 + 6, usable_y1 - node_h // 2 - 6),
+            )
+            for px, py in pts
+        ]
+
+        # Connector lines & moving energy pulses driven progressively by t_norm
+        seg_prog = max(0.0, min(1.0, t_clamped * 3.0 - active))
         for k, (px, py) in enumerate(pts):
             is_on = k == active
-            draw.rounded_rectangle([px - node_w // 2, py - node_h // 2, px + node_w // 2, py + node_h // 2], radius=12,
-                                   fill=(15, 23, 42), outline=gold if is_on else mint, width=3 if is_on else 2)
-            st = _fit_txt(nodes[k], fonts["reg_sm"], node_w - 26)
-            sbb = draw.textbbox((0, 0), st, font=fonts["reg_sm"])
-            draw.text((px - (sbb[2] - sbb[0]) // 2, py - (sbb[3] - sbb[1]) // 2 - sbb[1]), st, font=fonts["reg_sm"], fill=(241, 245, 249))
+            is_done = k < active
+            if is_on:
+                draw.line([(cx, cy_map), (px, py)], fill=(110, 88, 16), width=9)
+                draw.line([(cx, cy_map), (px, py)], fill=gold, width=4)
+                pulse_phase = (seg_prog * 1.6) % 1.0
+                ex = int(cx + (px - cx) * pulse_phase)
+                ey = int(cy_map + (py - cy_map) * pulse_phase)
+                draw.ellipse([ex - 11, ey - 11, ex + 11, ey + 11], fill=(140, 112, 20))
+                draw.ellipse([ex - 6, ey - 6, ex + 6, ey + 6], fill=(255, 248, 196))
+            else:
+                line_col = (34, 110, 92) if is_done else slate
+                draw.line([(cx, cy_map), (px, py)], fill=line_col, width=3)
+                phase = (t * 0.55 + k / 3.0) % 1.0
+                ex = int(cx + (px - cx) * phase)
+                ey = int(cy_map + (py - cy_map) * phase)
+                draw.ellipse([ex - 5, ey - 5, ex + 5, ey + 5], fill=mint if is_done else (100, 116, 139))
+
+        # Centre node (topic) with subtle animated accent halo
+        halo_pad = 3 + int(2 * (0.5 + 0.5 * math.sin(t * 3.2)))
+        draw.rounded_rectangle(
+            [cx - cw // 2 - halo_pad, cy_map - ch // 2 - halo_pad, cx + cw // 2 + halo_pad, cy_map + ch // 2 + halo_pad],
+            radius=17,
+            outline=(26, 86, 76),
+            width=2,
+        )
+        draw.rounded_rectangle(
+            [cx - cw // 2, cy_map - ch // 2, cx + cw // 2, cy_map + ch // 2],
+            radius=14,
+            fill=(16, 52, 46),
+            outline=accent,
+            width=3,
+        )
+        c_total_h = len(center_lines) * bold_lh
+        c_y = cy_map - c_total_h // 2 + 2
+        for ln in center_lines:
+            cbb = draw.textbbox((0, 0), ln, font=fonts["bold_sm"])
+            draw.text((cx - (cbb[2] - cbb[0]) // 2, c_y - cbb[1]), ln, font=fonts["bold_sm"], fill=(240, 253, 250))
+            c_y += bold_lh
+
+        # Satellite nodes (this scene's concept cards) with step badges & 2-3 line word wrapping
+        for k, (px, py) in enumerate(pts):
+            is_on = k == active
+            is_done = k < active
+            nx0, ny0 = px - node_w // 2, py - node_h // 2
+            nx1, ny1 = px + node_w // 2, py + node_h // 2
+            if is_on:
+                draw.rounded_rectangle(
+                    [nx0 - 3, ny0 - 3, nx1 + 3, ny1 + 3],
+                    radius=15,
+                    outline=(120, 96, 20),
+                    width=2,
+                )
+            fill_col = (22, 34, 58) if is_on else ((15, 29, 44) if is_done else (15, 23, 42))
+            out_col = gold if is_on else (mint if is_done else (71, 85, 105))
+            draw.rounded_rectangle([nx0, ny0, nx1, ny1], radius=12, fill=fill_col, outline=out_col, width=4 if is_on else 2)
+
+            # Step badge (1, 2, 3)
+            bx = nx0 + 14 + badge_r
+            by = py
+            badge_fill = gold if is_on else (mint if is_done else (71, 85, 105))
+            badge_txt_col = (7, 13, 28) if (is_on or is_done) else (226, 232, 240)
+            draw.ellipse([bx - badge_r, by - badge_r, bx + badge_r, by + badge_r], fill=badge_fill)
+            num_s = str(k + 1)
+            badge_font = fonts["bold_sm"] if dh > 320 else fonts["mono_xs"]
+            nbb = draw.textbbox((0, 0), num_s, font=badge_font)
+            draw.text((bx - (nbb[2] - nbb[0]) // 2, by - (nbb[3] - nbb[1]) // 2 - nbb[1]), num_s, font=badge_font, fill=badge_txt_col)
+
+            # Wrapped multi-line label text
+            lines_k = sat_lines[k]
+            tx0 = bx + badge_r + 12
+            total_th = len(lines_k) * reg_lh
+            ty = py - total_th // 2 + 2
+            txt_col = (255, 255, 255) if is_on else (226, 232, 240)
+            for ln in lines_k:
+                lbb = draw.textbbox((0, 0), ln, font=fonts["reg_sm"])
+                draw.text((tx0, ty - lbb[1]), ln, font=fonts["reg_sm"], fill=txt_col)
+                ty += reg_lh
+
+        # Subtle bottom progress indicator bar driven continuously by t_norm
+        bar_x0 = dx0 + 24
+        bar_x1 = dx1 - 24
+        bar_w = max(40, bar_x1 - bar_x0)
+        bar_y0 = dy1 - 18
+        bar_y1 = dy1 - 10
+        draw.rounded_rectangle([bar_x0, bar_y0, bar_x1, bar_y1], radius=4, fill=(22, 33, 54), outline=(45, 58, 82), width=1)
+        fill_w = max(8, int(bar_w * t_clamped))
+        draw.rounded_rectangle([bar_x0, bar_y0, min(bar_x1, bar_x0 + fill_w), bar_y1], radius=4, fill=gold)
+        dot_x = min(bar_x1, bar_x0 + fill_w)
+        dot_y = (bar_y0 + bar_y1) // 2
+        draw.ellipse([dot_x - 5, dot_y - 5, dot_x + 5, dot_y + 5], fill=(255, 248, 196))
+        for step_div in (1, 2):
+            sx = bar_x0 + int(bar_w * (step_div / 3.0))
+            draw.line([(sx, bar_y0), (sx, bar_y1)], fill=(7, 13, 28), width=2)
         return
 
     # Default: "tree_nodes" — Mathematically exact asymmetric Huffman Frequency Prefix-Code Tree
@@ -3526,7 +3620,7 @@ def draw_concept_stage(
             concept_center=concept_center,
         )
     diag_labels = meta.get("diagramLabels") or []
-    if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors":
+    if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors" and scene_role != 2:
         lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         lbl_r = fit_line(str(diag_labels[1]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         if lbl_l:

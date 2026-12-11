@@ -158,7 +158,7 @@ ${params.subtitleExcerpt.slice(0, 2200)}
 
 Kiểm tra các lỗi THỰC TẾ (chỉ báo nếu nhìn thấy hoặc suy ra chắc chắn từ ảnh + phụ đề):
 1. subtitle: từ ghép tiếng Việt bị xé đôi qua 2 dòng cue (vd "phát" | "hiện")
-2. diagram: sơ đồ lặp y hệt bullet text; nhãn tiếng Anh trong UI tiếng Việt; chữ bị cắt "..."
+2. diagram: sơ đồ lặp y hệt bullet text; nhãn tiếng Anh trong UI tiếng Việt; chữ bị cắt "..." hoặc chữ bị cắt cụt giữa câu/từ trong ô sơ đồ/nút (vd "đạt", "liên")
 3. numeric: số liệu mâu thuẫn giữa tiêu đề, bullet, thẻ số liệu
 4. layout: chữ tràn khung, che UI, 3 cảnh dùng cùng một hình mô phỏng
 5. localization: lỗi chính tả tiếng Việt, thiếu dấu

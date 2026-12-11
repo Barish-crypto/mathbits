@@ -265,4 +265,83 @@ describe("M8.11 Unified Content Verifier", () => {
     assert.ok(report.checkedAt.length > 0);
     assert.match(report.summary, /PASS/);
   });
+
+  it("flags mixed alkaline (OH-) and acidic (H+) electrolysis half-reactions as High unless neutral water balance is mentioned", () => {
+    const blocked = runUnifiedContentVerification({
+      topic: "Điện phân nước tách Hydro và Oxy",
+      domain: "chemistry",
+      statPills: ["Catot: 2H₂O + 2e⁻ → H₂ + 2OH⁻", "Anot: 2H₂O → O₂ + 4H⁺ + 4e⁻"],
+      narrationTexts: ["Ở catot tạo khí H2 và ion OH-, còn ở anot tạo O2 và ion H+."],
+      claims: ["Điện phân nước phân tách H2O thành H2 và O2 theo tỉ lệ 2:1."],
+    });
+    assert.equal(blocked.status, "BLOCKED");
+    assert.equal(blocked.shouldAutoPublishToTikTok, false);
+    assert.ok(
+      blocked.issues.some(
+        (i) =>
+          i.layer === "scientific_fact_check" &&
+          i.severity === "High" &&
+          /OH-.*H\+|alkaline.*acidic/i.test(i.message)
+      ),
+      `Expected High pH mismatch issue, got: ${JSON.stringify(blocked.issues)}`
+    );
+
+    const balanced = runScientificFactCheck({
+      topic: "Điện phân nước",
+      domain: "chemistry",
+      narrationTexts: [
+        "Catot tạo OH⁻ và anot tạo H⁺, sau đó H⁺ + OH⁻ → H₂O giữ cân bằng nước trung tính.",
+      ],
+      claims: ["H+ + OH- -> H2O duy trì trung hòa trong nước tinh khiết."],
+    });
+    assert.equal(balanced.length, 0, `Expected 0 issues when neutral water balance is explained, got: ${JSON.stringify(balanced)}`);
+  });
+
+  it("flags mp4DeepInspect freezeEvents >= 3 or duplicatePairs >= 4 as Medium visual_frame_qa issue", () => {
+    const freezeReport = runUnifiedContentVerification({
+      topic: "Điện phân nước",
+      domain: "chemistry",
+      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+      mp4DeepInspect: { freezeEvents: 3, duplicatePairs: 2 },
+    });
+    assert.equal(freezeReport.status, "WARN");
+    assert.equal(freezeReport.shouldAutoPublishToTikTok, true);
+    assert.equal(freezeReport.mediumCount, 1);
+    assert.ok(freezeReport.layersRun.includes("visual_frame_qa"));
+    assert.ok(
+      freezeReport.issues.some(
+        (i) =>
+          i.layer === "visual_frame_qa" &&
+          i.severity === "Medium" &&
+          /freezeEvents=3/.test(i.message)
+      ),
+      `Expected Medium visual_frame_qa freeze issue, got: ${JSON.stringify(freezeReport.issues)}`
+    );
+
+    const dupReport = runUnifiedContentVerification({
+      topic: "Điện phân nước",
+      domain: "chemistry",
+      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+      mp4DeepInspect: { freezeEvents: 1, duplicatePairs: 4 },
+    });
+    assert.equal(dupReport.status, "WARN");
+    assert.equal(dupReport.mediumCount, 1);
+    assert.ok(
+      dupReport.issues.some(
+        (i) =>
+          i.layer === "visual_frame_qa" &&
+          i.severity === "Medium" &&
+          /duplicatePairs=4/.test(i.message)
+      )
+    );
+
+    const cleanReport = runUnifiedContentVerification({
+      topic: "Điện phân nước",
+      domain: "chemistry",
+      claims: ["Điện phân nước tạo H2 và O2 theo tỉ lệ thể tích 2:1."],
+      mp4DeepInspect: { freezeEvents: 2, duplicatePairs: 3 },
+    });
+    assert.equal(cleanReport.status, "PASS");
+    assert.equal(cleanReport.issues.length, 0);
+  });
 });
