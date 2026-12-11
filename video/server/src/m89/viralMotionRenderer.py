@@ -1478,11 +1478,21 @@ def draw_concept_stage(
     header = f"CẢNH {int(scene_idx) + 1}  |  MÔ PHỎNG & SƠ ĐỒ CƠ CHẾ"
     draw.text((x0 + pad, y0 + 18), fit_line(header, fonts["mono_sm"], w - 2 * pad), font=fonts["mono_sm"], fill=accent)
 
-    # Top animated STEM diagram (~42% of stage height)
+    # Top animated STEM diagram (~36% of stage height) + topic-specific corner label badges
     diag_top = y0 + 54
     diag_h = max(110, int(h * 0.36))
     diag_bot = diag_top + diag_h
     _draw_stem_diagram(draw, (x0 + pad, diag_top, x1 - pad, diag_bot), diagram_type, t, t_norm, scene_idx, accent, fonts)
+    diag_labels = meta.get("diagramLabels") or []
+    if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors":
+        lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
+        lbl_r = fit_line(str(diag_labels[1]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
+        if lbl_l:
+            draw.text((x0 + pad + 40, diag_top + 10), lbl_l, font=fonts["mono_xs"], fill=(203, 213, 225))
+        if lbl_r:
+            rb = draw.textbbox((0, 0), lbl_r, font=fonts["mono_xs"])
+            rw = rb[2] - rb[0]
+            draw.text((x1 - pad - 24 - rw, diag_bot - 22), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
 
     # Bottom 3 compact animated concept step cards (~54% of stage height)
     active_step = min(2, int(max(0.0, min(0.999, t_norm)) * 3.0))

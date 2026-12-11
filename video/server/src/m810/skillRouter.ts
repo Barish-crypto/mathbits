@@ -9,6 +9,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { buildCanonicalSemanticContext } from "../m81/index.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { planM83RenderMode } from "../m83/index.js";
 import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/index.js";
 import type { M810RoutingStep, M810SemanticTruth } from "./types.js";
@@ -83,6 +84,38 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
 
   const m81Ctx = buildCanonicalSemanticContext(originalTopic);
   const m83Plan = planM83RenderMode(m81Ctx);
+
+  // 0. Curated Wave 48-49 STEM Registry topics — ground semantic truth directly to their
+  // authentic concepts & domain so broad legacy patterns (e.g. /chem/ hitting Electrochemistry)
+  // can never hijack Solid-State Battery, Monty Hall, Gravitational Lensing, etc.
+  const curatedSpec = findCuratedStemSpec(originalTopic);
+  if (curatedSpec) {
+    const concepts = curatedSpec.scenes.map((sc) => sc.purpose);
+    return {
+      originalTopic,
+      normalizedTopic: originalTopic,
+      language: detectedLang,
+      domain: curatedSpec.domain,
+      subdomain: curatedSpec.id,
+      coreConcepts: [
+        curatedSpec.keyFormula.replace(/^KEY:\s*/i, "").trim(),
+        ...concepts,
+      ],
+      relatedConcepts: curatedSpec.statPills.map(([k, v]) => `${k}: ${v}`),
+      conceptDependencies: [
+        { from: concepts[0]!, to: concepts[1]! },
+        { from: concepts[1]!, to: concepts[2]! },
+      ],
+      learningObjectives: curatedSpec.scenes.map((sc) => `${sc.title}: ${sc.purpose}`),
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: [`30fps Animated STEM Diagram (${curatedSpec.id}) & 3-Step Mechanism Stage`],
+      excludedConcepts: curatedSpec.domain === "cryptography" ? ["neural networks", "dna helix"] : ["bitcoin", "projectile motion"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: `M7.9/M7.10 + M8.7 curated STEM registry (${curatedSpec.id})`,
+    };
+  }
 
   // 1b. RSA Public Key Encryption (asymmetric cryptography — distinct from SHA-256 PoW)
   if (/\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|ma\s*hoa\s*rsa/.test(f)) {
@@ -776,7 +809,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
-  if (/chem|atom|molecule|acid|base|\bph\b|hoa hoc|nguyen tu|phan tu/.test(f)) {
+  if (/atomic\s*structure|bohr|\bph\s*scale\b|acid.*base|thang\s*do\s*ph|cau\s*tao\s*nguyen\s*tu/.test(f)) {
     return {
       originalTopic,
       normalizedTopic: "Atomic Structure and pH Scale",

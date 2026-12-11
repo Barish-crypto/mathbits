@@ -4,7 +4,11 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { M87ComposedExperience } from "../m87/types.js";
-import { findCuratedStemSpec, resolveCuratedDiagramType } from "../m87/curatedStemRegistry.js";
+import {
+  findCuratedStemSpec,
+  resolveCuratedDiagramLabels,
+  resolveCuratedDiagramType,
+} from "../m87/curatedStemRegistry.js";
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
 import {
@@ -558,6 +562,7 @@ export async function renderViralMotionVideoOnly(params: {
       conceptSummary: loc.purpose || hookFull || experience.topic,
       conceptKeyLine,
       diagramType: resolveCuratedDiagramType(curatedStem),
+      diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
     };
   });
 

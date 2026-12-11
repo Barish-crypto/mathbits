@@ -121,6 +121,49 @@ export function resolveCuratedVietnameseTitle(spec: CuratedStemTopicSpec | null)
   return CURATED_TITLE_VI_BY_ID[spec.id] ?? null;
 }
 
+const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
+  huffman_coding: ["Gốc cây tần suất", "Mã bit ngắn nhất"],
+  bloom_filter: ["k hàm băm song song", "Mảng bit O(1)"],
+  trie_autocomplete: ["Gốc tiền tố (Root)", "Nhánh ký tự chung"],
+  knapsack_dp: ["Bảng quy hoạch động", "Giá trị tối ưu"],
+  merkle_tree: ["Merkle Root (1 hash)", "Khối giao dịch lá"],
+  consistent_hashing: ["Vòng băm 0..2^32", "Phân tải đều Node"],
+  euler_identity: ["Vòng tròn đơn vị", "e^(iπ) = -1"],
+  lagrange_points: ["Mặt Trời + Trái Đất", "Điểm cân bằng L1-L5"],
+  gravitational_lensing: ["Thiên hà khối lượng M", "Vòng Einstein θ_E"],
+  central_limit_theorem: ["Tổng nhiều mẫu độc lập", "Phân phối chuẩn N(μ, σ²)"],
+  catalyst_activation: ["Đỏ: Ea cao | Xanh: Ea thấp", "Tốc độ tăng triệu lần"],
+  monte_carlo_pi: ["Phân bố điểm ngẫu nhiên", "π ≈ 4 · N_trong / N"],
+  gradient_descent: ["Đường cong hàm Loss L(θ)", "Hội tụ đáy cực tiểu"],
+  doppler_effect: ["Trước: Sóng nén (f cao)", "Sau: Sóng giãn (f thấp)"],
+  special_relativity: ["Tốc độ ánh sáng c bất biến", "Thời gian giãn γ(v)"],
+  superconductivity: ["T < T_c: Điện trở R = 0", "Đẩy từ trường Meissner"],
+  cosmic_microwave_background: ["Sóng vi ba 2.725 K", "Dư âm Big Bang 13.8 tỷ năm"],
+  kmeans_clustering: ["Tâm cụm Centroid", "Cập nhật gom cụm gần nhất"],
+  diffusion_models: ["Nhiễu Gaussian ngẫu nhiên", "Khử nhiễu tạo ảnh sắc nét"],
+  q_learning: ["Tác tử khám phá trạng thái", "Tối ưu thưởng Q(s,a)"],
+  cnn_convolution: ["Bộ lọc Kernel 3×3 trượt", "Trích xuất đặc trưng ảnh"],
+  mandelbrot_fractal: ["Mặt phẳng phức z² + c", "Tự đồng dạng vô hạn"],
+  diffie_hellman: ["Alice (a) <-> Bob (b)", "Khóa chung g^(ab) mod p"],
+  zero_knowledge_proof: ["Người chứng minh <-> Kiểm định", "Đúng 100% không lộ bí mật"],
+  elliptic_curve_crypto: ["Đường cong y² = x³ + ax + b", "Khóa 256-bit siêu gọn"],
+  monty_hall: ["3 cửa: 1 xe, 2 dê", "Đổi cửa: 2/3 (66.7%)"],
+  atp_synthase: ["Dòng proton H+ quay rotor", "Tổng hợp ~100 ATP/giây"],
+  mrna_vaccine: ["mRNA -> Ribosome dịch mã", "Tạo kháng thể miễn dịch"],
+  epigenetics: ["Chuỗi DNA giữ nguyên", "Công tắc Methyl / Acetyl"],
+  solid_state_battery: ["Điện phân rắn gốm/sulfide", "Chặn nhánh cây Dendrite"],
+  hydrogen_bonding: ["Liên kết Hydro O-H...O", "Mạng tinh thể băng rỗng"],
+  electrolysis_water: ["2H2O + Điện năng", "Cathode H2 | Anode O2"],
+  nuclear_fusion: ["Deuterium + Tritium", "Heli-4 + 17.6 MeV"],
+  bernoulli_principle: ["Mặt trên: v nhanh -> P thấp", "Chênh áp tạo Lực nâng"],
+  neutron_star_pulsar: ["Sao Neutron quay cực nhanh", "Chùm bức xạ Pulsar"],
+};
+
+export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
+  if (!spec) return null;
+  return CURATED_DIAGRAM_LABELS_BY_ID[spec.id] ?? null;
+}
+
 export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
   // ── ALGORITHMS ───────────────────────────────────────────────────────────────────────
   {

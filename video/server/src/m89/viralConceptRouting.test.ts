@@ -9,7 +9,12 @@ import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch } from "../m811/topicAndResearch.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
-import { CURATED_STEM_REGISTRY, resolveCuratedDiagramType, type CuratedDiagramType } from "../m87/curatedStemRegistry.js";
+import {
+  CURATED_STEM_REGISTRY,
+  resolveCuratedDiagramLabels,
+  resolveCuratedDiagramType,
+  type CuratedDiagramType,
+} from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeSceneContent, localizeTopicTitle } from "./videoLocalization.js";
@@ -381,5 +386,26 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       }
     }
     assert.deepEqual(leaks, [], `Research provenance domain leaks:\n${leaks.join("\n")}`);
+  });
+
+  it("CATALOG-WIDE M8.10 SEMANTIC TRUTH & DIAGRAM LABELS GUARDRAIL (66/66): zero Bohr/domain hijacks and every curated topic has Vietnamese diagram labels", () => {
+    const semIssues: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const sem = buildM810SemanticTruth(entry.topic, "vi");
+      const blob = [...sem.coreConcepts, ...(sem.relevantScientificModels ?? [])].join(" | ");
+      const tLow = entry.topic.toLowerCase();
+      if (/bohr atomic shells|logarithmic ph scale/i.test(blob) && !/atomic|ph\b|bohr/.test(tLow)) {
+        semIssues.push(`SEM_BOHR_HIJACK(${entry.topic}): ${blob.slice(0, 80)}`);
+      }
+      if (sem.domain !== entry.domain) {
+        semIssues.push(`SEM_DOMAIN_MISMATCH(${entry.topic}): expected=${entry.domain} got=${sem.domain}`);
+      }
+    }
+    assert.deepEqual(semIssues, [], `M8.10 semantic truth defects:\n${semIssues.join("\n")}`);
+
+    for (const spec of CURATED_STEM_REGISTRY) {
+      const lbls = resolveCuratedDiagramLabels(spec);
+      assert.ok(lbls && lbls[0].length > 3 && lbls[1].length > 3, `Missing diagramLabels for curated topic ${spec.id}`);
+    }
   });
 });
