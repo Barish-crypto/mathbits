@@ -22,6 +22,8 @@ export type CuratedDiagramType =
   | "clusters"
   | "crypto_exchange"
   | "three_doors"
+  | "dart_circle"
+  | "grid_kernel"
   | "molecular_rotor"
   | "airflow_foil";
 
@@ -37,9 +39,9 @@ export interface CuratedStemTopicSpec {
 
 const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   huffman_coding: "tree_nodes",
-  bloom_filter: "tree_nodes",
+  bloom_filter: "grid_kernel",
   trie_autocomplete: "tree_nodes",
-  knapsack_dp: "tree_nodes",
+  knapsack_dp: "grid_kernel",
   merkle_tree: "tree_nodes",
   consistent_hashing: "ring_hash",
   euler_identity: "ring_hash",
@@ -47,7 +49,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   gravitational_lensing: "ring_hash",
   central_limit_theorem: "bell_curve",
   catalyst_activation: "bell_curve",
-  monte_carlo_pi: "bell_curve",
+  monte_carlo_pi: "dart_circle",
   gradient_descent: "bell_curve",
   doppler_effect: "wave_pulse",
   special_relativity: "wave_pulse",
@@ -56,7 +58,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   kmeans_clustering: "clusters",
   diffusion_models: "clusters",
   q_learning: "clusters",
-  cnn_convolution: "clusters",
+  cnn_convolution: "grid_kernel",
   mandelbrot_fractal: "clusters",
   diffie_hellman: "crypto_exchange",
   zero_knowledge_proof: "crypto_exchange",

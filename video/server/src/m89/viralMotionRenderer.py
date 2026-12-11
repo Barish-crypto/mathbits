@@ -1254,6 +1254,67 @@ def _draw_stem_diagram(
             draw.ellipse([ccx - 8, ccy - 8, ccx + 8, ccy + 8], fill=(255, 255, 255), outline=col, width=3)
         return
 
+    if diagram_type == "dart_circle":
+        # Monte Carlo Pi: unit square with inscribed quarter-circle + R2 quasi-random uniform darts & live pi estimate
+        side = max(72, min(dw - 160, dh - 64))
+        sq_x0 = dx0 + max(32, (dw - side) // 2 - 64)
+        sq_y0 = cy - side // 2 + 8
+        sq_x1 = sq_x0 + side
+        sq_y1 = sq_y0 + side
+        draw.rectangle([sq_x0, sq_y0, sq_x1, sq_y1], fill=(12, 20, 40), outline=slate, width=3)
+        # Quarter-circle arc centered at bottom-left (sq_x0, sq_y1) with radius = side
+        draw.arc([sq_x0 - side, sq_y1 - side, sq_x0 + side, sq_y1 + side], start=270, end=360, fill=mint, width=4)
+        n_total = max(12, min(64, int(14 + 50 * t_norm)))
+        n_in = 0
+        for k in range(1, n_total + 1):
+            # R2 optimal 2D low-discrepancy sequence (plastic constant) -> truly uniform in [0, 1]^2
+            ux = ((0.5 + (k + scene_idx * 17) * 0.7548776662466927) % 1.0)
+            uy = ((0.5 + (k + scene_idx * 17) * 0.5698402909980532) % 1.0)
+            inside = (ux * ux + uy * uy) <= 1.0
+            if inside:
+                n_in += 1
+            px = int(sq_x0 + 4 + ux * (side - 8))
+            py = int(sq_y1 - 4 - uy * (side - 8))
+            draw.ellipse([px - 4, py - 4, px + 4, py + 4], fill=mint if inside else rose)
+        pi_est = 4.0 * n_in / max(1, n_total)
+        rx = sq_x1 + 26
+        if rx + 90 < dx1:
+            draw.text((rx, sq_y0 + 18), f"TRONG: {n_in}/{n_total}", font=fonts["mono_xs"], fill=mint)
+            draw.text((rx, sq_y0 + 52), f"π ≈ {pi_est:.2f}", font=fonts["bold_md"], fill=gold)
+        return
+
+    if diagram_type == "grid_kernel":
+        # Animated 5x5 grid with sliding 3x3 highlight window (CNN Convolution, Knapsack DP, Bloom Filter)
+        cell = max(18, min((dh - 44) // 5, (dw - 140) // 9))
+        grid_w = 5 * cell
+        gx0 = dx0 + max(24, (dw - grid_w - 110) // 2)
+        gy0 = cy - grid_w // 2
+        step_pos = int((t * 1.8 + scene_idx * 3) % 9)
+        kr, kc = step_pos // 3, step_pos % 3
+        for r in range(5):
+            for c in range(5):
+                x_a = gx0 + c * cell
+                y_a = gy0 + r * cell
+                in_k = (kr <= r < kr + 3) and (kc <= c < kc + 3)
+                fill_c = (28, 48, 84) if in_k else (15, 23, 42)
+                out_c = gold if in_k else slate
+                draw.rectangle([x_a, y_a, x_a + cell - 2, y_a + cell - 2], fill=fill_c, outline=out_c, width=2 if in_k else 1)
+        # Highlight outer 3x3 sliding window
+        kx0, ky0 = gx0 + kc * cell, gy0 + kr * cell
+        draw.rectangle([kx0, ky0, kx0 + 3 * cell - 2, ky0 + 3 * cell - 2], outline=gold, width=3)
+        # Arrow -> 3x3 output feature map on right
+        ox0 = gx0 + grid_w + 48
+        oy0 = cy - (3 * cell) // 2
+        draw.line([(gx0 + grid_w + 10, cy), (ox0 - 10, cy)], fill=accent, width=3)
+        for r in range(3):
+            for c in range(3):
+                xa, ya = ox0 + c * cell, oy0 + r * cell
+                done = (r * 3 + c) <= step_pos
+                is_cur = (r == kr and c == kc)
+                fc = gold if is_cur else (accent if done else (15, 23, 42))
+                draw.rectangle([xa, ya, xa + cell - 2, ya + cell - 2], fill=fc, outline=(255, 255, 255) if is_cur else slate, width=2)
+        return
+
     if diagram_type == "three_doors":
         # Monty Hall Probability Paradox: 3 animated doors (Scenes 0-1) & 100-door visual proof (Scene 2)
         if scene_idx >= 2:
