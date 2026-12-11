@@ -186,16 +186,39 @@ export function resolveViralVisualMode(
 }
 
 /**
- * Simulation outputs (epoch, z10, a10…) are bound to the feed-forward NN model.
- * A Transformer scene is not bound to that model, so its stat chips must come
- * from the curated defaults instead of showing "KỶ HUẤN LUYỆN" / "TỔNG TRỌNG SỐ".
+ * Only these visual modes have 1-to-1 bound M8.4 simulation telemetry whose output keys
+ * are fully localized in Vietnamese and match the exact topic being rendered:
+ *   - ai (neural forward pass), astar (A* open/closed sets), genetic (generation/fitness), astronomy (Kepler orbits).
+ * All other modes either receive unrelated generic/kinematics/pendulum/A* simulation snapshots
+ * or unlocalized camelCase English variables, so they use their curated Vietnamese `defaultInsightByMode`.
  */
 const MODES_WITHOUT_SIMULATION_STAT_PILLS: ReadonlySet<ViralVisualMode> = new Set<ViralVisualMode>([
   "transformer",
   "action_potential",
-  // Concept scenes can be bound to a generic simulation (e.g. kinematics for relativity); its outputs
-  // would be unrelated numbers, so show neutral curated labels instead.
   "concept",
+  "sorting",
+  "binary_search",
+  "cryptography",
+  "physics",
+  "biology",
+  "mathematics",
+  "chemistry",
+  "photosynthesis",
+  "newton",
+  "fourier",
+  "pendulum",
+  "idealgas",
+  "blackhole",
+  "bayes",
+  "pagerank",
+  "dijkstra",
+  "fibonacci",
+  "crispr",
+  "quantum",
+  "doubleslit",
+  "gametheory",
+  "chaos",
+  "rsa",
 ]);
 
 export function shouldUseSimulationStatPills(visualMode: ViralVisualMode, rawPillCount: number): boolean {
@@ -481,7 +504,7 @@ export async function renderViralMotionVideoOnly(params: {
       pendulum: [["CHU KỲ", "T = 2π·√(L/g)"], ["BẢO TOÀN", "Cơ năng không đổi"], ["GÓC LỆCH", "θ(t) = θ0·cos(ωt)"]],
       idealgas: [["PHƯƠNG TRÌNH", "PV = nRT"], ["ĐẲNG NHIỆT", "V giảm -> P tăng"], ["ĐẲNG TÍCH", "T tăng -> P tăng"]],
       blackhole: [["BÁN KÍNH Rs", "Rs = 2GM / c²"], ["TRÁI ĐẤT", "Rs = 8.87 mm"], ["GIÃN THỜI GIAN", "τ = t·√(1-Rs/r)"]],
-      bayes: [["CÔNG THỨC", "P(A|B) = P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
+      bayes: [["CÔNG THỨC", "P(A|B)=P(B|A)P(A)/P(B)"], ["TỈ LỆ NỀN", "P(A) = 1% (1/100)"], ["HẬU NGHIỆM", "P(A|+) = 16.7%"]],
       pagerank: [["CÔNG THỨC", "PR=(1-d)+d·ΣPR/C"], ["HỆ SỐ D", "d = 0.85"], ["HỘI TỤ", "Lặp lũy thừa Markov"]],
       dijkstra: [["NỚI LỎNG", "d[v]=min(d[v],d[u]+w)"], ["HÀNG ĐỢI", "Ưu tiên Min-Heap"], ["ĐỘ PHỨC TẠP", "O((V+E) log V)"]],
       fibonacci: [["TỈ LỆ VÀNG", "φ = (1+√5)/2 ≈ 1.618"], ["DÃY SỐ", "1, 1, 2, 3, 5, 8, 13"], ["GÓC VÀNG", "137.5° (Hướng dương)"]],

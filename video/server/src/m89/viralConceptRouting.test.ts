@@ -18,8 +18,8 @@ import {
 } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
-import { localizeSceneContent, localizeTopicTitle } from "./videoLocalization.js";
-import { renderViralMotionVideoOnly, resolveViralVisualMode } from "./viralMotionBridge.js";
+import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle } from "./videoLocalization.js";
+import { renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
 const SORT_RE = /sort|sắp xếp|sap xep/i;
@@ -586,5 +586,103 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       timeout: 30_000,
     });
     assert.match(out, /OK_ZERO_TRUNCATION_66/);
+  });
+
+  it("CLASSIC STAGE MOTION GUARDRAIL (31 stages x 3 scenes x 9:16 & 16:9 = 186 renders): zero crashes and zero frozen/static frames", () => {
+    const pyCheck = [
+      "import sys, numpy as np",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "fonts = v.build_fonts(1.0)",
+      "accent = (34, 211, 238)",
+      "ev_q = v.build_sorting_events('quick_sort', [72, 34, 88, 19, 61, 45, 93, 27])",
+      "ev_m = v.build_sorting_events('merge_sort', [72, 34, 88, 19, 61, 45, 93, 27])",
+      "ev_b = v.build_sorting_events('bubble_sort', [72, 34, 88, 19, 61, 45, 93, 27])",
+      "modes = [",
+      "    ('sorting_quick', lambda dr, r, t, tn, si: v.draw_sorting_stage(dr, r, t, tn, (si + tn) / 3.0, si, 'quick_sort', ev_q, accent, fonts)),",
+      "    ('sorting_merge', lambda dr, r, t, tn, si: v.draw_sorting_stage(dr, r, t, tn, (si + tn) / 3.0, si, 'merge_sort', ev_m, accent, fonts)),",
+      "    ('sorting_bubble', lambda dr, r, t, tn, si: v.draw_sorting_stage(dr, r, t, tn, (si + tn) / 3.0, si, 'bubble_sort', ev_b, accent, fonts)),",
+      "    ('ai', lambda dr, r, t, tn, si: v.draw_neural_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('binary_search', lambda dr, r, t, tn, si: v.draw_binary_search_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('cryptography', lambda dr, r, t, tn, si: v.draw_crypto_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('physics', lambda dr, r, t, tn, si: v.draw_physics_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('action_potential', lambda dr, r, t, tn, si: v.draw_action_potential_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('biology', lambda dr, r, t, tn, si: v.draw_dna_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('mathematics', lambda dr, r, t, tn, si: v.draw_calculus_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('astar', lambda dr, r, t, tn, si: v.draw_astar_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('chemistry', lambda dr, r, t, tn, si: v.draw_chemistry_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('astronomy', lambda dr, r, t, tn, si: v.draw_astronomy_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('genetic', lambda dr, r, t, tn, si: v.draw_genetic_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('photosynthesis', lambda dr, r, t, tn, si: v.draw_photosynthesis_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('newton', lambda dr, r, t, tn, si: v.draw_newton_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('fourier', lambda dr, r, t, tn, si: v.draw_fourier_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('pendulum', lambda dr, r, t, tn, si: v.draw_pendulum_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('idealgas', lambda dr, r, t, tn, si: v.draw_idealgas_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('blackhole', lambda dr, r, t, tn, si: v.draw_blackhole_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('bayes', lambda dr, r, t, tn, si: v.draw_bayes_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('pagerank', lambda dr, r, t, tn, si: v.draw_pagerank_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('dijkstra', lambda dr, r, t, tn, si: v.draw_dijkstra_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('fibonacci', lambda dr, r, t, tn, si: v.draw_fibonacci_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('crispr', lambda dr, r, t, tn, si: v.draw_crispr_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('quantum', lambda dr, r, t, tn, si: v.draw_quantum_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('doubleslit', lambda dr, r, t, tn, si: v.draw_doubleslit_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('transformer', lambda dr, r, t, tn, si: v.draw_transformer_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('gametheory', lambda dr, r, t, tn, si: v.draw_gametheory_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('chaos', lambda dr, r, t, tn, si: v.draw_chaos_stage(dr, r, t, tn, si, accent, fonts)),",
+      "    ('rsa', lambda dr, r, t, tn, si: v.draw_rsa_stage(dr, r, t, tn, si, accent, fonts)),",
+      "]",
+      "failures = []",
+      "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
+      "    for name, fn in modes:",
+      "        for si in (0, 1, 2):",
+      "            frames = []",
+      "            for step in (0.15, 0.55, 0.85):",
+      "                im = Image.new('RGB', (W, H), (8, 12, 24))",
+      "                dr = ImageDraw.Draw(im)",
+      "                fn(dr, rect, step * 6.0, step, si)",
+      "                frames.append(np.asarray(im.crop(rect), dtype=np.float32))",
+      "            d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
+      "            d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
+      "            if max(d1, d2) <= 0.25:",
+      "                failures.append(f'{name} sc={si} {W}x{H}: d1={d1:.3f} d2={d2:.3f}')",
+      "assert not failures, 'Classic stage motion failures: ' + '; '.join(failures[:10])",
+      "print('OK_ALL_186_CLASSIC_STAGES')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 60_000 });
+    assert.match(out, /OK_ALL_186_CLASSIC_STAGES/);
+  });
+
+  it("CATALOG-WIDE STAT-PILL ANTI-HIJACK & LOCALIZATION GUARDRAIL (66/66): zero raw English telemetry keys and zero kinematics/pendulum/A* statPill hijacks", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const offenders: string[] = [];
+    const RAW_EN_KEY_RE = /^(BALANCEDEQUATION|ATOMCONSERVATION|GLUCOSEMOLAR|CODINGSTRAND|COMPLEMENTARYSTRAND|MRNA5TO3|ANALYTICALVACUUM|FORCEFRICTION|FORCENET|FINALX|FINALF|HPLUSMOLARITY|PRESSUREKPA|PRESSUREATM|SMALLANGLEPERIOD|MEASUREDPERIOD|ANHARMONIC)/i;
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const exp = await composer.composeFromTopic({ topic: entry.topic });
+      const vm = resolveViralVisualMode(exp.topic, exp.title, exp.domain).visualMode;
+      const sess = exp.activeControllerSessionId
+        ? exp.controllerSessions[exp.activeControllerSessionId]
+        : Object.values(exp.controllerSessions)[0];
+      const outs = sess?.outputs ?? {};
+      const keys = Object.keys(outs).slice(0, 3);
+      if (shouldUseSimulationStatPills(vm, keys.length)) {
+        const labels = keys.map((k) => localizeMetricLabel(k, "vi"));
+        for (const lbl of labels) {
+          if (RAW_EN_KEY_RE.test(lbl.replace(/[^a-z0-9]/gi, ""))) {
+            offenders.push(`RAW_EN(${vm}/${entry.topic}): ${lbl}`);
+          }
+          if (/THỜI GIAN|VỊ TRÍ|VẬN TỐC/i.test(lbl) && vm !== "physics") {
+            offenders.push(`KINEMATICS_HIJACK(${vm}/${entry.topic}): ${lbl}`);
+          }
+          if (/TẬP MỞ|TẬP ĐÓNG/i.test(lbl) && vm !== "astar") {
+            offenders.push(`ASTAR_HIJACK(${vm}/${entry.topic}): ${lbl}`);
+          }
+          if (/THẾ HỆ|THÍCH NGHI/i.test(lbl) && vm !== "genetic") {
+            offenders.push(`GENETIC_HIJACK(${vm}/${entry.topic}): ${lbl}`);
+          }
+        }
+      }
+    }
+    assert.deepEqual(offenders, [], `Stat-pill telemetry leaks/hijacks:\n${offenders.join("\n")}`);
   });
 });

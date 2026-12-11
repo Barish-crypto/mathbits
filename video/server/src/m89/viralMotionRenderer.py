@@ -801,25 +801,62 @@ def draw_crypto_stage(
 
     if stage == 1:
         draw.text((x0 + pad, y0 + 22), "HIỆU ỨNG TUYẾT LỞ SHA-256 (AVALANCHE EFFECT)", font=fonts["mono_sm"], fill=(244, 63, 94))
-        half_y = y0 + int(sh * 0.44)
-        draw.rounded_rectangle([x0 + pad, y0 + 74, x1 - pad, half_y - 16], radius=16, fill=(15, 23, 42), outline=(56, 189, 248), width=3)
-        draw.text((x0 + pad + 18, y0 + 92), 'INPUT A: "MathBits"  ->  SHA-256:', font=fonts["mono_sm"], fill=(56, 189, 248))
+        box1_y0, box1_y1 = y0 + 68, y0 + int(sh * 0.31)
+        draw.rounded_rectangle([x0 + pad, box1_y0, x1 - pad, box1_y1], radius=16, fill=(15, 23, 42), outline=(56, 189, 248), width=3)
+        draw.text((x0 + pad + 18, box1_y0 + 14), 'INPUT A: "MathBits"  ->  SHA-256:', font=fonts["mono_sm"], fill=(56, 189, 248))
         h1 = "4f8a9c12e7b03d55a19f08c4e2b761d9"
         h2 = "c91e3b77a04f82d16e5c90a3b8142f6e"
-        draw.text((x0 + pad + 18, y0 + 136), h1, font=fonts["mono_md"], fill=(226, 232, 240))
+        draw.text((x0 + pad + 18, box1_y0 + 50), h1, font=fonts["mono_md"], fill=(226, 232, 240))
 
-        draw.rounded_rectangle([x0 + pad, half_y + 12, x1 - pad, y1 - 110], radius=16, fill=(15, 23, 42), outline=(244, 63, 94), width=3)
-        draw.text((x0 + pad + 18, half_y + 30), 'INPUT B: "MathBitS" (đổi đúng 1 chữ S!):', font=fonts["mono_sm"], fill=(244, 63, 94))
-        reveal = max(4, int(len(h2) * min(1.0, 0.25 + t_norm * 0.85)))
+        # Animated 32-cell bit-flip avalanche strip in the middle
+        strip_y0 = box1_y1 + 20
+        strip_h = max(46, int(sh * 0.14))
+        strip_y1 = strip_y0 + strip_h
+        n_cells = len(h2)
+        cell_gap = 4
+        cell_w = max(12, int((sw - pad * 2 - cell_gap * (n_cells - 1)) / n_cells))
+        scan_pos = int(((t * 0.65 + t_norm * 0.6) % 1.0) * n_cells)
+        flipped_cnt = 0
+        for idx in range(n_cells):
+            bx = x0 + pad + idx * (cell_w + cell_gap)
+            diff = h2[idx] != h1[idx]
+            active_wave = idx <= max(scan_pos, int(n_cells * (0.25 + 0.75 * t_norm)))
+            if diff and active_wave:
+                flipped_cnt += 1
+            pulse = 0.5 + 0.5 * math.sin(t * 7.0 + idx * 0.45)
+            if idx == scan_pos:
+                fc, oc = (250, 204, 21), (255, 255, 255)
+            elif active_wave and diff:
+                fc = lerp_rgb((159, 18, 57), (244, 63, 94), pulse)
+                oc = (251, 113, 133)
+            elif active_wave:
+                fc, oc = (16, 78, 62), (52, 211, 153)
+            else:
+                fc, oc = (24, 34, 56), (51, 65, 85)
+            draw.rounded_rectangle([bx, strip_y0, bx + cell_w, strip_y1], radius=5, fill=fc, outline=oc, width=2 if idx == scan_pos else 1)
+
+        # Bottom INPUT B card with live scanning beam + bit-flip counter
+        box2_y0 = strip_y1 + 20
+        box2_y1 = y1 - 102
+        draw.rounded_rectangle([x0 + pad, box2_y0, x1 - pad, box2_y1], radius=16, fill=(15, 23, 42), outline=(244, 63, 94), width=3)
+        draw.text((x0 + pad + 18, box2_y0 + 16), 'INPUT B: "MathBitS" (đổi đúng 1 chữ S!):', font=fonts["mono_sm"], fill=(244, 63, 94))
+        reveal = max(6, int(len(h2) * min(1.0, 0.25 + t_norm * 0.85)))
         cx = x0 + pad + 18
-        cy = half_y + 78
+        cy = box2_y0 + 56
         step_x = max(16, int((sw - pad * 2 - 40) / len(h2)))
         for idx in range(reveal):
             ch = h2[idx]
             diff = ch != h1[idx]
-            col = (244, 63, 94) if diff else (52, 211, 153)
+            col = (250, 204, 21) if idx == scan_pos else ((244, 63, 94) if diff else (52, 211, 153))
             draw.text((cx + idx * step_x, cy), ch, font=fonts["mono_md"], fill=col)
-        draw.text((x0 + pad, y1 - 68), "Đổi đúng 1 KÝ TỰ => 131/256 BIT (~51.2%) ĐẢO NGẪU NHIÊN!", font=fonts["mono_sm"], fill=(251, 191, 36))
+        # Live percentage bar inside bottom card
+        pct = min(51.2, 18.0 + 33.2 * (0.5 + 0.5 * math.sin(t * 2.2) * 0.15 + t_norm * 0.85))
+        bar_y = min(box2_y1 - 28, cy + 44)
+        bar_x0, bar_x1 = x0 + pad + 18, x1 - pad - 18
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 14], radius=7, fill=(30, 41, 59))
+        fill_w = max(24, int((bar_x1 - bar_x0) * (pct / 100.0)))
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + fill_w, bar_y + 14], radius=7, fill=(244, 63, 94))
+        draw.text((x0 + pad, y1 - 68), f"Đổi đúng 1 KÝ TỰ => ~{pct:.1f}% BIT (131/256) ĐẢO NGẪU NHIÊN!", font=fonts["mono_sm"], fill=(251, 191, 36))
         return
 
     if stage == 2:
@@ -1135,24 +1172,41 @@ def draw_action_potential_stage(
         draw.text((sx + 10, ay - 9), "MYELIN", font=fonts["mono_xs"], fill=(2, 6, 23))
     nodes_x.append(ax1 - 13)
 
-    # Glowing impulse jumping node-to-node (saltatory arc)
+    # Glowing impulse jumping node-to-node (saltatory arc with glowing trail)
     jump_u = (t * 0.75) % 1.0
     seg_f = jump_u * (len(nodes_x) - 1)
     idx = min(len(nodes_x) - 2, int(seg_f))
     local_u = seg_f - idx
     nx0, nx1 = nodes_x[idx], nodes_x[idx + 1]
+    # Draw glowing saltatory jump arc trail for active myelin sheath
+    arc_pts = [
+        (int(lerp(nx0, nx1, k / 14.0)), int(ay - 58 * math.sin((k / 14.0) * math.pi)))
+        for k in range(15)
+    ]
+    draw.line(arc_pts, fill=(250, 204, 21), width=4)
     px = int(lerp(nx0, nx1, local_u))
-    py = int(ay - 54 * math.sin(local_u * math.pi))
+    py = int(ay - 58 * math.sin(local_u * math.pi))
+    draw.ellipse([px - 22, py - 22, px + 22, py + 22], outline=(250, 204, 21), width=3)
     draw.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(250, 204, 21), outline=(255, 255, 255), width=3)
-    for nx in nodes_x:
-        draw.ellipse([nx - 7, ay - 7, nx + 7, ay + 7], fill=(56, 189, 248))
+    for n_i, nx in enumerate(nodes_x):
+        is_lit = n_i == idx or n_i == idx + 1
+        draw.ellipse([nx - 9, ay - 9, nx + 9, ay + 9], fill=(250, 204, 21) if is_lit else (56, 189, 248), outline=(255, 255, 255) if is_lit else (30, 41, 59), width=2)
 
-    # Comparison bar: Myelinated (~100 m/s) vs Unmyelinated (~1 m/s)
-    cy2 = y0 + int(h * 0.74)
+    # Live racing comparison bars: Myelinated (~100 m/s) vs Unmyelinated (~1 m/s)
+    cy2 = y0 + int(h * 0.72)
+    bar_w = max(80, (x1 - pad) - (x0 + pad))
+    fast_u = min(1.0, max(0.08, (t * 0.85) % 1.0))
+    slow_u = min(0.16, 0.03 + 0.12 * t_norm)
     draw.text((x0 + pad, cy2 - 28), "Có Myelin (nhảy eo Ranvier): ~100 m/s", font=fonts["mono_xs"], fill=(52, 211, 153))
-    draw.rounded_rectangle([x0 + pad, cy2, x1 - pad, cy2 + 16], radius=6, fill=(52, 211, 153))
-    draw.text((x0 + pad, cy2 + 28), "Không Myelin (truyền liên tục): ~1 m/s", font=fonts["mono_xs"], fill=(148, 163, 184))
-    draw.rounded_rectangle([x0 + pad, cy2 + 54, x0 + pad + 42, cy2 + 70], radius=6, fill=(148, 163, 184))
+    draw.rounded_rectangle([x0 + pad, cy2, x1 - pad, cy2 + 20], radius=8, fill=(20, 32, 52), outline=(51, 65, 85), width=1)
+    fast_x = x0 + pad + max(20, int(bar_w * fast_u))
+    draw.rounded_rectangle([x0 + pad, cy2, fast_x, cy2 + 20], radius=8, fill=(52, 211, 153))
+    draw.ellipse([fast_x - 10, cy2 - 1, fast_x + 10, cy2 + 21], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+
+    draw.text((x0 + pad, cy2 + 30), "Không Myelin (truyền liên tục): ~1 m/s", font=fonts["mono_xs"], fill=(148, 163, 184))
+    draw.rounded_rectangle([x0 + pad, cy2 + 56, x1 - pad, cy2 + 76], radius=8, fill=(20, 32, 52), outline=(51, 65, 85), width=1)
+    slow_x = x0 + pad + max(18, int(bar_w * slow_u))
+    draw.rounded_rectangle([x0 + pad, cy2 + 56, slow_x, cy2 + 76], radius=8, fill=(148, 163, 184))
     draw.text((x0 + pad, y1 - 44), "Nhảy cóc qua eo Ranvier => Nhanh gấp ~100 lần!", font=fonts["mono_xs"], fill=(250, 204, 21))
 
 
@@ -3617,16 +3671,53 @@ def draw_photosynthesis_stage(
         draw.text((x0 + pad, y1 - 44), "Chu trình Calvin ghép 6 phân tử CO2 thành 1 phân tử đường Glucose!", font=fonts["mono_xs"], fill=(167, 243, 208))
         return
 
-    # Scene 2: Balanced Golden Equation 6CO2 + 6H2O -> C6H12O6 + 6O2
+    # Scene 2: Animated Balanced Solar Factory 6CO2 + 6H2O -> C6H12O6 + 6O2
     draw.text((x0 + pad, y0 + 22), "PHƯƠNG TRÌNH VÀNG CỦA SỰ SỐNG TRÊN TRÁI ĐẤT", font=fonts["mono_sm"], fill=(52, 211, 153))
-    cards = [
-        ("ĐẦU VÀO", "6 CO2 + 6 H2O + Ánh sáng", (56, 189, 248), y0 + int(h * 0.24)),
-        ("ĐẦU RA", "1 C6H12O6 (Glucose) + 6 O2", (52, 211, 153), y0 + int(h * 0.56)),
-    ]
-    for title, expr, col, cy_box in cards:
-        draw.rounded_rectangle([x0 + pad, cy_box, x1 - pad, cy_box + 96], radius=18, fill=(15, 23, 42), outline=col, width=3)
-        draw.text((x0 + pad + 20, cy_box + 14), title, font=fonts["mono_xs"], fill=(148, 163, 184))
-        draw.text((x0 + pad + 20, cy_box + 44), expr, font=fonts["bold_sm"], fill=col)
+    in_y0 = y0 + 68
+    box_h = min(96, max(76, int(h * 0.14)))
+    out_y0 = y1 - 168 - box_h
+    mid_y = (in_y0 + box_h + out_y0) // 2
+
+    # Top INPUT card
+    draw.rounded_rectangle([x0 + pad, in_y0, x1 - pad, in_y0 + box_h], radius=18, fill=(15, 23, 42), outline=(56, 189, 248), width=3)
+    draw.text((x0 + pad + 20, in_y0 + 12), "ĐẦU VÀO (HẤP THỤ)", font=fonts["mono_xs"], fill=(148, 163, 184))
+    draw.text((x0 + pad + 20, in_y0 + 38), "6 CO2  +  6 H2O  +  Ánh sáng Mặt Trời", font=fonts["bold_sm"], fill=(56, 189, 248))
+
+    # Animated molecular flow conduits from INPUT -> Chloroplast Reactor -> OUTPUT
+    stream_xs = [cx - int(w * 0.22), cx, cx + int(w * 0.22)]
+    for idx_s, sx_line in enumerate(stream_xs):
+        draw.line([(sx_line, in_y0 + box_h + 6), (sx_line, out_y0 - 6)], fill=(30, 58, 72), width=4)
+        for k in range(2):
+            p_in = (t * 0.78 + idx_s * 0.27 + k * 0.5) % 1.0
+            py_in = int(lerp(in_y0 + box_h + 12, mid_y - 26, p_in))
+            col_in = (250, 204, 21) if idx_s == 2 else (56, 189, 248)
+            draw.ellipse([sx_line - 9, py_in - 9, sx_line + 9, py_in + 9], fill=col_in, outline=(255, 255, 255), width=2)
+
+            p_out = (t * 0.78 + idx_s * 0.27 + k * 0.5 + 0.25) % 1.0
+            py_out = int(lerp(mid_y + 26, out_y0 - 12, p_out))
+            col_out = (52, 211, 153) if idx_s != 2 else (125, 211, 252)
+            draw.ellipse([sx_line - 10, py_out - 10, sx_line + 10, py_out + 10], fill=col_out, outline=(255, 255, 255), width=2)
+
+    # Pulsing central Chloroplast Energy Reactor
+    pulse_r = int(6 * math.sin(t * 5.2))
+    rx_c = min(180, int(w * 0.22)) + pulse_r
+    ry_c = min(44, max(28, (out_y0 - (in_y0 + box_h)) // 5)) + pulse_r // 2
+    draw.ellipse([cx - rx_c, mid_y - ry_c, cx + rx_c, mid_y + ry_c], fill=(6, 78, 59), outline=(52, 211, 153), width=4)
+    draw.text((cx - 86, mid_y - 11), "LỤC LẠP  (QUANG HỢP)", font=fonts["mono_xs"], fill=(236, 253, 245))
+
+    # Bottom OUTPUT card
+    draw.rounded_rectangle([x0 + pad, out_y0, x1 - pad, out_y0 + box_h], radius=18, fill=(15, 23, 42), outline=(52, 211, 153), width=3)
+    draw.text((x0 + pad + 20, out_y0 + 12), "ĐẦU RA (TỔNG HỢP)", font=fonts["mono_xs"], fill=(148, 163, 184))
+    draw.text((x0 + pad + 20, out_y0 + 38), "1 C6H12O6 (Glucose)  +  6 O2", font=fonts["bold_sm"], fill=(52, 211, 153))
+
+    # Animated Atom Conservation Bar (C:6=6 | H:12=12 | O:18=18)
+    bar_y0 = out_y0 + box_h + 22
+    bar_x0, bar_x1 = x0 + pad, x1 - pad
+    prog = min(1.0, 0.2 + t_norm * 0.85)
+    draw.rounded_rectangle([bar_x0, bar_y0, bar_x1, bar_y0 + 44], radius=12, fill=(12, 22, 40), outline=(51, 65, 85), width=2)
+    fill_px = int((bar_x1 - bar_x0 - 8) * prog)
+    draw.rounded_rectangle([bar_x0 + 4, bar_y0 + 4, bar_x0 + 4 + max(24, fill_px), bar_y0 + 40], radius=9, fill=(16, 78, 62))
+    draw.text((bar_x0 + 18, bar_y0 + 11), "BẢO TOÀN NGUYÊN TỬ:   C: 6 = 6   |   H: 12 = 12   |   O: 18 = 18", font=fonts["mono_xs"], fill=(250, 204, 21))
     draw.text((x0 + pad, y1 - 44), "Nhà máy năng lượng mặt trời sạch lớn nhất hành tinh!", font=fonts["mono_xs"], fill=(250, 204, 21))
 
 
