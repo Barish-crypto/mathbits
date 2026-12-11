@@ -29,6 +29,7 @@ import type {
   VideoClip,
   VisualAsset,
 } from "../agents/types.js";
+import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { M811JobState } from "./types.js";
 import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
 
@@ -518,6 +519,30 @@ export class M811AgentSession {
     this.recordResult("qa_inspector", "VALIDATING", res, (d) => {
       return `passed=${d.passed}, checks=${d.results.length}, logicAudit=${preGrowthAudit.passedCount}/${preGrowthAudit.totalChecks}`;
     });
+  }
+
+  /** Post-render Grok/xAI vision QA — recorded on QAInspector receipt at SAVING. */
+  recordGrokVisionQa(qa: M811GrokVisionQaResult): void {
+    this.records.push({
+      agentId: "qa_inspector",
+      className: "QAInspectorAgent",
+      stage: "qa",
+      m811Stage: "SAVING",
+      role: "qa",
+      success: qa.status === "PASSED" || qa.status === "WARN",
+      durationMs: 0,
+      retries: 0,
+      outputSummary: `grok_vision:${qa.status}, findings=${qa.findings.length} (H${qa.highCount}/M${qa.mediumCount}/L${qa.lowCount})`,
+      error: qa.status === "BLOCKED" ? qa.reviewerSummary : qa.error,
+    });
+    for (const f of qa.findings) {
+      if (f.severity === "High" || f.severity === "Medium") {
+        this.warnings.push(`Grok Vision QA [${f.severity}] ${f.category}: ${f.finding}`);
+      }
+    }
+    if (qa.status === "BLOCKED") {
+      this.warnings.push(`Grok Vision QA BLOCKED: ${qa.reviewerSummary}`);
+    }
   }
 
   async runGrowthOptimizer(params: { topic: string; language: string }): Promise<void> {

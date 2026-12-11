@@ -4,6 +4,7 @@
 import type { M810RoutingStep, M810SemanticTruth } from "../m810/types.js";
 import type { M31TikTokProductionIntegration } from "./tiktokIntegration.js";
 import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
+import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { M811AgentExecutionSummary } from "./agentIntegration.js";
 
 export const M811_SCHEMA_VERSION = "m8.11.v1" as const;
@@ -227,6 +228,7 @@ export interface M811AutonomousJob {
   quality: M811QualitySummary | null;
   tiktokIntegration?: M31TikTokProductionIntegration | null;
   visualFrameQa?: M811VisualFrameQaResult | null;
+  grokVisionQa?: M811GrokVisionQaResult | null;
   musicAttribution?: M811MusicAttribution | null;
   agentExecution?: M811AgentExecutionSummary | null;
   artifacts: M811ArtifactRecord[];

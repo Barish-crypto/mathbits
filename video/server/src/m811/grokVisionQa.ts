@@ -1,0 +1,298 @@
+/**
+ * M8.11 — Grok/xAI Vision QA (human-style frame + subtitle review)
+ *
+ * Uses xAI Chat Completions with vision when XAI_API_KEY or data/.xai_api_key is set.
+ * Does not log secrets. Skips honestly when no key or fetch fails.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { isUsableSecret } from "../providers/providerUtils.js";
+
+export type GrokVisionFindingSeverity = "High" | "Medium" | "Low";
+
+export interface GrokVisionFinding {
+  severity: GrokVisionFindingSeverity;
+  category: "subtitle" | "diagram" | "localization" | "numeric" | "layout" | "other";
+  location: string;
+  finding: string;
+}
+
+export interface M811GrokVisionQaResult {
+  status: "PASSED" | "WARN" | "BLOCKED" | "SKIPPED";
+  model: string;
+  provider: "xai";
+  framesReviewed: string[];
+  findings: GrokVisionFinding[];
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  reviewerSummary: string;
+  checkedAt: string;
+  error?: string;
+}
+
+const DEFAULT_MODEL = "grok-4.7";
+const DEFAULT_BASE = "https://api.x.ai/v1";
+
+export function getXaiApiKey(): string | undefined {
+  const fromEnv = process.env.XAI_API_KEY?.trim();
+  if (isUsableSecret(fromEnv)) return fromEnv;
+  const candidates = [
+    process.env.XAI_API_KEY_FILE,
+    path.resolve(process.cwd(), "data", ".xai_api_key"),
+    path.resolve("C:/Project/video/server/data/.xai_api_key"),
+  ].filter(Boolean) as string[];
+  for (const file of candidates) {
+    try {
+      if (fs.existsSync(file)) {
+        const k = fs.readFileSync(file, "utf8").trim();
+        if (isUsableSecret(k)) {
+          process.env.XAI_API_KEY = k;
+          return k;
+        }
+      }
+    } catch {
+      // ignore
+    }
+  }
+  return undefined;
+}
+
+export function isGrokVisionQaEnabled(): boolean {
+  if (process.env.M811_GROK_VISION_QA === "0" || process.env.M811_GROK_VISION_QA === "off") {
+    return false;
+  }
+  return Boolean(getXaiApiKey());
+}
+
+export function parseGrokVisionQaJson(raw: string): {
+  reviewerSummary: string;
+  findings: GrokVisionFinding[];
+} {
+  const trimmed = raw.trim();
+  const jsonStart = trimmed.indexOf("{");
+  const jsonEnd = trimmed.lastIndexOf("}");
+  if (jsonStart < 0 || jsonEnd <= jsonStart) {
+    return { reviewerSummary: trimmed.slice(0, 400), findings: [] };
+  }
+  const parsed = JSON.parse(trimmed.slice(jsonStart, jsonEnd + 1)) as {
+    reviewerSummary?: string;
+    findings?: GrokVisionFinding[];
+  };
+  const findings = (parsed.findings ?? [])
+    .map((f) => ({
+      severity: (["High", "Medium", "Low"].includes(f.severity) ? f.severity : "Low") as GrokVisionFindingSeverity,
+      category: f.category ?? "other",
+      location: String(f.location ?? "").slice(0, 120),
+      finding: String(f.finding ?? "").slice(0, 500),
+    }))
+    .filter((f) => f.finding.length > 0);
+  return {
+    reviewerSummary: String(parsed.reviewerSummary ?? "").slice(0, 600),
+    findings,
+  };
+}
+
+function summarizeCounts(findings: GrokVisionFinding[]): {
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  status: M811GrokVisionQaResult["status"];
+} {
+  const highCount = findings.filter((f) => f.severity === "High").length;
+  const mediumCount = findings.filter((f) => f.severity === "Medium").length;
+  const lowCount = findings.filter((f) => f.severity === "Low").length;
+  const blockHigh = process.env.M811_GROK_VISION_BLOCK_HIGH === "1";
+  if (highCount > 0 && blockHigh) return { highCount, mediumCount, lowCount, status: "BLOCKED" };
+  if (highCount > 0 || mediumCount > 0) return { highCount, mediumCount, lowCount, status: "WARN" };
+  return { highCount, mediumCount, lowCount, status: "PASSED" };
+}
+
+function pickReviewFrames(qaFramesDir: string, maxFrames = 4): string[] {
+  if (!qaFramesDir || !fs.existsSync(qaFramesDir)) return [];
+  const files = fs
+    .readdirSync(qaFramesDir)
+    .filter((f) => /\.(jpg|jpeg|png|webp)$/i.test(f))
+    .map((f) => path.join(qaFramesDir, f))
+  files.sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+  if (files.length <= maxFrames) return files;
+  const picked = new Set<number>([0, files.length - 1]);
+  const mid1 = Math.floor(files.length / 3);
+  const mid2 = Math.floor((2 * files.length) / 3);
+  picked.add(mid1);
+  picked.add(mid2);
+  return [...picked]
+    .sort((a, b) => a - b)
+    .map((i) => files[i]!)
+    .filter(Boolean);
+}
+
+function mimeForImage(filePath: string): string {
+  const ext = path.extname(filePath).toLowerCase();
+  if (ext === ".png") return "image/png";
+  if (ext === ".webp") return "image/webp";
+  return "image/jpeg";
+}
+
+function buildQaPrompt(params: {
+  topic: string;
+  domain: string;
+  subtitleExcerpt: string;
+  frameNames: string[];
+}): string {
+  return `Bạn là QA reviewer cho video giáo dục TikTok dọc 9:16 tiếng Việt (MathBits).
+Chủ đề: "${params.topic}" (miền: ${params.domain}).
+Ảnh đính kèm: ${params.frameNames.join(", ")} (các mốc thời gian trong video).
+
+Phụ đề / narration (trích):
+---
+${params.subtitleExcerpt.slice(0, 2200)}
+---
+
+Kiểm tra các lỗi THỰC TẾ (chỉ báo nếu nhìn thấy hoặc suy ra chắc chắn từ ảnh + phụ đề):
+1. subtitle: từ ghép tiếng Việt bị xé đôi qua 2 dòng cue (vd "phát" | "hiện")
+2. diagram: sơ đồ lặp y hệt bullet text; nhãn tiếng Anh trong UI tiếng Việt; chữ bị cắt "..."
+3. numeric: số liệu mâu thuẫn giữa tiêu đề, bullet, thẻ số liệu
+4. layout: chữ tràn khung, che UI, 3 cảnh dùng cùng một hình mô phỏng
+5. localization: lỗi chính tả tiếng Việt, thiếu dấu
+
+Trả JSON thuần (không markdown):
+{
+  "reviewerSummary": "1-2 câu tổng quan",
+  "findings": [
+    {"severity":"High|Medium|Low","category":"subtitle|diagram|localization|numeric|layout|other","location":"Cảnh 2 / frame t_6s.jpg","finding":"mô tả cụ thể"}
+  ]
+}
+Nếu không có lỗi đáng kể, findings = [].`;
+}
+
+export async function runGrokVisionQa(params: {
+  qaFramesDir: string;
+  topic: string;
+  domain: string;
+  subtitleExcerpt: string;
+  /** Injectable for tests */
+  fetchImpl?: typeof fetch;
+}): Promise<M811GrokVisionQaResult> {
+  const checkedAt = new Date().toISOString();
+  const apiKey = getXaiApiKey();
+  if (!apiKey) {
+    return {
+      status: "SKIPPED",
+      model: DEFAULT_MODEL,
+      provider: "xai",
+      framesReviewed: [],
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Grok Vision QA skipped: no XAI_API_KEY",
+      checkedAt,
+    };
+  }
+
+  const frames = pickReviewFrames(params.qaFramesDir, 4);
+  if (frames.length === 0) {
+    return {
+      status: "SKIPPED",
+      model: DEFAULT_MODEL,
+      provider: "xai",
+      framesReviewed: [],
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Grok Vision QA skipped: no qa_frames images",
+      checkedAt,
+    };
+  }
+
+  const model = (process.env.XAI_VISION_MODEL || DEFAULT_MODEL).trim();
+  const baseUrl = (process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
+  const frameNames = frames.map((f) => path.basename(f));
+  const prompt = buildQaPrompt({
+    topic: params.topic,
+    domain: params.domain,
+    subtitleExcerpt: params.subtitleExcerpt,
+    frameNames,
+  });
+
+  const imageParts = frames.map((fp) => {
+    const b64 = fs.readFileSync(fp).toString("base64");
+    const mime = mimeForImage(fp);
+    return {
+      type: "image_url" as const,
+      image_url: { url: `data:${mime};base64,${b64}`, detail: "low" as const },
+    };
+  });
+
+  const fetchFn = params.fetchImpl ?? fetch;
+  try {
+    const res = await fetchFn(`${baseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model,
+        temperature: 0.2,
+        max_tokens: 1200,
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "text", text: prompt }, ...imageParts],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = (await res.text()).slice(0, 280);
+      return {
+        status: "SKIPPED",
+        model,
+        provider: "xai",
+        framesReviewed: frameNames,
+        findings: [],
+        highCount: 0,
+        mediumCount: 0,
+        lowCount: 0,
+        reviewerSummary: "Grok Vision QA API error",
+        checkedAt,
+        error: `HTTP ${res.status}: ${errText}`,
+      };
+    }
+    const body = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = body.choices?.[0]?.message?.content ?? "";
+    const parsed = parseGrokVisionQaJson(content);
+    const counts = summarizeCounts(parsed.findings);
+    return {
+      status: counts.status,
+      model,
+      provider: "xai",
+      framesReviewed: frameNames,
+      findings: parsed.findings,
+      highCount: counts.highCount,
+      mediumCount: counts.mediumCount,
+      lowCount: counts.lowCount,
+      reviewerSummary: parsed.reviewerSummary || "Vision QA completed",
+      checkedAt,
+    };
+  } catch (err) {
+    return {
+      status: "SKIPPED",
+      model,
+      provider: "xai",
+      framesReviewed: frameNames,
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Grok Vision QA skipped: network/runtime error",
+      checkedAt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}

@@ -48,6 +48,7 @@ coverage/
 .nyc_output/
 
 server/data/.freellm_api_key
+server/data/.xai_api_key
 server/data/.env.local
 
 server/data/.freellm_base_url

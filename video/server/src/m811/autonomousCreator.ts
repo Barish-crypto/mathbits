@@ -30,6 +30,7 @@ import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBou
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
+import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import {
   loadLearningDomainStats,
@@ -1039,6 +1040,35 @@ export class M811AutonomousCreatorService {
       }
       job.visualFrameQa = visualFrameQa;
 
+      let grokVisionQa: M811GrokVisionQaResult | null = null;
+      if (renderedMp4Path && isGrokVisionQaEnabled()) {
+        const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
+        const subtitleExcerpt = fs.existsSync(path.join(jobArtifactDir, "subtitles.srt"))
+          ? fs.readFileSync(path.join(jobArtifactDir, "subtitles.srt"), "utf8")
+          : m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => c.text)).join(" ") ?? "";
+        grokVisionQa = await runGrokVisionQa({
+          qaFramesDir,
+          topic: selection.selectedTopic,
+          domain: selection.domain,
+          subtitleExcerpt,
+        });
+        agentSession.recordGrokVisionQa(grokVisionQa);
+        job.agentExecution = agentSession.buildSummary();
+        if (grokVisionQa.findings.length > 0) {
+          for (const f of grokVisionQa.findings) {
+            job.warnings.push(`Grok Vision QA [${f.severity}] ${f.location}: ${f.finding}`);
+          }
+        }
+        if (grokVisionQa.status === "BLOCKED") {
+          throw Object.assign(new Error(`Grok Vision QA BLOCKED: ${grokVisionQa.reviewerSummary}`), {
+            code: "GROK_VISION_QA_BLOCKED",
+            stage: "SAVING" as M811JobState,
+            recoverable: false,
+          });
+        }
+      }
+      job.grokVisionQa = grokVisionQa;
+
       const knowledgeAndLearning = recordJobToKnowledgeAndLearning({
         storeDir: this.storeDir,
         jobId: job.jobId,
@@ -1063,6 +1093,7 @@ export class M811AutonomousCreatorService {
         modelsExecuted: job.modelsExecuted,
         qualityReport: qr,
         visualFrameQa,
+        grokVisionQa,
         musicAttribution,
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
