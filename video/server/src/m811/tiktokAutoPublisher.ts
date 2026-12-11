@@ -28,7 +28,35 @@ export interface M811TikTokAutoPublishResult {
   checkedAt: string;
 }
 
+function loadTikTokDotEnvOnce(): void {
+  // Never leak local developer .env into automated unit tests
+  if (process.env.NODE_TEST_CONTEXT || process.env.M811_SKIP_DOTENV === "1" || process.execArgv.includes("--test") || process.argv.includes("--test")) return;
+  const candidates = [
+    path.resolve(process.cwd(), ".env"),
+    path.resolve(process.cwd(), "server", ".env"),
+  ];
+  for (const filePath of candidates) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const lines = fs.readFileSync(filePath, "utf8").split(/\r?\n/);
+      for (const line of lines) {
+        const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+        if (!m) continue;
+        const key = m[1]!;
+        if (!key.startsWith("TIKTOK_") && !key.startsWith("M811_TIKTOK_")) continue;
+        if (process.env[key] === undefined) {
+          process.env[key] = m[2]!.replace(/^["']|["']$/g, "").trim();
+        }
+      }
+      return;
+    } catch {
+      // ignore unreadable .env
+    }
+  }
+}
+
 export function isTikTokAutoPublishEnabled(): boolean {
+  loadTikTokDotEnvOnce();
   const flag = (process.env.M811_TIKTOK_AUTO_PUBLISH || "").trim().toLowerCase();
   return flag === "1" || flag === "true" || flag === "on";
 }
