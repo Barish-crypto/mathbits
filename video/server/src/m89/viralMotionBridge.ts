@@ -66,6 +66,7 @@ export type ViralVisualMode =
   | "gametheory"
   | "chaos"
   | "rsa"
+  | "action_potential"
   /** Neutral concept illustration: no topic-specific physics/math claims. Used when no accurate dedicated visual exists. */
   | "concept";
 
@@ -95,6 +96,9 @@ export function resolveViralVisualMode(
   }
   if (/binary\s*search|tìm kiếm nhị phân|tim kiem nhi phan/.test(txt)) {
     return { visualMode: "binary_search", sortMode: "merge_sort" };
+  }
+  if (/action\s*potential|neuron\s*action|xung\s*thần\s*kinh|điện\s*thế\s*hoạt\s*động/.test(txt)) {
+    return { visualMode: "action_potential", sortMode: "merge_sort" };
   }
   if (/crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(txt)) {
     return { visualMode: "crispr", sortMode: "merge_sort" };
@@ -178,6 +182,7 @@ export function resolveViralVisualMode(
  */
 const MODES_WITHOUT_SIMULATION_STAT_PILLS: ReadonlySet<ViralVisualMode> = new Set<ViralVisualMode>([
   "transformer",
+  "action_potential",
   // Concept scenes can be bound to a generic simulation (e.g. kinematics for relativity); its outputs
   // would be unrelated numbers, so show neutral curated labels instead.
   "concept",
@@ -478,6 +483,7 @@ export async function renderViralMotionVideoOnly(params: {
       chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
       rsa: [["CỬA SẬP", "N = p × q (2048-bit)"], ["MÃ HÓA", "C = M^e mod N"], ["GIẢI MÃ", "M = C^d mod N"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
+      action_potential: [["ĐIỆN THẾ NGHỈ", "-70 mV"], ["NGƯỠNG KÍCH", "-55 mV"], ["ĐỈNH XUNG", "+40 mV (100 m/s)"]],
       concept: [["LOẠI", "Minh họa khái niệm"], ["SỐ LIỆU", "Xem công thức"], ["NỘI DUNG", "Theo bài học"]],
     };
     const statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];

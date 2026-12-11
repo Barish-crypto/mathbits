@@ -715,6 +715,26 @@ const SCENE_TEMPLATES_VI_BY_KEY: Record<string, LocalizedSceneTemplate> = {
       "Từ bông hoa hướng dương đến quả thông, tự nhiên xoay mỗi hạt đúng góc vàng 137.5 độ — giúp xếp tối đa số hạt mà không hề lãng phí khoảng trống!",
   },
 
+  // 20b. Neuron Action Potential — Resting -70mV, Na+/K+ Spike +40mV & Myelin Saltatory Conduction
+  action_potential_resting: {
+    title: "1. Điện thế nghỉ -70 mV & Ngưỡng kích -55 mV",
+    purpose: "Bơm Na+/K+ giữ màng nơ-ron ở -70 mV; vượt -55 mV mới phát xung tất cả hoặc không.",
+    script:
+      "Khi nghỉ, màng nơ-ron giữ mức âm 70 milivôn. Chỉ khi kích thích vượt ngưỡng âm 55 milivôn, xung điện mới bùng phát theo quy luật tất cả hoặc không!",
+  },
+  action_potential_depolarization: {
+    title: "2. Kênh Na+ mở vọt lên +40 mV & K+ tái phân cực",
+    purpose: "Ion Na+ tràn vào gây khử cực +40 mV, rồi K+ thoát ra hạ xuống -80 mV.",
+    script:
+      "Kênh Na+ bật mở để ion dương tràn vào, kéo điện thế vọt lên dương 40 milivôn. Ngay sau đó kênh K+ mở ra, kéo điện thế tụt về âm 80 milivôn rồi hồi phục!",
+  },
+  action_potential_myelin: {
+    title: "3. Bao Myelin giúp xung nhảy cóc 100 m/s!",
+    purpose: "Xung điện nhảy giữa các eo Ranvier nhanh gấp 100 lần sợi không có myelin.",
+    script:
+      "Nhờ lớp vỏ cách điện Myelin, xung thần kinh nhảy cóc qua từng eo Ranvier với tốc độ tới 100 mét mỗi giây — giúp bạn phản xạ trong chớp mắt!",
+  },
+
   // 21. CRISPR Gene Editing — Guide RNA, Cas9 PAM Cut & NHEJ/HDR Repair
   crispr_guide_rna: {
     title: "1. Chiếc kéo sinh học sửa lỗi DNA chính xác tuyệt đối!",
@@ -1040,6 +1060,8 @@ export function localizeSceneContent(
           ? (["tf_qkv_tokens", "tf_scaled_attention", "tf_multihead_llm"][sceneIndex % 3] ?? null)
           : /fibonacci|golden\s*ratio|tỷ lệ vàng|ty le vang/.test(topicProbe)
       ? (["fib_sequence_growth", "fib_golden_ratio_phi", "fib_nature_spiral"][sceneIndex % 3] ?? null)
+      : /action\s*potential|neuron\s*action|xung\s*thần\s*kinh|điện\s*thế\s*hoạt\s*động/.test(topicProbe)
+        ? (["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"][sceneIndex % 3] ?? null)
       : /crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicProbe)
         ? (["crispr_guide_rna", "crispr_cas9_cut", "crispr_dna_repair"][sceneIndex % 3] ?? null)
         : /entanglement|vướng víu lượng tử|vuong viu luong tu|bell'?s?\s*inequality/.test(topicProbe)

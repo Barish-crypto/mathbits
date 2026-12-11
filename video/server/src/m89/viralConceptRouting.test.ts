@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
+import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { resolveViralVisualMode } from "./viralMotionBridge.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
@@ -40,6 +41,22 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralVisualMode("Neural Network Forward Propagation", "Neural Network", "ai").visualMode, "ai");
     assert.equal(resolveViralVisualMode("K-Means Clustering", "K-Means", "ai").visualMode, "concept");
     assert.equal(resolveViralVisualMode("ATP Synthase Energy Factory", "ATP Synthase", "biology").visualMode, "concept");
+  });
+
+  it("REGRESSION m811_job_1796950865956_402205: Neuron Action Potential gets 3 curated scenes and dedicated action_potential visual", () => {
+    const topic = "Neuron Action Potential";
+    assert.equal(resolveViralVisualMode(topic, topic, "biology").visualMode, "action_potential");
+    const plan = buildSemanticExperiencePlan(topic);
+    assert.equal(plan.domain, "biology");
+    assert.equal(plan.scenes.length, 3);
+    assert.deepEqual(
+      plan.scenes.map((s) => s.sceneKey),
+      ["action_potential_resting", "action_potential_depolarization", "action_potential_myelin"]
+    );
+    const text = JSON.stringify(plan.scenes);
+    assert.match(text, /-70 mV/);
+    assert.match(text, /-55 mV/);
+    assert.match(text, /\+40 mV/);
   });
 
   it("Invariant over the whole catalog: physics/sorting/calculus visuals only for matching topics", () => {

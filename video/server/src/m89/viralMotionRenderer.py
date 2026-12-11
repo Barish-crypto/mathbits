@@ -1004,6 +1004,158 @@ def draw_physics_stage(
         draw.text((fbox[0] + 22, fbox[1] + 50), "Động năng tiêu hao dần -> Quỹ đạo rơi dốc, mất tính đối xứng parabol!", font=fonts["mono_xs"], fill=(148, 163, 184))
 
 
+def draw_action_potential_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """3 distinct 30fps neurobiology scenes for Neuron Action Potential:
+      - Scene 0: Resting membrane (-70 mV) with Na+/K+ gradient & -55 mV all-or-none threshold
+      - Scene 1: Live Action Potential waveform (-70 -> -55 -> +40 mV Na+ influx -> -80 mV K+ efflux -> -70 mV)
+      - Scene 2: Saltatory conduction along myelinated axon (Nodes of Ranvier, ~100 m/s vs ~1 m/s)
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    stage = int(scene_idx) % 3
+
+    if stage == 0:
+        draw.text((x0 + pad, y0 + 22), "CẢNH 1  |  MÀNG NƠ-RON NGHỈ (-70 mV) & NGƯỠNG -55 mV", font=fonts["mono_sm"], fill=accent)
+        mem_y = y0 + int(h * 0.48)
+        # Lipid bilayer membrane
+        draw.rounded_rectangle([x0 + pad, mem_y - 16, x1 - pad, mem_y + 16], radius=8, fill=(30, 41, 59), outline=(71, 85, 105), width=2)
+        draw.text((x0 + pad + 10, mem_y - 60), "NGOÀI MÀNG: nhiều Na+ (+)", font=fonts["mono_xs"], fill=(250, 204, 21))
+        draw.text((x0 + pad + 10, mem_y + 32), "TRONG MÀNG: nhiều K+ & Protein âm (-70 mV)", font=fonts["mono_xs"], fill=(56, 189, 248))
+
+        # Voltage-gated Na+ channel in center
+        cx = (x0 + x1) // 2
+        gate_open = 1.0 if t_norm > 0.55 else 0.0
+        gap = int(14 + 18 * gate_open)
+        draw.rounded_rectangle([cx - 34 - gap // 2, mem_y - 26, cx - gap // 2, mem_y + 26], radius=6, fill=(250, 204, 21))
+        draw.rounded_rectangle([cx + gap // 2, mem_y - 26, cx + 34 + gap // 2, mem_y + 26], radius=6, fill=(250, 204, 21))
+        draw.text((cx - 56, mem_y - 96), "KÊNH Na+ " + ("MỞ!" if gate_open > 0.5 else "ĐÓNG"), font=fonts["mono_xs"], fill=(250, 204, 21))
+
+        # Animated Na+ ions outside (rushing through when threshold crossed)
+        for i in range(6):
+            ix = int(x0 + pad + 50 + (w - 2 * pad - 100) * (i / 5.0))
+            if gate_open > 0.5 and i in (2, 3):
+                iy = int(lerp(mem_y - 75, mem_y + 75, ((t * 1.4 + i * 0.3) % 1.0)))
+            else:
+                iy = mem_y - 78 + int(8 * math.sin(t * 3.0 + i))
+            draw.ellipse([ix - 12, iy - 12, ix + 12, iy + 12], fill=(250, 204, 21), outline=(255, 255, 255), width=1)
+            draw.text((ix - 9, iy - 10), "Na", font=fonts["mono_xs"], fill=(2, 6, 23))
+
+        # Voltage gauge bar at bottom
+        vm = lerp(-70.0, -50.0, min(1.0, t_norm * 1.25))
+        bar_x0, bar_x1, bar_y = x0 + pad, x1 - pad, y1 - 88
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 26], radius=8, fill=(15, 23, 42), outline=(51, 65, 85), width=2)
+        thresh_x = int(lerp(bar_x0, bar_x1, (-55.0 - (-80.0)) / 120.0))
+        cur_x = int(lerp(bar_x0, bar_x1, (vm - (-80.0)) / 120.0))
+        fill_col = (52, 211, 153) if vm >= -55.0 else (56, 189, 248)
+        draw.rounded_rectangle([bar_x0 + 2, bar_y + 2, max(bar_x0 + 12, cur_x), bar_y + 24], radius=6, fill=fill_col)
+        draw.line([(thresh_x, bar_y - 8), (thresh_x, bar_y + 34)], fill=(244, 63, 94), width=3)
+        draw.text((thresh_x - 36, bar_y - 32), "-55 mV", font=fonts["mono_xs"], fill=(248, 113, 113))
+        draw.text((x0 + pad, y1 - 44), f"V_m = {vm:.1f} mV  |  Vượt -55 mV => Bùng phát TẤT CẢ HOẶC KHÔNG!", font=fonts["mono_xs"], fill=(203, 213, 225))
+        return
+
+    if stage == 1:
+        draw.text((x0 + pad, y0 + 22), "CẢNH 2  |  ĐỒ THỊ ĐIỆN THẾ HOẠT ĐỘNG (mV / ms)", font=fonts["mono_sm"], fill=(250, 204, 21))
+        gx0, gy0 = x0 + pad + 58, y0 + 82
+        gx1, gy1 = x1 - pad - 18, y1 - 92
+        draw.line([(gx0, gy0), (gx0, gy1)], fill=(100, 116, 139), width=3)
+        draw.line([(gx0, gy1), (gx1, gy1)], fill=(100, 116, 139), width=3)
+
+        def v_to_y(mv: float) -> int:
+            return int(lerp(gy1, gy0, (mv - (-90.0)) / 140.0))
+
+        # Horizontal reference lines (-70, -55, 0, +40)
+        for mv, col, lbl in [(40, (52, 211, 153), "+40"), (0, (71, 85, 105), "0"), (-55, (244, 63, 94), "-55"), (-70, (56, 189, 248), "-70")]:
+            ry = v_to_y(mv)
+            draw.line([(gx0, ry), (gx1, ry)], fill=col if mv == -55 else (30, 41, 59), width=2)
+            draw.text((x0 + pad, ry - 11), lbl, font=fonts["mono_xs"], fill=col)
+
+        # Piecewise smooth Hodgkin-Huxley-like action potential curve (u in 0..1 -> mV)
+        def ap_mv(u: float) -> float:
+            if u < 0.18:
+                return -70.0 + 15.0 * (u / 0.18) ** 2
+            if u < 0.36:
+                p = (u - 0.18) / 0.18
+                return -55.0 + 95.0 * math.sin(p * math.pi * 0.5)
+            if u < 0.62:
+                p = (u - 0.36) / 0.26
+                return 40.0 - 120.0 * (0.5 - 0.5 * math.cos(p * math.pi))
+            p = (u - 0.62) / 0.38
+            return -80.0 + 10.0 * (1.0 - math.exp(-3.5 * p))
+
+        prog = min(1.0, max(0.05, t_norm * 1.05))
+        steps = 70
+        pts: List[Tuple[int, int]] = []
+        for i in range(steps + 1):
+            u = (i / steps) * prog
+            px = int(lerp(gx0, gx1, u))
+            py = v_to_y(ap_mv(u))
+            pts.append((px, py))
+        if len(pts) >= 2:
+            draw.line(pts, fill=accent, width=5)
+        hx, hy = pts[-1]
+        cur_mv = ap_mv(prog)
+        draw.ellipse([hx - 10, hy - 10, hx + 10, hy + 10], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+
+        phase = (
+            "1. Vượt ngưỡng (-55 mV)"
+            if prog < 0.20
+            else "2. KHỬ CỰC: Na+ tràn vào (+40 mV)"
+            if prog < 0.40
+            else "3. TÁI PHÂN CỰC: K+ thoát ra (-80 mV)"
+            if prog < 0.68
+            else "4. Hồi phục về điện thế nghỉ (-70 mV)"
+        )
+        draw.text((gx0 + 12, gy0 + 8), f"V_m = {cur_mv:+.0f} mV  |  {phase}", font=fonts["mono_xs"], fill=(250, 204, 21))
+        draw.text((x0 + pad, y1 - 44), "Na+ vào => vọt +40 mV | K+ ra => hạ -80 mV | Chu kỳ ~2–3 ms", font=fonts["mono_xs"], fill=(203, 213, 225))
+        return
+
+    # Scene 2: Saltatory conduction along myelinated axon (~100 m/s)
+    draw.text((x0 + pad, y0 + 22), "CẢNH 3  |  BAO MYELIN & DẪN TRUYỀN NHẢY CÓC (100 m/s)", font=fonts["mono_sm"], fill=(52, 211, 153))
+    ay = y0 + int(h * 0.44)
+    ax0, ax1 = x0 + pad + 20, x1 - pad - 20
+    # Axon core
+    draw.rounded_rectangle([ax0, ay - 12, ax1, ay + 12], radius=6, fill=(30, 41, 59), outline=(71, 85, 105), width=2)
+    # 4 Myelin sheaths with Nodes of Ranvier between them
+    seg_n = 4
+    seg_w = (ax1 - ax0 - (seg_n + 1) * 26) // seg_n
+    nodes_x: List[int] = []
+    for i in range(seg_n):
+        sx = ax0 + 26 + i * (seg_w + 26)
+        nodes_x.append(sx - 13)
+        draw.rounded_rectangle([sx, ay - 30, sx + seg_w, ay + 30], radius=14, fill=(16, 185, 129), outline=(167, 243, 208), width=2)
+        draw.text((sx + 10, ay - 9), "MYELIN", font=fonts["mono_xs"], fill=(2, 6, 23))
+    nodes_x.append(ax1 - 13)
+
+    # Glowing impulse jumping node-to-node (saltatory arc)
+    jump_u = (t * 0.75) % 1.0
+    seg_f = jump_u * (len(nodes_x) - 1)
+    idx = min(len(nodes_x) - 2, int(seg_f))
+    local_u = seg_f - idx
+    nx0, nx1 = nodes_x[idx], nodes_x[idx + 1]
+    px = int(lerp(nx0, nx1, local_u))
+    py = int(ay - 54 * math.sin(local_u * math.pi))
+    draw.ellipse([px - 14, py - 14, px + 14, py + 14], fill=(250, 204, 21), outline=(255, 255, 255), width=3)
+    for nx in nodes_x:
+        draw.ellipse([nx - 7, ay - 7, nx + 7, ay + 7], fill=(56, 189, 248))
+
+    # Comparison bar: Myelinated (~100 m/s) vs Unmyelinated (~1 m/s)
+    cy2 = y0 + int(h * 0.74)
+    draw.text((x0 + pad, cy2 - 28), "Có Myelin (nhảy eo Ranvier): ~100 m/s", font=fonts["mono_xs"], fill=(52, 211, 153))
+    draw.rounded_rectangle([x0 + pad, cy2, x1 - pad, cy2 + 16], radius=6, fill=(52, 211, 153))
+    draw.text((x0 + pad, cy2 + 28), "Không Myelin (truyền liên tục): ~1 m/s", font=fonts["mono_xs"], fill=(148, 163, 184))
+    draw.rounded_rectangle([x0 + pad, cy2 + 54, x0 + pad + 42, cy2 + 70], radius=6, fill=(148, 163, 184))
+    draw.text((x0 + pad, y1 - 44), "Nhảy cóc qua eo Ranvier => Nhanh gấp ~100 lần!", font=fonts["mono_xs"], fill=(250, 204, 21))
+
+
 def draw_concept_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
@@ -6620,6 +6772,7 @@ def main() -> None:
         "chaos": "KEY: δ(t) ≈ δ₀ · e^(λt) | Lorenz Attractor",
         "rsa": "KEY: C = M^e mod N | M = C^d mod N | N = p × q",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
+        "action_potential": "KEY: Nghỉ -70mV -> Ngưỡng -55mV (Na+ vào) -> Đỉnh +40mV (K+ ra)",
         "concept": "KEY: Khái niệm cốt lõi -> Công thức & số liệu trong bài",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
@@ -6770,6 +6923,8 @@ def main() -> None:
             draw_rsa_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "action_potential":
+            draw_action_potential_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "concept":
             draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:

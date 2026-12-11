@@ -160,7 +160,7 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/neural|transformer|attention|backprop|perceptron|deep learning|mang no-?ron/.test(topicFolded)) {
     return "computer_science_lesson";
   }
-  if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(topicFolded)) {
+  if (/dna|helix|photosynthesis|quang hop|cell|genetics|crispr|cas9|gene\s*edit|chinh\s*sua\s*gen|action\s*potential|neuron\s*action|xung\s*than\s*kinh/.test(topicFolded)) {
     return "biology_lesson";
   }
   if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep|chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(topicFolded)) {
@@ -767,6 +767,113 @@ export function buildSemanticExperiencePlan(
   }
 
   // 4.0 CRISPR Gene Editing (Biology — placed before DNA Replication so "CRISPR DNA" matches here)
+  // Neuron Action Potential — 3-scene curated biology blueprint (aligns action_potential_* localization)
+  if (/action\s*potential|neuron\s*action|xung\s*than\s*kinh|dien\s*the\s*hoat\s*dong/.test(f)) {
+    const apConcepts = [
+      "Resting Potential (-70 mV) & All-or-None Threshold (-55 mV)",
+      "Depolarization (+40 mV, Na+ Influx) & Repolarization (-80 mV, K+ Efflux)",
+      "Myelin Sheath & Saltatory Conduction (~100 m/s at Nodes of Ranvier)",
+    ];
+    const objectives: M87LearningObjective[] = [
+      {
+        objectiveId: "obj-ap-1",
+        statement: "Explain how the Na+/K+ pump maintains a -70 mV resting potential and why crossing -55 mV triggers an all-or-none spike.",
+        targetConcepts: [apConcepts[0]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Verify that sub-threshold stimuli fail to fire while stimuli >= -55 mV always reach full amplitude.",
+      },
+      {
+        objectiveId: "obj-ap-2",
+        statement: "Trace voltage-gated Na+ influx driving depolarization to +40 mV followed by K+ efflux driving repolarization and -80 mV hyperpolarization.",
+        targetConcepts: [apConcepts[1]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Identify the ion channel responsible for the rising phase (Na+) and falling phase (K+).",
+      },
+      {
+        objectiveId: "obj-ap-3",
+        statement: "Compare slow unmyelinated conduction (~1 m/s) against rapid saltatory conduction (~100 m/s) jumping between Nodes of Ranvier.",
+        targetConcepts: [apConcepts[2]!],
+        masteryClaimAllowed: false,
+        assessmentHint: "Explain why myelin insulation accelerates impulse propagation along axons.",
+      },
+    ];
+    const scenes: PlannedSceneBlueprint[] = [
+      {
+        sceneKey: "action_potential_resting",
+        title: "1. Resting Potential (-70 mV) & Threshold (-55 mV)",
+        purpose: "Show the polarized neuron membrane at -70 mV and the -55 mV all-or-none firing threshold.",
+        objectiveIndex: 0,
+        concepts: [apConcepts[0]!],
+        executionPolicy: "fixed_duration",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Neuron Membrane Polarized at -70 mV with Na+/K+ Gradient and -55 mV Threshold",
+        narrationScript:
+          "At rest, a neuron holds minus 70 millivolts across its membrane. When a stimulus crosses minus 55 millivolts, the neuron fires an all-or-none action potential.",
+        modelBinding: {
+          modelId: "sim_biological_evolution",
+          engineSource: "m82_simulation",
+          initialParameters: {},
+          isExplanatoryIllustrationOnly: true,
+        },
+        interactiveParameterIds: [],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "action_potential_depolarization",
+        title: "2. Na+ Influx (+40 mV) & K+ Repolarization (-80 mV)",
+        purpose: "Plot the live action potential waveform as Na+ channels open to +40 mV and K+ channels repolarize to -80 mV.",
+        objectiveIndex: 1,
+        concepts: [apConcepts[1]!],
+        executionPolicy: "simulation_driven",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Live Action Potential Voltage Waveform (-70 mV -> -55 mV -> +40 mV -> -80 mV)",
+        narrationScript:
+          "Voltage-gated sodium channels snap open and voltage spikes to plus 40 millivolts. Then potassium channels open, dropping voltage to minus 80 millivolts before recovery.",
+        modelBinding: {
+          modelId: "sim_biological_evolution",
+          engineSource: "m82_simulation",
+          initialParameters: {},
+          isExplanatoryIllustrationOnly: true,
+        },
+        interactiveParameterIds: [],
+        blocksAutoAdvance: false,
+      },
+      {
+        sceneKey: "action_potential_myelin",
+        title: "3. Saltatory Conduction Along Myelinated Axons (~100 m/s)",
+        purpose: "Show the electrical impulse jumping node-to-node across Nodes of Ranvier at up to 100 m/s.",
+        objectiveIndex: 2,
+        concepts: [apConcepts[2]!],
+        executionPolicy: "user_controlled",
+        durationSec: 6,
+        layout: "simulation_with_parameter_panel",
+        primaryVisualElement: "Myelinated Axon with Saltatory Impulse Jumping Across Nodes of Ranvier",
+        narrationScript:
+          "Insulating myelin sheaths force the signal to leap from node to node at up to 100 meters per second, carrying thoughts and reflexes almost instantaneously.",
+        modelBinding: {
+          modelId: "sim_biological_evolution",
+          engineSource: "m82_simulation",
+          initialParameters: {},
+          isExplanatoryIllustrationOnly: true,
+        },
+        interactiveParameterIds: [],
+        blocksAutoAdvance: true,
+      },
+    ];
+    return {
+      semanticContext,
+      title: `${topic} — Ion Channels & Saltatory Conduction`,
+      description: "Curated 3-scene neurobiology experience covering resting potential (-70 mV), Na+/K+ depolarization spike (+40 mV), and myelinated saltatory conduction (~100 m/s).",
+      domain: "biology",
+      templateId: "biology_lesson",
+      learningObjectives: objectives,
+      scenes,
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
   if (/crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(f)) {
     const crisprConcepts = [
       "Guide RNA (20-nt gRNA) Target Recognition",
