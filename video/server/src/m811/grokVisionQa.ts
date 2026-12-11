@@ -79,7 +79,7 @@ export function parseGrokVisionQaJson(raw: string): {
     reviewerSummary?: string;
     findings?: GrokVisionFinding[];
   };
-  const findings = (parsed.findings ?? [])
+  const rawFindings = (parsed.findings ?? [])
     .map((f) => ({
       severity: (["High", "Medium", "Low"].includes(f.severity) ? f.severity : "Low") as GrokVisionFindingSeverity,
       category: f.category ?? "other",
@@ -87,6 +87,13 @@ export function parseGrokVisionQaJson(raw: string): {
       finding: String(f.finding ?? "").slice(0, 500),
     }))
     .filter((f) => f.finding.length > 0);
+  const seen = new Set<string>();
+  const findings = rawFindings.filter((f) => {
+    const key = `${f.category}::${f.finding.trim().toLowerCase().replace(/\s+/g, " ")}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
   return {
     reviewerSummary: String(parsed.reviewerSummary ?? "").slice(0, 600),
     findings,

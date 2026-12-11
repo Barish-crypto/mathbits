@@ -9,6 +9,7 @@ import {
   findCuratedStemSpec,
   resolveCuratedDiagramLabels,
   resolveCuratedDiagramType,
+  resolveCuratedVietnameseTitle,
 } from "../m87/curatedStemRegistry.js";
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
@@ -18,6 +19,7 @@ import {
   localizeMetricValue,
   localizeSceneContent,
   localizeTopicTitle,
+  localizeViralConceptCardLine,
   type M89VideoLocale,
 } from "./videoLocalization.js";
 
@@ -564,7 +566,7 @@ export async function renderViralMotionVideoOnly(params: {
           c.toLowerCase() !== experience.topic.trim().toLowerCase()
       );
     const hookFull = hookLines.join(" ").trim();
-    const localizedTopic = localizeTopicTitle(experience.topic, locale).trim();
+    const localizedTopic = localizeTopicTitle(experience.title || experience.topic, experience.topic, locale).trim();
     const shortTopicLabel =
       localizedTopic.length <= 26
         ? localizedTopic
@@ -615,6 +617,10 @@ export async function renderViralMotionVideoOnly(params: {
           }))
         : [{ startSec: 0, endSec: dur, text: loc.purpose || loc.title }];
 
+    const localizedCards = conceptCards
+      .slice(0, 3)
+      .map((c) => localizeViralConceptCardLine(c, locale));
+
     return {
       sceneId: scene.sceneId,
       title: loc.title,
@@ -622,13 +628,16 @@ export async function renderViralMotionVideoOnly(params: {
       durationSec: dur,
       statPills,
       cues,
-      conceptCards: conceptCards.slice(0, 3),
+      conceptCards: localizedCards,
       conceptSummary: loc.purpose || hookFull || experience.topic,
       conceptKeyLine,
       diagramType: resolveCuratedDiagramType(curatedStem),
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
       // Centre label for the generic concept_map archetype (topic name, never invented data)
-      conceptCenter: shortTopicLabel,
+      conceptCenter: localizeViralConceptCardLine(
+        resolveCuratedVietnameseTitle(curatedStem) ?? shortTopicLabel,
+        locale
+      ),
     };
   });
 

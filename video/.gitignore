@@ -104,6 +104,8 @@ server/data/quality_probes/vp90_sample/concat.txt
 
 # M8.11 autonomous runtime state & one-click artifacts (job JSON, knowledge graph, rendered MP4/cover) - regenerated locally, never commit.
 server/data/m811_autonomous/
+server/data/m811_learned_rules.json
+server/data/_tmp_*/
 
 # Python bytecode caches.
 __pycache__/

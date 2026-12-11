@@ -266,6 +266,8 @@ export interface M811TriggerOptions {
   _testDefect?: "bitcoin_neural_poison" | "subtitle_overflow" | "invalid_si_unit" | "audio_failure" | "core_model_failure";
   /** Optional internal/test topic override for deterministic controlled-defect tests (never exposed in UI) */
   _testForceTopic?: string;
+  /** Simulates Grok Vision QA BLOCKED after render (no xAI call; fails before EXPORTING) */
+  _testGrokVisionBlocked?: boolean;
 }
 
 export interface M811TriggerResult {

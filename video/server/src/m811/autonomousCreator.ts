@@ -28,9 +28,11 @@ import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "
 import { assertTenantOwnership } from "../m89/security.js";
 import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBoundaries } from "../m89/videoLocalization.js";
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
+import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
+import { learnFromGrokVisionQa } from "./dynamicQaLearner.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import {
   loadLearningDomainStats,
@@ -765,6 +767,8 @@ export class M811AutonomousCreatorService {
       let loudnormTargetLufs: number | undefined;
       let tiktokSafeZoneCompliant = true;
       let musicAttribution: M811MusicAttribution | null = null;
+      let visualFrameQa: M811VisualFrameQaResult | null = null;
+      let grokVisionQa: M811GrokVisionQaResult | null = null;
 
       if (produceVideo) {
         stageStart = performance.now();
@@ -913,6 +917,107 @@ export class M811AutonomousCreatorService {
         job.agentExecution = agentSession.buildSummary();
       }
 
+      // Post-render vision QA (qa_frames + Grok) must complete before offline export packaging.
+      if (renderedMp4Path && m810Job.experience) {
+        const subtitlesPath = path.join(jobArtifactDir, "subtitles.srt");
+        if (renderedSrtPath && fs.existsSync(renderedSrtPath) && !fs.existsSync(subtitlesPath)) {
+          fs.copyFileSync(renderedSrtPath, subtitlesPath);
+        }
+
+        const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
+        const hasQaFrameImages =
+          fs.existsSync(qaFramesDir) &&
+          fs.readdirSync(qaFramesDir).some((f) => /\.(png|jpe?g|webp)$/i.test(f));
+        if (!hasQaFrameImages) {
+          try {
+            await deepInspectMp4(renderedMp4Path, qaFramesDir);
+          } catch (err) {
+            job.warnings.push(
+              `QA frame extraction before Grok Vision QA warning: ${err instanceof Error ? err.message : String(err)}`
+            );
+          }
+        }
+
+        visualFrameQa = await runVisualFrameQa({
+          mp4Path: renderedMp4Path,
+          sceneCount: m810Job.experience.scenes.length,
+          durationSec: m810Job.experience.scenes.reduce((a, s) => a + (s.durationSec || 6), 0),
+        });
+        if (visualFrameQa.warnings.length > 0) {
+          for (const w of visualFrameQa.warnings) job.warnings.push(w);
+        }
+        job.visualFrameQa = visualFrameQa;
+
+        const runGrokQa = Boolean(opts._testGrokVisionBlocked) || isGrokVisionQaEnabled();
+        if (runGrokQa) {
+          const subtitleExcerpt = fs.existsSync(subtitlesPath)
+            ? fs.readFileSync(subtitlesPath, "utf8")
+            : m810Job.experience.scenes.flatMap((sc) => sc.subtitleCues.map((c) => c.text)).join(" ");
+          if (opts._testGrokVisionBlocked) {
+            grokVisionQa = {
+              status: "BLOCKED",
+              model: "test-hook",
+              provider: "xai",
+              framesReviewed: [],
+              findings: [
+                {
+                  severity: "High",
+                  category: "other",
+                  location: "test",
+                  finding: "Simulated Grok Vision QA block for pipeline ordering test",
+                },
+              ],
+              highCount: 1,
+              mediumCount: 0,
+              lowCount: 0,
+              reviewerSummary: "Simulated BLOCKED (test hook)",
+              checkedAt: new Date().toISOString(),
+            };
+          } else {
+            grokVisionQa = await runGrokVisionQa({
+              qaFramesDir,
+              topic: selection.selectedTopic,
+              domain: selection.domain,
+              subtitleExcerpt,
+            });
+          }
+          agentSession.recordGrokVisionQa(grokVisionQa);
+          job.agentExecution = agentSession.buildSummary();
+          if (!opts._testGrokVisionBlocked) {
+            try {
+              const learned = learnFromGrokVisionQa(grokVisionQa);
+              if (learned.addedCompounds.length > 0 || learned.addedLabels.length > 0) {
+                const parts: string[] = [];
+                if (learned.addedCompounds.length > 0) {
+                  parts.push(`${learned.addedCompounds.length} vi compound(s): ${learned.addedCompounds.join(", ")}`);
+                }
+                if (learned.addedLabels.length > 0) {
+                  parts.push(`${learned.addedLabels.length} label(s): ${learned.addedLabels.join(", ")}`);
+                }
+                job.warnings.push(`M8.11 dynamic QA learner saved ${parts.join("; ")}`);
+              }
+            } catch (learnErr) {
+              job.warnings.push(
+                `M8.11 dynamic QA learner skipped: ${learnErr instanceof Error ? learnErr.message : String(learnErr)}`
+              );
+            }
+          }
+          if (grokVisionQa.findings.length > 0) {
+            for (const f of grokVisionQa.findings) {
+              job.warnings.push(`Grok Vision QA [${f.severity}] ${f.location}: ${f.finding}`);
+            }
+          }
+          if (grokVisionQa.status === "BLOCKED") {
+            throw Object.assign(new Error(`Grok Vision QA BLOCKED: ${grokVisionQa.reviewerSummary}`), {
+              code: "GROK_VISION_QA_BLOCKED",
+              stage: "RENDERING" as M811JobState,
+              recoverable: false,
+            });
+          }
+        }
+        job.grokVisionQa = grokVisionQa;
+      }
+
       // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
@@ -998,7 +1103,6 @@ export class M811AutonomousCreatorService {
         }
       }
 
-      let visualFrameQa: M811VisualFrameQaResult | null = null;
       if (renderedMp4Path && m810Job.experience) {
         // Generate ultra-minimalist 9:16 TikTok Cover PNG right inside the same job folder
         const coverPath = path.join(jobArtifactDir, "cover.png");
@@ -1028,46 +1132,7 @@ export class M811AutonomousCreatorService {
             createdAt: new Date().toISOString(),
           });
         }
-
-        visualFrameQa = await runVisualFrameQa({
-          mp4Path: renderedMp4Path,
-          sceneCount: m810Job.experience.scenes.length,
-          durationSec: m810Job.experience.scenes.reduce((a, s) => a + (s.durationSec || 6), 0),
-        });
-        if (visualFrameQa.warnings.length > 0) {
-          for (const w of visualFrameQa.warnings) job.warnings.push(w);
-        }
       }
-      job.visualFrameQa = visualFrameQa;
-
-      let grokVisionQa: M811GrokVisionQaResult | null = null;
-      if (renderedMp4Path && isGrokVisionQaEnabled()) {
-        const qaFramesDir = path.join(jobArtifactDir, "qa_frames");
-        const subtitleExcerpt = fs.existsSync(path.join(jobArtifactDir, "subtitles.srt"))
-          ? fs.readFileSync(path.join(jobArtifactDir, "subtitles.srt"), "utf8")
-          : m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => c.text)).join(" ") ?? "";
-        grokVisionQa = await runGrokVisionQa({
-          qaFramesDir,
-          topic: selection.selectedTopic,
-          domain: selection.domain,
-          subtitleExcerpt,
-        });
-        agentSession.recordGrokVisionQa(grokVisionQa);
-        job.agentExecution = agentSession.buildSummary();
-        if (grokVisionQa.findings.length > 0) {
-          for (const f of grokVisionQa.findings) {
-            job.warnings.push(`Grok Vision QA [${f.severity}] ${f.location}: ${f.finding}`);
-          }
-        }
-        if (grokVisionQa.status === "BLOCKED") {
-          throw Object.assign(new Error(`Grok Vision QA BLOCKED: ${grokVisionQa.reviewerSummary}`), {
-            code: "GROK_VISION_QA_BLOCKED",
-            stage: "SAVING" as M811JobState,
-            recoverable: false,
-          });
-        }
-      }
-      job.grokVisionQa = grokVisionQa;
 
       const knowledgeAndLearning = recordJobToKnowledgeAndLearning({
         storeDir: this.storeDir,

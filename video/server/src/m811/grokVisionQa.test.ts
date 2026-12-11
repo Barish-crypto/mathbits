@@ -43,6 +43,18 @@ describe("M8.11 Grok Vision QA", () => {
     assert.match(parsed.findings[0]!.finding, /English label/);
   });
 
+  it("parseGrokVisionQaJson deduplicates identical category+finding pairs", () => {
+    const raw = JSON.stringify({
+      reviewerSummary: "dup",
+      findings: [
+        { severity: "Medium", category: "subtitle", location: "Cue 8", finding: "Split compound kết | tụ" },
+        { severity: "Low", category: "subtitle", location: "Cue 9", finding: "  split  compound  kết | tụ " },
+      ],
+    });
+    const parsed = parseGrokVisionQaJson(raw);
+    assert.equal(parsed.findings.length, 1);
+  });
+
   it("runGrokVisionQa calls xAI with mock fetch and frames from qa_frames", async () => {
     const prevKey = process.env.XAI_API_KEY;
     process.env.XAI_API_KEY = "xai-test-key-not-placeholder";

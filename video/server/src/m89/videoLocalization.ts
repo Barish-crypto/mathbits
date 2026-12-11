@@ -8,6 +8,7 @@
  *
  * Brand badge ("MathBits") is intentionally NOT translated.
  */
+import { loadLearnedRules } from "../m811/dynamicQaLearner.js";
 import type { M87ComposedExperience, M87ComposedScene, M87SubtitleCueRecord } from "../m87/types.js";
 import { isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import {
@@ -217,6 +218,7 @@ const CURATED_TOPIC_TITLES_VI: ReadonlyArray<{ pattern: RegExp; title: string }>
   { pattern: /general\s*relativity|tuong\s*doi\s*rong/, title: "Thuyết Tương đối Rộng — Không-Thời gian Cong & Hấp dẫn" },
   { pattern: /turing\s*machine|halting\s*problem|may\s*turing|bai\s*toan\s*dung/, title: "Máy Turing & Bài toán Dừng — Giới hạn của Tính toán" },
   { pattern: /plate\s*tectonic|subduction|kien\s*tao\s*mang/, title: "Kiến tạo Mảng & Đới Hút chìm — Động lực học Vỏ Trái Đất" },
+  { pattern: /cosmic\s*microwave|buc\s*xa\s*vi\s*ba|\bcmb\b/, title: "Bức xạ vi ba vũ trụ — Dư âm Big Bang" },
 ];
 
 export function localizeTopicTitle(
@@ -1027,12 +1029,39 @@ const VI_COMPOUND_PAIRS = new Set([
   "điện tích", "vật chất", "năng lượng", "tốc độ", "áp suất", "trọng lực",
   "quỹ đạo", "hố đen", "lượng tử", "thuật toán", "độ phức", "trực quan",
   "sóng hấp", "sóng vô", "vô tuyến", "hải đăng", "mili-giây", "nguyên lý",
+  // Astronomy / cosmology & common STEM narration compounds
+  "kết tụ", "kết hợp", "tái kết", "hạt giống", "giãn nở", "dịch chuyển", "bất đẳng",
+  "sương mù", "hạt nhân", "tiểu hành", "hạt photon", "khí hydro", "thiên hà",
+  "big bang",
 ]);
+
+/** Localize on-screen viral concept card / diagram node text for Vietnamese exports. */
+export function localizeViralConceptCardLine(text: string, locale: M89VideoLocale): string {
+  if (locale !== "vi") return text;
+  let s = String(text || "").trim();
+  if (!s) return s;
+  s = s.replace(/\s*\((?:Recombination|Photon|Cosmic Microwave(?: Background)?)\)\s*:?\s*/gi, ": ");
+  s = s.replace(/\bRecombination\b/gi, "Tái kết hợp");
+  s = s.replace(/\bCosmic Microwave Background\b/gi, "Bức xạ vi ba vũ trụ");
+  s = s.replace(/\bCosmic Microwave\b/gi, "Bức xạ vi ba vũ trụ");
+  s = s.replace(/\bPhoton\b/g, "Hạt photon");
+  const learned = loadLearnedRules();
+  for (const [en, vi] of Object.entries(learned.labelTranslations)) {
+    if (!en || !vi) continue;
+    const escaped = en.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    s = s.replace(new RegExp(`\\b${escaped}\\b`, "gi"), vi);
+  }
+  s = s.replace(/:\s*:/g, ":");
+  s = s.replace(/\s{2,}/g, " ").trim();
+  return s;
+}
 
 function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
   const a = leftWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
   const b = rightWord.toLowerCase().replace(/^[^\p{L}\p{N}-]+|[^\p{L}\p{N}-]+$/gu, "");
-  return VI_COMPOUND_PAIRS.has(`${a} ${b}`);
+  const pair = `${a} ${b}`;
+  if (VI_COMPOUND_PAIRS.has(pair)) return true;
+  return loadLearnedRules().viCompoundPairs.includes(pair);
 }
 
 /** Move a Vietnamese compound's first word back across a cue boundary so the compound stays in one cue. */

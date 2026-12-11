@@ -11,7 +11,13 @@ import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
 import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
 import { GrowthOptimizerAgent, sanitizeHashtags, truncateWordBoundary } from "../agents/growthOptimizer.js";
-import { auditVietnameseSubtitleCues, repairVietnameseCueBoundaries, splitViralVietnameseCues } from "../m89/videoLocalization.js";
+import {
+  auditVietnameseSubtitleCues,
+  localizeTopicTitle,
+  localizeViralConceptCardLine,
+  repairVietnameseCueBoundaries,
+  splitViralVietnameseCues,
+} from "../m89/videoLocalization.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 import { M811AgentSession, loadPriorLessonPatches } from "./agentIntegration.js";
@@ -159,6 +165,28 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;
     }
+  });
+
+  it("repairVietnameseCueBoundaries keeps 'kết tụ' in one cue (CMB scene 3 narration)", () => {
+    const cues = [
+      { text: "nhưng chính chúng là hạt giống hấp dẫn kết" },
+      { text: "tụ thành mọi ngôi sao và dải Ngân Hà!" },
+    ];
+    const repaired = repairVietnameseCueBoundaries(cues);
+    assert.equal(repaired.repairs.length, 1);
+    assert.equal(auditVietnameseSubtitleCues(cues).passed, true);
+    assert.match(cues[1]!.text, /^kết tụ/);
+  });
+
+  it("localizeViralConceptCardLine strips English STEM labels for Vietnamese on-screen cards", () => {
+    const raw = "Tái kết hợp (Recombination): Plasma đục -> Khí Hydro trong suốt";
+    const vi = localizeViralConceptCardLine(raw, "vi");
+    assert.doesNotMatch(vi, /Recombination/i);
+    assert.match(vi, /Tái kết hợp/i);
+    assert.equal(localizeViralConceptCardLine("Photon escapes", "en"), "Photon escapes");
+    const cmbTitle = localizeTopicTitle("Cosmic Microwave Background Big Bang", "Cosmic Microwave Background Big Bang", "vi");
+    assert.match(cmbTitle, /Bức xạ/i);
+    assert.doesNotMatch(cmbTitle, /Cosmic Microwave/i);
   });
 
   it("splitViralVietnameseCues + auditVietnameseSubtitleCues never splits Vietnamese compound words like 'phát hiện'", () => {
