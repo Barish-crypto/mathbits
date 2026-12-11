@@ -628,6 +628,27 @@ export class M810UniversalExperienceCreator {
     return structuredClone(job);
   }
 
+  /**
+   * M8.11 auto-repair hook: applies `repair` to the live subtitle cue objects of a
+   * creation job so that the subsequent MP4/SRT export renders the repaired text.
+   */
+  repairExperienceSubtitleCues(params: {
+    jobId: string;
+    actor: { id: string; role: string };
+    repair: (cues: Array<{ text: string }>) => { repairs: string[]; unresolved: string[] };
+  }): { repairs: string[]; unresolved: string[] } {
+    const job = this.jobs.get(params.jobId);
+    if (!job || !job.experience) {
+      throw new Error(`RESOURCE_NOT_FOUND: Creation job "${params.jobId}" not found or has no experience.`);
+    }
+    assertTenantOwnership(params.actor, job.ownerId, `creation job "${params.jobId}"`);
+    const cueRefs = job.experience.scenes.flatMap((s) => s.subtitleCues);
+    const result = params.repair(cueRefs);
+    job.updatedAt = new Date().toISOString();
+    this.persistStore();
+    return result;
+  }
+
   async exportFromJob(params: {
     jobId: string;
     actor: { id: string; role: string };

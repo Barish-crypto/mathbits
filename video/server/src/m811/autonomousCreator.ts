@@ -26,7 +26,7 @@ import {
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
-import { localizeTopicTitle } from "../m89/videoLocalization.js";
+import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBoundaries } from "../m89/videoLocalization.js";
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -467,6 +467,7 @@ export class M811AutonomousCreatorService {
       jobId: job.jobId,
       userId: job.ownerId,
       warnings: job.warnings,
+      lessonStorePath: process.env.M811_LESSON_STORE_PATH || undefined,
     });
 
     const recordStageDur = (name: string, startMs: number) => {
@@ -685,6 +686,48 @@ export class M811AutonomousCreatorService {
         repairIterations: m810Job.repairAppliedCount > 0 ? 1 : 0,
         revalidated: m810Job.repairAppliedCount > 0 ? qr.releaseGate.decision !== "BLOCKED" : true,
       };
+
+      // ── AUTO-REPAIR (VALIDATING → REPAIRING → VALIDATING): Vietnamese compound split across subtitle cues ──
+      if (selection.language.toLowerCase().startsWith("vi") && m810Job.experience) {
+        const cueTexts = () =>
+          m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [];
+        const preRepairAudit = auditVietnameseSubtitleCues(cueTexts());
+        if (!preRepairAudit.passed) {
+          const repStart = performance.now();
+          this.transition(
+            job,
+            "REPAIRING",
+            repStart,
+            `Auto-repair: ${preRepairAudit.splitPairs.length} Vietnamese compound split(s) (${preRepairAudit.splitPairs.join(", ")})`
+          );
+          const repair = this.m810.repairExperienceSubtitleCues({
+            jobId: m810Job.jobId,
+            actor: { id: job.tenantId, role: "owner" },
+            repair: (cues) => repairVietnameseCueBoundaries(cues),
+          });
+          const refreshed = this.m810.getJob(m810Job.jobId, { id: job.tenantId, role: "owner" });
+          if (refreshed?.experience) m810Job.experience = refreshed.experience;
+          const postRepairAudit = auditVietnameseSubtitleCues(cueTexts());
+          job.warnings.push(...repair.repairs.map((r) => `Subtitle auto-repair: ${r}`));
+          agentSession.recordSubtitleRepairLesson({
+            jobId: job.jobId,
+            splitPairs: preRepairAudit.splitPairs,
+            repairNotes: repair.repairs,
+          });
+          recordStageDur("REPAIRING", repStart);
+          const revalStart = performance.now();
+          this.transition(job, "VALIDATING", revalStart, "Re-verifying subtitle cues after auto-repair");
+          recordStageDur("REVALIDATING_SUBTITLES", revalStart);
+          if (!postRepairAudit.passed || repair.unresolved.length > 0) {
+            throw Object.assign(
+              new Error(
+                `Subtitle compound split could not be auto-repaired: ${[...postRepairAudit.splitPairs, ...repair.unresolved].join(", ")}`
+              ),
+              { code: "SUBTITLE_COMPOUND_UNRESOLVED", stage: "VALIDATING" as M811JobState, recoverable: false }
+            );
+          }
+        }
+      }
 
       const allSubtitleCues =
         m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [];

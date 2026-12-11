@@ -1035,6 +1035,44 @@ function isSplitInsideViCompound(leftWord: string, rightWord: string): boolean {
   return VI_COMPOUND_PAIRS.has(`${a} ${b}`);
 }
 
+/** Move a Vietnamese compound's first word back across a cue boundary so the compound stays in one cue. */
+export function repairVietnameseCueBoundaries(cues: Array<{ text: string }>): {
+  repairs: string[];
+  unresolved: string[];
+} {
+  const repairs: string[] = [];
+  const splitAt = (i: number): { last: string; first: string; leftWords: string[]; rightWords: string[] } | null => {
+    const leftWords = cues[i]!.text.trim().split(/\s+/).filter(Boolean);
+    const rightWords = cues[i + 1]!.text.trim().split(/\s+/).filter(Boolean);
+    if (leftWords.length === 0 || rightWords.length === 0) return null;
+    const last = leftWords[leftWords.length - 1]!;
+    const first = rightWords[0]!;
+    if (!isSplitInsideViCompound(last, first)) return null;
+    return { last, first, leftWords, rightWords };
+  };
+
+  for (let pass = 0; pass < 3; pass++) {
+    let changed = false;
+    for (let i = 0; i < cues.length - 1; i++) {
+      const hit = splitAt(i);
+      if (!hit || hit.leftWords.length < 2) continue;
+      hit.leftWords.pop();
+      cues[i]!.text = hit.leftWords.join(" ");
+      cues[i + 1]!.text = `${hit.last} ${hit.rightWords.join(" ")}`;
+      repairs.push(`cue ${i + 1}→${i + 2}: moved "${hit.last}" so "${hit.last} ${hit.first}" stays in one cue`);
+      changed = true;
+    }
+    if (!changed) break;
+  }
+
+  const unresolved: string[] = [];
+  for (let i = 0; i < cues.length - 1; i++) {
+    const hit = splitAt(i);
+    if (hit) unresolved.push(`${hit.last} | ${hit.first}`);
+  }
+  return { repairs, unresolved };
+}
+
 /** QA check: detect if adjacent subtitle cues split a Vietnamese compound word across boundary. */
 export function auditVietnameseSubtitleCues(
   cues: ReadonlyArray<{ text: string }>

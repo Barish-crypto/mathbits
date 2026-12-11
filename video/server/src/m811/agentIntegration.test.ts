@@ -11,9 +11,10 @@ import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
 import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
 import { GrowthOptimizerAgent, sanitizeHashtags, truncateWordBoundary } from "../agents/growthOptimizer.js";
-import { auditVietnameseSubtitleCues, splitViralVietnameseCues } from "../m89/videoLocalization.js";
+import { auditVietnameseSubtitleCues, repairVietnameseCueBoundaries, splitViralVietnameseCues } from "../m89/videoLocalization.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
+import { M811AgentSession, loadPriorLessonPatches } from "./agentIntegration.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
   it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
@@ -175,5 +176,83 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     ]);
     assert.equal(badAudit.passed, false);
     assert.ok(badAudit.splitPairs.includes("phát | hiện"));
+  });
+
+  it("auto-repairs split Vietnamese compounds, persists to M8.10 cues, and records a self-improve lesson", async () => {
+    const prevAgentLlm = process.env.AGENT_LLM;
+    const prevLessonPath = process.env.M811_LESSON_STORE_PATH;
+    process.env.AGENT_LLM = "off";
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-repair-test-"));
+    const lessonPath = path.join(tmpDir, "agent_lessons.json");
+    process.env.M811_LESSON_STORE_PATH = lessonPath;
+
+    try {
+      // Pure repair: moves the compound's first word back across the boundary
+      const cues = [
+        { text: "giúp NASA định vị tàu vũ trụ và phát" },
+        { text: "hiện sóng hấp dẫn nền của vũ trụ!" },
+      ];
+      const repaired = repairVietnameseCueBoundaries(cues);
+      assert.equal(repaired.repairs.length, 1);
+      assert.equal(repaired.unresolved.length, 0);
+      assert.equal(cues[0]!.text, "giúp NASA định vị tàu vũ trụ và");
+      assert.equal(cues[1]!.text, "phát hiện sóng hấp dẫn nền của vũ trụ!");
+      assert.equal(auditVietnameseSubtitleCues(cues).passed, true);
+
+      // Single-word left cue cannot be repaired -> reported as unresolved
+      const hard = [{ text: "phát" }, { text: "hiện sóng" }];
+      const hardResult = repairVietnameseCueBoundaries(hard);
+      assert.equal(hardResult.unresolved.length, 1);
+
+      // M8.10 persistence: repair mutates the live experience cues, visible via getJob
+      const m810 = new M810UniversalExperienceCreator({ storeDir: path.join(tmpDir, "m810") });
+      const service = new M811AutonomousCreatorService({
+        storeDir: path.join(tmpDir, "m811"),
+        m810Creator: m810,
+      });
+      const res = await service.triggerAutonomousCreate({
+        tenantId: "tenant-repair-test",
+        ownerId: "owner-repair-test",
+        topic: "Merge Sort Algorithm",
+        async: false,
+        produceVideo: false,
+      });
+      const actor = { id: "tenant-repair-test", role: "owner" };
+      const m810JobId = res.job.m810JobId!;
+      const before = m810.getJob(m810JobId, actor)!;
+      const firstCueBefore = before.experience!.scenes[0]!.subtitleCues[0]!.text;
+      m810.repairExperienceSubtitleCues({
+        jobId: m810JobId,
+        actor,
+        repair: (refs) => {
+          refs[0]!.text = `${refs[0]!.text} [repaired]`;
+          return { repairs: ["test"], unresolved: [] };
+        },
+      });
+      const after = m810.getJob(m810JobId, actor)!;
+      assert.equal(after.experience!.scenes[0]!.subtitleCues[0]!.text, `${firstCueBefore} [repaired]`);
+
+      // Lesson recording + loading back into ScriptwriterAgent patches
+      const session = new M811AgentSession({
+        jobId: "job-lesson-test",
+        userId: "owner-lesson-test",
+        warnings: [],
+        lessonStorePath: lessonPath,
+      });
+      const report = session.recordSubtitleRepairLesson({
+        jobId: "job-lesson-test",
+        splitPairs: ["phát | hiện"],
+        repairNotes: ['cue 1→2: moved "phát"'],
+      });
+      assert.equal(report.lessonsAdded, 1);
+      const patches = loadPriorLessonPatches("ScriptwriterAgent", lessonPath);
+      assert.ok(patches.some((p) => p.includes("Vietnamese compound")), `Missing compound lesson patch: ${patches.join(" | ")}`);
+    } finally {
+      if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prevAgentLlm;
+      if (prevLessonPath === undefined) delete process.env.M811_LESSON_STORE_PATH;
+      else process.env.M811_LESSON_STORE_PATH = prevLessonPath;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 });

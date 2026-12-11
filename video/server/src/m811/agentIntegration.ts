@@ -30,6 +30,22 @@ import type {
   VisualAsset,
 } from "../agents/types.js";
 import type { M811JobState } from "./types.js";
+import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
+
+/** Build lesson patches for creative agents from the persisted self-improve store. */
+export function loadPriorLessonPatches(
+  agentClassName: "ScriptwriterAgent" | "StoryboardAgent",
+  storePath?: string
+): string[] {
+  const lessons = loadLessons(storePath);
+  const base = promptPatchesFromLessons(lessons, agentClassName);
+  const subtitle = lessons
+    .filter((l) => l.category === "subtitle")
+    .slice(-3)
+    .map((l) => `[lesson:subtitle] ${l.fixHint}`);
+  return [...new Set([...base, ...subtitle])].slice(0, 8);
+}
+
 
 export interface M811AgentExecutionRecord {
   agentId: string;
@@ -81,6 +97,8 @@ export class M811AgentSession {
   private readonly ctx: AgentContext;
   private readonly records: M811AgentExecutionRecord[] = [];
   private readonly warnings: string[];
+  private readonly lessonStorePath?: string;
+  private lessonReport: SelfImproveReport | null = null;
   private workflowId: string;
 
   private readonly manager = new ManagerAgent();
@@ -104,9 +122,10 @@ export class M811AgentSession {
   private lastVisualAssets: VisualAsset[] = [];
   private lastGrowthMetadata: Metadata | undefined;
 
-  constructor(params: { jobId: string; userId: string; warnings: string[] }) {
+  constructor(params: { jobId: string; userId: string; warnings: string[]; lessonStorePath?: string }) {
     this.workflowId = `wf-m811-${params.jobId}`;
     this.warnings = params.warnings;
+    this.lessonStorePath = params.lessonStorePath;
     this.ctx = {
       jobId: params.jobId,
       workflowId: this.workflowId,
@@ -210,6 +229,25 @@ export class M811AgentSession {
     };
   }
 
+  /** Record a QA-caught subtitle defect + its auto-repair as a self-improve lesson for later jobs. */
+  recordSubtitleRepairLesson(params: { jobId: string; splitPairs: string[]; repairNotes: string[] }): SelfImproveReport {
+    this.lessonReport = recordAndPatch({
+      jobId: params.jobId,
+      storePath: this.lessonStorePath,
+      fails: [
+        {
+          checkType: "no_vietnamese_compound_split",
+          details: `Split compounds detected: ${params.splitPairs.join(", ")}; auto-repaired ${params.repairNotes.length} boundary(ies)`,
+          agent: "VideoGeneratorAgent",
+        },
+      ],
+    });
+    this.warnings.push(
+      `Auto-repair lesson recorded (${params.splitPairs.length} compound split(s) fixed before render)`
+    );
+    return this.lessonReport;
+  }
+
   async runScriptwriter(params: {
     topic: string;
     researchSummary: string;
@@ -234,6 +272,7 @@ export class M811AgentSession {
         language: params.language,
         mode: "m811_autonomous",
         durationTargetSec: params.durationTargetSec ?? this.durationTargetSec,
+        lessonPatches: loadPriorLessonPatches("ScriptwriterAgent", this.lessonStorePath),
       },
       this.ctx
     );
@@ -260,6 +299,7 @@ export class M811AgentSession {
         topic: params.topic,
         language: params.language,
         sceneCount: params.sceneCount ?? this.managerSceneBudget,
+        lessonPatches: loadPriorLessonPatches("StoryboardAgent", this.lessonStorePath),
       },
       this.ctx
     );

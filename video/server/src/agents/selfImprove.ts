@@ -52,7 +52,11 @@ export function lessonsFromQaFailures(opts: {
     let category: ImprovementLesson["category"] = "other";
     let agent = f.agent || "QAInspectorAgent";
     let fixHint = "Review pipeline gates and agent inputs";
-    if (/duration|undershoot|word.?budget|short/.test(details)) {
+    if (/compound|tách từ|từ ghép|split.*word/.test(details)) {
+      category = "subtitle";
+      agent = "VideoGeneratorAgent";
+      fixHint = "Never split Vietnamese compound words (e.g. 'phát hiện', 'hấp dẫn') across subtitle cues; move the whole compound into one cue";
+    } else if (/duration|undershoot|word.?budget|short/.test(details)) {
       category = "duration";
       agent = "ScriptwriterAgent";
       fixHint = "Increase spoken word budget (~2.45 wps, durationIntegrity.SPOKEN_WORDS_PER_SEC; min 40 words) and keep durationTargetSec end-to-end";
