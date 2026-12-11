@@ -195,9 +195,12 @@ export function resolveDomainTheme(
   topic = "",
   locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE
 ): DomainTheme {
+  const dom = domain.toLowerCase().trim();
   const t = topic.toLowerCase();
   const d = `${domain} ${topic}`.toLowerCase();
-  if (/crypto|bitcoin|hash|sha-?256|blockchain|cipher|rsa|aes|mật mã/.test(d)) {
+  const isNonCryptoHashAlgo =
+    dom === "algorithms" && !/bitcoin|sha-?256|blockchain|cipher|rsa|aes|elliptic|diffie|zero[- ]knowledge|merkle/.test(t);
+  if (!isNonCryptoHashAlgo && /crypto|bitcoin|sha-?256|blockchain|cipher|rsa|aes|mật mã|cryptographic\s*hash|hàm\s*băm/.test(d)) {
     return {
       kind: "cryptography",
       badgeKey: "cryptography",

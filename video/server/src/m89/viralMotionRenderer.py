@@ -1400,20 +1400,100 @@ def _draw_stem_diagram(
         return
 
     if diagram_type == "ring_hash":
-        r = max(28, min(dw, dh) // 2 - 22)
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=slate, width=3)
-        draw.ellipse([cx - int(r * 0.55), cy - int(r * 0.55), cx + int(r * 0.55), cy + int(r * 0.55)], outline=(24, 36, 58), width=2)
-        # Orbiting pulse dot & 6 ring nodes
-        ang_p = t * 1.6 + scene_idx * 1.1
-        px, py = int(cx + r * math.cos(ang_p)), int(cy + r * math.sin(ang_p))
-        draw.line([(cx, cy), (px, py)], fill=gold, width=3)
-        for k in range(6):
-            a = k * (math.pi / 3.0) - math.pi / 2.0
-            nx, ny = int(cx + r * math.cos(a)), int(cy + r * math.sin(a))
-            col = mint if k % 2 == 0 else accent
-            draw.ellipse([nx - 10, ny - 10, nx + 10, ny + 10], fill=(15, 23, 42), outline=col, width=3)
-        draw.ellipse([cx - 14, cy - 14, cx + 14, cy + 14], fill=accent, outline=(255, 255, 255), width=2)
-        draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=gold, outline=(255, 255, 255), width=2)
+        # 3-scene Consistent Hashing progression:
+        #   Scene 0: hash(K) % 4 -> % 3 chaos vs ring preview (75% keys remap!)
+        #   Scene 1: Hash Ring 0..2^32-1 with S1/S2/S3, clockwise key routing, and S2 failure shifting only ~1/N arc to S3
+        #   Scene 2: 12 Virtual Nodes (S1/S2/S3 interleaved) + balanced load bars on the right
+        s_mod = int(scene_idx) % 3
+        tn = max(0.0, min(0.999, float(t_norm)))
+        rcx = dx0 + int(dw * 0.36) if dw >= 520 else cx
+        rcy = cy + 6
+        r = max(34, min(int(dw * 0.24), dh // 2 - 28))
+        px0 = rcx + r + 34
+        px1 = dx1 - 18
+
+        if s_mod == 0:
+            # Show hash(K) % 4 -> % 3 remapping chaos on left + key table on right
+            s_cols = [accent, mint, gold, rose]
+            draw.ellipse([rcx - r, rcy - r, rcx + r, rcy + r], outline=slate, width=3)
+            for k in range(4):
+                a = k * (math.pi / 2.0) - math.pi / 2.0
+                sx, sy = int(rcx + r * math.cos(a)), int(rcy + r * math.sin(a))
+                is_dead = (k == 3 and tn >= 0.45)
+                sc_col = rose if is_dead else s_cols[k]
+                draw.ellipse([sx - 14, sy - 14, sx + 14, sy + 14], fill=(68, 20, 34) if is_dead else (15, 23, 42), outline=sc_col, width=3)
+                draw.text((sx - 9, sy - 9), "X" if is_dead else f"S{k}", font=fonts["mono_xs"], fill=rose if is_dead else (248, 250, 252))
+            # Animated key hopping erratically when N drops 4 -> 3
+            hop = (t * 2.2) % 4.0
+            ka = hop * (math.pi / 2.0) - math.pi / 2.0
+            kx, ky = int(rcx + r * math.cos(ka)), int(rcy + r * math.sin(ka))
+            draw.line([(rcx, rcy), (kx, ky)], fill=rose if tn >= 0.45 else gold, width=3)
+            draw.ellipse([kx - 7, ky - 7, kx + 7, ky + 7], fill=gold, outline=(255, 255, 255), width=2)
+            if px1 - px0 >= 150:
+                draw.rounded_rectangle([px0, dy0 + 38, px1, dy1 - 30], radius=12, fill=(14, 24, 44), outline=rose if tn >= 0.45 else gold, width=2)
+                draw.text((px0 + 12, dy0 + 48), "hash(K) % N", font=fonts["mono_sm"], fill=gold)
+                draw.text((px0 + 12, dy0 + 76), "N = 4 -> N = 3" if tn >= 0.45 else "N = 4 máy chủ", font=fonts["mono_xs"], fill=rose if tn >= 0.45 else accent)
+                draw.text((px0 + 12, dy0 + 102), "K=5: S1 -> S2!", font=fonts["mono_xs"], fill=rose if tn >= 0.45 else (203, 213, 225))
+                draw.text((px0 + 12, dy0 + 124), "K=6: S2 -> S0!", font=fonts["mono_xs"], fill=rose if tn >= 0.45 else (203, 213, 225))
+                draw.text((px0 + 12, dy0 + 150), "Lệch 75% cache!" if tn >= 0.45 else "Ổn định tạm thời", font=fonts["mono_xs"], fill=rose if tn >= 0.45 else mint)
+            return
+
+        if s_mod == 1:
+            # Consistent Hashing Ring: S1 (0°), S2 (120°), S3 (240°); S2 fails at tn >= 0.5 -> arc remaps only to S3
+            s2_dead = tn >= 0.50
+            draw.ellipse([rcx - r, rcy - r, rcx + r, rcy + r], outline=slate, width=3)
+            # Highlight the clockwise arc owned by S2 (from S1=-90° to S2=30°) shifting to S3 (150°)
+            draw.arc([rcx - r, rcy - r, rcx + r, rcy + r], start=-90, end=30, fill=rose if s2_dead else mint, width=5)
+            if s2_dead:
+                draw.arc([rcx - r, rcy - r, rcx + r, rcy + r], start=30, end=150, fill=gold, width=4)
+            srv_angles = [(-90, "S1", accent), (30, "S2", rose if s2_dead else mint), (150, "S3", gold)]
+            for deg_a, s_lbl, s_col in srv_angles:
+                rad_a = math.radians(deg_a)
+                sx, sy = int(rcx + r * math.cos(rad_a)), int(rcy + r * math.sin(rad_a))
+                dead_here = (s_lbl == "S2" and s2_dead)
+                draw.ellipse([sx - 15, sy - 15, sx + 15, sy + 15], fill=(68, 20, 34) if dead_here else (15, 23, 42), outline=s_col, width=3)
+                draw.text((sx - 10, sy - 9), "X" if dead_here else s_lbl, font=fonts["mono_xs"], fill=rose if dead_here else (248, 250, 252))
+            # Key K traveling clockwise from -45° to S2 (30°) or continuing to S3 (150°) when S2 is dead
+            target_deg = 150.0 if s2_dead else 30.0
+            sub_u = ((tn - 0.50) / 0.50) if s2_dead else (tn / 0.50)
+            k_deg = lerp(-45.0, target_deg, ease_out_cubic(min(1.0, sub_u * 1.2)))
+            kx, ky = int(rcx + r * math.cos(math.radians(k_deg))), int(rcy + r * math.sin(math.radians(k_deg)))
+            draw.ellipse([kx - 8, ky - 8, kx + 8, ky + 8], fill=gold, outline=(255, 255, 255), width=2)
+            draw.text((kx + 10, ky - 10), "K", font=fonts["mono_xs"], fill=gold)
+            if px1 - px0 >= 150:
+                draw.rounded_rectangle([px0, dy0 + 38, px1, dy1 - 30], radius=12, fill=(14, 24, 44), outline=gold if s2_dead else mint, width=2)
+                draw.text((px0 + 12, dy0 + 48), "Vòng 0..2^32-1", font=fonts["mono_sm"], fill=gold)
+                draw.text((px0 + 12, dy0 + 78), "K đi cùng chiều KĐH", font=fonts["mono_xs"], fill=(203, 213, 225))
+                if s2_dead:
+                    draw.text((px0 + 12, dy0 + 106), "S2 sập -> dời sang S3", font=fonts["mono_xs"], fill=gold)
+                    draw.text((px0 + 12, dy0 + 132), "S1, S3 giữ nguyên!", font=fonts["mono_xs"], fill=mint)
+                    draw.text((px0 + 12, dy0 + 156), "Chỉ dời ~1/N khóa", font=fonts["mono_xs"], fill=accent)
+                else:
+                    draw.text((px0 + 12, dy0 + 106), "K gặp S2 gần nhất", font=fonts["mono_xs"], fill=mint)
+                    draw.text((px0 + 12, dy0 + 132), "Định tuyến O(log N)", font=fonts["mono_xs"], fill=accent)
+            return
+
+        # Scene 2: Virtual Nodes (12 interleaved vnodes for S1/S2/S3) + balanced load bars
+        draw.ellipse([rcx - r, rcy - r, rcx + r, rcy + r], outline=slate, width=3)
+        v_cols = [accent, mint, gold]
+        active_v = int((t * 4.0) % 12)
+        for k in range(12):
+            a = k * (math.pi / 6.0) - math.pi / 2.0
+            vx, vy = int(rcx + r * math.cos(a)), int(rcy + r * math.sin(a))
+            vc = v_cols[k % 3]
+            rad_n = 9 if k == active_v else 6
+            draw.ellipse([vx - rad_n, vy - rad_n, vx + rad_n, vy + rad_n], fill=vc if k == active_v else (15, 23, 42), outline=vc, width=2)
+        draw.text((rcx - 36, rcy - 10), "12 VNodes", font=fonts["mono_xs"], fill=(248, 250, 252))
+        if px1 - px0 >= 150:
+            draw.rounded_rectangle([px0, dy0 + 38, px1, dy1 - 30], radius=12, fill=(14, 24, 44), outline=mint, width=2)
+            draw.text((px0 + 12, dy0 + 48), "VIRTUAL NODES", font=fonts["mono_sm"], fill=mint)
+            bar_max = max(60, px1 - px0 - 82)
+            for idx_b, (s_name, pct, bcol) in enumerate([("S1", 0.33, accent), ("S2", 0.34, mint), ("S3", 0.33, gold)]):
+                by = dy0 + 82 + idx_b * 32
+                draw.text((px0 + 12, by), s_name, font=fonts["mono_xs"], fill=bcol)
+                bw = int(bar_max * min(1.0, pct * 2.4 * (0.65 + 0.35 * tn)))
+                draw.rounded_rectangle([px0 + 42, by + 2, px0 + 42 + bw, by + 16], radius=4, fill=bcol)
+                draw.text((px0 + 48 + bw, by), f"{int(pct * 100)}%", font=fonts["mono_xs"], fill=(226, 232, 240))
         return
 
     if diagram_type == "bell_curve":

@@ -17,6 +17,7 @@ import {
   type CuratedDiagramType,
 } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
+import { resolveDomainTheme } from "./motionGraphics.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
 import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
@@ -869,5 +870,50 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
     assert.match(out, /DOPPLER_RINGS_OK/);
+  });
+
+  it("CATALOG-WIDE DOMAIN BADGE GUARDRAIL (66/66) & CONSISTENT HASHING 3-SCENE RING_HASH REGRESSION", async () => {
+    const badgeMismatches: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const th = resolveDomainTheme(entry.domain, entry.topic, "vi");
+      if (th.badgeKey !== entry.domain) {
+        badgeMismatches.push(`${entry.topic}: expected=${entry.domain} got=${th.badgeKey} (${th.badge})`);
+      }
+    }
+    assert.deepEqual(badgeMismatches, [], `Domain badge mismatches:\n${badgeMismatches.join("\n")}`);
+
+    // Consistent Hashing math precision & non-crypto badge
+    const chTheme = resolveDomainTheme("algorithms", "Consistent Hashing Load Balancing", "vi");
+    assert.equal(chTheme.badgeKey, "algorithms");
+    assert.equal(chTheme.badge, "THUẬT TOÁN");
+    const chSpec = findCuratedStemSpec("Consistent Hashing Load Balancing");
+    assert.ok(chSpec);
+    const chBlob = [chSpec!.keyFormula, ...chSpec!.scenes.map((s) => `${s.purpose} ${s.script} ${s.cards.join(" ")}`)].join(" | ");
+    assert.ok(/75%/.test(chBlob), "Consistent Hashing Scene 1 must state 75% remapping for %4 -> %3");
+    assert.ok(!/hơn 90%/.test(chBlob), "Consistent Hashing Scene 1 must not overclaim '>90%' next to %4 -> %3");
+    assert.ok(!/đúng 1\/N/.test(chBlob), "Consistent Hashing Scene 2 must say average ~1/N, not exact 1/N");
+
+    // Verify 3 distinct visual scenes in ring_hash (Scene 0 %N chaos, Scene 1 S2 failover, Scene 2 12 VNodes + load bars)
+    const rendererPath = path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py");
+    const pyScript = [
+      "import importlib.util, numpy as np",
+      "from PIL import Image, ImageDraw",
+      `spec = importlib.util.spec_from_file_location('vmr', r'${rendererPath}')`,
+      "vmr = importlib.util.module_from_spec(spec)",
+      "spec.loader.exec_module(vmr)",
+      "fonts = vmr.build_fonts(1.0)",
+      "imgs = []",
+      "for sc_i, tn in [(0, 0.7), (1, 0.75), (2, 0.7)]:",
+      "    im = Image.new('RGB', (960, 460), (8, 13, 28))",
+      "    dr = ImageDraw.Draw(im)",
+      "    vmr._draw_stem_diagram(dr, (20, 20, 940, 440), 'ring_hash', sc_i * 6.0 + tn * 6.0, tn, sc_i, (34, 211, 238), fonts)",
+      "    imgs.append(np.asarray(im, dtype=np.int16))",
+      "for a, b in [(0, 1), (1, 2), (0, 2)]:",
+      "    diff = float(np.abs(imgs[a] - imgs[b]).mean())",
+      "    assert diff > 0.35, f'ring_hash scenes {a} vs {b} must visually progress (diff={diff:.3f})'",
+      "print('RING_HASH_3SCENE_OK')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
+    assert.match(out, /RING_HASH_3SCENE_OK/);
   });
 });

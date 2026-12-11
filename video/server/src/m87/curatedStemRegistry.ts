@@ -213,10 +213,10 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: ["Đưa mọi ký tự vào hàng đợi ưu tiên Min-Heap", "Gộp 2 nút tần suất thấp nhất thành nút cha", "Nhánh trái gắn bit 0, nhánh phải gắn bit 1"],
       },
       {
-        title: "3. Mã tiền tố không nhập nhằng trong ZIP & MP3",
+        title: "3. Mã tiền tố không nhập nhằng trong ZIP & PNG",
         purpose: "Không mã nào là tiền tố của mã khác nên giải nén tức thì không cần dấu phân cách.",
-        script: "Mọi ký tự nằm ở lá nên không mã nào trùng tiền tố nhau — nền tảng nén không mất dữ liệu của ZIP, PNG và MP3!",
-        cards: ["Mọi ký tự chỉ nằm ở nút lá (Prefix-free)", "Giải mã 1 lần duy nhất không bao giờ nhầm", "Ứng dụng thực tế: DEFLATE (ZIP), JPEG, MP3"],
+        script: "Mọi ký tự nằm ở lá nên không mã nào trùng tiền tố nhau — bước mã hóa không mất dữ liệu của ZIP, PNG và giai đoạn cuối MP3!",
+        cards: ["Mọi ký tự chỉ nằm ở nút lá (Prefix-free)", "Giải mã 1 lần duy nhất không bao giờ nhầm", "Ứng dụng: DEFLATE (ZIP/PNG) & tầng entropy của JPEG/MP3"],
       },
     ],
   },
@@ -236,7 +236,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       {
         title: "2. Quy tắc vàng: Không có là CHẮC CHẮN không!",
         purpose: "Chỉ cần 1 bit bằng 0 thì chắc chắn chưa tồn tại; toàn bit 1 có thể trùng nhỏ.",
-        script: "Khi kiểm tra: hễ 1 bit bằng 0 thì chắc chắn 100% chưa tồn tại. Nếu cả k bit đều 1, xác suất nhầm nhỏ hơn 1%.",
+        script: "Khi kiểm tra: hễ 1 bit bằng 0 thì chắc chắn 100% chưa tồn tại. Nếu cả k bit đều 1, có thể tồn tại với tỉ lệ nhầm rất nhỏ (~1%).",
         cards: ["1 bit = 0 => CHẮC CHẮN không có (0% âm tính giả)", "Cả k bit = 1 => Có thể tồn tại (dương tính giả nhỏ)", "Tối ưu số hàm băm: k = (m/n) · ln(2)"],
       },
       {
@@ -305,20 +305,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "consistent_hashing",
     match: /consistent\s*hashing/i,
     domain: "algorithms",
-    keyFormula: "KEY: Dữ liệu di chuyển khi thêm/bớt server ≈ K / N (thay vì ~100%)",
-    statPills: [["HASH % N CŨ", "Xáo trộn ~90%"], ["CONSISTENT HASH", "Chỉ dời ~K/N"], ["VIRTUAL NODES", "Cân bằng tải"]],
+    keyFormula: "KEY: Dữ liệu di chuyển khi thêm/bớt server ≈ K / N (thay vì ~(N-1)/N)",
+    statPills: [["HASH % N CŨ", "Lệch ~(N-1)/N"], ["CONSISTENT HASH", "Chỉ dời ~K/N"], ["VIRTUAL NODES", "Cân bằng tải"]],
     scenes: [
       {
         title: "1. Thảm họa hash(key) % N khi 1 server chết!",
-        purpose: "Khi đổi N thành N-1, gần như toàn bộ khóa đổi vị trí làm sập cache hàng loạt.",
-        script: "Nếu chia dữ liệu bằng hash(key) chia lấy dư N, chỉ cần 1 máy chủ sập là hơn 90% khóa bị lệch chỗ — gây bão truy vấn vào database!",
-        cards: ["hash(key) % 4 khác hoàn toàn hash(key) % 3", "Thêm hoặc bớt 1 máy làm mất gần như toàn bộ cache", "Hàng triệu request dội thẳng vào DB gây sập dây chuyền"],
+        purpose: "Khi đổi N thành N-1, đa số khóa (tới ~(N-1)/N) đổi vị trí làm sập cache hàng loạt.",
+        script: "Nếu chia dữ liệu bằng hash(key) chia lấy dư N, chỉ cần 1 máy chủ sập là tới 75–90% khóa bị lệch chỗ — gây bão truy vấn vào database!",
+        cards: ["Đổi hash(key) % 4 sang % 3 làm lệch tới 75% số khóa", "Với N máy, thêm hoặc bớt 1 máy làm xáo trộn ~(N-1)/N cache", "Hàng triệu request dội thẳng vào DB gây sập dây chuyền"],
       },
       {
         title: "2. Vòng băm 0..2^32-1: Dữ liệu đi theo chiều kim đồng hồ",
         purpose: "Cả server lẫn khóa đều băm lên cùng 1 vòng tròn; khóa thuộc về server gần nhất.",
         script: "Consistent Hashing đặt cả server lẫn khóa lên vòng tròn băm. Mỗi khóa chạy theo chiều kim đồng hồ tới server đầu tiên nó gặp!",
-        cards: ["Băm cả Server và Key lên vòng 0 đến 2^32 - 1", "Mỗi Key thuộc về Server gần nhất theo chiều kim đồng hồ", "Xóa 1 Server chỉ ảnh hưởng đúng 1/N lượng khóa lân cận"],
+        cards: ["Băm cả Server và Key lên vòng 0 đến 2^32 - 1", "Mỗi Key thuộc về Server gần nhất theo chiều kim đồng hồ", "Xóa 1 Server chỉ ảnh hưởng trung bình ~1/N lượng khóa lân cận"],
       },
       {
         title: "3. Nút ảo (Virtual Nodes) trong DynamoDB & CDN",
