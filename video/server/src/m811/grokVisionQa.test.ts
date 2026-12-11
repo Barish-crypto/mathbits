@@ -97,4 +97,83 @@ describe("M8.11 Grok Vision QA", () => {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
+
+  it("runGrokVisionQa falls back to local Ollama Vision when LOCAL_VISION_FALLBACK=1 and xAI returns 429", async () => {
+    const prevKey = process.env.XAI_API_KEY;
+    const prevFallback = process.env.LOCAL_VISION_FALLBACK;
+    const prevBase = process.env.LOCAL_VISION_BASE_URL;
+    const prevModel = process.env.LOCAL_VISION_MODEL;
+    process.env.XAI_API_KEY = "xai-test-key-not-placeholder";
+    process.env.LOCAL_VISION_FALLBACK = "1";
+    process.env.LOCAL_VISION_BASE_URL = "http://127.0.0.1:11434/v1";
+    process.env.LOCAL_VISION_MODEL = "qwen2.5vl:7b";
+
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "grok-qa-ollama-"));
+    const qaDir = path.join(tmp, "qa_frames");
+    fs.mkdirSync(qaDir, { recursive: true });
+    fs.writeFileSync(path.join(qaDir, "t_0_15s.jpg"), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+
+    const calledUrls: string[] = [];
+    try {
+      const mockFetch: typeof fetch = async (input) => {
+        const url = String(input);
+        calledUrls.push(url);
+        if (url.includes("api.x.ai") && url.endsWith("/language-models")) {
+          return new Response(JSON.stringify({ models: [] }), { status: 200 });
+        }
+        if (url.includes("api.x.ai") && url.endsWith("/chat/completions")) {
+          return new Response("quota exceeded", { status: 429 });
+        }
+        if (url === "http://127.0.0.1:11434/v1/chat/completions") {
+          return new Response(
+            JSON.stringify({
+              choices: [
+                {
+                  message: {
+                    content: JSON.stringify({
+                      reviewerSummary: "Ollama vision check found 1 layout issue",
+                      findings: [
+                        {
+                          severity: "Medium",
+                          category: "layout",
+                          location: "Cảnh 1",
+                          finding: "Card label truncated with ellipsis",
+                        },
+                      ],
+                    }),
+                  },
+                },
+              ],
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } }
+          );
+        }
+        return new Response("unexpected url", { status: 500 });
+      };
+
+      const res = await runGrokVisionQa({
+        qaFramesDir: qaDir,
+        topic: "Hiệu ứng Doppler",
+        domain: "physics",
+        subtitleExcerpt: "tần số sóng thay đổi khi nguồn chuyển động",
+        fetchImpl: mockFetch,
+      });
+
+      assert.equal(res.provider, "ollama");
+      assert.equal(res.model, "qwen2.5vl:7b");
+      assert.equal(res.status, "WARN");
+      assert.equal(res.mediumCount, 1);
+      assert.ok(calledUrls.some((u) => u === "http://127.0.0.1:11434/v1/chat/completions"));
+    } finally {
+      if (prevKey === undefined) delete process.env.XAI_API_KEY;
+      else process.env.XAI_API_KEY = prevKey;
+      if (prevFallback === undefined) delete process.env.LOCAL_VISION_FALLBACK;
+      else process.env.LOCAL_VISION_FALLBACK = prevFallback;
+      if (prevBase === undefined) delete process.env.LOCAL_VISION_BASE_URL;
+      else process.env.LOCAL_VISION_BASE_URL = prevBase;
+      if (prevModel === undefined) delete process.env.LOCAL_VISION_MODEL;
+      else process.env.LOCAL_VISION_MODEL = prevModel;
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
 });

@@ -20,7 +20,7 @@ export interface GrokVisionFinding {
 export interface M811GrokVisionQaResult {
   status: "PASSED" | "WARN" | "BLOCKED" | "SKIPPED";
   model: string;
-  provider: "xai";
+  provider: "xai" | "ollama";
   framesReviewed: string[];
   findings: GrokVisionFinding[];
   highCount: number;
@@ -33,6 +33,12 @@ export interface M811GrokVisionQaResult {
 
 const DEFAULT_MODEL = "grok-4.3";
 const DEFAULT_BASE = "https://api.x.ai/v1";
+const DEFAULT_LOCAL_VISION_BASE = "http://127.0.0.1:11434/v1";
+const DEFAULT_LOCAL_VISION_MODEL = "qwen2.5vl:7b";
+
+function isLocalVisionFallbackEnabled(): boolean {
+  return process.env.LOCAL_VISION_FALLBACK === "1";
+}
 
 export function getXaiApiKey(): string | undefined {
   const fromEnv = process.env.XAI_API_KEY?.trim();
@@ -62,7 +68,7 @@ export function isGrokVisionQaEnabled(): boolean {
   if (process.env.M811_GROK_VISION_QA === "0" || process.env.M811_GROK_VISION_QA === "off") {
     return false;
   }
-  return Boolean(getXaiApiKey());
+  return Boolean(getXaiApiKey()) || isLocalVisionFallbackEnabled();
 }
 
 export function parseGrokVisionQaJson(raw: string): {
@@ -221,6 +227,85 @@ export async function resolveXaiVisionModel(params: {
   }
 }
 
+async function runLocalOllamaVisionQa(params: {
+  prompt: string;
+  imageParts: Array<{ type: "image_url"; image_url: { url: string; detail: "low" } }>;
+  frameNames: string[];
+  checkedAt: string;
+  fetchImpl?: typeof fetch;
+}): Promise<M811GrokVisionQaResult> {
+  const localBaseUrl = (process.env.LOCAL_VISION_BASE_URL || DEFAULT_LOCAL_VISION_BASE).replace(/\/$/, "");
+  const localModel = process.env.LOCAL_VISION_MODEL?.trim() || DEFAULT_LOCAL_VISION_MODEL;
+  const fetchFn = params.fetchImpl ?? fetch;
+  try {
+    const res = await fetchFn(`${localBaseUrl}/chat/completions`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: localModel,
+        temperature: 0.2,
+        max_tokens: 1200,
+        messages: [
+          {
+            role: "user",
+            content: [{ type: "text", text: params.prompt }, ...params.imageParts],
+          },
+        ],
+      }),
+    });
+    if (!res.ok) {
+      const errText = (await res.text()).slice(0, 280);
+      return {
+        status: "SKIPPED",
+        model: localModel,
+        provider: "ollama",
+        framesReviewed: params.frameNames,
+        findings: [],
+        highCount: 0,
+        mediumCount: 0,
+        lowCount: 0,
+        reviewerSummary: "Local Ollama Vision QA API error",
+        checkedAt: params.checkedAt,
+        error: `HTTP ${res.status}: ${errText}`,
+      };
+    }
+    const body = (await res.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    const content = body.choices?.[0]?.message?.content ?? "";
+    const parsed = parseGrokVisionQaJson(content);
+    const counts = summarizeCounts(parsed.findings);
+    return {
+      status: counts.status,
+      model: localModel,
+      provider: "ollama",
+      framesReviewed: params.frameNames,
+      findings: parsed.findings,
+      highCount: counts.highCount,
+      mediumCount: counts.mediumCount,
+      lowCount: counts.lowCount,
+      reviewerSummary: parsed.reviewerSummary || "Local Ollama Vision QA completed",
+      checkedAt: params.checkedAt,
+    };
+  } catch (err) {
+    return {
+      status: "SKIPPED",
+      model: localModel,
+      provider: "ollama",
+      framesReviewed: params.frameNames,
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Local Ollama Vision QA skipped: network/runtime error",
+      checkedAt: params.checkedAt,
+      error: err instanceof Error ? err.message : String(err),
+    };
+  }
+}
+
 export async function runGrokVisionQa(params: {
   qaFramesDir: string;
   topic: string;
@@ -231,7 +316,8 @@ export async function runGrokVisionQa(params: {
 }): Promise<M811GrokVisionQaResult> {
   const checkedAt = new Date().toISOString();
   const apiKey = getXaiApiKey();
-  if (!apiKey) {
+  const localFallback = isLocalVisionFallbackEnabled();
+  if (!apiKey && !localFallback) {
     return {
       status: "SKIPPED",
       model: DEFAULT_MODEL,
@@ -250,8 +336,8 @@ export async function runGrokVisionQa(params: {
   if (frames.length === 0) {
     return {
       status: "SKIPPED",
-      model: DEFAULT_MODEL,
-      provider: "xai",
+      model: apiKey ? DEFAULT_MODEL : (process.env.LOCAL_VISION_MODEL?.trim() || DEFAULT_LOCAL_VISION_MODEL),
+      provider: apiKey ? "xai" : "ollama",
       framesReviewed: [],
       findings: [],
       highCount: 0,
@@ -262,8 +348,6 @@ export async function runGrokVisionQa(params: {
     };
   }
 
-  const baseUrl = (process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
-  const model = await resolveXaiVisionModel({ apiKey, baseUrl, fetchImpl: params.fetchImpl });
   const frameNames = frames.map((f) => path.basename(f));
   const prompt = buildQaPrompt({
     topic: params.topic,
@@ -280,6 +364,19 @@ export async function runGrokVisionQa(params: {
       image_url: { url: `data:${mime};base64,${b64}`, detail: "low" as const },
     };
   });
+
+  if (!apiKey && localFallback) {
+    return runLocalOllamaVisionQa({
+      prompt,
+      imageParts,
+      frameNames,
+      checkedAt,
+      fetchImpl: params.fetchImpl,
+    });
+  }
+
+  const baseUrl = (process.env.XAI_BASE_URL || DEFAULT_BASE).replace(/\/$/, "");
+  const model = await resolveXaiVisionModel({ apiKey: apiKey!, baseUrl, fetchImpl: params.fetchImpl });
 
   const fetchFn = params.fetchImpl ?? fetch;
   try {
@@ -302,6 +399,15 @@ export async function runGrokVisionQa(params: {
       }),
     });
     if (!res.ok) {
+      if (localFallback && (res.status === 401 || res.status === 402 || res.status === 429)) {
+        return runLocalOllamaVisionQa({
+          prompt,
+          imageParts,
+          frameNames,
+          checkedAt,
+          fetchImpl: params.fetchImpl,
+        });
+      }
       const errText = (await res.text()).slice(0, 280);
       return {
         status: "SKIPPED",

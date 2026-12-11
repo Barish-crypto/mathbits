@@ -344,4 +344,44 @@ describe("M8.11 Unified Content Verifier", () => {
     assert.equal(cleanReport.status, "PASS");
     assert.equal(cleanReport.issues.length, 0);
   });
+
+  it("flags visualFrameQa.layoutQa.truncatedCount > 0 as Medium visual_frame_qa issue listing samples", () => {
+    const vqa: M811VisualFrameQaResult = {
+      status: "WARN",
+      openingLuma: 34.0,
+      openingNotBlack: true,
+      avgSceneDelta: 15.2,
+      scenesVisuallyDistinct: true,
+      motionDelta: 3.1,
+      motionDetected: true,
+      sampledTimestampsSec: [0, 1, 2.2, 3, 9, 15],
+      layoutQa: {
+        truncatedCount: 2,
+        truncatedSamples: ["Phản ứng phân hạch dây chuyền trong lò", "Năng lượng liên kết riêng cực đại"],
+      },
+      warnings: ["Visual Frame QA: Render-time text truncation detected (2 sample(s))"],
+      checkedAt: new Date().toISOString(),
+    };
+
+    const report = runUnifiedContentVerification({
+      topic: "Phản ứng phân hạch hạt nhân",
+      domain: "physics",
+      claims: ["Phân hạch U-235 giải phóng năng lượng khoảng 200 MeV mỗi hạt nhân."],
+      visualFrameQa: vqa,
+    });
+
+    assert.equal(report.status, "WARN");
+    assert.equal(report.shouldAutoPublishToTikTok, true);
+    assert.equal(report.mediumCount, 1);
+    assert.ok(
+      report.issues.some(
+        (i) =>
+          i.layer === "visual_frame_qa" &&
+          i.severity === "Medium" &&
+          i.message.includes("Phản ứng phân hạch dây chuyền trong lò") &&
+          i.message.includes("Năng lượng liên kết riêng cực đại")
+      ),
+      `Expected Medium visual_frame_qa truncation issue with samples, got: ${JSON.stringify(report.issues)}`
+    );
+  });
 });

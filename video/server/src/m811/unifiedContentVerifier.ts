@@ -386,6 +386,16 @@ export function runUnifiedContentVerification(
           autoRepairable: false,
         });
       }
+      if (vqa.layoutQa && vqa.layoutQa.truncatedCount > 0) {
+        recordedSpecific = true;
+        const samples = (vqa.layoutQa.truncatedSamples ?? []).slice(0, 5).join(" | ");
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: "Medium",
+          message: `Visual Frame QA: Render-time text truncation detected (${vqa.layoutQa.truncatedCount}): ${samples || "(no samples)"}`,
+          autoRepairable: false,
+        });
+      }
       if (!recordedSpecific && vqa.status === "WARN" && vqa.warnings.length > 0) {
         for (const w of vqa.warnings) {
           issues.push({

@@ -1256,6 +1256,18 @@ def draw_action_potential_stage(
     draw.text((x0 + pad, y1 - 44), "Nhảy cóc qua eo Ranvier => Nhanh gấp ~100 lần!", font=fonts["mono_xs"], fill=(250, 204, 21))
 
 
+_TRUNCATED_TEXTS: List[str] = []
+
+
+def _record_truncated_text(txt: str) -> None:
+    """Record a deduplicated sample of truncated card/diagram text (capped at 10 per render)."""
+    cleaned = " ".join(str(txt).split()).strip()
+    if not cleaned:
+        return
+    if cleaned not in _TRUNCATED_TEXTS and len(_TRUNCATED_TEXTS) < 10:
+        _TRUNCATED_TEXTS.append(cleaned[:140])
+
+
 def _wrap_fit(draw: ImageDraw.ImageDraw, txt: str, fnt: ImageFont.FreeTypeFont, max_w: int, max_lines: int) -> List[str]:
     """Word-wrap `txt` into at most `max_lines` lines of width `max_w`, ellipsizing overflow."""
     words = " ".join(str(txt).split()).split(" ")
@@ -1268,13 +1280,18 @@ def _wrap_fit(draw: ImageDraw.ImageDraw, txt: str, fnt: ImageFont.FreeTypeFont, 
             cur += " " + words[i]
             i += 1
         lines.append(cur)
+    truncated = False
     if i < len(words) and lines:
         lines[-1] = lines[-1] + "…"
+        truncated = True
     for k in range(len(lines)):
         s = lines[k]
         while len(s) > 2 and draw.textbbox((0, 0), s, font=fnt)[2] > max_w:
             s = s[:-2].rstrip() + "…"
+            truncated = True
         lines[k] = s
+    if truncated:
+        _record_truncated_text(txt)
     return lines
 
 
@@ -3595,6 +3612,7 @@ def draw_concept_stage(
                 lo = mid + 1
             else:
                 hi = mid - 1
+        _record_truncated_text(s)
         return best
 
     def wrap_2_lines(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> List[str]:
@@ -9761,6 +9779,21 @@ def main() -> None:
     rc = proc.wait()
     if rc != 0:
         sys.exit(rc)
+
+    try:
+        layout_qa_path = os.path.join(os.path.dirname(os.path.abspath(out_mp4)), "layout_qa.json")
+        with open(layout_qa_path, "w", encoding="utf-8") as lqf:
+            json.dump(
+                {
+                    "truncatedCount": len(_TRUNCATED_TEXTS),
+                    "truncatedSamples": list(_TRUNCATED_TEXTS),
+                },
+                lqf,
+                ensure_ascii=False,
+                indent=2,
+            )
+    except Exception:
+        pass
 
 
 if __name__ == "__main__":

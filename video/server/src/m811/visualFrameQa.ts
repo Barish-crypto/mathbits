@@ -17,6 +17,11 @@ import { getFFmpegCommand } from "../utils/platform.js";
 
 const execFileAsync = promisify(execFile);
 
+export interface M811LayoutQaResult {
+  truncatedCount: number;
+  truncatedSamples: string[];
+}
+
 export interface M811VisualFrameQaResult {
   status: "PASSED" | "WARN" | "SKIPPED";
   openingLuma: number | null;
@@ -26,6 +31,7 @@ export interface M811VisualFrameQaResult {
   motionDelta: number | null;
   motionDetected: boolean | null;
   sampledTimestampsSec: number[];
+  layoutQa?: M811LayoutQaResult | null;
   warnings: string[];
   checkedAt: string;
 }
@@ -439,12 +445,42 @@ export async function generateTikTokCoverImage(
   }
 }
 
+function readLayoutQaFile(mp4Path: string, qaFramesDir?: string): M811LayoutQaResult | null {
+  const candidates = [
+    mp4Path ? path.join(path.dirname(mp4Path), "layout_qa.json") : "",
+    qaFramesDir ? path.join(path.dirname(qaFramesDir), "layout_qa.json") : "",
+  ].filter(Boolean);
+
+  for (const filePath of candidates) {
+    try {
+      if (!fs.existsSync(filePath)) continue;
+      const raw = JSON.parse(fs.readFileSync(filePath, "utf8")) as {
+        truncatedCount?: unknown;
+        truncatedSamples?: unknown;
+      };
+      const truncatedSamples = Array.isArray(raw.truncatedSamples)
+        ? raw.truncatedSamples.map((s) => String(s)).filter(Boolean)
+        : [];
+      const truncatedCount =
+        typeof raw.truncatedCount === "number" && Number.isFinite(raw.truncatedCount)
+          ? raw.truncatedCount
+          : truncatedSamples.length;
+      return { truncatedCount, truncatedSamples };
+    } catch {
+      // ignore malformed layout_qa.json
+    }
+  }
+  return null;
+}
+
 export async function runVisualFrameQa(params: {
   mp4Path: string;
   sceneCount: number;
   durationSec: number;
+  qaFramesDir?: string;
 }): Promise<M811VisualFrameQaResult> {
   const checkedAt = new Date().toISOString();
+  const layoutQa = readLayoutQaFile(params.mp4Path, params.qaFramesDir);
   if (!params.mp4Path || !fs.existsSync(params.mp4Path)) {
     return {
       status: "SKIPPED",
@@ -455,6 +491,7 @@ export async function runVisualFrameQa(params: {
       motionDelta: null,
       motionDetected: null,
       sampledTimestampsSec: [],
+      layoutQa,
       warnings: ["MP4 file not found for visual frame QA"],
       checkedAt,
     };
@@ -513,6 +550,12 @@ export async function runVisualFrameQa(params: {
     if (scenesVisuallyDistinct === false) {
       warnings.push(`Visual Frame QA: Consecutive scenes look too similar (avgSceneDelta=${parsed.avgSceneDelta})`);
     }
+    if (layoutQa && layoutQa.truncatedCount > 0) {
+      const samplePreview = layoutQa.truncatedSamples.slice(0, 3).join(" | ");
+      warnings.push(
+        `Visual Frame QA: Render-time text truncation detected (${layoutQa.truncatedCount} sample(s)${samplePreview ? `: ${samplePreview}` : ""})`
+      );
+    }
 
     return {
       status: warnings.length === 0 ? "PASSED" : "WARN",
@@ -523,6 +566,7 @@ export async function runVisualFrameQa(params: {
       motionDelta: parsed.motionDelta,
       motionDetected,
       sampledTimestampsSec: timestamps,
+      layoutQa,
       warnings,
       checkedAt,
     };
