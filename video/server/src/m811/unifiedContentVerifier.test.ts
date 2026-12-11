@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import {
+  runScientificFactCheck,
+  runUnifiedContentVerification,
+} from "./unifiedContentVerifier.js";
+import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
+import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
+
+describe("M8.11 Unified Content Verifier", () => {
+  it("catches -150 TRIỆU °C as a High scientific_fact_check issue and blocks TikTok auto-publish", () => {
+    const report = runUnifiedContentVerification({
+      topic: "Phản ứng nhiệt hạch Tokamak",
+      domain: "physics",
+      statPills: ["-150 TRIỆU °C"],
+      narrationTexts: ["Lò Tokamak nung plasma lên tới 150 triệu °C để kích hoạt phản ứng nhiệt hạch."],
+      claims: ["Phản ứng nhiệt hạch D-T trong lò Tokamak cần nhiệt độ khoảng 150 triệu °C."],
+      subtitleCues: [{ text: "Lò Tokamak nung plasma đạt 150 triệu độ C." }],
+    });
+
+    assert.equal(report.status, "BLOCKED");
+    assert.equal(report.shouldAutoPublishToTikTok, false);
+    assert.ok(report.highCount >= 1);
+    assert.ok(
+      report.issues.some(
+        (i) =>
+          i.layer === "scientific_fact_check" &&
+          i.severity === "High" &&
+          i.message.includes("-150 TRIỆU °C")
+      ),
+      `Expected High scientific_fact_check issue for -150 TRIỆU °C, got: ${JSON.stringify(report.issues)}`
+    );
+    // Also detects contradictory sign between statPill (-150 TRIỆU °C) and narration (150 triệu °C)
+    assert.ok(
+      report.issues.some(
+        (i) =>
+          i.layer === "scientific_fact_check" &&
+          i.severity === "High" &&
+          /contradictory sign/i.test(i.message)
+      ),
+      `Expected contradictory sign issue, got: ${JSON.stringify(report.issues)}`
+    );
+  });
+
+  it("catches negative Kelvin (-5 K) as High", () => {
+    const issues = runScientificFactCheck({
+      topic: "Nhiệt độ không tuyệt đối",
+      domain: "physics",
+      narrationTexts: ["Vật thể được làm lạnh xuống -5 K trong thí nghiệm."],
+      claims: ["Không độ tuyệt đối là 0 K."],
+    });
+
+    assert.ok(
+      issues.some(
+        (i) =>
+          i.layer === "scientific_fact_check" &&
+          i.severity === "High" &&
+          /-5 K/i.test(i.message)
+      ),
+      `Expected High negative Kelvin issue, got: ${JSON.stringify(issues)}`
+    );
+
+    const report = runUnifiedContentVerification({
+      topic: "Nhiệt độ không tuyệt đối",
+      domain: "physics",
+      statPills: [{ label: "T", value: "-5 K" }],
+      claims: ["Không độ tuyệt đối là 0 K."],
+    });
+    assert.equal(report.status, "BLOCKED");
+    assert.equal(report.shouldAutoPublishToTikTok, false);
+  });
+
+  it("catches invalid percentage > 100% for probability/composition and allows relative growth > 100%", () => {
+    const invalidIssues = runScientificFactCheck({
+      topic: "Xác suất Bayes",
+      domain: "mathematics",
+      narrationTexts: ["Xác suất mắc bệnh thật sự đạt tới 125% sau xét nghiệm."],
+      claims: ["Định lý Bayes cập nhật xác suất hậu nghiệm."],
+    });
+    assert.ok(
+      invalidIssues.some((i) => i.severity === "High" && i.message.includes("125%")),
+      `Expected High invalid percentage issue, got: ${JSON.stringify(invalidIssues)}`
+    );
+
+    const growthIssues = runScientificFactCheck({
+      topic: "Tăng trưởng hàm mũ",
+      domain: "mathematics",
+      narrationTexts: ["Tốc độ xử lý tăng 250% so với thuật toán cũ."],
+      claims: ["Thuật toán mới cải thiện hiệu năng rõ rệt."],
+    });
+    assert.equal(growthIssues.length, 0);
+  });
+
+  it("flags empty/missing scientific claims as Medium (WARN)", () => {
+    const report = runUnifiedContentVerification({
+      topic: "Hố Đen Schwarzschild",
+      domain: "astronomy",
+      narrationTexts: ["Tại bán kính Schwarzschild, ánh sáng không thể thoát ra."],
+      claims: [],
+    });
+    assert.equal(report.status, "WARN");
+    assert.equal(report.shouldAutoPublishToTikTok, true);
+    assert.equal(report.mediumCount, 1);
+    assert.ok(report.issues.some((i) => i.layer === "scientific_fact_check" && i.severity === "Medium"));
+  });
+
+  it("catches split Vietnamese compound (kết | tụ) via subtitle_localization", () => {
+    const report = runUnifiedContentVerification({
+      topic: "Hình thành sao",
+      domain: "astronomy",
+      subtitleCues: [
+        { text: "Đám mây khí hydro bắt đầu kết" },
+        { text: "tụ dưới tác dụng của trọng lực." },
+      ],
+      claims: ["Sao hình thành từ sự co sụp hấp dẫn của đám mây khí hydro."],
+    });
+
+    assert.equal(report.status, "BLOCKED");
+    assert.equal(report.shouldAutoPublishToTikTok, false);
+    assert.ok(report.layersRun.includes("subtitle_localization"));
+    assert.ok(
+      report.issues.some(
+        (i) =>
+          i.layer === "subtitle_localization" &&
+          i.severity === "High" &&
+          i.message.includes("kết | tụ") &&
+          i.autoRepairable === true
+      ),
+      `Expected High subtitle_localization issue for kết | tụ, got: ${JSON.stringify(report.issues)}`
+    );
+  });
+
+  it("folds in Grok Vision QA High finding and sets status=BLOCKED, shouldAutoPublishToTikTok=false", () => {
+    const grokQa: M811GrokVisionQaResult = {
+      status: "WARN",
+      model: "grok-4.3",
+      provider: "xai",
+      framesReviewed: ["t_0s.jpg", "t_6s.jpg"],
+      findings: [
+        {
+          severity: "High",
+          category: "diagram",
+          location: "Cảnh 2 / t_6s.jpg",
+          finding: "English label 'Hydrogen Bonding' left untranslated in Vietnamese UI",
+        },
+      ],
+      highCount: 1,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "Found untranslated English diagram label.",
+      checkedAt: new Date().toISOString(),
+    };
+
+    const report = runUnifiedContentVerification({
+      topic: "Liên kết hydro trong nước",
+      domain: "chemistry",
+      claims: ["Liên kết hydro tạo nên sức căng bề mặt cao của nước."],
+      subtitleCues: [{ text: "Liên kết hydro giúp phân tử nước gắn kết chặt chẽ." }],
+      grokVisionQa: grokQa,
+    });
+
+    assert.equal(report.status, "BLOCKED");
+    assert.equal(report.shouldAutoPublishToTikTok, false);
+    assert.equal(report.highCount, 1);
+    assert.ok(report.layersRun.includes("grok_vision_qa"));
+    assert.ok(
+      report.issues.some(
+        (i) =>
+          i.layer === "grok_vision_qa" &&
+          i.severity === "High" &&
+          i.message.includes("Hydrogen Bonding")
+      )
+    );
+  });
+
+  it("folds in Visual Frame QA failures (black opening frame / identical scenes)", () => {
+    const vqa: M811VisualFrameQaResult = {
+      status: "WARN",
+      openingLuma: 3.2,
+      openingNotBlack: false,
+      avgSceneDelta: 1.1,
+      scenesVisuallyDistinct: false,
+      motionDelta: 0.8,
+      motionDetected: true,
+      sampledTimestampsSec: [0, 1, 2.2, 3, 9, 15],
+      warnings: [
+        "Visual Frame QA: Opening frame at 0.0s is too dark (luma=3.2)",
+        "Visual Frame QA: Consecutive scenes look too similar (avgSceneDelta=1.1)",
+      ],
+      checkedAt: new Date().toISOString(),
+    };
+
+    const report = runUnifiedContentVerification({
+      topic: "Thuật toán tìm đường A*",
+      domain: "algorithms",
+      claims: ["A* đánh giá nút theo f(n) = g(n) + h(n)."],
+      visualFrameQa: vqa,
+    });
+
+    assert.equal(report.status, "BLOCKED");
+    assert.equal(report.shouldAutoPublishToTikTok, false);
+    assert.equal(report.highCount, 2);
+    assert.ok(report.layersRun.includes("visual_frame_qa"));
+  });
+
+  it("returns PASS and shouldAutoPublishToTikTok=true on clean content across all layers", () => {
+    const vqa: M811VisualFrameQaResult = {
+      status: "PASSED",
+      openingLuma: 32.5,
+      openingNotBlack: true,
+      avgSceneDelta: 18.4,
+      scenesVisuallyDistinct: true,
+      motionDelta: 4.2,
+      motionDetected: true,
+      sampledTimestampsSec: [0, 1, 2.2, 3, 9, 15],
+      warnings: [],
+      checkedAt: new Date().toISOString(),
+    };
+
+    const grokQa: M811GrokVisionQaResult = {
+      status: "PASSED",
+      model: "grok-4.3",
+      provider: "xai",
+      framesReviewed: ["t_0s.jpg", "t_6s.jpg", "t_12s.jpg"],
+      findings: [],
+      highCount: 0,
+      mediumCount: 0,
+      lowCount: 0,
+      reviewerSummary: "All frames and subtitles are crisp and scientifically accurate.",
+      checkedAt: new Date().toISOString(),
+    };
+
+    const report = runUnifiedContentVerification({
+      topic: "Điện thế hoạt động nơ-ron",
+      domain: "biology",
+      statPills: [{ label: "Điện thế nghỉ", value: "-70 mV" }, { label: "Đỉnh khử cực", value: "+40 mV" }],
+      narrationTexts: [
+        "Khi nghỉ, màng nơ-ron giữ mức âm 70 milivôn.",
+        "Kênh Na+ mở ra kéo điện thế vọt lên dương 40 milivôn.",
+      ],
+      claims: [
+        "Điện thế nghỉ của màng nơ-ron khoảng -70 mV.",
+        "Khử cực đạt đỉnh khoảng +40 mV khi ion Na+ đi vào tế bào.",
+      ],
+      subtitleCues: [
+        { text: "Khi nghỉ, màng nơ-ron giữ mức âm 70 milivôn." },
+        { text: "Kênh Na+ mở ra kéo điện thế vọt lên dương 40 milivôn." },
+      ],
+      visualFrameQa: vqa,
+      grokVisionQa: grokQa,
+    });
+
+    assert.equal(report.status, "PASS");
+    assert.equal(report.shouldAutoPublishToTikTok, true);
+    assert.equal(report.highCount, 0);
+    assert.equal(report.mediumCount, 0);
+    assert.equal(report.lowCount, 0);
+    assert.equal(report.issues.length, 0);
+    assert.deepEqual(report.layersRun, [
+      "scientific_fact_check",
+      "subtitle_localization",
+      "visual_frame_qa",
+      "grok_vision_qa",
+    ]);
+    assert.ok(report.checkedAt.length > 0);
+    assert.match(report.summary, /PASS/);
+  });
+});

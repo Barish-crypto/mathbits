@@ -6,3 +6,4 @@ export * from "./agentIntegration.js";
 export * from "./grokVisionQa.js";
 export * from "./dynamicQaLearner.js";
 export * from "./tiktokAutoPublisher.js";
+export * from "./unifiedContentVerifier.js";

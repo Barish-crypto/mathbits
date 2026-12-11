@@ -1,0 +1,425 @@
+/**
+ * M8.11 — Unified Content Verification Module
+ *
+ * Consolidates all content verification layers into a single deterministic interface:
+ *  1. Scientific Fact Check (Skill 12 rules: physical impossibility, sign consistency, claims presence)
+ *  2. Vietnamese Subtitle Localization QA (compound word boundary audit via videoLocalization)
+ *  3. Visual Frame QA (opening black frame, scene diversity, intra-scene motion)
+ *  4. Grok Vision QA (multimodal frame + subtitle findings)
+ *
+ * Any High severity issue across any layer produces status="BLOCKED" and sets
+ * shouldAutoPublishToTikTok=false.
+ */
+import { auditVietnameseSubtitleCues } from "../m89/videoLocalization.js";
+import type { M811VisualFrameQaResult } from "./visualFrameQa.js";
+import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
+
+export type UnifiedVerificationLayer =
+  | "scientific_fact_check"
+  | "subtitle_localization"
+  | "visual_frame_qa"
+  | "grok_vision_qa";
+
+export type UnifiedVerificationSeverity = "High" | "Medium" | "Low";
+
+export interface UnifiedVerificationIssue {
+  layer: UnifiedVerificationLayer;
+  severity: UnifiedVerificationSeverity;
+  message: string;
+  autoRepairable: boolean;
+}
+
+export interface UnifiedVerificationReport {
+  status: "PASS" | "WARN" | "BLOCKED";
+  shouldAutoPublishToTikTok: boolean;
+  highCount: number;
+  mediumCount: number;
+  lowCount: number;
+  layersRun: string[];
+  issues: UnifiedVerificationIssue[];
+  summary: string;
+  checkedAt: string;
+}
+
+export type StatPillInput = string | { label?: string; value: string };
+
+export interface ScientificFactCheckInput {
+  topic: string;
+  domain?: string;
+  narrationTexts?: ReadonlyArray<string>;
+  statPills?: ReadonlyArray<StatPillInput>;
+  claims?: ReadonlyArray<string>;
+}
+
+export interface UnifiedContentVerificationInput {
+  topic: string;
+  domain?: string;
+  subtitleCues?: ReadonlyArray<{ text: string }>;
+  narrationTexts?: ReadonlyArray<string>;
+  statPills?: ReadonlyArray<StatPillInput>;
+  claims?: ReadonlyArray<string>;
+  visualFrameQa?: M811VisualFrameQaResult | null;
+  grokVisionQa?: M811GrokVisionQaResult | null;
+}
+
+function normalizeStatPillText(pill: StatPillInput): string {
+  if (typeof pill === "string") return pill.trim();
+  const label = pill.label?.trim();
+  const value = pill.value.trim();
+  return label ? `${label}: ${value}` : value;
+}
+
+/**
+ * Returns true if the minus sign at `matchIndex` is actually a range separator
+ * between two numbers (e.g. "10 - 20 K" or "100-200 °C").
+ */
+function isPrecededByNumericRange(text: string, matchIndex: number): boolean {
+  const before = text.slice(0, matchIndex).trimEnd();
+  return /\d$/.test(before);
+}
+
+function parseLocalizedNumber(raw: string): number {
+  const cleaned = raw.replace(/\s+/g, "").replace(",", ".");
+  return Number(cleaned);
+}
+
+interface ExtractedSignedNumber {
+  sign: "+" | "-";
+  magnitude: number;
+  unitKey: string;
+  raw: string;
+}
+
+function normalizeUnitKey(rawUnit: string): string {
+  const u = rawUnit.trim().toLowerCase();
+  if (!u) return "";
+  if (/triệu|trieu|million/.test(u) && /c|độ|do/.test(u)) return "million_c";
+  if (/triệu|trieu|million/.test(u) && /k/.test(u)) return "million_k";
+  if (/triệu|trieu|million/.test(u)) return "million";
+  if (/tỷ|ty|billion/.test(u)) return "billion";
+  if (/°\s*c|độ\s*c|do\s*c/.test(u)) return "deg_c";
+  if (/^k$|kelvin/.test(u)) return "kelvin";
+  if (/mv|milivôn|milivon|millivolt/.test(u)) return "mv";
+  if (/^%$|phần trăm|phan tram/.test(u)) return "pct";
+  if (/km\/s|km mỗi giây/.test(u)) return "km_s";
+  if (/m\/s\^?2/.test(u)) return "m_s2";
+  if (/m\/s|mét mỗi giây/.test(u)) return "m_s";
+  return u;
+}
+
+function extractSignedNumbers(text: string): ExtractedSignedNumber[] {
+  const results: ExtractedSignedNumber[] = [];
+  const unitPattern =
+    "(?:(?:triệu|tỷ|ty|million|billion)\\s*(?:độ\\s*)?°?\\s*[CK]|(?:triệu|tỷ|ty|million|billion)|(?:độ\\s*)?°\\s*C|kelvin|K|mV|milivôn|millivolt|km\\/s|m\\/s\\^?2|m\\/s|%)";
+
+  // Match signed/unsigned numbers with units, including Vietnamese verbal signs ("âm 70 milivôn", "dương 40 milivôn")
+  const numericRe = new RegExp(
+    `(?:(?<![\\p{L}\\p{N}])(âm|dương)\\s+|([+\\-−])\\s*)?(\\d+(?:[.,]\\d+)?)\\s*(${unitPattern})(?=$|[^\\p{L}\\p{N}])`,
+    "giu"
+  );
+  for (const m of text.matchAll(numericRe)) {
+    const idx = m.index ?? 0;
+    const verbalSign = m[1]?.toLowerCase();
+    const symbolSign = m[2];
+    const numStr = m[3]!;
+    const unitStr = m[4]!;
+    if ((symbolSign === "-" || symbolSign === "−") && isPrecededByNumericRange(text, idx)) {
+      continue;
+    }
+    const magnitude = parseLocalizedNumber(numStr);
+    if (!Number.isFinite(magnitude) || magnitude === 0) continue;
+    const sign: "+" | "-" =
+      verbalSign === "âm" || symbolSign === "-" || symbolSign === "−" ? "-" : "+";
+    results.push({
+      sign,
+      magnitude,
+      unitKey: normalizeUnitKey(unitStr),
+      raw: m[0].trim(),
+    });
+  }
+
+  return results;
+}
+
+const PROBABILITY_OR_COMPOSITION_RE =
+  /(?:xác\s*suất|xac\s*suat|probability|chiếm|chiem|thành\s*phần|thanh\s*phan|composition|hiệu\s*suất|hieu\s*suat|efficiency|chính\s*xác|chinh\s*xac|accuracy|tỷ\s*lệ|tỉ\s*lệ|ty\s*le|ti\s*le|nồng\s*độ|nong\s*do|độ\s*tinh\s*khiết|purity)/i;
+
+const RELATIVE_GROWTH_RE =
+  /(?:tăng|tang|gấp|gap|increase|growth|faster|nhanh\s*hơn|mạnh\s*hơn|cao\s*hơn|lớn\s*hơn|nhiều\s*hơn|vượt|speedup)/i;
+
+/**
+ * Skill 12 — Scientific Fact Check layer.
+ * Checks physically impossible values, contradictory signs between statPills and narration,
+ * and empty/missing scientific claims.
+ */
+export function runScientificFactCheck(
+  input: ScientificFactCheckInput
+): UnifiedVerificationIssue[] {
+  const issues: UnifiedVerificationIssue[] = [];
+  const seen = new Set<string>();
+
+  const pushIssue = (
+    severity: UnifiedVerificationSeverity,
+    message: string,
+    autoRepairable = false
+  ): void => {
+    const key = `${severity}::${message}`;
+    if (seen.has(key)) return;
+    seen.add(key);
+    issues.push({
+      layer: "scientific_fact_check",
+      severity,
+      message,
+      autoRepairable,
+    });
+  };
+
+  const pillTexts = (input.statPills ?? []).map(normalizeStatPillText).filter(Boolean);
+  const narrationTexts = (input.narrationTexts ?? []).map((t) => String(t ?? "").trim()).filter(Boolean);
+  const claimTexts = (input.claims ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
+
+  // 1. Check empty / missing scientific claims
+  if (claimTexts.length === 0) {
+    pushIssue(
+      "Medium",
+      `Missing or empty scientific claims for topic "${input.topic || "unknown"}"`,
+      false
+    );
+  }
+
+  const allSegments: Array<{ source: string; text: string }> = [
+    ...pillTexts.map((text, idx) => ({ source: `statPill[${idx}]`, text })),
+    ...narrationTexts.map((text, idx) => ({ source: `narration[${idx}]`, text })),
+    ...claimTexts.map((text, idx) => ({ source: `claim[${idx}]`, text })),
+  ];
+
+  // 2. Check physically impossible values across all text segments
+  const negKelvinRe = /([-−]\s*\d+(?:[.,]\d+)?)\s*(?:K|kelvin)(?=$|[^\p{L}\p{N}])/giu;
+  const negMillionTempRe =
+    /([-−]\s*\d+(?:[.,]\d+)?)\s*(?:triệu|tỷ|ty|million|billion)\s*(?:độ\s*)?°?\s*[CK](?=$|[^\p{L}\p{N}])/giu;
+  const negCelsiusRe = /([-−]\s*\d+(?:[.,]\d+)?)\s*(?:độ\s*)?°\s*C(?=$|[^\p{L}\p{N}])/giu;
+  const pctRe = /(\d+(?:[.,]\d+)?)\s*%/g;
+
+  for (const seg of allSegments) {
+    // 2a. Negative Kelvin (below absolute zero 0 K)
+    for (const m of seg.text.matchAll(negKelvinRe)) {
+      const idx = m.index ?? 0;
+      if (isPrecededByNumericRange(seg.text, idx)) continue;
+      const val = Math.abs(parseLocalizedNumber(m[1]!.replace(/[-−]/g, "")));
+      if (Number.isFinite(val) && val > 0) {
+        pushIssue(
+          "High",
+          `Physically impossible negative Kelvin temperature "${m[0].trim()}" in ${seg.source}`,
+          false
+        );
+      }
+    }
+
+    // 2b. Negative million/billion degree temperature (e.g. "-150 TRIỆU °C")
+    for (const m of seg.text.matchAll(negMillionTempRe)) {
+      const idx = m.index ?? 0;
+      if (isPrecededByNumericRange(seg.text, idx)) continue;
+      const val = Math.abs(parseLocalizedNumber(m[1]!.replace(/[-−]/g, "")));
+      if (Number.isFinite(val) && val > 0) {
+        pushIssue(
+          "High",
+          `Physically impossible negative extreme temperature "${m[0].trim()}" in ${seg.source}`,
+          false
+        );
+      }
+    }
+
+    // 2c. Celsius temperature below absolute zero (-273.15 °C)
+    for (const m of seg.text.matchAll(negCelsiusRe)) {
+      const idx = m.index ?? 0;
+      if (isPrecededByNumericRange(seg.text, idx)) continue;
+      const val = Math.abs(parseLocalizedNumber(m[1]!.replace(/[-−]/g, "")));
+      if (Number.isFinite(val) && val > 273.15) {
+        pushIssue(
+          "High",
+          `Physically impossible Celsius temperature below absolute zero ("${m[0].trim()}") in ${seg.source}`,
+          false
+        );
+      }
+    }
+
+    // 2d. Percentages > 100% for probability, composition, efficiency, or accuracy
+    for (const m of seg.text.matchAll(pctRe)) {
+      const pctVal = parseLocalizedNumber(m[1]!);
+      if (!Number.isFinite(pctVal) || pctVal <= 100) continue;
+      const idx = m.index ?? 0;
+      const windowStart = Math.max(0, idx - 60);
+      const windowEnd = Math.min(seg.text.length, idx + m[0].length + 40);
+      const contextWindow = seg.text.slice(windowStart, windowEnd);
+      if (
+        PROBABILITY_OR_COMPOSITION_RE.test(contextWindow) &&
+        !RELATIVE_GROWTH_RE.test(contextWindow)
+      ) {
+        pushIssue(
+          "High",
+          `Invalid percentage "${m[0]}" (> 100%) for probability/composition/efficiency in ${seg.source}`,
+          false
+        );
+      }
+    }
+  }
+
+  // 3. Contradictory signs between statPills and narrationTexts for the same number
+  if (pillTexts.length > 0 && narrationTexts.length > 0) {
+    const pillNums = pillTexts.flatMap(extractSignedNumbers);
+    const narrationNums = narrationTexts.flatMap(extractSignedNumbers);
+
+    for (const p of pillNums) {
+      for (const n of narrationNums) {
+        if (p.magnitude !== n.magnitude) continue;
+        if (p.sign === n.sign) continue;
+        const unitsCompatible =
+          (p.unitKey !== "" && p.unitKey === n.unitKey) ||
+          (p.unitKey === "million_c" && n.unitKey === "million") ||
+          (p.unitKey === "million" && n.unitKey === "million_c") ||
+          (p.unitKey === "" && n.unitKey !== "" && p.magnitude >= 10) ||
+          (n.unitKey === "" && p.unitKey !== "" && p.magnitude >= 10);
+        if (unitsCompatible) {
+          pushIssue(
+            "High",
+            `Contradictory sign between statPill ("${p.raw}") and narration ("${n.raw}") for magnitude ${p.magnitude}`,
+            false
+          );
+        }
+      }
+    }
+  }
+
+  return issues;
+}
+
+/**
+ * Runs all M8.11 content verification layers and returns a single unified report.
+ * Sets status="BLOCKED" and shouldAutoPublishToTikTok=false if any High issue is found.
+ */
+export function runUnifiedContentVerification(
+  input: UnifiedContentVerificationInput
+): UnifiedVerificationReport {
+  const checkedAt = new Date().toISOString();
+  const layersRun: string[] = [];
+  const issues: UnifiedVerificationIssue[] = [];
+
+  // Layer 1: Scientific Fact Check (Skill 12)
+  layersRun.push("scientific_fact_check");
+  const factIssues = runScientificFactCheck({
+    topic: input.topic,
+    domain: input.domain,
+    narrationTexts: input.narrationTexts,
+    statPills: input.statPills,
+    claims: input.claims,
+  });
+  issues.push(...factIssues);
+
+  // Layer 2: Vietnamese Subtitle Localization QA
+  if (input.subtitleCues !== undefined) {
+    layersRun.push("subtitle_localization");
+    const audit = auditVietnameseSubtitleCues(input.subtitleCues);
+    for (const pair of audit.splitPairs) {
+      issues.push({
+        layer: "subtitle_localization",
+        severity: "High",
+        message: `Split Vietnamese compound across subtitle cues: "${pair}"`,
+        autoRepairable: true,
+      });
+    }
+  }
+
+  // Layer 3: Visual Frame QA
+  if (input.visualFrameQa) {
+    layersRun.push("visual_frame_qa");
+    const vqa = input.visualFrameQa;
+    let recordedSpecific = false;
+    if (vqa.openingNotBlack === false) {
+      recordedSpecific = true;
+      issues.push({
+        layer: "visual_frame_qa",
+        severity: "High",
+        message: `Visual Frame QA: Opening frame at 0.0s is too dark/black (luma=${vqa.openingLuma})`,
+        autoRepairable: false,
+      });
+    }
+    if (vqa.scenesVisuallyDistinct === false) {
+      recordedSpecific = true;
+      issues.push({
+        layer: "visual_frame_qa",
+        severity: "High",
+        message: `Visual Frame QA: Consecutive scenes look visually identical (avgSceneDelta=${vqa.avgSceneDelta})`,
+        autoRepairable: false,
+      });
+    }
+    if (vqa.motionDetected === false) {
+      recordedSpecific = true;
+      issues.push({
+        layer: "visual_frame_qa",
+        severity: "Medium",
+        message: `Visual Frame QA: Low intra-scene motion detected (motionDelta=${vqa.motionDelta})`,
+        autoRepairable: false,
+      });
+    }
+    if (!recordedSpecific && vqa.status === "WARN" && vqa.warnings.length > 0) {
+      for (const w of vqa.warnings) {
+        issues.push({
+          layer: "visual_frame_qa",
+          severity: "Medium",
+          message: w,
+          autoRepairable: false,
+        });
+      }
+    }
+  }
+
+  // Layer 4: Grok Vision QA
+  if (input.grokVisionQa) {
+    layersRun.push("grok_vision_qa");
+    const gqa = input.grokVisionQa;
+    for (const f of gqa.findings) {
+      const loc = f.location ? ` (${f.location})` : "";
+      issues.push({
+        layer: "grok_vision_qa",
+        severity: f.severity,
+        message: `[${f.category}]${loc} ${f.finding}`,
+        autoRepairable: f.category === "subtitle" || f.category === "localization",
+      });
+    }
+    if (gqa.status === "BLOCKED" && gqa.findings.every((f) => f.severity !== "High")) {
+      issues.push({
+        layer: "grok_vision_qa",
+        severity: "High",
+        message: gqa.reviewerSummary || "Grok Vision QA returned BLOCKED status",
+        autoRepairable: false,
+      });
+    }
+  }
+
+  const highCount = issues.filter((i) => i.severity === "High").length;
+  const mediumCount = issues.filter((i) => i.severity === "Medium").length;
+  const lowCount = issues.filter((i) => i.severity === "Low").length;
+
+  const status: UnifiedVerificationReport["status"] =
+    highCount > 0 ? "BLOCKED" : mediumCount > 0 || lowCount > 0 ? "WARN" : "PASS";
+  const shouldAutoPublishToTikTok = highCount === 0;
+
+  const summary =
+    status === "PASS"
+      ? `Unified verification PASS (${layersRun.length} layers run, 0 issues). Auto-publish allowed.`
+      : status === "WARN"
+        ? `Unified verification WARN (${layersRun.length} layers run: 0 High, ${mediumCount} Medium, ${lowCount} Low). Auto-publish allowed with warnings.`
+        : `Unified verification BLOCKED (${layersRun.length} layers run: ${highCount} High, ${mediumCount} Medium, ${lowCount} Low). TikTok auto-publish blocked.`;
+
+  return {
+    status,
+    shouldAutoPublishToTikTok,
+    highCount,
+    mediumCount,
+    lowCount,
+    layersRun,
+    issues,
+    summary,
+    checkedAt,
+  };
+}

@@ -32,6 +32,10 @@ import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
+import {
+  runUnifiedContentVerification,
+  type UnifiedVerificationReport,
+} from "./unifiedContentVerifier.js";
 import { learnFromGrokVisionQa } from "./dynamicQaLearner.js";
 import {
   autoPublishToTikTok,
@@ -1170,6 +1174,19 @@ export class M811AutonomousCreatorService {
         job.grokVisionQa = grokVisionQa;
       }
 
+      const unifiedVerification: UnifiedVerificationReport = runUnifiedContentVerification({
+        topic: selection.selectedTopic,
+        domain: selection.domain,
+        subtitleCues:
+          m810Job.experience?.scenes.flatMap((sc) => sc.subtitleCues.map((c) => ({ text: c.text }))) ?? [],
+        narrationTexts:
+          m810Job.experience?.scenes.flatMap((sc) => sc.narrationSegments.map((n) => n.text)) ?? [],
+        statPills: [],
+        claims: job.research?.establishedFacts ?? [],
+        visualFrameQa,
+        grokVisionQa,
+      });
+
       // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
@@ -1300,16 +1317,16 @@ export class M811AutonomousCreatorService {
 
       let tiktokAutoPublish: M811TikTokAutoPublishResult | null = null;
       if (renderedMp4Path && isTikTokAutoPublishEnabled()) {
-        if (grokVisionQa && grokVisionQa.highCount > 0) {
+        if (!unifiedVerification.shouldAutoPublishToTikTok) {
           job.warnings.push(
-            `TikTok Auto-Publish skipped: Grok Vision QA still has ${grokVisionQa.highCount} High finding(s)`
+            `TikTok Auto-Publish skipped: Unified Verification ${unifiedVerification.status} (${unifiedVerification.highCount} High issue(s))`
           );
           tiktokAutoPublish = {
             enabled: true,
             attempted: false,
             published: false,
             privacyLevel: resolveTikTokPrivacyLevel(),
-            error: "Skipped due to High Grok Vision QA findings",
+            error: `Skipped by Unified Content Verification (${unifiedVerification.status}: ${unifiedVerification.highCount} High issue(s))`,
             checkedAt: new Date().toISOString(),
           };
         } else {
@@ -1343,6 +1360,7 @@ export class M811AutonomousCreatorService {
         qualityReport: qr,
         visualFrameQa,
         grokVisionQa,
+        unifiedVerification,
         tiktokAutoPublish,
         musicAttribution,
         knowledgeAndLearning,
