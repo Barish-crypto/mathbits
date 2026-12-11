@@ -4,6 +4,7 @@ import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import type { M87ComposedExperience } from "../m87/types.js";
+import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import {
   findCuratedStemSpec,
   resolveCuratedDiagramLabels,
@@ -101,6 +102,9 @@ export function resolveViralVisualMode(
   if (/double\s*slit|two\s*slit|khe\s*đôi|khe\s*doi|hai\s*khe|khe\s*kép|khe\s*kep|giao\s*thoa/.test(txt)) {
     return { visualMode: "doubleslit", sortMode: "merge_sort" };
   }
+  if (/quantum\s*comput|quantum\s*gate|máy\s*tính\s*lượng\s*tử|may\s*tinh\s*luong\s*tu/.test(txt)) {
+    return { visualMode: "concept", sortMode: "merge_sort" };
+  }
   if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|rối lượng tử|roi luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
     return { visualMode: "quantum", sortMode: "merge_sort" };
   }
@@ -152,7 +156,7 @@ export function resolveViralVisualMode(
   if (/\bdna\b|nhân đôi dna|nhan doi dna|dịch mã gen|dich ma gen/.test(txt)) {
     return { visualMode: "biology", sortMode: "merge_sort" };
   }
-  if (/atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(txt)) {
+  if (isChemistryOrbitalTopic(txt) || /atomic\s*structure|bohr|acid[- ]?base|\bph\s*(?:scale|=|level)|thang\s*ph|cấu trúc nguyên tử|nguyên tử bohr/.test(txt)) {
     return { visualMode: "chemistry", sortMode: "merge_sort" };
   }
   if (/black\s*hole|hố đen|ho den|lỗ đen|lo den|event\s*horizon|chân trời sự kiện|schwarzschild/.test(txt)) {
@@ -164,7 +168,7 @@ export function resolveViralVisualMode(
   if (/fibonacci|golden\s*ratio|tỉ lệ vàng|tỷ lệ vàng|ti le vang|ty le vang|xoắn ốc vàng|xoan oc vang/.test(txt)) {
     return { visualMode: "fibonacci", sortMode: "merge_sort" };
   }
-  if (/solar\s*system|kepler|planetary\s*orbit|hệ\s*mặt\s*trời|he\s*mat\s*troi|quỹ\s*đạo\s*hành\s*tinh|quy\s*dao\s*hanh\s*tinh/.test(txt)) {
+  if (isAstronomyOrbitalTopic(txt)) {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
   }
   // Domain fallbacks only use a domain visual when the topic actually matches that visual's subject.
@@ -413,6 +417,24 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/double\s*slit|two\s*slit|hai khe|khe kép|khe kep/.test(txt)) {
       return ["Bắn từng hạt lại ra vân sóng?!", "Đặt máy dò là vân sóng biến mất!"];
     }
+    if (/quantum\s*comput|quantum\s*gate|máy\s*tính\s*lượng\s*tử|may\s*tinh\s*luong\s*tu/.test(txt)) {
+      return ["1 Qubit vừa là 0 VỪA là 1?!", "Cổng lượng tử giao thoa ra sao?"];
+    }
+    if (/eigenvalue|eigenvector|trị riêng|tri rieng|vectơ riêng|vecto rieng/.test(txt)) {
+      return ["Ma trận xoay mọi hướng, trừ 1?", "Bí mật Trị riêng & Vectơ riêng!"];
+    }
+    if (/maxwell\s*'?s?\s*equation|phương trình maxwell|phuong trinh maxwell/.test(txt)) {
+      return ["4 phương trình Maxwell chứng minh", "ÁNH SÁNG chính là sóng điện từ!"];
+    }
+    if (/general\s*relativity|tương đối rộng|tuong doi rong/.test(txt)) {
+      return ["Trọng lực không phải lực hút?!", "Vật chất bẻ cong không-thời gian!"];
+    }
+    if (/turing\s*machine|halting\s*problem|máy turing|may turing|bài toán dừng|bai toan dung/.test(txt)) {
+      return ["Có bài toán máy tính BÓ TAY?!", "Nghịch lý Bài toán Dừng của Turing!"];
+    }
+    if (/plate\s*tectonic|subduction|kiến tạo mảng|kien tao mang/.test(txt)) {
+      return ["Lục địa đang trôi 1–10 cm/năm!", "Đới hút chìm tạo động đất ra sao?"];
+    }
     if (/quantum|entanglement|vướng víu lượng tử|vuong viu luong tu|lượng tử|luong tu|bell'?s?\s*inequality/.test(txt)) {
       return ["2 hạt cách nhau CẢ THIÊN HÀ", "vẫn đồng bộ tức thì nhờ lượng tử?"];
     }
@@ -422,10 +444,13 @@ export function getViralHookLines(topic: string, title: string, locale: M89Video
     if (/black\s*hole|event\s*horizon|schwarzschild|hố đen|chân trời sự kiện/.test(txt)) {
       return ["Nén Trái Đất thành Hố Đen:", "Nhỏ hơn 1 VIÊN BI 8.87mm?!"];
     }
+    if (isChemistryOrbitalTopic(txt)) {
+      return ["Obitan nguyên tử chồng lấn nhau", "tạo liên kết σ, π giữ chặt phân tử!"];
+    }
     if (/chem|atom|molecule|acid|base|\bph\b|hóa học|nguyên tử|phân tử/.test(txt)) {
       return ["Mỗi bậc pH thay đổi độ axit", "GẤP 10 LẦN — Bạn có biết?!"];
     }
-    if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt)) {
+    if (isAstronomyOrbitalTopic(txt)) {
       return ["Muốn thoát khỏi lực hút Sao Mộc?", "Tên lửa phải bay 59.5 km/GIÂY!"];
     }
   }
@@ -520,6 +545,13 @@ export async function renderViralMotionVideoOnly(params: {
       concept: [["LOẠI", "Minh họa khái niệm"], ["SỐ LIỆU", "Xem công thức"], ["NỘI DUNG", "Theo bài học"]],
     };
     let statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
+    if (visualMode === "chemistry" && isChemistryOrbitalTopic(`${experience.topic} ${experience.title}`)) {
+      statPills = [
+        ["OBITAN NGUYÊN TỬ", "1s (Cầu) & 2p (Tạ)"],
+        ["LIÊN KẾT LCAO", "σ, π vs σ*, π*"],
+        ["LAI HÓA CH₄", "sp³ (109.5°)"],
+      ];
+    }
     // For data-driven concept scenes, build topic-grounded pills & cards instead of generic boilerplate.
     const curatedStem = findCuratedStemSpec(`${experience.topic} ${experience.title}`);
     const curatedScene = curatedStem?.scenes[i % 3];
@@ -591,6 +623,8 @@ export async function renderViralMotionVideoOnly(params: {
       conceptKeyLine,
       diagramType: resolveCuratedDiagramType(curatedStem),
       diagramLabels: resolveCuratedDiagramLabels(curatedStem) ?? undefined,
+      // Centre label for the generic concept_map archetype (topic name, never invented data)
+      conceptCenter: shortTopicLabel,
     };
   });
 

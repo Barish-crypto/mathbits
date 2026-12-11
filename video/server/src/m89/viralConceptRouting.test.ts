@@ -190,6 +190,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
   it("All 36 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", () => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
+      "concept_map",
       "trie_prefix",
       "merkle_hash",
       "ring_hash",
@@ -328,7 +329,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
+      "archetypes = ('tree_nodes', 'concept_map', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
@@ -342,10 +343,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "            d1 = float(np.mean(np.abs(frames[1] - frames[0])))",
       "            d2 = float(np.mean(np.abs(frames[2] - frames[1])))",
       "            assert max(d1, d2) > 0.25, f'{dt} sc={sc_i} ({W}x{H}) static frame delta too low: {d1:.3f}, {d2:.3f}'",
-      "print('OK_ALL_35_ARCHETYPES')",
+      "print('OK_ALL_ARCHETYPES')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
-    assert.match(out, /OK_ALL_35_ARCHETYPES/);
+    assert.match(out, /OK_ALL_ARCHETYPES/);
   });
 
   it("REGRESSION m811_job_1796953642814_58765a: Monty Hall gets Vietnamese cover title and ZERO Calculus/domain caption hijacks across M31 TikTok integration", async () => {

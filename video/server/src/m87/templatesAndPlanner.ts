@@ -8,7 +8,12 @@
 import { buildCanonicalSemanticContext } from "../m81/semanticAdapter.js";
 import type { M81SemanticContext } from "../m81/types.js";
 import { planM83RenderMode } from "../m83/modePlanner.js";
-import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/unitsAndValidation.js";
+import {
+  classifyNonScienceTopicDomain,
+  detectScienceExperimentForTopic,
+  isAstronomyOrbitalTopic,
+  isChemistryOrbitalTopic,
+} from "../m85/unitsAndValidation.js";
 import { findCuratedStemSpec } from "./curatedStemRegistry.js";
 
 /** M8.2 simulation used for generic (non-science-keyword) topics, keyed by classified domain. */
@@ -167,7 +172,10 @@ export function selectTemplateForSemanticContext(ctx: M81SemanticContext, topicF
   if (/projectile|nem xien|gravity|newton|ideal gas|pendulum|con lac|kinematics|khi ly tuong|pv\s*=\s*nrt|entanglement|vuong\s*viu\s*luong\s*tu|roi\s*luong\s*tu|bell'?s?\s*inequality|double\s*slit|two\s*slit|khe\s*kep|hai\s*khe|khe\s*doi|chaos\s*theory|butterfly\s*effect|lorenz|ly\s*thuyet\s*hon\s*loan|hieu\s*ung\s*canh\s*buom/.test(topicFolded)) {
     return "physics_experiment";
   }
-  if (/solar system|orbit|kepler|planet|he\s*mat\s*troi|quy\s*dao\s*hanh\s*tinh|black\s*hole|event\s*horizon|schwarzschild|ho\s*den|lo\s*den|chan\s*troi\s*su\s*kien/.test(topicFolded)) {
+  if (isChemistryOrbitalTopic(topicFolded)) {
+    return "chemistry_demonstration";
+  }
+  if (isAstronomyOrbitalTopic(topicFolded)) {
     return "spatial_3d_exploration";
   }
   if (/chemical|atom|ph|acid|kinetics|reaction/.test(topicFolded)) {
@@ -1810,7 +1818,7 @@ export function buildSemanticExperiencePlan(
   // 4i. Quantum Entanglement — 3-scene blueprint (aligns qe_* localization)
   if (/entanglement|vuong\s*viu\s*luong\s*tu|roi\s*luong\s*tu|bell'?s?\s*inequality|epr\s*paradox/.test(f)) {
     const qeConcepts = [
-      "Non-Separable Bell State |Φ+⟩ = (|00⟩+|11⟩)/√2",
+      "Non-Separable Bell State |Φ+> = (|00>+|11>)/√2",
       "Bell / CHSH Inequality Violation (2√2 > 2)",
       "No-Communication Theorem (No FTL Signaling)",
     ];
@@ -1820,7 +1828,7 @@ export function buildSemanticExperiencePlan(
         statement: "Explain why an entangled Bell state links measurement outcomes of two separated particles instantly.",
         targetConcepts: [qeConcepts[0]!],
         masteryClaimAllowed: false,
-        assessmentHint: "Verify that |Φ+⟩ cannot be written as a product of two independent single-qubit states.",
+        assessmentHint: "Verify that |Φ+> cannot be written as a product of two independent single-qubit states.",
       },
       {
         objectiveId: "obj-qe-2",
@@ -1840,14 +1848,14 @@ export function buildSemanticExperiencePlan(
     const scenes: PlannedSceneBlueprint[] = [
       {
         sceneKey: "qe_spooky_pair",
-        title: "1. Entangled Bell Pair |Φ+⟩ Across Cosmic Distances",
+        title: "1. Entangled Bell Pair |Φ+> Across Cosmic Distances",
         purpose: "Introduce non-separable two-qubit spin correlation independent of spatial separation.",
         objectiveIndex: 0,
         concepts: [qeConcepts[0]!],
         executionPolicy: "fixed_duration",
         durationSec: 6,
         layout: "split_screen_explanation",
-        primaryVisualElement: "Entangled Bell State |Φ+⟩ = (|00⟩+|11⟩)/√2 Spin Correlation Stage",
+        primaryVisualElement: "Entangled Bell State |Φ+> = (|00>+|11>)/√2 Spin Correlation Stage",
         narrationScript:
           "Create an entangled pair of quantum particles and separate them across a galaxy: measuring the spin of one immediately determines the correlated state of its twin.",
         modelBinding: {
@@ -3078,7 +3086,75 @@ export function buildSemanticExperiencePlan(
     };
   }
 
-  if (!findCuratedStemSpec(topic) && /astro|solar|planet|kepler|orbit|thien\s*van|he\s*mat\s*troi|quy\s*dao\s*hanh\s*tinh/.test(f)) {
+  if (!findCuratedStemSpec(topic) && isChemistryOrbitalTopic(f)) {
+    const orbitalConcepts = [
+      "Atomic Orbitals (s & p Electron Probability Clouds)",
+      "Molecular Orbital Bonding (σ, π) vs Antibonding (σ*, π*)",
+      "Orbital Hybridization (sp, sp², sp³) & Molecular Geometry",
+    ];
+    return {
+      semanticContext,
+      title: `${topic} — Molecular & Atomic Orbitals Lab`,
+      description: `Interactive 3-scene chemistry experience covering s/p atomic orbitals, LCAO bonding (σ, π) vs antibonding (σ*, π*) molecular orbitals, and sp/sp²/sp³ hybridization.`,
+      domain: "chemistry",
+      templateId,
+      learningObjectives: [
+        { objectiveId: "obj-chem-orb-1", statement: "Visualize spherical s orbitals and dumbbell-shaped p atomic orbitals as 3D electron probability clouds.", targetConcepts: [orbitalConcepts[0]!], masteryClaimAllowed: false, assessmentHint: "Compare 1s spherical symmetry with 2p nodal plane." },
+        { objectiveId: "obj-chem-orb-2", statement: "Explain how constructive and destructive LCAO overlap produces bonding (σ, π) and antibonding (σ*, π*) molecular orbitals.", targetConcepts: [orbitalConcepts[1]!], masteryClaimAllowed: false, assessmentHint: "Compute bond order = (bonding − antibonding) / 2." },
+        { objectiveId: "obj-chem-orb-3", statement: "Relate sp, sp², and sp³ orbital hybridization to linear, trigonal planar, and tetrahedral molecular geometries.", targetConcepts: [orbitalConcepts[2]!], masteryClaimAllowed: false, assessmentHint: "Match CH4 (sp³, 109.5°) and C2H4 (sp², 120°)." },
+      ],
+      scenes: [
+        {
+          sceneKey: "chem_atomic_orbitals",
+          title: "1. Atomic Orbitals (s & p Electron Clouds)",
+          purpose: "Show quantum electron probability densities for spherical s and dumbbell-shaped p atomic orbitals.",
+          objectiveIndex: 0,
+          concepts: [orbitalConcepts[0]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "3D s/p Atomic Orbital Probability Cloud Diagram",
+          narrationScript: "Electrons do not trace flat rings; they occupy 3D quantum atomic orbitals — spherical s orbitals and dumbbell-shaped p orbitals.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "chem_molecular_bonding",
+          title: "2. Bonding (σ, π) vs Antibonding (σ*, π*) Orbitals",
+          purpose: "Demonstrate constructive LCAO overlap forming lower-energy bonding orbitals and destructive overlap forming antibonding nodes.",
+          objectiveIndex: 1,
+          concepts: [orbitalConcepts[1]!],
+          executionPolicy: "fixed_duration",
+          durationSec: 6,
+          layout: M87_TEMPLATE_REGISTRY[templateId].defaultLayout,
+          primaryVisualElement: "Molecular Orbital Energy Level & σ/π Overlap Diagram",
+          narrationScript: "When atomic orbitals overlap in phase, electron density builds between nuclei to form stable σ and π bonding molecular orbitals; out-of-phase overlap creates higher-energy σ* and π* antibonding orbitals.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+        {
+          sceneKey: "chem_orbital_hybridization",
+          title: "3. Orbital Hybridization (sp, sp², sp³)",
+          purpose: "Connect s/p orbital mixing to real molecular geometries such as tetrahedral CH4 (109.5°).",
+          objectiveIndex: 2,
+          concepts: [orbitalConcepts[2]!],
+          executionPolicy: "user_controlled",
+          durationSec: 6,
+          layout: "simulation_with_parameter_panel",
+          primaryVisualElement: "sp / sp² / sp³ Hybrid Orbital Geometry Visualizer",
+          narrationScript: "Mixing s and p atomic orbitals yields sp, sp², and sp³ hybrid orbitals that explain why methane forms a 109.5-degree tetrahedron.",
+          modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+          interactiveParameterIds: [],
+          blocksAutoAdvance: false,
+        },
+      ],
+      spatial3DPlan: { mode: m83Plan.recommendedMode, rationale: m83Rationale },
+    };
+  }
+
+  if (!findCuratedStemSpec(topic) && semanticContext.primaryDomain !== "chemistry" && isAstronomyOrbitalTopic(f)) {
     const astroConcepts = ["Orbital Speed v = sqrt(GM/r)", "Kepler's Second Law", "Escape Velocity v_esc = sqrt(2GM/R)"];
     return {
       semanticContext,
@@ -3257,6 +3333,21 @@ export function buildSemanticExperiencePlan(
       modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
       interactiveParameterIds: [],
       blocksAutoAdvance: true,
+    },
+    {
+      sceneKey: "gen_synthesis_applications",
+      title: `3. Key Takeaway & Applications (${topic})`,
+      purpose: `Synthesize the core intuition and real-world applications of ${topic}.`,
+      objectiveIndex: 1,
+      concepts: concepts.slice(0, 2),
+      executionPolicy: "fixed_duration",
+      durationSec: 6,
+      layout: "split_screen_explanation",
+      primaryVisualElement: `Concept Summary & Application Diagram (${topic})`,
+      narrationScript: `Now connect the underlying mechanism of ${topic} back to real-world systems and verify how changing key assumptions shifts the outcome.`,
+      modelBinding: { modelId, engineSource, initialParameters: {}, isExplanatoryIllustrationOnly: false },
+      interactiveParameterIds: [],
+      blocksAutoAdvance: false,
     },
   ];
 

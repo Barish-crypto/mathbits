@@ -50,7 +50,15 @@ export type CuratedDiagramType =
   | "electrolysis_cell"
   | "nuclear_fusion"
   | "airflow_foil"
-  | "pulsar_beam";
+  | "pulsar_beam"
+  | "concept_map";
+
+/**
+ * Truthful generic archetype for topics WITHOUT a curated spec.
+ * Nodes are labelled only with the scene's own concept cards (content the pipeline
+ * already produced), never with invented numbers or unrelated examples.
+ */
+export const GENERIC_DIAGRAM_TYPE: CuratedDiagramType = "concept_map";
 
 export interface CuratedStemTopicSpec {
   id: string;
@@ -101,8 +109,11 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
 };
 
 export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {
-  if (!spec) return "tree_nodes";
-  return spec.diagramType ?? DIAGRAM_TYPE_BY_ID[spec.id] ?? "tree_nodes";
+  // Only the Huffman spec may draw the Huffman tree. Everything else without a dedicated
+  // archetype gets the generic concept map (previously it silently drew a fixed Huffman
+  // tree with invented "A:45%" data on ~half of all autonomous topics).
+  if (!spec) return GENERIC_DIAGRAM_TYPE;
+  return spec.diagramType ?? DIAGRAM_TYPE_BY_ID[spec.id] ?? GENERIC_DIAGRAM_TYPE;
 }
 
 const CURATED_TITLE_VI_BY_ID: Record<string, string> = {
@@ -415,14 +426,14 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "mandelbrot_fractal",
     match: /mandelbrot|fractal/i,
     domain: "mathematics",
-    keyFormula: "KEY: z_(n+1) = z_n² + c  (z_0 = 0)  |  |z_n| <= 2 => Thuộc tập Mandelbrot",
+    keyFormula: "KEY: z(n+1) = z(n)² + c  (z₀ = 0)  |  |z(n)| <= 2 => Thuộc tập Mandelbrot",
     statPills: [["CÔNG THỨC", "z = z² + c"], ["NGƯỠNG THOÁT", "|z| > 2"], ["TÍNH CHẤT", "Tự đồng dạng vô hạn"]],
     scenes: [
       {
         title: "1. Công thức 5 ký tự sinh ra thế giới vô tận!",
-        purpose: "Chỉ lặp z_{n+1} = z_n² + c từ z_0 = 0 trên mặt phẳng phức để kiểm tra điểm có phân kỳ không.",
+        purpose: "Chỉ lặp z(n+1) = z(n)² + c từ z₀ = 0 trên mặt phẳng phức để kiểm tra điểm có phân kỳ không.",
         script: "Chỉ từ một phép lặp cực ngắn: z mới bằng z bình phương cộng c. Điểm nào lặp mãi không vượt bán kính 2 sẽ tô đen thành tập Mandelbrot!",
-        cards: ["Mỗi điểm ảnh là một số phức c = a + bi", "Bắt đầu z_0 = 0, lặp z_(n+1) = z_n² + c", "Nếu |z_n| > 2 => chạy ra vô cực; giữ giới hạn => thuộc tập"],
+        cards: ["Mỗi điểm ảnh là một số phức c = a + bi", "Bắt đầu z₀ = 0, lặp z(n+1) = z(n)² + c", "Nếu |z(n)| > 2 => chạy ra vô cực; giữ giới hạn => thuộc tập"],
       },
       {
         title: "2. Ranh giới phức tạp vô hạn — Phóng to mãi không hết!",
@@ -662,14 +673,14 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "diffusion_models",
     match: /diffusion\s*model/i,
     domain: "ai",
-    keyFormula: "KEY: Ảnh sạch x_0 -> Thêm nhiễu x_T -> Mạng dự đoán ε_θ(x_t, t) khử nhiễu",
+    keyFormula: "KEY: Ảnh sạch x₀ -> Thêm nhiễu x(T) -> Mạng dự đoán ε(x(t), t) khử nhiễu",
     statPills: [["CHIỀU THUẬN", "Thêm nhiễu Gauss"], ["CHIỀU NGƯỢC", "Khử nhiễu T bước"], ["ĐIỀU KHIỂN", "Prompt CLIP + CFG"]],
     scenes: [
       {
         title: "1. Phá nát ảnh thành nhiễu trắng để dạy AI đi ngược lại!",
         purpose: "Quá trình thuận thêm dần nhiễu Gauss qua T bước cho tới khi ảnh thành nhiễu thuần.",
         script: "Để học vẽ tranh, mô hình Diffusion cố tình rắc dần nhiễu Gauss lên ảnh thật qua hàng trăm bước cho tới khi biến thành nhiễu TV trắng tinh!",
-        cards: ["Bước thuận (Forward): x_t = √ᾱ_t · x_0 + √(1-ᾱ_t) · ε", "Biết chính xác lượng nhiễu ε vừa thêm ở từng bước t", "Ảnh gốc dần tan biến thành phân phối chuẩn N(0, I)"],
+        cards: ["Bước thuận (Forward): x(t) = √ᾱ(t) · x₀ + √(1-ᾱ(t)) · ε", "Biết chính xác lượng nhiễu ε vừa thêm ở từng bước t", "Ảnh gốc dần tan biến thành phân phối chuẩn N(0, I)"],
       },
       {
         title: "2. Khử nhiễu từng bước: Tạc bức ảnh từ đám mây nhiễu!",

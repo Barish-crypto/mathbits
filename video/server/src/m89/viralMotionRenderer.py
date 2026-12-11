@@ -1265,8 +1265,14 @@ def _draw_stem_diagram(
     scene_idx: int,
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
+    concept_nodes: "List[str] | None" = None,
+    concept_center: str = "",
 ) -> None:
-    """Renders 1 of 16 reusable 30fps animated STEM visual archetypes inside the top half of concept stage."""
+    """Renders 1 of reusable 30fps animated STEM visual archetypes inside the top half of concept stage.
+
+    `concept_nodes` / `concept_center` feed only the generic `concept_map` archetype so its labels
+    come from the scene's own content instead of invented data.
+    """
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
     cx, cy = (dx0 + dx1) // 2, (dy0 + dy1) // 2
@@ -3215,6 +3221,59 @@ def _draw_stem_diagram(
         draw.text((rx - 74, ry - 9), r_txt, font=fonts["mono_xs"], fill=(255, 255, 255))
         return
 
+    if diagram_type == "concept_map":
+        # Generic, truthful concept map for topics without a dedicated archetype.
+        # Centre = topic label; 3 satellites = THIS scene's own concept cards (no invented numbers).
+        def _clamp(v: int, lo: int, hi: int) -> int:
+            return max(lo, min(hi, v))
+
+        def _fit_txt(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
+            s = " ".join(str(txt).split())
+            if draw.textbbox((0, 0), s, font=fnt)[2] <= max_w:
+                return s
+            lo, hi, best = 1, len(s), "…"
+            while lo <= hi:
+                mid = (lo + hi) // 2
+                cand = s[:mid].rstrip() + "…"
+                if draw.textbbox((0, 0), cand, font=fnt)[2] <= max_w:
+                    best = cand
+                    lo = mid + 1
+                else:
+                    hi = mid - 1
+            return best
+
+        nodes = [" ".join(str(s).split()) for s in (concept_nodes or []) if str(s).strip()][:3]
+        while len(nodes) < 3:
+            nodes.append(f"Ý {len(nodes) + 1}")
+        center_txt = " ".join(str(concept_center or "KHÁI NIỆM CỐT LÕI").split())[:26]
+        node_w = min(int(dw * 0.46), 340)
+        node_h = 58
+        rx = min(int(dw * 0.36), dw // 2 - node_w // 2 - 14)
+        ry = min(int(dh * 0.36), dh // 2 - node_h // 2 - 12)
+        pts = [(cx, cy - ry), (cx + rx, cy + int(ry * 0.9)), (cx - rx, cy + int(ry * 0.9))]
+        pts = [(_clamp(px, dx0 + node_w // 2 + 8, dx1 - node_w // 2 - 8), _clamp(py, dy0 + node_h // 2 + 6, dy1 - node_h // 2 - 6)) for px, py in pts]
+        active = int(t * 1.1) % 3
+        for k, (px, py) in enumerate(pts):
+            draw.line([(cx, cy), (px, py)], fill=slate, width=3)
+            phase = (t * 0.55 + k / 3.0) % 1.0
+            ex, ey = int(cx + (px - cx) * phase), int(cy + (py - cy) * phase)
+            draw.ellipse([ex - 6, ey - 6, ex + 6, ey + 6], fill=gold)
+        # Centre node (topic)
+        cw, ch = node_w + 24, node_h + 8
+        draw.rounded_rectangle([cx - cw // 2, cy - ch // 2, cx + cw // 2, cy + ch // 2], radius=14, fill=(16, 52, 46), outline=accent, width=3)
+        ct = _fit_txt(center_txt, fonts["bold_sm"], cw - 28)
+        cbb = draw.textbbox((0, 0), ct, font=fonts["bold_sm"])
+        draw.text((cx - (cbb[2] - cbb[0]) // 2, cy - (cbb[3] - cbb[1]) // 2 - cbb[1]), ct, font=fonts["bold_sm"], fill=(240, 253, 250))
+        # Satellite nodes (this scene's concept cards); one pulses at a time
+        for k, (px, py) in enumerate(pts):
+            is_on = k == active
+            draw.rounded_rectangle([px - node_w // 2, py - node_h // 2, px + node_w // 2, py + node_h // 2], radius=12,
+                                   fill=(15, 23, 42), outline=gold if is_on else mint, width=3 if is_on else 2)
+            st = _fit_txt(nodes[k], fonts["reg_sm"], node_w - 26)
+            sbb = draw.textbbox((0, 0), st, font=fonts["reg_sm"])
+            draw.text((px - (sbb[2] - sbb[0]) // 2, py - (sbb[3] - sbb[1]) // 2 - sbb[1]), st, font=fonts["reg_sm"], fill=(241, 245, 249))
+        return
+
     # Default: "tree_nodes" — Mathematically exact asymmetric Huffman Frequency Prefix-Code Tree
     # A(45%) -> "0" (1 bit!), D(30%) -> "10" (2 bits), B(13%) -> "110" (3 bits), C(12%) -> "111" (3 bits)
     n_100 = (dx0 + int(dw * 0.42), dy0 + 42)
@@ -3301,7 +3360,7 @@ def draw_concept_stage(
     while len(cards) < 3:
         cards.append(f"Bước {len(cards) + 1}: Phân tích khái niệm")
 
-    diagram_type = str(meta.get("diagramType") or "tree_nodes")
+    diagram_type = str(meta.get("diagramType") or "concept_map")
 
     def fit_line(txt: str, fnt: ImageFont.ImageFont, max_w: int) -> str:
         s = txt.strip()
@@ -3348,7 +3407,18 @@ def draw_concept_stage(
     diag_top = y0 + 54
     diag_h = max(110, int(h * 0.36))
     diag_bot = diag_top + diag_h
-    _draw_stem_diagram(draw, (x0 + pad, diag_top, x1 - pad, diag_bot), diagram_type, t, t_norm, scene_idx, accent, fonts)
+    _draw_stem_diagram(
+        draw,
+        (x0 + pad, diag_top, x1 - pad, diag_bot),
+        diagram_type,
+        t,
+        t_norm,
+        scene_idx,
+        accent,
+        fonts,
+        concept_nodes=cards,
+        concept_center=str(meta.get("conceptCenter") or ""),
+    )
     diag_labels = meta.get("diagramLabels") or []
     if isinstance(diag_labels, list) and len(diag_labels) >= 2 and diagram_type != "three_doors":
         lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
@@ -3363,7 +3433,11 @@ def draw_concept_stage(
         if lbl_r:
             rb = draw.textbbox((0, 0), lbl_r, font=fonts["mono_xs"])
             rw = rb[2] - rb[0]
-            draw.text((x1 - pad - 24 - rw, diag_bot - 22), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
+            if diagram_type == "mandelbrot_set":
+                draw.rounded_rectangle([x1 - pad - 38 - rw, diag_bot - 46, x1 - pad - 22, diag_bot - 22], radius=6, fill=(8, 12, 24))
+                draw.text((x1 - pad - 30 - rw, diag_bot - 44), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
+            else:
+                draw.text((x1 - pad - 24 - rw, diag_bot - 22), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
 
     # Bottom 3 compact animated concept step cards (~54% of stage height)
     active_step = min(2, int(max(0.0, min(0.999, t_norm)) * 3.0))
@@ -3975,11 +4049,14 @@ def draw_chemistry_stage(
     scene_idx: int,
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
+    orbital_mode: bool = False,
 ) -> None:
     """3 distinct 30fps Chemistry stages:
-      - Scene 0: Bohr Atomic Model (orbiting K/L shell electrons around proton-neutron nucleus)
-      - Scene 1: Live pH Scale 0..14 Acid-Neutral-Base indicator & [H+] readout
-      - Scene 2: Balanced Molecular Reaction 2H2 + O2 -> 2H2O with glowing atoms
+      - Default Chemistry: Bohr Atomic Model -> pH Scale 0..14 -> 2H2 + O2 -> 2H2O
+      - Molecular/Atomic Orbital Mode:
+          Scene 0: 1s spherical & 2p dumbbell atomic orbital probability clouds
+          Scene 1: LCAO constructive σ bonding vs destructive σ* antibonding orbitals
+          Scene 2: sp / sp² / sp³ orbital hybridization (CH4 tetrahedral 109.5°)
     """
     x0, y0, x1, y1 = rect
     w = x1 - x0
@@ -3987,6 +4064,109 @@ def draw_chemistry_stage(
     stage = int(scene_idx) % 3
     cx = (x0 + x1) // 2
     cy = y0 + int(h * 0.50)
+
+    if orbital_mode:
+        if stage == 0:
+            draw.text((x0 + 26, y0 + 20), "OBITAN NGUYÊN TỬ: 1s (CẦU) & 2p (QUẢ TẠ)", font=fonts["mono_sm"], fill=accent)
+            # Left: 1s spherical quantum probability cloud
+            sx = x0 + int(w * 0.28)
+            pulse = 1.0 + 0.05 * math.sin(t * 2.6)
+            for k, col in [(1.0, (14, 116, 144)), (0.76, (56, 189, 248)), (0.50, (125, 211, 252))]:
+                rr = int(min(w, h) * 0.17 * k * pulse)
+                draw.ellipse((sx - rr, cy - rr, sx + rr, cy + rr), outline=col, width=3)
+            # Sample electron probability dots around 1s
+            for i in range(18):
+                ang = t * 1.1 + i * 2.39996
+                rad = min(w, h) * 0.14 * (0.28 + 0.68 * ((i * 37) % 100) / 100.0)
+                ex = int(sx + rad * math.cos(ang))
+                ey = int(cy + rad * math.sin(ang))
+                draw.ellipse((ex - 3, ey - 3, ex + 3, ey + 3), fill=(186, 230, 253))
+            draw.ellipse((sx - 10, cy - 10, sx + 10, cy + 10), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+            draw.text((sx - 38, cy + int(min(w, h) * 0.21)), "Obitan 1s (+)", font=fonts["mono_xs"], fill=(56, 189, 248))
+
+            # Right: 2p dumbbell lobes (+ and - wave phase) with nodal plane
+            px = x0 + int(w * 0.72)
+            lobe_r = int(min(w, h) * 0.135 * (1.0 + 0.04 * math.cos(t * 2.6)))
+            offset = int(lobe_r * 1.06)
+            # Nodal plane vertical dashed line
+            for ny in range(cy - int(min(w, h) * 0.22), cy + int(min(w, h) * 0.22), 14):
+                draw.line((px, ny, px, min(cy + int(min(w, h) * 0.22), ny + 7)), fill=(148, 163, 184), width=2)
+            # Left lobe (+) cyan
+            draw.ellipse((px - offset - lobe_r, cy - int(lobe_r * 0.85), px - offset + lobe_r, cy + int(lobe_r * 0.85)), fill=(14, 116, 144), outline=(56, 189, 248), width=3)
+            draw.text((px - offset - 8, cy - 12), "+", font=fonts["mono_sm"], fill=(255, 255, 255))
+            # Right lobe (-) violet
+            draw.ellipse((px + offset - lobe_r, cy - int(lobe_r * 0.85), px + offset + lobe_r, cy + int(lobe_r * 0.85)), fill=(91, 33, 182), outline=(192, 132, 252), width=3)
+            draw.text((px + offset - 6, cy - 12), "−", font=fonts["mono_sm"], fill=(255, 255, 255))
+            draw.ellipse((px - 8, cy - 8, px + 8, cy + 8), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+            draw.text((px - 62, cy + int(min(w, h) * 0.21)), "Obitan 2p (mặt nút)", font=fonts["mono_xs"], fill=(192, 132, 252))
+            draw.text((x0 + 26, y1 - 42), "Mật độ xác suất electron |ψ|² — KHÔNG phải quỹ đạo phẳng", font=fonts["mono_xs"], fill=(203, 213, 225))
+            return
+
+        if stage == 1:
+            draw.text((x0 + 26, y0 + 20), "TỔ HỢP LCAO: LIÊN KẾT σ & PHẢN LIÊN KẾT σ*", font=fonts["mono_sm"], fill=(52, 211, 153))
+            # Top band: Constructive overlap -> sigma bonding orbital
+            y_bond = y0 + int(h * 0.34)
+            sep = int(w * (0.14 - 0.03 * math.sin(t * 2.0)))
+            cloud_rx = int(sep + w * 0.13)
+            cloud_ry = int(h * 0.115)
+            draw.ellipse((cx - cloud_rx, y_bond - cloud_ry, cx + cloud_rx, y_bond + cloud_ry), fill=(6, 95, 70), outline=(52, 211, 153), width=3)
+            # High electron density core between nuclei
+            draw.ellipse((cx - sep // 2 - 16, y_bond - cloud_ry // 2, cx + sep // 2 + 16, y_bond + cloud_ry // 2), fill=(16, 185, 129))
+            for nx in (cx - sep, cx + sep):
+                draw.ellipse((nx - 12, y_bond - 12, nx + 12, y_bond + 12), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+                draw.text((nx - 6, y_bond - 9), "+", font=fonts["mono_xs"], fill=(255, 255, 255))
+            draw.text((x0 + 28, y_bond - cloud_ry - 24), "σ Liên kết (cùng pha: E thấp, bền vững)", font=fonts["mono_xs"], fill=(52, 211, 153))
+
+            # Bottom band: Destructive overlap -> sigma* antibonding orbital with nodal plane
+            y_anti = y0 + int(h * 0.67)
+            sep_a = int(w * 0.15)
+            lobe_w = int(w * 0.11)
+            lobe_h = int(h * 0.095)
+            # Nodal plane in center
+            for ny in range(y_anti - lobe_h - 10, y_anti + lobe_h + 10, 12):
+                draw.line((cx, ny, cx, min(y_anti + lobe_h + 10, ny + 6)), fill=(251, 191, 36), width=2)
+            # Left lobe (+) pushed outward
+            draw.ellipse((cx - sep_a - lobe_w, y_anti - lobe_h, cx - sep_a + lobe_w // 2, y_anti + lobe_h), fill=(14, 116, 144), outline=(56, 189, 248), width=3)
+            # Right lobe (-) pushed outward
+            draw.ellipse((cx + sep_a - lobe_w // 2, y_anti - lobe_h, cx + sep_a + lobe_w, y_anti + lobe_h), fill=(124, 45, 18), outline=(251, 146, 60), width=3)
+            for nx in (cx - sep_a, cx + sep_a):
+                draw.ellipse((nx - 12, y_anti - 12, nx + 12, y_anti + 12), fill=(244, 63, 94), outline=(255, 255, 255), width=2)
+            draw.text((x0 + 28, y_anti - lobe_h - 24), "σ* Phản liên kết (ngược pha: mặt nút giữa 2 hạt nhân)", font=fonts["mono_xs"], fill=(251, 146, 60))
+            draw.text((x0 + 26, y1 - 42), "Bậc liên kết = (n_liên kết − n_phản liên kết) / 2", font=fonts["mono_xs"], fill=(203, 213, 225))
+            return
+
+        # Stage 2: sp / sp2 / sp3 Orbital Hybridization (CH4 tetrahedral 109.5°)
+        draw.text((x0 + 26, y0 + 20), "LAI HÓA OBITAN: sp (180°) | sp² (120°) | sp³ (109.5°)", font=fonts["mono_sm"], fill=(167, 139, 250))
+        rad_len = int(min(w, h) * 0.27)
+        rot = t * 0.65
+        # 4 tetrahedral vertices projected into 2D
+        verts_3d = [
+            (0.0, -1.0, 0.0),
+            (0.9428, 0.3333, 0.0),
+            (-0.4714, 0.3333, 0.8165),
+            (-0.4714, 0.3333, -0.8165),
+        ]
+        projected = []
+        for vx, vy, vz in verts_3d:
+            rx = vx * math.cos(rot) - vz * math.sin(rot)
+            rz = vx * math.sin(rot) + vz * math.cos(rot)
+            px = int(cx + rx * rad_len)
+            py = int(cy + vy * rad_len * 0.92 + rz * 16)
+            projected.append((rz, px, py))
+        projected.sort(key=lambda item: item[0])
+        for rz, px, py in projected:
+            col = (52, 211, 153) if rz >= 0 else (56, 189, 248)
+            mid_x = int(cx + (px - cx) * 0.56)
+            mid_y = int(cy + (py - cy) * 0.56)
+            draw.line((cx, cy, px, py), fill=col, width=4)
+            lobe_r = 22 if rz >= 0 else 17
+            draw.ellipse((mid_x - lobe_r, mid_y - lobe_r, mid_x + lobe_r, mid_y + lobe_r), fill=(30, 58, 138), outline=col, width=3)
+            draw.ellipse((px - 15, py - 15, px + 15, py + 15), fill=(14, 165, 233), outline=(255, 255, 255), width=2)
+            draw.text((px - 6, py - 9), "H", font=fonts["mono_xs"], fill=(255, 255, 255))
+        draw.ellipse((cx - 22, cy - 22, cx + 22, cy + 22), fill=(244, 63, 94), outline=(255, 255, 255), width=3)
+        draw.text((cx - 7, cy - 11), "C", font=fonts["mono_sm"], fill=(255, 255, 255))
+        draw.text((x0 + 26, y1 - 42), "Metan CH₄: 4 obitan lai hóa sp³ tạo góc tứ diện 109.5°", font=fonts["mono_xs"], fill=(52, 211, 153))
+        return
 
     if stage == 0:
         draw.text((x0 + 28, y0 + 22), "CẤU TẠO NGUYÊN TỬ BOHR (CARBON Z=6)", font=fonts["mono_sm"], fill=accent)
@@ -9029,6 +9209,33 @@ def main() -> None:
         "concept": "KEY: Khái niệm cốt lõi -> Công thức & số liệu trong bài",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
+    if visual_mode == "chemistry":
+        _spec_chem_probe = " ".join([
+            str(spec.get("topic", "")),
+            str(spec.get("title", "")),
+            " ".join(str(x) for x in hook_lines),
+            " ".join(f"{s.get('sceneKey', '')} {s.get('title', '')} {s.get('purpose', '')}" for s in scenes),
+        ]).lower()
+        if any(k in _spec_chem_probe for k in ("orbital", "obitan", "hybrid", "lai hóa", "lai hoa")):
+            takeaway_str = "KEY: Obitan 1s/2p | LCAO σ, π vs σ*, π* | Lai hóa sp³ (109.5°)"
+    elif visual_mode == "concept":
+        _spec_concept_probe = " ".join([
+            str(spec.get("topic", "")),
+            str(spec.get("title", "")),
+            " ".join(str(x) for x in hook_lines),
+        ]).lower()
+        if any(k in _spec_concept_probe for k in ("quantum comput", "máy tính lượng tử", "may tinh luong tu", "quantum gate")):
+            takeaway_str = "KEY: |psi> = a|0> + b|1> | |a|^2 + |b|^2 = 1 | Cổng H, CNOT"
+        elif any(k in _spec_concept_probe for k in ("eigenvalue", "eigenvector", "trị riêng", "vectơ riêng")):
+            takeaway_str = "KEY: A·v = λ·v (v ≠ 0) | det(A - λI) = 0"
+        elif "maxwell" in _spec_concept_probe:
+            takeaway_str = "KEY: div E = ρ/ε₀ | curl E = -∂B/∂t | c = 1/√(μ₀ε₀)"
+        elif any(k in _spec_concept_probe for k in ("general relativity", "tương đối rộng")):
+            takeaway_str = "KEY: G_μν + Λg_μν = (8πG/c⁴)T_μν | GPS +38 μs/ngày"
+        elif any(k in _spec_concept_probe for k in ("turing", "halting", "bài toán dừng")):
+            takeaway_str = "KEY: δ(q, s) -> (q', s', L/R) | Bài toán Dừng bất khả quyết"
+        elif any(k in _spec_concept_probe for k in ("plate tectonic", "subduction", "kiến tạo mảng", "hút chìm")):
+            takeaway_str = "KEY: Mảng trôi 1–10 cm/năm | Đới hút chìm -> Rãnh & Núi lửa"
 
     ffmpeg_cmd = [
         "ffmpeg", "-y", "-v", "error",
@@ -9149,7 +9356,9 @@ def main() -> None:
         elif visual_mode == "mathematics":
             draw_calculus_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "chemistry":
-            draw_chemistry_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+            chem_probe = f"{spec.get('topic', '')} {spec.get('title', '')} {sc.get('sceneKey', '')} {sc.get('title', '')}".lower()
+            is_orbital_chem = any(k in chem_probe for k in ("orbital", "obitan", "hybrid", "lai hóa", "lai hoa"))
+            draw_chemistry_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts, orbital_mode=is_orbital_chem)
         elif visual_mode == "astronomy":
             draw_astronomy_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "genetic":
