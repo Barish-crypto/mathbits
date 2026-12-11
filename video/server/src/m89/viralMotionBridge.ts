@@ -20,6 +20,8 @@ import {
   localizeSceneContent,
   localizeTopicTitle,
   localizeViralConceptCardLine,
+  localizeViralStatPillValue,
+  resolveCuratedSceneKeyLine,
   type M89VideoLocale,
 } from "./videoLocalization.js";
 
@@ -591,10 +593,20 @@ export async function renderViralMotionVideoOnly(params: {
         conceptCards.push(fallbackSteps[conceptCards.length]!);
       }
     }
-    const conceptKeyLine = curatedStem ? curatedStem.keyFormula : `KEY: ${hookFull || experience.topic}`;
+    const conceptKeyLine = curatedStem
+      ? resolveCuratedSceneKeyLine(curatedStem.keyFormula, i)
+      : `KEY: ${hookFull || experience.topic}`;
     if (visualMode === "concept") {
       if (curatedStem) {
-        statPills = curatedStem.statPills.map(([k, v]) => [k, v] as [string, string]);
+        const pillTriplet = curatedStem.statPills.map(
+          ([k, v]) =>
+            [localizeMetricLabel(k, locale), localizeViralStatPillValue(v, locale)] as [string, string]
+        );
+        const offset = i % pillTriplet.length;
+        statPills =
+          offset === 0
+            ? pillTriplet
+            : ([...pillTriplet.slice(offset), ...pillTriplet.slice(0, offset)] as Array<[string, string]>);
       } else {
         const focusLabel = cleanConcepts[0] ?? (i === 0 ? "Cơ chế cốt lõi" : i === 1 ? "Tham số & quy luật" : "Ứng dụng thực tế");
         statPills = [

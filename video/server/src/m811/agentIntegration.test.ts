@@ -15,6 +15,8 @@ import {
   auditVietnameseSubtitleCues,
   localizeTopicTitle,
   localizeViralConceptCardLine,
+  localizeViralStatPillValue,
+  resolveCuratedSceneKeyLine,
   repairVietnameseCueBoundaries,
   splitViralVietnameseCues,
 } from "../m89/videoLocalization.js";
@@ -178,11 +180,30 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(cues[1]!.text, /^kết tụ/);
   });
 
+  it("localizeViralStatPillValue replaces leading tilde with ≈ for Vietnamese pills", () => {
+    assert.match(localizeViralStatPillValue("~150 TRIỆU °C", "vi"), /^≈\s*150/);
+    assert.equal(localizeViralStatPillValue("~50% BIT ĐẢO", "en"), "~50% BIT ĐẢO");
+    assert.equal(localizeViralStatPillValue("-70 mV", "vi"), "-70 mV");
+  });
+
+  it("resolveCuratedSceneKeyLine rotates pipe-separated KEY takeaways per scene", () => {
+    const key = "KEY: A -> B  |  E = mc²  |  Q > 1";
+    assert.equal(resolveCuratedSceneKeyLine(key, 0), "KEY: A -> B");
+    assert.equal(resolveCuratedSceneKeyLine(key, 1), "E = mc²");
+    assert.equal(resolveCuratedSceneKeyLine(key, 2), "Q > 1");
+    assert.equal(resolveCuratedSceneKeyLine("KEY: solo", 4), "KEY: solo");
+  });
+
   it("localizeViralConceptCardLine strips English STEM labels for Vietnamese on-screen cards", () => {
     const raw = "Tái kết hợp (Recombination): Plasma đục -> Khí Hydro trong suốt";
     const vi = localizeViralConceptCardLine(raw, "vi");
     assert.doesNotMatch(vi, /Recombination/i);
     assert.match(vi, /Tái kết hợp/i);
+    assert.match(
+      localizeViralConceptCardLine("Nung Plasma ~150 triệu °C (Tokamak ITER)", "vi"),
+      /≈150/
+    );
+    assert.match(localizeViralConceptCardLine("Cột mốc: NIF (2022) đạt Q > 1", "vi"), /NIF \(laser Mỹ\)/);
     assert.equal(localizeViralConceptCardLine("Photon escapes", "en"), "Photon escapes");
     const cmbTitle = localizeTopicTitle("Cosmic Microwave Background Big Bang", "Cosmic Microwave Background Big Bang", "vi");
     assert.match(cmbTitle, /Bức xạ/i);

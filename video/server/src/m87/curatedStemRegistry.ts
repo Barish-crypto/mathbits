@@ -591,7 +591,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /nuclear\s*fusion/i,
     domain: "physics",
     keyFormula: "KEY: D + T -> He-4 + n + 17.6 MeV  |  E = Δm · c²",
-    statPills: [["NHIỆT ĐỘ", "~150 TRIỆU °C"], ["NĂNG LƯỢNG", "17.6 MeV / phản ứng"], ["CHẤT THẢI", "Heli — 0 CO2"]],
+    statPills: [["NHIỆT ĐỘ", "≈150 triệu °C"], ["NĂNG LƯỢNG", "17.6 MeV / phản ứng"], ["CHẤT THẢI", "Heli — 0 CO₂"]],
     scenes: [
       {
         title: "1. Ép 2 hạt nhân Hydro hợp nhất thành Heli như Mặt Trời!",
@@ -1010,7 +1010,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Bức ảnh 'em bé' của vũ trụ lúc mới 380.000 năm tuổi!",
         purpose: "Trước 380.000 năm, vũ trụ là sương mù plasma đục; khi nguội xuống 3000K ánh sáng mới thoát ra.",
         script: "380.000 năm sau Big Bang, vũ trụ nguội xuống 3.000 độ K để electron kết hợp với hạt nhân. Lớp sương mù tan biến, giải phóng luồng ánh sáng cổ xưa nhất!",
-        cards: ["Tái kết hợp (Recombination): Plasma đục -> Khí Hydro trong suốt", "Photon thoát tự do bay khắp vũ trụ suốt 13.8 tỷ năm", "Phát hiện tình cờ năm 1964 bởi Penzias & Wilson (Nobel 1978)"],
+        cards: ["Tái kết hợp: Plasma đục -> Khí hydro trong suốt", "Hạt photon thoát tự do bay khắp vũ trụ suốt 13.8 tỷ năm", "Phát hiện tình cờ năm 1964 bởi Penzias & Wilson (Nobel 1978)"],
       },
       {
         title: "2. Vũ trụ giãn nở 1.100 lần — Ánh sáng nguội về 2.725 K!",

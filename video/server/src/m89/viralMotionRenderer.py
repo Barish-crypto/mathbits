@@ -3532,6 +3532,29 @@ def draw_concept_stage(
             else:
                 draw.text((x1 - pad - 24 - rw, diag_bot - 22), lbl_r, font=fonts["mono_xs"], fill=(250, 204, 21))
 
+    # When the top diagram already renders the same 3 concept cards (process flow / concept map),
+    # skip the bottom numbered list to avoid duplicate blocks in one scene.
+    # Skip bottom numbered cards when the top diagram already labels the same 3 concept steps.
+    _SKIP_BOTTOM_DEDICATED_SCENE1 = frozenset({"nuclear_fusion"})
+    diagram_reuses_card_text = (
+        scene_role == 1
+        or scene_role == 2
+        or (scene_role == 0 and diagram_type == "concept_map")
+        or (scene_role == 0 and diagram_type in _SKIP_BOTTOM_DEDICATED_SCENE1)
+    )
+
+    if diagram_reuses_card_text:
+        foot = str(meta.get("conceptKeyLine") or meta.get("conceptSummary") or "").strip()
+        if foot:
+            fy = min(y1 - 36, diag_bot + 28)
+            draw.text(
+                (x0 + pad, fy),
+                fit_line(foot, fonts["mono_xs"], w - 2 * pad),
+                font=fonts["mono_xs"],
+                fill=(203, 213, 225),
+            )
+        return
+
     # Bottom 3 compact animated concept step cards (~54% of stage height)
     active_step = min(2, int(max(0.0, min(0.999, t_norm)) * 3.0))
     top_y = diag_bot + 16
@@ -9536,6 +9559,8 @@ def main() -> None:
                 max_pill_txt_w = max(40, p_w - 36)
                 pk_fit = fit_single_line_px(pk, fonts["mono_xs"], max_pill_txt_w)
                 pv_raw = str(pv or "").strip()
+                if pv_raw.startswith("~"):
+                    pv_raw = "\u2248 " + pv_raw[1:].lstrip()
                 pv_font = fonts["bold_sm"] if draw.textbbox((0, 0), pv_raw, font=fonts["bold_sm"])[2] <= max_pill_txt_w else fonts["bold_xs"]
                 pv_fit = fit_single_line_px(pv_raw, pv_font, max_pill_txt_w)
                 draw.text((px + 26, p_top + 12), pk_fit, font=fonts["mono_xs"], fill=(148, 163, 184))

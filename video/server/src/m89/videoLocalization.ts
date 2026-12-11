@@ -1035,16 +1035,41 @@ const VI_COMPOUND_PAIRS = new Set([
   "big bang",
 ]);
 
+/** Normalize approximate-prefix glyphs for on-screen pills (tilde reads as minus in bold UI fonts). */
+export function localizeViralStatPillValue(rawVal: string, locale: M89VideoLocale = DEFAULT_M89_VIDEO_LOCALE): string {
+  const base = localizeMetricValue(rawVal, locale);
+  if (locale !== "vi") return base;
+  return base.replace(/^~\s*/, "\u2248 ");
+}
+
+/** Per-scene KEY footer line when a curated stem exposes multiple pipe-separated takeaways. */
+export function resolveCuratedSceneKeyLine(keyFormula: string, sceneIndex: number): string {
+  const parts = keyFormula
+    .split(/\s*\|\s*/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.length <= 1) return keyFormula;
+  return parts[sceneIndex % parts.length]!;
+}
+
 /** Localize on-screen viral concept card / diagram node text for Vietnamese exports. */
 export function localizeViralConceptCardLine(text: string, locale: M89VideoLocale): string {
   if (locale !== "vi") return text;
   let s = String(text || "").trim();
   if (!s) return s;
+  s = s.replace(/~\s*(\d)/g, "\u2248$1");
   s = s.replace(/\s*\((?:Recombination|Photon|Cosmic Microwave(?: Background)?)\)\s*:?\s*/gi, ": ");
   s = s.replace(/\bRecombination\b/gi, "Tái kết hợp");
   s = s.replace(/\bCosmic Microwave Background\b/gi, "Bức xạ vi ba vũ trụ");
   s = s.replace(/\bCosmic Microwave\b/gi, "Bức xạ vi ba vũ trụ");
   s = s.replace(/\bPhoton\b/g, "Hạt photon");
+  s = s.replace(/\bDeuterium\b/gi, "Deuteri (²H)");
+  s = s.replace(/\bTritium\b/gi, "Triti (³H)");
+  s = s.replace(/\bCoulomb\b/gi, "Coulomb (điện tích)");
+  s = s.replace(/\bTokamak\b/gi, "Lò Tokamak");
+  s = s.replace(/\bITER\b/g, "ITER");
+  s = s.replace(/\bNIF\b/g, "NIF (laser Mỹ)");
+  s = s.replace(/\bPlasma\b/gi, "Plasma");
   const learned = loadLearnedRules();
   for (const [en, vi] of Object.entries(learned.labelTranslations)) {
     if (!en || !vi) continue;
