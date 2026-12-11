@@ -1004,6 +1004,52 @@ def draw_physics_stage(
         draw.text((fbox[0] + 22, fbox[1] + 50), "Động năng tiêu hao dần -> Quỹ đạo rơi dốc, mất tính đối xứng parabol!", font=fonts["mono_xs"], fill=(148, 163, 184))
 
 
+def draw_concept_stage(
+    draw: ImageDraw.ImageDraw,
+    rect: Tuple[int, int, int, int],
+    t: float,
+    t_norm: float,
+    scene_idx: int,
+    accent: Tuple[int, int, int],
+    fonts: Dict[str, ImageFont.FreeTypeFont],
+) -> None:
+    """Neutral concept stage for topics without an accurate dedicated visual.
+
+    Draws only an abstract animated node network. It makes no physical, biological or numerical
+    claim; the formula and numbers are carried by the caption and key line.
+    """
+    x0, y0, x1, y1 = rect
+    w, h = x1 - x0, y1 - y0
+    pad = 28
+    draw.text((x0 + pad, y0 + 22), f"MINH HỌA KHÁI NIỆM  |  CẢNH {int(scene_idx) + 1}", font=fonts["mono_sm"], fill=accent)
+
+    cols, rows = 5, 3
+    nodes: List[Tuple[int, int]] = []
+    for r in range(rows):
+        for c in range(cols):
+            px = int(x0 + pad + 60 + (w - 2 * pad - 120) * c / (cols - 1))
+            py = int(y0 + int(h * 0.30) + (h * 0.40) * r / (rows - 1))
+            nodes.append((px, py))
+
+    for i, (px, py) in enumerate(nodes):
+        c, r = i % cols, i // cols
+        for dc, dr in ((1, 0), (0, 1)):
+            nc, nr = c + dc, r + dr
+            if nc < cols and nr < rows:
+                qx, qy = nodes[nr * cols + nc]
+                draw.line([(px, py), (qx, qy)], fill=(51, 65, 85), width=3)
+                pulse = (t * 0.6 + i * 0.17) % 1.0
+                bx, by = int(lerp(px, qx, pulse)), int(lerp(py, qy, pulse))
+                draw.ellipse([bx - 6, by - 6, bx + 6, by + 6], fill=accent)
+
+    for i, (px, py) in enumerate(nodes):
+        glow = 0.5 + 0.5 * math.sin(t * 3.0 + i * 0.7)
+        rad = 12 + int(4 * glow)
+        draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=(15, 23, 42), outline=accent, width=3)
+
+    draw.text((x0 + pad, y1 - 44), "Công thức & số liệu: xem phần dưới.", font=fonts["mono_xs"], fill=(203, 213, 225))
+
+
 def draw_dna_stage(
     draw: ImageDraw.ImageDraw,
     rect: Tuple[int, int, int, int],
@@ -6574,6 +6620,7 @@ def main() -> None:
         "chaos": "KEY: δ(t) ≈ δ₀ · e^(λt) | Lorenz Attractor",
         "rsa": "KEY: C = M^e mod N | M = C^d mod N | N = p × q",
         "sorting": "KEY: Chia để trị -> Hoán đổi & Khóa thứ tự tăng dần",
+        "concept": "KEY: Khái niệm cốt lõi -> Công thức & số liệu trong bài",
     }
     takeaway_str = key_formula_by_mode.get(visual_mode, f"Theo dõi @{brand_name}")
 
@@ -6723,6 +6770,8 @@ def main() -> None:
             draw_rsa_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         elif visual_mode == "astar":
             draw_astar_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
+        elif visual_mode == "concept":
+            draw_concept_stage(draw, stage_rect, t, t_norm, s_idx, accent, fonts)
         else:
             live_comps, live_swaps = draw_sorting_stage(draw, stage_rect, t, t_norm, global_t_norm, s_idx, sort_mode, sort_events, accent, fonts)
 

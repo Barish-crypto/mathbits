@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+
+import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
+import { resolveViralVisualMode } from "./viralMotionBridge.js";
+
+const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
+const SORT_RE = /sort|sắp xếp|sap xep/i;
+const CALCULUS_RE = /calculus|derivative|integral|đạo hàm|dao ham|tích phân|tich phan|giải tích|giai tich/i;
+
+describe("M8.9 — viral visual routing never borrows an unrelated visual", () => {
+  it("Special Relativity (physics, no dedicated visual) uses the neutral concept stage, not projectile", () => {
+    assert.equal(resolveViralVisualMode("Special Relativity Time Dilation", "Special Relativity Time Dilation", "physics").visualMode, "concept");
+  });
+
+  it("Explicit projectile topics keep the physics projectile visual", () => {
+    assert.equal(resolveViralVisualMode("Projectile Motion Launch Angle", "Projectile Motion", "physics").visualMode, "physics");
+    assert.equal(resolveViralVisualMode("Ném xiên", "Ném xiên", "physics").visualMode, "physics");
+  });
+
+  it("Bloom Filter (algorithms, no dedicated visual) never falls back to merge-sort bars", () => {
+    assert.equal(resolveViralVisualMode("Bloom Filter Probabilistic Set", "Bloom Filter", "algorithms").visualMode, "concept");
+  });
+
+  it("Huffman / Trie / Knapsack (algorithms) use concept, while explicit sorts keep sorting", () => {
+    for (const t of ["Huffman Coding Compression", "Trie Prefix Tree", "Knapsack Dynamic Programming"]) {
+      assert.equal(resolveViralVisualMode(t, t, "algorithms").visualMode, "concept", t);
+    }
+    assert.equal(resolveViralVisualMode("QuickSort", "QuickSort", "algorithms").visualMode, "sorting");
+  });
+
+  it("Euler Identity (mathematics) uses concept, while real calculus keeps the calculus visual", () => {
+    assert.equal(resolveViralVisualMode("Euler Identity Beautiful Equation", "Euler Identity", "mathematics").visualMode, "concept");
+    assert.equal(resolveViralVisualMode("Calculus Derivatives", "Calculus", "mathematics").visualMode, "mathematics");
+  });
+
+  it("Domain visuals are kept only for topics that really match them", () => {
+    assert.equal(resolveViralVisualMode("Bitcoin Proof of Work", "Bitcoin", "cryptography").visualMode, "cryptography");
+    assert.equal(resolveViralVisualMode("Diffie-Hellman Key Exchange", "Diffie-Hellman", "cryptography").visualMode, "concept");
+    assert.equal(resolveViralVisualMode("Neural Network Forward Propagation", "Neural Network", "ai").visualMode, "ai");
+    assert.equal(resolveViralVisualMode("K-Means Clustering", "K-Means", "ai").visualMode, "concept");
+    assert.equal(resolveViralVisualMode("ATP Synthase Energy Factory", "ATP Synthase", "biology").visualMode, "concept");
+  });
+
+  it("Invariant over the whole catalog: physics/sorting/calculus visuals only for matching topics", () => {
+    const offenders: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const { visualMode } = resolveViralVisualMode(entry.topic, entry.topic, entry.domain);
+      if (visualMode === "physics" && !PROJECTILE_RE.test(entry.topic)) offenders.push(`${entry.topic} -> physics`);
+      if (visualMode === "sorting" && !SORT_RE.test(entry.topic)) offenders.push(`${entry.topic} -> sorting`);
+      if (visualMode === "mathematics" && !CALCULUS_RE.test(entry.topic)) offenders.push(`${entry.topic} -> mathematics`);
+    }
+    assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
+  });
+});

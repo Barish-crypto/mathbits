@@ -65,7 +65,9 @@ export type ViralVisualMode =
   | "transformer"
   | "gametheory"
   | "chaos"
-  | "rsa";
+  | "rsa"
+  /** Neutral concept illustration: no topic-specific physics/math claims. Used when no accurate dedicated visual exists. */
+  | "concept";
 
 export function resolveViralVisualMode(
   topic: string,
@@ -151,12 +153,22 @@ export function resolveViralVisualMode(
   if (/astro|solar|planet|kepler|orbit|galaxy|black\s*hole|thiên văn|hệ mặt trời|hành tinh|hố đen/.test(txt) || domainKind === "astronomy") {
     return { visualMode: "astronomy", sortMode: "merge_sort" };
   }
-  if (domainKind === "ai") return { visualMode: "ai", sortMode: "merge_sort" };
-  if (domainKind === "cryptography") return { visualMode: "cryptography", sortMode: "merge_sort" };
-  if (domainKind === "physics") return { visualMode: "physics", sortMode: "merge_sort" };
-  if (domainKind === "biology") return { visualMode: "biology", sortMode: "merge_sort" };
-  if (domainKind === "mathematics") return { visualMode: "mathematics", sortMode: "merge_sort" };
-  return { visualMode: "sorting", sortMode: "merge_sort" };
+  // Domain fallbacks only use a domain visual when the topic actually matches that visual's subject.
+  // Anything else gets the neutral concept illustration (never a projectile arc, merge-sort bars,
+  // a DNA helix, a neural net or a calculus plot for an unrelated topic).
+  if (domainKind === "ai" && /neural|neuron|nơ-?ron|backprop|perceptron|deep learning|mạng nơ/.test(txt)) {
+    return { visualMode: "ai", sortMode: "merge_sort" };
+  }
+  if (domainKind === "cryptography" && /bitcoin|sha-?256|proof of work|blockchain|hash|băm|ma bam/.test(txt)) {
+    return { visualMode: "cryptography", sortMode: "merge_sort" };
+  }
+  if (domainKind === "physics" && /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/.test(txt)) {
+    return { visualMode: "physics", sortMode: "merge_sort" };
+  }
+  if (domainKind === "mathematics" && /calculus|derivative|integral|đạo hàm|dao ham|tích phân|tich phan|giải tích|giai tich/.test(txt)) {
+    return { visualMode: "mathematics", sortMode: "merge_sort" };
+  }
+  return { visualMode: "concept", sortMode: "merge_sort" };
 }
 
 /**
@@ -164,7 +176,12 @@ export function resolveViralVisualMode(
  * A Transformer scene is not bound to that model, so its stat chips must come
  * from the curated defaults instead of showing "KỶ HUẤN LUYỆN" / "TỔNG TRỌNG SỐ".
  */
-const MODES_WITHOUT_SIMULATION_STAT_PILLS: ReadonlySet<ViralVisualMode> = new Set<ViralVisualMode>(["transformer"]);
+const MODES_WITHOUT_SIMULATION_STAT_PILLS: ReadonlySet<ViralVisualMode> = new Set<ViralVisualMode>([
+  "transformer",
+  // Concept scenes can be bound to a generic simulation (e.g. kinematics for relativity); its outputs
+  // would be unrelated numbers, so show neutral curated labels instead.
+  "concept",
+]);
 
 export function shouldUseSimulationStatPills(visualMode: ViralVisualMode, rawPillCount: number): boolean {
   return !MODES_WITHOUT_SIMULATION_STAT_PILLS.has(visualMode) && rawPillCount >= 2;
@@ -461,6 +478,7 @@ export async function renderViralMotionVideoOnly(params: {
       chaos: [["HỆ LORENZ", "σ=10, ρ=28, β=8/3"], ["SAI SỐ ĐẦU", "δ₀ = 10⁻⁶"], ["LYAPUNOV", "λ ≈ 0.906 > 0"]],
       rsa: [["CỬA SẬP", "N = p × q (2048-bit)"], ["MÃ HÓA", "C = M^e mod N"], ["GIẢI MÃ", "M = C^d mod N"]],
       sorting: [["SO SÁNH", "Trực tiếp"], ["ĐỔI CHỖ", "Từng bước"], ["TỐC ĐỘ", "O(n log n)"]],
+      concept: [["LOẠI", "Minh họa khái niệm"], ["SỐ LIỆU", "Xem công thức"], ["NỘI DUNG", "Theo bài học"]],
     };
     const statPills = shouldUseSimulationStatPills(visualMode, rawPills.length) ? rawPills : defaultInsightByMode[visualMode];
 

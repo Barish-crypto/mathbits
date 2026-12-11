@@ -851,10 +851,11 @@ describe("M8.9 — Universal Experience Exporter", () => {
       "            v.draw_gametheory_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_chaos_stage(draw, rect, t, tn, s_idx, accent, fonts)",
       "            v.draw_rsa_stage(draw, rect, t, tn, s_idx, accent, fonts)",
-      "print('OK_ALL_28_MODES_916_169')",
+      "            v.draw_concept_stage(draw, rect, t, tn, s_idx, accent, fonts)",
+      "print('OK_ALL_29_MODES_916_169')",
     ].join("\n");
     const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 30_000 });
-    assert.match(out, /OK_ALL_28_MODES_916_169/);
+    assert.match(out, /OK_ALL_29_MODES_916_169/);
 
     // 2b. Verify fourier, pendulum, idealgas, blackhole, bayes, pagerank & dijkstra resolve accurately and exhibit strong 30fps motion delta (> 1.5)
     const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
