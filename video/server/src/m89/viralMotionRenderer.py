@@ -155,7 +155,24 @@ def wrap_lines_exact(draw: ImageDraw.ImageDraw, text: str, font: ImageFont.FreeT
                 return lines
     if cur and len(lines) < max_lines:
         lines.append(cur)
-    return lines[:max_lines]
+    out = lines[:max_lines]
+    # Rebalance 2-line captions when greedy wrapping leaves a single orphan word (e.g. "đỏ!")
+    # or drops words; keep the split only if both halves fit inside max_w.
+    covers_all = " ".join(out) == " ".join(words)
+    if max_lines == 2 and len(words) >= 3 and (not covers_all or (len(out) == 2 and len(out[1].split()) == 1)):
+        best: Optional[List[str]] = None
+        best_diff = 10**9
+        for i in range(1, len(words)):
+            l1 = " ".join(words[:i])
+            l2 = " ".join(words[i:])
+            w1 = draw.textbbox((0, 0), l1, font=font)[2]
+            w2 = draw.textbbox((0, 0), l2, font=font)[2]
+            if w1 <= max_w and w2 <= max_w and abs(w1 - w2) < best_diff:
+                best_diff = abs(w1 - w2)
+                best = [l1, l2]
+        if best is not None:
+            return best
+    return out
 
 
 def draw_text_shadow(
@@ -1552,6 +1569,65 @@ def _draw_stem_diagram(
         gap_y = (my1 + disc_y0) // 2
         draw.line([(cx - 42, gap_y), (cx + 42, gap_y)], fill=gold, width=2)
         draw.text((cx + disc_w // 2 + 78, my0 + 8), "LƠ LỬNG!", font=fonts["mono_xs"], fill=gold)
+        return
+
+    if diagram_type == "doppler_rings":
+        # Doppler effect: the source emits one wavefront every T_EMIT seconds; each front expands at sound speed c.
+        # The source moves at M*c: M=0.6 (subsonic, scenes 0 & 2) or M=1.5 (supersonic, scene 1 -> Mach cone, sin(theta)=1/M).
+        # Scene 2 colours each front's approaching half (ahead of source -> blueshift) and receding half (behind -> redshift).
+        sub = draw._image.crop((dx0, dy0, dx1, dy1))
+        rd = ImageDraw.Draw(sub)
+        s_mod = int(scene_idx) % 3
+        mach = 1.5 if s_mod == 1 else 0.6
+        c_px = dw * 0.20
+        span = dw * 0.72
+        loop_s = span / (mach * c_px)
+        t_loc = float(t) % loop_s
+        t_emit = 0.30
+        ring_life = 3.2
+        src_x0 = dw * 0.12
+        obs_x = int(dw * 0.93)
+        src_x = src_x0 + mach * c_px * t_loc
+        ly = dh // 2
+        bg = (7, 13, 28)
+        cyan_c = (56, 189, 248)
+        blue_c = (96, 165, 250)
+        red_c = (248, 113, 113)
+
+        if mach > 1.0:
+            th = math.asin(1.0 / mach)
+            L = dw * 0.95
+            for sgn in (-1, 1):
+                rd.line([(src_x, ly), (src_x - L * math.cos(th), ly + sgn * L * math.sin(th))], fill=gold, width=2)
+
+        k = 0
+        while k * t_emit <= t_loc:
+            te = k * t_emit
+            k += 1
+            age = t_loc - te
+            if age > ring_life:
+                continue
+            rad = c_px * age
+            if rad < 3:
+                continue
+            ex = src_x0 + mach * c_px * te
+            fade = 1.0 - age / ring_life
+            bb = [ex - rad, ly - rad, ex + rad, ly + rad]
+            if s_mod == 2:
+                rd.arc(bb, start=-90, end=90, fill=lerp_rgb(bg, blue_c, 0.25 + 0.75 * fade), width=3)
+                rd.arc(bb, start=90, end=270, fill=lerp_rgb(bg, red_c, 0.25 + 0.75 * fade), width=3)
+            else:
+                rd.ellipse(bb, outline=lerp_rgb(bg, cyan_c, 0.25 + 0.75 * fade), width=3)
+
+        rd.ellipse([src_x - 8, ly - 8, src_x + 8, ly + 8], fill=gold, outline=(255, 255, 255), width=2)
+        rd.rounded_rectangle([obs_x - 6, ly - 26, obs_x + 6, ly + 26], radius=5, fill=mint)
+        if mach > 1.0:
+            rd.text((int(dw * 0.05), dh - 26), "Nón Mach: sin θ = v / v_s", font=fonts["mono_xs"], fill=gold)
+        elif s_mod == 2:
+            rd.text((int(dw * 0.05), dh - 26), "Xanh: tới gần (λ nén)  |  Đỏ: ra xa (λ giãn)", font=fonts["mono_xs"], fill=(203, 213, 225))
+        else:
+            rd.text((int(dw * 0.05), dh - 26), "Nguồn di chuyển: phía trước sóng nén, phía sau giãn", font=fonts["mono_xs"], fill=(203, 213, 225))
+        draw._image.paste(sub, (dx0, dy0))
         return
 
     if diagram_type == "wave_pulse":

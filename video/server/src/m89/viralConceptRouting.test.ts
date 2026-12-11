@@ -186,7 +186,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.deepEqual(offenders, [], `Unrelated visual leakage:\n${offenders.join("\n")}`);
   });
 
-  it("All 35 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", () => {
+  it("All 36 animated STEM diagram archetypes render cleanly with motion in both 9:16 and 16:9, and every curated topic maps 1-to-1 to a dedicated archetype", () => {
     const validTypes = new Set<CuratedDiagramType>([
       "tree_nodes",
       "trie_prefix",
@@ -199,6 +199,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "activation_curve",
       "loss_valley",
       "wave_pulse",
+      "doppler_rings",
       "light_clock",
       "meissner_levitation",
       "cmb_skymap",
@@ -235,6 +236,9 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       seenDiagramTypes.set(dt, spec.id);
       if (spec.id === "monty_hall") {
         assert.equal(dt, "three_doors", "Monty Hall must use three_doors archetype, never crypto_exchange");
+      }
+      if (spec.id === "doppler_effect") {
+        assert.equal(dt, "doppler_rings", "Doppler must use doppler_rings wavefront archetype, never a 1D sine wave_pulse");
       }
       if (spec.id === "monte_carlo_pi") {
         assert.equal(dt, "dart_circle", "Monte Carlo Pi must use dart_circle archetype");
@@ -323,7 +327,7 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       "from PIL import Image, ImageDraw",
       "fonts = v.build_fonts(1.0)",
       "accent = (34, 211, 238)",
-      "archetypes = ('tree_nodes', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
+      "archetypes = ('tree_nodes', 'trie_prefix', 'merkle_hash', 'ring_hash', 'lagrange_orbits', 'unit_circle', 'einstein_lens', 'bell_curve', 'activation_curve', 'loss_valley', 'wave_pulse', 'doppler_rings', 'light_clock', 'meissner_levitation', 'cmb_skymap', 'clusters', 'diffusion_denoise', 'q_gridworld', 'mandelbrot_set', 'crypto_exchange', 'elliptic_curve', 'zkp_cave', 'three_doors', 'dart_circle', 'grid_kernel', 'dp_table', 'bloom_bits', 'molecular_rotor', 'hydrogen_lattice', 'ribosome_mrna', 'epigenetic_switch', 'battery_cell', 'electrolysis_cell', 'nuclear_fusion', 'airflow_foil', 'pulsar_beam')",
       "for (W, H, rect) in ((1080, 1920, (52, 420, 1028, 1290)), (1920, 1080, (70, 260, 1180, 960))):",
       "    for dt in archetypes:",
       "        for sc_i in ((0, 2) if dt == 'three_doors' else (0,)):",
@@ -807,5 +811,63 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     ].join("\n");
     const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 30000 });
     assert.ok(out.includes("DP_TABLE_AND_HIGHLIGHT_OK"), `Unexpected Python QA output: ${out}`);
+  });
+
+  it("DOPPLER PHYSICS ACCURACY & DOPPLER_RINGS WAVEFRONT REGRESSION: correct ∓ sign, no 'chứng minh Big Bang' redshift overclaim, 2D wavefronts + Mach cone + blue/red shift, no orphan caption word", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const exp = await composer.composeFromTopic({ topic: "Doppler Effect Sound Waves" });
+    assert.equal(exp.scenes.length, 3);
+    const curated = findCuratedStemSpec("Doppler Effect Sound Waves");
+    assert.ok(curated, "Doppler must resolve to a curated STEM spec");
+    const allCards = curated!.scenes.flatMap((s) => s.cards).join(" | ");
+    const allText = [curated!.keyFormula, ...curated!.scenes.map((s) => `${s.title} ${s.purpose} ${s.script}`), allCards].join(" | ");
+
+    assert.ok(/\(v \+ v_o\)\s*\/\s*\(v - v_s\)/.test(allText), "Approaching Doppler formula must be f' = f(v + v_o)/(v - v_s)");
+    assert.ok(/\(v - v_o\)\s*\/\s*\(v \+ v_s\)/.test(allText), "Receding Doppler formula must be f' = f(v - v_o)/(v + v_s)");
+    assert.ok(!/\(v ± v_o\) \/ \(v ± v_s\)/.test(allText), "Doppler formula must not repeat ± in the denominator (sign error)");
+    assert.ok(!/chứng minh Big Bang/i.test(allText), "Redshift must not be overclaimed as proof of Big Bang");
+    assert.ok(/không gian/i.test(allText), "Galaxy redshift must be attributed to expanding space");
+    assert.equal(resolveCuratedDiagramType(curated!), "doppler_rings");
+
+    const localized = exp.scenes.map((sc, i) => localizeSceneContent(sc, exp, i, "vi"));
+    for (const l of localized) {
+      for (const c of l.subtitleCues) {
+        assert.ok(!/[,;:]$/.test(c.text.trim()), `Dangling punctuation cue: "${c.text}"`);
+        assert.ok(c.text.length <= 68, `Cue too long: "${c.text}"`);
+      }
+    }
+
+    const pyCheck = [
+      "import importlib.util, numpy as np",
+      "from PIL import Image, ImageDraw",
+      `spec = importlib.util.spec_from_file_location('vmr', r'${path.resolve(process.cwd(), "src", "m89", "viralMotionRenderer.py")}')`,
+      "vmr = importlib.util.module_from_spec(spec)",
+      "spec.loader.exec_module(vmr)",
+      "fonts = vmr.build_fonts(1.0)",
+      "accent = (34, 211, 238)",
+      "def render(sc, t):",
+      "    im = Image.new('RGB', (1080, 520), (8, 12, 24))",
+      "    dr = ImageDraw.Draw(im)",
+      "    vmr._draw_stem_diagram(dr, (40, 20, 1040, 440), 'doppler_rings', t, t / 6.0, sc, accent, fonts)",
+      "    return np.asarray(im, dtype=np.int16)",
+      "f0, f1, f2 = render(0, 3.1), render(0, 3.6), render(1, 3.1)",
+      "assert float(np.abs(f0 - f1).mean()) > 0.2, 'doppler_rings must animate wavefronts'",
+      "gold = (250, 204, 21)",
+      "gold_px = int(((np.abs(f2[..., 0] - gold[0]) < 40) & (np.abs(f2[..., 1] - gold[1]) < 40) & (np.abs(f2[..., 2] - gold[2]) < 40)).sum())",
+      "assert gold_px > 60, f'Scene 2 supersonic Mach cone (gold) missing: {gold_px}'",
+      "s2 = render(2, 3.1)",
+      "blue_px = int(((s2[..., 2] > 200) & (s2[..., 0] < 140)).sum())",
+      "red_px = int(((s2[..., 0] > 200) & (s2[..., 2] < 150)).sum())",
+      "assert blue_px > 40 and red_px > 40, f'Scene 3 blueshift/redshift halves missing: blue={blue_px} red={red_px}'",
+      "text = 'phát hiện vũ trụ đang giãn nở nhờ dịch chuyển đỏ!'",
+      "d = ImageDraw.Draw(Image.new('RGB', (10, 10)))",
+      "full_w = d.textbbox((0, 0), text, font=fonts['bold_xs'])[2]",
+      "lines = vmr.wrap_lines_exact(d, text, fonts['bold_xs'], int(full_w * 0.62), max_lines=2)",
+      "assert ' '.join(lines) == text, f'Caption words dropped: {lines}'",
+      "assert len(lines) == 1 or len(lines[-1].split()) >= 2, f'Orphan single-word caption line: {lines}'",
+      "print('DOPPLER_RINGS_OK')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], { cwd: process.cwd(), encoding: "utf8", timeout: 45_000 });
+    assert.match(out, /DOPPLER_RINGS_OK/);
   });
 });

@@ -26,6 +26,7 @@ export type CuratedDiagramType =
   | "activation_curve"
   | "loss_valley"
   | "wave_pulse"
+  | "doppler_rings"
   | "light_clock"
   | "meissner_levitation"
   | "cmb_skymap"
@@ -75,7 +76,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   catalyst_activation: "activation_curve",
   monte_carlo_pi: "dart_circle",
   gradient_descent: "loss_valley",
-  doppler_effect: "wave_pulse",
+  doppler_effect: "doppler_rings",
   special_relativity: "light_clock",
   superconductivity: "meissner_levitation",
   cosmic_microwave_background: "cmb_skymap",
@@ -470,26 +471,26 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "doppler_effect",
     match: /doppler/i,
     domain: "physics",
-    keyFormula: "KEY: f' = f · (v ± v_o) / (v ± v_s)  |  Âm thanh ~343 m/s",
+    keyFormula: "KEY: f' = f · (v + v_o) / (v - v_s)  |  Tiến lại gần, ~343 m/s",
     statPills: [["LAO TỚI", "Sóng nén -> Cao"], ["CHẠY XA", "Sóng giãn -> Trầm"], ["VŨ TRỤ", "Dịch đỏ Redshift"]],
     scenes: [
       {
         title: "1. Xe cứu thương lao tới cao vút, chạy qua liền trầm xuống!",
         purpose: "Nguồn phát chuyển động làm nén các mặt sóng phía trước và kéo giãn phía sau.",
-        script: "Khi xe cứu thương chạy về phía bạn, từng vòng sóng âm bị nén sát lại nên tần số tăng cao. Vừa chạy qua, sóng bị giãn ra làm tiếng còi trầm hẳn!",
+        script: "Khi xe cứu thương chạy về phía bạn, các vòng sóng âm bị nén sát lại, tần số tăng cao. Vừa chạy qua, sóng bị giãn ra, tiếng còi trầm hẳn xuống!",
         cards: ["Nguồn tiến gần: bước sóng λ co ngắn => tần số f tăng (cao)", "Nguồn đi xa: bước sóng λ kéo dài => tần số f giảm (trầm)", "Tốc độ truyền âm trong không khí vẫn giữ ~343 m/s"],
       },
       {
         title: "2. Công thức Doppler & Tiếng nổ siêu thanh Mach 1",
-        purpose: "f' = f·(v)/(v - v_s); khi v_s >= v sóng chồng chất tạo sóng xung kích nón Mach.",
-        script: "Nếu vật bay nhanh bằng hoặc vượt tốc độ âm thanh 343 m/s, các vòng sóng chồng khít lên nhau tạo ra bức tường sóng xung kích nổ vang trời!",
-        cards: ["Công thức tổng quát: f' = f · (v ± v_o) / (v ± v_s)", "v_s = v (Mach 1): mặt sóng chồng khít tạo Sonic Boom", "Cả sóng cơ (âm thanh) lẫn sóng điện từ đều có hiệu ứng Doppler"],
+        purpose: "Tiến lại gần: f' = f·v/(v - v_s). Khi v_s >= v, các mặt sóng dồn thành nón Mach.",
+        script: "Nếu vật bay nhanh bằng hoặc vượt tốc độ âm thanh 343 m/s, các mặt sóng dồn lại thành một nón sóng xung kích, nổ vang trời!",
+        cards: ["Tiến lại: f' = f·(v + v_o)/(v - v_s); ra xa: f' = f·(v - v_o)/(v + v_s)", "v_s ≥ v: các mặt sóng dồn thành nón Mach (Sonic Boom)", "Sóng âm và sóng ánh sáng đều có hiệu ứng Doppler"],
       },
       {
         title: "3. Từ Súng bắn tốc độ, Siêu âm tim tới Vũ trụ giãn nở",
-        purpose: "Đo dịch tần số radar, dòng chảy máu và dịch chuyển đỏ của các thiên hà xa xôi.",
-        script: "Hiệu ứng Doppler giúp radar đo tốc độ xe, bác sĩ siêu âm dòng chảy máu và nhà thiên văn phát hiện vũ trụ đang giãn nở nhờ dịch chuyển đỏ!",
-        cards: ["Radar giao thông & radar thời tiết đo vận tốc bão", "Siêu âm Doppler y tế đo tốc độ dòng máu qua van tim", "Thiên văn: dịch chuyển đỏ (Redshift) chứng minh Big Bang"],
+        purpose: "Đo tần số radar, dòng máu và dịch đỏ của thiên hà xa xôi do không gian giãn nở.",
+        script: "Radar đo tốc độ xe, siêu âm đo dòng máu, còn ánh sáng thiên hà xa bị dịch đỏ vì không gian vũ trụ đang giãn nở!",
+        cards: ["Radar giao thông & radar thời tiết đo vận tốc", "Siêu âm Doppler y tế đo tốc độ dòng máu", "Thiên hà xa: dịch đỏ do không gian đang giãn nở"],
       },
     ],
   },
