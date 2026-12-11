@@ -60,10 +60,21 @@ export type CuratedDiagramType =
  */
 export const GENERIC_DIAGRAM_TYPE: CuratedDiagramType = "concept_map";
 
+export type CuratedContentFormat =
+  | "explainer"
+  | "myth_vs_fact"
+  | "surprising_number"
+  | "quiz_reveal";
+
 export interface CuratedStemTopicSpec {
   id: string;
   match: RegExp;
   domain: "algorithms" | "mathematics" | "physics" | "ai" | "biology" | "chemistry" | "astronomy" | "cryptography";
+  contentFormat?: CuratedContentFormat;
+  /** Short 2-line mobile-safe viral hook overlay (each line <= 34 chars) for the first 2 seconds. */
+  viralHookLines?: [string, string];
+  /** Opening hook narration spoken/read within <= 2 seconds. */
+  hookNarration?: string;
   diagramType?: CuratedDiagramType;
   keyFormula: string;
   statPills: [[string, string], [string, string], [string, string]];
@@ -106,6 +117,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   nuclear_fusion: "nuclear_fusion",
   bernoulli_principle: "airflow_foil",
   neutron_star_pulsar: "pulsar_beam",
+  iss_microgravity_myth: "concept_map",
 };
 
 export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {
@@ -152,6 +164,7 @@ const CURATED_TITLE_VI_BY_ID: Record<string, string> = {
   zero_knowledge_proof: "Chứng minh Không Tiết lộ ZKP",
   merkle_tree: "Cây Băm Merkle Tree & Blockchain",
   elliptic_curve_crypto: "Mật mã Đường cong Elliptic ECC",
+  iss_microgravity_myth: "Lầm tưởng: ISS Không Có Trọng Lực?",
 };
 
 export function resolveCuratedVietnameseTitle(spec: CuratedStemTopicSpec | null): string | null {
@@ -195,6 +208,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   nuclear_fusion: ["Deuterium + Tritium", "Heli-4 + 17.6 MeV"],
   bernoulli_principle: ["Mặt trên: v nhanh -> P thấp", "Chênh áp tạo Lực nâng"],
   neutron_star_pulsar: ["Sao Neutron quay cực nhanh", "Chùm bức xạ Pulsar"],
+  iss_microgravity_myth: ["Độ cao 400 km: g ≈ 89%", "Rơi tự do liên tục 7.66 km/s"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -1160,6 +1174,39 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         purpose: "Cho phép ví nhẹ SPV kiểm tra giao dịch và đồng bộ file phân tán phát hiện lỗi tức thì.",
         script: "Nhờ cây Merkle, ví điện thoại xác minh giao dịch Bitcoin mà không tải hàng trăm GB chuỗi khối — và Git, IPFS, BitTorrent cũng dùng nó phát hiện file hỏng ngay lập tức!",
         cards: ["Bitcoin SPV: xác minh giao dịch chỉ với block header 80 byte", "Git dùng Merkle DAG lưu toàn bộ lịch sử mã nguồn không thể sửa lén", "BitTorrent / IPFS tải song song từng mảnh và kiểm băm tức thì"],
+      },
+    ],
+  },
+
+  // ── MYTH VS. FACT VIRAL FORMAT ───────────────────────────────────────────────────────
+  {
+    id: "iss_microgravity_myth",
+    match: /iss\s*microgravity|microgravity\s*myth|zero\s*gravity\s*myth|kh[oô]ng\s*tr[oọ]ng\s*l[uự]c.*iss|tr[oọ]ng\s*l[uự]c\s*tr[eê]n\s*iss/i,
+    domain: "astronomy",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Không trọng lực trên ISS? SAI!", "Trái Đất vẫn hút mạnh tới 89%!"],
+    hookNarration: "Không trọng lực trên ISS? SAI!",
+    keyFormula: "KEY: g(h) = g₀ · (R / (R + h))² ≈ 8.69 m/s² (89% g₀)  |  v_quỹ đạo ≈ 7.66 km/s",
+    statPills: [["LỰC HÚT Ở 400 KM", "≈ 89% mặt đất"], ["TỐC ĐỘ ISS", "7.66 km/s"], ["BẢN CHẤT", "Rơi tự do liên tục"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: Ngoài vũ trụ không có trọng lực?",
+        purpose: "Ở độ cao 400 km của trạm ISS, lực hấp dẫn Trái Đất vẫn mạnh khoảng 89% mặt đất.",
+        script: "Không trọng lực trên ISS? SAI! Ở độ cao 400 km, lực hút Trái Đất vẫn còn tới 89% so với mặt đất, tức khoảng 8.69 m/s²!",
+        cards: ["Lầm tưởng: phi hành gia bay vì hết trọng lực", "Sự thật: ở 400 km, g(h) ≈ 8.69 m/s² (89% mặt đất)", "Công thức: g(h) = g₀ · (R / (R + h))² với R = 6371 km"],
+      },
+      {
+        title: "2. Sự thật: Trạm ISS đang RƠI TỰ DO liên tục!",
+        purpose: "ISS bay ngang 7.66 km/s nên rơi trượt vòng quanh độ cong Trái Đất mà không chạm đất.",
+        script: "Phi hành gia lơ lửng vì cả trạm ISS và người đều đang rơi tự do cùng nhau! Nhờ bay ngang 7.66 km/s, trạm luôn rơi trượt theo độ cong Trái Đất!",
+        cards: ["ISS bay ngang cực nhanh: 7.66 km/s (27.600 km/h)", "Trạm rơi về Trái Đất đúng bằng độ cong bề mặt hành tinh", "Cả trạm và người cùng rơi => trạng thái vi trọng lực"],
+      },
+      {
+        title: "3. Thử nghiệm thang máy & Quỹ đạo Mặt Trăng",
+        purpose: "Giống thang máy rơi tự do hay Mặt Trăng quay quanh Trái Đất, mọi quỹ đạo đều là rơi tự do.",
+        script: "Y hệt cảm giác bay lên khi thang máy rơi tự do, Mặt Trăng cũng đang rơi quanh Trái Đất mỗi ngày — không phải hết trọng lực, mà là quỹ đạo rơi vĩnh cửu!",
+        cards: ["Cơ chế giống hệt trạng thái lơ lửng trong thang máy rơi tự do", "Mặt Trăng cách 384.400 km vẫn chịu lực hút giữ trên quỹ đạo", "Thuật ngữ chuẩn: Vi trọng lực, không phải không trọng lực"],
       },
     ],
   },

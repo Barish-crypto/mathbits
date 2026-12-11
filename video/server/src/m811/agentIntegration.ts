@@ -32,8 +32,51 @@ import type {
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { M811JobState } from "./types.js";
 import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 import { loadLearnedRules } from "./dynamicQaLearner.js";
 import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
+
+export interface ContentFormatPromptGuidance {
+  contentFormat: CuratedContentFormat;
+  hookHint?: string;
+  storyboardHint?: string;
+  patches: string[];
+}
+
+/**
+ * Build format-specific hook/storyboard guidance so creative agents follow viral short-form
+ * structures (e.g. `myth_vs_fact` with a <=2s misconception hook) while staying scientifically accurate.
+ */
+export function buildContentFormatPromptGuidance(
+  topic: string,
+  role: "ScriptwriterAgent" | "StoryboardAgent",
+  formatOverride?: CuratedContentFormat
+): ContentFormatPromptGuidance {
+  const curated = findCuratedStemSpec(topic);
+  const contentFormat: CuratedContentFormat = formatOverride ?? curated?.contentFormat ?? "explainer";
+  if (contentFormat === "myth_vs_fact") {
+    const sampleHook = curated?.hookNarration ?? "Lầm tưởng phổ biến? SAI!";
+    if (role === "ScriptwriterAgent") {
+      return {
+        contentFormat,
+        hookHint: `Myth-vs-Fact <=2s hook (<=6-10 words, e.g. "${sampleHook}") -> immediate verified counter-fact -> mechanism -> everyday payoff.`,
+        patches: [
+          `[format:myth_vs_fact] Open in <=2.0s with a crisp misconception challenge ("Myth? SAI!"), then immediately state the verified quantitative truth and governing formula.`,
+          `[format:vi_hygiene] Never use ASCII '~' before numbers (use '≈' or 'khoảng') and keep all on-screen labels localized in Vietnamese.`,
+        ],
+      };
+    }
+    return {
+      contentFormat,
+      storyboardHint:
+        "3 scenes x 6s (18s): Scene 1 = Myth + immediate 2s counter-fact hook; Scene 2 = Visual mechanism & governing equation; Scene 3 = Everyday analogy & surprising payoff.",
+      patches: [
+        `[format:myth_vs_fact] Structure 3 scenes in 18s: S1 Myth & 2s Refutation -> S2 Scientific Proof & Formula -> S3 Everyday Payoff.`,
+      ],
+    };
+  }
+  return { contentFormat, patches: [] };
+}
 
 /** Build lesson patches for creative agents from the persisted self-improve store + dynamic QA learned rules. */
 export function loadPriorLessonPatches(
@@ -383,6 +426,12 @@ export class M811AgentSession {
       .join(" ")
       .slice(0, 600);
 
+    const formatGuidance = buildContentFormatPromptGuidance(params.topic, "ScriptwriterAgent");
+    const lessonPatches = [
+      ...formatGuidance.patches,
+      ...loadPriorLessonPatches("ScriptwriterAgent", this.lessonStorePath),
+    ].slice(0, 10);
+
     const res = await this.scriptwriter.execute(
       {
         topic: params.topic,
@@ -390,7 +439,8 @@ export class M811AgentSession {
         language: params.language,
         mode: "m811_autonomous",
         durationTargetSec: params.durationTargetSec ?? this.durationTargetSec,
-        lessonPatches: loadPriorLessonPatches("ScriptwriterAgent", this.lessonStorePath),
+        promptHints: formatGuidance.hookHint ? { hookHint: formatGuidance.hookHint } : undefined,
+        lessonPatches,
       },
       this.ctx
     );
@@ -410,6 +460,11 @@ export class M811AgentSession {
     const scriptText = this.lastScript
       ? `${this.lastScript.hook} ${this.lastScript.body} ${this.lastScript.cta}`.trim()
       : params.topic;
+    const formatGuidance = buildContentFormatPromptGuidance(params.topic, "StoryboardAgent");
+    const lessonPatches = [
+      ...formatGuidance.patches,
+      ...loadPriorLessonPatches("StoryboardAgent", this.lessonStorePath),
+    ].slice(0, 10);
     const res = await this.storyboard.execute(
       {
         script: scriptText,
@@ -417,7 +472,10 @@ export class M811AgentSession {
         topic: params.topic,
         language: params.language,
         sceneCount: params.sceneCount ?? this.managerSceneBudget,
-        lessonPatches: loadPriorLessonPatches("StoryboardAgent", this.lessonStorePath),
+        promptHints: formatGuidance.storyboardHint
+          ? { storyboardHint: formatGuidance.storyboardHint }
+          : undefined,
+        lessonPatches,
       },
       this.ctx
     );

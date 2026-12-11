@@ -8,6 +8,8 @@ import { describe, it } from "node:test";
 import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
 import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch } from "../m811/topicAndResearch.js";
+import { runScientificFactCheck } from "../m811/unifiedContentVerifier.js";
+import { estimateSpokenSec } from "../agents/agentHelpers.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import {
   CURATED_STEM_REGISTRY,
@@ -985,5 +987,82 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     ].join("\n");
     const out = execFileSync("python", ["-c", pyScript], { encoding: "utf-8", timeout: 45000 });
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
+  });
+
+  it("MYTH_VS_FACT VIRAL FORMAT STATIC AUDIT: <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+    const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
+    assert.ok(mythSpecs.length >= 1, "Expected at least 1 myth_vs_fact curated STEM spec");
+
+    const issSpec = findCuratedStemSpec("ISS Microgravity Myth");
+    assert.ok(issSpec, "Expected iss_microgravity_myth curated spec");
+    assert.equal(issSpec!.id, "iss_microgravity_myth");
+    assert.equal(issSpec!.contentFormat, "myth_vs_fact");
+    assert.equal(resolveCuratedDiagramType(issSpec), "concept_map");
+    assert.equal(resolveViralVisualMode("ISS Microgravity Myth", "ISS Microgravity Myth", "astronomy").visualMode, "concept");
+
+    const hookLines = getViralHookLines("ISS Microgravity Myth", "ISS Microgravity Myth", "vi");
+    assert.deepEqual(hookLines, issSpec!.viralHookLines);
+
+    const asciiTildeBeforeNumRe = /~(?=\s*[-+]?\d)/;
+    const unlocalizedEnglishRe =
+      /\b(microgravity|weightlessness|gravity|orbital\s+speed|free\s+fall|altitude|scene|step|myth|fact)\b/i;
+
+    for (const spec of mythSpecs) {
+      // 1. Hook narration within <= 2.0 seconds
+      assert.ok(spec.hookNarration && spec.hookNarration.trim().length > 0, `${spec.id}: missing hookNarration`);
+      const hookSec = estimateSpokenSec(spec.hookNarration!, 3.2);
+      assert.ok(
+        hookSec <= 2.0,
+        `${spec.id}: hookNarration "${spec.hookNarration}" takes ${hookSec}s (> 2.0s budget)`
+      );
+      assert.ok(
+        spec.scenes[0].script.startsWith(spec.hookNarration!),
+        `${spec.id}: Scene 1 script must open with hookNarration`
+      );
+
+      // 2. Mobile-safe 2-line viralHookLines (<= 34 chars each)
+      assert.ok(spec.viralHookLines && spec.viralHookLines.length === 2, `${spec.id}: missing 2-line viralHookLines`);
+      for (const line of spec.viralHookLines!) {
+        assert.ok(line.length <= 34, `${spec.id}: viralHookLines line exceeds 34 chars (${line.length}): "${line}"`);
+      }
+
+      // 3. Zero ASCII '~' before numbers & zero unlocalized English labels
+      const labels = resolveCuratedDiagramLabels(spec) ?? [];
+      const allTexts = [
+        spec.keyFormula,
+        spec.hookNarration!,
+        ...spec.viralHookLines!,
+        ...labels,
+        ...spec.statPills.flatMap(([k, v]) => [k, v]),
+        ...spec.scenes.flatMap((sc) => [sc.title, sc.purpose, sc.script, ...sc.cards]),
+      ];
+      for (const txt of allTexts) {
+        assert.ok(
+          !asciiTildeBeforeNumRe.test(txt),
+          `${spec.id}: ASCII '~' before number forbidden in "${txt}"`
+        );
+        assert.ok(
+          !unlocalizedEnglishRe.test(txt),
+          `${spec.id}: unlocalized English label found in "${txt}"`
+        );
+      }
+
+      // 4. Skill 12 scientific_fact_check must pass with 0 High or Medium issues
+      const semantic = buildM810SemanticTruth("ISS Microgravity Myth", "vi");
+      const research = conductAutonomousResearch(semantic);
+      const sciIssues = runScientificFactCheck({
+        topic: semantic.normalizedTopic,
+        domain: spec.domain,
+        narrationTexts: spec.scenes.map((sc) => sc.script),
+        statPills: spec.statPills.map(([label, value]) => ({ label, value })),
+        claims: research.establishedFacts,
+      });
+      const blocking = sciIssues.filter((i) => i.severity === "High" || i.severity === "Medium");
+      assert.deepEqual(
+        blocking,
+        [],
+        `${spec.id}: scientific_fact_check reported issues: ${blocking.map((i) => i.message).join("; ")}`
+      );
+    }
   });
 });

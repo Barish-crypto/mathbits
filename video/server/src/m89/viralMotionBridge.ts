@@ -236,6 +236,10 @@ export function shouldUseSimulationStatPills(visualMode: ViralVisualMode, rawPil
 export function getViralHookLines(topic: string, title: string, locale: M89VideoLocale): string[] {
   const txt = `${topic} ${title}`.toLowerCase();
   if (locale === "vi") {
+    const curatedSpec = findCuratedStemSpec(txt);
+    if (curatedSpec?.viralHookLines) {
+      return [...curatedSpec.viralHookLines];
+    }
     // Wave 48 — +12 STEM topics (each line <= 34 chars for zero 9:16 mobile clipping)
     if (/huffman/.test(txt)) {
       return ["Cách ZIP nén file nhỏ đi 50%", "mà KHÔNG MẤT 1 BIT nào: Huffman!"];

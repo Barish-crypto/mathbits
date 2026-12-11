@@ -25,6 +25,7 @@ import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 import {
   M811AgentSession,
   buildCleanWordBoundaryTopicTag,
+  buildContentFormatPromptGuidance,
   cleanGrowthHashtags,
   loadPriorLessonPatches,
 } from "./agentIntegration.js";
@@ -524,5 +525,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     session.recordGrokVisionQa(qaResult);
     assert.equal(warnings.length, 1);
     assert.match(warnings[0]!, /Grok Vision QA \[Medium\] layout \(Cảnh 3 \/ frame t_17_65s\.jpg\): Thanh tiến trình bị lặp chữ/);
+  });
+
+  it("buildContentFormatPromptGuidance injects myth_vs_fact hook/storyboard prompts for myth topics and stays empty for standard explainers", () => {
+    const scriptGuidance = buildContentFormatPromptGuidance("ISS Microgravity Myth", "ScriptwriterAgent");
+    assert.equal(scriptGuidance.contentFormat, "myth_vs_fact");
+    assert.ok(scriptGuidance.hookHint && /<=2s/.test(scriptGuidance.hookHint));
+    assert.ok(scriptGuidance.patches.some((p) => p.includes("[format:myth_vs_fact]")));
+    assert.ok(scriptGuidance.patches.some((p) => p.includes("ASCII '~'")));
+
+    const storyGuidance = buildContentFormatPromptGuidance("ISS Microgravity Myth", "StoryboardAgent");
+    assert.equal(storyGuidance.contentFormat, "myth_vs_fact");
+    assert.ok(storyGuidance.storyboardHint && /18s/.test(storyGuidance.storyboardHint));
+    assert.ok(storyGuidance.patches.some((p) => p.includes("[format:myth_vs_fact]")));
+
+    const explainerGuidance = buildContentFormatPromptGuidance("Huffman Coding Compression", "ScriptwriterAgent");
+    assert.equal(explainerGuidance.contentFormat, "explainer");
+    assert.deepEqual(explainerGuidance.patches, []);
   });
 });
