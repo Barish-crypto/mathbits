@@ -1206,7 +1206,13 @@ describe("M8.9 — Universal Experience Exporter", () => {
 
   it("16. Guarantees every topic in the 66-topic autonomous catalog yields valid 2-line Vietnamese hooks (non-empty, <= 38 chars/line; Wave 50, 55 & 59 <= 34 chars/line) with zero 9:16 mobile clipping", async () => {
     const { AUTONOMOUS_CURATED_CATALOG } = await import("../m811/topicAndResearch.js");
-    const { getViralHookLines } = await import("./viralMotionBridge.js");
+    const { getViralHookLines, resolveViralVisualMode } = await import("./viralMotionBridge.js");
+
+    // Regression: DNA Replication with "base" in title must route to biology (Double Helix), NEVER chemistry (Bohr atom)
+    assert.equal(
+      resolveViralVisualMode("DNA Replication", "3 TỶ cặp base DNA tự nhân đôi", "biology").visualMode,
+      "biology"
+    );
 
     assert.equal(AUTONOMOUS_CURATED_CATALOG.length, 66, "Autonomous curated catalog must contain 66 topics");
 
