@@ -3515,6 +3515,9 @@ int OnInit()
 
    g_monitor.Init(&g_logger, &g_broker, &g_risk, &g_exec, _Symbol, InpMagic);
    g_monitor.RestoreState();
+   g_trading_ready = false;
+   g_wait_logged = false;
+   g_last_bar_time = 0;
    EventSetTimer(5);
    StartWhenServerReady();
    g_monitor.FullCheck();
@@ -3540,6 +3543,9 @@ void OnDeinit(const int reason)
       "EA stopped. Closed profit %.2f USD, target %.2f USD, reason=%d",
       made, InpDailyProfitTargetUSD, reason));
    g_trend.Deinit();
+   g_trading_ready = false;
+   g_wait_logged = false;
+   g_last_bar_time = 0;
    g_logger.Deinit();
 }
 

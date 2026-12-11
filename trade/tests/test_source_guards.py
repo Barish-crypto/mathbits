@@ -268,6 +268,15 @@ class SourceGuardTest(unittest.TestCase):
         self.assertIn("datetime last_bar_close = last_bar + 60;", self.src)
         self.assertIn("int bar_age = (int)(symbol_time - last_bar_close);", self.src)
 
+    def test_reinit_resets_trading_ready_so_indicators_rebuild(self):
+        # MT5 preserves global variables across REASON_PARAMETERS / REASON_CHARTCHANGE.
+        # OnDeinit releases indicator handles via g_trend.Deinit(), so g_trading_ready
+        # must be reset to false or StartWhenServerReady() skips re-init and ATR reads 0.0.
+        on_init = self.src[self.src.index("int OnInit()"):self.src.index("void OnTimer()")]
+        on_deinit = self.src[self.src.index("void OnDeinit("):self.src.index("ENUM_TREND AgreePair(")]
+        self.assertIn("g_trading_ready = false;", on_init)
+        self.assertIn("g_trading_ready = false;", on_deinit)
+
 
 if __name__ == "__main__":
     unittest.main()
