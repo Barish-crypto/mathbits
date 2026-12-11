@@ -17,6 +17,8 @@ export interface CuratedStemSceneSpec {
 export type CuratedDiagramType =
   | "tree_nodes"
   | "ring_hash"
+  | "unit_circle"
+  | "einstein_lens"
   | "bell_curve"
   | "loss_valley"
   | "wave_pulse"
@@ -27,7 +29,8 @@ export type CuratedDiagramType =
   | "dart_circle"
   | "grid_kernel"
   | "molecular_rotor"
-  | "airflow_foil";
+  | "airflow_foil"
+  | "pulsar_beam";
 
 export interface CuratedStemTopicSpec {
   id: string;
@@ -46,9 +49,9 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   knapsack_dp: "grid_kernel",
   merkle_tree: "tree_nodes",
   consistent_hashing: "ring_hash",
-  euler_identity: "ring_hash",
+  euler_identity: "unit_circle",
   lagrange_points: "ring_hash",
-  gravitational_lensing: "ring_hash",
+  gravitational_lensing: "einstein_lens",
   central_limit_theorem: "bell_curve",
   catalyst_activation: "bell_curve",
   monte_carlo_pi: "dart_circle",
@@ -74,7 +77,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   electrolysis_water: "molecular_rotor",
   nuclear_fusion: "molecular_rotor",
   bernoulli_principle: "airflow_foil",
-  neutron_star_pulsar: "airflow_foil",
+  neutron_star_pulsar: "pulsar_beam",
 };
 
 export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {

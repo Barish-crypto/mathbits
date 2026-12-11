@@ -1166,7 +1166,7 @@ def _draw_stem_diagram(
     accent: Tuple[int, int, int],
     fonts: Dict[str, ImageFont.FreeTypeFont],
 ) -> None:
-    """Renders 1 of 8 reusable 30fps animated STEM visual archetypes inside the top half of concept stage."""
+    """Renders 1 of 16 reusable 30fps animated STEM visual archetypes inside the top half of concept stage."""
     dx0, dy0, dx1, dy1 = box
     dw, dh = max(80, dx1 - dx0), max(80, dy1 - dy0)
     cx, cy = (dx0 + dx1) // 2, (dy0 + dy1) // 2
@@ -1176,6 +1176,141 @@ def _draw_stem_diagram(
     slate = (51, 65, 85)
 
     draw.rounded_rectangle([dx0, dy0, dx1, dy1], radius=16, fill=(7, 13, 28), outline=(30, 41, 59), width=2)
+
+    if diagram_type == "unit_circle":
+        # Euler's Identity e^(i*pi) + 1 = 0: Complex plane unit circle with rotating e^(i*theta) vector -> -1
+        r = max(44, min(dw // 3, dh // 2 - 30))
+        ucx = dx0 + int(dw * 0.38) if dw >= 540 else cx
+        ucy = cy + 4
+        # Coordinate axes Re & Im
+        draw.line([(ucx - r - 30, ucy), (ucx + r + 32, ucy)], fill=(71, 85, 105), width=2)
+        draw.line([(ucx, ucy - r - 20), (ucx, ucy + r + 20)], fill=(71, 85, 105), width=2)
+        draw.text((ucx + r + 36, ucy - 10), "Re", font=fonts["mono_xs"], fill=(148, 163, 184))
+        draw.text((ucx - 26, ucy - r - 22), "Im", font=fonts["mono_xs"], fill=(148, 163, 184))
+        # Unit circle |z| = 1
+        draw.ellipse([ucx - r, ucy - r, ucx + r, ucy + r], outline=slate, width=3)
+        # Animated angle theta sweeping smoothly 0 -> pi (180 deg)
+        prog = ease_out_cubic(min(1.0, (t_norm * 1.18) % 1.0))
+        theta = lerp(0.15, math.pi, prog)
+        deg = theta * (180.0 / math.pi)
+        # Swept counter-clockwise arc on unit circle & small inner angle arc
+        draw.arc([ucx - r, ucy - r, ucx + r, ucy + r], start=int(360 - deg), end=360, fill=accent, width=4)
+        ar = max(16, r // 3)
+        draw.arc([ucx - ar, ucy - ar, ucx + ar, ucy + ar], start=int(360 - deg), end=360, fill=gold, width=3)
+        # Cardinal labels +1, +i, -1, -i
+        draw.text((ucx + r + 8, ucy + 4), "+1", font=fonts["mono_xs"], fill=(203, 213, 225))
+        draw.text((ucx + 8, ucy - r + 6), "+i", font=fonts["mono_xs"], fill=(203, 213, 225))
+        hit_minus_one = theta > 2.85
+        draw.text((ucx - r - 28, ucy + 4), "-1", font=fonts["mono_xs"], fill=mint if hit_minus_one else (203, 213, 225))
+        draw.ellipse([ucx - r - 6, ucy - 6, ucx - r + 6, ucy + 6], fill=mint if hit_minus_one else (30, 41, 59), outline=mint, width=2)
+        # Radius vector e^(i*theta) & orthogonal projections
+        px = int(ucx + r * math.cos(theta))
+        py = int(ucy - r * math.sin(theta))
+        draw.line([(px, py), (px, ucy)], fill=(56, 189, 248), width=2)
+        draw.line([(ucx, ucy), (px, py)], fill=gold, width=4)
+        draw.ellipse([ucx - 5, ucy - 5, ucx + 5, ucy + 5], fill=(248, 250, 252))
+        draw.ellipse([px - 9, py - 9, px + 9, py + 9], fill=mint if hit_minus_one else gold, outline=(255, 255, 255), width=2)
+        # Live Euler readout on the right side
+        rx = ucx + r + 76
+        if rx + 130 < dx1:
+            draw.text((rx, ucy - 44), f"θ = {deg:5.1f}°", font=fonts["mono_sm"], fill=gold)
+            draw.text((rx, ucy - 12), f"cos θ = {math.cos(theta):+.2f}", font=fonts["mono_xs"], fill=accent)
+            draw.text((rx, ucy + 14), f"sin θ = {math.sin(theta):+.2f}", font=fonts["mono_xs"], fill=(148, 163, 184))
+            if hit_minus_one:
+                draw.text((rx, ucy + 42), "e^(iπ) + 1 = 0", font=fonts["bold_xs"], fill=mint)
+        return
+
+    if diagram_type == "pulsar_beam":
+        # Spinning magnetized Neutron Star & twin relativistic lighthouse Pulsar beams + dipole field lines
+        for k in range(14):
+            sx = dx0 + 24 + int(((k * 137 + 29) % 97) / 97.0 * max(40, dw - 48))
+            sy = dy0 + 18 + int(((k * 73 + 19) % 89) / 89.0 * max(40, dh - 36))
+            draw.ellipse([sx - 1, sy - 1, sx + 1, sy + 1], fill=(100, 116, 139))
+        # Vertical spin axis
+        draw.line([(cx, dy0 + 18), (cx, dy1 - 18)], fill=(51, 65, 85), width=2)
+        # Precessing magnetic axis (sweeps continuously for unmistakable lighthouse rotation)
+        spin_phase = t * 2.6 + scene_idx * 1.1
+        mag_ang = 0.58 * math.sin(spin_phase)  # tilt relative to vertical spin axis
+        ux, uy = math.sin(mag_ang), -math.cos(mag_ang)
+        px_perp, py_perp = math.cos(mag_ang), math.sin(mag_ang)
+        # Exact magnetic dipole field loops r = R0 * sin^2(phi) on both sides of magnetic axis
+        for scale_r in (min(dw, dh) * 0.30, min(dw, dh) * 0.44):
+            for side in (-1.0, 1.0):
+                pts_dip: List[Tuple[int, int]] = []
+                for i in range(33):
+                    phi = lerp(0.22, math.pi - 0.22, i / 32.0)
+                    rr = scale_r * (math.sin(phi) ** 2)
+                    # Local coords: along magnetic axis = cos(phi), perpendicular = side * sin(phi)
+                    lx_m = rr * math.cos(phi)
+                    ly_m = side * rr * math.sin(phi)
+                    gx = int(cx + lx_m * ux + ly_m * px_perp)
+                    gy = int(cy + lx_m * uy + ly_m * py_perp)
+                    pts_dip.append((gx, gy))
+                draw.line(pts_dip, fill=(56, 189, 248) if scale_r < min(dw, dh) * 0.36 else (30, 64, 110), width=2)
+        # Twin relativistic pulsar radiation cones shooting from North & South magnetic poles
+        beam_len = min(dw * 0.42, dh * 0.46)
+        cone_half = 18 + 6 * abs(math.cos(spin_phase))
+        for sgn in (1.0, -1.0):
+            tip_x = cx + sgn * beam_len * ux
+            tip_y = cy + sgn * beam_len * uy
+            p1 = (int(tip_x + cone_half * px_perp), int(tip_y + cone_half * py_perp))
+            p2 = (int(tip_x - cone_half * px_perp), int(tip_y - cone_half * py_perp))
+            draw.polygon([(cx, cy), p1, p2], fill=(22, 78, 99), outline=accent)
+            # Hot inner core jet
+            p1i = (int(tip_x + cone_half * 0.36 * px_perp), int(tip_y + cone_half * 0.36 * py_perp))
+            p2i = (int(tip_x - cone_half * 0.36 * px_perp), int(tip_y - cone_half * 0.36 * py_perp))
+            draw.polygon([(cx, cy), p1i, p2i], fill=gold)
+        # Glowing hyper-dense Neutron Star core
+        r_core = 15
+        draw.ellipse([cx - r_core - 5, cy - r_core - 5, cx + r_core + 5, cy + r_core + 5], fill=(14, 116, 144))
+        draw.ellipse([cx - r_core, cy - r_core, cx + r_core, cy + r_core], fill=(224, 242, 254), outline=accent, width=3)
+        # Observer pulse indicator on right edge
+        ox, oy = dx1 - 46, cy - 28
+        pulse_hit = abs(math.sin(spin_phase)) > 0.72
+        draw.ellipse([ox - 7, oy - 7, ox + 7, oy + 7], fill=gold if pulse_hit else mint, outline=(255, 255, 255), width=2)
+        if pulse_hit:
+            draw.ellipse([ox - 16, oy - 16, ox + 16, oy + 16], outline=gold, width=2)
+            draw.text((ox - 34, oy + 16), "XUNG!", font=fonts["mono_xs"], fill=gold)
+        return
+
+    if diagram_type == "einstein_lens":
+        # Gravitational Lensing: distant source -> bent light geodesics around massive galaxy -> Einstein Ring -> observer
+        for k in range(12):
+            sx_s = dx0 + 20 + int(((k * 113 + 31) % 97) / 97.0 * max(40, dw - 40))
+            sy_s = dy0 + 18 + int(((k * 67 + 17) % 89) / 89.0 * max(40, dh - 36))
+            draw.ellipse([sx_s - 1, sy_s - 1, sx_s + 1, sy_s + 1], fill=(71, 85, 105))
+        sx, sy = dx0 + int(dw * 0.14), cy
+        ox, oy = dx0 + int(dw * 0.86), cy
+        bend = max(36, int(dh * 0.36))
+        # Upper & lower curved light geodesics (quadratic Bezier through control points above/below lens)
+        for sgn in (-1.0, 1.0):
+            ctrl_y = cy + sgn * bend * 1.45
+            ray_pts: List[Tuple[int, int]] = []
+            for i in range(41):
+                u = i / 40.0
+                inv = 1.0 - u
+                rx_p = int(inv * inv * sx + 2 * inv * u * cx + u * u * ox)
+                ry_p = int(inv * inv * sy + 2 * inv * u * ctrl_y + u * u * oy)
+                ray_pts.append((rx_p, ry_p))
+            draw.line(ray_pts, fill=accent, width=3)
+            # Animated photon gliding along bent geodesic
+            u_ph = (t * 0.65 + (0.0 if sgn < 0 else 0.5)) % 1.0
+            inv_p = 1.0 - u_ph
+            ph_x = int(inv_p * inv_p * sx + 2 * inv_p * u_ph * cx + u_ph * u_ph * ox)
+            ph_y = int(inv_p * inv_p * sy + 2 * inv_p * u_ph * ctrl_y + u_ph * u_ph * oy)
+            draw.ellipse([ph_x - 6, ph_y - 6, ph_x + 6, ph_y + 6], fill=gold, outline=(255, 255, 255), width=2)
+        # Einstein Ring halo around foreground lensing galaxy cluster
+        r_ring = max(24, min(dw // 9, dh // 3 - 6))
+        pulse_r = int(r_ring + 3 * math.sin(t * 3.0))
+        draw.ellipse([cx - pulse_r, cy - pulse_r, cx + pulse_r, cy + pulse_r], outline=gold, width=3)
+        draw.ellipse([cx - 16, cy - 16, cx + 16, cy + 16], fill=(250, 204, 21), outline=(255, 255, 255), width=2)
+        draw.ellipse([cx - 8, cy - 8, cx + 8, cy + 8], fill=(255, 251, 235))
+        # Distant source galaxy (left) & Earth observer (right)
+        draw.ellipse([sx - 10, sy - 10, sx + 10, sy + 10], fill=(168, 85, 247), outline=(233, 213, 255), width=2)
+        draw.text((sx - 24, sy + 16), "NGUỒN", font=fonts["mono_xs"], fill=(216, 180, 254))
+        draw.ellipse([ox - 9, oy - 9, ox + 9, oy + 9], fill=mint, outline=(255, 255, 255), width=2)
+        draw.text((ox - 34, oy + 16), "QUAN SÁT", font=fonts["mono_xs"], fill=mint)
+        return
 
     if diagram_type == "ring_hash":
         r = max(28, min(dw, dh) // 2 - 22)
