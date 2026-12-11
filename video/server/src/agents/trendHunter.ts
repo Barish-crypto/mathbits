@@ -11,74 +11,175 @@ export interface TrendHunterOutput {
   trends: TrendItem[];
 }
 
+type TopicDomain = "algorithm_cs" | "mathematics" | "physics_astro" | "biology" | "chemistry" | "general";
+
+export function classifyTopicDomain(topic: string): TopicDomain {
+  const t = topic.toLowerCase();
+  if (/\b(sort|search|graph|tree|heap|hash|dp|dynamic programming|algorithm|thuật toán|binary|dijkstra|bfs|dfs|pathfinding|astar|trie|backtracking|greedy|neural|transformer|attention|ai|machine learning|rl|recursion|complexity)\b|(?:\ba\*)(?:\s|$)/i.test(t)) {
+    return "algorithm_cs";
+  }
+  if (/\b(math|toán|calculus|integral|derivative|matrix|vector|fourier|fibonacci|prime|geometry|pythagor|probability|bayes|eigen|fractal|equation|đạo hàm|tích phân|ma trận)\b/.test(t)) {
+    return "mathematics";
+  }
+  if (/\b(physics|vật lý|quantum|relativity|gravity|orbit|black hole|pendulum|wave|optics|thermodynamic|entropy|electromagnet|photon|astronomy|planet|solar|hố đen|lượng tử|quỹ đạo)\b/.test(t)) {
+    return "physics_astro";
+  }
+  if (/\b(biology|sinh học|dna|rna|cell|neuron|evolution|mitosis|enzyme|protein|genetics|immune|ecosystem|tế bào|di truyền)\b/.test(t)) {
+    return "biology";
+  }
+  if (/\b(chemistry|hóa học|atom|molecule|bond|reaction|acid|periodic|orbital|catalyst|ph|ion|nguyên tử|phân tử|phản ứng)\b/.test(t)) {
+    return "chemistry";
+  }
+  return "general";
+}
+
+function normalizeAndRankTrends(items: TrendItem[], fallbackTopic: string, language: string): TrendItem[] {
+  const seen = new Set<string>();
+  const out: TrendItem[] = [];
+  for (const item of items) {
+    const cleanTopic = String(item.topic || "").replace(/\s+/g, " ").trim();
+    if (!cleanTopic) continue;
+    const key = cleanTopic.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const conf =
+      typeof item.confidence === "number" && Number.isFinite(item.confidence)
+        ? Math.max(0.05, Math.min(1, Number(item.confidence.toFixed(3))))
+        : 0.7;
+    out.push({
+      topic: cleanTopic,
+      source: item.source || "local_angle_bank",
+      confidence: conf,
+      metadata: { language, ...(item.metadata || {}) },
+    });
+  }
+  if (out.length === 0) {
+    out.push({
+      topic: fallbackTopic,
+      source: "seed_topic",
+      confidence: 0.7,
+      metadata: { language, hookStyle: "curiosity" },
+    });
+  }
+  return out.sort((a, b) => b.confidence - a.confidence).slice(0, 5);
+}
+
 export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOutput> {
   name = "TrendHunterAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 60000;
   maxRetries = 3;
 
   protected async executeInternal(input: TrendHunterInput, ctx: AgentContext): Promise<TrendHunterOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
+    const domain = classifyTopicDomain(input.topic);
     const prompt = vi
-      ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}".
-JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth","whyNow":"..."}}]}
-confidence 0.6-0.9. topic phải cụ thể, có số hoặc khung list nếu hợp.`
-      : `Suggest 3 faceless TikTok content angles for: "${input.topic}".
-Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth","whyNow":"..."}}]}
-confidence 0.6-0.9. Make angles specific (numbers/lists when useful).`;
+      ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}" (lĩnh vực: ${domain}).
+JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|visual_intuition","whyNow":"..."}}]}
+confidence 0.6-0.9. topic phải cụ thể, chính xác về mặt khoa học/kỹ thuật.`
+      : `Suggest 3 faceless TikTok content angles for: "${input.topic}" (domain: ${domain}).
+Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|visual_intuition","whyNow":"..."}}]}
+confidence 0.6-0.9. Make angles specific and technically accurate.`;
 
     const live = await freeAgentChat(prompt, { label: "TrendHunterAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ trends?: TrendItem[] }>(live.content);
-      if (Array.isArray(parsed?.trends) && parsed!.trends!.length > 0) {
-        ctx.logger("info", "TrendHunterAgent used free LLM", { provider: live.provider });
+      if (Array.isArray(parsed?.trends) && parsed.trends.length > 0) {
+        ctx.logger("info", "TrendHunterAgent used free LLM", { provider: live.provider, domain });
         return {
-          trends: parsed!.trends!.slice(0, 5).map((t) => ({
-            topic: String(t.topic || input.topic).trim(),
-            source: t.source || "freellmapi",
-            confidence:
-              typeof t.confidence === "number" && Number.isFinite(t.confidence)
-                ? Math.max(0, Math.min(1, t.confidence))
-                : 0.7,
-            metadata: { language: input.language, ...(t.metadata || {}) },
-          })),
+          trends: normalizeAndRankTrends(
+            parsed.trends.map((t) => ({
+              topic: String(t.topic || input.topic).trim(),
+              source: t.source || "freellmapi",
+              confidence: t.confidence,
+              metadata: { domain, ...(t.metadata || {}) },
+            })),
+            input.topic.trim(),
+            input.language
+          ),
         };
       }
     }
 
     const seed = input.topic.trim();
     const alreadySpecific = seed.length >= 48 || /\d+|mẹo|tip|how|why|giải thích|vs /i.test(seed);
+    const domainAngles = this.buildDomainAngles(seed, domain, vi, alreadySpecific);
     return {
-      trends: [
-        {
-          topic: alreadySpecific
-            ? seed
-            : vi
-              ? `3 mẹo nhanh về ${seed}`
-              : `3 quick tips on ${seed}`,
-          source: alreadySpecific ? "seed_topic" : "local_angle_bank",
-          confidence: 0.75,
-          metadata: { language: input.language, hookStyle: "list" },
-        },
-        {
-          topic: alreadySpecific
-            ? vi
-              ? `${seed}: sai lầm dễ gặp`
-              : `${seed}: common pitfall`
-            : vi
-              ? `Sai lầm phổ biến khi làm ${seed}`
-              : `Common mistakes with ${seed}`,
-          source: "local_angle_bank",
-          confidence: 0.7,
-          metadata: { language: input.language, hookStyle: "myth" },
-        },
-        {
-          topic: seed,
-          source: "seed_topic",
-          confidence: 0.68,
-          metadata: { language: input.language, hookStyle: "curiosity" },
-        },
-      ],
+      trends: normalizeAndRankTrends(domainAngles, seed, input.language),
     };
+  }
+
+  private buildDomainAngles(
+    seed: string,
+    domain: TopicDomain,
+    vi: boolean,
+    alreadySpecific: boolean
+  ): TrendItem[] {
+    if (domain === "algorithm_cs") {
+      return [
+        {
+          topic: vi ? `Trực quan hóa từng bước ${seed} trong 30 giây` : `Visualizing ${seed} step-by-step in 30 seconds`,
+          source: "domain_angle_bank",
+          confidence: 0.84,
+          metadata: { domain, hookStyle: "visual_intuition" },
+        },
+        {
+          topic: vi ? `Tại sao ${seed} nhanh hơn cách làm thông thường?` : `Why ${seed} beats the naive approach`,
+          source: "domain_angle_bank",
+          confidence: 0.78,
+          metadata: { domain, hookStyle: "curiosity" },
+        },
+        {
+          topic: vi ? `Hiểu nhầm phổ biến về độ phức tạp của ${seed}` : `Common misconception about ${seed} complexity`,
+          source: "domain_angle_bank",
+          confidence: 0.73,
+          metadata: { domain, hookStyle: "myth" },
+        },
+      ];
+    }
+
+    if (domain === "mathematics" || domain === "physics_astro" || domain === "biology" || domain === "chemistry") {
+      return [
+        {
+          topic: vi ? `Bản chất trực quan của ${seed} trong 30 giây` : `The visual intuition behind ${seed} in 30s`,
+          source: "domain_angle_bank",
+          confidence: 0.83,
+          metadata: { domain, hookStyle: "visual_intuition" },
+        },
+        {
+          topic: vi ? `Điều bất ngờ ẩn sau cơ chế ${seed}` : `The surprising mechanism behind ${seed}`,
+          source: "domain_angle_bank",
+          confidence: 0.77,
+          metadata: { domain, hookStyle: "curiosity" },
+        },
+        {
+          topic: vi ? `Hiểu nhầm thường gặp về ${seed}` : `Common misconception about ${seed}`,
+          source: "domain_angle_bank",
+          confidence: 0.72,
+          metadata: { domain, hookStyle: "myth" },
+        },
+      ];
+    }
+
+    return [
+      {
+        topic: alreadySpecific ? seed : vi ? `3 điểm cốt lõi về ${seed}` : `3 key insights on ${seed}`,
+        source: alreadySpecific ? "seed_topic" : "local_angle_bank",
+        confidence: 0.76,
+        metadata: { domain, hookStyle: "list" },
+      },
+      {
+        topic: vi ? `Hiểu nhầm phổ biến về ${seed}` : `Common misconceptions about ${seed}`,
+        source: "local_angle_bank",
+        confidence: 0.71,
+        metadata: { domain, hookStyle: "myth" },
+      },
+      {
+        topic: seed,
+        source: "seed_topic",
+        confidence: 0.68,
+        metadata: { domain, hookStyle: "curiosity" },
+      },
+    ];
   }
 }

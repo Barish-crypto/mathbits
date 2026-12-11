@@ -1,6 +1,7 @@
 import { BaseAgent } from "./base.js";
 import { AgentContext, Metadata } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
+import { classifyTopicDomain } from "./trendHunter.js";
 
 export interface GrowthOptimizerInput {
   topic: string;
@@ -15,9 +16,39 @@ export interface GrowthOptimizerOutput {
   metadata: Metadata;
 }
 
+/** Sanitize and deduplicate hashtags (Unicode-safe, no punctuation/spaces, always #-prefixed). */
+export function sanitizeHashtags(rawTags: string[], fallbackTags: string[]): string[] {
+  const seen = new Set<string>();
+  const clean: string[] = [];
+
+  for (const raw of [...rawTags, ...fallbackTags]) {
+    const stripped = String(raw || "")
+      .replace(/^#+/, "")
+      .replace(/[^\p{L}\p{N}_]+/gu, "")
+      .slice(0, 28);
+    if (stripped.length < 2) continue;
+    const tag = `#${stripped}`;
+    const key = tag.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    clean.push(tag);
+    if (clean.length >= 6) break;
+  }
+  return clean;
+}
+
+/** Truncate text cleanly on a word boundary within maxLen. */
+export function truncateWordBoundary(text: string, maxLen: number): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (normalized.length <= maxLen) return normalized;
+  const cut = normalized.slice(0, maxLen);
+  const lastSpace = cut.lastIndexOf(" ");
+  return (lastSpace >= Math.floor(maxLen * 0.6) ? cut.slice(0, lastSpace) : cut).trim();
+}
+
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.2.0";
+  version = "1.3.0";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -41,6 +72,8 @@ Pure JSON:
 {"metadata":{"title":"≤70 chars, punchy","description":"1-2 sentences","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"bright thumbnail, one subject"}}
 Mix niche + broad tags. No spam.`;
 
+    const fallbackTags = this.defaultTags(input.topic, vi);
+
     const live = await freeAgentChat(prompt, { label: "GrowthOptimizerAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ metadata?: Metadata } | Metadata>(live.content);
@@ -52,11 +85,12 @@ Mix niche + broad tags. No spam.`;
         ctx.logger("info", "GrowthOptimizerAgent used free LLM", { provider: live.provider });
         return {
           metadata: {
-            title: String(meta.title).slice(0, 90),
-            description: String(meta.description).slice(0, 300),
-            hashtags: Array.isArray(meta.hashtags)
-              ? meta.hashtags.map(String).slice(0, 8)
-              : this.defaultTags(input.topic, vi),
+            title: truncateWordBoundary(String(meta.title), 70),
+            description: truncateWordBoundary(String(meta.description), 260),
+            hashtags: sanitizeHashtags(
+              Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : [],
+              fallbackTags
+            ),
             thumbnailConcept:
               String(meta.thumbnailConcept || "").trim() ||
               (vi ? `Ảnh sáng, chủ thể rõ về ${input.topic}` : `Bright clear subject for ${input.topic}`),
@@ -65,27 +99,57 @@ Mix niche + broad tags. No spam.`;
       }
     }
 
-    const slug = input.topic.replace(/\s+/g, "");
+    const domain = classifyTopicDomain(input.topic);
+    const title = truncateWordBoundary(
+      domain === "general"
+        ? vi
+          ? `${input.topic} — điểm cốt lõi cần biết`
+          : `${input.topic} — key insight worth saving`
+        : vi
+          ? `${input.topic}: trực quan hóa trong 30s`
+          : `${input.topic}: visual intuition in 30s`,
+      70
+    );
+    const scriptLead = truncateWordBoundary(input.script, 140);
     return {
       metadata: {
-        title: vi
-          ? `${input.topic} — mẹo nhanh bạn nên thử`
-          : `${input.topic} — quick tip worth saving`,
-        description: vi
-          ? `Clip ngắn về ${input.topic}. ${input.script.slice(0, 100)}`
-          : `Short take on ${input.topic}. ${input.script.slice(0, 100)}`,
-        hashtags: this.defaultTags(input.topic, vi),
+        title,
+        description: truncateWordBoundary(
+          vi ? `${input.topic}. ${scriptLead}` : `${input.topic}. ${scriptLead}`,
+          260
+        ),
+        hashtags: fallbackTags,
         thumbnailConcept: vi
-          ? `Thumbnail sáng, chữ lớn 3 từ về ${input.topic}`
-          : `Bright thumbnail, 3-word punch about ${input.topic}`,
+          ? `Thumbnail trực quan, nổi bật chủ thể chính của ${input.topic}`
+          : `Clean visual thumbnail highlighting the core mechanism of ${input.topic}`,
       },
     };
   }
 
   private defaultTags(topic: string, vi: boolean): string[] {
-    const slug = topic.replace(/\s+/g, "").slice(0, 24) || "tips";
-    return vi
-      ? [`#${slug}`, "#meohay", "#shorts", "#tiktokvietnam", "#hocnhanh"]
-      : [`#${slug}`, "#tips", "#shorts", "#fyp", "#learnontiktok"];
+    const domain = classifyTopicDomain(topic);
+    const domainTags: Record<ReturnType<typeof classifyTopicDomain>, string[]> = {
+      algorithm_cs: vi
+        ? ["#thuattoan", "#laptrinh", "#khoahocmaytinh", "#hocnhanh"]
+        : ["#algorithms", "#computerscience", "#coding", "#learnontiktok"],
+      mathematics: vi
+        ? ["#toanhoc", "#trucquanhoa", "#kienthuc", "#hocnhanh"]
+        : ["#mathematics", "#mathvisual", "#stem", "#learnontiktok"],
+      physics_astro: vi
+        ? ["#vatly", "#khoahoc", "#vutru", "#hocnhanh"]
+        : ["#physics", "#science", "#astronomy", "#learnontiktok"],
+      biology: vi
+        ? ["#sinhhoc", "#khoahoc", "#kienthuc", "#hocnhanh"]
+        : ["#biology", "#science", "#stem", "#learnontiktok"],
+      chemistry: vi
+        ? ["#hoahoc", "#khoahoc", "#kienthuc", "#hocnhanh"]
+        : ["#chemistry", "#science", "#stem", "#learnontiktok"],
+      general: vi
+        ? ["#kienthuc", "#shorts", "#tiktokvietnam", "#hocnhanh"]
+        : ["#tips", "#shorts", "#fyp", "#learnontiktok"],
+    };
+
+    const topicSlug = topic.replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 24) || "MathBits";
+    return sanitizeHashtags([`#${topicSlug}`, ...domainTags[domain], "#MathBits"], ["#MathBits", "#STEM", "#Education"]);
   }
 }

@@ -1,5 +1,5 @@
 /**
- * M8.11 — Canonical 9-Agent Pipeline Integration Tests
+ * M8.11 — Canonical 9-Agent Pipeline Integration & Agent Logic Tests
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -7,11 +7,15 @@ import os from "node:os";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
+import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js";
+import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
+import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
+import { GrowthOptimizerAgent, sanitizeHashtags, truncateWordBoundary } from "../agents/growthOptimizer.js";
 import { M810UniversalExperienceCreator } from "../m810/index.js";
 import { M811AutonomousCreatorService } from "./autonomousCreator.js";
 
-describe("M8.11 — Canonical 9-Agent Integration", () => {
-  it("executes all 9 canonical agents from AGENT_CATALOG during an M8.11 autonomous job", async () => {
+describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
+  it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
     const prevAgentLlm = process.env.AGENT_LLM;
     process.env.AGENT_LLM = "off";
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-agents-test-"));
@@ -54,10 +58,104 @@ describe("M8.11 — Canonical 9-Agent Integration", () => {
       assert.ok(exec.scriptPreview && exec.scriptPreview.hook.length > 0, "ScriptwriterAgent output missing");
       assert.ok((exec.storyboardSceneCount ?? 0) > 0, "StoryboardAgent scene count missing");
       assert.ok(exec.growthMetadata && exec.growthMetadata.title.length > 0, "GrowthOptimizerAgent metadata missing");
+
+      assert.equal(exec.logicAudit.passed, true, `Logic audit failed: ${JSON.stringify(exec.logicAudit.checks)}`);
+      assert.equal(exec.logicAudit.totalChecks, 5);
+      assert.equal(exec.logicAudit.passedCount, 5);
     } finally {
       if (prevAgentLlm === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prevAgentLlm;
       fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  it("ManagerAgent validates topological dependency order and computes scene budgets", () => {
+    const valid = AGENT_CATALOG.map((a) => a.stage);
+    assert.equal(isValidTopologicalPlan(valid), true);
+
+    // Swap script before research (dependency violation)
+    const brokenOrder = [...valid];
+    const rIdx = brokenOrder.indexOf("research");
+    const sIdx = brokenOrder.indexOf("script");
+    [brokenOrder[rIdx], brokenOrder[sIdx]] = [brokenOrder[sIdx], brokenOrder[rIdx]];
+    assert.equal(isValidTopologicalPlan(brokenOrder), false);
+
+    // Missing stage
+    assert.equal(isValidTopologicalPlan(valid.slice(0, -1)), false);
+
+    assert.equal(computeSceneBudget(15), 3);
+    assert.equal(computeSceneBudget(30), 4);
+    assert.equal(computeSceneBudget(45), 5);
+  });
+
+  it("TrendHunterAgent classifies STEM domains and ranks deduplicated angles", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      assert.equal(classifyTopicDomain("Merge Sort Algorithm"), "algorithm_cs");
+      assert.equal(classifyTopicDomain("Black Hole Event Horizon"), "physics_astro");
+      assert.equal(classifyTopicDomain("Fourier Transform"), "mathematics");
+
+      const hunter = new TrendHunterAgent();
+      const res = await hunter.execute(
+        { topic: "Dijkstra Shortest Path Algorithm", language: "vi" },
+        { jobId: "j1", workflowId: "w1", userId: "u1", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(res.success, true);
+      const trends = res.data!.trends;
+      assert.ok(trends.length >= 3);
+      assert.ok(trends[0].confidence >= trends[1].confidence);
+      assert.equal(trends[0].metadata.domain, "algorithm_cs");
+      assert.ok(!trends[0].topic.includes("3 mẹo nhanh"), "STEM topic should not use generic tips template");
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
+  });
+
+  it("ResearchAgent deduplicates claims and ranks topic-grounded claims higher", () => {
+    const topic = "Merge Sort Algorithm";
+    assert.ok(scoreClaimRelevance("Merge Sort uses divide and conquer in O(n log n)", topic) > 0);
+    assert.equal(scoreClaimRelevance("Bananas grow in tropical climates", topic), 0);
+
+    const refined = refineResearchClaims(
+      [
+        { claim: "Bananas grow in tropical climates", verified: true, confidence: 0.8, sources: ["test"] },
+        { claim: "Merge Sort Algorithm splits arrays and merges in O(n log n)", verified: true, confidence: 0.8, sources: ["test"] },
+        { claim: "Merge Sort Algorithm splits arrays and merges in O(n log n)", verified: true, confidence: 0.8, sources: ["test"] },
+      ],
+      topic
+    );
+    assert.equal(refined.length, 2, "Duplicate claim must be removed");
+    assert.ok(refined[0].claim.includes("Merge Sort"), "Topic-grounded claim must rank first");
+    assert.ok(refined[0].confidence > refined[1].confidence);
+  });
+
+  it("GrowthOptimizerAgent sanitizes hashtags, infers domain tags, and truncates titles cleanly", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const tags = sanitizeHashtags(["#A*Pathfinding:O(E)!", "#algorithms", "#ALGORITHMS", "###"], ["#MathBits"]);
+      assert.ok(tags.every((t) => /^#[\p{L}\p{N}_]{2,28}$/u.test(t)));
+      assert.equal(new Set(tags.map((t) => t.toLowerCase())).size, tags.length);
+
+      const truncated = truncateWordBoundary("Understanding Quantum Entanglement and Bell Inequality in Modern Physics", 40);
+      assert.ok(truncated.length <= 40);
+      assert.ok(!truncated.endsWith(" "));
+
+      const growth = new GrowthOptimizerAgent();
+      const res = await growth.execute(
+        { topic: "A* Pathfinding: O(E log V)!", script: "A* finds shortest paths using heuristics.", platform: "tiktok", language: "vi" },
+        { jobId: "j2", workflowId: "w2", userId: "u2", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(res.success, true);
+      const meta = res.data!.metadata;
+      assert.ok(meta.title.length <= 70);
+      assert.ok(meta.hashtags.includes("#thuattoan"), "Expected CS domain hashtag");
+      assert.ok(meta.hashtags.every((t) => /^#[\p{L}\p{N}_]{2,28}$/u.test(t)));
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
     }
   });
 });

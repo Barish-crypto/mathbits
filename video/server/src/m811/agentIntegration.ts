@@ -3,10 +3,11 @@
  *
  * Connects all 9 canonical BaseAgent subclasses from `src/agents/agentRegistry.ts`
  * into the M8.11 Autonomous Creator lifecycle so every agent actively executes
- * at its matching stage and produces structured, auditable receipts.
+ * at its matching stage, passes structured state downstream, and produces
+ * auditable logical consistency receipts.
  */
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
-import { ManagerAgent } from "../agents/manager.js";
+import { isValidTopologicalPlan, ManagerAgent } from "../agents/manager.js";
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
 import { ScriptwriterAgent } from "../agents/scriptwriter.js";
@@ -20,8 +21,10 @@ import type {
   AgentResult,
   Metadata,
   QualityCheckResult,
+  ResearchClaim,
   Script,
   Storyboard,
+  TrendItem,
   VideoClip,
   VisualAsset,
 } from "../agents/types.js";
@@ -40,6 +43,19 @@ export interface M811AgentExecutionRecord {
   error?: string;
 }
 
+export interface M811AgentLogicCheck {
+  checkId: string;
+  passed: boolean;
+  details: string;
+}
+
+export interface M811AgentLogicAudit {
+  passed: boolean;
+  passedCount: number;
+  totalChecks: number;
+  checks: M811AgentLogicCheck[];
+}
+
 export interface M811AgentExecutionSummary {
   totalCatalogAgents: number;
   executedCount: number;
@@ -55,7 +71,10 @@ export interface M811AgentExecutionSummary {
   };
   storyboardSceneCount?: number;
   growthMetadata?: Metadata;
+  logicAudit: M811AgentLogicAudit;
 }
+
+const VALID_HASHTAG_RE = /^#[\p{L}\p{N}_]{2,28}$/u;
 
 export class M811AgentSession {
   private readonly ctx: AgentContext;
@@ -73,6 +92,12 @@ export class M811AgentSession {
   private readonly qaInspector = new QAInspectorAgent();
   private readonly growthOptimizer = new GrowthOptimizerAgent();
 
+  private topic = "";
+  private durationTargetSec = 30;
+  private managerPlan: string[] = [];
+  private managerSceneBudget: number | undefined;
+  private lastTrends: TrendItem[] = [];
+  private lastResearchClaims: ResearchClaim[] = [];
   private lastScript: Script | null = null;
   private lastStoryboard: Storyboard | null = null;
   private lastVisualAssets: VisualAsset[] = [];
@@ -124,6 +149,8 @@ export class M811AgentSession {
   }
 
   async runManager(params: { topic: string; language: string; durationTargetSec?: number }): Promise<void> {
+    this.topic = params.topic;
+    this.durationTargetSec = params.durationTargetSec ?? 30;
     const res = await this.manager.execute(
       {
         jobId: this.ctx.jobId,
@@ -131,18 +158,25 @@ export class M811AgentSession {
         topic: params.topic,
         mode: "m811_autonomous",
         language: params.language,
-        durationTargetSec: params.durationTargetSec ?? 30,
+        durationTargetSec: this.durationTargetSec,
       },
       this.ctx
     );
     const data = this.recordResult("manager", "SELECTING_TOPIC", res, (d) => {
       this.workflowId = d.workflowId || this.workflowId;
       this.ctx.workflowId = this.workflowId;
-      return `workflowId=${this.workflowId}, stages=${d.plan.length}`;
+      return `workflowId=${this.workflowId}, stages=${d.plan.length}, sceneBudget=${d.sceneBudget ?? "auto"}`;
     });
-    if (data?.workflowId) {
-      this.workflowId = data.workflowId;
-      this.ctx.workflowId = data.workflowId;
+    if (data) {
+      if (data.workflowId) {
+        this.workflowId = data.workflowId;
+        this.ctx.workflowId = data.workflowId;
+      }
+      this.managerPlan = data.plan;
+      this.managerSceneBudget = data.sceneBudget;
+      if (typeof data.durationTargetSec === "number") {
+        this.durationTargetSec = data.durationTargetSec;
+      }
     }
   }
 
@@ -151,10 +185,11 @@ export class M811AgentSession {
       { topic: params.topic, language: params.language },
       this.ctx
     );
-    this.recordResult("trend_hunter", "SELECTING_TOPIC", res, (d) => {
+    const data = this.recordResult("trend_hunter", "SELECTING_TOPIC", res, (d) => {
       const top = d.trends[0]?.topic ?? params.topic;
       return `trends=${d.trends.length}, top="${top.slice(0, 60)}"`;
     });
+    if (data?.trends) this.lastTrends = data.trends;
   }
 
   async runResearch(params: { topic: string; language: string }): Promise<{ claims: string[]; summary: string } | null> {
@@ -163,11 +198,13 @@ export class M811AgentSession {
       this.ctx
     );
     const data = this.recordResult("research", "RESEARCHING", res, (d) => {
-      return `claims=${d.claims.length}, summaryChars=${d.summary.length}`;
+      const verifiedCount = d.claims.filter((c) => c.verified).length;
+      return `claims=${d.claims.length} (verified=${verifiedCount}), summaryChars=${d.summary.length}`;
     });
     if (!data) return null;
+    this.lastResearchClaims = data.claims;
     return {
-      claims: data.claims.map((c) => c.claim).filter(Boolean),
+      claims: data.claims.filter((c) => c.verified).map((c) => c.claim).filter(Boolean),
       summary: data.summary,
     };
   }
@@ -178,13 +215,24 @@ export class M811AgentSession {
     language: string;
     durationTargetSec?: number;
   }): Promise<void> {
+    const topAngle = this.lastTrends[0]?.topic;
+    const groundedClaims = this.lastResearchClaims
+      .filter((c) => c.verified)
+      .slice(0, 3)
+      .map((c) => c.claim)
+      .join(" ");
+    const combinedResearch = [params.researchSummary, groundedClaims, topAngle ? `Angle: ${topAngle}` : ""]
+      .filter(Boolean)
+      .join(" ")
+      .slice(0, 600);
+
     const res = await this.scriptwriter.execute(
       {
         topic: params.topic,
-        research: params.researchSummary,
+        research: combinedResearch,
         language: params.language,
         mode: "m811_autonomous",
-        durationTargetSec: params.durationTargetSec ?? 30,
+        durationTargetSec: params.durationTargetSec ?? this.durationTargetSec,
       },
       this.ctx
     );
@@ -207,10 +255,10 @@ export class M811AgentSession {
     const res = await this.storyboard.execute(
       {
         script: scriptText,
-        durationTarget: params.durationTargetSec ?? 30,
+        durationTarget: params.durationTargetSec ?? this.durationTargetSec,
         topic: params.topic,
         language: params.language,
-        sceneCount: params.sceneCount,
+        sceneCount: params.sceneCount ?? this.managerSceneBudget,
       },
       this.ctx
     );
@@ -296,6 +344,93 @@ export class M811AgentSession {
     });
   }
 
+  evaluateLogicAudit(includeGrowthCheck = true): M811AgentLogicAudit {
+    const checks: M811AgentLogicCheck[] = [];
+
+    // 1. Topological workflow plan integrity
+    const planValid = this.managerPlan.length > 0 && isValidTopologicalPlan(this.managerPlan);
+    checks.push({
+      checkId: "workflow_plan_valid",
+      passed: planValid,
+      details: planValid
+        ? `Topological plan valid (${this.managerPlan.length} stages)`
+        : `Invalid or incomplete manager plan (${this.managerPlan.length} stages)`,
+    });
+
+    // 2. Trend angle ranking & confidence bounds
+    const topTrend = this.lastTrends[0];
+    const trendsValid =
+      this.lastTrends.length > 0 &&
+      Boolean(topTrend?.topic.trim()) &&
+      this.lastTrends.every((t) => t.confidence > 0 && t.confidence <= 1) &&
+      this.lastTrends.every((t, i, arr) => i === 0 || arr[i - 1].confidence >= t.confidence);
+    checks.push({
+      checkId: "trend_angles_ranked",
+      passed: trendsValid,
+      details: trendsValid
+        ? `${this.lastTrends.length} ranked angles (top confidence=${topTrend.confidence})`
+        : "Trend angles missing, out-of-bounds, or unsorted",
+    });
+
+    // 3. Research claims grounded & deduplicated
+    const verifiedClaims = this.lastResearchClaims.filter((c) => c.verified);
+    const uniqueClaimCount = new Set(this.lastResearchClaims.map((c) => c.claim.toLowerCase())).size;
+    const researchValid = verifiedClaims.length > 0 && uniqueClaimCount === this.lastResearchClaims.length;
+    checks.push({
+      checkId: "research_claims_grounded",
+      passed: researchValid,
+      details: researchValid
+        ? `${verifiedClaims.length}/${this.lastResearchClaims.length} verified unique claims`
+        : `verified=${verifiedClaims.length}, unique=${uniqueClaimCount}/${this.lastResearchClaims.length}`,
+    });
+
+    // 4. Script & Storyboard coherence + duration integrity
+    const scriptOk = Boolean(
+      this.lastScript &&
+        this.lastScript.hook.trim().length > 0 &&
+        this.lastScript.body.trim().length > 0 &&
+        this.lastScript.cta.trim().length > 0
+    );
+    const sbScenes = this.lastStoryboard?.scenes ?? [];
+    const sbDuration = this.lastStoryboard?.totalDurationSec ?? 0;
+    const durationDiff = Math.abs(sbDuration - this.durationTargetSec);
+    const storyboardOk = sbScenes.length > 0 && durationDiff <= 3;
+    checks.push({
+      checkId: "script_storyboard_coherent",
+      passed: scriptOk && storyboardOk,
+      details:
+        scriptOk && storyboardOk
+          ? `Script complete; storyboard ${sbScenes.length} scenes totaling ${sbDuration}s (target ${this.durationTargetSec}s)`
+          : `scriptOk=${scriptOk}, scenes=${sbScenes.length}, duration=${sbDuration}s vs target=${this.durationTargetSec}s`,
+    });
+
+    // 5. Growth metadata hygiene (checked once GrowthOptimizerAgent has run)
+    if (includeGrowthCheck && this.lastGrowthMetadata) {
+      const meta = this.lastGrowthMetadata;
+      const tagsValid =
+        meta.hashtags.length >= 3 &&
+        meta.hashtags.every((t) => VALID_HASHTAG_RE.test(t)) &&
+        new Set(meta.hashtags.map((t) => t.toLowerCase())).size === meta.hashtags.length;
+      const titleValid = meta.title.trim().length > 0 && meta.title.length <= 70;
+      checks.push({
+        checkId: "growth_metadata_valid",
+        passed: titleValid && tagsValid,
+        details:
+          titleValid && tagsValid
+            ? `titleLen=${meta.title.length}, validUniqueHashtags=${meta.hashtags.length}`
+            : `titleLen=${meta.title.length}, hashtags=${meta.hashtags.join(",")}`,
+      });
+    }
+
+    const passedCount = checks.filter((c) => c.passed).length;
+    return {
+      passed: passedCount === checks.length,
+      passedCount,
+      totalChecks: checks.length,
+      checks,
+    };
+  }
+
   async runQaInspector(params: {
     language: string;
     videoPath?: string;
@@ -304,24 +439,31 @@ export class M811AgentSession {
     productionSuccess: boolean;
     liveResults: QualityCheckResult[];
   }): Promise<void> {
+    const preGrowthAudit = this.evaluateLogicAudit(false);
+    const logicLiveResults: QualityCheckResult[] = preGrowthAudit.checks.map((c) => ({
+      checkType: `agent_logic:${c.checkId}`,
+      passed: c.passed,
+      details: c.details,
+    }));
+
     const res = await this.qaInspector.execute(
       {
         videoJobId: this.ctx.jobId,
-        checks: ["m88_quality_gate", "duration_integrity", "content_integrity"],
+        checks: ["m88_quality_gate", "agent_logic_consistency", "duration_integrity"],
         videoPath: params.videoPath,
-        expectedDurationSec: params.expectedDurationSec,
-        actualDurationSec: params.actualDurationSec,
-        liveResults: params.liveResults,
-        productionSuccess: params.productionSuccess,
+        expectedDurationSec: params.expectedDurationSec ?? this.durationTargetSec,
+        actualDurationSec: params.actualDurationSec ?? this.lastStoryboard?.totalDurationSec,
+        liveResults: [...params.liveResults, ...logicLiveResults],
+        productionSuccess: params.productionSuccess && preGrowthAudit.passed,
         visualPassed: params.productionSuccess,
         audioPassed: true,
-        contentPassed: params.productionSuccess,
+        contentPassed: params.productionSuccess && preGrowthAudit.passed,
         language: params.language,
       },
       this.ctx
     );
     this.recordResult("qa_inspector", "VALIDATING", res, (d) => {
-      return `passed=${d.passed}, checks=${d.results.length}`;
+      return `passed=${d.passed}, checks=${d.results.length}, logicAudit=${preGrowthAudit.passedCount}/${preGrowthAudit.totalChecks}`;
     });
   }
 
@@ -365,6 +507,7 @@ export class M811AgentSession {
         : undefined,
       storyboardSceneCount: this.lastStoryboard?.scenes.length,
       growthMetadata: this.lastGrowthMetadata,
+      logicAudit: this.evaluateLogicAudit(true),
     };
   }
 }

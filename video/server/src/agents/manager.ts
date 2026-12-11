@@ -19,11 +19,42 @@ export interface ManagerOutput {
   plan: string[];
   rationale?: string;
   durationTargetSec?: number;
+  sceneBudget?: number;
+}
+
+/** Validate that a candidate stage list preserves every AGENT_CATALOG dependency order. */
+export function isValidTopologicalPlan(candidateStages: string[]): boolean {
+  const stageById = new Map(AGENT_CATALOG.map((a) => [a.id, a.stage]));
+  const indexByStage = new Map<string, number>();
+  for (let i = 0; i < candidateStages.length; i++) {
+    const s = candidateStages[i];
+    if (indexByStage.has(s)) return false; // duplicate stage
+    indexByStage.set(s, i);
+  }
+  for (const entry of AGENT_CATALOG) {
+    const idx = indexByStage.get(entry.stage);
+    if (idx === undefined) return false; // missing required stage
+    for (const depId of entry.dependsOn) {
+      const depStage = stageById.get(depId);
+      if (!depStage) continue;
+      const depIdx = indexByStage.get(depStage);
+      if (depIdx === undefined || depIdx >= idx) return false; // dependency violation
+    }
+  }
+  return true;
+}
+
+/** Compute an optimal scene count budget for the requested video duration. */
+export function computeSceneBudget(durationTargetSec: number): number {
+  if (durationTargetSec <= 20) return 3;
+  if (durationTargetSec <= 35) return 4;
+  if (durationTargetSec <= 50) return 5;
+  return Math.min(8, Math.max(5, Math.round(durationTargetSec / 9)));
 }
 
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
   name = "ManagerAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 90000;
   maxRetries = 2;
 
@@ -33,21 +64,26 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
         ? input.durationTargetSec
         : 30
     );
-    const plan = AGENT_CATALOG.map((a) => a.stage);
-    let rationale = `Free $0 plan for ${durationTargetSec}s · mode=${input.mode}`;
+    const sceneBudget = computeSceneBudget(durationTargetSec);
+    const canonicalPlan = AGENT_CATALOG.map((a) => a.stage);
+    let plan = [...canonicalPlan];
+    let rationale = `Free $0 plan for ${durationTargetSec}s (${sceneBudget} scenes) · mode=${input.mode}`;
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const prompt = vi
-      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s).
-Trả JSON: {"rationale":"1-2 câu","plan":[${plan.map((p) => `"${p}"`).join(",")}]}
-Giữ đúng các stage đã cho; có thể thêm ghi chú ngắn trong rationale.`
-      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s).
-JSON: {"rationale":"1-2 sentences","plan":[${plan.map((p) => `"${p}"`).join(",")}]}
-Keep the given stages; rationale may note duration/skips.`;
+      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).
+Trả JSON: {"rationale":"1-2 câu","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
+Giữ đúng các stage đã cho và đúng thứ tự phụ thuộc.`
+      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} scenes).
+JSON: {"rationale":"1-2 sentences","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
+Keep all required stages in valid dependency order.`;
 
     const live = await freeAgentChat(prompt, { label: "ManagerAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ rationale?: string; plan?: string[] }>(live.content);
+      if (Array.isArray(parsed?.plan) && isValidTopologicalPlan(parsed.plan.map(String))) {
+        plan = parsed.plan.map(String);
+      }
       if (parsed?.rationale) {
         rationale = String(parsed.rationale).slice(0, 280);
         ctx.logger("info", "ManagerAgent used free LLM", { provider: live.provider });
@@ -59,6 +95,7 @@ Keep the given stages; rationale may note duration/skips.`;
       plan,
       rationale,
       durationTargetSec,
+      sceneBudget,
     };
   }
 }
