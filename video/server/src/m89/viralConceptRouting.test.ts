@@ -7,7 +7,8 @@ import { describe, it } from "node:test";
 
 import { formatTikTokHashtagsLine } from "../m811/autonomousCreator.js";
 import { runM31TikTokIntegration } from "../m811/tiktokIntegration.js";
-import { AUTONOMOUS_CURATED_CATALOG } from "../m811/topicAndResearch.js";
+import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch } from "../m811/topicAndResearch.js";
+import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { CURATED_STEM_REGISTRY, resolveCuratedDiagramType, type CuratedDiagramType } from "../m87/curatedStemRegistry.js";
 import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
@@ -348,5 +349,37 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
     assert.deepEqual(cueIssues, [], `Subtitle hygiene defects:\n${cueIssues.join("\n")}`);
     assert.deepEqual(pillIssues, [], `Stat pill length defects:\n${pillIssues.join("\n")}`);
+  });
+
+  it("CATALOG-WIDE RESEARCH PROVENANCE GUARDRAIL (66/66): conductAutonomousResearch never leaks Bitcoin/Calculus/Projectile/Bohr/Kepler/DNA facts onto unrelated topics", () => {
+    const leaks: string[] = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const sem = buildM810SemanticTruth(entry.topic, "vi");
+      const res = conductAutonomousResearch(sem);
+      const blob = (res.establishedFacts ?? []).join(" | ");
+      const tLow = entry.topic.toLowerCase();
+      if ((res.establishedFacts?.length ?? 0) < 2) {
+        leaks.push(`FEW_FACTS(${entry.topic})`);
+      }
+      if (/80-byte block header|bitcoin proof of work/i.test(blob) && !/bitcoin/.test(tLow)) {
+        leaks.push(`RES_BTC_LEAK(${entry.topic})`);
+      }
+      if (/simpson'?s rule|f'\(x0\)/i.test(blob) && !/calculus|derivative|integral/.test(tLow)) {
+        leaks.push(`RES_CALC_LEAK(${entry.topic})`);
+      }
+      if (/r = \(v0\^2 sin\(2 theta\)\)/i.test(blob) && !/projectile/.test(tLow)) {
+        leaks.push(`RES_PROJ_LEAK(${entry.topic})`);
+      }
+      if (/neutral carbon atom \(z = 6\)/i.test(blob) && !/atomic|ph\b|bohr/.test(tLow)) {
+        leaks.push(`RES_BOHR_LEAK(${entry.topic})`);
+      }
+      if (/kepler'?s second law.*jupiter/i.test(blob) && !/solar|kepler/.test(tLow)) {
+        leaks.push(`RES_SOLAR_LEAK(${entry.topic})`);
+      }
+      if (/okazaki fragments|helicase unwinds/i.test(blob) && !/dna/.test(tLow)) {
+        leaks.push(`RES_DNA_LEAK(${entry.topic})`);
+      }
+    }
+    assert.deepEqual(leaks, [], `Research provenance domain leaks:\n${leaks.join("\n")}`);
   });
 });

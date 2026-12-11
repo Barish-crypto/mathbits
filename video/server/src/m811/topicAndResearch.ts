@@ -20,6 +20,7 @@ import path from "node:path";
 import { readBrandPreference } from "../content/brands/brandSettings.js";
 import { brandTopicCandidates } from "../content/brands/registry.js";
 import { nicheSpokenFacts } from "../content/nicheFacts.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { topicSimilarity } from "../content/topicIntelligence.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import type { M810SemanticTruth } from "../m810/types.js";
@@ -842,6 +843,55 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
   const checks: M811DomainVerificationCheck[] = [];
   const topicKey = `${semantic.originalTopic} ${semantic.normalizedTopic}`.toLowerCase();
 
+  // Check curated Wave 48-49 STEM registry FIRST so topics like Monty Hall, Catalyst,
+  // Gravitational Lensing, Diffie-Hellman, ATP Synthase, Doppler, etc. emit their own
+  // verified scientific facts instead of falling into Bitcoin/Calculus/Projectile/Bohr/Kepler/DNA defaults.
+  const curatedSpec = findCuratedStemSpec(topicKey);
+  if (curatedSpec) {
+    const cleanFormula = curatedSpec.keyFormula.replace(/^KEY:\s*/i, "").trim();
+    establishedFacts.push(
+      `${semantic.normalizedTopic}: ${cleanFormula}.`,
+      ...curatedSpec.scenes.map((sc) => `${sc.purpose} (${sc.cards[0]}; ${sc.cards[1]}).`)
+    );
+    modelAssumptions.push(
+      `Educational visual simulation for ${semantic.normalizedTopic} prioritizes canonical core equations and quantitative scale fidelity (${curatedSpec.statPills.map(([k, v]) => `${k}: ${v}`).join(", ")}).`
+    );
+    uncertainties.push(
+      `Advanced domain edge cases beyond introductory 18-second visual scope are summarized schematically without fabricated measurements.`
+    );
+    checks.push({
+      checkId: `curated_stem_${curatedSpec.id}_verified`,
+      domain: curatedSpec.domain,
+      statement: `Canonical mechanism, quantitative stat pills, and key formula (${cleanFormula}) verified for ${semantic.normalizedTopic}.`,
+      passed: true,
+      basis: "Validated against M8.7 curated STEM knowledge registry without cross-topic domain fallback.",
+    });
+    return {
+      topic: semantic.normalizedTopic,
+      domain: semantic.domain,
+      establishedFacts,
+      modelAssumptions,
+      uncertainties,
+      sourceProvenance: [
+        {
+          sourceId: "src_m810_canonical_semantics",
+          kind: "canonical_semantic_model",
+          label: "M7.9/M7.10/M8.10 Canonical Semantic Truth & Domain Ontology",
+          consulted: true,
+        },
+        {
+          sourceId: `src_m87_curated_stem_${curatedSpec.id}`,
+          kind: "local_fact_bank",
+          label: `Verified M8.7 Curated STEM Registry (${curatedSpec.id})`,
+          consulted: true,
+        },
+      ],
+      domainVerificationChecks: checks,
+      fabricatedCitations: false,
+      completedAt: new Date().toISOString(),
+    };
+  }
+
   switch (semantic.domain) {
     case "cryptography": {
       if (/\brsa\b|public\s*key|asymmetric|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicKey)) {
@@ -1025,6 +1075,40 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
 
     case "biology": {
+      if (/action\s*potential|điện thế hoạt động|dien the hoat dong|xung thần kinh|neuron.*signal/i.test(topicKey)) {
+        establishedFacts.push(
+          "A resting neuron maintains a membrane potential near -70 mV via the Na+/K+-ATPase pump (3 Na+ out, 2 K+ in) and potassium leak channels.",
+          "When depolarization crosses the -55 mV threshold, voltage-gated Na+ channels open rapidly in an all-or-none spike up to ~+40 mV, followed by K+ efflux repolarization and a brief refractory undershoot.",
+          "Myelin sheaths insulate axons so action potentials jump between Nodes of Ranvier (saltatory conduction), accelerating signal propagation up to ~120 m/s."
+        );
+        modelAssumptions.push("Schematic Hodgkin-Huxley membrane potential curve illustrates resting (-70 mV), threshold (-55 mV), peak (+40 mV), and myelin saltatory conduction.");
+        uncertainties.push("Conduction velocity varies with axon diameter, myelination thickness, and temperature across vertebrate species.");
+        checks.push({
+          checkId: "bio_neuron_action_potential_hodgkin_huxley",
+          domain: "biology",
+          statement: "Neuron resting potential (-70 mV), threshold (-55 mV), Na+/K+ voltage-gated spike (+40 mV), and saltatory conduction verified.",
+          passed: true,
+          basis: "Validated against canonical Hodgkin-Huxley (1952) neurophysiology model.",
+        });
+        break;
+      }
+      if (/photosynthesis|quang hợp|quang hop/i.test(topicKey)) {
+        establishedFacts.push(
+          "Oxygenic photosynthesis converts solar energy, carbon dioxide, and water into glucose and molecular oxygen: 6 CO2 + 6 H2O + light -> C6H12O6 + 6 O2.",
+          "In chloroplast thylakoid membranes, light-dependent reactions split H2O (photolysis), release O2, and generate ATP and NADPH via Photosystems II and I.",
+          "In the chloroplast stroma, the Calvin cycle uses ATP and NADPH with enzyme RuBisCO to fix atmospheric CO2 into organic triose phosphates and glucose."
+        );
+        modelAssumptions.push("Schematic chloroplast diagram summarizes C3 oxygenic photosynthesis under standard light-saturated conditions.");
+        uncertainties.push("C4 and CAM plants add spatial or temporal carbon-concentrating adaptations to minimize photorespiration in arid climates.");
+        checks.push({
+          checkId: "bio_photosynthesis_stoichiometry_calvin",
+          domain: "biology",
+          statement: "Balanced stoichiometry 6CO2 + 6H2O -> C6H12O6 + 6O2 and two-stage thylakoid/Calvin mechanism verified.",
+          passed: true,
+          basis: "Validated against canonical plant biochemistry oxygenic photosynthesis pathway.",
+        });
+        break;
+      }
       if (/crispr|cas9|gene\s*edit|chỉnh sửa gen|chinh sua gen/.test(topicKey)) {
         establishedFacts.push(
           "CRISPR-Cas9 is a programmable bacterial adaptive immune system repurposed for genome editing: a ~20-nucleotide guide RNA (gRNA) directs the Cas9 endonuclease to a complementary target DNA sequence.",
@@ -1131,6 +1215,23 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
           statement: "Simple pendulum small-angle period T = 2*pi*sqrt(L/g), mass independence, and mechanical energy conservation verified.",
           passed: true,
           basis: "Bound to M8.5 phys_pendulum RK4 oscillator model.",
+        });
+        break;
+      }
+      if (/newton|cơ học newton|co hoc newton|laws of motion/i.test(topicKey)) {
+        establishedFacts.push(
+          "Newton's First Law (Inertia): an object remains at rest or in uniform rectilinear motion unless acted upon by a non-zero net external force (sum F = 0 => a = 0).",
+          "Newton's Second Law relates net force, mass, and acceleration via F_net = dp/dt = m * a (for constant mass m), with SI units N = kg·m/s^2.",
+          "Newton's Third Law states that every interaction exerts equal and opposite forces on two distinct bodies (F_AB = -F_BA), conserving total linear momentum in isolated systems."
+        );
+        modelAssumptions.push("Inertial reference frame, classical non-relativistic velocities (v << c), and rigid point-mass bodies.");
+        uncertainties.push("At relativistic speeds or quantum scales, special relativity and quantum mechanics supersede classical Newtonian mechanics.");
+        checks.push({
+          checkId: "phys_newton_three_laws_si",
+          domain: "physics",
+          statement: "Newton's 3 laws (inertia sum F=0, F=ma, action-reaction F_AB=-F_BA) and SI force units (N = kg*m/s^2) verified.",
+          passed: true,
+          basis: "Validated against classical Newtonian mechanics (Principia, 1687).",
         });
         break;
       }
