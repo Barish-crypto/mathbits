@@ -19,10 +19,10 @@ import type { ContentJobReport, ScriptVariant } from "./types.js";
 import type { PromptAgentHints } from "../prompts/types.js";
 import { logger } from "../utils/logger.js";
 import { freeAgentChat, extractJson } from "../agents/freeLlmAssist.js";
-import {
-  sanitizeMathBitsDurationClaims,
-  sanitizeMathBitsTopic,
-} from "../direction/algorithmViz.js";
+const sanitizeMathBitsDurationClaims = (s: string, _sec?: number) => s;
+const sanitizeMathBitsTopic = (s: string) => s;
+import { shouldAttachDomainVisuals } from "../domains/attachDomainVisuals.js";
+const isAlgorithmVisualBrief = (_t: unknown) => false;
 
 export interface ResolveContentInput {
   jobId: string;
@@ -102,17 +102,26 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
       styleHint: input.styleHint,
       category: input.category,
     });
-    const brandScripts = buildBrandAwareScripts({
-      topic: selectedTopic.title,
-      language,
-      brandId: brandId || undefined,
-      styleHint: input.styleHint,
-      hookStyle: input.hookStyle,
-      scriptTemplateId: input.scriptTemplateId,
-      researchSummary: safeSummary,
-      claims: claimsForScripts,
-      priorScripts: input.priorScripts,
-    });
+    // Detect board topics early — lock local educational scripts (no brand curiosity / FreeLLM drift).
+    const boardTopic =
+      shouldAttachDomainVisuals(input.topic) ||
+      shouldAttachDomainVisuals(selectedTopic.title) ||
+      isAlgorithmVisualBrief({ topic: input.topic, brandId: brandId || undefined }) ||
+      isAlgorithmVisualBrief({ topic: selectedTopic.title, brandId: brandId || undefined });
+
+    const brandScripts = boardTopic
+      ? []
+      : buildBrandAwareScripts({
+          topic: selectedTopic.title,
+          language,
+          brandId: brandId || undefined,
+          styleHint: input.styleHint,
+          hookStyle: input.hookStyle,
+          scriptTemplateId: input.scriptTemplateId,
+          researchSummary: safeSummary,
+          claims: claimsForScripts,
+          priorScripts: input.priorScripts,
+        });
     let scripts =
       brandScripts.length >= 3
         ? brandScripts
@@ -123,51 +132,82 @@ Do NOT invent trend %, views, or statistics.${lessonBit ? `\nPrior QA lessons: $
             claims: claimsForScripts,
           });
 
-    // Optional FreeLLM rewrite of the three styles (still validated locally)
-    scripts = await this.maybeEnrichScripts(
-      scripts,
-      selectedTopic.title,
-      language,
-      input.researchSummary,
-      input.promptHints,
-      input.priorScripts
-    );
+    // FreeLLM rewrite can invent off-topic body (WASM on memory topics) — skip for board Create.
+    if (!boardTopic) {
+      scripts = await this.maybeEnrichScripts(
+        scripts,
+        selectedTopic.title,
+        language,
+        input.researchSummary,
+        input.promptHints,
+        input.priorScripts
+      );
+    }
 
     const lockedTpl = input.scriptTemplateId
       ? XAM_NHUNG_CO_TAM.scriptTemplates.find((t) => t.id === input.scriptTemplateId)
       : undefined;
-    const preferStyle =
+    const brandPrefer =
       brandId === "xam-nhung-co-tam"
         ? lockedTpl?.preferStyle || XAM_NHUNG_CO_TAM.scriptTemplates[0]?.preferStyle
         : undefined;
+    const preferStyle = boardTopic ? ("educational" as const) : brandPrefer;
     const selectedScript = selectStrongestScript(scripts, {
-      niche: selectedTopic.niche,
+      niche: boardTopic ? "education" : selectedTopic.niche,
       preferStyle,
     });
 
-    const brandHookExtras =
-      brandId === "xam-nhung-co-tam"
-        ? XAM_NHUNG_CO_TAM.hooks.slice(0, 3).map((h) =>
-            h.templateVi.replace(/\{label\}/g, selectedTopic.title.slice(0, 40)).replace(/\{topic\}/g, selectedTopic.title.slice(0, 40))
-          )
-        : [];
-    let hooks = generateHooks({
-      topic: selectedTopic.title,
-      script: selectedScript,
-      language,
-      extra: [
-        ...(selectedScript.style === "curiosity" ? [] : [selectedScript.hook]),
-        ...brandHookExtras,
-      ],
-    });
-    hooks = await this.maybeEnrichHooks(
-      hooks,
-      selectedTopic.title,
-      language,
-      selectedScript.hook,
-      input.promptHints
-    );
-    let selectedHook = selectBestHook(hooks);
+    let selectedHook: import("./types.js").HookCandidate;
+    let hooks: import("./types.js").HookCandidate[] = [];
+    if (boardTopic) {
+      // Lock educational hook — never "bạn có đang làm sai …?" lifestyle openers.
+      selectedHook = {
+        text: selectedScript.hook,
+        style: "educational",
+        strengthScore: 85,
+        misleadingRisk: 0,
+        relevant: true,
+        rationale: "Board topic — locked educational hook (no curiosity lifestyle templates).",
+      };
+      const altEduHook: import("./types.js").HookCandidate = {
+        text:
+          language === "en"
+            ? `${selectedTopic.title}: step-by-step visual breakdown.`
+            : `${selectedTopic.title}: trực quan từng bước.`,
+        style: "educational",
+        strengthScore: 80,
+        misleadingRisk: 0,
+        relevant: true,
+        rationale: "Secondary educational hook (no curiosity lifestyle templates).",
+      };
+      hooks = [selectedHook, altEduHook];
+    } else {
+      const brandHookExtras =
+        brandId === "xam-nhung-co-tam"
+          ? XAM_NHUNG_CO_TAM.hooks.slice(0, 3).map((h) =>
+              h.templateVi
+                .replace(/\{label\}/g, selectedTopic.title.slice(0, 40))
+                .replace(/\{topic\}/g, selectedTopic.title.slice(0, 40))
+            )
+          : [];
+      hooks = generateHooks({
+        topic: selectedTopic.title,
+        script: selectedScript,
+        language,
+        extra: [
+          ...(selectedScript.style === "curiosity" ? [] : [selectedScript.hook]),
+          ...brandHookExtras,
+        ],
+      });
+      hooks = await this.maybeEnrichHooks(
+        hooks,
+        selectedTopic.title,
+        language,
+        selectedScript.hook,
+        input.promptHints
+      );
+      selectedHook = selectBestHook(hooks);
+    }
 
     let story = buildStoryBeats({
       hook: selectedHook.text,

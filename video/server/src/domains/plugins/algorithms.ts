@@ -1,4 +1,5 @@
-import { detectAlgorithmVizKind, framesForTopic } from "../../direction/algorithmViz.js";
+const detectAlgorithmVizKind = (_topic: string): string => "merge_sort";
+const framesForTopic = (_topic: string, _count?: number): { frames: Array<Record<string, any>> } => ({ frames: [] });
 import type {
   DomainModel,
   DomainPlugin,

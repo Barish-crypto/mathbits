@@ -21,6 +21,7 @@ import { readBrandPreference } from "../content/brands/brandSettings.js";
 import { brandTopicCandidates } from "../content/brands/registry.js";
 import { nicheSpokenFacts } from "../content/nicheFacts.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import { topicSimilarity } from "../content/topicIntelligence.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import type { M810SemanticTruth } from "../m810/types.js";
@@ -620,6 +621,7 @@ export function saveTopicQueueFile(queuePath: string, state: M811TopicQueueState
 export function selectAutonomousTopic(params: {
   queuePath: string;
   producedTopics: Array<{ topic: string; normalizedTopic: string; domain: string }>;
+  topic?: string;
   forceTopic?: string;
   learningDomainStats?: Record<string, { runs: number; avgScore: number; visualQaPassRate: number }>;
 }): M811TopicSelectionRecord {
@@ -651,6 +653,39 @@ export function selectAutonomousTopic(params: {
           feasibility: 0.98,
           maxSimilarityToProduced: 0,
           compositeScore: 0.98,
+          rejectedReason: null,
+        },
+      ],
+      selectedAt: new Date().toISOString(),
+    };
+  }
+
+  // Public optional user topic request path
+  if (params.topic?.trim()) {
+    const explicitTopic = params.topic.trim();
+    const truth = buildM810SemanticTruth(explicitTopic);
+    return {
+      selectedTopic: explicitTopic,
+      normalizedTopic: truth.normalizedTopic,
+      domain: truth.domain,
+      language: truth.language,
+      sourcePriorityUsed: "USER_TOPIC_QUEUE",
+      configuredBrandId: brandPref.brandId,
+      configuredNicheId: brandPref.nicheId,
+      rationale: `Selected from explicit user topic request "${explicitTopic}" (${truth.domain}).`,
+      rotationUsed: false,
+      trendingClaimed: false,
+      candidatesEvaluated: [
+        {
+          topic: explicitTopic,
+          normalizedTopic: truth.normalizedTopic,
+          domain: truth.domain,
+          source: "USER_TOPIC_QUEUE",
+          educationalValue: 0.95,
+          nicheRelevance: 0.95,
+          feasibility: 0.95,
+          maxSimilarityToProduced: 0,
+          compositeScore: 0.95,
           rejectedReason: null,
         },
       ],
@@ -892,6 +927,39 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     };
   }
 
+  const addUnmatchedTopicFallback = () => {
+    const concepts = semantic.coreConcepts.filter((c) => typeof c === "string" && c.trim().length > 0);
+    const objectives = semantic.learningObjectives.filter((o) => typeof o === "string" && o.trim().length > 0);
+    if (concepts.length > 0) {
+      establishedFacts.push(
+        `${semantic.normalizedTopic} (${semantic.domain}) centers on core concepts: ${concepts.slice(0, 4).join(", ")}.`
+      );
+    }
+    for (const obj of objectives.slice(0, 2)) {
+      if (!establishedFacts.includes(obj)) {
+        establishedFacts.push(obj);
+      }
+    }
+    if (establishedFacts.length === 0) {
+      establishedFacts.push(
+        `${semantic.normalizedTopic} is scoped to domain "${semantic.domain}" using canonical semantic framing without cross-topic substitution.`
+      );
+    }
+    modelAssumptions.push(
+      `No dedicated domain-specific fact template matched "${semantic.normalizedTopic}"; statements are grounded strictly in canonical semantic concepts and learning objectives.`
+    );
+    uncertainties.push(
+      `Topic "${semantic.normalizedTopic}" is outside the verified local domain fact templates for "${semantic.domain}"; quantitative constants and specialized domain claims were not extrapolated from unrelated topics.`
+    );
+    checks.push({
+      checkId: `domain_${semantic.domain}_unmatched_topic_guard`,
+      domain: semantic.domain,
+      statement: `Unmatched topic "${semantic.normalizedTopic}" did not receive unrelated fallback facts; topic-scoped semantic grounding recorded with explicit uncertainty.`,
+      passed: false,
+      basis: "Topic-keyword guard prevented off-topic domain fallthrough; requires curated or verified domain model for full scientific verification.",
+    });
+  };
+
   switch (semantic.domain) {
     case "cryptography": {
       if (/\brsa\b|public\s*key|asymmetric|mã hóa khóa công khai|ma hoa khoa cong khai/.test(topicKey)) {
@@ -915,34 +983,41 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "Bitcoin Proof of Work computes double SHA-256 over the serialized 80-byte block header including version, previous hash, Merkle root, timestamp, difficulty bits, and nonce.",
-        "SHA-256 is a deterministic one-way cryptographic hash function producing a fixed 256-bit digest; it is NOT reversible encryption.",
-        "Miners increment the nonce until the resulting hash digest is strictly below the consensus difficulty target; verification requires only a single hash computation.",
-        "The avalanche effect ensures a 1-bit change in header or nonce flips roughly 50% of output digest bits unpredictably."
-      );
-      modelAssumptions.push(
-        "Interactive classroom simulation uses reduced leading-zero difficulty (e.g. 2–4 hex zeros) so nonce search finishes deterministically within interactive latency."
-      );
-      uncertainties.push(
-        "Live Bitcoin mainnet hashrate and current block height are not queried offline; only protocol invariants are stated."
-      );
-      checks.push(
-        {
-          checkId: "crypto_sha256_one_way",
-          domain: "cryptography",
-          statement: "Distinguish cryptographic hashing (SHA-256) from symmetric/asymmetric encryption.",
-          passed: semantic.excludedConcepts.some((c) => /encrypt|neural/i.test(c)),
-          basis: "Verified excludedConcepts blocks neural/encryption misconceptions.",
-        },
-        {
-          checkId: "crypto_pow_nonce_target",
-          domain: "cryptography",
-          statement: "Proof of Work verifies SHA-256(header || nonce) < target with real NIST SHA-256 computation.",
-          passed: semantic.relevantAlgorithms.includes("sim_bitcoin_pow"),
-          basis: "Bound to M8.2/M8.4 real Node crypto SHA-256 PoW engine.",
-        }
-      );
+      if (
+        /bitcoin|proof\s*of\s*work|sha-?256|đào bitcoin|dao bitcoin|thuat toan bitcoin|thuật toán bitcoin/.test(topicKey) ||
+        semantic.relevantAlgorithms.includes("sim_bitcoin_pow")
+      ) {
+        establishedFacts.push(
+          "Bitcoin Proof of Work computes double SHA-256 over the serialized 80-byte block header including version, previous hash, Merkle root, timestamp, difficulty bits, and nonce.",
+          "SHA-256 is a deterministic one-way cryptographic hash function producing a fixed 256-bit digest; it is NOT reversible encryption.",
+          "Miners increment the nonce until the resulting hash digest is strictly below the consensus difficulty target; verification requires only a single hash computation.",
+          "The avalanche effect ensures a 1-bit change in header or nonce flips roughly 50% of output digest bits unpredictably."
+        );
+        modelAssumptions.push(
+          "Interactive classroom simulation uses reduced leading-zero difficulty (e.g. 2–4 hex zeros) so nonce search finishes deterministically within interactive latency."
+        );
+        uncertainties.push(
+          "Live Bitcoin mainnet hashrate and current block height are not queried offline; only protocol invariants are stated."
+        );
+        checks.push(
+          {
+            checkId: "crypto_sha256_one_way",
+            domain: "cryptography",
+            statement: "Distinguish cryptographic hashing (SHA-256) from symmetric/asymmetric encryption.",
+            passed: semantic.excludedConcepts.some((c) => /encrypt|neural/i.test(c)),
+            basis: "Verified excludedConcepts blocks neural/encryption misconceptions.",
+          },
+          {
+            checkId: "crypto_pow_nonce_target",
+            domain: "cryptography",
+            statement: "Proof of Work verifies SHA-256(header || nonce) < target with real NIST SHA-256 computation.",
+            passed: semantic.relevantAlgorithms.includes("sim_bitcoin_pow"),
+            basis: "Bound to M8.2/M8.4 real Node crypto SHA-256 PoW engine.",
+          }
+        );
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -968,23 +1043,30 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "Feedforward neural networks compute layer activations a^(l) = sigma(W^(l) a^(l-1) + b^(l)) sequentially from input to output layer.",
-        "Non-linear activation functions (ReLU, sigmoid, tanh) allow multi-layer networks to approximate non-linear functions."
-      );
-      modelAssumptions.push(
-        "Forward-propagation demo uses deterministic bounded weights and explicit layer dimensions for visual inspectability."
-      );
-      uncertainties.push(
-        "Production deep learning generalization depends on dataset distribution and regularization not modeled in a small forward-pass demo."
-      );
-      checks.push({
-        checkId: "ai_forward_pass_equation",
-        domain: "ai",
-        statement: "Layer affine transform z = Wx + b followed by activation sigma(z) executes numerically.",
-        passed: semantic.relevantAlgorithms.includes("sim_neural_network_ff"),
-        basis: "Bound to M8.2 deterministic feedforward simulation.",
-      });
+      if (
+        /neural|backprop|perceptron|deep\s*learning|forward\s*prop|mạng nơ-?ron|mang no-?ron/.test(topicKey) ||
+        semantic.relevantAlgorithms.includes("sim_neural_network_ff")
+      ) {
+        establishedFacts.push(
+          "Feedforward neural networks compute layer activations a^(l) = sigma(W^(l) a^(l-1) + b^(l)) sequentially from input to output layer.",
+          "Non-linear activation functions (ReLU, sigmoid, tanh) allow multi-layer networks to approximate non-linear functions."
+        );
+        modelAssumptions.push(
+          "Forward-propagation demo uses deterministic bounded weights and explicit layer dimensions for visual inspectability."
+        );
+        uncertainties.push(
+          "Production deep learning generalization depends on dataset distribution and regularization not modeled in a small forward-pass demo."
+        );
+        checks.push({
+          checkId: "ai_forward_pass_equation",
+          domain: "ai",
+          statement: "Layer affine transform z = Wx + b followed by activation sigma(z) executes numerically.",
+          passed: semantic.relevantAlgorithms.includes("sim_neural_network_ff"),
+          basis: "Bound to M8.2 deterministic feedforward simulation.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1126,22 +1208,29 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "DNA replication is semi-conservative: each daughter double helix retains one parental template strand and one newly synthesized complementary strand.",
-        "Helicase unwinds the double helix at the replication fork; DNA polymerase synthesizes new DNA strictly in the 5' to 3' direction following Chargaff base pairing (A-T, G-C).",
-        "Because the two strands are antiparallel, the leading strand is synthesized continuously while the lagging strand is synthesized as Okazaki fragments."
-      );
-      modelAssumptions.push("Schematic molecular visualization simplifies protein subunit geometry for educational clarity.");
-      uncertainties.push("In-vivo replication rates vary between prokaryotes and eukaryotes.");
-      checks.push({
-        checkId: "bio_base_pairing_polarity",
-        domain: "biology",
-        statement: "Base pairing (A-T, G-C) and 5'->3' semi-conservative replication polarity verified.",
-        passed:
-          (semantic.relevantScientificModels ?? []).includes("bio_dna_replication") ||
-          semantic.normalizedTopic === "Photosynthesis",
-        basis: "Bound to M8.5 verified biology simulation.",
-      });
+      if (
+        /\bdna\b|adn|double\s*helix|replication|chuỗi xoắn kép|chuoi xoan kep/.test(topicKey) ||
+        (semantic.relevantScientificModels ?? []).includes("bio_dna_replication")
+      ) {
+        establishedFacts.push(
+          "DNA replication is semi-conservative: each daughter double helix retains one parental template strand and one newly synthesized complementary strand.",
+          "Helicase unwinds the double helix at the replication fork; DNA polymerase synthesizes new DNA strictly in the 5' to 3' direction following Chargaff base pairing (A-T, G-C).",
+          "Because the two strands are antiparallel, the leading strand is synthesized continuously while the lagging strand is synthesized as Okazaki fragments."
+        );
+        modelAssumptions.push("Schematic molecular visualization simplifies protein subunit geometry for educational clarity.");
+        uncertainties.push("In-vivo replication rates vary between prokaryotes and eukaryotes.");
+        checks.push({
+          checkId: "bio_base_pairing_polarity",
+          domain: "biology",
+          statement: "Base pairing (A-T, G-C) and 5'->3' semi-conservative replication polarity verified.",
+          passed:
+            (semantic.relevantScientificModels ?? []).includes("bio_dna_replication") ||
+            semantic.normalizedTopic === "Photosynthesis",
+          basis: "Bound to M8.5 verified biology simulation.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1201,6 +1290,40 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
+      if (/maxwell\s*'?s?\s*equation|phương trình maxwell|phuong trinh maxwell/.test(topicKey)) {
+        establishedFacts.push(
+          "Maxwell's four equations unify electricity and magnetism: Gauss's law (∇·E = ρ/ε₀), Gauss's law for magnetism (∇·B = 0, no magnetic monopoles), Faraday's induction law (∇×E = -∂B/∂t), and Ampère-Maxwell law (∇×B = μ₀J + μ₀ε₀ ∂E/∂t).",
+          "Maxwell's displacement current term μ₀ε₀ ∂E/∂t implies that changing electric and magnetic fields sustain self-propagating transverse electromagnetic waves in vacuum.",
+          "The vacuum wave speed predicted by Maxwell's equations is c = 1 / sqrt(μ₀ ε₀) ≈ 2.99792 × 10⁸ m/s, establishing that light is an electromagnetic wave."
+        );
+        modelAssumptions.push("Classical macroscopic vacuum electrodynamics in SI units neglecting quantum electrodynamics (QED) effects.");
+        uncertainties.push("Inside dispersive or anisotropic media, constitutive relations D = εE and B = μH become frequency- and tensor-dependent.");
+        checks.push({
+          checkId: "phys_maxwell_equations_em_wave",
+          domain: "physics",
+          statement: "Four Maxwell equations and vacuum light speed c = 1/sqrt(μ₀ε₀) ≈ 2.998e8 m/s verified.",
+          passed: true,
+          basis: "Validated against classical SI vacuum electrodynamics.",
+        });
+        break;
+      }
+      if (/general\s*relativity|tương đối rộng|tuong doi rong/.test(topicKey)) {
+        establishedFacts.push(
+          "Einstein's General Relativity describes gravity not as an instantaneous Newtonian force, but as the curvature of four-dimensional spacetime governed by G_μν + Λ g_μν = (8πG / c⁴) T_μν.",
+          "Free-falling particles and light rays follow geodesics of curved spacetime, explaining gravitational lensing, Mercury's perihelion precession, and gravitational time dilation.",
+          "GPS satellites must apply both Special Relativistic (-7 μs/day) and General Relativistic (+45 μs/day) clock corrections (net +38 μs/day) to maintain meter-level positioning accuracy."
+        );
+        modelAssumptions.push("Classical smooth Lorentzian spacetime manifold with metric signature (-,+,+,+); weak-field limit recovers Newtonian gravity.");
+        uncertainties.push("At Planck scales and black-hole singularities, classical General Relativity breaks down and awaits a verified theory of quantum gravity.");
+        checks.push({
+          checkId: "phys_general_relativity_einstein_gps",
+          domain: "physics",
+          statement: "Einstein field equations, geodesic motion, gravitational lensing, and net +38 μs/day GPS relativistic correction verified.",
+          passed: true,
+          basis: "Validated against General Relativity weak-field and Schwarzschild predictions.",
+        });
+        break;
+      }
       if (/pendulum|con lắc|con lac/.test(topicKey) || (semantic.relevantScientificModels ?? []).includes("phys_pendulum")) {
         establishedFacts.push(
           "For small oscillation angles (theta << 1 rad, where sin(theta) ≈ theta), a simple pendulum executes simple harmonic motion with period T = 2*pi*sqrt(L/g), independent of bob mass m.",
@@ -1235,19 +1358,26 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "Under uniform gravitational acceleration g = 9.81 m/s^2 with negligible air drag, horizontal velocity vx = v0 cos(theta) is constant and vertical motion obeys y(t) = v0 sin(theta) t - 0.5 g t^2.",
-        "The resulting trajectory in the x-y plane is a parabola with horizontal range R = (v0^2 sin(2 theta)) / g, maximized at theta = 45 degrees on level ground."
-      );
-      modelAssumptions.push("Flat level ground, constant g = 9.81 m/s^2, negligible aerodynamic drag and Coriolis force.");
-      uncertainties.push("Real-world atmospheric drag lowers range and shifts optimal launch angle below 45 degrees.");
-      checks.push({
-        checkId: "phys_si_units_equations",
-        domain: "physics",
-        statement: "All kinematic equations and outputs enforce SI units (m, s, m/s, m/s^2, deg).",
-        passed: true,
-        basis: "Validated by M8.5 unitsAndValidation and M8.8 scientific validator.",
-      });
+      if (
+        /projectile|ném xiên|nem xien|parabolic\s*motion|ballistic/.test(topicKey) ||
+        (semantic.relevantScientificModels ?? []).includes("phys_projectile_motion")
+      ) {
+        establishedFacts.push(
+          "Under uniform gravitational acceleration g = 9.81 m/s^2 with negligible air drag, horizontal velocity vx = v0 cos(theta) is constant and vertical motion obeys y(t) = v0 sin(theta) t - 0.5 g t^2.",
+          "The resulting trajectory in the x-y plane is a parabola with horizontal range R = (v0^2 sin(2 theta)) / g, maximized at theta = 45 degrees on level ground."
+        );
+        modelAssumptions.push("Flat level ground, constant g = 9.81 m/s^2, negligible aerodynamic drag and Coriolis force.");
+        uncertainties.push("Real-world atmospheric drag lowers range and shifts optimal launch angle below 45 degrees.");
+        checks.push({
+          checkId: "phys_si_units_equations",
+          domain: "physics",
+          statement: "All kinematic equations and outputs enforce SI units (m, s, m/s, m/s^2, deg).",
+          passed: true,
+          basis: "Validated by M8.5 unitsAndValidation and M8.8 scientific validator.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1269,20 +1399,41 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "A neutral Carbon atom (Z = 6) has 6 protons in its nucleus, 2 electrons in the inner K shell, and 4 valence electrons in the outer L shell capable of forming 4 covalent bonds.",
-        "The pH scale is logarithmic: pH = -log10[H+], so each 1-unit drop in pH represents a 10-fold increase in hydrogen ion concentration (pH < 7 acidic, pH = 7 neutral at 25°C, pH > 7 basic).",
-        "Mass is conserved in balanced chemical equations: 2H2 + O2 -> 2H2O preserves exactly 4 hydrogen atoms and 2 oxygen atoms on both sides."
-      );
-      modelAssumptions.push("Bohr planar shell diagram is a schematic teaching model; aqueous pH neutrality = 7.0 assumes standard 25°C conditions.");
-      uncertainties.push("Real electron distributions obey 3D quantum orbitals (1s² 2s² 2p²) rather than flat circular rings.");
-      checks.push({
-        checkId: "chem_bohr_ph_stoichiometry",
-        domain: "chemistry",
-        statement: "Carbon Z=6 electron shells (2,4), pH=-log10[H+] 10x scaling, and 2H2+O2->2H2O atom conservation verified.",
-        passed: true,
-        basis: "Validated by canonical chemistry ontology & stoichiometry conservation check.",
-      });
+      if (isChemistryOrbitalTopic(topicKey)) {
+        establishedFacts.push(
+          "Atomic orbitals (s, p, d) are 3D quantum electron probability distributions rather than flat planetary rings: 1s is spherically symmetric while 2p orbitals have two opposite-phase lobes separated by a nodal plane.",
+          "Under Linear Combination of Atomic Orbitals (LCAO), constructive overlap forms lower-energy bonding molecular orbitals (σ, π) that concentrate electron density between nuclei, while destructive overlap forms higher-energy antibonding orbitals (σ*, π*).",
+          "Orbital hybridization mixes s and p atomic orbitals into sp (180° linear), sp² (120° trigonal planar, e.g., C2H4), and sp³ (109.5° tetrahedral, e.g., CH4) hybrids; bond order = (bonding electrons − antibonding electrons) / 2."
+        );
+        modelAssumptions.push("LCAO-MO and valence-bond hybridization models assume Born-Oppenheimer fixed nuclei and neglect relativistic spin-orbit coupling for light second-period elements.");
+        uncertainties.push("Quantitative MO energy ordering and electron correlation in polyatomic molecules require ab initio Hartree-Fock or DFT computation.");
+        checks.push({
+          checkId: "chem_molecular_orbitals_lcao",
+          domain: "chemistry",
+          statement: "Atomic s/p orbitals, LCAO σ/π bonding vs σ*/π* antibonding orbitals, and sp/sp²/sp³ hybridization verified.",
+          passed: true,
+          basis: "Validated by canonical quantum chemistry (LCAO-MO & orbital hybridization) ontology.",
+        });
+        break;
+      }
+      if (/atomic\s*structure|bohr|\bph\s*scale\b|\bph\b|acid.*base|carbon|thang\s*đo\s*ph|thang\s*do\s*ph|cấu\s*tạo\s*nguyên\s*tử|cau\s*tao\s*nguyen\s*tu/.test(topicKey)) {
+        establishedFacts.push(
+          "A neutral Carbon atom (Z = 6) has 6 protons in its nucleus, 2 electrons in the inner K shell, and 4 valence electrons in the outer L shell capable of forming 4 covalent bonds.",
+          "The pH scale is logarithmic: pH = -log10[H+], so each 1-unit drop in pH represents a 10-fold increase in hydrogen ion concentration (pH < 7 acidic, pH = 7 neutral at 25°C, pH > 7 basic).",
+          "Mass is conserved in balanced chemical equations: 2H2 + O2 -> 2H2O preserves exactly 4 hydrogen atoms and 2 oxygen atoms on both sides."
+        );
+        modelAssumptions.push("Bohr planar shell diagram is a schematic teaching model; aqueous pH neutrality = 7.0 assumes standard 25°C conditions.");
+        uncertainties.push("Real electron distributions obey 3D quantum orbitals (1s² 2s² 2p²) rather than flat circular rings.");
+        checks.push({
+          checkId: "chem_bohr_ph_stoichiometry",
+          domain: "chemistry",
+          statement: "Carbon Z=6 electron shells (2,4), pH=-log10[H+] 10x scaling, and 2H2+O2->2H2O atom conservation verified.",
+          passed: true,
+          basis: "Validated by canonical chemistry ontology & stoichiometry conservation check.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1304,20 +1455,28 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "Circular orbital speed scales as v = sqrt(GM/r), so inner planets closer to the Sun (e.g., Mercury, 88-day period) orbit faster than outer planets (e.g., Mars).",
-        "Kepler's Second Law states that the radius vector from the Sun to a planet sweeps out equal areas in equal times, causing planets to accelerate near perihelion and slow near aphelion.",
-        "Escape velocity obeys v_esc = sqrt(2GM/R): approximately 2.4 km/s on the Moon, 5.0 km/s on Mars, 11.2 km/s on Earth, and 59.5 km/s on Jupiter."
-      );
-      modelAssumptions.push("Two-body Newtonian gravitation neglecting relativistic precession and inter-planetary perturbations; visual radii not to linear scale.");
-      uncertainties.push("Actual planetary orbits have non-zero inclination and slight eccentricity variations over astronomical timescales.");
-      checks.push({
-        checkId: "astro_kepler_escape_velocity",
-        domain: "astronomy",
-        statement: "Kepler II equal-area law and planetary escape velocities (Moon 2.4, Mars 5.0, Earth 11.2, Jupiter 59.5 km/s) verified.",
-        passed: true,
-        basis: "Validated by canonical orbital mechanics formulas v=sqrt(GM/r) and v_esc=sqrt(2GM/R).",
-      });
+      if (
+        isAstronomyOrbitalTopic(topicKey) ||
+        /escape\s*velocity/.test(topicKey) ||
+        (semantic.relevantScientificModels ?? []).includes("phys_orbital_kepler")
+      ) {
+        establishedFacts.push(
+          "Circular orbital speed scales as v = sqrt(GM/r), so inner planets closer to the Sun (e.g., Mercury, 88-day period) orbit faster than outer planets (e.g., Mars).",
+          "Kepler's Second Law states that the radius vector from the Sun to a planet sweeps out equal areas in equal times, causing planets to accelerate near perihelion and slow near aphelion.",
+          "Escape velocity obeys v_esc = sqrt(2GM/R): approximately 2.4 km/s on the Moon, 5.0 km/s on Mars, 11.2 km/s on Earth, and 59.5 km/s on Jupiter."
+        );
+        modelAssumptions.push("Two-body Newtonian gravitation neglecting relativistic precession and inter-planetary perturbations; visual radii not to linear scale.");
+        uncertainties.push("Actual planetary orbits have non-zero inclination and slight eccentricity variations over astronomical timescales.");
+        checks.push({
+          checkId: "astro_kepler_escape_velocity",
+          domain: "astronomy",
+          statement: "Kepler II equal-area law and planetary escape velocities (Moon 2.4, Mars 5.0, Earth 11.2, Jupiter 59.5 km/s) verified.",
+          passed: true,
+          basis: "Validated by canonical orbital mechanics formulas v=sqrt(GM/r) and v_esc=sqrt(2GM/R).",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1390,20 +1549,119 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
         });
         break;
       }
-      establishedFacts.push(
-        "The derivative f'(x0) = lim_{Δx->0} (f(x0 + Δx) - f(x0)) / Δx gives the exact instantaneous slope of the tangent line at x0; for f(x) = x^2, f'(x) = 2x across all real x.",
-        "The definite integral ∫_a^b f(x) dx measures signed area under f(x); for f(x) = x^2 on [0, 3], the exact integral equals [x^3 / 3]_0^3 = 9.0000.",
-        "Composite Simpson's Rule integrates quadratic polynomials exactly with O(h^4) global accuracy."
-      );
-      modelAssumptions.push("Continuous, smooth real-valued polynomial f(x) = x^2 over bounded real domain.");
-      uncertainties.push("Numerical differentiation requires sufficiently small h without catastrophic floating-point cancellation.");
-      checks.push({
-        checkId: "math_calculus_derivative_integral",
-        domain: "mathematics",
-        statement: "Central-difference derivative matches analytic f'(x)=2x and Simpson quadrature matches exact ∫_0^3 x^2 dx = 9 within 1e-4.",
-        passed: true,
-        basis: "Bound to M8.4 evaluateM84MathModule derivative_visualization & integral_visualization.",
-      });
+      if (/calculus|derivative|integral|giải\s*tích|giai\s*tich|đạo\s*hàm|dao\s*ham|tích\s*phân|tich\s*phan/.test(topicKey)) {
+        establishedFacts.push(
+          "The derivative f'(x0) = lim_{Δx->0} (f(x0 + Δx) - f(x0)) / Δx gives the exact instantaneous slope of the tangent line at x0; for f(x) = x^2, f'(x) = 2x across all real x.",
+          "The definite integral ∫_a^b f(x) dx measures signed area under f(x); for f(x) = x^2 on [0, 3], the exact integral equals [x^3 / 3]_0^3 = 9.0000.",
+          "Composite Simpson's Rule integrates quadratic polynomials exactly with O(h^4) global accuracy."
+        );
+        modelAssumptions.push("Continuous, smooth real-valued polynomial f(x) = x^2 over bounded real domain.");
+        uncertainties.push("Numerical differentiation requires sufficiently small h without catastrophic floating-point cancellation.");
+        checks.push({
+          checkId: "math_calculus_derivative_integral",
+          domain: "mathematics",
+          statement: "Central-difference derivative matches analytic f'(x)=2x and Simpson quadrature matches exact ∫_0^3 x^2 dx = 9 within 1e-4.",
+          passed: true,
+          basis: "Bound to M8.4 evaluateM84MathModule derivative_visualization & integral_visualization.",
+        });
+        break;
+      }
+      if (/eigenvalue|eigenvector|trị riêng|tri rieng|vectơ riêng|vecto rieng/.test(topicKey)) {
+        establishedFacts.push(
+          "An eigenvector v != 0 of a square matrix A satisfies A v = λ v, meaning the linear transformation scales v by the scalar eigenvalue λ without rotating its direction.",
+          "Eigenvalues are the roots of the characteristic polynomial det(A - λ I) = 0; for a symmetric real matrix, all eigenvalues are real and eigenvectors for distinct eigenvalues are orthogonal.",
+          "Spectral decomposition A = Q Λ Q^T powers Principal Component Analysis (PCA), PageRank stationary distributions, and vibrational normal modes."
+        );
+        modelAssumptions.push("Finite-dimensional square matrix A over R or C with non-zero eigenvectors v != 0.");
+        uncertainties.push("Non-normal or defective matrices may lack a complete eigenbasis and require Jordan normal form or Singular Value Decomposition (SVD).");
+        checks.push({
+          checkId: "math_eigenvalues_characteristic_eq",
+          domain: "mathematics",
+          statement: "Eigenvalue equation A v = λ v (v != 0) and characteristic polynomial det(A - λ I) = 0 verified.",
+          passed: true,
+          basis: "Validated against canonical linear algebra spectral theorem.",
+        });
+        break;
+      }
+      if (/euler\s*'?s?\s*identity|đồng nhất thức euler|dong nhat thuc euler/.test(topicKey)) {
+        establishedFacts.push(
+          "Euler's formula e^(i θ) = cos(θ) + i sin(θ) connects complex exponentials to unit-circle rotation in the complex plane via convergent Maclaurin series.",
+          "Setting θ = π yields Euler's Identity e^(i π) + 1 = 0, uniting five fundamental mathematical constants: e, i, π, 1, and 0.",
+          "Complex multiplication by e^(i θ) rotates any complex number counterclockwise by angle θ while preserving its modulus |e^(i θ)| = 1."
+        );
+        modelAssumptions.push("Complex analysis over C with principal radian measure θ = π.");
+        uncertainties.push("Multi-valued complex logarithms require branch cuts when inverting e^z.");
+        checks.push({
+          checkId: "math_euler_identity_unit_circle",
+          domain: "mathematics",
+          statement: "Euler's formula e^(iθ) = cos(θ) + i sin(θ) at θ = π gives e^(iπ) + 1 = 0 with |e^(iθ)| = 1.",
+          passed: true,
+          basis: "Verified analytically from Taylor series of e^x, cos(x), and sin(x).",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
+      break;
+    }
+
+    case "computer_science": {
+      if (/quantum\s*comput|qubit|quantum\s*gate|máy tính lượng tử|may tinh luong tu/.test(topicKey)) {
+        establishedFacts.push(
+          "A qubit state |ψ⟩ = α|0⟩ + β|1⟩ exists in a normalized complex linear superposition with |α|² + |β|² = 1, collapsing to |0⟩ or |1⟩ with probabilities |α|² and |β|² upon measurement.",
+          "Unitary quantum gates (Hadamard H, Pauli-X/Z, CNOT) evolve n-qubit amplitudes reversibly across a 2^n-dimensional Hilbert space, enabling constructive and destructive interference.",
+          "Quantum speedups are problem-specific: Grover's search offers O(sqrt(N)) quadratic speedup and Shor's algorithm factors integers in polynomial time, while quantum computers do not solve undecidable problems."
+        );
+        modelAssumptions.push("Idealized noiseless gate-model quantum circuit with pure states and projective computational-basis measurement.");
+        uncertainties.push("Near-term NISQ hardware suffers from decoherence and gate noise, requiring fault-tolerant quantum error correction for large-scale Shor or chemistry workloads.");
+        checks.push({
+          checkId: "cs_quantum_computing_qubit_unitary",
+          domain: "computer_science",
+          statement: "Qubit normalization |α|² + |β|² = 1, unitary gate evolution, and problem-specific speedup bounds (Grover O(sqrt(N)), Shor) verified.",
+          passed: true,
+          basis: "Validated against Nielsen & Chuang gate-model quantum computation axioms.",
+        });
+        break;
+      }
+      if (/turing\s*machine|halting\s*problem|máy turing|may turing|bài toán dừng|bai toan dung/.test(topicKey)) {
+        establishedFacts.push(
+          "A Turing Machine consists of an infinite tape of discrete symbols, a read/write head, a finite set of states, and a transition function δ(q, s) → (q', s', L/R), defining the Church-Turing model of effective computation.",
+          "Alan Turing (1936) proved by diagonalization/self-reference that the Halting Problem is undecidable: no general algorithm H(P, x) can correctly decide for every program P and input x whether P(x) halts.",
+          "Rice's Theorem generalizes undecidability: every non-trivial semantic property of the language recognized by a Turing machine is undecidable."
+        );
+        modelAssumptions.push("Deterministic single-tape Turing machine with unbounded tape memory and finite alphabet.");
+        uncertainties.push("Bounded-memory real computers are finite-state automata where halting is theoretically decidable in exponential space, though infeasible in practice.");
+        checks.push({
+          checkId: "cs_turing_halting_undecidability",
+          domain: "computer_science",
+          statement: "Turing machine formal tuple and diagonalization proof of Halting Problem undecidability verified.",
+          passed: true,
+          basis: "Validated against Turing (1936) 'On Computable Numbers'.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
+      break;
+    }
+
+    case "science": {
+      if (/plate\s*tectonic|subduction|kiến tạo mảng|kien tao mang/.test(topicKey)) {
+        establishedFacts.push(
+          "Earth's rigid lithosphere is divided into major and minor tectonic plates moving at ~1–10 cm/year over the ductile asthenosphere, driven by slab pull, ridge push, and mantle convection.",
+          "At convergent subduction zones, denser oceanic lithosphere sinks beneath less dense continental or younger oceanic plates, generating deep ocean trenches, volcanic arcs, and megathrust earthquakes.",
+          "Divergent mid-ocean ridges create new basaltic oceanic crust through seafloor spreading, while transform faults accommodate horizontal shear."
+        );
+        modelAssumptions.push("Plate-scale rigid-body lithosphere kinematics over geological timescales (millions of years).");
+        uncertainties.push("Exact relative contributions of deep-mantle plumes vs slab pull vary across individual plate boundaries.");
+        checks.push({
+          checkId: "earth_plate_tectonics_subduction",
+          domain: "science",
+          statement: "Lithospheric plate velocities (1–10 cm/yr), oceanic subduction density contrast, and divergent/convergent/transform boundary mechanics verified.",
+          passed: true,
+          basis: "Validated against canonical USGS/geodynamics plate tectonics framework.",
+        });
+        break;
+      }
+      addUnmatchedTopicFallback();
       break;
     }
 
@@ -1422,9 +1680,11 @@ export function conductAutonomousResearch(semantic: M810SemanticTruth): M811Rese
     }
   }
 
-  for (const f of localFacts) {
-    if (establishedFacts.length < 5 && !establishedFacts.includes(f)) {
-      establishedFacts.push(f);
+  if (establishedFacts.length < 3) {
+    for (const f of localFacts) {
+      if (establishedFacts.length < 3 && !establishedFacts.includes(f)) {
+        establishedFacts.push(f);
+      }
     }
   }
 

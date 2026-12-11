@@ -10,13 +10,6 @@
  * 6. Virtual Studio, Production QA, Creative, Strategy, Continuity, Cinematic & Learning
  * 7. Autonomous Studio, Creator Studio, Distribution, BI & Autopilot
  */
-import { coreOpsJobsSubRouter } from "./coreOpsJobsRoutes.js";
-import { creatorGrowthSubRouter } from "./creatorGrowthRoutes.js";
-import { freePipelineMediaSubRouter } from "./freePipelineMediaRoutes.js";
-import { knowledgeTeacherSubRouter } from "./knowledgeTeacherRoutes.js";
-import { m4m5PipelineSubRouter } from "./m4m5PipelineRoutes.js";
-import { m6PlatformSubRouter } from "./m6PlatformRoutes.js";
-import { studioCreativeSubRouter } from "./studioCreativeRoutes.js";
 import type { LegacyApiRouteContext, LegacyApiSubRouterModule } from "./types.js";
 
 export type {
@@ -32,15 +25,7 @@ export {
   opsActorFromRequest,
 } from "./types.js";
 
-export const LEGACY_API_SUB_ROUTERS: readonly LegacyApiSubRouterModule[] = [
-  coreOpsJobsSubRouter,
-  m4m5PipelineSubRouter,
-  m6PlatformSubRouter,
-  freePipelineMediaSubRouter,
-  knowledgeTeacherSubRouter,
-  studioCreativeSubRouter,
-  creatorGrowthSubRouter,
-];
+export const LEGACY_API_SUB_ROUTERS: readonly LegacyApiSubRouterModule[] = [];
 
 export async function dispatchLegacyApiSubRouters(ctx: LegacyApiRouteContext): Promise<boolean> {
   for (const subRouter of LEGACY_API_SUB_ROUTERS) {

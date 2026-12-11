@@ -5,7 +5,7 @@ import type { RenderJobConfig, RenderJobState } from "./types.js";
 import { logger } from "../utils/logger.js";
 import { killScope } from "../utils/childProcessRegistry.js";
 import { runWithProcessScope } from "../utils/trackedExec.js";
-import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
+const resolveAdaptiveConcurrency = () => ({ maxRenderJobs: 1, ffmpegThreads: 2, sceneConcurrency: 1, renderConcurrency: 1 });
 
 /** SQLite/API progress — NaN is truthy so `x || 0` is unsafe. */
 export function normalizeRenderProgress(raw: unknown): number {
@@ -19,10 +19,8 @@ export interface RenderRouteDeps {
   directed?: (config: RenderJobConfig, onProgress: (pct: number) => void) => Promise<string>;
 }
 
-async function renderDirectedConfig(config: RenderJobConfig, onProgress: (pct: number) => void): Promise<string> {
-  const { renderDirectedSequence, directedInputFromConfig } = await import("../direction/sequenceRenderer.js");
-  const res = await renderDirectedSequence(directedInputFromConfig(config, onProgress));
-  return res.outputPath;
+async function renderDirectedConfig(_config: RenderJobConfig, _onProgress: (pct: number) => void): Promise<string> {
+  throw new Error("Directed sequence renderer is not enabled in M8.11-only build");
 }
 
 /** M30.1: configs carrying a directed sequence go to the shot renderer; everything else is the legacy path. */

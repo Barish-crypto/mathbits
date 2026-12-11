@@ -8,8 +8,13 @@ import type { DatabaseSync } from "node:sqlite";
 import type { AuthUser } from "../../security/authMiddleware.js";
 import type { Publisher } from "../../publishing/publisher.js";
 import type { AnalyticsService } from "../../analytics/analyticsService.js";
-import type { getSharedRenderJobManager } from "../../perf/sharedRenderManager.js";
-import type { OpsActor, OpsAuthorizationRole } from "../../ops/autonomousOperationsCore.js";
+import type { RenderJobManager } from "../../rendering/renderJobManager.js";
+
+export type OpsAuthorizationRole = "owner" | "admin" | "viewer";
+export interface OpsActor {
+  id: string;
+  role: OpsAuthorizationRole;
+}
 
 export interface ApiRequest {
   method: string;
@@ -59,7 +64,7 @@ export interface LegacyApiRouteContext {
   path: string;
   method: string;
   user?: AuthUser;
-  renderManager: ReturnType<typeof getSharedRenderJobManager>;
+  renderManager: RenderJobManager;
   publisher: Publisher;
   analytics: AnalyticsService;
   getVideoJobOwner: (videoJobId: string) => string | null;

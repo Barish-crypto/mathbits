@@ -1,5 +1,5 @@
 import type { KenBurnsMotion, OverlayStyle, SafeZoneSpec, SceneTransition } from "../visual/types.js";
-import type { DirectedSequence } from "../direction/types.js";
+export type DirectedSequence = { shots?: unknown[]; [key: string]: unknown };
 
 export interface RenderScene {
   sceneNumber: number;

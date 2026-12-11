@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 330" width="720" height="330">
+  <rect width="720" height="330" fill="#0b1120" rx="12" />
+  <rect x="24" y="22" width="672" height="5" rx="2" fill="#f59e0b" />
+  <text x="44" y="54" fill="#f8fafc" font-size="18" font-family="sans-serif" font-weight="bold">Scene 1: 1. Block Data &amp; Transaction Payload</text>
+  <text x="44" y="76" fill="#94a3b8" font-size="12" font-family="sans-serif">Topic: Bitcoin Proof of Work · Domain: cryptography · Duration: 6s · Model: sim_bitcoin_pow</text>
+  <text x="44" y="102" fill="#cbd5e1" font-size="12" font-family="sans-serif">Visual: Bitcoin Block Header Structure (Transactions + Previous Hash + Nonce slot) (hybrid_2d_3d)</text>
+  <text x="44" y="128" fill="#64748b" font-size="11" font-family="sans-serif">Actual Computed Model Outputs:</text>
+  <rect x="44" y="148" width="632" height="28" rx="6" fill="#1e293b" />
+  <text x="58" y="166" fill="#94a3b8" font-size="12" font-family="sans-serif">nonce</text>
+  <text x="662" y="166" text-anchor="end" fill="#f59e0b" font-size="12" font-family="monospace">0</text>
+  <rect x="44" y="184" width="632" height="28" rx="6" fill="#1e293b" />
+  <text x="58" y="202" fill="#94a3b8" font-size="12" font-family="sans-serif">doubleSha256</text>
+  <text x="662" y="202" text-anchor="end" fill="#f59e0b" font-size="12" font-family="monospace">823f303a06ccd39f80e2f9a685755842</text>
+  <rect x="44" y="220" width="632" height="28" rx="6" fill="#1e293b" />
+  <text x="58" y="238" fill="#94a3b8" font-size="12" font-family="sans-serif">leadingZeros</text>
+  <text x="662" y="238" text-anchor="end" fill="#f59e0b" font-size="12" font-family="monospace">0</text>
+  <rect x="44" y="256" width="632" height="28" rx="6" fill="#1e293b" />
+  <text x="58" y="274" fill="#94a3b8" font-size="12" font-family="sans-serif">isValidBlock</text>
+  <text x="662" y="274" text-anchor="end" fill="#f59e0b" font-size="12" font-family="monospace">false</text>
+  <text x="44" y="310" fill="#64748b" font-size="10" font-family="sans-serif">Concepts: Block Data</text>
+</svg>

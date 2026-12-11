@@ -83,7 +83,16 @@ export async function detectHardwareCapabilities(): Promise<M44HardwareCapabilit
 }
 
 function escapeDrawtext(text: string): string {
+  const subSuperMap: Record<string, string> = {
+    "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4",
+    "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9",
+    "₊": "+", "₋": "-",
+    "⁰": "^0", "¹": "^1", "⁴": "^4", "⁵": "^5",
+    "⁶": "^6", "⁷": "^7", "⁸": "^8", "⁹": "^9",
+    "⁺": "+", "⁻": "-",
+  };
   return text
+    .replace(/[₀-₉₊₋⁰¹⁴-⁹⁺⁻]/g, (ch) => subSuperMap[ch] ?? ch)
     .replace(/\\/g, "/")
     .replace(/'/g, "\u2032")
     .replace(/:/g, "\\:")

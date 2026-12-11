@@ -11,6 +11,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import type { M87ComposedExperience, M87ComposedScene } from "../m87/types.js";
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import {
@@ -248,8 +249,24 @@ export function resolveDomainTheme(
       cardBg: "0x0f172a",
     };
   }
-  if (/physics|projectile|orbit|gravity|wave|quantum|astronomy|planet|kepler|solar|optics|mechanics|vật lý|thiên văn|hệ mặt trời|ném xiên/.test(d)) {
-    const isAstro = /astronomy|planet|orbit|kepler|solar|thiên văn|hệ mặt trời|quỹ đạo hành tinh/.test(d);
+  if (/quantum\s*comput|quantum\s*gate|máy\s*tính\s*lượng\s*tử|may\s*tinh\s*luong\s*tu|turing\s*machine|halting\s*problem|máy\s*turing|bài\s*toán\s*dừng/.test(t)) {
+    return {
+      kind: "algorithms",
+      badgeKey: "computer_science",
+      badge: resolveDomainBadgeLabel("computer_science", locale),
+      gradStart: "0x09111f",
+      gradEnd: "0x1e1b4b",
+      accent: "38bdf8",
+      accentAlt: "a78bfa",
+      cardBg: "0x0f172a",
+    };
+  }
+  const isChemDomain = isChemistryOrbitalTopic(d) || /\bchemistry\b|hóa học/.test(domain.toLowerCase());
+  const isAstro = !isChemDomain && isAstronomyOrbitalTopic(d);
+  if (
+    !isChemDomain &&
+    (isAstro || /physics|projectile|gravity|wave|quantum|optics|mechanics|vật lý|ném xiên/.test(d))
+  ) {
     const badgeKey: VisualDomainBadgeKey = isAstro ? "astronomy" : "physics";
     return isAstro
       ? {
@@ -273,8 +290,8 @@ export function resolveDomainTheme(
           cardBg: "0x0b1a2e",
         };
   }
-  if (/biology|chemistry|dna|cell|molecule|atom|bohr|\bph\b|acid|genetics|enzyme|protein|sinh học|hóa học|nguyên tử|quang hợp/.test(d)) {
-    const isChem = /chemistry|molecule|atom|bohr|\bph\b|acid|hóa học|nguyên tử|phản ứng/.test(d);
+  if (isChemDomain || /biology|chemistry|dna|cell|molecule|atom|bohr|\bph\b|acid|genetics|enzyme|protein|sinh học|hóa học|nguyên tử|quang hợp/.test(d)) {
+    const isChem = isChemDomain || /chemistry|molecule|atom|bohr|\bph\b|acid|hóa học|nguyên tử|phản ứng/.test(d);
     const badgeKey: VisualDomainBadgeKey = isChem ? "chemistry" : "biology";
     return isChem
       ? {
@@ -298,7 +315,7 @@ export function resolveDomainTheme(
           cardBg: "0x08201a",
         };
   }
-  if (/math|calculus|derivative|integral|algebra|geometry|matrix|fourier|trigonometry|toán học|giải tích/.test(d)) {
+  if (/math|calculus|derivative|integral|algebra|geometry|matrix|eigenvalue|eigenvector|fourier|trigonometry|toán học|giải tích/.test(d)) {
     return {
       kind: "mathematics",
       badgeKey: "mathematics",
@@ -307,6 +324,18 @@ export function resolveDomainTheme(
       gradEnd: "0x1e293b",
       accent: "22d3ee",
       accentAlt: "a78bfa",
+      cardBg: "0x0f172a",
+    };
+  }
+  if (dom === "science" || dom === "general_science" || dom === "earth_science") {
+    return {
+      kind: "physics",
+      badgeKey: "science",
+      badge: resolveDomainBadgeLabel("science", locale),
+      gradStart: "0x09131f",
+      gradEnd: "0x172554",
+      accent: "38bdf8",
+      accentAlt: "22d3ee",
       cardBg: "0x0f172a",
     };
   }

@@ -1,0 +1,98 @@
+{
+  "packageSchemaVersion": "m8.9.package.v1",
+  "exporterVersion": "m8.9.v1",
+  "exportedAt": "2026-12-11T22:14:28.156Z",
+  "experienceId": "m87-exp-14c8b2a3f7",
+  "experienceVersion": "m8.7.v1",
+  "topic": "Bitcoin Proof of Work",
+  "domain": "cryptography",
+  "formatId": "standalone_offline",
+  "qualityReportId": "m88-rep-43a5922f32",
+  "qualityGateDecision": "APPROVED",
+  "offlineCapabilities": {
+    "fullyOfflineCore": true,
+    "supportedOffline": [
+      "Interactive parameter controls & real pure-JS computation",
+      "Scene navigation, play/pause/step timeline & SVG diagrams",
+      "Synchronized subtitles & ARIA accessibility"
+    ],
+    "requiresExternalOrOS": [
+      "OS speechSynthesis voices for spoken narration (optional)",
+      "Cloud neural TTS unavailable offline"
+    ]
+  },
+  "modelDependencies": [
+    {
+      "modelId": "sim_bitcoin_pow",
+      "modelVersion": "1.0.0",
+      "engineSource": "M8.2/M8.4/M8.5/M8.6 + portable JS kernel"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/scene_1.svg",
+      "sizeBytes": 2087,
+      "sha256": "7066268301a7ac9de38ffa95032bd55fae7848828b22738d17689fa99c3ffacd"
+    },
+    {
+      "path": "assets/scene_2.svg",
+      "sizeBytes": 2058,
+      "sha256": "17a82087193873fb845021c368485b193464048534ea9c613d7e7a32dc94fa77"
+    },
+    {
+      "path": "assets/scene_3.svg",
+      "sizeBytes": 2076,
+      "sha256": "ba49c66c19337e8ac3fa64d4a277e42cb0e3b9234b26262489bcf256a6999267"
+    },
+    {
+      "path": "assets/scene_4.svg",
+      "sizeBytes": 2107,
+      "sha256": "744f9d5823147e6361b1b9e33f8a2de6814bccc71dd440dcba465573120c4c74"
+    },
+    {
+      "path": "assets/scene_5.svg",
+      "sizeBytes": 2108,
+      "sha256": "805288e883fcf9cad97681b4f3ec7b116ae02e636f690368c580b0cc57802e8d"
+    },
+    {
+      "path": "index.html",
+      "sizeBytes": 1260,
+      "sha256": "8c64ce952e0da709900639cbf6c58e9405e2b4277dfeac88ff0bc91269245f6c"
+    },
+    {
+      "path": "styles.css",
+      "sizeBytes": 1366,
+      "sha256": "c347495ebac031a68c09e45dd6c5c9b53923df4e87dd98f7c4335c67a85f3c9c"
+    },
+    {
+      "path": "app.js",
+      "sizeBytes": 8878,
+      "sha256": "db4a45861f3b8668700cffb8ac72931e337bf42430609101d036835c9c70bf7e"
+    },
+    {
+      "path": "experience-data.js",
+      "sizeBytes": 50345,
+      "sha256": "38930d081324b6391a388c5c324d0720c8e455a1870d7300d98175b32c45225b"
+    },
+    {
+      "path": "experience-data.json",
+      "sizeBytes": 50310,
+      "sha256": "afacd4fdf80dad5a767984b01e6c94ce47551fa532347c29bc0a47e17186b09b"
+    },
+    {
+      "path": "subtitles/experience.srt",
+      "sizeBytes": 1482,
+      "sha256": "cf068882dd643523af7c725000c49eef0bbe412092cefa2060bedb4538215301"
+    },
+    {
+      "path": "reports/quality_report.json",
+      "sizeBytes": 20424,
+      "sha256": "b9e98a8dea3f65ab861342e5e67aa13574e4a7da7bb71851b998be8244f6f3f7"
+    },
+    {
+      "path": "README.md",
+      "sizeBytes": 583,
+      "sha256": "511148095488e201dd6990d4fac5d31d0c742aef16375ebd7f3b5a50a68cf392"
+    }
+  ]
+}

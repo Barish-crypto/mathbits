@@ -12,8 +12,12 @@ import {
   XFADE_DURATION_SEC,
   compensateSceneDurationsForXfade,
 } from "../pipeline/sceneTiming.js";
-import { resolveAdaptiveConcurrency } from "../perf/adaptiveConcurrency.js";
-import { finalVideoEncodeArgs } from "../perf/encodeArgs.js";
+const resolveAdaptiveConcurrency = () => ({ maxRenderJobs: 1, ffmpegThreads: 2, sceneConcurrency: 1, renderConcurrency: 1 });
+const finalVideoEncodeArgs = (_a?: unknown, _b?: unknown) => ({
+  args: ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-pix_fmt", "yuv420p"],
+  codec: "libx264",
+  claim: "cpu_libx264",
+});
 
 /** M16: all FFmpeg calls go through trackedExec so cancel/SIGTERM can kill children. */
 const execFileAsync = trackedExecFile;

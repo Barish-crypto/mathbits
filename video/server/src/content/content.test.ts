@@ -100,6 +100,21 @@ describe("multiScript + hooks + story", () => {
     assert.ok(best.misleadingRisk < 50);
   });
 
+  it("REGRESSION job-free-1796782337400: memory/cache/RAM facts are not WASM tips", async () => {
+    const { nicheSpokenFacts } = await import("./nicheFacts.js");
+    const mem = nicheSpokenFacts("Bộ nhớ máy tính: cache và RAM", "vi").join(" ");
+    assert.match(mem, /cache|RAM|L1|CPU/i);
+    assert.doesNotMatch(mem, /WebAssembly|WASM|JavaScript/i);
+    const http = nicheSpokenFacts("HTTP caching basics", "en").join(" ");
+    assert.match(http, /WebAssembly|JavaScript|DOM|Measure/i);
+
+    const scripts = buildThreeScripts({ topic: "Bộ nhớ máy tính: cache và RAM", language: "vi" });
+    const educational = selectStrongestScript(scripts, { niche: "education", preferStyle: "educational" });
+    assert.equal(educational.style, "educational");
+    assert.doesNotMatch(educational.fullText, /WebAssembly|WASM/i);
+    assert.match(educational.fullText, /cache|RAM|CPU|bộ nhớ|L1/i);
+  });
+
   it("structures story beats for short duration", () => {
     const scripts = buildThreeScripts({ topic: "HTTP caching basics", language: "en" });
     const script = scripts[0];
@@ -123,6 +138,7 @@ describe("multiScript + hooks + story", () => {
   it("keeps algorithm topics off lifestyle self-help filler", () => {
     const script = {
       style: "educational" as const,
+      label: "Educational",
       hook: "Merge Sort vs Bubble Sort trong 15 giây.",
       body: "Merge Sort khoảng O(n log n); Bubble Sort thường O(n²).",
       cta: "Follow MathBits để lấy clip thuật toán ngắn tiếp.",
@@ -146,6 +162,7 @@ describe("multiScript + hooks + story", () => {
   it("job-free-1796770062179: BFS vs DFS story beats talk graph/queue/stack — not array pads", () => {
     const script = {
       style: "educational" as const,
+      label: "Educational",
       hook: "BFS vs DFS khác nhau chỗ nào?",
       body: "BFS theo lớp; DFS đi sâu.",
       cta: "Follow MathBits.",
@@ -355,6 +372,22 @@ describe("ContentIntelligenceEngine", () => {
     assert.ok(fs.existsSync(path.join(workDir, "content_report.json")));
   });
 
+  it("board topics lock educational script and skip làm-sai curiosity hooks", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "mb-board-"));
+    const engine = new ContentIntelligenceEngine();
+    const report = await engine.resolveAll({
+      jobId: "test-board-memory-lock",
+      topic: "Bộ nhớ máy tính: cache và RAM",
+      language: "vi",
+      durationTargetSec: 22,
+      workDir: dir,
+    });
+    assert.equal(report.selectedScript.style, "educational");
+    assert.doesNotMatch(report.optimizedScript, /WebAssembly|WASM/i);
+    assert.doesNotMatch(report.selectedHook.text, /làm sai/i);
+    assert.match(report.optimizedScript, /cache|RAM|CPU|L1|bộ nhớ/i);
+  });
+
   it("does not throw Assignment-to-const when sanitizing MathBits algorithm topics", async () => {
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), "m15-mathbits-"));
     const engine = new ContentIntelligenceEngine();
@@ -384,5 +417,24 @@ describe("hook enrichment honesty", () => {
     const here = path.dirname(fileURLToPath(import.meta.url));
     const src = fs.readFileSync(path.join(here, "contentEngine.ts"), "utf8");
     assert.equal(src.includes("Tip body placeholder for hook enrichment."), false);
+  });
+
+  it("returns verified bilingual STEM facts (not generic study tips) for newly covered academic topics", async () => {
+    const { nicheSpokenFacts } = await import("./nicheFacts.js");
+    for (const topic of [
+      "Quantum Computing",
+      "Eigenvalues and Eigenvectors",
+      "Maxwell's Equations",
+      "General Relativity",
+      "Turing Machine Halting Problem",
+      "Plate Tectonics Subduction",
+    ]) {
+      const viFacts = nicheSpokenFacts(topic, "vi");
+      const enFacts = nicheSpokenFacts(topic, "en");
+      assert.ok(viFacts.length >= 3, `Expected >= 3 VI facts for ${topic}`);
+      assert.ok(enFacts.length >= 3, `Expected >= 3 EN facts for ${topic}`);
+      assert.doesNotMatch(viFacts.join(" "), /bắt đầu bằng một ví dụ nhỏ bạn làm được trong 2 phút/i);
+      assert.doesNotMatch(enFacts.join(" "), /start with a tiny example you can finish in two minutes/i);
+    }
   });
 });

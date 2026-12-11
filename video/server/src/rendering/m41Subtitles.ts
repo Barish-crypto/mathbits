@@ -8,7 +8,7 @@ export const M41_ASS_PLAY_RES = { x: 1080, y: 1920 } as const;
 /** Mobile-readable default for 1080×1920 PlayRes (must stay ≥ 36). */
 export const M41_ASS_FONT_SIZE = 42;
 
-export const M41_ASS_MARGIN_V = 64;
+export const M41_ASS_MARGIN_V = 108;
 
 export const M41_ASS_ALIGNMENT = 2; // bottom-center
 

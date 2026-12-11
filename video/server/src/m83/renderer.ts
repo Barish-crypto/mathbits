@@ -169,7 +169,7 @@ export function buildM44Scene3DFromUniversal(
     m44Objects.push({
       id: o.id,
       name: o.label || o.id,
-      parentId: o.parentId ?? null,
+      parentId: null,
       mesh: geomCache.getOrCreate(o),
       transform: {
         position: vec3(wp.x, wp.y, wp.z),

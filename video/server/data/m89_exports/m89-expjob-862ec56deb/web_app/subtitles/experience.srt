@@ -1,0 +1,43 @@
+1
+00:00:00,000 --> 00:00:01,743
+Xét nghiệm chính xác 99% báo bạn dương tính
+
+2
+00:00:01,743 --> 00:00:03,201
+xác suất mắc bệnh có phải 99% không?
+
+3
+00:00:03,201 --> 00:00:04,301
+KHÔNG!
+
+4
+00:00:04,301 --> 00:00:06,000
+Nếu bệnh chỉ chiếm 1% dân số, xác suất thật chỉ khoảng 16.7%!
+
+5
+00:00:06,000 --> 00:00:07,987
+Định lý Bayes kết hợp xác suất nền P(A) với độ tin
+
+6
+00:00:07,987 --> 00:00:10,251
+cậy bằng chứng mới P(B|A) rồi chia cho tổng xác suất P(B)
+
+7
+00:00:10,251 --> 00:00:12,000
+biến trực giác mơ hồ thành con số chuẩn xác!
+
+8
+00:00:12,000 --> 00:00:13,099
+Từ bộ lọc thư rác email
+
+9
+00:00:13,099 --> 00:00:15,015
+chẩn đoán y khoa đến xe tự lái và AI hiện đại
+
+10
+00:00:15,015 --> 00:00:16,503
+tất cả đều dùng Định lý Bayes để tự
+
+11
+00:00:16,503 --> 00:00:18,000
+cập nhật niềm tin sau mỗi dữ liệu mới!

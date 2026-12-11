@@ -5,7 +5,7 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { M87ExperienceComposerEngine } from "../m87/composerEngine.js";
+import { M87ExperienceComposerEngine, getSharedM87Composer } from "../m87/composerEngine.js";
 import type { M87ComposedExperience } from "../m87/types.js";
 import { runControlledM88RepairLoop } from "./repairLoop.js";
 import { computeM88QualityScoreAndGates } from "./scoringAndGates.js";
@@ -67,7 +67,7 @@ export class M88InteractiveExperienceQualityEngine {
 
   constructor(opts?: { reportStore?: M88QualityReportStore; composer?: M87ExperienceComposerEngine }) {
     this.store = opts?.reportStore ?? new M88QualityReportStore();
-    this.composer = opts?.composer ?? new M87ExperienceComposerEngine();
+    this.composer = opts?.composer ?? getSharedM87Composer();
   }
 
   public listValidators() {

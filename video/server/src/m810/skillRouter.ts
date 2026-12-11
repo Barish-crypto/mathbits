@@ -11,7 +11,12 @@ import path from "node:path";
 import { buildCanonicalSemanticContext } from "../m81/index.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 import { planM83RenderMode } from "../m83/index.js";
-import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/index.js";
+import {
+  classifyNonScienceTopicDomain,
+  detectScienceExperimentForTopic,
+  isAstronomyOrbitalTopic,
+  isChemistryOrbitalTopic,
+} from "../m85/index.js";
 import type { M810RoutingStep, M810SemanticTruth } from "./types.js";
 
 export const CANONICAL_17_SKILLS: ReadonlyArray<{ num: number; skillId: string; specialty: string }> = [
@@ -82,12 +87,9 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     language ||
     (/[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i.test(originalTopic) ? "vi" : "en");
 
-  const m81Ctx = buildCanonicalSemanticContext(originalTopic);
-  const m83Plan = planM83RenderMode(m81Ctx);
-
   // 0. Curated Wave 48-49 STEM Registry topics — ground semantic truth directly to their
-  // authentic concepts & domain so broad legacy patterns (e.g. /chem/ hitting Electrochemistry)
-  // can never hijack Solid-State Battery, Monty Hall, Gravitational Lensing, etc.
+  // authentic concepts & domain BEFORE running general M8.1/M8.3 context planning so curated
+  // topics skip wasted work and broad legacy patterns can never hijack them.
   const curatedSpec = findCuratedStemSpec(originalTopic);
   if (curatedSpec) {
     const concepts = curatedSpec.scenes.map((sc) => sc.purpose);
@@ -116,6 +118,9 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       evidenceSource: `M7.9/M7.10 + M8.7 curated STEM registry (${curatedSpec.id})`,
     };
   }
+
+  const m81Ctx = buildCanonicalSemanticContext(originalTopic);
+  const m83Plan = planM83RenderMode(m81Ctx);
 
   // 1b. RSA Public Key Encryption (asymmetric cryptography — distinct from SHA-256 PoW)
   if (/\brsa\b|public\s*key|asymmetric\s*encrypt|ma\s*hoa\s*khoa\s*cong\s*khai|ma\s*hoa\s*rsa/.test(f)) {
@@ -446,6 +451,40 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
+  // 4f. Database Indexing & B-Tree / B+ Tree
+  if (/database\s*index|b\+?\s*-?\s*tree|chi\s*muc\s*co\s*so\s*du\s*lieu/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Database Indexing",
+      language: detectedLang,
+      domain: "algorithms",
+      subdomain: "database_indexing_btree",
+      coreConcepts: [
+        "B-Tree / B+ Tree Balanced Search",
+        "O(log N) Lookup vs O(N) Full Table Scan",
+        "Index Key & Pointer Structure",
+        "Write Overhead Trade-Off",
+      ],
+      relatedConcepts: ["Balanced Tree Height", "Leaf-Level Range Scan", "Primary & Secondary Indexes"],
+      conceptDependencies: [
+        { from: "Index Key & Pointer Structure", to: "B-Tree / B+ Tree Balanced Search" },
+        { from: "B-Tree / B+ Tree Balanced Search", to: "O(log N) Lookup vs O(N) Full Table Scan" },
+        { from: "B-Tree / B+ Tree Balanced Search", to: "Write Overhead Trade-Off" },
+      ],
+      learningObjectives: [
+        "Explain how B-Tree and B+ Tree indexes organize sorted keys and pointers to reduce lookups from O(N) full table scans to O(log N).",
+        "Evaluate the read-acceleration versus write-overhead trade-off when maintaining database indexes on inserts and updates.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Balanced B+ Tree Index Lookup vs Full Table Scan Comparison"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "projectile gravity"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + M8.4 database indexing & B-Tree ontology",
+    };
+  }
+
   // 5a. CRISPR Gene Editing (before DNA Replication so "CRISPR DNA" routes here)
   if (/crispr|cas9|gene\s*edit|chinh\s*sua\s*gen/.test(f)) {
     return {
@@ -568,7 +607,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
 
   // 8. Newtonian Mechanics / Calculus / Quantum Physics / General Science
   const sci = detectScienceExperimentForTopic(originalTopic);
-  if (/newton|f=ma|force|mechanics|co hoc/.test(f)) {
+  if (!isAstronomyOrbitalTopic(f) && /newton|f=ma|force|mechanics|co hoc/.test(f)) {
     return {
       originalTopic,
       normalizedTopic: "Newtonian Mechanics",
@@ -583,7 +622,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       ],
       learningObjectives: ["Relate net force, mass, and acceleration quantitatively using F = ma."],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_newton_second_law"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_newton_second_law"],
       expectedVisualRepresentations: ["Force Vector & Acceleration Plot"],
       excludedConcepts: ["bitcoin", "neural network"],
       recommendedMode: "2D",
@@ -833,7 +872,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Verify atom conservation in the balanced synthesis reaction 2H2 + O2 -> 2H2O.",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "chem_reaction_kinetics"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "chem_reaction_kinetics"],
       expectedVisualRepresentations: [
         "30fps Bohr Atomic Orbital Animation",
         "Interactive pH 0..14 Logarithmic Indicator Bar",
@@ -843,6 +882,75 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       recommendedMode: "2D",
       confidence: 0.96,
       evidenceSource: "M7.9/M7.10 + chemistry ontology (Bohr / pH / stoichiometry)",
+    };
+  }
+
+  if (isChemistryOrbitalTopic(f) || /chemical\s*bond|hybridization|lien\s*ket\s*hoa\s*hoc|lai\s*hoa/.test(f)) {
+    const isBonding = /chemical\s*bond|lien\s*ket\s*hoa\s*hoc/.test(f) && !isChemistryOrbitalTopic(f);
+    return {
+      originalTopic,
+      normalizedTopic: isBonding ? "Chemical Bonding" : "Molecular Orbitals",
+      language: detectedLang,
+      domain: "chemistry",
+      subdomain: "molecular_orbitals_and_chemical_bonding",
+      coreConcepts: [
+        "Atomic Orbital Overlap (s, p, d Subshells)",
+        "Bonding (σ, π) vs Antibonding (σ*, π*) Molecular Orbitals",
+        "Orbital Hybridization (sp, sp², sp³)",
+        "Bond Order & Electron Density Distribution",
+      ],
+      relatedConcepts: ["Covalent & Ionic Bonding", "HOMO / LUMO Energy Gap", "LCAO Wavefunction Combination"],
+      conceptDependencies: [
+        { from: "Atomic Orbital Overlap (s, p, d Subshells)", to: "Bonding (σ, π) vs Antibonding (σ*, π*) Molecular Orbitals" },
+        { from: "Atomic Orbital Overlap (s, p, d Subshells)", to: "Orbital Hybridization (sp, sp², sp³)" },
+        { from: "Bonding (σ, π) vs Antibonding (σ*, π*) Molecular Orbitals", to: "Bond Order & Electron Density Distribution" },
+      ],
+      learningObjectives: [
+        "Explain how constructive and destructive overlap of atomic orbitals forms lower-energy bonding (σ, π) and higher-energy antibonding (σ*, π*) molecular orbitals.",
+        "Relate orbital hybridization (sp, sp², sp³) and bond order to molecular geometry and chemical bond stability.",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.matched ? sci.modelId : "chem_reaction_kinetics"],
+      expectedVisualRepresentations: ["Molecular Orbital Lobes (σ/π Bonding & Antibonding) & MO Energy Level Diagram"],
+      excludedConcepts: ["planetary orbit", "kepler", "solar system", "bitcoin", "neural network"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + chemistry ontology (molecular orbitals & chemical bonding)",
+    };
+  }
+
+  if (/general\s*relativity|\brelativity\b|thuyet\s*tuong\s*doi/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "General Relativity",
+      language: detectedLang,
+      domain: "physics",
+      subdomain: "general_relativity_and_spacetime",
+      coreConcepts: [
+        "Spacetime Curvature",
+        "Einstein Field Equations (G_μν + Λg_μν = 8πG/c⁴ T_μν)",
+        "Geodesic Motion",
+        "Gravitational Time Dilation",
+        "Schwarzschild Radius (r_s = 2GM/c²)",
+      ],
+      relatedConcepts: ["Equivalence Principle", "Gravitational Lensing", "Gravitational Waves"],
+      conceptDependencies: [
+        { from: "Spacetime Curvature", to: "Einstein Field Equations (G_μν + Λg_μν = 8πG/c⁴ T_μν)" },
+        { from: "Spacetime Curvature", to: "Geodesic Motion" },
+        { from: "Einstein Field Equations (G_μν + Λg_μν = 8πG/c⁴ T_μν)", to: "Gravitational Time Dilation" },
+        { from: "Einstein Field Equations (G_μν + Λg_μν = 8πG/c⁴ T_μν)", to: "Schwarzschild Radius (r_s = 2GM/c²)" },
+      ],
+      learningObjectives: [
+        "Explain how mass-energy curves spacetime via Einstein's field equations and how free-falling objects follow geodesics.",
+        "Relate gravitational potential wells to gravitational time dilation and the Schwarzschild radius r_s = 2GM/c².",
+      ],
+      relevantAlgorithms: [],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_orbital_kepler"],
+      expectedVisualRepresentations: ["Curved Spacetime Grid with Geodesic Trajectory & Gravitational Time Dilation Clocks"],
+      excludedConcepts: ["bitcoin", "neural network", "dna", "sorting"],
+      recommendedMode: "2D",
+      confidence: 0.97,
+      evidenceSource: "M7.9/M7.10 + physics general-relativity ontology (Einstein field equations & spacetime curvature)",
     };
   }
 
@@ -869,7 +977,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Explain gravitational time dilation and tidal stretching near a black hole's event horizon.",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_orbital_kepler"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_orbital_kepler"],
       expectedVisualRepresentations: ["Schwarzschild Event Horizon Spacetime Funnel & Gravitational Lensing Ring"],
       excludedConcepts: ["bitcoin", "neural network", "sorting"],
       recommendedMode: "2D",
@@ -878,7 +986,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
-  if (/astro|solar|planet|kepler|orbit|galaxy|thien van|he mat troi|hanh tinh/.test(f)) {
+  if (isAstronomyOrbitalTopic(f)) {
     return {
       originalTopic,
       normalizedTopic: "Solar System Orbits and Kepler Laws",
@@ -902,7 +1010,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Compare escape velocities across Moon (2.4 km/s), Mars (5.0 km/s), Earth (11.2 km/s), and Jupiter (59.5 km/s).",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_orbital_kepler"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_orbital_kepler"],
       expectedVisualRepresentations: [
         "30fps Inner Solar System Orbital Animation",
         "Kepler II Elliptical Orbit Speedup Visualization",
@@ -939,7 +1047,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Interpret the Lorenz strange attractor (σ=10, ρ=28, β=8/3) and why positive Lyapunov exponents limit weather forecasting.",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_pendulum"],
       expectedVisualRepresentations: ["Lorenz Strange Attractor & Dual Diverging Trajectories with Lyapunov Growth"],
       excludedConcepts: ["bitcoin", "neural network", "dna", "pure randomness"],
       recommendedMode: "2D",
@@ -972,7 +1080,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Describe how which-path detection causes decoherence that eliminates interference fringes into two classical bands.",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_pendulum"],
       expectedVisualRepresentations: ["Double-Slit Wavefront Interference Pattern & Which-Path Detector Toggle"],
       excludedConcepts: ["bitcoin", "neural network", "dna"],
       recommendedMode: "2D",
@@ -1005,12 +1113,41 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
         "Summarize how Bell test violations rule out local hidden variables while preserving relativistic causality via the No-Communication Theorem.",
       ],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_pendulum"],
       expectedVisualRepresentations: ["Entangled Bell Pair Spin Correlation & CHSH Bound Comparator"],
       excludedConcepts: ["bitcoin", "neural network", "faster-than-light messaging"],
       recommendedMode: "2D",
       confidence: 0.96,
       evidenceSource: "M7.9/M7.10 + quantum information ontology (Bell / CHSH / No-Communication)",
+    };
+  }
+
+  if (/quantum\s*comput|qubit|quantum\s*gate|quantum\s*circuit|may\s*tinh\s*luong\s*tu/.test(f)) {
+    return {
+      originalTopic,
+      normalizedTopic: "Quantum Computing",
+      language: detectedLang,
+      domain: "computer_science",
+      subdomain: "quantum_computing",
+      coreConcepts: [
+        "Qubit Superposition |ψ⟩ = α|0⟩ + β|1⟩",
+        "Quantum Logic Gates (Hadamard, Pauli-X, CNOT)",
+        "Quantum Interference & Measurement Collapse",
+        "Shor's & Grover's Quantum Algorithms",
+      ],
+      relatedConcepts: ["Bloch Sphere", "Quantum Decoherence & Error Correction"],
+      conceptDependencies: [
+        { from: "Qubit Superposition |ψ⟩ = α|0⟩ + β|1⟩", to: "Quantum Logic Gates (Hadamard, Pauli-X, CNOT)" },
+        { from: "Quantum Logic Gates (Hadamard, Pauli-X, CNOT)", to: "Quantum Interference & Measurement Collapse" },
+      ],
+      learningObjectives: ["Explain how qubits, superposition, and quantum logic gates enable quantum computation."],
+      relevantAlgorithms: [],
+      relevantScientificModels: [],
+      expectedVisualRepresentations: ["Qubit Superposition Bloch Sphere & Quantum Circuit Gate Diagram"],
+      excludedConcepts: ["wave-particle duality double-slit", "faster-than-light messaging", "bitcoin"],
+      recommendedMode: "2D",
+      confidence: 0.96,
+      evidenceSource: "M7.9/M7.10 + quantum computing ontology (Qubits / Hadamard / CNOT / Interference)",
     };
   }
 
@@ -1029,7 +1166,7 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
       ],
       learningObjectives: ["Explain quantized energy states and probabilistic wave descriptions (schematic educational model)."],
       relevantAlgorithms: [],
-      relevantScientificModels: [sci.modelId || "phys_pendulum"],
+      relevantScientificModels: [sci.matched ? sci.modelId : "phys_pendulum"],
       expectedVisualRepresentations: ["Schematic Energy Level & Probability Wave Plot (Approximation Labeled)"],
       excludedConcepts: ["bitcoin", "neural network"],
       recommendedMode: "2D",
@@ -1040,19 +1177,29 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
 
   // Wave 48-49 topics are classified by the shared helper so they never fall back to physics/projectile KPIs
   const wave48Domain = classifyNonScienceTopicDomain(f);
+  const academicDomainFallback =
+    /eigenvalue|eigenvector|linear\s*algebra|matrix\s*decomposition|singular\s*value|differential\s*equation|laplace\s*transform|taylor\s*series|euler\s*'?s?\s*identity|complex\s*analysis|number\s*theory|topology/.test(f)
+      ? "mathematics"
+      : /maxwell|electromagnet|thermodynamic|relativity|navier\s*stokes|fluid\s*dynamics|optics|superconduct/.test(f)
+        ? "physics"
+        : /turing\s*machine|halting\s*problem|computability|automata|np-?complete|compiler|operating\s*system/.test(f)
+          ? "computer_science"
+          : /plate\s*tectonic|subduction|earthquake|volcano|geology|geophysics|climate|atmosphere/.test(f)
+            ? "science"
+            : null;
 
   const mode = m83Plan.recommendedMode === "3d" ? "3D" : m83Plan.recommendedMode === "hybrid_2d_3d" ? "2D_WITH_OPTIONAL_3D" : "2D";
   return {
     originalTopic,
     normalizedTopic: originalTopic,
     language: detectedLang,
-    domain: wave48Domain || (sci.matched ? sci.domain : null) || m81Ctx.primaryDomain || "science",
+    domain: wave48Domain || academicDomainFallback || (sci.matched ? sci.domain : null) || m81Ctx.primaryDomain || "science",
     subdomain: "general_interactive_topic",
     coreConcepts: m81Ctx.knowledgeConcepts.length > 0 ? m81Ctx.knowledgeConcepts.slice(0, 5) : [originalTopic, "Core Mechanism", "Parameters"],
     relatedConcepts: ["Interactive Exploration", "Verification"],
     conceptDependencies: [],
     learningObjectives: [`Understand the core principles and parameter behavior of ${originalTopic}.`],
-    relevantAlgorithms: sci.matched ? [] : ["alg_gradient_descent"],
+    relevantAlgorithms: [],
     relevantScientificModels: sci.matched ? [sci.modelId] : [],
     expectedVisualRepresentations: [`Interactive ${mode} Visualization for ${originalTopic}`],
     excludedConcepts: [],
@@ -1130,7 +1277,12 @@ export function buildTraceableRoutingPlan(
       2,
       "Selected AI Visualization Engineer because topic domain is 'ai' requiring layered neuron/weight propagation."
     );
-  } else if (truth.domain === "physics" || truth.domain === "biology" || truth.domain === "chemistry") {
+  } else if (
+    truth.domain === "physics" ||
+    truth.domain === "biology" ||
+    truth.domain === "chemistry" ||
+    truth.domain === "astronomy"
+  ) {
     add(
       "route_domain_engine",
       truth.relevantScientificModels[0] ?? truth.normalizedTopic,
@@ -1285,7 +1437,7 @@ export function buildTraceableRoutingPlan(
       "algorithm-video-creator",
       "M8.9 MP4 + SRT Pipeline",
       ["route_video_render"],
-      8,
+      9,
       "Finalizes synchronized video artifact with companion SRT captions."
     );
   }

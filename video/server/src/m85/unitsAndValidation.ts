@@ -14,6 +14,8 @@ export function convertUnit(value: number, fromUnit: string, toUnit: string): nu
   if (fromUnit === "K" && toUnit === "C") return Number((value - 273.15).toFixed(6));
   if (fromUnit === "F" && toUnit === "C") return Number((((value - 32) * 5) / 9).toFixed(6));
   if (fromUnit === "C" && toUnit === "F") return Number(((value * 9) / 5 + 32).toFixed(6));
+  if (fromUnit === "F" && toUnit === "K") return Number(((((value - 32) * 5) / 9) + 273.15).toFixed(6));
+  if (fromUnit === "K" && toUnit === "F") return Number((((value - 273.15) * 9) / 5 + 32).toFixed(6));
 
   // Linear scale factors to base SI
   const families: Array<Record<string, number>> = [
@@ -190,7 +192,7 @@ export function classifyNonScienceTopicDomain(topic: string): string | null {
   const f = topic.toLowerCase();
   if (/huffman|bloom\s*filter|trie|prefix\s*tree|knapsack|dynamic\s*programming|consistent\s*hashing/.test(f)) return "algorithms";
   if (/monte\s*carlo|euler'?s?\s*identity|monty\s*hall|mandelbrot|fractal|central\s*limit|bell\s*curve/.test(f)) return "mathematics";
-  if (/gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b/.test(f)) return "ai";
+  if (/gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b|neural\s*network|backprop|transformer|self-?attention|\bllm\b|deep\s*learning|machine\s*learning|reinforcement\s*learning|perceptron/.test(f)) return "ai";
   if (/action\s*potential|neuron\s*action|mrna\s*vaccine|atp\s*synthase|epigenetics/.test(f)) return "biology";
   if (/catalyst|activation\s*energy|solid-?state\s*battery|lithium\s*ion|hydrogen\s*bonding|electrolysis/.test(f)) return "chemistry";
   if (/gravitational\s*lensing|neutron\s*star|pulsar|cosmic\s*microwave|lagrange\s*point/.test(f)) return "astronomy";
@@ -199,20 +201,45 @@ export function classifyNonScienceTopicDomain(topic: string): string | null {
   return null;
 }
 
+export function isChemistryOrbitalTopic(topic: string): boolean {
+  const t = topic.toLowerCase();
+  return (
+    /\b(molecular|atomic|electron|hybrid|bonding|antibonding|sp[23]?)\s+orbitals?\b/.test(t) ||
+    /\borbital\s+hybridization\b/.test(t) ||
+    /\bhybridization\s+of\s+(?:atomic\s+)?orbitals?\b/.test(t) ||
+    /obitan\s*(?:ph[aâ]n\s*t[uửư]|nguy[eê]n\s*t[uửư]|lai\s*h[oó]a)|lai\s*h[oó]a\s*obitan/.test(t)
+  );
+}
+
+export function isAstronomyOrbitalTopic(topic: string): boolean {
+  if (isChemistryOrbitalTopic(topic)) return false;
+  const t = topic.toLowerCase();
+  return /solar\s*system|kepler|planetary\s*orbit|orbital\s*mechanics|\bplanets?\b|black\s*hole|event\s*horizon|schwarzschild|\bgalax(?:y|ies)\b|\bastronomy\b|h[eệ]\s*m[aặ]t\s*tr[oờ]i|qu[yỹ]\s*[dđ][aạ]o\s*h[aà]nh\s*tinh|thi[eê]n\s*v[aă]n|h[oố]\s*[dđ]en|l[oỗ]\s*[dđ]en|ch[aâ]n\s*tr[oờ]i\s*s[uự]\s*ki[eệ]n|h[aà]nh\s*tinh/.test(
+    t
+  );
+}
+
 function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; modelId: string; rationale: string } | null {
   const t = topic.toLowerCase();
+
+  // Negative guards for non-biological/non-chemical/non-orbital homographs:
+  // "database" is CS (not acid/base), "solar cell" / "fuel cell" / "battery cell" is physics/engineering (not biological cell),
+  // "molecular orbital" / "atomic orbital" is chemistry (not planetary orbit).
+  const isSolarOrBatteryCell = /\b(solar|photovoltaic|fuel|battery|electrochemical|spreadsheet)\s+cells?\b/.test(t);
+  const isMolecularOrbital = isChemistryOrbitalTopic(t);
+  const isDatabaseTerm = /\b(database|codebase|knowledge\s+base|base[\s-]*pair|base[\s-]*rate|base\s+2|base\s+10|based)\b/.test(t);
 
   // Biology first for unambiguous biological terms (e.g. photosynthesis shouldn't match physics energy!)
   if (/photosynthesis|quang hợp|quang hop|chloroplast|diếp lục|diệp lục/i.test(t)) {
     return { domain: "biology", modelId: "bio_photosynthesis", rationale: "Detected Photosynthesis / Plant Physiology." };
   }
-  if (/dna|rna|replication|nhân đôi|transcription|translation|codon|genetic code|phiên mã|dịch mã/i.test(t)) {
+  if (/\bdna\b|\brna\b|replication|nhân đôi|transcription|translation|codon|genetic code|phiên mã|dịch mã/i.test(t)) {
     return { domain: "biology", modelId: "bio_dna_replication", rationale: "Detected DNA Replication & Protein Synthesis." };
   }
   if (/hardy|weinberg|allele|genetic drift|natural selection|tiến hóa|chọn lọc tự nhiên|population genetics/i.test(t)) {
     return { domain: "biology", modelId: "bio_population_genetics", rationale: "Detected Population Genetics & Evolution." };
   }
-  if (/cell|tế bào|te bao|mitochondria|organelle|bào quan|nucleus/i.test(t)) {
+  if (!isSolarOrBatteryCell && /\bcells?\b|tế bào|te bao|mitochondria|organelle|bào quan|\bnucleus\b/i.test(t)) {
     return { domain: "biology", modelId: "bio_cell_structure", rationale: "Detected Cell Structure & Organelles." };
   }
 
@@ -223,15 +250,15 @@ function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; m
   if (/arrhenius|kinetics|reaction rate|tốc độ phản ứng|catalyst|xúc tác|activation energy/i.test(t)) {
     return { domain: "chemistry", modelId: "chem_reaction_kinetics", rationale: "Detected Reaction Kinetics." };
   }
-  if (/\bph\b|acid|base|axit|bazơ|neutralization|trung hòa|dilution/i.test(t)) {
+  if (!isDatabaseTerm && /\bph\b|\bacids?\b|\bbases?\b|\balkali\b|axit|bazơ|neutralization|trung hòa|dilution/i.test(t)) {
     return { domain: "chemistry", modelId: "chem_acids_bases", rationale: "Detected Acids, Bases & pH." };
   }
-  if (/atom|nguyên tử|nguyen tu|electron shell|periodic|proton|neutron|bohr/i.test(t)) {
-    return { domain: "chemistry", modelId: "chem_atomic_structure", rationale: "Detected Atomic Structure & Electron Configuration." };
+  if (isMolecularOrbital || /chemical\s+bond|covalent|ionic\s+bond|\batom\b|\batoms\b|nguyên tử|nguyen tu|electron shell|periodic|proton|neutron|bohr/i.test(t)) {
+    return { domain: "chemistry", modelId: "chem_atomic_structure", rationale: "Detected Atomic/Molecular Structure & Bonding." };
   }
 
-  // Earth & Space Science
-  if (/orbit|quỹ đạo|quy dao|kepler|planet|hành tinh|solar system|hệ mặt trời/i.test(t)) {
+  // Earth & Space Science (strictly exclude molecular/atomic orbitals and solar cells)
+  if (!isMolecularOrbital && !isSolarOrBatteryCell && isAstronomyOrbitalTopic(t)) {
     return { domain: "earth_space", modelId: "space_planetary_orbit", rationale: "Detected Planetary Orbits & Keplerian Mechanics." };
   }
   if (/climate|khí hậu|greenhouse|nhà kính|albedo|energy balance|nhiệt độ trái đất/i.test(t)) {
@@ -248,8 +275,8 @@ function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; m
   if (/ideal gas|khí lý tưởng|khi ly tuong|boyle|charles|pv\s*=\s*nrt|thermodynamics|nhiệt động/i.test(t)) {
     return { domain: "physics", modelId: "phys_ideal_gas", rationale: "Detected Thermodynamics & Ideal Gas Law." };
   }
-  if (/circuit|mạch điện|mach dien|ohm|resistor|điện trở|voltage|current|faraday|induction/i.test(t)) {
-    return { domain: "physics", modelId: "phys_electric_circuit", rationale: "Detected Electricity, Ohm's Law & Basic Circuits." };
+  if (isSolarOrBatteryCell || /circuit|mạch điện|mach dien|ohm|resistor|điện trở|voltage|current|faraday|electromagnetic|induction|photovoltaic/i.test(t)) {
+    return { domain: "physics", modelId: "phys_electric_circuit", rationale: "Detected Electricity, Electromagnetism, Photovoltaic or Circuit Physics." };
   }
   if (/collision|va chạm|va cham|momentum|động lượng|dong luong/i.test(t)) {
     return { domain: "physics", modelId: "phys_collision", rationale: "Detected Momentum Conservation & Collisions." };
@@ -257,7 +284,7 @@ function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; m
   if (/newton|định luật newton|dinh luat newton|force|f\s*=\s*ma|friction|ma sát|acceleration/i.test(t)) {
     return { domain: "physics", modelId: "phys_newton_second_law", rationale: "Detected Newton's Second Law (F = ma)." };
   }
-  if (/projectile|ném xiên|nem xien|free fall|rơi tự do|roi tu do|trajectory|gravity/i.test(t)) {
+  if (/projectile|ném xiên|nem xien|free fall|rơi tự do|roi tu do|trajectory/i.test(t)) {
     return { domain: "physics", modelId: "phys_projectile_motion", rationale: "Detected Projectile Motion & Kinematics." };
   }
 

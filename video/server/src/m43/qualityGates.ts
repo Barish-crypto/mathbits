@@ -371,7 +371,7 @@ export async function runM43QualityGates(opts: {
     automated: true,
   });
 
-  const safeZoneOk = !opts.assSubtitleContent || /Alignment.*|Style: Default,.*?,2,/.test(opts.assSubtitleContent);
+  const safeZoneOk = !opts.assSubtitleContent || /^Style: Default,.*?,2,\d+,\d+,(\d+),/m.test(opts.assSubtitleContent);
   checks.push({
     id: "subtitle_safe_zone",
     category: "subtitles",

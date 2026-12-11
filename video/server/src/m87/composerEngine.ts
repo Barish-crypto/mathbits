@@ -583,7 +583,12 @@ export class M87ExperienceComposerEngine {
         if (!sc) throw new Error(`Unknown sceneId "${sid}" in reorderSceneIds.`);
         reordered.push(sc);
       }
-      exp.scenes = reordered.map((s, idx) => ({ ...s, order: idx + 1 }));
+      exp.scenes = reordered.map((s, idx) => ({
+        ...s,
+        order: idx + 1,
+        entryCondition: idx === 0 ? "experience_start" : `after:${reordered[idx - 1].sceneId}`,
+        transitionIn: idx === 0 ? "cut" : "crossfade",
+      }));
     }
 
     if (patch.updateScene) {
@@ -591,14 +596,23 @@ export class M87ExperienceComposerEngine {
       if (!sc) throw new Error(`Scene "${patch.updateScene.sceneId}" not found.`);
       if (patch.updateScene.title?.trim()) sc.title = patch.updateScene.title.trim();
       if (patch.updateScene.layout) sc.layout = patch.updateScene.layout;
+      let durationChanged = false;
       if (typeof patch.updateScene.durationSec === "number" && patch.updateScene.durationSec >= 2) {
-        sc.durationSec = Math.min(120, patch.updateScene.durationSec);
+        const nextDur = Math.min(120, patch.updateScene.durationSec);
+        if (nextDur !== sc.durationSec) {
+          sc.durationSec = nextDur;
+          durationChanged = true;
+        }
       }
-      if (typeof patch.updateScene.narrationText === "string") {
+      if (typeof patch.updateScene.narrationText === "string" || durationChanged) {
         const firstNar = sc.narrationSegments[0];
+        const scriptText =
+          typeof patch.updateScene.narrationText === "string"
+            ? patch.updateScene.narrationText
+            : sc.narrationSegments.map((seg) => seg.text).join(" ");
         const rebuilt = buildSceneNarrationAndSubtitles({
           sceneId: sc.sceneId,
-          scriptText: patch.updateScene.narrationText,
+          scriptText,
           sceneDurationSec: sc.durationSec,
           voiceProfile: firstNar?.voiceProfile ?? "default_explainer",
           providerName: firstNar?.providerName ?? "text_fallback",

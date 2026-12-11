@@ -10,7 +10,7 @@ import { AnalyticsService } from "../analytics/analyticsService.js";
 import { logger } from "../utils/logger.js";
 import type { AuthUser } from "../security/authMiddleware.js";
 import { canAccessResource } from "../security/ownership.js";
-import { getSharedRenderJobManager } from "../perf/sharedRenderManager.js";
+import { RenderJobManager } from "../rendering/renderJobManager.js";
 import {
   LEGACY_API_SUB_ROUTERS,
   dispatchLegacyApiSubRouters,
@@ -25,8 +25,7 @@ export { LEGACY_API_SUB_ROUTERS };
 
 export class ApiRouter {
   private db;
-  /** M17: process-wide shared queue (API + free pipeline). */
-  private renderManager = getSharedRenderJobManager();
+  private renderManager = new RenderJobManager();
   private publisher = new Publisher();
   private analytics = new AnalyticsService();
 

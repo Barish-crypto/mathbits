@@ -73,7 +73,7 @@ export class VideoInspector {
 
       const { stderr: stderrDetect } = await execFileAsync(getFFmpegCommand(), [
         "-i", videoPath,
-        "-vf", "blackdetect=d=0.5:pix_th=0.1,volumedetect",
+        "-vf", "blackdetect=d=0.5:pix_th=0.1",
         "-af", "volumedetect",
         "-f", "null", "-",
       ]);

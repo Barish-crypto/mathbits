@@ -129,12 +129,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(m811Branch, /<Link\b/, "AppNav on / and /create must use Next <Link> elements");
   });
 
-  it("Admin / developer creation studios remain preserved at /studio, /studio-home, and /visual", () => {
-    assert.ok(fs.existsSync(path.join(srcRoot, "app/studio/page.tsx")));
-    assert.ok(fs.existsSync(path.join(srcRoot, "app/studio-home/page.tsx")));
-    assert.ok(fs.existsSync(path.join(srcRoot, "app/visual/page.tsx")));
-    const studio = readSrc("app/studio/page.tsx");
-    assert.match(studio, /CreateUnifiedStudio/);
-    assert.match(studio, /M810OneClickExperienceCreator/);
+  it("Legacy non-M8.11 routes are pruned so only / and /create remain", () => {
+    assert.ok(fs.existsSync(path.join(srcRoot, "app/page.tsx")));
+    assert.ok(fs.existsSync(path.join(srcRoot, "app/create/page.tsx")));
+    assert.ok(!fs.existsSync(path.join(srcRoot, "app/studio/page.tsx")));
+    assert.ok(!fs.existsSync(path.join(srcRoot, "app/studio-home/page.tsx")));
+    assert.ok(!fs.existsSync(path.join(srcRoot, "app/visual/page.tsx")));
   });
 });

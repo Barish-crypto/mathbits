@@ -11,15 +11,53 @@ function fontArg(fontFile: string): string {
     : fontFile;
 }
 
+const UNICODE_SUB_SUPER_MAP: Record<string, string> = {
+  "₀": "0",
+  "₁": "1",
+  "₂": "2",
+  "₃": "3",
+  "₄": "4",
+  "₅": "5",
+  "₆": "6",
+  "₇": "7",
+  "₈": "8",
+  "₉": "9",
+  "₊": "+",
+  "₋": "-",
+  "ₐ": "a",
+  "ₙ": "n",
+  "⁰": "^0",
+  "¹": "^1",
+  "⁴": "^4",
+  "⁵": "^5",
+  "⁶": "^6",
+  "⁷": "^7",
+  "⁸": "^8",
+  "⁹": "^9",
+  "⁺": "+",
+  "⁻": "-",
+  "ᵇ": "^b",
+};
+
+/** Normalize Unicode subscripts/superscripts unsupported by Arial so FFmpeg drawtext never renders tofu boxes. */
+export function normalizeDrawtextUnicode(s: string): string {
+  return s.replace(/[₀-₉₊₋ₐₙ⁰¹⁴-⁹⁺⁻ᵇ]/g, (ch) => UNICODE_SUB_SUPER_MAP[ch] ?? ch);
+}
+
 function escapeDraw(s: string): string {
-  return s
+  const normalized = normalizeDrawtextUnicode(s);
+  const escaped = normalized
     .replace(/[\r\n]+/g, " ")
     .replace(/\\/g, "")
-    .replace(/:/g, " ")
+    .replace(/:\s*/g, " - ")
     .replace(/'/g, "")
-    .replace(/=/g, "~")
     .replace(/%/g, " pct ")
+    .replace(/,/g, " ")
+    .replace(/;/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
     .slice(0, 72);
+  return escaped;
 }
 
 function drawLine(
@@ -44,7 +82,7 @@ function drawLine(
 
 function drawText(font: string | null, text: string, opts: string): string | null {
   if (!font || !text.trim()) return null;
-  return `drawtext=fontfile='${fontArg(font)}':text='${escapeDraw(text)}':${opts}`;
+  return `drawtext=fontfile='${fontArg(font)}':expansion=none:text='${escapeDraw(text)}':${opts}`;
 }
 
 function primitiveFilters(p: DomainPrimitive, font: string | null): string[] {
@@ -76,7 +114,12 @@ function primitiveFilters(p: DomainPrimitive, font: string | null): string[] {
     case "vector":
     case "bond": {
       const pts = p.points || [];
-      if (pts.length >= 2) out.push(...drawLine(pts[0]!, pts[pts.length - 1]!, "#fbbf24", 5));
+      // Draw consecutive segments so closed shapes (squares, bars) are not collapsed to a chord.
+      if (pts.length >= 2) {
+        for (let i = 1; i < pts.length; i++) {
+          out.push(...drawLine(pts[i - 1]!, pts[i]!, "#fbbf24", 5));
+        }
+      }
       break;
     }
     case "point":
@@ -98,9 +141,34 @@ function primitiveFilters(p: DomainPrimitive, font: string | null): string[] {
       }
       break;
     }
-    case "label":
-    case "legend":
     case "panel": {
+      const pw = typeof p.w === "number" && p.w > 0 ? Math.round(p.w) : 0;
+      const ph = typeof p.h === "number" && p.h > 0 ? Math.round(p.h) : 0;
+      const fillHex = hex(String(p.style?.fill || "#0f172a"));
+      const strokeHex = hex(String(p.style?.stroke || "#38bdf8"));
+      if (pw > 0 && ph > 0) {
+        out.push(
+          `drawbox=x=${Math.round(p.x)}:y=${Math.round(p.y)}:w=${pw}:h=${ph}:color=${fillHex}@0.88:t=fill`
+        );
+        out.push(
+          `drawbox=x=${Math.round(p.x)}:y=${Math.round(p.y)}:w=${pw}:h=${ph}:color=${strokeHex}@0.95:t=4`
+        );
+      }
+      const labelText = p.text || (pw > 0 && ph > 0 ? p.a11y : undefined);
+      if (labelText) {
+        const tx = pw > 0 ? Math.round(p.x) + 18 : Math.round(p.x);
+        const ty = ph > 0 ? Math.round(p.y) + 18 : Math.round(p.y);
+        const t = drawText(
+          font,
+          labelText.slice(0, 56),
+          `x=${tx}:y=${ty}:fontsize=26:fontcolor=0xf8fafc`
+        );
+        if (t) out.push(t);
+      }
+      break;
+    }
+    case "label":
+    case "legend": {
       if (p.text) {
         const t = drawText(
           font,
@@ -125,8 +193,9 @@ export function domainFrameToLavfi(
   fontFile?: string | null
 ): string {
   const font = fontFile || process.env.FFMPEG_DRAWTEXT_FONT || null;
+  const headerH = Math.floor(h * 0.12);
   const parts: string[] = [
-    `drawbox=x=0:y=0:w=${w}:h=${Math.floor(h * 0.12)}:color=${hex("#0f172a")}@0.98:t=fill`,
+    `drawbox=x=0:y=0:w=${w}:h=${headerH}:color=${hex("#0f172a")}@0.98:t=fill`,
   ];
   const title = drawText(font, frame.title.slice(0, 40), `x=48:y=48:fontsize=44:fontcolor=0xf8fafc`);
   if (title) parts.push(title);
@@ -134,26 +203,46 @@ export function domainFrameToLavfi(
     const st = drawText(font, frame.status.slice(0, 48), `x=48:y=110:fontsize=26:fontcolor=0x38bdf8`);
     if (st) parts.push(st);
   }
+  const titleNorm = frame.title.trim().toLowerCase();
+  const safePrimitives: DomainPrimitive[] = [];
   for (const p of frame.primitives) {
+    if (
+      (p.kind === "label" || p.kind === "legend" || p.kind === "panel") &&
+      typeof p.y === "number" &&
+      p.y < headerH + 16
+    ) {
+      if (p.text && p.text.trim().toLowerCase() === titleNorm) {
+        continue;
+      }
+      safePrimitives.push({ ...p, y: headerH + 16 });
+      continue;
+    }
+    safePrimitives.push(p);
+  }
+  const panelY = Math.floor(h * 0.69);
+  const panelH = Math.floor(h * 0.175);
+  const simplificationY = panelY + panelH + 8;
+  for (const p of safePrimitives) {
     parts.push(...primitiveFilters(p, font));
   }
-  const panelY = Math.floor(h * 0.72);
   parts.push(
-    `drawbox=x=48:y=${panelY}:w=${w - 96}:h=${Math.floor(h * 0.2)}:color=${hex("#0f172a")}@0.92:t=fill`
+    `drawbox=x=48:y=${panelY}:w=${w - 96}:h=${panelH}:color=${hex("#0f172a")}@0.92:t=fill`
   );
   if (frame.equationLines) {
     frame.equationLines.slice(0, 5).forEach((line, i) => {
       const active = frame.highlightEquationLine === i + 1;
-      const y = panelY + 36 + i * 42;
+      const lineTop = panelY + 26 + i * 48;
+      const boxTop = lineTop - 8;
+      const boxH = 42;
       if (active) {
         parts.push(
-          `drawbox=x=56:y=${y - 28}:w=${w - 112}:h=40:color=${hex("#1e3a8a")}@0.65:t=fill`
+          `drawbox=x=56:y=${boxTop}:w=${w - 112}:h=${boxH}:color=${hex("#1e3a8a")}@0.65:t=fill`
         );
       }
       const t = drawText(
         font,
         line.slice(0, 56),
-        `x=72:y=${y - 8}:fontsize=28:fontcolor=${active ? "0xf8fafc" : "0xcbd5e1"}`
+        `x=72:y=${lineTop}:fontsize=28:fontcolor=${active ? "0xf8fafc" : "0xcbd5e1"}`
       );
       if (t) parts.push(t);
     });
@@ -162,7 +251,7 @@ export function domainFrameToLavfi(
     const t = drawText(
       font,
       frame.caption.slice(0, 64),
-      `x=(w-text_w)/2:y=${Math.floor(h * 0.66)}:fontsize=26:fontcolor=0xcbd5e1`
+      `x=(w-text_w)/2:y=${Math.floor(h * 0.645)}:fontsize=26:fontcolor=0xcbd5e1`
     );
     if (t) parts.push(t);
   }
@@ -170,7 +259,7 @@ export function domainFrameToLavfi(
     const t = drawText(
       font,
       frame.simplificationNote.slice(0, 70),
-      `x=48:y=${h - 64}:fontsize=22:fontcolor=0x94a3b8`
+      `x=48:y=${simplificationY}:fontsize=22:fontcolor=0x94a3b8`
     );
     if (t) parts.push(t);
   }

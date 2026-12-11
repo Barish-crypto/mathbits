@@ -136,22 +136,7 @@ export async function handleM69V1Request(
       if (user.role === "admin") {
         return { isAdmin: true, userId: user.id, ownedJobIds: new Set(), foreignJobIds: new Set() };
       }
-      const [{ getSharedM671Service }, { getSharedM66Engine }] = await Promise.all([
-        import("../m671/index.js"),
-        import("../m66/index.js"),
-      ]);
-      const m671Svc = getSharedM671Service({ db });
-      const m66Eng = getSharedM66Engine({ db });
-      const adminView: AuthUser = { id: "__scope_audit__", email: "scope@local", role: "admin" };
-      const allCreateJobs = m671Svc.listJobsAuthorized(adminView, 1000).map((j) => ({
-        job_id: j.create_job_id,
-        owner_id: j.owner_id,
-      }));
-      const allM66Jobs = m66Eng.listJobContexts().map((j) => ({
-        job_id: j.job_id,
-        owner_id: j.owner_id,
-      }));
-      return buildJobOwnershipScope(user, [...allCreateJobs, ...allM66Jobs]);
+      return buildJobOwnershipScope(user, []);
     };
 
     const ctx: M69RouteContext = {

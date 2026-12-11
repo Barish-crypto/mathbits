@@ -485,6 +485,21 @@ export async function runVisualFrameQa(params: {
       avgSceneDelta: number | null;
     };
 
+    if (parsed.openingLuma === null && parsed.motionDelta === null && parsed.avgSceneDelta === null) {
+      return {
+        status: "SKIPPED",
+        openingLuma: null,
+        openingNotBlack: null,
+        avgSceneDelta: null,
+        scenesVisuallyDistinct: null,
+        motionDelta: null,
+        motionDetected: null,
+        sampledTimestampsSec: timestamps,
+        warnings: ["Visual Frame QA: No frames could be decoded from MP4"],
+        checkedAt,
+      };
+    }
+
     const warnings: string[] = [];
     const openingNotBlack = parsed.openingLuma !== null ? parsed.openingLuma >= 12.0 : null;
     if (openingNotBlack === false) {

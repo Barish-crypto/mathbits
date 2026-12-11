@@ -288,6 +288,116 @@ export const computerSciencePlugin: DomainPlugin = {
   },
   buildVisualization(model, states): DomainSceneFrame[] {
     if (model.conceptId === "memory_hierarchy") return buildMemoryFrames(states);
+    if (model.conceptId === "neural_learning") {
+      const safeNum = (v: unknown, fallback = 0): number => {
+        const n = Number(v);
+        return Number.isFinite(n) ? n : fallback;
+      };
+      const losses = states.map((st) => safeNum(st.data.loss, 0));
+      const maxLoss = Math.max(1e-6, ...losses);
+      const curvePts = states.map((st, idx) => {
+        const u = states.length <= 1 ? 0 : idx / (states.length - 1);
+        const lNorm = Math.min(1, Math.max(0, safeNum(st.data.loss, 0) / maxLoss));
+        return {
+          x: Math.round(140 + u * 800),
+          y: Math.round(1080 - lNorm * 280),
+        };
+      });
+      return states.map((s, index) => {
+        const epoch = Math.round(safeNum(s.data.epoch, index));
+        const w = safeNum(s.data.w, 0);
+        const yHat = safeNum(s.data.yHat, 0.5);
+        const targetY = safeNum(s.data.targetY, 0.9);
+        const loss = safeNum(s.data.loss, 0);
+        const grad = safeNum(s.data.grad, 0);
+        const lr = safeNum(s.data.lr, 0.35);
+        const wNext = w - lr * grad;
+        const curPt = curvePts[index] ?? { x: 140, y: 1080 };
+        return {
+          index,
+          stateId: s.id,
+          title: "Neural Learning: Backprop & GD",
+          caption: `Epoch ${epoch}: L = ${loss.toFixed(5)} · yHat = ${yHat.toFixed(4)} / y = ${targetY.toFixed(2)}`,
+          status: `epoch=${epoch} · w=${w.toFixed(3)} · lr=${lr.toFixed(2)}`,
+          simplificationNote: "Mô hình 1 trọng số giáo khoa: MSE L = ½(ŷ - y)², η cố định.",
+          primitives: [
+            {
+              id: "node-x",
+              kind: "particle" as const,
+              x: 200,
+              y: 520,
+              text: "x",
+              style: { r: 28, fill: "#3b82f6" },
+            },
+            {
+              id: "node-w",
+              kind: "particle" as const,
+              x: 540,
+              y: 520,
+              text: `w=${w.toFixed(2)}`,
+              style: { r: 34, fill: "#8b5cf6" },
+            },
+            {
+              id: "node-yhat",
+              kind: "particle" as const,
+              x: 860,
+              y: 520,
+              text: `y=${yHat.toFixed(2)}`,
+              style: { r: 32, fill: "#10b981" },
+            },
+            {
+              id: "edge-xw",
+              kind: "bond" as const,
+              x: 0,
+              y: 0,
+              points: [
+                { x: 232, y: 520 },
+                { x: 502, y: 520 },
+              ],
+            },
+            {
+              id: "edge-wy",
+              kind: "bond" as const,
+              x: 0,
+              y: 0,
+              points: [
+                { x: 578, y: 520 },
+                { x: 824, y: 520 },
+              ],
+            },
+            {
+              id: "loss-curve",
+              kind: "curve" as const,
+              x: 0,
+              y: 0,
+              points: curvePts,
+            },
+            {
+              id: "loss-cursor",
+              kind: "point" as const,
+              x: curPt.x,
+              y: curPt.y,
+              text: `L=${loss.toFixed(3)}`,
+              style: { r: 12, fill: "#f59e0b" },
+            },
+            {
+              id: "legend",
+              kind: "legend" as const,
+              x: 64,
+              y: 250,
+              text: `MSE Loss · target=${targetY.toFixed(2)} · lr=${lr.toFixed(2)}`,
+            },
+          ],
+          equationLines: [
+            `epoch = ${epoch}, lr = ${lr.toFixed(2)}`,
+            `w = ${w.toFixed(4)} -> yHat = ${yHat.toFixed(4)} (target = ${targetY.toFixed(2)})`,
+            `loss = 0.5 * (yHat - target)^2 = ${loss.toFixed(5)}`,
+            `grad = ${grad.toFixed(5)} -> w_next = ${wNext.toFixed(4)}`,
+          ],
+          highlightEquationLine: Math.min(4, (index % 4) + 1),
+        };
+      });
+    }
 
     const nodes = [
       { id: "in0", x: 200, y: 560 },
@@ -325,6 +435,16 @@ export const computerSciencePlugin: DomainPlugin = {
             ],
           },
           {
+            id: "e1_cross",
+            kind: "bond" as const,
+            x: 0,
+            y: 0,
+            points: [
+              { x: 230, y: 560 },
+              { x: 510, y: 760 },
+            ],
+          },
+          {
             id: "e2",
             kind: "bond" as const,
             x: 0,
@@ -332,6 +452,16 @@ export const computerSciencePlugin: DomainPlugin = {
             points: [
               { x: 230, y: 760 },
               { x: 510, y: 760 },
+            ],
+          },
+          {
+            id: "e2_cross",
+            kind: "bond" as const,
+            x: 0,
+            y: 0,
+            points: [
+              { x: 230, y: 760 },
+              { x: 510, y: 560 },
             ],
           },
           {

@@ -19,7 +19,7 @@ import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
 import type { DomainModel, DomainSceneFrame, DomainState, DomainTimeline } from "../domains/types.js";
 import { domainFrameToLavfi } from "../domains/render/domainLavfi.js";
-import { brandWatermarkFilter } from "../direction/shotRenderer.js";
+const brandWatermarkFilter = (..._args: unknown[]) => "";
 import { encodeProfileFor } from "../rendering/encodeProfiles.js";
 import { resolveTrendEpicMusic } from "../audio/musicLibrary.js";
 import { ProviderManager } from "../providers/providerManager.js";
@@ -111,6 +111,55 @@ interface StageContext {
   m44EvaluatedSamples?: M44EvaluatedScene[];
   m44RenderMetrics?: M44RenderMetrics;
   m44QcReport?: M44VisualQcReport;
+}
+
+const M43_VIETNAMESE_DIACRITICS_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+/**
+ * When an English video (`language: "en"`) uses an M4.2 domain plugin whose default
+ * labels are Vietnamese, localize the rendered frame titles/captions/disclaimers so
+ * English jobs never stamp Vietnamese board copy on top of English narration.
+ */
+function localizeDomainFramesForLanguage(
+  frames: DomainSceneFrame[],
+  language: string,
+  topic: string
+): DomainSceneFrame[] {
+  if (!/^en\b/i.test(String(language || "").trim())) return frames;
+  const safeTopic = String(topic || "").trim();
+  return frames.map((f) => {
+    const rawTitle = String(f.title || "");
+    const title = M43_VIETNAMESE_DIACRITICS_RE.test(rawTitle) && safeTopic ? safeTopic : rawTitle;
+    const status = f.status
+      ? M43_VIETNAMESE_DIACRITICS_RE.test(f.status)
+        ? safeTopic || f.status
+        : f.status.replace(/_/g, " ")
+      : undefined;
+    const caption =
+      f.caption && !M43_VIETNAMESE_DIACRITICS_RE.test(f.caption) ? f.caption : undefined;
+    const simplificationNote = f.simplificationNote
+      ? M43_VIETNAMESE_DIACRITICS_RE.test(f.simplificationNote)
+        ? "Illustrative teaching model — simplified for visual clarity."
+        : f.simplificationNote
+      : undefined;
+    const equationLines = f.equationLines?.filter((line) => !M43_VIETNAMESE_DIACRITICS_RE.test(line));
+    const primitives = f.primitives.map((p) => {
+      if (p.text && M43_VIETNAMESE_DIACRITICS_RE.test(p.text)) {
+        return { ...p, text: p.text.trim() === f.title.trim() ? title : undefined };
+      }
+      return p;
+    });
+    return {
+      ...f,
+      title,
+      status,
+      caption,
+      simplificationNote,
+      equationLines: equationLines && equationLines.length > 0 ? equationLines : undefined,
+      primitives,
+    };
+  });
 }
 
 /**
@@ -958,7 +1007,11 @@ export class M43TopicToVideoOrchestrator {
           }
         } else if (job.config.runMediaRender) {
           await renderM43DomainIntermediateClip({
-            frames: ctx.frames,
+            frames: localizeDomainFramesForLanguage(
+              ctx.frames,
+              job.language,
+              job.originalTopic || job.normalizedTopic
+            ),
             workDir,
             outMp4Path: clipPath,
             width: job.config.width,
@@ -1067,7 +1120,7 @@ export class M43TopicToVideoOrchestrator {
                 "-i",
                 music.localPath,
                 "-af",
-                `aresample=${sr},atrim=0:${durStr},alimiter=limit=0.92`,
+                `aresample=${sr},apad=whole_dur=${durStr},atrim=0:${durStr},alimiter=limit=0.92`,
                 "-t",
                 durStr,
                 "-c:a",

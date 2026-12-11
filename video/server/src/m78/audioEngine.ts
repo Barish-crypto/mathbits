@@ -14,8 +14,6 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import { formatSrtTimestamp } from "../utils/srtTime.js";
-import { getSharedM64Registry } from "../m64/index.js";
-import { getSharedM65Engine } from "../m65/index.js";
 import { buildPronunciationPlan } from "./pronunciationEngine.js";
 import {
   probeAudioCapabilities,
@@ -1257,39 +1255,7 @@ export class AdaptiveAudioEngine {
       }
     }
 
-    // Register M6.4 artifacts + M6.5 traceability
     const m64ArtifactIds: string[] = [];
-    try {
-      const reg = getSharedM64Registry({ db: this.db } as any) as any;
-      if (reg && typeof reg.registerArtifact === "function") {
-        const planArt = reg.registerArtifact({
-          job_id: plan.jobId,
-          artifact_type: "m78_audio_direction_plan",
-          producer: "m78_adaptive_audio_engine",
-          content: JSON.stringify(plan, null, 2),
-          mime_type: "application/json",
-          metadata: {
-            planId: plan.id,
-            provider: plan.providerSelection.selectedProvider,
-            voiceId: plan.providerSelection.selectedVoice?.voiceId || null,
-            pronunciationDictVersion: plan.pronunciationProfile.dictionaryVersion,
-          },
-        });
-        if (planArt?.artifact_id || planArt?.artifactId) {
-          m64ArtifactIds.push(planArt.artifact_id || planArt.artifactId);
-        }
-      }
-      const m65 = getSharedM65Engine({ db: this.db } as any) as any;
-      if (m65 && typeof m65.registerSource === "function") {
-        m65.registerSource({
-          title: `M7.8 Audio Measurement — ${plan.topic}`,
-          source_type: "internal_measurement",
-          consulted: true,
-        });
-      }
-    } catch {
-      // Non-fatal if M6.4/M6.5 tables are not initialized on an in-memory unit-test DB
-    }
 
     plan.status = qualityReport.overallAutomatedStatus === "FAIL" ? "FAILED" : "VALIDATED";
     const result: M78AudioExecutionResult = {

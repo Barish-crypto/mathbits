@@ -1,0 +1,158 @@
+[
+  {
+    "profileId": "prof_tiktok_vertical",
+    "name": "TikTok Vertical Video Full HD (9:16)",
+    "description": "Full HD 9:16 vertical MP4 (1080x1920, 60fps) with synchronized audio & SRT subtitles.",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "9:16",
+      "width": 1080,
+      "height": 1920,
+      "fps": 60,
+      "bitrateKbps": 5500,
+      "includeAudio": true,
+      "includeSubtitles": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_youtube_landscape",
+    "name": "YouTube Landscape Video Full HD (16:9)",
+    "description": "Full HD 16:9 landscape MP4 (1920x1080, 60fps) with audio & SRT subtitles.",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "16:9",
+      "width": 1920,
+      "height": 1080,
+      "fps": 60,
+      "bitrateKbps": 6000,
+      "includeAudio": true,
+      "includeSubtitles": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_square_social",
+    "name": "Square Social Video Full HD (1:1)",
+    "description": "Full HD 1:1 square MP4 (1080x1080, 60fps) for feed embeds.",
+    "formatId": "video_mp4",
+    "options": {
+      "aspectRatio": "1:1",
+      "width": 1080,
+      "height": 1080,
+      "fps": 60,
+      "bitrateKbps": 4500,
+      "includeAudio": true,
+      "includeSubtitles": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_interactive_web",
+    "name": "Interactive Web Experience",
+    "description": "Portable HTML5/JS/SVG interactive web bundle runnable without a dev server.",
+    "formatId": "interactive_web",
+    "options": {
+      "includeAudio": true,
+      "includeSubtitles": true,
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_offline_edu",
+    "name": "Offline Educational Package",
+    "description": "Self-contained zero-network interactive web package with explicit offline compatibility report.",
+    "formatId": "standalone_offline",
+    "options": {
+      "includeAudio": true,
+      "includeSubtitles": true,
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_classroom_pptx",
+    "name": "Classroom Presentation (.pptx)",
+    "description": "Editable Office Open XML slide deck with learning objectives, equations, and scene summaries.",
+    "formatId": "presentation_pptx",
+    "options": {
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_scientific_pdf",
+    "name": "Scientific Report (.pdf)",
+    "description": "Multi-page PDF 1.4 educational & scientific report with verified experiment outputs.",
+    "formatId": "document_pdf",
+    "options": {
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_educational_html",
+    "name": "Print-Ready Educational Report (.html)",
+    "description": "Self-contained HTML5 report with embedded SVG diagrams & print page breaks.",
+    "formatId": "document_html",
+    "options": {
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_structured_pkg",
+    "name": "Structured Experience Package",
+    "description": "Versioned m8.9.package.v1 canonical archive with SHA-256 manifest.",
+    "formatId": "structured_package",
+    "options": {
+      "includeAudio": true,
+      "includeSubtitles": true,
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  },
+  {
+    "profileId": "prof_source_assets",
+    "name": "Source & Asset Reproducibility Archive",
+    "description": "Portable source assets, dependency manifest, licenses & reproduction guide.",
+    "formatId": "source_asset_package",
+    "options": {
+      "includeAudio": true,
+      "includeSubtitles": true,
+      "includeQualityReport": true
+    },
+    "isDefault": true,
+    "ownerId": "system",
+    "createdAt": "2026-12-10T00:00:00.000Z",
+    "updatedAt": "2026-12-10T00:00:00.000Z"
+  }
+]

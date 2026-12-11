@@ -17,23 +17,48 @@ export const astronomyPlugin: DomainPlugin = {
   capability: "PARTIAL",
   conceptStatus: {
     circular_orbit: "IMPLEMENTED",
-    solar_system_scale: "EXPERIMENTAL",
+    solar_system_scale: "PARTIAL",
     galaxy: "UNSUPPORTED",
   },
   detectConcept(topic: string): string | null {
     const t = topic.toLowerCase();
+    // Scale / solar system before generic orbit (topics often say "hệ Mặt Trời").
+    if (
+      /solar.?system|he mat troi|hệ mặt trời|ty le kich thuoc|tỷ lệ kích thước|kich thuoc he|kích thước hệ/i.test(
+        t
+      )
+    ) {
+      return "solar_system_scale";
+    }
     if (/orbit|quy dao|quỹ đạo|hanh tinh|hành tinh|trai dat|trái đất/i.test(t)) {
       return "circular_orbit";
     }
     return null;
   },
   validateInput(input: Record<string, unknown>): DomainValidationResult {
+    const concept = this.detectConcept(String(input.topic || "")) || "circular_orbit";
+    if (concept === "solar_system_scale") return { ok: true, issues: [] };
     const r = Number(input.radiusAu ?? DEFAULT_ORBIT.radiusAu);
     const issues = [];
     if (!(r > 0)) issues.push({ severity: "error" as const, code: "ASTRO_R", message: "radiusAu > 0" });
     return { ok: issues.length === 0, issues };
   },
   buildModel(input: Record<string, unknown>): DomainModel {
+    const conceptId = this.detectConcept(String(input.topic || "")) || "circular_orbit";
+    if (conceptId === "solar_system_scale") {
+      return {
+        domainId: "astronomy",
+        conceptId: "solar_system_scale",
+        title: "Tỷ lệ kích thước hệ Mặt Trời (minh họa)",
+        assumptions: [
+          "Bán kính trên màn hình đã nén log — KHÔNG đúng tỷ lệ thật",
+          "Chỉ so sánh tương đối Sun ≫ Earth ≫ Moon-scale body",
+          "Không phải mô hình khoảng cách AU trung thực",
+        ],
+        units: { r: "illustrative_px" },
+        parameters: { sunR: 180, earthR: 18, moonR: 5, bodyCount: 3 },
+      };
+    }
     const radiusAu = Number(input.radiusAu ?? DEFAULT_ORBIT.radiusAu);
     const periodDays = Number(input.periodDays ?? DEFAULT_ORBIT.periodDays);
     return {
@@ -55,6 +80,20 @@ export const astronomyPlugin: DomainPlugin = {
     };
   },
   generateStates(model: DomainModel, opts?: { stepCount?: number }): DomainState[] {
+    if (model.conceptId === "solar_system_scale") {
+      const n = Math.max(6, opts?.stepCount ?? 9);
+      return Array.from({ length: n }, (_, i) => ({
+        id: `astro-scale-${i}`,
+        tSec: i,
+        label: i < 3 ? "sun" : i < 6 ? "earth" : "compare",
+        data: {
+          focus: i < 3 ? 0 : i < 6 ? 1 : 2,
+          sunR: Number(model.parameters.sunR),
+          earthR: Number(model.parameters.earthR),
+          moonR: Number(model.parameters.moonR),
+        },
+      }));
+    }
     const r = Number(model.parameters.radiusAu);
     const omega = Number(model.parameters.omega);
     const period = Number(model.parameters.periodDays);
@@ -77,6 +116,69 @@ export const astronomyPlugin: DomainPlugin = {
     });
   },
   buildVisualization(model, states): DomainSceneFrame[] {
+    if (model.conceptId === "solar_system_scale") {
+      const sunR = Number(model.parameters.sunR);
+      const earthR = Number(model.parameters.earthR);
+      const moonR = Number(model.parameters.moonR);
+      return states.map((s, index) => {
+        const focus = Number(s.data.focus);
+        return {
+          index,
+          stateId: s.id,
+          title: "Tỷ lệ kích thước (nén)",
+          caption:
+            focus === 0
+              ? "Mặt Trời chiếm hầu hết khối lượng hệ"
+              : focus === 1
+                ? "Trái Đất nhỏ hơn rất nhiều — đã phóng to để nhìn"
+                : "Tỷ lệ thật còn khắc nghiệt hơn hình minh họa",
+          status: `Sun≅${sunR} · Earth≅${earthR} (px minh họa)`,
+          simplificationNote: "Log-compressed sizes — NOT true solar-system scale.",
+          primitives: [
+            {
+              id: "sun",
+              kind: "particle" as const,
+              x: 320,
+              y: 900,
+              text: "☉",
+              style: { r: sunR, emphasis: focus === 0 },
+              a11y: "Sun",
+            },
+            {
+              id: "earth",
+              kind: "particle" as const,
+              x: 720,
+              y: 900,
+              text: "⊕",
+              style: { r: earthR, emphasis: focus === 1 },
+              a11y: "Earth",
+            },
+            {
+              id: "moon",
+              kind: "particle" as const,
+              x: 820,
+              y: 900,
+              text: "☾",
+              style: { r: moonR },
+              a11y: "Moon-scale",
+            },
+            {
+              id: "legend",
+              kind: "legend" as const,
+              x: 48,
+              y: 110,
+              text: "Minh họa nén — không đúng tỷ lệ thật",
+            },
+          ],
+          equationLines: [
+            "Sun ≫ Earth ≫ Moon (khối lượng/kích thước)",
+            "Màn hình đã nén log",
+            "Khoảng cách AU không vẽ đúng tỷ lệ",
+          ],
+          highlightEquationLine: Math.min(2, focus),
+        };
+      });
+    }
     const cx = 540;
     const cy = 700;
     const scale = 220; // px per AU (illustrative)
@@ -121,6 +223,16 @@ export const astronomyPlugin: DomainPlugin = {
   buildTimeline(model, frames, durationSec): DomainTimeline {
     const states = this.generateStates(model, { stepCount: frames.length });
     const dur = Math.max(8, durationSec);
+    if (model.conceptId === "solar_system_scale") {
+      return {
+        durationSec: dur,
+        states: states.map((s, i) => ({
+          ...s,
+          tSec: (i / Math.max(1, states.length - 1)) * dur,
+        })),
+        frames,
+      };
+    }
     const period = Number(model.parameters.periodDays) || 1;
     return {
       durationSec: dur,
@@ -132,6 +244,19 @@ export const astronomyPlugin: DomainPlugin = {
     };
   },
   validateScientificConsistency(model, states): DomainValidationResult {
+    if (model.conceptId === "solar_system_scale") {
+      const sunR = Number(model.parameters.sunR);
+      const earthR = Number(model.parameters.earthR);
+      const issues = [];
+      if (!(sunR > earthR && earthR > Number(model.parameters.moonR))) {
+        issues.push({
+          severity: "error" as const,
+          code: "ASTRO_SCALE_ORDER",
+          message: "illustrative radii must satisfy Sun > Earth > Moon",
+        });
+      }
+      return { ok: issues.length === 0, issues };
+    }
     const r = Number(model.parameters.radiusAu);
     const omega = Number(model.parameters.omega);
     const issues = [];

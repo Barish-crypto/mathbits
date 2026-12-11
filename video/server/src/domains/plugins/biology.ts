@@ -182,19 +182,48 @@ export const biologyPlugin: DomainPlugin = {
         "3. Chu trình Calvin (Stroma): Cố định 6 CO₂ nhờ ATP & NADPH",
         "4. Sản phẩm: C₆H₁₂O₆ (Glucose) + 6 O₂ — bảo toàn nguyên tử C, H, O",
       ];
+      const stageLabels = [
+        "Giai đoạn 1/4 · Hấp thụ ánh sáng",
+        "Giai đoạn 2/4 · Pha sáng (Quang phân li H2O)",
+        "Giai đoạn 3/4 · Chu trình Calvin (Stroma)",
+        "Giai đoạn 4/4 · Tổng hợp Glucose & giải phóng O2",
+      ];
       return states.map((s, idx) => {
-        const si = Number(s.data.stageIndex) || 0;
+        const si = Math.min(3, Math.max(0, Number(s.data.stageIndex) || 0));
+        const u = states.length > 1 ? idx / (states.length - 1) : 0;
+        const photonY = Math.round(525 + u * 110);
+        const carrierX = Math.round(470 + u * 110);
         return {
           index: idx,
           stateId: s.id,
-          title: model.title,
+          title: "Quang hợp trong lục lạp",
           caption: captions[si] ?? captions[0]!,
-          status: `stage=${s.label}`,
+          status: stageLabels[si] ?? stageLabels[0]!,
           simplificationNote: "Sơ đồ giản lược lục lạp (Thylakoid + Stroma) — chưa mô phỏng C4/CAM.",
           primitives: [
-            { id: "chloroplast", kind: "panel", x: 100, y: 380, w: 880, h: 620, style: { stroke: "#10b981", fill: "#042016" }, a11y: "Chloroplast boundary" },
-            { id: "thylakoid", kind: "panel", x: 140, y: 460, w: 340, h: 420, style: { stroke: "#34d399", fill: "#064e3b" }, a11y: "Thylakoid light reactions" },
-            { id: "calvin", kind: "panel", x: 560, y: 460, w: 380, h: 420, style: { stroke: "#a78bfa", fill: "#1e1b4b" }, a11y: "Stroma Calvin cycle" },
+            { id: "chloroplast", kind: "panel", x: 90, y: 340, w: 900, h: 680, style: { stroke: "#10b981", fill: "#042016" }, text: "Lục lạp (Chloroplast)", a11y: "Chloroplast boundary" },
+            { id: "thylakoid", kind: "panel", x: 130, y: 440, w: 340, h: 460, style: { stroke: "#34d399", fill: "#064e3b" }, text: "Thylakoid · Pha sáng", a11y: "Thylakoid light reactions" },
+            { id: "calvin", kind: "panel", x: 570, y: 440, w: 380, h: 460, style: { stroke: "#a78bfa", fill: "#1e1b4b" }, text: "Stroma · Chu trình Calvin", a11y: "Stroma Calvin cycle" },
+            { id: "photon", kind: "particle", x: 220, y: photonY, style: { r: 24, fill: "#facc15" }, text: "Photon" },
+            { id: "h2o", kind: "particle", x: 220, y: 760, style: { r: 28, fill: "#38bdf8" }, text: "H2O" },
+            ...(si >= 1
+              ? [
+                  { id: "o2", kind: "particle" as const, x: 370, y: 600, style: { r: 28, fill: "#22c55e" }, text: "O2" },
+                  { id: "atp-flow", kind: "vector" as const, x: 470, y: 610, points: [{ x: 470, y: 610 }, { x: 570, y: 610 }], a11y: "ATP & NADPH transfer" },
+                  { id: "atp-node", kind: "particle" as const, x: carrierX, y: 610, style: { r: 22, fill: "#f59e0b" }, text: "ATP" },
+                ]
+              : []),
+            ...(si >= 2
+              ? [
+                  { id: "co2", kind: "particle" as const, x: 760, y: 580, style: { r: 28, fill: "#94a3b8" }, text: "6 CO2" },
+                  { id: "calvin-flow", kind: "vector" as const, x: 760, y: 620, points: [{ x: 760, y: 620 }, { x: 760, y: 740 }], a11y: "Carbon fixation" },
+                ]
+              : []),
+            ...(si >= 3
+              ? [
+                  { id: "glucose", kind: "particle" as const, x: 760, y: 780, style: { r: 34, fill: "#a855f7" }, text: "C6H12O6" },
+                ]
+              : []),
           ],
           equationLines: ["6 CO₂ + 6 H₂O + Ánh sáng → C₆H₁₂O₆ + 6 O₂", "Pha sáng (Thylakoid): ATP + NADPH + O₂", "Chu trình Calvin (Stroma): CO₂ → G3P/Glucose"],
           highlightEquationLine: Math.min(3, si + 1),

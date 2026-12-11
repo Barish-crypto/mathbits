@@ -1,5 +1,4 @@
 import { getDb } from "./db/index.js";
-import { workflowEngine } from "./workflows/engine.js";
 import { logger } from "./utils/logger.js";
 import { apiRouter } from "./api/routes.js";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -124,22 +123,6 @@ async function main() {
       "demo@example.com",
       "Demo User"
     );
-    db2.prepare(
-      "INSERT OR IGNORE INTO video_jobs (id, user_id, topic, status, mode, language) VALUES (?, ?, ?, ?, ?, ?)"
-    ).run("demo-job-1", "user-1", "AI trends", "created", "faceless", "en");
-
-    const jobId = "demo-job-1";
-    const workflowId = await workflowEngine.createWorkflow(jobId, "user-1", "AI trends", "faceless", "en");
-    logger.info("Created workflow", { workflowId });
-
-    await workflowEngine.executePipeline(workflowId, "user-1");
-    const state = await workflowEngine.getWorkflow(workflowId);
-    logger.info("Workflow state", {
-      currentStage: state?.currentStage,
-      completedStages: state?.completedStages,
-    });
-  } else {
-    logger.info("AUTO_SEED_DEMO disabled — skipping demo workflow seed");
   }
 
   const handler = async (req: IncomingMessage, res: ServerResponse) => {
@@ -411,22 +394,6 @@ async function main() {
     logger.info(`API server running on http://${HOST}:${PORT}`);
   });
 
-  // Optional hands-off daily produce (free_only). Ticks skip / pause when quota exhausted.
-  {
-    const { DailyQuotaScheduler, dailyQuotaScheduler } = await import("./scheduler/dailyQuotaScheduler.js");
-    if (process.env.COST_MODE !== "paid" && DailyQuotaScheduler.autoProduceEnabled()) {
-      dailyQuotaScheduler.startAutoLoop();
-    }
-  }
-
-  // M18 Autonomous Ops: heartbeat / stall visibility (can be disabled via M18_OPS_ENABLED=0 for lightweight local mode).
-  if (process.env.M18_OPS_ENABLED !== "0") {
-    const { autonomousOperationsCore } = await import("./ops/autonomousOperationsCore.js");
-    autonomousOperationsCore.start();
-  } else {
-    logger.info("M18_OPS_ENABLED=0 — skipping background ops heartbeat loop");
-  }
-
   logger.info("Server ready");
 }
 
@@ -442,14 +409,6 @@ function start() {
 
 async function gracefulShutdown(signal: string): Promise<void> {
   logger.info(`Received ${signal}, shutting down gracefully...`);
-  try {
-    const { autonomousOperationsCore } = await import("./ops/autonomousOperationsCore.js");
-    autonomousOperationsCore.stop();
-  } catch (e) {
-    logger.warn("autonomous ops stop skipped", {
-      error: e instanceof Error ? e.message : String(e),
-    });
-  }
   try {
     const { killAllTracked } = await import("./utils/childProcessRegistry.js");
     const killed = killAllTracked("SIGTERM");

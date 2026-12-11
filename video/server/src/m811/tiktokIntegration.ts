@@ -372,6 +372,12 @@ function buildDomainEducationalHooks(
       `Xem các phân tử khí va chạm trực tiếp giải thích định luật khí lý tưởng PV = nRT!`,
     ];
   }
+  if (/molecular\s*orbital|atomic\s*orbital|electron\s*orbital|orbital\s*hybrid|hybridization\s*of\s*atomic|obitan\s*phân\s*tử|obitan\s*nguyên\s*tử|lai\s*hóa\s*obitan/i.test(probe)) {
+    return [
+      `Electron KHÔNG quay theo vòng tròn phẳng: khám phá obitan nguyên tử s/p, liên kết σ, π và lai hóa sp³ trong CH₄!`,
+      `Tại sao obitan phân tử σ lại bền hơn σ* và lai hóa sp³ tạo góc tứ diện 109.5°? Giải mã chỉ trong 18 giây!`,
+    ];
+  }
   if (/atomic\s*structure|bohr|\bph\s*scale\b|thang\s*đo\s*ph|cấu\s*trúc\s*nguyên\s*tử/i.test(probe)) {
     return [
       `Mỗi bậc trên thang đo pH thay đổi độ axit gấp 10 lần — xem mô phỏng nguyên tử Bohr & 2H2 + O2!`,
@@ -450,6 +456,42 @@ function buildDomainEducationalHooks(
       `Theo dõi từng cặp bazơ A-T, C-G bắt cặp bổ sung và mở chạc ba nhân đôi DNA thật!`,
     ];
   }
+  if (/quantum\s*comput|máy tính lượng tử|may tinh luong tu/i.test(probe)) {
+    return [
+      `Máy tính lượng tử dùng chồng chập qubit |ψ⟩ = α|0⟩ + β|1⟩ và giao thoa cổng lượng tử tăng tốc giải toán ra sao?`,
+      `Khám phá bản chất qubit, cổng Hadamard/CNOT và giới hạn thực sự của tính toán lượng tử!`,
+    ];
+  }
+  if (/eigenvalue|eigenvector|trị riêng|vectơ riêng/i.test(probe)) {
+    return [
+      `Trị riêng & Vectơ riêng (A·v = λ·v): hướng đặc biệt không bị xoay khi biến đổi ma trận — nền tảng của PCA và PageRank!`,
+      `Hiểu trực quan phương trình đặc trưng det(A - λI) = 0 qua mô phỏng hình học tuyến tính!`,
+    ];
+  }
+  if (/maxwell/i.test(probe)) {
+    return [
+      `4 phương trình Maxwell hợp nhất điện và từ trường, dự đoán tốc độ ánh sáng c = 1/√(μ₀ε₀) ≈ 3×10⁸ m/s!`,
+      `Vì sao điện trường và từ trường biến thiên tự duy trì thành sóng ánh sáng truyền trong chân không?`,
+    ];
+  }
+  if (/general\s*relativity|tương đối rộng/i.test(probe)) {
+    return [
+      `Thuyết Tương đối Rộng: vật chất bẻ cong không-thời gian 4D — vệ tinh GPS phải bù +38 μs mỗi ngày để định vị chính xác!`,
+      `Từ phương trình trường Einstein đến thấu kính hấp dẫn và sự giãn nở thời gian trong trường trọng lực!`,
+    ];
+  }
+  if (/turing\s*machine|halting\s*problem|máy turing|bài toán dừng/i.test(probe)) {
+    return [
+      `Máy Turing & Bài toán Dừng (1936): chứng minh bằng phép chéo hóa rằng không tồn tại thuật toán kiểm tra mọi chương trình có dừng hay không!`,
+      `Hiểu ranh giới toán học tuyệt đối của mọi máy tính qua mô hình băng vô hạn của Alan Turing!`,
+    ];
+  }
+  if (/plate\s*tectonic|subduction|kiến tạo mảng|đới hút chìm/i.test(probe)) {
+    return [
+      `Kiến tạo mảng & Đới hút chìm: các mảng thạch quyển trôi 1–10 cm/năm tạo nên rãnh đại dương, núi lửa và siêu động đất ra sao?`,
+      `Khám phá lực kéo mảng chìm và đối lưu manti điều khiển sự dịch chuyển của các lục địa Trái Đất!`,
+    ];
+  }
   void domain;
   return [`Bản chất trực quan của ${localizedTitle}: xem mô phỏng chạy thật ngay trong 18 giây!`];
 }
@@ -480,6 +522,9 @@ export function resolveTikTokDomainHashtag(
   if (locale !== "vi") return d || "STEM";
   if (d === "cryptography" && !/bitcoin/i.test(topic)) {
     return "MatMaHoc";
+  }
+  if (d === "computer_science" && /quantum\s*comput|turing|halting/i.test(topic)) {
+    return "KhoaHocMayTinh";
   }
   return DOMAIN_HASHTAG_VI[d] ?? "KhoaHoc";
 }

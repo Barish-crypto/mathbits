@@ -603,11 +603,14 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
     const b = (req.body ?? {}) as Record<string, unknown>;
     const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
+    const topic =
+      typeof b.topic === "string" && b.topic.trim() ? b.topic.trim().slice(0, 200) : undefined;
     try {
       const result = await getSharedM811AutonomousCreator().triggerAutonomousCreate({
         tenantId: user.id,
         ownerId: user.id,
         idempotencyKey: idempKey,
+        topic,
         async: b.sync === true ? false : true,
         produceVideo: b.produceVideo === false ? false : true,
       });

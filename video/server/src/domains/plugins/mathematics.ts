@@ -853,7 +853,7 @@ function buildSpecialtyFrames(
           "aⁿ = a·a·…·a (n lần)",
           `2¹ = 2`,
           last.n >= 2 ? `2² = 4` : "",
-          last.n >= 3 ? `2³ = 8` : last.n >= 4 ? `2⁴ = 16` : `2^${last.n} = ${last.v}`,
+          last.n >= 4 ? `2⁴ = 16` : last.n >= 3 ? `2³ = 8` : `2^${last.n} = ${last.v}`,
         ].filter(Boolean),
         highlightEquationLine: Math.min(3, last.n),
       };
@@ -3832,6 +3832,97 @@ export const mathematicsPlugin: DomainPlugin = {
     const b = Number(model.parameters.b);
     const c = Number(model.parameters.c);
     const conceptId = model.conceptId;
+    if (conceptId === "fourier_series") {
+      const plane = defaultMathPlane();
+      const harmonicSchedule = [1, 2, 3, 5, 7, 9];
+      const sqPts: Array<{ x: number; y: number }> = [];
+      for (let i = 0; i <= 48; i++) {
+        const xv = -Math.PI + (2 * Math.PI * i) / 48;
+        const yv = xv >= 0 ? 1.8 : -1.8;
+        sqPts.push(toScreen(plane, xv * 1.4, yv));
+      }
+      return states.map((s, index) => {
+        const hIdx = Math.min(
+          harmonicSchedule.length - 1,
+          Math.floor((index / Math.max(1, states.length)) * harmonicSchedule.length)
+        );
+        const N = harmonicSchedule[hIdx]!;
+        const fourierSum = (xv: number): number => {
+          let sum = 0;
+          for (let k = 0; k < N; k++) {
+            const n = 2 * k + 1;
+            sum += Math.sin(n * xv) / n;
+          }
+          return (4 / Math.PI) * sum * 1.8;
+        };
+        const wavePts: Array<{ x: number; y: number }> = [];
+        for (let i = 0; i <= 56; i++) {
+          const xv = -Math.PI + (2 * Math.PI * i) / 56;
+          wavePts.push(toScreen(plane, xv * 1.4, fourierSum(xv)));
+        }
+        const sampleX = -Math.PI + (2 * Math.PI * ((index + 0.5) / Math.max(1, states.length)));
+        const samplePt = toScreen(plane, sampleX * 1.4, fourierSum(sampleX));
+        const maxOdd = 2 * N - 1;
+        return {
+          index,
+          stateId: s.id,
+          title: CONCEPT_TITLES.fourier_series || "Fourier Series",
+          caption: `N = ${N} odd harmonics (up to sin(${maxOdd}x)/${maxOdd})`,
+          status: `Harmonics N = ${N} · Square wave synthesis`,
+          simplificationNote: "Fourier series of a 2pi square wave (Gibbs ~9% at jumps).",
+          primitives: [
+            {
+              id: "plane",
+              kind: "plane" as const,
+              x: plane.originX,
+              y: plane.originY,
+              w: plane.scaleX,
+              h: plane.scaleY,
+              a11y: "Cartesian plane",
+            },
+            {
+              id: "target-square",
+              kind: "vector" as const,
+              x: sqPts[0]!.x,
+              y: sqPts[0]!.y,
+              points: sqPts,
+              a11y: "Target square wave",
+            },
+            {
+              id: "fourier-curve",
+              kind: "curve" as const,
+              x: 0,
+              y: 0,
+              points: wavePts,
+              a11y: `Fourier partial sum N=${N}`,
+            },
+            {
+              id: "sample-pt",
+              kind: "point" as const,
+              x: samplePt.x,
+              y: samplePt.y,
+              style: { r: 12, fill: "#f43f5e" },
+              text: `N=${N}`,
+              a11y: `Harmonic sample N=${N}`,
+            },
+            {
+              id: "lbl-target",
+              kind: "label" as const,
+              x: 680,
+              y: 290,
+              text: "Square wave target",
+            },
+          ],
+          equationLines: [
+            "f_N(x) = (4/pi) * sum_{k=0..N-1} sin((2k+1)x)/(2k+1)",
+            `Active partial sum: N = ${N} harmonics (max freq = ${maxOdd}x)`,
+            "More odd harmonics -> sharper edges (Gibbs overshoot ~9%)",
+          ],
+          highlightEquationLine: N === 1 ? 1 : N < 7 ? 2 : 3,
+        };
+      });
+    }
+
     const plane = defaultMathPlane();
     const useCurve = isCurveConcept(conceptId) || conceptId === "linear_function";
     const aa = a === 0 && conceptId !== "linear_function" ? 1 : a;

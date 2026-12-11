@@ -1,0 +1,614 @@
+{
+  "schemaVersion": "m8.8.v1",
+  "reportId": "m88-rep-43a5922f32",
+  "experienceId": "m87-exp-14c8b2a3f7",
+  "topic": "Bitcoin Proof of Work",
+  "domain": "cryptography",
+  "overallStatus": "PASS",
+  "weightedScore": 97.3,
+  "overallEvidenceCoverage": 0.921,
+  "weightsUsed": {
+    "semantic_correctness": 0.2,
+    "scientific_and_algorithm_correctness": 0.2,
+    "visual_semantic_consistency": 0.15,
+    "simulation_and_interaction": 0.15,
+    "audio_and_narration": 0.1,
+    "subtitle_and_timeline": 0.1,
+    "accessibility_and_usability": 0.05,
+    "performance_and_stability": 0.05
+  },
+  "categoryScores": [
+    {
+      "category": "semantic_correctness",
+      "weight": 0.2,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_semantic_quality",
+        "val_concept_coverage",
+        "val_experience_completeness"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 3 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "scientific_and_algorithm_correctness",
+      "weight": 0.2,
+      "score": 95,
+      "evidenceCoverage": 0.875,
+      "status": "PASS",
+      "validatorIds": [
+        "val_scientific_correctness",
+        "val_algorithm_correctness"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "visual_semantic_consistency",
+      "weight": 0.15,
+      "score": 95,
+      "evidenceCoverage": 0.925,
+      "status": "PASS",
+      "validatorIds": [
+        "val_visual_semantic_consistency",
+        "val_2d_3d_rendering"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "simulation_and_interaction",
+      "weight": 0.15,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_simulation_integrity",
+        "val_interaction_functionality"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "audio_and_narration",
+      "weight": 0.1,
+      "score": 95,
+      "evidenceCoverage": 0.8,
+      "status": "PASS",
+      "validatorIds": [
+        "val_audio_quality",
+        "val_narration_relevance"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "subtitle_and_timeline",
+      "weight": 0.1,
+      "score": 100,
+      "evidenceCoverage": 1,
+      "status": "PASS",
+      "validatorIds": [
+        "val_subtitle_sync",
+        "val_timeline_consistency"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 2 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "accessibility_and_usability",
+      "weight": 0.05,
+      "score": 95,
+      "evidenceCoverage": 0.7,
+      "status": "PASS",
+      "validatorIds": [
+        "val_accessibility"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    },
+    {
+      "category": "performance_and_stability",
+      "weight": 0.05,
+      "score": 95,
+      "evidenceCoverage": 0.85,
+      "status": "PASS",
+      "validatorIds": [
+        "val_performance"
+      ],
+      "criticalCount": 0,
+      "errorCount": 0,
+      "warningCount": 0,
+      "scoringFormulaNote": "Mean across 1 validator(s); capped at 95 when evidenceCoverage < 1.0."
+    }
+  ],
+  "validatorResults": [
+    {
+      "validatorId": "val_semantic_quality",
+      "name": "Semantic Quality Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.263,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Canonical M7.9/M7.10 semantic context resolved cleanly",
+        "Bitcoin experience free of neural-network substitution",
+        "SHA-256 properly treated as cryptographic hash function (not encryption)",
+        "All Bitcoin scenes bind strictly to cryptographic PoW/SHA-256 models"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "canonical_semantic_context",
+          "summary": "Canonical domain=\"cryptography_blockchain\", concept=\"bitcoin_proof_of_work\", confidence=0.97",
+          "data": {
+            "primaryDomain": "cryptography_blockchain",
+            "normalizedConceptId": "bitcoin_proof_of_work",
+            "experienceDomain": "cryptography"
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_concept_coverage",
+      "name": "Concept Coverage Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.083,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 7 essential learning-objective concepts covered across 5 scenes",
+        "Every scene maps to a declared learning objective"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "concept_coverage",
+          "summary": "7/7 concepts covered",
+          "data": {
+            "required": [
+              "block data",
+              "nonce",
+              "sha-256",
+              "target difficulty",
+              "hash rejection",
+              "proof of work",
+              "verification"
+            ],
+            "missing": []
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_scientific_correctness",
+      "name": "Scientific Correctness Validator",
+      "version": "1.0.0",
+      "category": "scientific_and_algorithm_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.015,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.75,
+      "passedChecks": [
+        "Model \"sim_bitcoin_pow\" exposes 1 documented assumption(s)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "No M8.5 physical/biological analytical equation session active; algorithm validator covers CS models"
+      ],
+      "issues": [],
+      "evidence": []
+    },
+    {
+      "validatorId": "val_algorithm_correctness",
+      "name": "Algorithm Correctness Validator",
+      "version": "1.0.0",
+      "category": "scientific_and_algorithm_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.259,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Bitcoin SHA-256 digest verified valid 256-bit hex against NIST FIPS 180-4 crypto provider",
+        "M8.4 reference algorithm engine (merge sort) independently verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "sha256_reference_check",
+          "summary": "reported=823f303a06ccd39f…, valid64Hex=true"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_visual_semantic_consistency",
+      "name": "Visual-Semantic Consistency Validator",
+      "version": "1.0.0",
+      "category": "visual_semantic_consistency",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.154,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Scene \"m87-exp-14c8b2a3f7-sc-1-btc_block_data\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-14c8b2a3f7-sc-2-btc_nonce_input\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-14c8b2a3f7-sc-3-btc_sha256_hash\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-14c8b2a3f7-sc-4-btc_target_rejection\" visual consistent with domain & model binding",
+        "Scene \"m87-exp-14c8b2a3f7-sc-5-btc_valid_pow_verification\" visual consistent with domain & model binding"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "scenes_inspected",
+          "summary": "Inspected 5 scene visual bindings"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_simulation_integrity",
+      "name": "Simulation Integrity Validator",
+      "version": "1.0.0",
+      "category": "simulation_and_interaction",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.831,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+        "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+        "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+        "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+        "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+        "Active stale-revision commit gate verified (rejected outdated rev 1)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "bindings_checked",
+          "summary": "Verified 5 bindings + active stale-gate probe"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_interaction_functionality",
+      "name": "Interaction Functionality Validator",
+      "version": "1.0.0",
+      "category": "simulation_and_interaction",
+      "executionStatus": "EXECUTED",
+      "durationMs": 2.809,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All parameter bindings validated against \"sim_bitcoin_pow\" schema",
+        "Active parameter mutation on \"sim_bitcoin_pow\" verified real output recomputation",
+        "Reset control verified clean transition back to IDLE"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "active_interaction_probe",
+          "summary": "Verified real model mutation & reset on sim_bitcoin_pow"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_2d_3d_rendering",
+      "name": "2D/3D Rendering Validator",
+      "version": "1.0.0",
+      "category": "visual_semantic_consistency",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.023,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.85,
+      "passedChecks": [
+        "All scenes declare explicit WebGL-to-2D graceful fallback",
+        "Active controller session provides live synchronized visualization payload"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Live GPU WebGL frame rasterization not executed in headless Node test"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "render_modes",
+          "summary": "Modes: hybrid_2d_3d"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_audio_quality",
+      "name": "Audio Quality Validator",
+      "version": "1.0.0",
+      "category": "audio_and_narration",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.026,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.6,
+      "passedChecks": [
+        "Narration track configured (status=ready, volume=0.95)",
+        "All audio track volumes within valid [0, 1] bounds"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Acoustic waveform / LUFS / clipping analysis NOT_TESTED (interactive experience uses on-demand TTS/caption mode without materialized MP3 files)"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "audio_tracks",
+          "summary": "3 tracks; materializedAudio=false"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_narration_relevance",
+      "name": "Narration Relevance Validator",
+      "version": "1.0.0",
+      "category": "audio_and_narration",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.017,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 5 scenes contain aligned narration segments"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "narration_segments",
+          "summary": "Checked 5 segments"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_subtitle_sync",
+      "name": "Subtitle Synchronization Validator",
+      "version": "1.0.0",
+      "category": "subtitle_and_timeline",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.01,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "All 25 subtitle cues strictly within scene duration bounds",
+        "Zero overlapping subtitle cues detected"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "subtitle_metrics",
+          "summary": "25 cues, 0 overlaps, 0 overflows"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_timeline_consistency",
+      "name": "Timeline Consistency Validator",
+      "version": "1.0.0",
+      "category": "subtitle_and_timeline",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.015,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Timeline ranges aligned 1:1 with 5 scenes",
+        "Timeline total duration verified (39s)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "timeline_duration",
+          "summary": "39s across 5 scenes"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_accessibility",
+      "name": "Accessibility Validator",
+      "version": "1.0.0",
+      "category": "accessibility_and_usability",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.019,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.7,
+      "passedChecks": [
+        "Accessible synchronized captions present for every narrated scene",
+        "All subtitle cues meet readability length threshold (<= 96 chars)"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Interactive DOM keyboard focus ring & live contrast ratio require browser DOM session"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "caption_accessibility",
+          "summary": "Verified captions & length across 5 scenes"
+        }
+      ]
+    },
+    {
+      "validatorId": "val_performance",
+      "name": "Performance Validator",
+      "version": "1.0.0",
+      "category": "performance_and_stability",
+      "executionStatus": "EXECUTED",
+      "durationMs": 1.422,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 0.85,
+      "passedChecks": [
+        "All 1 controller session(s) computed within 500ms budget",
+        "Bounded timeline (<=200) and snapshot (<=40) caps verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [
+        "Browser 60fps compositor frame pacing not measured in headless Node"
+      ],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "runtime_metrics",
+          "summary": "RSS=127.3 MB, CPUs=28",
+          "data": {
+            "memMb": 127.3,
+            "cpus": 28
+          }
+        }
+      ]
+    },
+    {
+      "validatorId": "val_experience_completeness",
+      "name": "Experience Completeness Validator",
+      "version": "1.0.0",
+      "category": "semantic_correctness",
+      "executionStatus": "EXECUTED",
+      "durationMs": 0.035,
+      "status": "PASS",
+      "score": 100,
+      "evidenceCoverage": 1,
+      "passedChecks": [
+        "Experience contains 5 structured scenes",
+        "All scene IDs are globally unique within experience",
+        "Pedagogical mastery honesty policy verified"
+      ],
+      "failedChecks": [],
+      "blockedChecks": [],
+      "untestedChecks": [],
+      "issues": [],
+      "evidence": [
+        {
+          "key": "completeness",
+          "summary": "5 scenes, 3 objectives, 9 canonical skills"
+        }
+      ]
+    }
+  ],
+  "criticalIssues": [],
+  "warnings": [],
+  "passedChecks": [
+    "Canonical M7.9/M7.10 semantic context resolved cleanly",
+    "Bitcoin experience free of neural-network substitution",
+    "SHA-256 properly treated as cryptographic hash function (not encryption)",
+    "All Bitcoin scenes bind strictly to cryptographic PoW/SHA-256 models",
+    "All 7 essential learning-objective concepts covered across 5 scenes",
+    "Every scene maps to a declared learning objective",
+    "Model \"sim_bitcoin_pow\" exposes 1 documented assumption(s)",
+    "Bitcoin SHA-256 digest verified valid 256-bit hex against NIST FIPS 180-4 crypto provider",
+    "M8.4 reference algorithm engine (merge sort) independently verified",
+    "Scene \"m87-exp-14c8b2a3f7-sc-1-btc_block_data\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-14c8b2a3f7-sc-2-btc_nonce_input\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-14c8b2a3f7-sc-3-btc_sha256_hash\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-14c8b2a3f7-sc-4-btc_target_rejection\" visual consistent with domain & model binding",
+    "Scene \"m87-exp-14c8b2a3f7-sc-5-btc_valid_pow_verification\" visual consistent with domain & model binding",
+    "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+    "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+    "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+    "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+    "Session \"m86-ctl-fd39448428\" (sim_bitcoin_pow) synchronized at rev 1",
+    "Active stale-revision commit gate verified (rejected outdated rev 1)",
+    "All parameter bindings validated against \"sim_bitcoin_pow\" schema",
+    "Active parameter mutation on \"sim_bitcoin_pow\" verified real output recomputation",
+    "Reset control verified clean transition back to IDLE",
+    "All scenes declare explicit WebGL-to-2D graceful fallback",
+    "Active controller session provides live synchronized visualization payload",
+    "Narration track configured (status=ready, volume=0.95)",
+    "All audio track volumes within valid [0, 1] bounds",
+    "All 5 scenes contain aligned narration segments",
+    "All 25 subtitle cues strictly within scene duration bounds",
+    "Zero overlapping subtitle cues detected",
+    "Timeline ranges aligned 1:1 with 5 scenes",
+    "Timeline total duration verified (39s)",
+    "Accessible synchronized captions present for every narrated scene",
+    "All subtitle cues meet readability length threshold (<= 96 chars)",
+    "All 1 controller session(s) computed within 500ms budget",
+    "Bounded timeline (<=200) and snapshot (<=40) caps verified",
+    "Experience contains 5 structured scenes",
+    "All scene IDs are globally unique within experience",
+    "Pedagogical mastery honesty policy verified"
+  ],
+  "failedChecks": [],
+  "blockedChecks": [],
+  "repairHistory": [],
+  "releaseGate": {
+    "decision": "APPROVED",
+    "criticalBlockers": [],
+    "reason": "All 15 quality validators passed (score=97.3, evidence coverage=92%).",
+    "overridePermitted": false
+  },
+  "executionEnvironment": {
+    "nodeVersion": "v24.22.1",
+    "platform": "win32",
+    "arch": "x64",
+    "cpuCount": 28,
+    "memoryRssMb": 127.4
+  },
+  "totalDurationMs": 6.77,
+  "timestamp": "2026-12-11T22:14:28.117Z"
+}

@@ -221,11 +221,13 @@ export function simulateHashMap(shotCount = 12): SimulationResult {
 
 function simulateLinearSearch(n: number): SimulationResult {
   const base = [...DEMO];
-  const target = 5;
+  const target = 4;
+  const targetIdx = base.indexOf(target);
+  const stopIdx = targetIdx >= 0 ? targetIdx : base.length - 1;
   const frames = densify((t, i) => {
-    const jFloat = Math.min(base.length - 1, t * (base.length - 0.001));
-    const j = Math.min(base.length - 1, Math.floor(jFloat));
-    const found = base[j] === target && t > 0.85;
+    const jFloat = Math.min(stopIdx, t * (stopIdx + 0.999));
+    const j = Math.min(stopIdx, Math.floor(jFloat));
+    const found = base[j] === target;
     return {
       index: i,
       label: found ? "found" : "scan",

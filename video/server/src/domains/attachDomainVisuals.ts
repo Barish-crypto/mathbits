@@ -1,12 +1,14 @@
 /**
  * Attach M4.2 domain educational clip to free-produce cinematic shots.
- * Parallel to attachAlgorithmVisuals — used when topic matches an IMPLEMENTED domain concept
- * outside the algorithms plugin (Create can produce math/physics/bio/… boards).
+ * Parallel to attachAlgorithmVisuals — used when topic matches an IMPLEMENTED /
+ * EXPERIMENTAL / PARTIAL domain concept outside the algorithms plugin
+ * (Create catalog lists wireable boards for grades 6–12).
  */
 import fs from "node:fs";
 import path from "node:path";
-import type { CreativeBrief, ShotAssetRef, ShotSpec } from "../direction/types.js";
-import { detectAlgorithmVizKind } from "../direction/algorithmViz.js";
+type CreativeBrief = any;
+type ShotAssetRef = any;
+type ShotSpec = any;
 import { detectDomain, runDomainPipeline } from "./registry.js";
 import { renderDomainClipMp4 } from "./render/domainClip.js";
 
@@ -25,16 +27,16 @@ const CS_DEFER_TO_ALGO = new Set(["algorithms_delegate"]);
 /** True when Create should use M4.2 domain board instead of algorithm / stock. */
 export function shouldAttachDomainVisuals(topic: string): boolean {
   const t = topic || "";
-  // Proven algorithm boards win over CS "algorithms_delegate" catch-all.
-  const algoKind = detectAlgorithmVizKind(t);
-  if (algoKind !== "generic") return false;
-
   const hit = detectDomain(t);
-  if (!hit.plugin || !hit.conceptId || !hit.domainId) return false;
-  if (!DOMAIN_CREATE_IDS.has(hit.domainId)) return false;
-  if (CS_DEFER_TO_ALGO.has(hit.conceptId)) return false;
-  const cap = hit.plugin.conceptStatus[hit.conceptId];
-  return cap === "IMPLEMENTED";
+  if (hit.plugin && hit.conceptId && hit.domainId && DOMAIN_CREATE_IDS.has(hit.domainId)) {
+    if (!CS_DEFER_TO_ALGO.has(hit.conceptId)) {
+      const cap = hit.plugin.conceptStatus[hit.conceptId];
+      // Wire Create for ready + experimental/partial boards (catalog shows maturity badge).
+      if (cap === "IMPLEMENTED" || cap === "EXPERIMENTAL" || cap === "PARTIAL") return true;
+    }
+  }
+  // Algorithm topics (merge/bubble/bfs/…) hit algorithms_delegate or no domain → algorithm_viz path.
+  return false;
 }
 
 export async function attachDomainVisuals(
@@ -50,15 +52,10 @@ export async function attachDomainVisuals(
   const topic = String(brief.topic || "").trim();
   if (!topic || !shots.length || !shouldAttachDomainVisuals(topic)) return null;
 
-  const requestedDur = Math.max(
-    8,
-    Math.min(
-      25,
-      shots.reduce((acc, s) => acc + Math.max(0.6, Number(s.durationSec) || 2), 0)
-    )
-  );
-  // Product Create target ~20–25s music_only.
-  const durationSec = Math.max(20, Math.min(25, requestedDur >= 18 ? requestedDur : 22));
+  const shotSum = shots.reduce((acc, s) => acc + Math.max(0.6, Number(s.durationSec) || 2), 0);
+  // Honor Create manual duration (free path 15–120s); fall back ~22s if shots are tiny.
+  const requestedDur = Math.round(shotSum >= 8 ? shotSum : 22);
+  const durationSec = Math.min(120, Math.max(15, requestedDur));
 
   const pipe = runDomainPipeline(topic, {}, { durationSec, stepCount: 16 });
   if (!pipe.ok || !pipe.frames?.length || !pipe.hit?.domainId || !pipe.hit.conceptId) {

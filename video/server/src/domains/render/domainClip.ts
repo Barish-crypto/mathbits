@@ -82,7 +82,7 @@ export async function renderDomainClipMp4(
   const sampleCount = Math.max(1, Math.round(durationSec * motionFps));
   for (let i = 0; i < sampleCount; i++) {
     const t01 = sampleCount === 1 ? 0 : i / (sampleCount - 1);
-    const idx = Math.min(frames.length - 1, Math.floor(t01 * (frames.length - 1)));
+    const idx = Math.min(frames.length - 1, Math.floor(t01 * frames.length));
     const frame = frames[idx]!;
     const png = path.join(seqDir, `f_${String(i).padStart(5, "0")}.png`);
     await renderDomainFramePng(png, frame, w, h);

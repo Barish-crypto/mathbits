@@ -16,7 +16,7 @@ describe("M4.1.1 ASS subtitle burn-in regression", () => {
     assert.equal(M41_ASS_PLAY_RES.y, 1920);
     assert.ok(M41_ASS_FONT_SIZE >= 36, "FontSize must stay mobile-readable");
     assert.equal(M41_ASS_FONT_SIZE, 42);
-    assert.equal(M41_ASS_MARGIN_V, 64);
+    assert.equal(M41_ASS_MARGIN_V, 108);
     assert.equal(M41_ASS_ALIGNMENT, 2);
   });
 
@@ -42,7 +42,7 @@ B, C, rồi D, E. DFS thăm A, B
     assert.match(ass, /PlayResX: 1080/);
     assert.match(ass, /PlayResY: 1920/);
     assert.match(ass, new RegExp(`Style: Default,Arial,${M41_ASS_FONT_SIZE},`));
-    assert.match(ass, /,2,48,48,64,1/);
+    assert.match(ass, /,2,48,48,108,1/);
     assert.ok(!ass.includes("\\,"));
     assert.match(ass, /B — C — rồi D — E/);
     assert.match(ass, /Dialogue: 0,00:00:00\.00,00:00:02\.00,/);

@@ -58,12 +58,6 @@ export async function evaluateFinalMp4Gate(input: FinalMp4GateInput): Promise<Fi
   });
 
   const failReasons = [...structural.failReasons];
-  // Map shared resolution reason to classic label used by existing tests/callers
-  for (let i = 0; i < failReasons.length; i++) {
-    if (failReasons[i] === "resolution_below_720x1280") {
-      failReasons[i] = "resolution_below_720x1280";
-    }
-  }
 
   if (input.visualPassed === false) failReasons.push("visual_gate_failed");
   const solid = finiteCount(input.solidFallbackCount);

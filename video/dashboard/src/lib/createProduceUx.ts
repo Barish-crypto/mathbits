@@ -2,12 +2,32 @@
 
 export const FREE_PRODUCE_ACCEPT_TIMEOUT_MS = 45_000;
 
+/** Match server free-path window (`durationIntegrity` FREE_DURATION_*). */
+export const CREATE_DURATION_MIN_SEC = 15;
+export const CREATE_DURATION_MAX_SEC = 120;
+export const CREATE_DURATION_DEFAULT_SEC = 22;
+
 /** NaN/empty/non-positive duration input → fallback (never 0 / Infinity). */
-export function parseDurationTargetInput(raw: string, fallback = 30): number {
+export function parseDurationTargetInput(raw: string, fallback = CREATE_DURATION_DEFAULT_SEC): number {
   const fb =
-    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0 ? fallback : 30;
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? fallback
+      : CREATE_DURATION_DEFAULT_SEC;
   const n = parseInt(raw, 10);
   return Number.isFinite(n) && n > 0 ? n : fb;
+}
+
+/** Clamp Create duration to free-produce window (15–120s). */
+export function clampCreateDurationSec(raw: unknown, fallback = CREATE_DURATION_DEFAULT_SEC): number {
+  const n = typeof raw === "number" ? raw : Number(raw);
+  const fb =
+    typeof fallback === "number" && Number.isFinite(fallback) && fallback > 0
+      ? fallback
+      : CREATE_DURATION_DEFAULT_SEC;
+  if (!Number.isFinite(n) || n <= 0) {
+    return Math.min(CREATE_DURATION_MAX_SEC, Math.max(CREATE_DURATION_MIN_SEC, Math.round(fb)));
+  }
+  return Math.min(CREATE_DURATION_MAX_SEC, Math.max(CREATE_DURATION_MIN_SEC, Math.round(n)));
 }
 
 export function freeProduceProgressHint(elapsedSec: number): string {

@@ -39,7 +39,98 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
 
   const finish = (facts: string[]) => orderFactsForTopic(facts, topic);
 
-  if (/wasm|webassembly|javascript|loop|hiệu năng|performance|typescript|http|cache/.test(blob)) {
+  if (/nhan ban dna|nhân bản dna|\bdna\b|replication|gene/i.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "DNA mở xoắn kép; mỗi mạch làm khuôn để ghép nucleotide bổ sung.",
+            "A cặp với T, G cặp với C — hai mạch con giữ thông tin di truyền.",
+            "Tách hai mạch → tổng hợp mạch mới → hai phân tử DNA con.",
+          ]
+        : [
+            "DNA unwinds; each strand templates complementary nucleotides.",
+            "A pairs with T, G with C — daughter duplexes keep the sequence.",
+            "Separate strands → synthesize complements → two daughter DNAs.",
+          ]
+    );
+  }
+
+  if (/nem xien|ném xiên|projectile|đạn đạo/i.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Ném xiên lý tưởng: ax=0, ay=−g; quỹ đạo là parabola trên mặt phẳng.",
+            "Tầm xa cực đại gần 45° khi bỏ qua trở lực không khí.",
+            "Thành phần ngang vx không đổi; vy giảm tuyến tính vì trọng trường.",
+          ]
+        : [
+            "Ideal projectile: ax=0, ay=−g; path is a parabola in plane.",
+            "Max range is near 45° when air drag is ignored.",
+            "Horizontal vx stays constant; vy falls linearly under gravity.",
+          ]
+    );
+  }
+
+  if (/newton|f\s*=\s*m\s*a|gia tốc|luc va/i.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Định luật II: gia tốc cùng hướng lực hợp; a = F/m.",
+            "Cùng lực, khối lượng lớn hơn → gia tốc nhỏ hơn.",
+            "Nếu ΣF = 0 thì a = 0 — vật đứng yên hoặc chuyển động thẳng đều.",
+          ]
+        : [
+            "Newton II: acceleration follows net force; a = F/m.",
+            "Same force, larger mass → smaller acceleration.",
+            "If ΣF = 0 then a = 0 — rest or uniform straight motion.",
+          ]
+    );
+  }
+
+  if (/bac hai|bậc hai|quadratic|parabola|dao ham|đạo hàm/i.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Hàm bậc hai y=ax²+bx+c có đồ thị parabola; đỉnh tại x=−b/(2a).",
+            "Đạo hàm y'=2ax+b là hệ số góc tiếp tuyến tại mỗi điểm.",
+            "Nghiệm phương trình ax²+bx+c=0 là giao điểm với trục Ox (nếu có).",
+          ]
+        : [
+            "Quadratic y=ax²+bx+c is a parabola; vertex at x=−b/(2a).",
+            "Derivative y'=2ax+b is the tangent slope at each x.",
+            "Roots of ax²+bx+c=0 are x-intercepts when they exist.",
+          ]
+    );
+  }
+
+  // CPU memory hierarchy BEFORE generic "cache" (HTTP/WASM) — REGRESSION job-free-1796782337400.
+  if (
+    /b[oộ]?\s*nh[oớ]|memory hierarchy|\bram\b|cpu cache|l1\b|l2\b|l3\b|cache và ram|cache and ram|bộ nhớ máy tính|bo nho may tinh/i.test(
+      blob
+    )
+  ) {
+    return finish(
+      vi
+        ? [
+            "CPU tìm dữ liệu theo thứ tự: thanh ghi → cache L1/L2/L3 → RAM → ổ đĩa; tầng gần CPU nhanh hơn nhưng nhỏ hơn.",
+            "Cache giữ bản sao nóng của dữ liệu/RAM để giảm chờ bộ nhớ chính — miss buộc phải xuống tầng chậm hơn.",
+            "RAM là bộ nhớ chính dễ mất khi tắt máy; không phải ổ lưu trữ lâu dài như SSD/HDD.",
+          ]
+        : [
+            "CPUs look up data registers → L1/L2/L3 cache → RAM → disk; closer tiers are faster but smaller.",
+            "Cache holds hot copies so the CPU waits less on main memory — a miss walks down to a slower tier.",
+            "RAM is volatile main memory; it is not long-term storage like an SSD/HDD.",
+          ]
+    );
+  }
+
+  // Do NOT match bare "cache" — that stole memory/RAM topics into WASM tips.
+  if (
+    /wasm|webassembly|javascript|typescript|http cache|browser cache|caching|\bperformance\b|hiệu năng/.test(
+      blob
+    ) &&
+    !/b[oộ]?\s*nh[oớ]|\bram\b|memory hierarchy/i.test(blob)
+  ) {
     return finish(vi
       ? [
           "WebAssembly chạy gần native hơn JavaScript thuần khi vòng lặp tính toán nặng và được biên dịch sẵn.",
@@ -54,7 +145,7 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
     );
   }
 
-  if (/sleep|ngủ|debt|brain|health|fact|khoa học/.test(blob)) {
+  if (/sleep|ngủ|sleep debt|thiếu ngủ|circadian|insomnia|mất ngủ/.test(blob)) {
     return finish(vi
       ? [
           "Sleep debt tích tụ khi bạn ngủ thiếu nhiều đêm liên tiếp — cơ thể không 'trả hết' chỉ bằng một đêm dài cuối tuần.",
@@ -69,7 +160,7 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
     );
   }
 
-  if (/cursor|agent|review|code|tool|product|workflow|saas/.test(blob)) {
+  if (/cursor|code review|pull request|\bpr\b|bugbot|saas|workflow/.test(blob)) {
     return finish(vi
       ? [
           "Agent review local hữu ích nhất khi bạn đưa diff nhỏ và hỏi lỗi cụ thể thay vì 'review hết repo'.",
@@ -120,6 +211,102 @@ export function nicheSpokenFacts(topic: string, language: string, niche?: string
             "Bubble Sort compares adjacent pairs and swaps when out of order until a clean pass.",
             "Big O describes growth with n — O(1) stays flat; O(n²) blows up on long inputs.",
             "Stack is LIFO; Queue is FIFO.",
+          ]
+    );
+  }
+
+  if (/quantum\s*comput|máy\s*tính\s*lượng\s*tử|may\s*tinh\s*luong\s*tu|quantum\s*gate/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Một qubit tồn tại ở trạng thái chồng chập |ψ⟩ = α|0⟩ + β|1⟩ với |α|² + |β|² = 1; khi đo nó sụp đổ về 0 hoặc 1.",
+            "Cổng lượng tử unita như Hadamard và CNOT biến đổi biên độ xác suất để tạo giao thoa tăng cường cho đáp án đúng.",
+            "Tăng tốc lượng tử phụ thuộc từng bài toán: Grover đạt O(√N) và Shor phân tích thừa số nguyên tố trong thời gian đa thức.",
+          ]
+        : [
+            "A qubit lives in superposition |ψ⟩ = α|0⟩ + β|1⟩ with |α|² + |β|² = 1, collapsing to 0 or 1 upon measurement.",
+            "Unitary quantum gates like Hadamard and CNOT evolve amplitudes to interfere constructively on target answers.",
+            "Quantum speedups are problem-specific: Grover gives O(√N) search and Shor factors integers in polynomial time.",
+          ]
+    );
+  }
+
+  if (/eigenvalue|eigenvector|trị\s*riêng|tri\s*rieng|vectơ\s*riêng|vecto\s*rieng/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Vectơ riêng v ≠ 0 của ma trận vuông A thỏa mãn A·v = λ·v: hướng không đổi, chỉ co giãn theo trị riêng λ.",
+            "Trị riêng là nghiệm của phương trình đặc trưng det(A - λI) = 0.",
+            "Phân rã phổ A = QΛQᵀ là nền tảng của PCA, PageRank và dao động chuẩn trong vật lý.",
+          ]
+        : [
+            "An eigenvector v ≠ 0 of square matrix A satisfies A·v = λ·v: direction stays invariant while scaling by λ.",
+            "Eigenvalues are roots of the characteristic polynomial det(A - λI) = 0.",
+            "Spectral decomposition A = QΛQᵀ powers PCA, PageRank, and vibrational normal modes.",
+          ]
+    );
+  }
+
+  if (/maxwell/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Bốn phương trình Maxwell hợp nhất điện trường và từ trường thành một lý thuyết điện từ thống nhất.",
+            "Dòng dịch chuyển μ₀ε₀ ∂E/∂t cho thấy điện trường và từ trường biến thiên tự duy trì thành sóng điện từ.",
+            "Phương trình Maxwell dự đoán tốc độ sóng trong chân không c = 1/√(μ₀ε₀) ≈ 2.998×10⁸ m/s — chính là ánh sáng.",
+          ]
+        : [
+            "Maxwell's four equations unify electricity and magnetism into classical electrodynamics.",
+            "The displacement current μ₀ε₀ ∂E/∂t shows changing E and B fields sustain propagating electromagnetic waves.",
+            "Maxwell's equations predict vacuum wave speed c = 1/√(μ₀ε₀) ≈ 2.998×10⁸ m/s — proving light is electromagnetic.",
+          ]
+    );
+  }
+
+  if (/general\s*relativity|tương\s*đối\s*rộng|tuong\s*doi\s*rong/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Thuyết Tương đối Rộng mô tả hấp dẫn là độ cong của không-thời gian 4 chiều theo phương trình Einstein.",
+            "Vật thể rơi tự do và tia sáng chuyển động theo đường trắc địa, giải thích thấu kính hấp dẫn và giãn nở thời gian.",
+            "Vệ tinh GPS phải hiệu chỉnh ròng +38 microgiây/ngày do hiệu ứng tương đối để giữ sai số định vị ở mức mét.",
+          ]
+        : [
+            "General Relativity describes gravity as 4D spacetime curvature governed by Einstein's field equations.",
+            "Free-falling bodies and light rays follow geodesics, explaining gravitational lensing and time dilation.",
+            "GPS satellites apply a net +38 μs/day relativistic clock correction to maintain meter-level accuracy.",
+          ]
+    );
+  }
+
+  if (/turing\s*machine|halting\s*problem|máy\s*turing|may\s*turing|bài\s*toán\s*dừng|bai\s*toan\s*dung/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Máy Turing gồm băng vô hạn, đầu đọc/ghi và hàm chuyển trạng thái δ(q, s) → (q', s', L/R), định nghĩa chuẩn về tính toán.",
+            "Alan Turing (1936) chứng minh bằng phép chéo hóa rằng Bài toán Dừng là bất khả quyết cho mọi chương trình tổng quát.",
+            "Định lý Rice mở rộng: mọi tính chất ngữ nghĩa không tầm thường của ngôn ngữ được máy Turing nhận diện đều bất khả quyết.",
+          ]
+        : [
+            "A Turing Machine pairs an infinite tape, read/write head, and transition function δ(q, s) → (q', s', L/R).",
+            "Alan Turing (1936) proved by diagonalization that the Halting Problem is undecidable in general.",
+            "Rice's Theorem generalizes this: every non-trivial semantic property of Turing-recognizable languages is undecidable.",
+          ]
+    );
+  }
+
+  if (/plate\s*tectonic|subduction|kiến\s*tạo\s*mảng|kien\s*tao\s*mang|hút\s*chìm|hut\s*chim/.test(blob)) {
+    return finish(
+      vi
+        ? [
+            "Thạch quyển Trái Đất chia thành các mảng kiến tạo dịch chuyển 1–10 cm/năm trên quyển mềm nhờ lực kéo mảng chìm và đối lưu manti.",
+            "Tại đới hút chìm hội tụ, mảng đại dương đặc hơn chìm xuống dưới mảng lục địa, tạo rãnh đại dương, núi lửa và siêu động đất.",
+            "Sống núi giữa đại dương phân kỳ tạo vỏ đại dương bazan mới, còn đứt gãy chuyển dạng trượt ngang.",
+          ]
+        : [
+            "Earth's lithospheric plates drift at 1–10 cm/year over the asthenosphere driven by slab pull and mantle convection.",
+            "At convergent subduction zones, denser oceanic crust sinks beneath continental plates, forming trenches and volcanic arcs.",
+            "Divergent mid-ocean ridges create new basaltic crust while transform boundaries accommodate lateral shear.",
           ]
     );
   }

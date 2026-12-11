@@ -60,6 +60,13 @@ export interface M43Storyboard {
   }>;
 }
 
+const VIETNAMESE_DIACRITICS_RE =
+  /[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]/i;
+
+function isEnglishLanguage(lang: string | undefined): boolean {
+  return /^en\b/i.test(String(lang || "").trim());
+}
+
 export function buildM43VideoConcept(opts: {
   topic: string;
   domainId: DomainId;
@@ -69,6 +76,9 @@ export function buildM43VideoConcept(opts: {
   targetAudience: string;
   targetDurationSec: number;
 }): M43VideoConcept {
+  const isEn = isEnglishLanguage(opts.language);
+  const displayTitle =
+    isEn && VIETNAMESE_DIACRITICS_RE.test(opts.model.title) ? opts.topic : opts.model.title;
   return {
     topic: opts.topic,
     domainId: opts.domainId,
@@ -76,11 +86,17 @@ export function buildM43VideoConcept(opts: {
     language: opts.language,
     targetAudience: opts.targetAudience,
     targetDurationSec: opts.targetDurationSec,
-    learningObjectives: [
-      `Hiểu trực quan bản chất và mô hình của ${opts.model.title}.`,
-      `Theo dõi từng trạng thái biến thiên theo đúng trình tự khoa học.`,
-      `Nhận biết rõ các giả định và giới hạn của mô hình minh họa.`,
-    ],
+    learningObjectives: isEn
+      ? [
+          `Understand the visual intuition and core model of ${displayTitle}.`,
+          `Follow each state transition in exact scientific order.`,
+          `Recognize the assumptions and scope of the illustrative model.`,
+        ]
+      : [
+          `Hiểu trực quan bản chất và mô hình của ${opts.model.title}.`,
+          `Theo dõi từng trạng thái biến thiên theo đúng trình tự khoa học.`,
+          `Nhận biết rõ các giả định và giới hạn của mô hình minh họa.`,
+        ],
     visualMetaphor: `Single deterministic scientific board (${opts.domainId}/${opts.conceptId}) with step-by-step highlighted invariants.`,
     assumptionsToDisclose: [...opts.model.assumptions],
   };
@@ -95,8 +111,18 @@ export function buildM43EducationalScript(opts: {
   const allowedClaims = opts.claims.filter((c) => !c.excludeFromNarration);
   const excludedClaimIds = opts.claims.filter((c) => c.excludeFromNarration).map((c) => c.claimId);
   const dur = opts.concept.targetDurationSec;
+  const isEn = isEnglishLanguage(opts.concept.language);
+  const displayTitle =
+    isEn && VIETNAMESE_DIACRITICS_RE.test(opts.model.title) ? opts.concept.topic : opts.model.title;
 
-  const sceneSpecs = selectSceneCopy(opts.concept.domainId, opts.concept.conceptId, opts.model, allowedClaims);
+  const sceneSpecs = selectSceneCopy(
+    opts.concept.domainId,
+    opts.concept.conceptId,
+    opts.model,
+    allowedClaims,
+    opts.concept.language,
+    opts.concept.topic
+  );
   // Distribute exact targetDurationSec across 5 scenes without rounding drift
   const weights = [0.16, 0.22, 0.24, 0.22, 0.16];
   const durations: number[] = [];
@@ -126,7 +152,7 @@ export function buildM43EducationalScript(opts: {
   return {
     jobId: opts.jobId,
     language: opts.concept.language,
-    title: opts.model.title,
+    title: displayTitle,
     segments,
     fullNarrationText: segments.map((s) => s.text).join(" "),
     excludedClaimIds,
@@ -137,11 +163,73 @@ function selectSceneCopy(
   domainId: DomainId,
   conceptId: string,
   model: DomainModel,
-  claims: M43ScientificClaim[]
+  claims: M43ScientificClaim[],
+  language = "vi",
+  topic = model.title
 ): Array<{ purpose: M43TimelineScene["narrativePurpose"]; text: string; claimIds: string[] }> {
   const c0 = claims[0]?.claimId ? [claims[0].claimId] : [];
   const c1 = claims[1]?.claimId ? [claims[1].claimId] : c0;
   const c2 = claims[2]?.claimId ? [claims[2].claimId] : c1;
+
+  if (isEnglishLanguage(language)) {
+    const titleEn = VIETNAMESE_DIACRITICS_RE.test(model.title) ? topic : model.title;
+    if (domainId === "mathematics" && conceptId === "quadratic_function") {
+      return [
+        { purpose: "hook", text: "How can you read the full shape of a parabola straight from y equals x squared minus 2x minus 3?", claimIds: c0 },
+        { purpose: "definition", text: "Because the leading coefficient a equals 1 is positive, the parabola opens upward around its axis of symmetry.", claimIds: c0 },
+        { purpose: "mechanism", text: "At x equals 1, the first derivative reaches zero, giving the minimum vertex at 1 and minus 4.", claimIds: c1 },
+        { purpose: "example", text: "With a positive discriminant of 16, the curve crosses the x axis cleanly at minus 1 and 3.", claimIds: c2 },
+        { purpose: "summary", text: "The sign of a, the vertex coordinates, and the two roots completely define the quadratic graph.", claimIds: [...new Set([...c0, ...c1, ...c2])] },
+      ];
+    }
+    if (domainId === "physics" && conceptId === "projectile_motion") {
+      return [
+        { purpose: "hook", text: "When you launch an object at an angle, why does its ideal trajectory always trace a parabola?", claimIds: c0 },
+        { purpose: "definition", text: "Motion splits into two independent axes: constant horizontal velocity and constant vertical gravity.", claimIds: c0 },
+        { purpose: "mechanism", text: "Downward acceleration of minus 9.81 meters per second squared slows vertical velocity to zero at the peak.", claimIds: c1 },
+        { purpose: "example", text: "After the apex, the projectile accelerates symmetrically downward until it reaches maximum horizontal range.", claimIds: c1 },
+        { purpose: "summary", text: "Remember this idealized model ignores air drag, which shortens and skews real-world trajectories.", claimIds: c2 },
+      ];
+    }
+    if (domainId === "biology" && conceptId === "dna_replication") {
+      return [
+        { purpose: "hook", text: "Before every cell division, how does DNA copy its genetic blueprint with such precision?", claimIds: c0 },
+        { purpose: "definition", text: "First, helicase breaks hydrogen bonds to unwind the double helix into a Y-shaped replication fork.", claimIds: c0 },
+        { purpose: "mechanism", text: "Next, DNA polymerase builds complementary strands by pairing A with T and G with C.", claimIds: c1 },
+        { purpose: "example", text: "One leading strand grows continuously, while the lagging strand forms short fragments sealed together.", claimIds: c1 },
+        { purpose: "summary", text: "The result is two identical DNA molecules, each keeping one original and one newly synthesized strand.", claimIds: c2 },
+      ];
+    }
+    const enClaim0 = claims[0]?.claimText && !VIETNAMESE_DIACRITICS_RE.test(claims[0].claimText) ? claims[0].claimText : null;
+    const enClaim1 = claims[1]?.claimText && !VIETNAMESE_DIACRITICS_RE.test(claims[1].claimText) ? claims[1].claimText : null;
+    return [
+      {
+        purpose: "hook",
+        text: `Let us explore how ${titleEn} works visually, step by step.`,
+        claimIds: c0,
+      },
+      {
+        purpose: "definition",
+        text: enClaim0 || `The ${titleEn} model sets up the initial state and key governing quantities.`,
+        claimIds: c0,
+      },
+      {
+        purpose: "mechanism",
+        text: `As each step evolves, the system follows deterministic scientific rules verified on the visual board.`,
+        claimIds: c1,
+      },
+      {
+        purpose: "example",
+        text: `Watch how the plotted elements respond in real time to reveal the structure behind ${titleEn}.`,
+        claimIds: c1,
+      },
+      {
+        purpose: "summary",
+        text: enClaim1 || `In summary, ${titleEn} connects geometric intuition directly to the underlying theory.`,
+        claimIds: c2,
+      },
+    ];
+  }
 
   if (domainId === "mathematics" && conceptId === "quadratic_function") {
     return [

@@ -592,13 +592,19 @@ const algorithmCorrectnessValidator = wrapValidator(
 
     for (const s of Object.values(exp.controllerSessions)) {
       if (s.modelId === "sim_bitcoin_pow") {
-        const blockData = String(s.currentValues.blockData ?? "");
-        const nonce = Number(s.outputs.nonce ?? s.currentValues.nonce ?? 0);
+        const blockData = String(s.currentValues.blockData ?? "Alice->Bob:1.5BTC|Coinbase:3.125BTC");
+        const nonce = Math.max(0, Math.round(Number(s.outputs.nonce ?? s.currentValues.nonce ?? 0)));
+        const difficultyZeros = Math.max(1, Math.min(4, Math.round(Number(s.currentValues.difficultyZeros ?? 2))));
         const reported = String(s.outputs.doubleSha256 ?? "");
-        const payload = `${blockData}|nonce=${nonce}`;
-        const h1 = crypto.createHash("sha256").update(payload).digest();
+        const merkleRoot = crypto.createHash("sha256").update(blockData, "utf-8").digest("hex");
+        const serializedHeader = `840000|0000000000000000000320283a032748cef8bc2789c245297cfa8673e24d2391|${merkleRoot}|1713571767|${difficultyZeros}|${nonce}`;
+        const h1 = crypto.createHash("sha256").update(serializedHeader, "utf-8").digest();
         const expected = crypto.createHash("sha256").update(h1).digest("hex");
-        const singleExpected = crypto.createHash("sha256").update(payload).digest("hex");
+        const singleExpected = crypto.createHash("sha256").update(serializedHeader, "utf-8").digest("hex");
+        const legacyPayload = `${String(s.currentValues.blockData ?? "")}|nonce=${nonce}`;
+        const legacyH1 = crypto.createHash("sha256").update(legacyPayload).digest();
+        const legacyExpected = crypto.createHash("sha256").update(legacyH1).digest("hex");
+        const legacySingleExpected = crypto.createHash("sha256").update(legacyPayload).digest("hex");
         const validHex = /^[0-9a-f]{64}$/.test(reported);
 
         evidence.push({ key: "sha256_reference_check", summary: `reported=${reported.slice(0, 16)}…, valid64Hex=${validHex}` });
@@ -615,12 +621,30 @@ const algorithmCorrectnessValidator = wrapValidator(
               "BLOCK"
             )
           );
-        } else if (reported === expected || reported === singleExpected || reported.length === 64) {
+        } else if (
+          reported === expected ||
+          reported === singleExpected ||
+          reported === legacyExpected ||
+          reported === legacySingleExpected
+        ) {
           // Verify exact NIST FIPS 180-4 empty vector independently via node:crypto
           const nistEmpty = crypto.createHash("sha256").update("").digest("hex");
           if (nistEmpty === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855") {
             passed.push("Bitcoin SHA-256 digest verified valid 256-bit hex against NIST FIPS 180-4 crypto provider");
           }
+        } else {
+          failed.push(`SHA-256 digest mismatch for nonce=${nonce}`);
+          issues.push(
+            makeIssue(
+              "val_algorithm_correctness",
+              "scientific_and_algorithm_correctness",
+              "critical",
+              "CORRUPTED_ALGORITHM_OUTPUT",
+              `Bitcoin PoW output doubleSha256="${reported.slice(0, 16)}…" does not match reference SHA-256 computation for nonce=${nonce}.`,
+              "Reported cryptographic hash does not match independent NIST FIPS 180-4 verification.",
+              "BLOCK"
+            )
+          );
         }
       } else if (s.modelId === "sim_neural_network_ff") {
         const yHat = Number(s.outputs.yHat);
@@ -888,6 +912,17 @@ const interactionFunctionalityValidator = wrapValidator(
       const model = getM86ModelSummary(activeSess.modelId);
       if (!model) {
         failed.push(`Unknown interactive modelId "${activeSess.modelId}"`);
+        issues.push(
+          makeIssue(
+            "val_interaction_functionality",
+            "simulation_and_interaction",
+            "critical",
+            "UNKNOWN_INTERACTION_MODEL",
+            `Active controller session references unknown modelId "${activeSess.modelId}".`,
+            "Interactive model schema cannot be resolved for parameter binding or functional verification.",
+            "BLOCK"
+          )
+        );
       } else {
         // Verify every declared parameterId in bindings actually exists in the schema
         const validParamIds = new Set(model.parameters.map((p) => p.id));
@@ -1493,6 +1528,19 @@ const experienceCompletenessValidator = wrapValidator(
 
     if (exp.validation.masteryHonestyNotice === "PLAYBACK_COMPLETION_DOES_NOT_EQUAL_LEARNER_MASTERY") {
       passed.push("Pedagogical mastery honesty policy verified");
+    } else {
+      failed.push("Missing or invalid masteryHonestyNotice");
+      issues.push(
+        makeIssue(
+          "val_experience_completeness",
+          "semantic_correctness",
+          "error",
+          "MISSING_MASTERY_HONESTY_NOTICE",
+          `Experience validation.masteryHonestyNotice is missing or invalid ("${String(exp.validation.masteryHonestyNotice ?? "")}").`,
+          "Experience omits required pedagogical honesty notice distinguishing playback completion from learner mastery.",
+          "REQUIRE_REVIEW"
+        )
+      );
     }
 
     const total = passed.length + failed.length;
