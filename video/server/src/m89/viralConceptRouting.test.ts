@@ -436,4 +436,53 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
       assert.ok(lbls && lbls[0].length > 3 && lbls[1].length > 3, `Missing diagramLabels for curated topic ${spec.id}`);
     }
   });
+
+  it("CATALOG-WIDE ZERO-TRUNCATION TYPOGRAPHY GUARDRAIL (66/66): zero purpose lines cut off past 2 lines of reg_xs at 9:16 content_w=929, and zero card/pill/KEY overflows", async () => {
+    const composer = new M87ExperienceComposerEngine();
+    const purposes: Array<{ topic: string; sceneIdx: number; purpose: string }> = [];
+    for (const entry of AUTONOMOUS_CURATED_CATALOG) {
+      const exp = await composer.composeFromTopic({ topic: entry.topic });
+      for (let i = 0; i < exp.scenes.length; i++) {
+        const loc = localizeSceneContent(exp.scenes[i]!, exp, i, "vi");
+        purposes.push({ topic: entry.topic, sceneIdx: i, purpose: loc.purpose });
+      }
+    }
+    const curatedPayload = CURATED_STEM_REGISTRY.map((s) => ({
+      id: s.id,
+      keyFormula: s.keyFormula,
+      statPills: s.statPills,
+      cards: s.scenes.flatMap((sc) => sc.cards),
+    }));
+    const pyCheck = [
+      "import sys, json",
+      "sys.path.insert(0, 'src/m89')",
+      "import viralMotionRenderer as v",
+      "from PIL import Image, ImageDraw",
+      "im = Image.new('RGB', (1080, 1920)); dr = ImageDraw.Draw(im); f = v.build_fonts(1.0)",
+      "payload = json.loads(sys.stdin.read())",
+      "over = []",
+      "for item in payload['purposes']:",
+      "    lines = v.wrap_lines_exact(dr, item['purpose'], f['reg_xs'], 929, 4)",
+      "    if len(lines) > 2:",
+      "        over.append(f\"PURP_OVER({item['topic']}#s{item['sceneIdx']}): {len(lines)} lines\")",
+      "for s in payload['curated']:",
+      "    if len(v.wrap_lines_exact(dr, s['keyFormula'], f['mono_xs'], 910, 3)) > 2:",
+      "        over.append(f\"KEY_OVER({s['id']})\")",
+      "    for _, val in s['statPills']:",
+      "        if dr.textbbox((0, 0), val, font=f['bold_xs'])[2] > 265:",
+      "            over.append(f\"PILL_OVER({s['id']}): {val}\")",
+      "    for card in s['cards']:",
+      "        if dr.textbbox((0, 0), card, font=f['bold_xs'])[2] > 850:",
+      "            over.append(f\"CARD_OVER({s['id']}): {card}\")",
+      "assert not over, 'Typography overflows: ' + '; '.join(over[:10])",
+      "print('OK_ZERO_TRUNCATION_66')",
+    ].join("\n");
+    const out = execFileSync("python", ["-c", pyCheck], {
+      cwd: process.cwd(),
+      input: JSON.stringify({ purposes, curated: curatedPayload }),
+      encoding: "utf8",
+      timeout: 30_000,
+    });
+    assert.match(out, /OK_ZERO_TRUNCATION_66/);
+  });
 });

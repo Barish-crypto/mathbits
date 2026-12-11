@@ -7306,6 +7306,7 @@ def build_fonts(scale: float) -> Dict[str, ImageFont.FreeTypeFont]:
         "bold_xs": load_font(BOLD_FONTS, max(16, int(23 * scale))),
         "caption": load_font(BOLD_FONTS, max(26, int(38 * scale))),
         "reg_sm": load_font(REG_FONTS, max(18, int(25 * scale))),
+        "reg_xs": load_font(REG_FONTS, max(15, int(21 * scale))),
         "mono_md": load_font(MONO_FONTS, max(18, int(26 * scale))),
         "mono_sm": load_font(MONO_FONTS, max(16, int(22 * scale))),
         "mono_xs": load_font(MONO_FONTS, max(14, int(18 * scale))),
@@ -7455,33 +7456,33 @@ def main() -> None:
             draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)
 
         sub_y = hook_y + len(h_lines) * int(fonts["hook"].size * 1.16) + int(8 * scale)
-        sub_txt = sc.get("purpose", "")
+        sub_txt = sc.get("purpose", "").strip()
+        sub_lines: List[str] = []
+        sub_font = fonts["reg_sm"]
         if sub_txt:
-            sub_fit = sub_txt.strip()
-            if draw.textbbox((0, 0), sub_fit, font=fonts["reg_sm"])[2] > content_w:
-                ell = "…"
-                words = sub_fit.split()
-                acc_w: List[str] = []
-                for wd in words:
-                    cand = (" ".join(acc_w + [wd])) + ell
-                    if draw.textbbox((0, 0), cand, font=fonts["reg_sm"])[2] <= content_w:
-                        acc_w.append(wd)
-                    else:
-                        break
-                if acc_w:
-                    sub_fit = " ".join(acc_w).rstrip(",;:-") + ell
-                else:
-                    sub_fit = sub_fit[:20].rstrip() + ell
-            if sub_fit:
-                draw.text((pad_x, sub_y), sub_fit, font=fonts["reg_sm"], fill=(203, 213, 225))
+            if draw.textbbox((0, 0), sub_txt, font=fonts["reg_sm"])[2] <= content_w:
+                sub_lines = [sub_txt]
+                sub_font = fonts["reg_sm"]
+            elif draw.textbbox((0, 0), sub_txt, font=fonts["reg_xs"])[2] <= content_w:
+                sub_lines = [sub_txt]
+                sub_font = fonts["reg_xs"]
+            else:
+                sub_font = fonts["reg_xs"]
+                sub_lines = wrap_lines_exact(draw, sub_txt, sub_font, content_w, max_lines=2)
+            sub_lh = int(sub_font.size * 1.24)
+            for sli, sl in enumerate(sub_lines):
+                draw.text((pad_x, sub_y + sli * sub_lh), sl, font=sub_font, fill=(203, 213, 225))
+            sub_block_h = max(int(sub_font.size * 1.50), len(sub_lines) * sub_lh + int(10 * scale))
+        else:
+            sub_block_h = int(14 * scale)
 
-        # 4. LARGE HERO ANIMATION STAGE (45.5% of screen height on 9:16 — fills mobile screen!)
-        stage_top = sub_y + max(int(fonts["reg_sm"].size * 1.55), int(44 * scale))
+        # 4. LARGE HERO ANIMATION STAGE (44.5% of screen height on 9:16 — trims 1% if 2-line subtitle wraps)
+        stage_top = sub_y + sub_block_h
         if is_portrait:
-            stage_h = int(h * 0.445)
+            stage_h = int(h * (0.435 if len(sub_lines) >= 2 else 0.445))
             stage_rect = (pad_x, stage_top, right_safe_x, stage_top + stage_h)
         else:
-            stage_h = int(h * 0.50)
+            stage_h = int(h * (0.485 if len(sub_lines) >= 2 else 0.50))
             stage_rect = (pad_x, stage_top, pad_x + int(content_w * 0.66), stage_top + stage_h)
 
         # Crisp 0.22s kinetic neon top-sweep pulse on scene cuts (s_idx > 0) for TikTok retention pacing
