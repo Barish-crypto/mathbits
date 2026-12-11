@@ -25,7 +25,10 @@ export type CuratedDiagramType =
   | "wave_pulse"
   | "light_clock"
   | "meissner_levitation"
+  | "cmb_skymap"
   | "clusters"
+  | "diffusion_denoise"
+  | "q_gridworld"
   | "mandelbrot_set"
   | "crypto_exchange"
   | "three_doors"
@@ -68,10 +71,10 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   doppler_effect: "wave_pulse",
   special_relativity: "light_clock",
   superconductivity: "meissner_levitation",
-  cosmic_microwave_background: "wave_pulse",
+  cosmic_microwave_background: "cmb_skymap",
   kmeans_clustering: "clusters",
-  diffusion_models: "clusters",
-  q_learning: "clusters",
+  diffusion_models: "diffusion_denoise",
+  q_learning: "q_gridworld",
   cnn_convolution: "grid_kernel",
   mandelbrot_fractal: "mandelbrot_set",
   diffie_hellman: "crypto_exchange",

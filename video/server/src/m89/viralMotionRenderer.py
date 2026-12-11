@@ -1444,6 +1444,126 @@ def _draw_stem_diagram(
         draw.ellipse([hx - 8, hy - 8, hx + 8, hy + 8], fill=gold, outline=(255, 255, 255), width=2)
         return
 
+    if diagram_type == "cmb_skymap":
+        # Planck-style Mollweide full-sky CMB thermal anisotropy oval (2.725 K +- 18 uK) + scanning meridian
+        ow = max(140, min(dw - 64, int(dh * 1.95)))
+        oh = max(76, min(dh - 54, ow // 2))
+        rw, rh = min(200, ow), min(100, oh)
+        xs = np.linspace(-1.0, 1.0, rw, dtype=np.float32)
+        ys = np.linspace(-1.0, 1.0, rh, dtype=np.float32)
+        XX, YY = np.meshgrid(xs, ys)
+        inside = (XX * XX + YY * YY) <= 1.0
+        ph = float(t * 0.35 + scene_idx * 0.9)
+        # Multi-scale harmonic anisotropy turbulence (mimics Planck l=2..200 acoustic peaks)
+        val = (
+            0.35 * np.sin(XX * 7.5 + ph) * np.cos(YY * 6.0 - ph * 0.6)
+            + 0.28 * np.sin((XX * 13.0 - YY * 11.0) + 1.4)
+            + 0.22 * np.cos((XX * 19.0 + YY * 17.0) - ph * 0.8)
+            + 0.15 * np.sin((XX * 29.0 - YY * 23.0))
+        )
+        u_map = np.clip((val + 1.0) * 0.5, 0.0, 1.0)
+        # ESA Planck palette: deep blue -> cyan -> warm yellow -> orange-red
+        r_ch = np.where(inside, np.clip((u_map - 0.35) * 390.0, 10, 248), 7).astype(np.uint8)
+        g_ch = np.where(inside, np.clip(np.sin(u_map * math.pi) * 230.0 + 25.0, 16, 240), 13).astype(np.uint8)
+        b_ch = np.where(inside, np.clip((1.0 - u_map * 0.95) * 245.0, 22, 245), 28).astype(np.uint8)
+        tile = Image.fromarray(np.stack([r_ch, g_ch, b_ch], axis=-1), mode="RGB").resize((ow, oh), Image.Resampling.BILINEAR)
+        ox0, oy0 = cx - ow // 2, cy - oh // 2
+        draw._image.paste(tile, (ox0, oy0))
+        draw.ellipse([ox0, oy0, ox0 + ow, oy0 + oh], outline=gold, width=2)
+        # Subtle animated scanning meridian curve across the sky map
+        scan_x = int(lerp(ox0 + 24, ox0 + ow - 24, (t * 0.25) % 1.0))
+        u_sx = (scan_x - cx) / max(1.0, ow * 0.5)
+        if abs(u_sx) < 0.98:
+            hy_s = int((oh * 0.5) * math.sqrt(max(0.0, 1.0 - u_sx * u_sx)))
+            draw.line([(scan_x, cy - hy_s), (scan_x, cy + hy_s)], fill=(255, 255, 255), width=2)
+        draw.text((ox0 + 6, oy0 + oh + 4), "-200 µK  <  2.725 K  <  +200 µK", font=fonts["mono_xs"], fill=accent)
+        return
+
+    if diagram_type == "diffusion_denoise":
+        # Reverse Diffusion AI: 3 progressive square tiles (Pure Noise t=T -> Partial Denoise -> Crisp Star Image t=0)
+        tile_s = max(64, min((dw - 136) // 3, dh - 96))
+        gap_t = max(28, min(52, (dw - 3 * tile_s - 48) // 2))
+        tot_w = 3 * tile_s + 2 * gap_t
+        tx_start = cx - tot_w // 2
+        ty0 = cy - tile_s // 2 + 14
+        # Precompute clean glowing geometric target emblem (56x56)
+        gs = 56
+        gx = np.linspace(-1.0, 1.0, gs, dtype=np.float32)
+        GX, GY = np.meshgrid(gx, gx)
+        rr = np.sqrt(GX * GX + GY * GY)
+        ang = np.arctan2(GY, GX)
+        star = np.exp(-((rr - (0.38 + 0.14 * np.cos(5.0 * ang))) ** 2) / 0.025) + 0.85 * np.exp(-(rr * rr) / 0.09)
+        clean_r = np.clip(star * 245.0 + 12.0, 8, 252)
+        clean_g = np.clip(star * 215.0 + 24.0, 14, 248)
+        clean_b = np.clip((1.0 - rr * 0.45) * 140.0 + star * 115.0, 24, 255)
+        clean_rgb = np.stack([clean_r, clean_g, clean_b], axis=-1)
+        rng = np.random.default_rng(42 + scene_idx * 7)
+        noise_rgb = rng.uniform(15.0, 240.0, size=clean_rgb.shape).astype(np.float32)
+        denoise_prog = ease_out_cubic(min(1.0, t_norm * 1.15))
+        stages = [
+            (0.95, "t = T (Nhiễu)"),
+            (max(0.18, 0.58 - 0.30 * denoise_prog), "t = T/2"),
+            (max(0.0, 0.22 * (1.0 - denoise_prog)), "t = 0 (Ảnh nét)"),
+        ]
+        for idx_s, (n_lvl, lbl_s) in enumerate(stages):
+            tx = tx_start + idx_s * (tile_s + gap_t)
+            blend = np.clip((1.0 - n_lvl) * clean_rgb + n_lvl * noise_rgb, 0, 255).astype(np.uint8)
+            im_t = Image.fromarray(blend, mode="RGB").resize((tile_s, tile_s), Image.Resampling.NEAREST if idx_s == 0 else Image.Resampling.BILINEAR)
+            draw._image.paste(im_t, (tx, ty0))
+            out_col = gold if idx_s == 2 else (accent if idx_s == 1 else slate)
+            draw.rectangle([tx, ty0, tx + tile_s, ty0 + tile_s], outline=out_col, width=3 if idx_s == 2 else 2)
+            draw.text((tx, ty0 - 22), lbl_s, font=fonts["mono_xs"], fill=out_col)
+            if idx_s < 2:
+                ax0, ax1 = tx + tile_s + 6, tx + tile_s + gap_t - 6
+                draw.line([(ax0, cy + 4), (ax1, cy + 4)], fill=gold, width=3)
+                draw.polygon([(ax1, cy + 4), (ax1 - 9, cy - 2), (ax1 - 9, cy + 10)], fill=gold)
+        return
+
+    if diagram_type == "q_gridworld":
+        # Q-Learning 4x4 RL GridWorld: obstacles, gold Goal (+10), glowing Q-table heat, and animated agent following optimal path
+        cell = max(26, min((dh - 62) // 4, (dw - 180) // 5))
+        gw = 4 * cell
+        gx0 = dx0 + max(32, (dw - gw - 140) // 2)
+        gy0 = cy - gw // 2 + 6
+        walls = {(1, 1), (2, 2)}
+        path = [(0, 0), (0, 1), (0, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+        step_f = ((t * 1.35 + scene_idx * 1.5) % len(path))
+        cur_idx = int(step_f) % len(path)
+        for r in range(4):
+            for c in range(4):
+                xa, ya = gx0 + c * cell, gy0 + r * cell
+                if (r, c) in walls:
+                    draw.rectangle([xa, ya, xa + cell - 3, ya + cell - 3], fill=(46, 18, 28), outline=rose, width=2)
+                    draw.text((xa + cell // 2 - 5, ya + cell // 2 - 9), "X", font=fonts["mono_xs"], fill=rose)
+                elif (r, c) == (3, 3):
+                    draw.rectangle([xa, ya, xa + cell - 3, ya + cell - 3], fill=(48, 42, 14), outline=gold, width=3)
+                    draw.text((xa + 6, ya + cell // 2 - 9), "+10", font=fonts["mono_xs"], fill=gold)
+                else:
+                    on_path = (r, c) in path[:cur_idx + 1]
+                    fc = (18, 44, 62) if on_path else (14, 22, 40)
+                    oc = mint if on_path else slate
+                    draw.rectangle([xa, ya, xa + cell - 3, ya + cell - 3], fill=fc, outline=oc, width=2 if on_path else 1)
+        # Draw optimal trajectory trail + animated RL Agent dot
+        for i in range(cur_idx):
+            r0, c0 = path[i]
+            r1, c1 = path[i + 1]
+            draw.line(
+                [(gx0 + c0 * cell + cell // 2, gy0 + r0 * cell + cell // 2),
+                 (gx0 + c1 * cell + cell // 2, gy0 + r1 * cell + cell // 2)],
+                fill=mint, width=3,
+            )
+        ar, ac = path[cur_idx]
+        ax_p = gx0 + ac * cell + cell // 2
+        ay_p = gy0 + ar * cell + cell // 2
+        draw.ellipse([ax_p - 10, ay_p - 10, ax_p + 10, ay_p + 10], fill=accent, outline=(255, 255, 255), width=2)
+        rx_q = gx0 + gw + 24
+        if rx_q + 110 < dx1:
+            q_val = 1.4 + cur_idx * 1.43
+            draw.text((rx_q, gy0 + 12), f"BƯỚC: {cur_idx}/{len(path) - 1}", font=fonts["mono_xs"], fill=accent)
+            draw.text((rx_q, gy0 + 44), f"Q = +{q_val:.1f}", font=fonts["bold_sm"], fill=gold)
+            draw.text((rx_q, gy0 + 82), "ĐÍCH: +10", font=fonts["mono_xs"], fill=mint)
+        return
+
     if diagram_type == "clusters":
         centers = [
             (dx0 + int(dw * 0.25), dy0 + int(dh * 0.36), accent),
