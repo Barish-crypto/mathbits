@@ -162,11 +162,44 @@ export function computeSeriesStats(
 
 // ── SEMANTIC TOPIC -> SCIENCE MODEL ROUTER (M7.9 ALIGNED) ────────────────────────────────────
 
-export function detectScienceExperimentForTopic(topic: string): {
+export type M85ScienceRoute = {
   domain: M85ScienceDomain;
   modelId: string;
   rationale: string;
-} {
+  /** false when no science keyword matched and the physics default was used. Callers must NOT treat that as real physics. */
+  matched: boolean;
+};
+
+export function detectScienceExperimentForTopic(topic: string): M85ScienceRoute {
+  const matched = matchScienceRouteForTopic(topic);
+  if (matched) return { ...matched, matched: true };
+  return {
+    domain: "physics",
+    modelId: "phys_projectile_motion",
+    rationale: "No physics/chemistry/biology/earth-space keyword matched; legacy projectile default (do not use for non-physics topics).",
+    matched: false,
+  };
+}
+
+/**
+ * Classifies topics that do NOT match any science model keyword (e.g. Euler identity, Huffman coding,
+ * Diffie-Hellman) into their real domain so they never inherit the physics projectile fallback.
+ * Returns null when nothing matches.
+ */
+export function classifyNonScienceTopicDomain(topic: string): string | null {
+  const f = topic.toLowerCase();
+  if (/huffman|bloom\s*filter|trie|prefix\s*tree|knapsack|dynamic\s*programming|consistent\s*hashing/.test(f)) return "algorithms";
+  if (/monte\s*carlo|euler'?s?\s*identity|monty\s*hall|mandelbrot|fractal|central\s*limit|bell\s*curve/.test(f)) return "mathematics";
+  if (/gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b/.test(f)) return "ai";
+  if (/action\s*potential|neuron\s*action|mrna\s*vaccine|atp\s*synthase|epigenetics/.test(f)) return "biology";
+  if (/catalyst|activation\s*energy|solid-?state\s*battery|lithium\s*ion|hydrogen\s*bonding|electrolysis/.test(f)) return "chemistry";
+  if (/gravitational\s*lensing|neutron\s*star|pulsar|cosmic\s*microwave|lagrange\s*point/.test(f)) return "astronomy";
+  if (/diffie-?hellman|key\s*exchange|zero\s*knowledge|elliptic\s*curve|merkle\s*tree/.test(f)) return "cryptography";
+  if (/doppler\s*effect|time\s*dilation|special\s*relativity|superconduct|bernoulli|nuclear\s*fusion/.test(f)) return "physics";
+  return null;
+}
+
+function matchScienceRouteForTopic(topic: string): { domain: M85ScienceDomain; modelId: string; rationale: string } | null {
   const t = topic.toLowerCase();
 
   // Biology first for unambiguous biological terms (e.g. photosynthesis shouldn't match physics energy!)
@@ -228,6 +261,6 @@ export function detectScienceExperimentForTopic(topic: string): {
     return { domain: "physics", modelId: "phys_projectile_motion", rationale: "Detected Projectile Motion & Kinematics." };
   }
 
-  // Default scientifically safe physics baseline
-  return { domain: "physics", modelId: "phys_projectile_motion", rationale: "Defaulted to Classical Mechanics Projectile Motion." };
+  // No science keyword matched: caller decides the fallback (see detectScienceExperimentForTopic).
+  return null;
 }

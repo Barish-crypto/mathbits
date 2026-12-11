@@ -10,7 +10,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { buildCanonicalSemanticContext } from "../m81/index.js";
 import { planM83RenderMode } from "../m83/index.js";
-import { detectScienceExperimentForTopic } from "../m85/index.js";
+import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/index.js";
 import type { M810RoutingStep, M810SemanticTruth } from "./types.js";
 
 export const CANONICAL_17_SKILLS: ReadonlyArray<{ num: number; skillId: string; specialty: string }> = [
@@ -1005,39 +1005,22 @@ export function buildM810SemanticTruth(rawTopic: string, language?: string): M81
     };
   }
 
-  // Wave 48–49 domain classification so newly added STEM topics never silently fall back to physics/projectile KPIs
-  const wave48Domain =
-    /huffman|bloom\s*filter|trie|prefix\s*tree|knapsack|dynamic\s*programming|consistent\s*hashing/.test(f)
-      ? "algorithms"
-      : /monte\s*carlo|euler'?s?\s*identity|monty\s*hall|mandelbrot|fractal|central\s*limit|bell\s*curve/.test(f)
-        ? "mathematics"
-        : /gradient\s*descent|k-?means|unsupervised\s*cluster|diffusion\s*model|q-?learning|markov\s*decision|convolutional|\bcnn\b/.test(f)
-          ? "ai"
-          : /action\s*potential|neuron\s*action|mrna\s*vaccine|atp\s*synthase|epigenetics/.test(f)
-            ? "biology"
-            : /catalyst|activation\s*energy|solid-?state\s*battery|lithium\s*ion|hydrogen\s*bonding|electrolysis/.test(f)
-              ? "chemistry"
-              : /gravitational\s*lensing|neutron\s*star|pulsar|cosmic\s*microwave|lagrange\s*point/.test(f)
-                ? "astronomy"
-                : /diffie-?hellman|key\s*exchange|zero\s*knowledge|elliptic\s*curve|merkle\s*tree/.test(f)
-                  ? "cryptography"
-                  : /doppler\s*effect|time\s*dilation|special\s*relativity|superconduct|bernoulli|nuclear\s*fusion/.test(f)
-                    ? "physics"
-                    : null;
+  // Wave 48-49 topics are classified by the shared helper so they never fall back to physics/projectile KPIs
+  const wave48Domain = classifyNonScienceTopicDomain(f);
 
   const mode = m83Plan.recommendedMode === "3d" ? "3D" : m83Plan.recommendedMode === "hybrid_2d_3d" ? "2D_WITH_OPTIONAL_3D" : "2D";
   return {
     originalTopic,
     normalizedTopic: originalTopic,
     language: detectedLang,
-    domain: wave48Domain || sci.domain || m81Ctx.primaryDomain || "science",
+    domain: wave48Domain || (sci.matched ? sci.domain : null) || m81Ctx.primaryDomain || "science",
     subdomain: "general_interactive_topic",
     coreConcepts: m81Ctx.knowledgeConcepts.length > 0 ? m81Ctx.knowledgeConcepts.slice(0, 5) : [originalTopic, "Core Mechanism", "Parameters"],
     relatedConcepts: ["Interactive Exploration", "Verification"],
     conceptDependencies: [],
     learningObjectives: [`Understand the core principles and parameter behavior of ${originalTopic}.`],
-    relevantAlgorithms: sci.modelId ? [] : ["alg_gradient_descent"],
-    relevantScientificModels: sci.modelId ? [sci.modelId] : [],
+    relevantAlgorithms: sci.matched ? [] : ["alg_gradient_descent"],
+    relevantScientificModels: sci.matched ? [sci.modelId] : [],
     expectedVisualRepresentations: [`Interactive ${mode} Visualization for ${originalTopic}`],
     excludedConcepts: [],
     recommendedMode: mode,

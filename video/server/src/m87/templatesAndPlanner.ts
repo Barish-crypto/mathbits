@@ -8,7 +8,19 @@
 import { buildCanonicalSemanticContext } from "../m81/semanticAdapter.js";
 import type { M81SemanticContext } from "../m81/types.js";
 import { planM83RenderMode } from "../m83/modePlanner.js";
-import { detectScienceExperimentForTopic } from "../m85/unitsAndValidation.js";
+import { classifyNonScienceTopicDomain, detectScienceExperimentForTopic } from "../m85/unitsAndValidation.js";
+
+/** M8.2 simulation used for generic (non-science-keyword) topics, keyed by classified domain. */
+const UNMATCHED_TOPIC_SIMULATION_BY_DOMAIN: Record<string, string> = {
+  mathematics: "sim_mathematical_dynamics",
+  ai: "sim_neural_network_ff",
+  algorithms: "sim_data_structure_ops",
+  cryptography: "sim_cryptographic_sha256",
+  biology: "sim_biological_evolution",
+  chemistry: "sim_chemistry_kinetics",
+  astronomy: "sim_system_dynamics",
+  physics: "sim_physics_kinematics",
+};
 import type {
   M87CompositionLayout,
   M87LearningObjective,
@@ -2754,9 +2766,14 @@ export function buildSemanticExperiencePlan(
 
   // 6. General Science / Math / Algorithm Dynamic Fallback (uses M8.5 science detector or M8.4 gradient descent)
   const detectedScience = detectScienceExperimentForTopic(topic);
-  const modelId = detectedScience.modelId || "alg_gradient_descent";
-  const engineSource: M87SceneModelBinding["engineSource"] =
-    modelId === "alg_gradient_descent" ? "m84_algorithm" : "m85_science";
+  // Unmatched topics must NEVER inherit the physics projectile default: use their classified domain and a
+  // domain-appropriate M8.2 simulation instead.
+  const nonScienceDomain = detectedScience.matched ? null : classifyNonScienceTopicDomain(f);
+  const genericDomain = detectedScience.matched ? detectedScience.domain : nonScienceDomain ?? "science";
+  const modelId = detectedScience.matched
+    ? detectedScience.modelId
+    : (UNMATCHED_TOPIC_SIMULATION_BY_DOMAIN[nonScienceDomain ?? ""] ?? "sim_system_dynamics");
+  const engineSource: M87SceneModelBinding["engineSource"] = detectedScience.matched ? "m85_science" : "m82_simulation";
 
   if (/photosynthesis|quang hợp/i.test(topic)) {
     const photoConcepts = ["Light Reaction (H2O -> ATP + O2)", "Calvin Cycle (CO2 -> Glucose)", "Balanced Equation 6CO2 + 6H2O -> C6H12O6 + 6O2"];
@@ -3073,7 +3090,7 @@ export function buildSemanticExperiencePlan(
     semanticContext,
     title: `${topic} — Multi-Modal Interactive Experience`,
     description: `Semantically planned interactive experience for ${topic} powered by ${modelId}.`,
-    domain: detectedScience.domain || semanticContext.primaryDomain || "science",
+    domain: genericDomain || semanticContext.primaryDomain || "science",
     templateId,
     learningObjectives: objectives,
     scenes,
