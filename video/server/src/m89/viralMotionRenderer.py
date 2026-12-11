@@ -1254,6 +1254,72 @@ def _draw_stem_diagram(
             draw.ellipse([ccx - 8, ccy - 8, ccx + 8, ccy + 8], fill=(255, 255, 255), outline=col, width=3)
         return
 
+    if diagram_type == "loss_valley":
+        # Gradient Descent: convex U-shaped loss valley L(theta) with animated descent steps -> global minimum
+        gx0, gy0, gx1, gy1 = dx0 + 36, dy0 + 28, dx1 - 36, dy1 - 28
+        draw.line([(gx0, gy1), (gx1, gy1)], fill=(100, 116, 139), width=2)
+        draw.line([(gx0, gy0), (gx0, gy1)], fill=(100, 116, 139), width=2)
+        steps = 48
+        pts: List[Tuple[int, int]] = []
+        for i in range(steps + 1):
+            u = i / steps
+            s = (u - 0.5) * 2.0  # [-1, 1]
+            val = s * s  # convex parabola opening upward
+            x = int(lerp(gx0 + 10, gx1 - 10, u))
+            y = int(lerp(gy1 - 14, gy0 + 10, val))
+            pts.append((x, y))
+        draw.line(pts, fill=accent, width=4)
+        # Global minimum marker at bottom center
+        min_x, min_y = pts[steps // 2]
+        draw.ellipse([min_x - 7, min_y - 7, min_x + 7, min_y + 7], fill=mint, outline=(255, 255, 255), width=2)
+        # Animated gradient step trail descending from left wall -> bottom minimum
+        prog = ease_out_cubic(min(1.0, (t_norm * 1.15) % 1.0))
+        cur_u = lerp(0.10, 0.50, prog)
+        trail_n = 5
+        prev_pt: Optional[Tuple[int, int]] = None
+        for k in range(trail_n):
+            uk = lerp(0.10, cur_u, k / max(1, trail_n - 1))
+            sk = (uk - 0.5) * 2.0
+            px = int(lerp(gx0 + 10, gx1 - 10, uk))
+            py = int(lerp(gy1 - 14, gy0 + 10, sk * sk))
+            if prev_pt is not None:
+                draw.line([prev_pt, (px, py)], fill=gold, width=3)
+            r_dot = 9 if k == trail_n - 1 else 5
+            draw.ellipse([px - r_dot, py - r_dot, px + r_dot, py + r_dot], fill=gold if k == trail_n - 1 else rose, outline=(255, 255, 255), width=2 if k == trail_n - 1 else 1)
+            prev_pt = (px, py)
+        return
+
+    if diagram_type == "mandelbrot_set":
+        # Real vectorized escape-time Mandelbrot set heatmap with smooth zoom & glowing boundary
+        pad_m = 16
+        mw, mh = max(64, dw - 2 * pad_m), max(56, dh - 2 * pad_m)
+        rw, rh = min(260, mw), min(110, mh)
+        zoom = lerp(0.88, 1.55, ease_out_cubic(min(1.0, t_norm))) * (1.0 + 0.30 * scene_idx)
+        cx_c, cy_c = (-0.58, 0.0) if scene_idx == 0 else (-0.745, 0.115)
+        span_x = 3.4 / zoom
+        span_y = span_x * (rh / max(1, rw))
+        xs = np.linspace(cx_c - span_x * 0.5, cx_c + span_x * 0.5, rw, dtype=np.float32)
+        ys = np.linspace(cy_c - span_y * 0.5, cy_c + span_y * 0.5, rh, dtype=np.float32)
+        C = xs[None, :] + 1j * ys[:, None]
+        Z = np.zeros_like(C)
+        iters = np.zeros(C.shape, dtype=np.float32)
+        max_it = 28
+        for it in range(max_it):
+            mask = (Z.real * Z.real + Z.imag * Z.imag) <= 4.0
+            Z[mask] = Z[mask] * Z[mask] + C[mask]
+            iters[mask] = it + 1
+        norm = iters / float(max_it)
+        inside = iters >= max_it
+        # Deep indigo -> cyan -> gold palette matching MathBits theme
+        r_ch = np.where(inside, 6, np.clip(norm * 255 * 1.15, 8, 250)).astype(np.uint8)
+        g_ch = np.where(inside, 10, np.clip(np.sin(norm * math.pi) * 235 + 20, 14, 245)).astype(np.uint8)
+        b_ch = np.where(inside, 24, np.clip((1.0 - norm * 0.50) * 240, 36, 255)).astype(np.uint8)
+        rgb = np.stack([r_ch, g_ch, b_ch], axis=-1)
+        tile = Image.fromarray(rgb, mode="RGB").resize((mw, mh), Image.Resampling.BILINEAR)
+        draw._image.paste(tile, (dx0 + pad_m, dy0 + pad_m))
+        draw.rounded_rectangle([dx0 + pad_m, dy0 + pad_m, dx0 + pad_m + mw, dy0 + pad_m + mh], radius=10, outline=accent, width=2)
+        return
+
     if diagram_type == "dart_circle":
         # Monte Carlo Pi: unit square with inscribed quarter-circle + R2 quasi-random uniform darts & live pi estimate
         side = max(72, min(dw - 160, dh - 64))
@@ -1549,7 +1615,12 @@ def draw_concept_stage(
         lbl_l = fit_line(str(diag_labels[0]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         lbl_r = fit_line(str(diag_labels[1]), fonts["mono_xs"], max(80, (w - 2 * pad) // 2 - 20))
         if lbl_l:
-            draw.text((x0 + pad + 40, diag_top + 10), lbl_l, font=fonts["mono_xs"], fill=(203, 213, 225))
+            if diagram_type == "mandelbrot_set":
+                lb = draw.textbbox((0, 0), lbl_l, font=fonts["mono_xs"])
+                draw.rounded_rectangle([x0 + pad + 22, diag_top + 20, x0 + pad + 38 + (lb[2] - lb[0]), diag_top + 44], radius=6, fill=(8, 12, 24))
+                draw.text((x0 + pad + 30, diag_top + 22), lbl_l, font=fonts["mono_xs"], fill=(248, 250, 252))
+            else:
+                draw.text((x0 + pad + 40, diag_top + 10), lbl_l, font=fonts["mono_xs"], fill=(203, 213, 225))
         if lbl_r:
             rb = draw.textbbox((0, 0), lbl_r, font=fonts["mono_xs"])
             rw = rb[2] - rb[0]

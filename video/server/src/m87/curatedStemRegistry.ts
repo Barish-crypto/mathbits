@@ -18,8 +18,10 @@ export type CuratedDiagramType =
   | "tree_nodes"
   | "ring_hash"
   | "bell_curve"
+  | "loss_valley"
   | "wave_pulse"
   | "clusters"
+  | "mandelbrot_set"
   | "crypto_exchange"
   | "three_doors"
   | "dart_circle"
@@ -50,7 +52,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   central_limit_theorem: "bell_curve",
   catalyst_activation: "bell_curve",
   monte_carlo_pi: "dart_circle",
-  gradient_descent: "bell_curve",
+  gradient_descent: "loss_valley",
   doppler_effect: "wave_pulse",
   special_relativity: "wave_pulse",
   superconductivity: "wave_pulse",
@@ -59,7 +61,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
   diffusion_models: "clusters",
   q_learning: "clusters",
   cnn_convolution: "grid_kernel",
-  mandelbrot_fractal: "clusters",
+  mandelbrot_fractal: "mandelbrot_set",
   diffie_hellman: "crypto_exchange",
   zero_knowledge_proof: "crypto_exchange",
   elliptic_curve_crypto: "crypto_exchange",
