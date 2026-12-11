@@ -69,6 +69,17 @@ describe("pronunciation", () => {
     assert.match(s, /ây ai/i);
   });
 
+  it("expands Vietnamese STEM symbols and arrows for natural TTS speech", () => {
+    const s = expandPronunciation("SHA-256 đạt O(1) => tách H2O và CO2 -> O(n log n)", "vi");
+    assert.match(s, /ét hát ây hai năm sáu/i);
+    assert.match(s, /ô một/i);
+    assert.match(s, /dẫn tới/i);
+    assert.match(s, /hát hai ô/i);
+    assert.match(s, /xê ô hai/i);
+    assert.match(s, /ô nờ lốc nờ/i);
+    assert.ok(!s.includes("=>") && !s.includes("->"), `ASCII arrows should be spoken words, got: ${s}`);
+  });
+
   it("inserts pacing pauses", () => {
     const s = insertPacingPauses("Hello world. Next idea.", "en");
     assert.match(s, /…/);

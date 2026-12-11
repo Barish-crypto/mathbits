@@ -34,6 +34,17 @@ const VI_EXPANSIONS: Array<[RegExp, string]> = [
   [/\bSubscribe\b/g, "đăng ký"],
   [/\bvs\.?\b/gi, "versus"],
   [/(\d+)%/g, "$1 phần trăm"],
+  [/\s*=>\s*/g, " dẫn tới "],
+  [/\s*->\s*/g, " sang "],
+  [/\bO\(1\)/gi, "ô một"],
+  [/\bO\(log\s*2?\s*n\)/gi, "ô lốc nờ"],
+  [/\bO\(n\s*log\s*n\)/gi, "ô nờ lốc nờ"],
+  [/\bO\(n(?:\^2|²)\)/gi, "ô nờ bình"],
+  [/\bSHA-?256\b/gi, "ét hát ây hai năm sáu"],
+  [/\bmRNA\b/g, "em a en ây"],
+  [/\bDNA\b/g, "đi en ây"],
+  [/\bH2O\b/g, "hát hai ô"],
+  [/\bCO2\b/g, "xê ô hai"],
 ];
 
 const EN_EXPANSIONS: Array<[RegExp, string]> = [
