@@ -8,6 +8,8 @@ import { promisify } from "node:util";
 import { getFFmpegCommand, getFFprobeCommand } from "../utils/platform.js";
 import {
   TIKTOK_COVER_STILL_SEC,
+  TIKTOK_UPLOAD_AUDIO_BITRATE,
+  TIKTOK_UPLOAD_CRF,
   TIKTOK_UPLOAD_FPS,
   TIKTOK_UPLOAD_H,
   TIKTOK_UPLOAD_W,
@@ -124,5 +126,10 @@ describe("buildTikTokUploadVideo", { skip: ffmpegOk ? false : "ffmpeg not found 
       Math.abs(out.duration - expected) < 0.25,
       `duration ${out.duration} expected ~${expected}`
     );
+  });
+
+  it("uses crisp visually-lossless CRF (<=18) and 192k audio bitrate for TikTok upload", () => {
+    assert.ok(TIKTOK_UPLOAD_CRF <= 18, `expected TIKTOK_UPLOAD_CRF <= 18, got ${TIKTOK_UPLOAD_CRF}`);
+    assert.equal(TIKTOK_UPLOAD_AUDIO_BITRATE, "192k");
   });
 });

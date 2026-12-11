@@ -1284,6 +1284,7 @@ def _draw_process_flow(
     t: float,
     steps: List[str],
     fonts: Dict[str, ImageFont.FreeTypeFont],
+    t_norm: Optional[float] = None,
 ) -> None:
     """Animated 3-step process chain (scene 2 visual). Labels are the scene's own concept cards."""
     dx0, dy0, dx1, dy1 = box
@@ -1297,33 +1298,74 @@ def _draw_process_flow(
         items.append(f"Bước {len(items) + 1}")
     gap = max(34, int(dw * 0.06))
     nw = (dw - 2 * gap - 24) // 3
-    nh = min(dh - 60, 320) if dh > 320 else min(dh - 40, 200)
-    ny0 = dy0 + (dh - nh) // 2
-    active = int(t * 1.1) % 3
+    nh = min(dh - 110, 380) if dh > 380 else (min(dh - 70, 300) if dh > 280 else min(dh - 40, 200))
+    bar_reserve = 48 if dh > 320 else 28
+    ny0 = dy0 + max(36, (dh - bar_reserve - nh) // 2)
+    if t_norm is not None:
+        t_clamped = max(0.0, min(1.0, float(t_norm)))
+        active = min(2, int(min(0.999, t_clamped) * 3.0))
+    else:
+        t_clamped = (t * 0.35) % 1.0
+        active = int(t * 1.1) % 3
     spans = []
     for k in range(3):
         nx0 = dx0 + 12 + k * (nw + gap)
         nx1 = nx0 + nw
         spans.append((nx0, nx1))
         on = k == active
-        draw.rounded_rectangle([nx0, ny0, nx1, ny0 + nh], radius=14, fill=(15, 23, 42), outline=gold if on else mint, width=3 if on else 2)
+        done = k < active
+        if on:
+            halo = 3 + int(2 * (0.5 + 0.5 * math.sin(t * 4.0)))
+            draw.rounded_rectangle(
+                [nx0 - halo, ny0 - halo, nx1 + halo, ny0 + nh + halo],
+                radius=17,
+                outline=(110, 88, 16),
+                width=2,
+            )
+        card_fill = (22, 36, 66) if on else ((14, 34, 44) if done else (15, 23, 42))
+        card_outline = gold if on else (mint if done else slate)
+        draw.rounded_rectangle(
+            [nx0, ny0, nx1, ny0 + nh],
+            radius=14,
+            fill=card_fill,
+            outline=card_outline,
+            width=3 if on else 2,
+        )
         bx, by = nx0 + 28, ny0 + 28
-        draw.ellipse([bx - 17, by - 17, bx + 17, by + 17], fill=gold if on else mint)
+        draw.ellipse([bx - 17, by - 17, bx + 17, by + 17], fill=gold if on else (mint if done else (45, 62, 90)))
         num = str(k + 1)
         nb = draw.textbbox((0, 0), num, font=fonts["bold_sm"])
-        draw.text((bx - (nb[2] - nb[0]) // 2, by - (nb[3] - nb[1]) // 2 - nb[1]), num, font=fonts["bold_sm"], fill=(7, 13, 28))
+        draw.text(
+            (bx - (nb[2] - nb[0]) // 2, by - (nb[3] - nb[1]) // 2 - nb[1]),
+            num,
+            font=fonts["bold_sm"],
+            fill=(7, 13, 28) if (on or done) else (226, 232, 240),
+        )
         ly = by + 30
-        for ln in _wrap_fit(draw, items[k], fonts["reg_sm"], nw - 28, 4):
-            draw.text((nx0 + 14, ly), ln, font=fonts["reg_sm"], fill=(241, 245, 249))
+        txt_col = (248, 250, 252) if on else ((226, 232, 240) if done else (186, 200, 218))
+        for ln in _wrap_fit(draw, items[k], fonts["reg_sm"], nw - 28, 5):
+            draw.text((nx0 + 14, ly), ln, font=fonts["reg_sm"], fill=txt_col)
             ly += 30
     ay = ny0 + nh // 2
     for k in range(2):
         ax0 = spans[k][1] + 6
         ax1 = spans[k + 1][0] - 6
-        draw.line([(ax0, ay), (ax1, ay)], fill=slate, width=3)
-        draw.polygon([(ax1, ay), (ax1 - 12, ay - 8), (ax1 - 12, ay + 8)], fill=mint)
-        px = int(ax0 + (ax1 - ax0) * ((t * 0.8 + k * 0.5) % 1.0))
-        draw.ellipse([px - 6, ay - 6, px + 6, ay + 6], fill=gold)
+        conn_active = k < active or (k == active and active < 2)
+        draw.line([(ax0, ay), (ax1, ay)], fill=gold if k < active else slate, width=4 if k < active else 3)
+        draw.polygon([(ax1, ay), (ax1 - 12, ay - 8), (ax1 - 12, ay + 8)], fill=gold if k < active else mint)
+        px = int(ax0 + (ax1 - ax0) * ((t * 0.9 + k * 0.45) % 1.0))
+        draw.ellipse([px - 6, ay - 6, px + 6, ay + 6], fill=gold if conn_active else mint)
+    # Bottom 3-segment step progress bar (positioned above bottom-right diagram label)
+    if dh > 260:
+        bar_x0 = dx0 + 24
+        bar_x1 = dx1 - 24
+        bar_y = dy1 - 36
+        bar_w = max(40, bar_x1 - bar_x0)
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x1, bar_y + 7], radius=4, fill=(22, 32, 52))
+        fill_w = max(8, int(bar_w * t_clamped))
+        draw.rounded_rectangle([bar_x0, bar_y, bar_x0 + fill_w, bar_y + 7], radius=4, fill=gold)
+        dot_x = bar_x0 + fill_w
+        draw.ellipse([dot_x - 6, bar_y - 3, dot_x + 6, bar_y + 10], fill=(255, 248, 196), outline=gold, width=2)
 
 
 def _draw_stem_diagram(
@@ -3602,7 +3644,7 @@ def draw_concept_stage(
     diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
     concept_center = str(meta.get("conceptCenter") or "")
     if scene_role == 1:
-        _draw_process_flow(draw, diag_box, t, cards, fonts)
+        _draw_process_flow(draw, diag_box, t, cards, fonts, t_norm=t_norm)
     elif scene_role == 2 and diagram_type != "concept_map":
         _draw_stem_diagram(draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
                            concept_nodes=cards, concept_center=concept_center)

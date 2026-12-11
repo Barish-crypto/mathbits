@@ -487,4 +487,42 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       else process.env.AGENT_LLM = prev;
     }
   });
+
+  it("recordGrokVisionQa deduplicates repeated High/Medium findings in shared warnings", () => {
+    const warnings: string[] = [];
+    const session = new M811AgentSession({
+      jobId: "job-grok-dedupe-test",
+      userId: "owner-grok-dedupe-test",
+      warnings,
+    });
+    const qaResult = {
+      status: "WARN" as const,
+      model: "grok-4.3",
+      provider: "xai" as const,
+      framesReviewed: ["t_0_15s.jpg", "t_17_65s.jpg"],
+      findings: [
+        {
+          severity: "Medium" as const,
+          category: "layout" as const,
+          location: "Cảnh 3 / frame t_17_65s.jpg",
+          finding: "Thanh tiến trình bị lặp chữ",
+        },
+        {
+          severity: "Low" as const,
+          category: "localization" as const,
+          location: "Cảnh 1 / frame t_0_15s.jpg",
+          finding: "Thiếu dấu nhẹ",
+        },
+      ],
+      highCount: 0,
+      mediumCount: 1,
+      lowCount: 1,
+      reviewerSummary: "1 medium, 1 low",
+      checkedAt: new Date().toISOString(),
+    };
+    session.recordGrokVisionQa(qaResult);
+    session.recordGrokVisionQa(qaResult);
+    assert.equal(warnings.length, 1);
+    assert.match(warnings[0]!, /Grok Vision QA \[Medium\] layout \(Cảnh 3 \/ frame t_17_65s\.jpg\): Thanh tiến trình bị lặp chữ/);
+  });
 });

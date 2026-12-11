@@ -695,7 +695,11 @@ export class M811AgentSession {
     });
     for (const f of qa.findings) {
       if (f.severity === "High" || f.severity === "Medium") {
-        this.warnings.push(`Grok Vision QA [${f.severity}] ${f.category}: ${f.finding}`);
+        const loc = f.location ? ` (${f.location})` : "";
+        const msg = `Grok Vision QA [${f.severity}] ${f.category}${loc}: ${f.finding}`;
+        if (!this.warnings.some((w) => w.startsWith("Grok Vision QA [") && w.endsWith(`: ${f.finding}`))) {
+          this.warnings.push(msg);
+        }
       }
     }
     if (qa.status === "BLOCKED") {

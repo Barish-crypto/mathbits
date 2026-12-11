@@ -13,6 +13,8 @@ export const TIKTOK_UPLOAD_W = 1080;
 export const TIKTOK_UPLOAD_H = 1920;
 export const TIKTOK_UPLOAD_FPS = 60;
 export const TIKTOK_COVER_STILL_SEC = 1;
+export const TIKTOK_UPLOAD_CRF = 18;
+export const TIKTOK_UPLOAD_AUDIO_BITRATE = "192k";
 
 const SCALE_PAD = `scale=${TIKTOK_UPLOAD_W}:${TIKTOK_UPLOAD_H}:force_original_aspect_ratio=decrease,pad=${TIKTOK_UPLOAD_W}:${TIKTOK_UPLOAD_H}:(ow-iw)/2:(oh-ih)/2,setsar=1`;
 
@@ -133,6 +135,8 @@ export async function buildTikTokUploadVideo(params: {
     "libx264",
     "-preset",
     "veryfast",
+    "-crf",
+    String(TIKTOK_UPLOAD_CRF),
     "-profile:v",
     "high",
     "-pix_fmt",
@@ -142,7 +146,7 @@ export async function buildTikTokUploadVideo(params: {
     "-c:a",
     "aac",
     "-b:a",
-    "128k",
+    TIKTOK_UPLOAD_AUDIO_BITRATE,
     "-ar",
     "48000",
     "-ac",

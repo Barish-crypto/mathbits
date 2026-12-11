@@ -1183,7 +1183,12 @@ export class M811AutonomousCreatorService {
           }
           if (grokVisionQa.findings.length > 0) {
             for (const f of grokVisionQa.findings) {
-              job.warnings.push(`Grok Vision QA [${f.severity}] ${f.location}: ${f.finding}`);
+              const alreadyLogged = job.warnings.some(
+                (w) => w.startsWith("Grok Vision QA [") && w.endsWith(`: ${f.finding}`)
+              );
+              if (!alreadyLogged) {
+                job.warnings.push(`Grok Vision QA [${f.severity}] ${f.location}: ${f.finding}`);
+              }
             }
           }
           if (grokVisionQa.status === "BLOCKED") {
