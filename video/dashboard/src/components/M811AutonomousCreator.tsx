@@ -1338,6 +1338,59 @@ export function M811AutonomousCreator() {
                         )}
                       </div>
                     )}
+                    {currentJob.research &&
+                      currentJob.research.domainVerificationChecks.length > 0 && (
+                        <div
+                          data-testid="m811-create-domain-checks"
+                          className="rounded-lg border border-slate-800/80 bg-slate-950/40 px-3 py-2 space-y-1"
+                        >
+                          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                            Viral STEM domain checks
+                          </p>
+                          <ul className="space-y-0.5 text-slate-400">
+                            {currentJob.research.domainVerificationChecks
+                              .slice(0, 4)
+                              .map((check) => (
+                                <li key={check.checkId} className="flex gap-2">
+                                  <span
+                                    className={
+                                      check.passed ? "text-emerald-400" : "text-amber-300"
+                                    }
+                                  >
+                                    {check.passed ? "✓" : "!"}
+                                  </span>
+                                  <span>{check.statement}</span>
+                                </li>
+                              ))}
+                          </ul>
+                        </div>
+                      )}
+                    {currentJob.research &&
+                      currentJob.research.modelAssumptions.length > 0 && (
+                        <p
+                          data-testid="m811-create-model-assumptions"
+                          className="text-slate-500"
+                        >
+                          <strong>Viral STEM assumptions:</strong>{" "}
+                          {currentJob.research.modelAssumptions.slice(0, 3).join(" · ")}
+                          {currentJob.research.modelAssumptions.length > 3
+                            ? ` · +${currentJob.research.modelAssumptions.length - 3} more`
+                            : ""}
+                        </p>
+                      )}
+                    {currentJob.semanticTruth &&
+                      currentJob.semanticTruth.excludedConcepts.length > 0 && (
+                        <p
+                          data-testid="m811-create-excluded-concepts"
+                          className="text-slate-500"
+                        >
+                          <strong>Viral STEM excludes:</strong>{" "}
+                          {currentJob.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
+                        </p>
+                      )}
+                    <p data-testid="m811-create-scene-count" className="text-slate-500">
+                      <strong>Viral STEM scenes:</strong> {currentJob.sceneCount}
+                    </p>
                     {currentJob.skillRouting.length > 0 && (
                       <p
                         data-testid="m811-create-skill-routing"
