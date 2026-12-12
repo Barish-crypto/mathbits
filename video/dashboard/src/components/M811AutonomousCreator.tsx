@@ -2538,7 +2538,7 @@ export function M811AutonomousCreator() {
                         playsInline
                         preload="metadata"
                         aria-label="Viral STEM verified MP4 preview"
-                        title="Viral STEM verified MP4 preview (VALID artifact stream)"
+                        title="Viral STEM verified MP4 preview (Valid artifact stream)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
@@ -3685,7 +3685,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-history-no-mp4"
                             className="text-[11px] text-slate-500"
                           >
-                            No Viral STEM MP4
+                            No Valid Viral STEM MP4
                           </span>
                         )}
                       </div>

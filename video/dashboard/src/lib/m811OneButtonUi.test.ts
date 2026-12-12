@@ -1203,6 +1203,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /validationStatus === "INVALID"/);
     assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
+    assert.match(comp, /No Valid Viral STEM MP4/);
     assert.match(comp, /const itemCover = getValidCoverArtifact\(item\)/);
     assert.match(comp, /data-testid="m811-history-cover"/);
     assert.match(comp, /Viral STEM cover ·/);
@@ -1274,7 +1275,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(comp, /CREATE submitting Viral STEM Create request/);
-    assert.match(comp, /Viral STEM verified MP4 preview/);
+    assert.match(comp, /Viral STEM verified MP4 preview \(Valid artifact stream\)/);
     assert.match(comp, /Open Viral STEM cover PNG/);
     assert.match(comp, /Viral STEM paid API calls/);
     assert.match(comp, /memory RSS/);
