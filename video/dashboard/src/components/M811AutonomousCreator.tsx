@@ -1904,11 +1904,11 @@ export function M811AutonomousCreator() {
                           {Number.isFinite(currentJob.performance.totalDurationMs)
                             ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                             : "—"}{" "}
-                          · RSS {currentJob.performance.memoryRssMb} MB
+                          · memory RSS {currentJob.performance.memoryRssMb} MB
                           {typeof currentJob.performance.heapUsedMb === "number"
-                            ? ` · heap ${currentJob.performance.heapUsedMb} MB`
+                            ? ` · JS heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
-                          · Viral STEM paid APIs:{" "}
+                          · Viral STEM paid API calls:{" "}
                           {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
                             ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
@@ -3167,10 +3167,10 @@ export function M811AutonomousCreator() {
                                     ) || item.performance.providerPolicy
                                   }`,
                                   typeof item.performance.heapUsedMb === "number"
-                                    ? `heap ${item.performance.heapUsedMb} MB`
+                                    ? `JS heap ${item.performance.heapUsedMb} MB`
                                     : null,
                                   Number.isFinite(item.performance.memoryRssMb)
-                                    ? `rss ${item.performance.memoryRssMb} MB`
+                                    ? `memory RSS ${item.performance.memoryRssMb} MB`
                                     : null,
                                 ]
                                   .filter(Boolean)
@@ -3184,7 +3184,7 @@ export function M811AutonomousCreator() {
                                     }`
                                   : "Viral STEM paid: $0"}
                                 {typeof item.performance.heapUsedMb === "number"
-                                  ? ` · heap ${item.performance.heapUsedMb}MB`
+                                  ? ` · JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
                               </span>
                             )}

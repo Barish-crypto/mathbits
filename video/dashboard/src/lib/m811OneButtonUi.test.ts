@@ -1233,7 +1233,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE submitting Viral STEM Create request/);
     assert.match(comp, /Viral STEM verified MP4 preview/);
     assert.match(comp, /Open Viral STEM cover PNG/);
-    assert.match(comp, /Viral STEM paid APIs/);
+    assert.match(comp, /Viral STEM paid API calls/);
+    assert.match(comp, /memory RSS/);
+    assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
     assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM Create job poll/);
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
