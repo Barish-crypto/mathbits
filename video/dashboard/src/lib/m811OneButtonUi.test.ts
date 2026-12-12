@@ -120,7 +120,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE job wall-clock duration \(created → completed\)/
     );
     assert.match(comp, /data-testid="m811-create-research-facts"/);
-    assert.match(comp, /Valid 9:16 research facts/);
+    assert.match(comp, /Valid 9:16 CREATE research facts/);
     assert.match(
       comp,
       /possible fabricated citations were flagged and withheld from this job/
@@ -1542,6 +1542,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history research and assumptions titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-research"/);
+    assert.match(comp, /Valid 9:16 CREATE domain checks \$\{/);
+    assert.match(comp, /Valid 9:16 CREATE research facts for this gallery job/);
+    assert.match(comp, /data-testid="m811-history-assumptions"/);
+    assert.match(comp, /Valid 9:16 CREATE model assumptions:/);
   });
 
   it("Create history growth titles name CREATE metadata honesty", () => {

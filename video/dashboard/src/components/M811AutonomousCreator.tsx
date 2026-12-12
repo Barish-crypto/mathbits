@@ -3514,12 +3514,12 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-cyan-800/50 bg-cyan-950/30 px-2 py-0.5 text-cyan-200/90"
                                 title={
                                   item.research.domainVerificationChecks.length
-                                    ? `Valid 9:16 domain checks ${
+                                    ? `Valid 9:16 CREATE domain checks ${
                                         item.research.domainVerificationChecks.filter(
                                           (c) => c.passed,
                                         ).length
                                       }/${item.research.domainVerificationChecks.length} passed`
-                                    : "Valid 9:16 research facts"
+                                    : "Valid 9:16 CREATE research facts for this gallery job"
                                 }
                               >
                                 Valid 9:16 research: {item.research.establishedFacts.length} facts
@@ -3536,7 +3536,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-assumptions"
                               className="rounded-md border border-amber-800/40 bg-amber-950/30 px-2 py-0.5 text-amber-200/90"
-                              title={item.research.modelAssumptions.slice(0, 3).join(" · ")}
+                              title={`Valid 9:16 CREATE model assumptions: ${item.research.modelAssumptions.slice(0, 3).join(" · ")}`}
                             >
                               Valid 9:16 assumptions: {item.research.modelAssumptions.length}
                             </span>
