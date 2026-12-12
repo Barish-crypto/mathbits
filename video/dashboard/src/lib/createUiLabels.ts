@@ -208,6 +208,21 @@ export function formatCreateReleaseDecisionLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create providerPolicy codes for status/performance honesty. */
+export function formatCreateProviderPolicyLabel(
+  policy?: string | null
+): string | null {
+  const raw = String(policy || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase().replace(/\s+/g, "_");
+  if (key === "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") {
+    return "local/free preferred · $0 paid switch";
+  }
+  if (key === "LOCAL_FREE_ONLY") return "local/free only";
+  if (key === "PAID_ALLOWED" || key === "PAID_ENABLED") return "paid APIs allowed";
+  return raw.replace(/_/g, " ").toLowerCase();
+}
+
 /** Humanize Create modelsExecuted.engine codes for result/history strips. */
 export function formatCreateModelEngineLabel(engine?: string | null): string | null {
   const raw = String(engine || "").trim();

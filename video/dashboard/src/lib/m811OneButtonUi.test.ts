@@ -168,7 +168,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create output/);
     assert.match(comp, /Viral STEM verified artifacts/);
     assert.match(comp, /Open Viral STEM artifact/);
-    assert.match(comp, /Viral STEM · Local \/ Free/);
+    assert.match(comp, /formatCreateProviderPolicyLabel/);
+    assert.match(
+      readSrc("lib/createUiLabels.ts"),
+      /local\/free preferred · \$0 paid switch/
+    );
     assert.match(comp, /server\/data\/m811_autonomous\/artifacts\//);
     assert.match(comp, /data-testid="m811-create-feedback"/);
     assert.match(comp, /aria-busy=/);
@@ -369,6 +373,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateModelEngineLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateModelEngineLabel("local_llm"), "Local LLM");
     assert.equal(formatCreateModelEngineLabel("grok"), "Grok");
+    const { formatCreateProviderPolicyLabel } = await import("./createUiLabels.js");
+    assert.match(
+      formatCreateProviderPolicyLabel("LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") || "",
+      /local\/free preferred/
+    );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -847,7 +856,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /catalogTotalCount/);
     assert.match(comp, /remainingTopicsCount/);
     assert.match(comp, /data-testid="m811-create-provider-policy"/);
-    assert.match(comp, /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/);
+    assert.match(comp, /formatCreateProviderPolicyLabel/);
+    assert.match(
+      readSrc("lib/createUiLabels.ts"),
+      /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/
+    );
     assert.match(comp, /data-testid="m811-create-default-audio"/);
     assert.match(
       comp,
@@ -1004,7 +1017,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM paid: \$0/);
     assert.match(comp, /externalPaidApiCalls/);
     assert.match(comp, /estimatedPaidCostUsd/);
-    assert.match(comp, /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/);
+    assert.match(
+      readSrc("lib/createUiLabels.ts"),
+      /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/
+    );
     assert.match(comp, /data-testid="m811-history-error"/);
     assert.match(comp, /data-testid="m811-history-error-meta"/);
     assert.match(comp, /Viral STEM failed at/);
@@ -1102,6 +1118,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateSkillIdLabel/);
     assert.match(comp, /formatCreateLanguageLabel/);
     assert.match(comp, /formatCreateModelEngineLabel/);
+    assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
     assert.match(comp, /Viral STEM caption:/);

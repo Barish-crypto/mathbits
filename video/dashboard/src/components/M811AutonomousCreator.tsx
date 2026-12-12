@@ -15,6 +15,7 @@ import {
   formatCreateLanguageLabel,
   formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
+  formatCreateProviderPolicyLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
   formatCreateSkillIdLabel,
@@ -43,6 +44,7 @@ export {
   formatCreateLanguageLabel,
   formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
+  formatCreateProviderPolicyLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
   formatCreateSkillIdLabel,
@@ -1158,15 +1160,20 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-provider-policy"
             className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
             title={
-              statusData?.providerPolicy ||
-              "Viral STEM provider policy"
+              statusData?.providerPolicy
+                ? `Viral STEM policy: ${
+                    formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
+                    statusData.providerPolicy
+                  }`
+                : "Viral STEM provider policy"
             }
           >
-            {statusData?.providerPolicy === "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
-              ? "Viral STEM · Local / Free · $0 Paid APIs"
-              : statusData?.providerPolicy
-                ? `Viral STEM · ${statusData.providerPolicy}`
-                : "Viral STEM · Local / Free · $0 Paid APIs"}
+            {statusData?.providerPolicy
+              ? `Viral STEM · ${
+                  formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
+                  statusData.providerPolicy
+                }`
+              : "Viral STEM · local/free preferred · $0 paid switch"}
           </span>
           {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
             <span
@@ -1839,10 +1846,9 @@ export function M811AutonomousCreator() {
                         </p>
                         <p className="text-[11px] text-slate-500/90">
                           Viral STEM policy:{" "}
-                          {currentJob.performance.providerPolicy ===
-                          "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
-                            ? "local/free preferred · $0 paid switch"
-                            : currentJob.performance.providerPolicy}
+                          {formatCreateProviderPolicyLabel(
+                            currentJob.performance.providerPolicy
+                          ) || currentJob.performance.providerPolicy}
                         </p>
                         {currentJob.performance.stageDurationsMs &&
                           Object.keys(currentJob.performance.stageDurationsMs).length > 0 && (
@@ -3048,10 +3054,11 @@ export function M811AutonomousCreator() {
                                     : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
                                 }`}
                                 title={[
-                                  item.performance.providerPolicy ===
-                                  "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
-                                    ? "Viral STEM local/free preferred · $0 paid switch"
-                                    : `Viral STEM policy: ${item.performance.providerPolicy}`,
+                                  `Viral STEM policy: ${
+                                    formatCreateProviderPolicyLabel(
+                                      item.performance.providerPolicy
+                                    ) || item.performance.providerPolicy
+                                  }`,
                                   typeof item.performance.heapUsedMb === "number"
                                     ? `heap ${item.performance.heapUsedMb} MB`
                                     : null,
