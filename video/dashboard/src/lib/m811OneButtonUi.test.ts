@@ -854,8 +854,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-script-cta"/);
     assert.match(comp, /Viral STEM script CTA:/);
     assert.match(comp, /scriptPreview\.language/);
+    assert.match(comp, /data-testid="m811-create-agent-script-body"/);
+    assert.match(comp, /Viral STEM script body:/);
+    assert.match(comp, /scriptPreview\.body/);
     assert.match(comp, /data-testid="m811-create-agent-growth"/);
     assert.match(comp, /Viral STEM growth title:/);
+    assert.match(comp, /data-testid="m811-create-agent-growth-description"/);
+    assert.match(comp, /Viral STEM growth description:/);
+    assert.match(comp, /growthMetadata\.description/);
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
     assert.match(comp, /Viral STEM growth hashtags:/);
     assert.match(comp, /Viral STEM workflow:/);

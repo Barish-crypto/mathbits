@@ -1764,6 +1764,17 @@ export function M811AutonomousCreator() {
                         </span>
                       </p>
                     )}
+                    {currentJob.agentExecution.scriptPreview?.body && (
+                      <p
+                        data-testid="m811-create-agent-script-body"
+                        className="text-slate-500 leading-relaxed"
+                      >
+                        <strong className="text-slate-400">Viral STEM script body:</strong>{" "}
+                        {currentJob.agentExecution.scriptPreview.body.length > 180
+                          ? `${currentJob.agentExecution.scriptPreview.body.slice(0, 180)}…`
+                          : currentJob.agentExecution.scriptPreview.body}
+                      </p>
+                    )}
                     {currentJob.agentExecution.growthMetadata && (
                       <div
                         data-testid="m811-create-agent-growth"
@@ -1773,6 +1784,17 @@ export function M811AutonomousCreator() {
                           <p>
                             <strong>Viral STEM growth title:</strong>{" "}
                             {currentJob.agentExecution.growthMetadata.title}
+                          </p>
+                        )}
+                        {currentJob.agentExecution.growthMetadata.description && (
+                          <p
+                            data-testid="m811-create-agent-growth-description"
+                            className="text-[11px] text-sky-200/80 leading-relaxed"
+                          >
+                            Viral STEM growth description:{" "}
+                            {currentJob.agentExecution.growthMetadata.description.length > 160
+                              ? `${currentJob.agentExecution.growthMetadata.description.slice(0, 160)}…`
+                              : currentJob.agentExecution.growthMetadata.description}
                           </p>
                         )}
                         {currentJob.agentExecution.growthMetadata.hashtags?.length > 0 && (
