@@ -315,9 +315,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
-      /Replayed the same CREATE/
+      /existing Viral STEM Valid 9:16 job/
     );
-    assert.match(formatCreateDedupeNotice(""), /deduplicated \(existing job\)/);
+    assert.match(
+      formatCreateDedupeNotice(""),
+      /Viral STEM Valid 9:16 job deduplicated \(existing job\)/
+    );
     assert.match(
       formatCreateStartedNotice("Orbit Myth"),
       /Viral STEM Valid 9:16 job started — working on "Orbit Myth"/
@@ -808,7 +811,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
     assert.match(labels, /IDEMPOTENCY_REPLAY/);
     assert.match(labels, /Viral STEM Valid 9:16 job is already running/);
-    assert.match(labels, /existing Viral STEM job/);
+    assert.match(labels, /existing Viral STEM Valid 9:16 job/);
   });
 
   it("Create status pill uses Viral STEM Maintenance label", () => {

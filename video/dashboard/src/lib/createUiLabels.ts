@@ -615,10 +615,10 @@ export function formatCreateDedupeNotice(reason?: string | null): string {
     return "A Viral STEM Valid 9:16 job is already running — continuing that job (no duplicate started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
-    return "Replayed the same CREATE request — showing the existing Viral STEM job.";
+    return "Replayed the same CREATE request — showing the existing Viral STEM Valid 9:16 job.";
   }
-  if (!r) return "Viral STEM Create deduplicated (existing job).";
-  return `Viral STEM Create deduplicated (${r}).`;
+  if (!r) return "Viral STEM Valid 9:16 job deduplicated (existing job).";
+  return `Viral STEM Valid 9:16 job deduplicated (${r}).`;
 }
 
 /** Humanize CREATE started notice (topic known or still selecting). */
