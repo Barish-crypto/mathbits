@@ -31,8 +31,8 @@ export function viralFormatHashtags(format: GrowthContentFormat | undefined, vi:
   }
   if (format === "surprising_number") {
     return vi
-      ? ["#MotConSo", "#STEMShock", "#hocnhanh"]
-      : ["#ShockingNumber", "#STEMShock", "#learnontiktok"];
+      ? ["#MotConSo", "#STEMShock", "#STEMViral", "#hocnhanh"]
+      : ["#ShockingNumber", "#STEMShock", "#STEMViral", "#learnontiktok"];
   }
   return [];
 }
@@ -93,7 +93,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.4.1";
+  version = "1.4.2";
   timeoutMs = 60000;
   maxRetries = 2;
 

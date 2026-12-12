@@ -200,6 +200,12 @@ export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat)
   return 12;
 }
 
+/** Duck BGM under voice — viral formats sit quieter so hooks stay intelligible. */
+export function resolveViralBgmDuckVolume(contentFormat?: CuratedContentFormat): number {
+  if (isViralContentFormat(contentFormat)) return 0.16;
+  return 0.22;
+}
+
 /**
  * Build a local $0 FFmpeg lavfi filter producing subtle crisp transition chimes at each scene boundary.
  * Returns null when there is only 1 scene.
@@ -557,8 +563,9 @@ export async function renderExperienceToMp4(params: {
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
       if (voicePath) {
+        const bgmDuck = resolveViralBgmDuckVolume(viralFormat);
         const filterParts: string[] = [
-          `[1:a]volume=0.22,afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
+          `[1:a]volume=${bgmDuck.toFixed(2)},afade=t=in:st=0:d=0.35,afade=t=out:st=${fadeOutSt}:d=${fadeOutDur.toFixed(2)},apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[bgm]`,
           `[2:a]volume=1.0,apad=whole_dur=${effectiveTotalDurationSec.toFixed(3)}[vo]`,
         ];
         let mixInputs = "[bgm][vo]";

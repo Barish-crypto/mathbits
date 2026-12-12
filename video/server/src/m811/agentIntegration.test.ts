@@ -678,6 +678,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
 
       assert.ok(viralFormatHashtags("myth_vs_fact", true).includes("#LamTuongVsSuThat"));
       assert.ok(viralFormatHashtags("quiz_reveal", true).includes("#ThuThach2Giay"));
+      assert.ok(viralFormatHashtags("surprising_number", true).includes("#MotConSo"));
+      assert.ok(viralFormatHashtags("surprising_number", true).includes("#STEMViral"));
       assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /lầm tưởng/i);
 
       const myth = await growth.execute(

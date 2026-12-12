@@ -26,6 +26,7 @@ import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, 
 import {
   buildSceneVoiceoverText,
   buildTransitionSfxFilter,
+  resolveViralBgmDuckVolume,
   resolveViralTtsRatePercent,
 } from "./videoExporter.js";
 
@@ -1089,6 +1090,8 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralTtsRatePercent("surprising_number"), 18);
     assert.equal(resolveViralTtsRatePercent("explainer"), 12);
     assert.equal(resolveViralTtsRatePercent(undefined), 12);
+    assert.equal(resolveViralBgmDuckVolume("quiz_reveal"), 0.16);
+    assert.equal(resolveViralBgmDuckVolume("explainer"), 0.22);
     const voPlan = buildSemanticExperiencePlan("ISS Microgravity Myth");
     const voText = buildSceneVoiceoverText(
       { topic: "ISS Microgravity Myth", title: voPlan.title, domain: "astronomy", scenes: voPlan.scenes } as any,
