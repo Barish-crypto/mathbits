@@ -421,6 +421,17 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(profile!.targetDurationSec, 18);
     assert.equal(profile!.aspectRatio, "9:16");
     assert.equal(profile!.sfxBeats.length, 3);
+    assert.deepEqual(profile!.sfxBeats, ["whoosh", "impact", "ding"]);
+    const quizProfile = resolveViralComposeProfile({
+      topic: "Vacuum Fall Feather vs Hammer Quiz",
+      contentFormat: "quiz_reveal",
+    });
+    assert.deepEqual(quizProfile!.sfxBeats, ["whoosh", "reveal", "ding"]);
+    const numberProfile = resolveViralComposeProfile({
+      topic: "Neutron Star Teaspoon 110 Mt Number",
+      contentFormat: "surprising_number",
+    });
+    assert.deepEqual(numberProfile!.sfxBeats, ["impact", "whoosh", "ding"]);
     assert.equal(resolveViralComposeProfile({ topic: "Huffman Coding Compression" }), null);
 
     const agent = new VideoGeneratorAgent();
@@ -441,6 +452,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(res.data!.composeProfile);
     assert.equal(res.data!.composeProfile!.contentFormat, "quiz_reveal");
     assert.equal(res.data!.composeProfile!.audioMode, "voice_and_music");
+    assert.deepEqual(res.data!.composeProfile!.sfxBeats, ["whoosh", "reveal", "ding"]);
     assert.equal(res.data!.clips.length, 3);
     assert.ok(res.data!.clips.every((c) => c.provider === "mock_viral_compose"));
   });

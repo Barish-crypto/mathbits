@@ -49,12 +49,13 @@ export function resolveViralComposeProfile(params: {
       : 18,
     format
   );
+  // Format-specific beat arc so exporters/SFX profiles stay distinct across viral types.
   const sfxBeats: [ViralSfxBeat, ViralSfxBeat, ViralSfxBeat] =
     format === "quiz_reveal"
       ? ["whoosh", "reveal", "ding"]
       : format === "surprising_number"
         ? ["impact", "whoosh", "ding"]
-        : ["impact", "whoosh", "ding"];
+        : ["whoosh", "impact", "ding"]; // myth_vs_fact: open soft → proof hit → payoff
   return {
     contentFormat: format!,
     audioMode: "voice_and_music",
@@ -91,7 +92,7 @@ export interface VideoGeneratorOutput {
 
 export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGeneratorOutput> {
   name = "VideoGeneratorAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 300000;
   maxRetries = 3;
 
