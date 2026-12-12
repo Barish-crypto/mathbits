@@ -144,7 +144,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /QUICK_ACCESS_HUB/);
     assert.match(comp, /Download Valid Viral STEM MP4/);
     assert.match(comp, /Verified Viral STEM MP4/);
-    assert.match(comp, /Download Viral STEM Cover/);
+    assert.match(comp, /Download Valid Viral STEM Cover/);
+    assert.match(comp, /Download Valid Viral STEM cover PNG/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
     assert.match(comp, /Idempotency-Key/);
     assert.match(comp, /formatCreateAudioLabel/);

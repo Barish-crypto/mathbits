@@ -2522,10 +2522,10 @@ export function M811AutonomousCreator() {
                         <a
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           download={coverArt.fileName}
-                          aria-label="Download Viral STEM cover PNG"
+                          aria-label="Download Valid Viral STEM cover PNG"
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
                         >
-                          Download Viral STEM Cover
+                          Download Valid Viral STEM Cover
                         </a>
                       )}
                     </div>
