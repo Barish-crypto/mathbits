@@ -725,7 +725,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("Subtitle auto-repair: cue timing"),
-      /Valid 9:16 CREATE captions stay readable/
+      /Valid 9:16 CREATE subtitles were auto-repaired so captions stay readable/
     );
     assert.match(
       formatCreateWarningLabel("QA frame extraction before Grok Vision QA warning: boom"),
@@ -741,7 +741,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
-      /Valid 9:16 CREATE finished without requiring publish/
+      /Valid 9:16 CREATE TikTok publish warned — finished without requiring publish/
     );
     assert.match(
       formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
