@@ -37,9 +37,9 @@ export function formatCreateAudioLabel(params: {
 export function formatCreateContentFormatLabel(
   format?: string | null
 ): string | null {
-  if (format === "myth_vs_fact") return "Valid 9:16 Myth vs Fact";
-  if (format === "quiz_reveal") return "Valid 9:16 Quiz Reveal";
-  if (format === "surprising_number") return "Valid 9:16 Surprising Number";
+  if (format === "myth_vs_fact") return "Valid 9:16 CREATE Myth vs Fact";
+  if (format === "quiz_reveal") return "Valid 9:16 CREATE Quiz Reveal";
+  if (format === "surprising_number") return "Valid 9:16 CREATE Surprising Number";
   return null;
 }
 
@@ -65,9 +65,9 @@ export function formatCreateViralFormatMixLabel(
     const rm = Number(remaining.myth_vs_fact) || 0;
     const rq = Number(remaining.quiz_reveal) || 0;
     const rn = Number(remaining.surprising_number) || 0;
-    return `Valid 9:16 mix · ${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
+    return `Valid 9:16 CREATE mix · ${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
   }
-  return `Valid 9:16 mix · ${myth} myth · ${quiz} quiz · ${number} number`;
+  return `Valid 9:16 CREATE mix · ${myth} myth · ${quiz} quiz · ${number} number`;
 }
 
 /** Idle Create viral-pool pill: remaining vs total, with rotation honesty at 0. */
@@ -85,17 +85,17 @@ export function formatCreateViralPoolLabel(params: {
     const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
     if (left <= 0) {
       return curatedRotate
-        ? `Valid 9:16 pool · 0/${total} left · curated rotate`
-        : `Valid 9:16 pool · 0/${total} left · rotating`;
+        ? `Valid 9:16 CREATE pool · 0/${total} left · curated rotate`
+        : `Valid 9:16 CREATE pool · 0/${total} left · rotating`;
     }
-    if (left <= 3) return `Valid 9:16 pool · ${left}/${total} left · low`;
+    if (left <= 3) return `Valid 9:16 CREATE pool · ${left}/${total} left · low`;
     return curatedRotate
-      ? `Valid 9:16 pool · ${left}/${total} left · curated`
-      : `Valid 9:16 pool · ${left}/${total} left`;
+      ? `Valid 9:16 CREATE pool · ${left}/${total} left · curated`
+      : `Valid 9:16 CREATE pool · ${left}/${total} left`;
   }
   return curatedRotate
-    ? `Valid 9:16 pool · ${total} topics · curated rotate`
-    : `Valid 9:16 pool · ${total} topics`;
+    ? `Valid 9:16 CREATE pool · ${total} topics · curated rotate`
+    : `Valid 9:16 CREATE pool · ${total} topics`;
 }
 
 /** Title/tooltip for Create viral-pool pill (API viralPoolMode honesty). */
@@ -108,7 +108,7 @@ export function formatCreateViralPoolTitle(params: {
   if (params.viralPoolMode === "catalog_exhaust") {
     return "Valid 9:16 CREATE uses the broader catalog and fails loudly when topics are exhausted (no silent rotate).";
   }
-  return "Valid 9:16 topic pool for one-click CREATE jobs.";
+  return "Valid 9:16 CREATE topic pool for one-click CREATE jobs.";
 }
 
 /** Amber tone when Create viral pool is low or rotating. */

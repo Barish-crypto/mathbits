@@ -339,11 +339,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       }),
       "Valid 9:16 Voice fallback · Music Only — Orbit Pulse"
     );
-    assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Valid 9:16 Myth vs Fact");
-    assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Valid 9:16 Quiz Reveal");
+    assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Valid 9:16 CREATE Myth vs Fact");
+    assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Valid 9:16 CREATE Quiz Reveal");
     assert.equal(
       formatCreateContentFormatLabel("surprising_number"),
-      "Valid 9:16 Surprising Number"
+      "Valid 9:16 CREATE Surprising Number"
     );
     assert.equal(formatCreateContentFormatLabel("explainer"), null);
     assert.equal(formatCreateContentFormatLabel(undefined), null);
@@ -611,7 +611,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         viralRemainingTopicsCount: 12,
         viralPoolMode: "curated_rotate",
       }),
-      "Valid 9:16 pool · 12/39 left · curated"
+      "Valid 9:16 CREATE pool · 12/39 left · curated"
     );
     assert.equal(
       formatCreateViralPoolLabel({
@@ -619,7 +619,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         viralRemainingTopicsCount: 0,
         viralPoolMode: "curated_rotate",
       }),
-      "Valid 9:16 pool · 0/39 left · curated rotate"
+      "Valid 9:16 CREATE pool · 0/39 left · curated rotate"
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
@@ -679,19 +679,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 12 }),
-      "Valid 9:16 pool · 12/39 left"
+      "Valid 9:16 CREATE pool · 12/39 left"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 3 }),
-      "Valid 9:16 pool · 3/39 left · low"
+      "Valid 9:16 CREATE pool · 3/39 left · low"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 0 }),
-      "Valid 9:16 pool · 0/39 left · rotating"
+      "Valid 9:16 CREATE pool · 0/39 left · rotating"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39 }),
-      "Valid 9:16 pool · 39 topics"
+      "Valid 9:16 CREATE pool · 39 topics"
     );
     assert.equal(isCreateViralPoolLow(3), true);
     assert.equal(isCreateViralPoolLow(4), false);
@@ -718,14 +718,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         quiz_reveal: 11,
         surprising_number: 12,
       }),
-      "Valid 9:16 mix · 16 myth · 11 quiz · 12 number"
+      "Valid 9:16 CREATE mix · 16 myth · 11 quiz · 12 number"
     );
     assert.equal(
       formatCreateViralFormatMixLabel(
         { myth_vs_fact: 16, quiz_reveal: 11, surprising_number: 12 },
         { myth_vs_fact: 12, quiz_reveal: 8, surprising_number: 9 }
       ),
-      "Valid 9:16 mix · 12/16 myth · 8/11 quiz · 9/12 number"
+      "Valid 9:16 CREATE mix · 12/16 myth · 8/11 quiz · 9/12 number"
     );
     assert.equal(formatCreateViralFormatMixLabel(null), null);
   });
