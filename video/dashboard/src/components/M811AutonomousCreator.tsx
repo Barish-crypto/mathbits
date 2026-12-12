@@ -2597,7 +2597,7 @@ export function M811AutonomousCreator() {
                           ? ` · ${formatCreateAudioModeLabel(videoArtifact.mediaDetails?.audioMode)}`
                           : ""}
                         {" · "}
-                        sha256:{videoArtifact.sha256.slice(0, 12)}
+                        CREATE sha256:{videoArtifact.sha256.slice(0, 12)}
                         {" · "}
                         {formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
                           videoArtifact.validationStatus}
@@ -2672,7 +2672,7 @@ export function M811AutonomousCreator() {
                               ? ` · ${coverArt.mediaDetails.width}×${coverArt.mediaDetails.height}`
                               : ""}
                             {" · "}
-                            sha256:{coverArt.sha256.slice(0, 12)}
+                            CREATE sha256:{coverArt.sha256.slice(0, 12)}
                           </div>
                         </div>
                       </div>
@@ -3280,7 +3280,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-duration"
                                 className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-400"
-                                title="Valid 9:16 CREATE job wall-clock duration (created → completed)"
+                                title="Valid 9:16 CREATE job wall-clock duration (CREATE created → CREATE completed)"
                               >
                                 {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>

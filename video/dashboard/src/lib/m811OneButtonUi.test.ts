@@ -125,7 +125,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-duration"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE job wall-clock duration \(created → completed\)/
+      /Valid 9:16 CREATE job wall-clock duration \(CREATE created → CREATE completed\)/
     );
     assert.match(comp, /data-testid="m811-create-research-facts"/);
     assert.match(comp, /Valid 9:16 CREATE research facts/);
@@ -1945,6 +1945,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-video-meta"/);
     assert.match(comp, /Valid 9:16 CREATE MP4 sha256:/);
+    assert.match(comp, /CREATE sha256:\{videoArtifact\.sha256\.slice\(0, 12\)\}/);
+    assert.match(comp, /CREATE sha256:\{coverArt\.sha256\.slice\(0, 12\)\}/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /Valid 9:16 CREATE job \$\{currentJob\.jobId\}/);
   });
@@ -2121,7 +2123,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE job wall-clock duration \(created → completed\)/
+      /Valid 9:16 CREATE job wall-clock duration \(CREATE created → CREATE completed\)/
     );
     assert.match(
       comp,
