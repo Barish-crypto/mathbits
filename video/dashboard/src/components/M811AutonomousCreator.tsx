@@ -1793,12 +1793,14 @@ export function M811AutonomousCreator() {
                             : currentJob.quality.evidenceCoverage
                           ).toFixed(1)}%`
                         : "—"}{" "}
-                      · <strong>Critical failures:</strong>{" "}
+                      · <strong>CREATE critical failures:</strong>{" "}
                       {currentJob.quality.criticalFailureCount} ·{" "}
                       <strong>Valid 9:16 CREATE warnings:</strong> {currentJob.quality.warningCount} ·{" "}
-                      <strong>Self-repairs applied:</strong>{" "}
+                      <strong>CREATE self-repairs applied:</strong>{" "}
                       {currentJob.quality.repairsApplied}
-                      {currentJob.quality.revalidated ? " · revalidated after repair" : ""}
+                      {currentJob.quality.revalidated
+                        ? " · CREATE revalidated after repair"
+                        : ""}
                     </p>
                     {currentJob.quality.reportId && (
                       <p
@@ -2453,8 +2455,8 @@ export function M811AutonomousCreator() {
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
                           Valid 9:16 CREATE TikTok cover:{" "}
                           {currentJob.tiktokAutoPublish.coverApplied
-                            ? "Cover applied"
-                            : "Original MP4 frame"}
+                            ? "CREATE cover applied"
+                            : "CREATE original MP4 frame"}
                         </span>
                       </div>
                       <p
@@ -3008,7 +3010,7 @@ export function M811AutonomousCreator() {
                                           : Math.round(item.quality.evidenceCoverage)
                                       }%`
                                     : ""
-                                }${item.quality.revalidated ? " · revalidated" : ""}`}
+                                }${item.quality.revalidated ? " · CREATE revalidated" : ""}`}
                               >
                                 Valid 9:16 CREATE{" "}
                                 {formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
@@ -3019,12 +3021,12 @@ export function M811AutonomousCreator() {
                                   ? ` · ${item.quality.warningCount}w`
                                   : ""}
                                 {item.quality.criticalFailureCount > 0
-                                  ? ` · ${item.quality.criticalFailureCount} critical`
+                                  ? ` · ${item.quality.criticalFailureCount} CREATE critical`
                                   : ""}
                                 {item.quality.repairsApplied > 0
-                                  ? ` · ${item.quality.repairsApplied} repairs`
+                                  ? ` · ${item.quality.repairsApplied} CREATE repairs`
                                   : ""}
-                                {item.quality.revalidated ? " · revalidated" : ""}
+                                {item.quality.revalidated ? " · CREATE revalidated" : ""}
                               </span>
                             )}
                             {item.agentExecution && (
@@ -3155,8 +3157,8 @@ export function M811AutonomousCreator() {
                                     : null,
                                   typeof item.tiktokAutoPublish.coverApplied === "boolean"
                                     ? item.tiktokAutoPublish.coverApplied
-                                      ? "cover applied"
-                                      : "original MP4 cover"
+                                      ? "CREATE cover applied"
+                                      : "CREATE original MP4 cover"
                                     : null,
                                 ]
                                   .filter(Boolean)
@@ -3179,8 +3181,8 @@ export function M811AutonomousCreator() {
                                   : ""}
                                 {typeof item.tiktokAutoPublish.coverApplied === "boolean"
                                   ? item.tiktokAutoPublish.coverApplied
-                                    ? " · cover applied"
-                                    : " · original MP4 frame"
+                                    ? " · CREATE cover applied"
+                                    : " · CREATE original MP4 frame"
                                   : ""}
                               </span>
                             )}
