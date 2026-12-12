@@ -652,7 +652,7 @@ export function formatCreateHttpNotice(params: {
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();
   if (r === "ACTIVE_LOCK_DEDUP") {
-    return "A Valid 9:16 CREATE job is already running — continuing that job (no duplicate started).";
+    return "A Valid 9:16 CREATE job is already running — continuing that CREATE job (no duplicate CREATE started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
     return "Replayed the same CREATE request — showing the existing Valid 9:16 CREATE job.";
@@ -665,7 +665,7 @@ export function formatCreateDedupeNotice(reason?: string | null): string {
 export function formatCreateStartedNotice(selectedTopic?: string | null): string {
   const topic = String(selectedTopic || "").trim();
   if (topic) return `Valid 9:16 CREATE started — working on "${topic}".`;
-  return "Valid 9:16 CREATE started — selecting topic, then research → render.";
+  return "Valid 9:16 CREATE started — CREATE selecting topic, then CREATE research → CREATE render.";
 }
 
 /** Humanize Create job error messages for history cards and notices. */
@@ -729,7 +729,7 @@ export function formatCreateJobErrorMessage(
     return "Valid 9:16 CREATE Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
-    return "Valid 9:16 CREATE export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
+    return "Valid 9:16 CREATE export packaging failed — Valid CREATE MP4 preview may still be available; press CREATE to retry this job.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
     return "Valid 9:16 CREATE was cancelled — press CREATE when ready for a new job.";

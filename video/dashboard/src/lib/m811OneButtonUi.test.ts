@@ -380,7 +380,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateDedupeNotice("ACTIVE_LOCK_DEDUP"),
-      /Valid 9:16 CREATE job is already running/
+      /continuing that CREATE job \(no duplicate CREATE started\)/
     );
     assert.match(
       formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
@@ -396,7 +396,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateStartedNotice(null),
-      /Valid 9:16 CREATE started — selecting topic/
+      /Valid 9:16 CREATE started — CREATE selecting topic, then CREATE research → CREATE render/
     );
     const { formatCreateHttpNotice, formatCreatePipelineStageLabel } = await import(
       "./createUiLabels.js"
@@ -719,7 +719,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
-      /Valid 9:16 CREATE export packaging failed.*Valid MP4 preview may still be available.*retry this job/
+      /Valid 9:16 CREATE export packaging failed.*Valid CREATE MP4 preview may still be available.*retry this job/
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
