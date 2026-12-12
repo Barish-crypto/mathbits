@@ -963,7 +963,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
     assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
     assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked/);
-    assert.match(comp, /CREATE disabled — Valid 9:16 jobs paused for maintenance/);
+    assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance/);
     assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
     assert.match(
       readSrc("lib/createUiLabels.ts"),

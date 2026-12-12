@@ -1007,7 +1007,7 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE disabled — Valid 9:16 jobs paused for maintenance"
+                  ? "CREATE locked — Valid 9:16 jobs paused for maintenance"
                   : loadingStatus
                     ? "CREATE locked — loading Valid 9:16 job status"
                     : submitting
