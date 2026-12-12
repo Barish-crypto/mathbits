@@ -1022,7 +1022,7 @@ export function M811AutonomousCreator() {
           >
             <strong>Valid 9:16 CREATE Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back."}
+              "Valid 9:16 CREATE is paused for CREATE Maintenance — one-click CREATE stays locked; C ignored until CREATE is back."}
           </div>
         )}
 
@@ -1046,7 +1046,7 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
-                  ? "CREATE locked — Valid 9:16 CREATE paused for maintenance; C ignored"
+                  ? "CREATE locked — Valid 9:16 CREATE paused for CREATE Maintenance; C ignored"
                   : loadingStatus
                     ? "CREATE locked — loading Valid 9:16 CREATE status; C ignored"
                     : submitting
@@ -1057,7 +1057,7 @@ export function M811AutonomousCreator() {
               }
               title={
                 isMaintenance
-                  ? "Valid 9:16 CREATE paused for maintenance; C ignored"
+                  ? "Valid 9:16 CREATE paused for CREATE Maintenance; C ignored"
                   : loadingStatus
                     ? "Loading Valid 9:16 CREATE status — CREATE locked; C ignored…"
                     : submitting
