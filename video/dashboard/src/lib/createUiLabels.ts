@@ -179,7 +179,7 @@ export function formatCreateJobStateLabel(state?: string | null): string | null 
     case "QUEUED":
       return "CREATE queued";
     case "SELECTING_TOPIC":
-      return "Selecting CREATE topic";
+      return "CREATE selecting topic";
     case "RESEARCHING":
       return "CREATE researching";
     case "PLANNING":
