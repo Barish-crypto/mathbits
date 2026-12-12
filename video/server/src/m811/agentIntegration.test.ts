@@ -386,6 +386,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       resolveM811AudioMode({ topic: "Huffman Coding Compression", envAudioMode: "voice_and_music" }),
       "voice_and_music"
     );
+    // Create pre-topic seed: viral-first defaults to voice+music (no Music Only flash).
+    assert.equal(
+      resolveM811AudioMode({ preferViralFormats: true, envAudioMode: "" }),
+      "voice_and_music"
+    );
+    assert.equal(
+      resolveM811AudioMode({ preferViralFormats: false, envAudioMode: "" }),
+      "music_only"
+    );
+    assert.equal(
+      resolveM811AudioMode({ preferViralFormats: true, envAudioMode: "music_only" }),
+      "music_only"
+    );
   });
 
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {

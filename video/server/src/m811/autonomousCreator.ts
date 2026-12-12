@@ -463,6 +463,16 @@ export class M811AutonomousCreatorService {
 
     const now = new Date().toISOString();
     const jobId = `m811_job_${Date.now()}_${crypto.randomBytes(3).toString("hex")}`;
+    // Seed Create audio before topic select so viral-first UI never flashes "Music Only".
+    const preferViralFormatsSeed = resolveM811PreferViral({
+      explicit: opts.preferViralFormats,
+      envPreferViral: process.env.M811_PREFER_VIRAL,
+    });
+    const seededAudioMode = resolveM811AudioMode({
+      explicit: opts.audioMode,
+      envAudioMode: process.env.M811_AUDIO_MODE,
+      preferViralFormats: preferViralFormatsSeed,
+    });
     const job: M811AutonomousJob = {
       schemaVersion: M811_SCHEMA_VERSION,
       jobId,
@@ -482,7 +492,7 @@ export class M811AutonomousCreatorService {
       modelsExecuted: [],
       sceneCount: 0,
       audioSubtitleStatus: {
-        audioMode: "music_only",
+        audioMode: seededAudioMode,
         voiceUsed: false,
         musicTrackTitle: null,
         musicProvider: null,
@@ -639,6 +649,7 @@ export class M811AutonomousCreatorService {
         explicit: opts.audioMode,
         topic: selection.selectedTopic,
         envAudioMode: process.env.M811_AUDIO_MODE,
+        preferViralFormats,
       });
       const agentLanguage = "vi";
       const agentDurationTargetSec = 18;

@@ -42,6 +42,8 @@ export function resolveM811AudioMode(params: {
   explicit?: "music_only" | "voice_and_music" | string | null;
   topic?: string;
   envAudioMode?: string | null;
+  /** When topic is not chosen yet, viral-first Create seeds voice+music so UI does not flash Music Only. */
+  preferViralFormats?: boolean | null;
 }): "music_only" | "voice_and_music" {
   if (params.explicit === "voice_and_music" || params.explicit === "music_only") {
     return params.explicit;
@@ -53,6 +55,7 @@ export function resolveM811AudioMode(params: {
     const format = findCuratedStemSpec(params.topic)?.contentFormat;
     if (isViralContentFormat(format)) return "voice_and_music";
   }
+  if (params.preferViralFormats === true) return "voice_and_music";
   return "music_only";
 }
 

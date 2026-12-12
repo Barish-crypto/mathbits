@@ -255,6 +255,8 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
       produceVideo: false,
     });
     assert.equal(first.deduplicated, false);
+    // Create viral-first seed: UI must not flash Music Only before topic select.
+    assert.equal(first.job.audioSubtitleStatus.audioMode, "voice_and_music");
 
     // Immediate rapid second click while first is active -> deduplicated by atomic tenant lock!
     const rapidSecond = await svc.triggerAutonomousCreate({
