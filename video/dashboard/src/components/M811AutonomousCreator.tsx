@@ -3170,7 +3170,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-duration"
                                 className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-400"
-                                title="Viral STEM Create duration"
+                                title="Viral STEM job duration"
                               >
                                 {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>

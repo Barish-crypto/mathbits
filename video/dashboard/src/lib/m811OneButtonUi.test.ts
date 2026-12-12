@@ -99,7 +99,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM music:/);
     assert.match(comp, /Viral STEM license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
-    assert.match(comp, /Viral STEM Create duration/);
+    assert.match(comp, /Viral STEM job duration/);
     assert.match(comp, /data-testid="m811-create-research-facts"/);
     assert.match(comp, /Viral STEM research facts/);
     assert.match(comp, /fabricated citations were flagged/);
