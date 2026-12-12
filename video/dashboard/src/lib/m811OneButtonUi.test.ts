@@ -1270,8 +1270,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM Funnel \(1\)/);
-    assert.match(comp, /Viral STEM SaaS \(3\)/);
+    assert.match(comp, /Funnel \(Mode 1\)/);
+    assert.match(comp, /SaaS \(Mode 3\)/);
     assert.match(comp, /Viral STEM Singularity/);
     assert.match(comp, /formatCreateSingularityProfileLabel/);
     assert.match(comp, /formatCreateSingularityTargetLabel/);

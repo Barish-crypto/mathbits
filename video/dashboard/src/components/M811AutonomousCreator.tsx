@@ -858,7 +858,7 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">Viral STEM Funnel (1)</span>
+                <span className="font-semibold text-slate-200">Funnel (Mode 1)</span>
                 <span
                   className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
                     revenueStatus?.funnel.productConfigured
@@ -890,7 +890,7 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
             >
               <div className="flex items-center justify-between gap-2">
-                <span className="font-semibold text-slate-200">Viral STEM SaaS (3)</span>
+                <span className="font-semibold text-slate-200">SaaS (Mode 3)</span>
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
