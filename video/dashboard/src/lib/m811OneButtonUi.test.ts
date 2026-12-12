@@ -398,7 +398,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreatePipelineStageLabel("RENDERING"),
-      "Render Valid 9:16 CREATE · 60 FPS · CREATE Voice+Music"
+      "Valid 9:16 CREATE render · 60 FPS · CREATE Voice+Music"
     );
     assert.equal(formatCreatePipelineStageLabel("FAILED"), "Valid 9:16 CREATE failed");
     assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Valid 9:16 CREATE complete");
@@ -877,22 +877,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /PIPELINE_STAGE_IDS/);
     const stageLabels = readSrc("lib/createUiLabels.ts");
-    assert.match(stageLabels, /Pick Valid 9:16 CREATE topic/);
+    assert.match(stageLabels, /Valid 9:16 CREATE pick topic/);
     assert.match(stageLabels, /Valid 9:16 CREATE research & fact-check/);
     assert.match(stageLabels, /Valid 9:16 CREATE script & skills/);
     assert.match(stageLabels, /Valid 9:16 CREATE simulate & graphics/);
     assert.doesNotMatch(stageLabels, /Viral STEM research & fact-check/);
     assert.doesNotMatch(stageLabels, /Viral STEM script & skills/);
     assert.doesNotMatch(stageLabels, /Viral STEM simulate & graphics/);
-    assert.match(stageLabels, /Queue Valid 9:16 CREATE/);
-    assert.match(stageLabels, /Compose Valid 9:16 CREATE/);
+    assert.match(stageLabels, /Valid 9:16 CREATE queue/);
+    assert.match(stageLabels, /Valid 9:16 CREATE compose/);
     assert.match(stageLabels, /Valid 9:16 CREATE M8\.8 quality gate/);
     assert.match(stageLabels, /Valid 9:16 CREATE auto-repair/);
     assert.match(
       stageLabels,
-      /Render Valid 9:16 CREATE · 60 FPS · CREATE Voice\+Music/
+      /Valid 9:16 CREATE render · 60 FPS · CREATE Voice\+Music/
     );
-    assert.match(stageLabels, /Package Valid 9:16 CREATE/);
+    assert.match(stageLabels, /Valid 9:16 CREATE package/);
     assert.doesNotMatch(stageLabels, /Package Viral STEM experience/);
     assert.match(stageLabels, /Valid 9:16 CREATE frame QA & knowledge/);
     assert.match(stageLabels, /Valid 9:16 CREATE complete/);

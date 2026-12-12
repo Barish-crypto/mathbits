@@ -137,9 +137,9 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Queue Valid 9:16 CREATE";
+      return "Valid 9:16 CREATE queue";
     case "SELECTING_TOPIC":
-      return "Pick Valid 9:16 CREATE topic";
+      return "Valid 9:16 CREATE pick topic";
     case "RESEARCHING":
       return "Valid 9:16 CREATE research & fact-check";
     case "PLANNING":
@@ -147,15 +147,15 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "GENERATING":
       return "Valid 9:16 CREATE simulate & graphics";
     case "COMPOSING":
-      return "Compose Valid 9:16 CREATE";
+      return "Valid 9:16 CREATE compose";
     case "VALIDATING":
       return "Valid 9:16 CREATE M8.8 quality gate";
     case "REPAIRING":
       return "Valid 9:16 CREATE auto-repair";
     case "RENDERING":
-      return "Render Valid 9:16 CREATE · 60 FPS · CREATE Voice+Music";
+      return "Valid 9:16 CREATE render · 60 FPS · CREATE Voice+Music";
     case "EXPORTING":
-      return "Package Valid 9:16 CREATE";
+      return "Valid 9:16 CREATE package";
     case "SAVING":
       return "Valid 9:16 CREATE frame QA & knowledge";
     case "COMPLETED":
