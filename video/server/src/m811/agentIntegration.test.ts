@@ -484,6 +484,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /Viewers cannot retry Viral STEM Create jobs/);
   });
 
+  it("Create status exposes totalCancelled for Viral STEM honesty strip", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const creatorSrc = fs.readFileSync(path.join(here, "autonomousCreator.ts"), "utf8");
+    assert.match(
+      creatorSrc,
+      /totalCancelled:\s*history\.filter\(\(j\) => j\.state === "CANCELLED"\)\.length/
+    );
+  });
+
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {
     assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "" }), true);
     assert.equal(resolveM811PreferViral({ explicit: undefined, envPreferViral: null }), true);

@@ -224,6 +224,7 @@ interface M811StatusPayload {
   activeJob: M811AutonomousJob | null;
   totalCompleted: number;
   totalFailed: number;
+  totalCancelled?: number;
   totalJobs: number;
   providerPolicy: string;
   skillsAvailableCount: number;
@@ -995,6 +996,17 @@ export function M811AutonomousCreator() {
             }`}
           >
             Viral STEM failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
+          </span>
+          <span
+            data-testid="m811-create-cancelled-count"
+            className={`rounded-full border px-3 py-1 ${
+              (statusData?.totalCancelled ?? 0) > 0
+                ? "border-slate-600 bg-slate-900/90 text-slate-300"
+                : "border-slate-800 bg-slate-900/75"
+            }`}
+          >
+            Viral STEM cancelled:{" "}
+            <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
             Viral STEM skills: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
@@ -1851,7 +1863,7 @@ export function M811AutonomousCreator() {
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
-        aria-label="Quick Access Hub"
+        aria-label="Viral STEM Create Routes"
         className="ku-card rounded-2xl overflow-hidden"
       >
         <details className="group">
@@ -1873,7 +1885,7 @@ export function M811AutonomousCreator() {
               </div>
             </div>
             <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-              {QUICK_ACCESS_HUB.length} routes
+              Viral STEM · {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>
 

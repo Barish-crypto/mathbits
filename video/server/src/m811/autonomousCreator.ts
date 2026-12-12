@@ -371,6 +371,7 @@ export class M811AutonomousCreatorService {
       activeJob,
       totalCompleted: history.filter((j) => j.state === "COMPLETED").length,
       totalFailed: history.filter((j) => j.state === "FAILED").length,
+      totalCancelled: history.filter((j) => j.state === "CANCELLED").length,
       totalJobs: history.length,
       catalogTotalCount,
       remainingTopicsCount,

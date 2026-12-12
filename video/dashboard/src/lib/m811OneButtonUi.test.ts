@@ -67,7 +67,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM done:/);
     assert.match(comp, /data-testid="m811-create-failed-count"/);
     assert.match(comp, /Viral STEM failed:/);
+    assert.match(comp, /data-testid="m811-create-cancelled-count"/);
+    assert.match(comp, /Viral STEM cancelled:/);
+    assert.match(comp, /totalCancelled/);
     assert.match(comp, /Viral STEM skills:/);
+    assert.match(comp, /Viral STEM Create Routes/);
+    assert.match(comp, /Viral STEM · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Viral STEM M8\.8 ·/);
     assert.match(comp, /Viral STEM · \{currentJob\.state\}/);
     assert.match(comp, /Viral STEM completed in/);
@@ -268,6 +273,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(
       formatCreateJobErrorMessage("restarted", true, "RECOVERY_BACKEND_RESTART"),
       /backend restart/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("busy", true, "M811_TENANT_LOCK_BUSY"),
+      /already running/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("limit", true, "M811_RETRY_LIMIT_EXCEEDED"),
+      /retry limit/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
+      /core generation failed/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
