@@ -835,13 +835,13 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-eyebrow"
             className="text-[11px] font-medium uppercase tracking-[0.26em] text-cyan-400"
           >
-            MathBits Viral STEM Valid 9:16 job · M8.11
+            MathBits Valid 9:16 job · M8.11
           </p>
           <h1
             data-testid="m811-create-hero-title"
             className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
           >
-            Viral STEM · Valid 9:16 job
+            Valid 9:16 job
           </h1>
           <p
             data-testid="m811-create-hero-copy"
@@ -1296,7 +1296,7 @@ export function M811AutonomousCreator() {
             </>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
-            Brand: MathBits Viral STEM Valid 9:16
+            Brand: MathBits Valid 9:16
           </span>
         </div>
 
@@ -2455,10 +2455,10 @@ export function M811AutonomousCreator() {
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold text-white">
-                        Valid 9:16 Viral STEM MP4 ({videoArtifact.fileName})
+                        Valid 9:16 MP4 ({videoArtifact.fileName})
                       </span>
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
-                        Brand: MathBits Viral STEM Valid 9:16
+                        Brand: MathBits Valid 9:16
                       </span>
                       <span
                         data-testid="m811-video-meta"
@@ -2515,19 +2515,19 @@ export function M811AutonomousCreator() {
                       <a
                         href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(videoArtifact.artifactId)}`}
                         download={videoArtifact.fileName}
-                        aria-label="Download Valid 9:16 Viral STEM MP4"
+                        aria-label="Download Valid 9:16 MP4"
                         className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-1.5 text-xs font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                       >
-                        Download Valid 9:16 Viral STEM MP4
+                        Download Valid 9:16 MP4
                       </a>
                       {coverArt && (
                         <a
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           download={coverArt.fileName}
-                          aria-label="Download Valid 9:16 Viral STEM cover PNG"
+                          aria-label="Download Valid 9:16 cover PNG"
                           className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-200 hover:bg-emerald-500/20 transition"
                         >
-                          Download Valid 9:16 Viral STEM Cover
+                          Download Valid 9:16 Cover
                         </a>
                       )}
                     </div>
@@ -2659,17 +2659,17 @@ export function M811AutonomousCreator() {
                             className="text-cyan-400 hover:underline"
                             target="_blank"
                             rel="noreferrer"
-                            aria-label={`Open Valid 9:16 Viral STEM artifact ${art.fileName}`}
+                            aria-label={`Open Valid 9:16 artifact ${art.fileName}`}
                           >
-                            Open Valid 9:16 Viral STEM artifact
+                            Open Valid 9:16 artifact
                           </a>
                         ) : (
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
-                            title="Valid 9:16 Viral STEM artifacts must be Valid before download"
+                            title="Valid 9:16 artifacts must be Valid before download"
                           >
-                            Viral STEM Invalid — not downloadable
+                            Valid 9:16 Invalid — not downloadable
                           </span>
                         )}
                       </li>
@@ -2808,7 +2808,7 @@ export function M811AutonomousCreator() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 space-y-1">
                             <h3 className="text-sm font-semibold text-white leading-snug">
-                              {item.topicSelection?.selectedTopic ?? "Viral STEM Run"}
+                              {item.topicSelection?.selectedTopic ?? "Valid 9:16 Run"}
                             </h3>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
@@ -3678,10 +3678,10 @@ export function M811AutonomousCreator() {
                           <a
                             href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(item.jobId)}/download?artifactId=${encodeURIComponent(itemVideo.artifactId)}`}
                             download={itemVideo.fileName}
-                            aria-label="Download Valid 9:16 Viral STEM MP4"
+                            aria-label="Download Valid 9:16 MP4"
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
-                            Download Valid 9:16 Viral STEM MP4
+                            Download Valid 9:16 MP4
                             {itemVideo.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
                               : ""}
@@ -3691,7 +3691,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-history-no-mp4"
                             className="text-[11px] text-slate-500"
                           >
-                            No Valid 9:16 Viral STEM MP4
+                            No Valid 9:16 MP4
                           </span>
                         )}
                       </div>

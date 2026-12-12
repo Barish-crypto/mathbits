@@ -162,11 +162,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-gallery"/);
     assert.match(comp, /data-testid="m811-quick-access-hub"/);
     assert.match(comp, /QUICK_ACCESS_HUB/);
-    assert.match(comp, /Download Valid 9:16 Viral STEM MP4/);
-    assert.match(comp, /Valid 9:16 Viral STEM MP4 \(\{videoArtifact\.fileName\}\)/);
+    assert.match(comp, /Download Valid 9:16 MP4/);
+    assert.match(comp, /Valid 9:16 MP4 \(\{videoArtifact\.fileName\}\)/);
     assert.doesNotMatch(comp, /Valid Viral STEM MP4 \(\{videoArtifact\.fileName\}\)/);
-    assert.match(comp, /Download Valid 9:16 Viral STEM Cover/);
-    assert.match(comp, /Download Valid 9:16 Viral STEM cover PNG/);
+    assert.match(comp, /Download Valid 9:16 Cover/);
+    assert.match(comp, /Download Valid 9:16 cover PNG/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM Cover/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM cover PNG/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
@@ -188,7 +188,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /createDefaults/);
     assert.match(comp, /formatCreateContentFormatLabel/);
     assert.doesNotMatch(comp, /Procedural Ambient Loop/);
-    assert.match(comp, /Brand: MathBits Viral STEM Valid 9:16/);
+    assert.match(comp, /Brand: MathBits Valid 9:16/);
     assert.match(comp, /aspect-\[9\/16\]/);
     assert.match(comp, /max-w-\[300px\]/);
     assert.match(comp, /max-w-\[240px\]/);
@@ -196,7 +196,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-output-folder"/);
     assert.match(comp, /Valid 9:16 job output/);
     assert.match(comp, /Valid 9:16 Valid artifacts/);
-    assert.match(comp, /Open Valid 9:16 Viral STEM artifact/);
+    assert.match(comp, /Open Valid 9:16 artifact/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(
@@ -732,7 +732,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Recent Valid 9:16 jobs · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
     assert.match(comp, /Valid 9:16 job topic & semantics/);
-    assert.match(comp, /Viral STEM Run/);
+    assert.match(comp, /Valid 9:16 Run/);
     assert.match(comp, /No Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /produce a Valid\s+9:16 job/);
@@ -756,10 +756,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
-    assert.match(comp, /MathBits Viral STEM Valid 9:16 job · M8\.11/);
+    assert.match(comp, /MathBits Valid 9:16 job · M8\.11/);
     assert.doesNotMatch(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
-    assert.match(comp, /Viral STEM · Valid 9:16 job/);
+    assert.match(comp, /Valid 9:16 job/);
     assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
     assert.match(comp, /Active \/ Latest Valid 9:16 job/);
@@ -1376,7 +1376,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /validationStatus === "INVALID"/);
     assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
-    assert.match(comp, /No Valid 9:16 Viral STEM MP4/);
+    assert.match(comp, /No Valid 9:16 MP4/);
     assert.doesNotMatch(comp, /No Valid Viral STEM MP4/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM MP4(?! )/);
     assert.match(comp, /const itemCover = getValidCoverArtifact\(item\)/);
@@ -1449,8 +1449,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /total jobs/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
-    assert.match(comp, /Viral STEM Invalid — not downloadable/);
-    assert.match(comp, /Valid 9:16 Viral STEM artifacts must be Valid before download/);
+    assert.match(comp, /Valid 9:16 Invalid — not downloadable/);
+    assert.match(comp, /Valid 9:16 artifacts must be Valid before download/);
     assert.doesNotMatch(comp, /title="Viral STEM artifacts must be Valid before download"/);
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
