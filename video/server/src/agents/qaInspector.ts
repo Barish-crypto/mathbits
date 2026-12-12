@@ -49,7 +49,7 @@ export interface QAInspectorInput {
 
 /** Surprising-number hooks must show a magnitude (digits, SI unit, or VN scale words). */
 export function viralNumberHookHasMagnitude(hook: string): boolean {
-  return /\d|×|x10|10\^|%|km\/s|Hz|m\/s|≈|triệu|tỷ|nghìn|mét|lít|tấn|\bkg\b|\bmol\b/i.test(
+  return /\d|×|x10|10\^|%|km\/h|km\/s|Hz|m\/s|Wh\/kg|°C|\bK\b|≈|triệu|tỷ|nghìn|mét|lít|tấn|\bkg\b|\bmol\b/i.test(
     String(hook || "")
   );
 }

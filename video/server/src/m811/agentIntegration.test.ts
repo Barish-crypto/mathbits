@@ -195,6 +195,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(numberFail.some((c) => c.checkType === "viral_hook_shape" && !c.passed));
     assert.equal(viralNumberHookHasMagnitude("Một sự thật bất ngờ về thiên nhiên"), false);
     assert.equal(viralNumberHookHasMagnitude("Một thìa sao neutron: hàng trăm triệu tấn!"), true);
+    assert.equal(viralNumberHookHasMagnitude("Xích đạo: ≈ 1.670 km/h!"), true);
+    assert.equal(viralNumberHookHasMagnitude("Kênh sét ≈ 30.000 K"), true);
+    assert.equal(viralNumberHookHasMagnitude("Pin đặc ≈ 400 Wh/kg"), true);
     const numberViScale = buildViralFormatQaChecks({
       contentFormat: "surprising_number",
       sceneCount: 3,
