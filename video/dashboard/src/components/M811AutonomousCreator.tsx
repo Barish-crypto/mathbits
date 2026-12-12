@@ -1450,7 +1450,7 @@ export function M811AutonomousCreator() {
                         ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                         : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                   }`}
-                  title={`Valid 9:16 ${
+                  title={`Valid 9:16 CREATE M8.8 ${
                     formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision
                   } · warnings ${currentJob.quality.warningCount}`}
@@ -2975,7 +2975,7 @@ export function M811AutonomousCreator() {
                                       ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                       : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                                 }`}
-                                title={`Valid 9:16 ${
+                                title={`Valid 9:16 CREATE gallery M8.8 ${
                                   formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
                                   item.quality.releaseDecision
                                 } · warnings ${item.quality.warningCount}${
