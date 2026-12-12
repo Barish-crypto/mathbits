@@ -3227,7 +3227,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-duration"
                                 className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-400"
-                                title="Valid 9:16 job duration"
+                                title="Valid 9:16 CREATE job wall-clock duration (created → completed)"
                               >
                                 {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>
@@ -3474,7 +3474,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-fabricated-citations"
                               className="rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                              title="Valid 9:16 research flagged possible fabricated citations and withheld them from this job"
+                              title="Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job"
                             >
                               Valid 9:16 citations flagged
                             </span>

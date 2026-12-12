@@ -115,7 +115,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 music:/);
     assert.match(comp, /Valid 9:16 license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
-    assert.match(comp, /Valid 9:16 job duration/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job wall-clock duration \(created → completed\)/
+    );
     assert.match(comp, /data-testid="m811-create-research-facts"/);
     assert.match(comp, /Valid 9:16 research facts/);
     assert.match(
@@ -1333,7 +1336,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
     assert.match(
       comp,
-      /title="Valid 9:16 research flagged possible fabricated citations and withheld them from this job"/
+      /title="Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job"/
     );
     assert.match(comp, /Valid 9:16 citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
@@ -1536,6 +1539,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create duration and fabricated-citations titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job wall-clock duration \(created → completed\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job/
+    );
   });
 
   it("Create verifier severity and quality report titles name CREATE honesty", () => {
