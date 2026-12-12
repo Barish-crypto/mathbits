@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
+  formatCreateArtifactKindLabel,
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
@@ -27,6 +28,7 @@ import {
 } from "@/lib/createUiLabels";
 
 export {
+  formatCreateArtifactKindLabel,
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
@@ -2491,7 +2493,9 @@ export function M811AutonomousCreator() {
                               art.validationStatus}
                           </span>{" "}
                           <span className="text-slate-500">
-                            ({art.kind} · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
+                            (
+                            {formatCreateArtifactKindLabel(art.kind) || art.kind} ·{" "}
+                            {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
                           </span>
                         </div>
                         {art.validationStatus === "VALID" ? (

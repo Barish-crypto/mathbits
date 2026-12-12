@@ -179,6 +179,21 @@ export function formatCreateValidationStatusLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create artifact kind codes for verified artifact lists. */
+export function formatCreateArtifactKindLabel(kind?: string | null): string | null {
+  const raw = String(kind || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase();
+  if (key === "video_mp4") return "MP4 video";
+  if (key === "cover_image" || key === "cover_png") return "Cover PNG";
+  if (key === "subtitle_vtt" || key === "subtitles_vtt") return "Subtitles (VTT)";
+  if (key === "subtitle_srt" || key === "subtitles_srt") return "Subtitles (SRT)";
+  if (key === "audio_mix" || key === "audio_track") return "Audio mix";
+  if (key === "quality_report" || key === "qa_report") return "Quality report";
+  if (key === "offline_package" || key === "export_package") return "Offline package";
+  return raw.replace(/_/g, " ");
+}
+
 /** Humanize M8.8 quality.releaseDecision for Create pills. */
 export function formatCreateReleaseDecisionLabel(
   decision?: string | null
