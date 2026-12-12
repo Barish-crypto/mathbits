@@ -45,6 +45,13 @@ export interface QAInspectorInput {
   audioMode?: "voice_only" | "music_only" | "voice_and_music" | string;
 }
 
+/** Surprising-number hooks must show a magnitude (digits, SI unit, or VN scale words). */
+export function viralNumberHookHasMagnitude(hook: string): boolean {
+  return /\d|×|x10|10\^|%|km\/s|Hz|m\/s|≈|triệu|tỷ|nghìn|mét|lít|tấn|\bkg\b|\bmol\b/i.test(
+    String(hook || "")
+  );
+}
+
 /** Pure viral STEM QA gates — used by QAInspectorAgent + unit tests. */
 export function buildViralFormatQaChecks(input: {
   contentFormat?: CuratedContentFormat;
@@ -88,9 +95,7 @@ export function buildViralFormatQaChecks(input: {
       format !== "myth_vs_fact" || /SAI|myth|lầm tưởng|không phải|false|wrong/i.test(hook);
     const quizOk =
       format !== "quiz_reveal" || /\?|đoán|quiz|hay|vs|trước|which|bet/i.test(hook);
-    const numberOk =
-      format !== "surprising_number" ||
-      /\d|×|x10|10\^|%|km\/s|Hz|m\/s/i.test(hook);
+    const numberOk = format !== "surprising_number" || viralNumberHookHasMagnitude(hook);
     const patternOk = mythOk && quizOk && numberOk;
     out.push({
       checkType: "viral_hook_shape",
@@ -139,7 +144,7 @@ export interface QAInspectorOutput {
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.4.1";
+  version = "1.4.2";
   timeoutMs = 60000;
   maxRetries = 1;
 

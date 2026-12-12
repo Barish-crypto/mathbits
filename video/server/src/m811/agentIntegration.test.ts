@@ -40,6 +40,7 @@ import {
 import {
   QAInspectorAgent,
   buildViralFormatQaChecks,
+  viralNumberHookHasMagnitude,
 } from "../agents/qaInspector.js";
 import {
   VisualGeneratorAgent,
@@ -191,6 +192,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       expectedDurationSec: 18,
     });
     assert.ok(numberFail.some((c) => c.checkType === "viral_hook_shape" && !c.passed));
+    assert.equal(viralNumberHookHasMagnitude("Một sự thật bất ngờ về thiên nhiên"), false);
+    assert.equal(viralNumberHookHasMagnitude("Một thìa sao neutron: hàng trăm triệu tấn!"), true);
+    const numberViScale = buildViralFormatQaChecks({
+      contentFormat: "surprising_number",
+      sceneCount: 3,
+      hookText: "Một thìa sao neutron: hàng trăm triệu tấn!",
+      audioMode: "voice_and_music",
+      expectedDurationSec: 18,
+    });
+    assert.ok(numberViScale.some((c) => c.checkType === "viral_hook_shape" && c.passed));
 
     const fail = buildViralFormatQaChecks({
       contentFormat: "quiz_reveal",
