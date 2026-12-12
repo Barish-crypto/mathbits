@@ -77,7 +77,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 failed:/);
     assert.doesNotMatch(comp, /Viral STEM failed:/);
     assert.match(comp, /data-testid="m811-create-cancelled-count"/);
-    assert.match(comp, /Viral STEM cancelled:/);
+    assert.match(comp, /Valid 9:16 cancelled:/);
+    assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Viral STEM skills:/);
     assert.match(comp, /Viral STEM Valid 9:16 job routes/);

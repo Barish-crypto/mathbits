@@ -1171,7 +1171,7 @@ export function M811AutonomousCreator() {
                 : "border-slate-800 bg-slate-900/75"
             }`}
           >
-            Viral STEM cancelled:{" "}
+            Valid 9:16 cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
           <span
