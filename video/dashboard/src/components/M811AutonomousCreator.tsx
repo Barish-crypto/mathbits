@@ -3385,14 +3385,14 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
                               title={[
                                 item.musicAttribution.license
-                                  ? `Valid 9:16 license: ${
+                                  ? `Valid 9:16 CREATE license: ${
                                       formatCreateMusicLicenseLabel(
                                         item.musicAttribution.license
                                       ) || item.musicAttribution.license
                                     }`
-                                  : "Valid 9:16 music attribution",
+                                  : "Valid 9:16 CREATE music attribution",
                                 item.musicAttribution.creditLine
-                                  ? `Valid 9:16 credit: ${item.musicAttribution.creditLine}`
+                                  ? `Valid 9:16 CREATE credit: ${item.musicAttribution.creditLine}`
                                   : null,
                               ]
                                 .filter(Boolean)
@@ -3554,10 +3554,10 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-warnings"
                               className="rounded-md border border-amber-700/50 bg-amber-950/35 px-2 py-0.5 text-amber-200"
-                              title={item.warnings
+                              title={`Valid 9:16 CREATE warnings: ${item.warnings
                                 .slice(0, 3)
                                 .map(formatCreateWarningLabel)
-                                .join(" · ")}
+                                .join(" · ")}`}
                             >
                               Valid 9:16 warnings: {item.warnings.length}
                             </span>
@@ -3566,13 +3566,13 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-models"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={item.modelsExecuted
+                              title={`Valid 9:16 CREATE models: ${item.modelsExecuted
                                 .slice(0, 4)
                                 .map(
                                   (m) =>
                                     `${formatCreateModelEngineLabel(m.engine) || m.engine}:${m.modelId}`
                                 )
-                                .join(" · ")}
+                                .join(" · ")}`}
                             >
                               Valid 9:16 models: {item.modelsExecuted.length}
                             </span>

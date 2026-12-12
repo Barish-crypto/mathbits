@@ -107,7 +107,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateAudioModeLabel/);
     assert.match(comp, /requestedAudioMode/);
     assert.match(comp, /requested \$\{/);
-    assert.match(comp, /Valid 9:16 license:/);
+    assert.match(comp, /Valid 9:16 CREATE license:/);
     assert.match(comp, /Valid 9:16 source/);
     assert.match(comp, /Open Valid 9:16 music source/);
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
@@ -1318,7 +1318,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-music"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /Valid 9:16 music: \{item\.musicAttribution\.title\}/);
-    assert.match(comp, /Valid 9:16 music attribution/);
+    assert.match(comp, /Valid 9:16 CREATE music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /requiredCapability/);
     assert.match(comp, /Valid 9:16 skills: \{item\.skillRouting\.length\}/);
@@ -1442,7 +1442,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateTikTokPrivacyLabel/);
     assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
     assert.match(comp, /data-testid="m811-create-music-credit"/);
-    assert.match(comp, /Valid 9:16 credit:/);
+    assert.match(comp, /Valid 9:16 CREATE credit:/);
     assert.match(comp, /Open published Valid 9:16 CREATE TikTok post \(external\)/);
     assert.match(comp, /item\.tiktokAutoPublish\.privacyLevel/);
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
@@ -1545,6 +1545,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history music/warnings/models titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-music"/);
+    assert.match(comp, /Valid 9:16 CREATE license:/);
+    assert.match(comp, /Valid 9:16 CREATE music attribution/);
+    assert.match(comp, /Valid 9:16 CREATE credit:/);
+    assert.match(comp, /data-testid="m811-history-warnings"/);
+    assert.match(comp, /Valid 9:16 CREATE warnings:/);
+    assert.match(comp, /data-testid="m811-history-models"/);
+    assert.match(comp, /Valid 9:16 CREATE models:/);
   });
 
   it("Create history semanticTruth titles name CREATE concept honesty", () => {
