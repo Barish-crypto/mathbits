@@ -13,6 +13,8 @@ import {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateSingularityProfileLabel,
+  formatCreateSingularityTargetLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -45,6 +47,8 @@ export {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateSingularityProfileLabel,
+  formatCreateSingularityTargetLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -911,13 +915,21 @@ export function M811AutonomousCreator() {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">Viral STEM Singularity</span>
                 <span className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
-                  {singularityStatus?.config.profile ?? "—"} ·{" "}
-                  {singularityStatus?.config.armed ? "armed" : "disarmed"}
+                  {formatCreateSingularityProfileLabel(
+                    singularityStatus?.config.profile
+                  ) ||
+                    singularityStatus?.config.profile ||
+                    "—"}{" "}
+                  · {singularityStatus?.config.armed ? "armed" : "disarmed"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
                 {singularityStatus?.latestPlan?.selectedTarget
-                  ? `Next Viral STEM: ${singularityStatus.latestPlan.selectedTarget} (score ${singularityStatus.latestPlan.score})`
+                  ? `Next Viral STEM: ${
+                      formatCreateSingularityTargetLabel(
+                        singularityStatus.latestPlan.selectedTarget
+                      ) || singularityStatus.latestPlan.selectedTarget
+                    } (score ${singularityStatus.latestPlan.score})`
                   : "Viral STEM closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (

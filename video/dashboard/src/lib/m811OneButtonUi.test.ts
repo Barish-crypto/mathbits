@@ -390,6 +390,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateCodecLabel("h264"), "H.264");
     assert.equal(formatCreateCodecLabel("aac"), "AAC");
     assert.equal(formatCreateCodecLabel("libx265"), "H.265");
+    const { formatCreateSingularityProfileLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateSingularityProfileLabel("safe_fast"), "Safe Fast");
+    assert.equal(formatCreateSingularityProfileLabel("singularity_real"), "Singularity Real");
+    const { formatCreateSingularityTargetLabel } = await import("./createUiLabels.js");
+    assert.equal(
+      formatCreateSingularityTargetLabel("revenue_mode_1_plus_3"),
+      "Revenue Mode 1+3"
+    );
+    assert.equal(
+      formatCreateSingularityTargetLabel("cost_control_grok_off"),
+      "Cost control (Grok off)"
+    );
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1197,6 +1209,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Funnel \(1\)/);
     assert.match(comp, /Viral STEM SaaS \(3\)/);
     assert.match(comp, /Viral STEM Singularity/);
+    assert.match(comp, /formatCreateSingularityProfileLabel/);
+    assert.match(comp, /formatCreateSingularityTargetLabel/);
     assert.match(comp, /data-testid="m811-revenue-honest-label"/);
     assert.match(comp, /revenueStatus\.honestLabel/);
     assert.match(comp, /funnelClicks/);

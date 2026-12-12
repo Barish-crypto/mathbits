@@ -179,6 +179,38 @@ export function formatCreateValidationStatusLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create singularity config.profile for the Create strip. */
+export function formatCreateSingularityProfileLabel(
+  profile?: string | null
+): string | null {
+  const raw = String(profile || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "safe_fast") return "Safe Fast";
+  if (key === "safe_dense") return "Safe Dense";
+  if (key === "singularity_real") return "Singularity Real";
+  if (key === "maintenance") return "Maintenance";
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** Humanize Create singularity latestPlan.selectedTarget ids. */
+export function formatCreateSingularityTargetLabel(
+  target?: string | null
+): string | null {
+  const raw = String(target || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "revenue_mode_1_plus_3") return "Revenue Mode 1+3";
+  if (key === "viral_formats_myth_quiz_number") {
+    return "Viral formats (myth / quiz / number)";
+  }
+  if (key === "free_local_qa_layout") return "Free local QA layout";
+  if (key === "agent_suite_reliability") return "Agent suite reliability";
+  if (key === "skill_15_docs_registry") return "Skill docs registry";
+  if (key === "cost_control_grok_off") return "Cost control (Grok off)";
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize Create media video/audio codec codes for MP4 honesty. */
 export function formatCreateCodecLabel(codec?: string | null): string | null {
   const raw = String(codec || "").trim();
