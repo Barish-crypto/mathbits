@@ -136,9 +136,9 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Queue Valid 9:16 Viral STEM job";
+      return "Queue Valid 9:16 job";
     case "SELECTING_TOPIC":
-      return "Pick Valid 9:16 Viral STEM topic";
+      return "Pick Valid 9:16 topic";
     case "RESEARCHING":
       return "Valid 9:16 research & fact-check";
     case "PLANNING":
@@ -146,15 +146,15 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "GENERATING":
       return "Valid 9:16 simulate & graphics";
     case "COMPOSING":
-      return "Compose Viral STEM Valid 9:16 job";
+      return "Compose Valid 9:16 job";
     case "VALIDATING":
       return "Valid 9:16 M8.8 quality gate";
     case "REPAIRING":
       return "Valid 9:16 auto-repair";
     case "RENDERING":
-      return "Render Valid 9:16 Viral STEM · 60 FPS · Voice+Music";
+      return "Render Valid 9:16 · 60 FPS · Voice+Music";
     case "EXPORTING":
-      return "Package Valid 9:16 Viral STEM job";
+      return "Package Valid 9:16 job";
     case "SAVING":
       return "Valid 9:16 frame QA & knowledge";
     case "COMPLETED":
