@@ -84,7 +84,7 @@ export function AppNav() {
               MathBits
             </div>
             <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-              Autonomous Universal Creator · M8.11
+              Viral STEM Creator · M8.11
             </div>
           </div>
         </Link>

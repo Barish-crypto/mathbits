@@ -291,7 +291,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-empty"/);
     assert.match(comp, /Voice \+ Music by default/);
-    assert.match(comp, /viral format \+ audio labels/);
+    assert.match(comp, /Recent Viral STEM Creates/);
+    assert.match(comp, /Viral STEM Topic & Semantics/);
+    assert.match(comp, /Viral STEM Run/);
+    assert.doesNotMatch(comp, /Recent Autonomous Creations/);
+    assert.doesNotMatch(comp, /Autonomous Topic & Semantics/);
     assert.doesNotMatch(
       comp,
       /first music-only video/i,

@@ -964,7 +964,7 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-cyan-300">Autonomous Topic & Semantics</span>
+                      <span className="font-semibold text-cyan-300">Viral STEM Topic & Semantics</span>
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
                         {currentJob.topicSelection.domain}
                       </span>
@@ -1379,10 +1379,10 @@ export function M811AutonomousCreator() {
           <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
-                Recent Autonomous Creations · Video Gallery
+                Recent Viral STEM Creates · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Verified autonomous runs with inline MP4 preview, viral format + audio labels, and direct downloads.
+                Verified Viral STEM runs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -1458,7 +1458,7 @@ export function M811AutonomousCreator() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 space-y-1">
                             <h3 className="text-sm font-semibold text-white leading-snug">
-                              {item.topicSelection?.selectedTopic ?? "Autonomous Run"}
+                              {item.topicSelection?.selectedTopic ?? "Viral STEM Run"}
                             </h3>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
