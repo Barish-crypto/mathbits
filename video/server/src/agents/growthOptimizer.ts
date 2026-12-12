@@ -3,13 +3,58 @@ import { AgentContext, Metadata } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { classifyTopicDomain } from "./trendHunter.js";
 
+/** Viral STEM short formats that bias TikTok title/hashtag packaging. */
+export type GrowthContentFormat = "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
+
 export interface GrowthOptimizerInput {
   topic: string;
   script: string;
   platform: string;
   language?: string;
+  /** Optional viral content format — biases fallback title + hashtag mix. */
+  contentFormat?: GrowthContentFormat;
   /** M17.1 Prompt Intelligence growth/metadata craft hint. */
   promptHints?: { growthHint?: string };
+}
+
+/** Format-specific TikTok tags (Vietnamese-first) prepended before domain tags. */
+export function viralFormatHashtags(format: GrowthContentFormat | undefined, vi: boolean): string[] {
+  if (format === "myth_vs_fact") {
+    return vi
+      ? ["#LamTuongVsSuThat", "#SuThatNguoc", "#STEMViral", "#hocnhanh"]
+      : ["#MythVsFact", "#ScienceMyth", "#STEMViral", "#learnontiktok"];
+  }
+  if (format === "quiz_reveal") {
+    return vi
+      ? ["#ThuThach2Giay", "#DoanDapAn", "#STEMViral", "#hocnhanh"]
+      : ["#TwoSecondQuiz", "#QuizReveal", "#STEMViral", "#learnontiktok"];
+  }
+  if (format === "surprising_number") {
+    return vi
+      ? ["#MotConSo", "#STEMShock", "#hocnhanh"]
+      : ["#ShockingNumber", "#STEMShock", "#learnontiktok"];
+  }
+  return [];
+}
+
+/** Punchy fallback title for viral formats (≤70 chars after truncate). */
+export function buildViralFallbackTitle(topic: string, format: GrowthContentFormat | undefined, vi: boolean): string {
+  if (format === "myth_vs_fact") {
+    return vi
+      ? `${topic}: lầm tưởng bị lật trong 18s`
+      : `${topic}: myth busted in 18s`;
+  }
+  if (format === "quiz_reveal") {
+    return vi
+      ? `${topic}: thử thách 2 giây — đáp án bất ngờ`
+      : `${topic}: 2-second quiz — surprising reveal`;
+  }
+  if (format === "surprising_number") {
+    return vi
+      ? `${topic}: một con số khiến bạn giật mình`
+      : `${topic}: one number that shocks`;
+  }
+  return "";
 }
 
 export interface GrowthOptimizerOutput {
@@ -48,7 +93,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -57,22 +102,33 @@ export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, Growth
     ctx: AgentContext
   ): Promise<GrowthOptimizerOutput> {
     const vi = (input.language || "vi").toLowerCase().startsWith("vi");
+    const format = input.contentFormat ?? "explainer";
     const craft = input.promptHints?.growthHint
       ? `\nCraft guidance (sanitized): ${input.promptHints.growthHint.slice(0, 360)}`
       : "";
+    const formatHint =
+      format === "myth_vs_fact"
+        ? vi
+          ? "\nĐịnh dạng: myth_vs_fact — title mở bằng lầm tưởng bị lật; hashtag gồm #LamTuongVsSuThat."
+          : "\nFormat: myth_vs_fact — open title with myth bust; include #MythVsFact."
+        : format === "quiz_reveal"
+          ? vi
+            ? "\nĐịnh dạng: quiz_reveal — title dạng thử thách 2 giây + đáp án; hashtag gồm #ThuThach2Giay."
+            : "\nFormat: quiz_reveal — title as 2s quiz + reveal; include #TwoSecondQuiz."
+          : "";
     const prompt = vi
       ? `Metadata đăng ${input.platform} cho video về "${input.topic}".
-Script: ${input.script.slice(0, 400)}${craft}
+Script: ${input.script.slice(0, 400)}${craft}${formatHint}
 JSON thuần:
 {"metadata":{"title":"≤70 ký tự, hấp dẫn","description":"1-2 câu","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"mô tả thumbnail sáng, 1 chủ thể"}}
 Hashtag mix: niche + broad. Không spam.`
       : `Write ${input.platform} metadata for a video about "${input.topic}".
-Script: ${input.script.slice(0, 400)}${craft}
+Script: ${input.script.slice(0, 400)}${craft}${formatHint}
 Pure JSON:
 {"metadata":{"title":"≤70 chars, punchy","description":"1-2 sentences","hashtags":["#tag1","#tag2","#tag3","#tag4","#tag5"],"thumbnailConcept":"bright thumbnail, one subject"}}
 Mix niche + broad tags. No spam.`;
 
-    const fallbackTags = this.defaultTags(input.topic, vi);
+    const fallbackTags = this.defaultTags(input.topic, vi, format);
 
     const live = await freeAgentChat(prompt, { label: "GrowthOptimizerAgent", requireJson: true });
     if (live) {
@@ -99,15 +155,17 @@ Mix niche + broad tags. No spam.`;
       }
     }
 
+    const viralTitle = buildViralFallbackTitle(input.topic, format, vi);
     const domain = classifyTopicDomain(input.topic);
     const title = truncateWordBoundary(
-      domain === "general"
-        ? vi
-          ? `${input.topic} — điểm cốt lõi cần biết`
-          : `${input.topic} — key insight worth saving`
-        : vi
-          ? `${input.topic}: trực quan hóa trong 30s`
-          : `${input.topic}: visual intuition in 30s`,
+      viralTitle ||
+        (domain === "general"
+          ? vi
+            ? `${input.topic} — điểm cốt lõi cần biết`
+            : `${input.topic} — key insight worth saving`
+          : vi
+            ? `${input.topic}: trực quan hóa trong 30s`
+            : `${input.topic}: visual intuition in 30s`),
       70
     );
     const scriptLead = truncateWordBoundary(input.script, 140);
@@ -126,7 +184,7 @@ Mix niche + broad tags. No spam.`;
     };
   }
 
-  private defaultTags(topic: string, vi: boolean): string[] {
+  private defaultTags(topic: string, vi: boolean, format: GrowthContentFormat = "explainer"): string[] {
     const domain = classifyTopicDomain(topic);
     const domainTags: Record<ReturnType<typeof classifyTopicDomain>, string[]> = {
       algorithm_cs: vi
@@ -150,6 +208,10 @@ Mix niche + broad tags. No spam.`;
     };
 
     const topicSlug = topic.replace(/[^\p{L}\p{N}]+/gu, "").slice(0, 24) || "MathBits";
-    return sanitizeHashtags([`#${topicSlug}`, ...domainTags[domain], "#MathBits"], ["#MathBits", "#STEM", "#Education"]);
+    const formatTags = viralFormatHashtags(format, vi);
+    return sanitizeHashtags(
+      [`#${topicSlug}`, ...formatTags, ...domainTags[domain], "#MathBits"],
+      ["#MathBits", "#STEM", "#Education"]
+    );
   }
 }

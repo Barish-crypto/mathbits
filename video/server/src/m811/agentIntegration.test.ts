@@ -10,7 +10,13 @@ import { AGENT_CATALOG } from "../agents/agentRegistry.js";
 import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js";
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
 import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
-import { GrowthOptimizerAgent, sanitizeHashtags, truncateWordBoundary } from "../agents/growthOptimizer.js";
+import {
+  GrowthOptimizerAgent,
+  buildViralFallbackTitle,
+  sanitizeHashtags,
+  truncateWordBoundary,
+  viralFormatHashtags,
+} from "../agents/growthOptimizer.js";
 import {
   auditVietnameseSubtitleCues,
   localizeTopicTitle,
@@ -186,6 +192,44 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(meta.title.length <= 70);
       assert.ok(meta.hashtags.includes("#thuattoan"), "Expected CS domain hashtag");
       assert.ok(meta.hashtags.every((t) => /^#[\p{L}\p{N}_]{2,28}$/u.test(t)));
+
+      assert.ok(viralFormatHashtags("myth_vs_fact", true).includes("#LamTuongVsSuThat"));
+      assert.ok(viralFormatHashtags("quiz_reveal", true).includes("#ThuThach2Giay"));
+      assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /lầm tưởng/i);
+
+      const myth = await growth.execute(
+        {
+          topic: "ISS Microgravity Myth",
+          script: "Không trọng lực trên ISS? SAI! Trái Đất vẫn hút mạnh tới 89%.",
+          platform: "tiktok",
+          language: "vi",
+          contentFormat: "myth_vs_fact",
+        },
+        { jobId: "j2b", workflowId: "w2b", userId: "u2", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.match(myth.data!.metadata.title, /lầm tưởng|18s/i);
+      assert.ok(
+        myth.data!.metadata.hashtags.some((t) => /LamTuongVsSuThat|SuThatNguoc|STEMViral/i.test(t)),
+        `Expected viral myth hashtag, got ${myth.data!.metadata.hashtags.join(",")}`
+      );
+
+      const quiz = await growth.execute(
+        {
+          topic: "Vacuum Fall Feather vs Hammer Quiz",
+          script: "Bi sắt và lông vũ trong chân không — vật nào rơi trước?",
+          platform: "tiktok",
+          language: "vi",
+          contentFormat: "quiz_reveal",
+        },
+        { jobId: "j2c", workflowId: "w2c", userId: "u2", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(quiz.success, true);
+      assert.match(quiz.data!.metadata.title, /thử thách|2 giây|đáp án/i);
+      assert.ok(
+        quiz.data!.metadata.hashtags.some((t) => /ThuThach2Giay|DoanDapAn|STEMViral/i.test(t)),
+        `Expected viral quiz hashtag, got ${quiz.data!.metadata.hashtags.join(",")}`
+      );
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;
@@ -557,6 +601,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(quizScriptGuidance.contentFormat, "quiz_reveal");
     assert.ok(quizScriptGuidance.hookHint && /<=2s/.test(quizScriptGuidance.hookHint));
     assert.ok(quizScriptGuidance.patches.some((p) => p.includes("[format:quiz_reveal]")));
+
+    const growthMyth = buildContentFormatPromptGuidance("ISS Microgravity Myth", "GrowthOptimizerAgent");
+    assert.equal(growthMyth.contentFormat, "myth_vs_fact");
+    assert.ok(growthMyth.patches.some((p) => /LamTuongVsSuThat|STEMViral/.test(p)));
+
+    const growthQuiz = buildContentFormatPromptGuidance("Paper Fold 42 Times to Moon Quiz", "GrowthOptimizerAgent");
+    assert.equal(growthQuiz.contentFormat, "quiz_reveal");
+    assert.ok(growthQuiz.patches.some((p) => /ThuThach2Giay|STEMViral/.test(p)));
 
     const tmpQueue = path.join(os.tmpdir(), `m811-viral-queue-${Date.now()}.json`);
     const viralPick = selectAutonomousTopic({

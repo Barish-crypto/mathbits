@@ -49,13 +49,21 @@ export interface ContentFormatPromptGuidance {
  */
 export function buildContentFormatPromptGuidance(
   topic: string,
-  role: "ScriptwriterAgent" | "StoryboardAgent",
+  role: "ScriptwriterAgent" | "StoryboardAgent" | "GrowthOptimizerAgent",
   formatOverride?: CuratedContentFormat
 ): ContentFormatPromptGuidance {
   const curated = findCuratedStemSpec(topic);
   const contentFormat: CuratedContentFormat = formatOverride ?? curated?.contentFormat ?? "explainer";
   if (contentFormat === "myth_vs_fact") {
     const sampleHook = curated?.hookNarration ?? "Lầm tưởng phổ biến? SAI!";
+    if (role === "GrowthOptimizerAgent") {
+      return {
+        contentFormat,
+        patches: [
+          `[format:myth_vs_fact] TikTok title opens with myth bust; include #LamTuongVsSuThat / #STEMViral.`,
+        ],
+      };
+    }
     if (role === "ScriptwriterAgent") {
       return {
         contentFormat,
@@ -77,6 +85,14 @@ export function buildContentFormatPromptGuidance(
   }
   if (contentFormat === "quiz_reveal") {
     const sampleHook = curated?.hookNarration ?? "Bạn đoán đúng trong 2 giây?";
+    if (role === "GrowthOptimizerAgent") {
+      return {
+        contentFormat,
+        patches: [
+          `[format:quiz_reveal] TikTok title as 2s quiz + reveal; include #ThuThach2Giay / #STEMViral.`,
+        ],
+      };
+    }
     if (role === "ScriptwriterAgent") {
       return {
         contentFormat,
@@ -790,12 +806,14 @@ export class M811AgentSession {
     const scriptText = this.lastScript
       ? `${this.lastScript.hook} ${this.lastScript.body} ${this.lastScript.cta}`.trim()
       : params.topic;
+    const formatGuidance = buildContentFormatPromptGuidance(params.topic, "GrowthOptimizerAgent");
     const res = await this.growthOptimizer.execute(
       {
         topic: params.topic,
         script: scriptText,
         platform: "tiktok",
         language: params.language,
+        contentFormat: formatGuidance.contentFormat,
       },
       this.ctx
     );
