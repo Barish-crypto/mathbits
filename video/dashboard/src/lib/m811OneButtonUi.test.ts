@@ -82,6 +82,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-stage-durations"/);
     assert.match(comp, /Viral STEM policy:/);
     assert.match(comp, /Viral STEM stages:/);
+    assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /Viral STEM music:/);

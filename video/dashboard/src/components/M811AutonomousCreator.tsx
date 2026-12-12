@@ -1786,10 +1786,11 @@ export function M811AutonomousCreator() {
                               {Object.entries(currentJob.performance.stageDurationsMs)
                                 .sort((a, b) => b[1] - a[1])
                                 .slice(0, 4)
-                                .map(
-                                  ([stage, ms]) =>
-                                    `${stage} ${(Number(ms) / 1000).toFixed(1)}s`
-                                )
+                                .map(([stage, ms]) => {
+                                  const label =
+                                    formatCreatePipelineStageLabel(stage) || stage;
+                                  return `${label} ${(Number(ms) / 1000).toFixed(1)}s`;
+                                })
                                 .join(" · ")}
                             </p>
                           )}
@@ -3195,10 +3196,11 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                 title={Object.entries(item.performance.stageDurationsMs)
                                   .slice(0, 5)
-                                  .map(
-                                    ([stage, ms]) =>
-                                      `${stage} ${(Number(ms) / 1000).toFixed(1)}s`,
-                                  )
+                                  .map(([stage, ms]) => {
+                                    const label =
+                                      formatCreatePipelineStageLabel(stage) || stage;
+                                    return `${label} ${(Number(ms) / 1000).toFixed(1)}s`;
+                                  })
                                   .join(" · ")}
                               >
                                 Viral STEM stages:{" "}
