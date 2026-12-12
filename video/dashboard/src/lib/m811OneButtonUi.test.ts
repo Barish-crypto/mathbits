@@ -1396,8 +1396,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE TikTok publish checked:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok ID:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok cover:/);
-    assert.match(comp, /upload attempted/);
-    assert.match(comp, /upload not attempted/);
+    assert.match(comp, /CREATE upload attempted/);
+    assert.match(comp, /CREATE upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
     assert.match(comp, /Valid 9:16 CREATE layers:/);
