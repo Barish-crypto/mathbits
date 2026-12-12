@@ -545,6 +545,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Maintenance · Viral STEM Create locked/);
     assert.match(comp, /Starting Viral STEM Create \(topic → research → render\)/);
     assert.match(comp, /CREATE disabled — Viral STEM Create paused for maintenance/);
+    assert.match(comp, /Viral STEM Maintenance:/);
+    assert.match(comp, /data-testid="m811-create-loading-hint"/);
+    assert.match(comp, /Loading Viral STEM Create status/);
+    assert.match(comp, /CREATE disabled — loading Viral STEM Create status/);
+    assert.match(comp, /data-testid="m811-history-loading"/);
+    assert.match(comp, /View Viral STEM gallery/);
+    assert.match(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} runs/);
   });
 
   it("Create applies createDefaults from error.details so pool pills refresh on failure", () => {

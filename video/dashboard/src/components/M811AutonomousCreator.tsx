@@ -556,7 +556,7 @@ export function M811AutonomousCreator() {
   const isMaintenance = Boolean(statusData?.maintenanceMode);
 
   const handleCreateClick = useCallback(async () => {
-    if (submitting || isRunning || isMaintenance) return;
+    if (submitting || isRunning || isMaintenance || loadingStatus) return;
     setSubmitting(true);
     setSystemNotice(null);
     try {
@@ -667,7 +667,7 @@ export function M811AutonomousCreator() {
     } finally {
       setSubmitting(false);
     }
-  }, [isMaintenance, isRunning, loadStatus, submitting]);
+  }, [isMaintenance, isRunning, loadStatus, loadingStatus, submitting]);
 
   // Real elapsed timer while a job is running (anchored to job.createdAt)
   useEffect(() => {
@@ -837,7 +837,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-maintenance-banner"
             className="mx-auto max-w-2xl rounded-xl border border-amber-500/50 bg-amber-950/50 px-4 py-3 text-sm text-amber-200"
           >
-            <strong>Maintenance Mode:</strong>{" "}
+            <strong>Viral STEM Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
               "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back."}
           </div>
@@ -859,21 +859,25 @@ export function M811AutonomousCreator() {
               type="button"
               data-testid="m811-create-button"
               onClick={handleCreateClick}
-              disabled={submitting || isRunning || isMaintenance}
-              aria-busy={submitting || isRunning}
+              disabled={submitting || isRunning || isMaintenance || loadingStatus}
+              aria-busy={submitting || isRunning || loadingStatus}
               aria-label={
                 isMaintenance
                   ? "CREATE disabled — Viral STEM Create paused for maintenance"
-                  : isRunning
-                    ? `CREATE running: ${currentStageLabel}`
-                    : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
+                  : loadingStatus
+                    ? "CREATE disabled — loading Viral STEM Create status"
+                    : isRunning
+                      ? `CREATE running: ${currentStageLabel}`
+                      : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
                   ? "Viral STEM Create paused for maintenance"
-                  : isRunning
-                    ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
-                    : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
+                  : loadingStatus
+                    ? "Loading Viral STEM Create status…"
+                    : isRunning
+                      ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
+                      : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
@@ -895,6 +899,13 @@ export function M811AutonomousCreator() {
           >
             {isMaintenance ? (
               <span className="text-amber-300">Maintenance · Viral STEM Create locked</span>
+            ) : loadingStatus ? (
+              <>
+                <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
+                <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
+                  Loading Viral STEM Create status…
+                </span>
+              </>
             ) : submitting ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
@@ -1655,10 +1666,10 @@ export function M811AutonomousCreator() {
             </div>
             <div className="flex items-center gap-2.5">
               <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-                {statusData?.recentHistory.length ?? 0} runs
+                Viral STEM · {statusData?.recentHistory.length ?? 0} runs
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
-                <span>Click to view</span>
+                <span>View Viral STEM gallery</span>
                 <span
                   aria-hidden="true"
                   className="inline-block transition-transform duration-200 group-open:rotate-180"
@@ -1671,7 +1682,12 @@ export function M811AutonomousCreator() {
 
           <div className="mt-4 border-t border-slate-800/80 pt-4">
             {loadingStatus ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4" aria-busy="true">
+              <div
+                className="grid grid-cols-1 md:grid-cols-2 gap-4"
+                aria-busy="true"
+                aria-label="Loading Viral STEM Create history"
+                data-testid="m811-history-loading"
+              >
                 {[0, 1].map((idx) => (
                   <div
                     key={idx}
