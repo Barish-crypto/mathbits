@@ -88,6 +88,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
     assert.match(comp, /Viral STEM Create duration/);
+    assert.match(comp, /data-testid="m811-create-research-facts"/);
+    assert.match(comp, /Viral STEM research facts/);
+    assert.match(comp, /fabricated citations were flagged/);
+    assert.match(comp, /data-testid="m811-create-skill-routing"/);
+    assert.match(comp, /Viral STEM skills:/);
     assert.match(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-history"/);
     assert.match(comp, /data-testid="m811-history-details"/);

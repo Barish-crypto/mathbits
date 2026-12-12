@@ -1318,6 +1318,41 @@ export function M811AutonomousCreator() {
                         {currentJob.semanticTruth.coreConcepts.join(", ")}
                       </p>
                     )}
+                    {currentJob.research && currentJob.research.establishedFacts.length > 0 && (
+                      <div
+                        data-testid="m811-create-research-facts"
+                        className="rounded-lg border border-cyan-900/50 bg-cyan-950/20 px-3 py-2 space-y-1"
+                      >
+                        <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
+                          Viral STEM research facts
+                        </p>
+                        <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
+                          {currentJob.research.establishedFacts.slice(0, 4).map((fact, idx) => (
+                            <li key={`fact-${idx}`}>{fact}</li>
+                          ))}
+                        </ul>
+                        {currentJob.research.fabricatedCitations && (
+                          <p className="text-[11px] text-amber-300">
+                            Viral STEM note: fabricated citations were flagged and withheld.
+                          </p>
+                        )}
+                      </div>
+                    )}
+                    {currentJob.skillRouting.length > 0 && (
+                      <p
+                        data-testid="m811-create-skill-routing"
+                        className="text-slate-400"
+                      >
+                        <strong>Viral STEM skills:</strong>{" "}
+                        {currentJob.skillRouting
+                          .slice(0, 4)
+                          .map((s) => s.selectedSkillId)
+                          .join(" · ")}
+                        {currentJob.skillRouting.length > 4
+                          ? ` · +${currentJob.skillRouting.length - 4} more`
+                          : ""}
+                      </p>
+                    )}
                   </div>
                 )}
 
