@@ -640,7 +640,13 @@ export function M811AutonomousCreator() {
                 : `Viral STEM Create deduplicated (${reason || "existing job"}).`,
         });
       } else {
-        setSystemNotice(null);
+        const topic = json.data.job.topicSelection?.selectedTopic;
+        setSystemNotice({
+          tone: "info",
+          message: topic
+            ? `Viral STEM Create started — working on "${topic}".`
+            : "Viral STEM Create started — selecting topic, then research → render.",
+        });
       }
       void loadStatus();
     } catch (e) {
@@ -1117,7 +1123,7 @@ export function M811AutonomousCreator() {
                     : "shrink-0 text-[11px] text-rose-300/80"
                 }
               >
-                Esc to dismiss
+                Esc · dismiss Viral STEM notice
               </span>
             </div>
           </div>
@@ -1139,9 +1145,24 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection?.selectedTopic ?? "Selecting Viral STEM topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
-                <span className="font-mono text-slate-500">{currentJob.jobId}</span>
+                <span className="font-mono text-slate-500" title="Viral STEM Create job id">
+                  {currentJob.jobId}
+                </span>
+                <span
+                  data-testid="m811-create-job-timestamps"
+                  className="rounded-full border border-slate-800 bg-slate-900/80 px-2.5 py-0.5 text-[11px] text-slate-400"
+                  title="Viral STEM Create timestamps"
+                >
+                  {formatIso(currentJob.createdAt)}
+                  {currentJob.updatedAt && currentJob.updatedAt !== currentJob.createdAt
+                    ? ` · upd ${formatIso(currentJob.updatedAt)}`
+                    : ""}
+                </span>
                 {currentJob.topicSelection?.domain && (
-                  <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300">
+                  <span
+                    className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300"
+                    title="Viral STEM domain"
+                  >
                     {currentJob.topicSelection.domain}
                   </span>
                 )}

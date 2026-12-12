@@ -665,7 +665,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-system-notice"/);
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
-    assert.match(comp, /Esc to dismiss/);
+    assert.match(comp, /Esc · dismiss Viral STEM notice/);
+    assert.match(comp, /Viral STEM Create started/);
+    assert.match(comp, /data-testid="m811-create-job-timestamps"/);
+    assert.match(comp, /Viral STEM Create timestamps/);
   });
 
   it("Create status poll humanizes non-JSON and network failures", () => {
