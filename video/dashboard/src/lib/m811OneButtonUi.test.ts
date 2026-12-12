@@ -703,6 +703,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
+    assert.match(comp, /produces a Valid 9:16 job/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /PIPELINE_STAGE_IDS/);

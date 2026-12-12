@@ -847,7 +847,7 @@ export function M811AutonomousCreator() {
           >
             Click once. CREATE picks a Viral STEM topic (myth, quiz, or surprising number), researches and
             verifies facts, runs real scientific models, validates with M8.8, self-repairs safe defects, then
-            renders a verified 9:16 MP4 with Voice + Music by default.
+            produces a Valid 9:16 job with Voice + Music by default.
           </p>
           <div
             data-testid="m811-revenue-strip"
