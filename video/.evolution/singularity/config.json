@@ -1,0 +1,31 @@
+{
+  "mode": "singularity-lite",
+  "profile": "safe_fast",
+  "armed": true,
+  "intervalSeconds": 120,
+  "improvementsPerWave": 1,
+  "scope": [
+    "C:/Project/video",
+    "C:/Project/.cursor/skills/supreme-ai-orchestrator",
+    "C:/Project/.cursor/universal-education-ai"
+  ],
+  "forbidden": [
+    "C:/Project/trade",
+    "git push",
+    "deploy",
+    "tiktok publish without auth",
+    "paid spend",
+    "remove kill switch",
+    "disable quality gates"
+  ],
+  "killSwitchPhrases": [
+    "tạm dừng",
+    "pause",
+    "stop singularity",
+    "stop loop"
+  ],
+  "honestLabel": "braked auto-improve (NOT technological singularity)",
+  "ownerSkill": "15-supreme-ai-orchestrator",
+  "updatedAt": "2026-12-12T02:03:00.000Z",
+  "notes": "Default Safe Fast profile applied to Skill 15. Loop PID tracked in loop.json when armed."
+}

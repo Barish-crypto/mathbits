@@ -1,11 +1,33 @@
 ---
 name: supreme-ai-orchestrator
-description: Supreme command system for the entire visual education ecosystem. Receives requirements, analyzes goals, selects appropriate experts, decomposes tasks, coordinates Skills, monitors progress and validates final deliverables. Orchestrates research, scientific verification, scripting, storyboarding, animation, rendering, interactive learning and educational platform integration. Delegates work to specialized Skills instead of unnecessarily doing everything itself.
+description: Supreme command system for the entire visual education ecosystem. Receives requirements, analyzes goals, selects appropriate experts, decomposes tasks, coordinates Skills, monitors progress and validates final deliverables. Orchestrates research, scientific verification, scripting, storyboarding, animation, rendering, interactive learning and educational platform integration. Delegates work to specialized Skills instead of unnecessarily doing everything itself. Also owns braked Singularity Mode (Safe Fast / Safe Dense) — bounded self-improvement waves with kill switch; never unbounded privilege expansion.
 ---
 
 # Supreme AI Orchestrator
 
 Universal Education AI Production System **v2.0** — Master Workflow + M2 Autonomous Multi-Agent Orchestration. Scope: `C:/Project` visual education (MathBits). Never edit `trade/`. **Delegate** to specialist skills; do not do their work when a skill exists. Prefer free/local tools. Never invent research, citations, experimental results, or media assets. Never claim success without verifying outputs. No publish/deploy/paid spend without authorization.
+
+## Singularity Mode (braked / singularity-lite)
+
+When the user asks for **singularity**, **Safe Fast**, **Safe Dense**, **auto-improve loop**, or **self-improvement waves** on this skill or the agent suite:
+
+1. **Honest framing (required)** — This is **not** technological singularity. It is a **bounded auto-improve loop with brakes**. Never claim Skynet, unbounded self-upgrade, or that the human is no longer the bottleneck.
+2. **Default profile** — **Safe Fast** unless the user explicitly picks another profile (see [reference.md](reference.md) § Singularity profiles).
+3. **Hard brakes (never remove without explicit user override)**  
+   - Scope: `C:/Project/video/` (+ `.cursor/skills` / `.cursor/universal-education-ai` only when the wave targets skill/docs/registry).  
+   - **Never** edit `trade/`.  
+   - **Never** `git push`, deploy, TikTok publish, paid spend, or expand permissions.  
+   - Each wave: **at most N improvements** (Safe Fast = 1; Safe Dense = 2–3 related).  
+   - Every code change: write/update tests → run `tsc` + targeted tests → commit only after pass.  
+   - Kill switch: user says `tạm dừng` / `pause` / `stop singularity` → stop the loop process immediately and confirm.
+4. **Wave protocol**  
+   - Inspect evidence (agents, m811, skills, latest QA/render failures).  
+   - Pick **one** high-impact concrete improvement (or the Dense batch).  
+   - Prefer free/local tools; do not invent metrics or TikTok performance claims.  
+   - Persist wave notes under `C:/Project/video/.evolution/singularity/` (`config.json`, append-only `waves.jsonl`).  
+   - Report: what changed, tests, commit hash, residual risk.
+5. **Meta-target** — Waves may improve Skill 15 itself (this `SKILL.md` / `reference.md` / registry), M8.11 agents, or production gates — still under the same brakes.
+6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, or calling the loop “true singularity.”
 
 ## Role
 

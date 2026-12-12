@@ -113,12 +113,47 @@ Critical scientific errors (skill 12 S0) **block approval**.
 | Field | Default |
 |-------|---------|
 | Language | VI if user writes VI; else EN |
-| Short video | 60s if asked “60 giây”; else MathBits free ~20–25s music_only |
-| Aspect | 9:16 1080×1920 30fps for shorts |
-| Audio | music_only unless narration requested |
+| Short video | 60s if asked “60 giây”; else MathBits M8.11 curated ~18s (3×6s) |
+| Aspect | 9:16 1080×1920 **60 FPS** for shorts |
+| Audio | `voice_and_music` when viral path enabled; else `music_only` |
 | Tools | FFmpeg local, seeded/lavfi music, Edge/SAPI TTS free path |
 | 3D | procedural_3d / schematic; label limits |
 | Platform redesign | skip unless asked |
+| Singularity | **Safe Fast** (braked); never unbounded |
+
+## Singularity profiles (Skill 15)
+
+Durable state: `C:/Project/video/.evolution/singularity/`
+
+| Profile | Interval | Improvements / wave | Use when |
+|---------|----------|---------------------|----------|
+| **Safe Fast** (default) | 2 min | 1 concrete change | User says singularity / auto-improve without denser ask |
+| **Safe Dense** | 5 min | 2–3 related changes | User wants denser waves |
+| **Maintenance** | 10 min | hygiene only (temp clean, DB/report compact inspect) | Ops ticks; not skill self-rewrite |
+
+### Wave contract (every tick)
+
+```text
+1. Read .evolution/singularity/config.json (profile, armed, killSwitch)
+2. If armed=false → no-op and report idle
+3. Inspect target surface (agents | m811 | this skill | QA evidence)
+4. Implement ≤N improvements; never touch trade/
+5. Tests + tsc must pass; else do not commit; log FAILURE to waves.jsonl
+6. Commit locally with clear message; append SUCCESS wave line
+7. Never push / publish / paid spend
+```
+
+### Kill switch phrases
+
+`tạm dừng` · `pause` · `stop singularity` · `stop loop` → stop the shell loop PID, set `config.json` `armed=false`, confirm stopped.
+
+### Honesty labels
+
+| Say | Do not say |
+|-----|------------|
+| singularity-lite / Safe Fast / braked auto-improve | true singularity / unbounded self-upgrade |
+| kill switch armed | human no longer needed |
+| 1 improvement/wave verified | recursive capability explosion |
 
 ## Black Hole runbook (quick)
 

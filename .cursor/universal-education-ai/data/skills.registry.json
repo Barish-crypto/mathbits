@@ -819,12 +819,14 @@
     {
       "skill_id": "15",
       "name": "supreme-ai-orchestrator",
-      "description": "Supreme command system coordinating the visual education skill ecosystem.",
+      "description": "Supreme command system coordinating the visual education skill ecosystem, including braked Singularity Mode (Safe Fast / Safe Dense auto-improve waves with kill switch).",
       "responsibilities": [
         "routing",
         "deps",
         "gates",
-        "delivery package"
+        "delivery package",
+        "singularity-lite waves",
+        "kill switch"
       ],
       "input_schema": {
         "type": "object",
@@ -857,11 +859,18 @@
         "orchestrate",
         "full lesson",
         "master workflow",
-        "end-to-end educational"
+        "end-to-end educational",
+        "singularity",
+        "safe fast",
+        "safe dense",
+        "auto-improve",
+        "self-improvement"
       ],
       "quality_requirements": [
         "delegate not freestyle",
-        "gates before complete"
+        "gates before complete",
+        "singularity stays braked",
+        "never claim unbounded singularity"
       ],
       "folder": "supreme-ai-orchestrator",
       "skill_file": "supreme-ai-orchestrator/SKILL.md"
