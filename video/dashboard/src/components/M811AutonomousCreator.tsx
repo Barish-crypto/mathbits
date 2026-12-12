@@ -3210,14 +3210,15 @@ export function M811AutonomousCreator() {
                                         : "border-slate-700 bg-slate-900 text-slate-400"
                                 }`}
                                 title={
-                                  item.grokVisionQa.reviewerSummary ||
-                                  `Valid 9:16 Vision QA · ${
-                                    formatCreateModelEngineLabel(
-                                      item.grokVisionQa.provider
-                                    ) ||
-                                    item.grokVisionQa.provider ||
-                                    item.grokVisionQa.model
-                                  }`
+                                  item.grokVisionQa.reviewerSummary
+                                    ? `Valid 9:16 CREATE Vision QA: ${item.grokVisionQa.reviewerSummary}`
+                                    : `Valid 9:16 CREATE Vision QA · ${
+                                        formatCreateModelEngineLabel(
+                                          item.grokVisionQa.provider
+                                        ) ||
+                                        item.grokVisionQa.provider ||
+                                        item.grokVisionQa.model
+                                      }`
                                 }
                               >
                                 Valid 9:16 Vision ·{" "}
@@ -3246,7 +3247,7 @@ export function M811AutonomousCreator() {
                                     : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
                                 }`}
                                 title={[
-                                  `Valid 9:16 policy: ${
+                                  `Valid 9:16 CREATE policy: ${
                                     formatCreateProviderPolicyLabel(
                                       item.performance.providerPolicy
                                     ) || item.performance.providerPolicy
