@@ -699,9 +699,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-hero-title"/);
     assert.match(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
-    assert.match(comp, /Active \/ Latest Viral STEM Create/);
+    assert.match(comp, /Active \/ Latest Viral STEM Job/);
     assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
+    assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /produces a Valid 9:16 job/);
     assert.match(comp, /Voice \+ Music by default/);
