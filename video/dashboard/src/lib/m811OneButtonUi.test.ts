@@ -85,6 +85,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-format-pill"/);
     assert.match(comp, /data-testid="m811-create-viral-pool-pill"/);
     assert.match(comp, /formatCreateViralPoolLabel/);
+    assert.match(comp, /isCreateViralPoolLow/);
     assert.match(comp, /formatCreateViralFormatMixLabel/);
     assert.match(comp, /data-testid="m811-create-viral-mix-pill"/);
     assert.match(comp, /viralRemainingTopicsCount/);
@@ -196,6 +197,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel,
       formatCreateViralPoolLabel,
       formatCreateViralFormatMixLabel,
+      isCreateViralPoolLow,
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateWarningLabel(
@@ -213,6 +215,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Viral STEM pool · 12/39 left"
     );
     assert.equal(
+      formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 3 }),
+      "Viral STEM pool · 3/39 left · low"
+    );
+    assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 0 }),
       "Viral STEM pool · 0/39 left · rotating"
     );
@@ -220,6 +226,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateViralPoolLabel({ viralTopicsCount: 39 }),
       "Viral STEM pool · 39 topics"
     );
+    assert.equal(isCreateViralPoolLow(3), true);
+    assert.equal(isCreateViralPoolLow(4), false);
+    assert.equal(isCreateViralPoolLow(0), true);
     assert.equal(
       formatCreateViralFormatMixLabel({
         myth_vs_fact: 16,

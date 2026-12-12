@@ -69,9 +69,15 @@ export function formatCreateViralPoolLabel(params: {
   if (typeof params.viralRemainingTopicsCount === "number" && Number.isFinite(params.viralRemainingTopicsCount)) {
     const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
     if (left <= 0) return `Viral STEM pool · 0/${total} left · rotating`;
+    if (left <= 3) return `Viral STEM pool · ${left}/${total} left · low`;
     return `Viral STEM pool · ${left}/${total} left`;
   }
   return `Viral STEM pool · ${total} topics`;
+}
+
+/** Amber tone when Create viral pool is low or rotating. */
+export function isCreateViralPoolLow(remaining?: number | null): boolean {
+  return typeof remaining === "number" && Number.isFinite(remaining) && remaining <= 3;
 }
 
 /** Humanize Create pipeline warnings for the one-button UI strip. */

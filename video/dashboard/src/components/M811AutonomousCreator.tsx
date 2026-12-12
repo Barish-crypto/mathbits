@@ -9,6 +9,7 @@ import {
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
+  isCreateViralPoolLow,
 } from "@/lib/createUiLabels";
 
 export {
@@ -17,6 +18,7 @@ export {
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
+  isCreateViralPoolLow,
 } from "@/lib/createUiLabels";
 
 type M811JobState =
@@ -776,8 +778,7 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-viral-pool-pill"
                 className={
-                  typeof statusData.createDefaults.viralRemainingTopicsCount === "number" &&
-                  statusData.createDefaults.viralRemainingTopicsCount <= 0
+                  isCreateViralPoolLow(statusData.createDefaults.viralRemainingTopicsCount)
                     ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
                     : "rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
                 }
