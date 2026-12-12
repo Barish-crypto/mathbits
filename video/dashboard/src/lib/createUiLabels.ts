@@ -205,7 +205,7 @@ export function formatCreateJobStateLabel(state?: string | null): string | null 
     case "CANCELLED":
       return "CREATE cancelled";
     default:
-      return id.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+      return `CREATE ${id.replace(/_/g, " ").toLowerCase()}`;
   }
 }
 

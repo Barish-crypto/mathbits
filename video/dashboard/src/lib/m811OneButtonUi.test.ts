@@ -438,6 +438,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateJobStateLabel("COMPLETED"), "CREATE completed");
     assert.equal(formatCreateJobStateLabel("FAILED"), "CREATE failed");
     assert.equal(formatCreateJobStateLabel("CANCELLED"), "CREATE cancelled");
+    assert.equal(formatCreateJobStateLabel("WEIRD_STATE"), "CREATE weird state");
+    assert.equal(
+      formatCreatePipelineStageLabel("WEIRD_STAGE"),
+      "Valid 9:16 CREATE weird stage"
+    );
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid CREATE artifact");
     assert.equal(
