@@ -931,7 +931,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /"no code"/);
-    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this Create host/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this CREATE host/);
     assert.match(comp, /fresh job/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
     assert.doesNotMatch(comp, /fresh run/);
@@ -1271,7 +1271,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE TikTok · Published/);
     assert.match(comp, /Valid 9:16 CREATE TikTok · Failed/);
     assert.match(comp, /Valid 9:16 CREATE TikTok · Disabled/);
-    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this Create host/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this CREATE host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Valid 9:16 CREATE TikTok publish checked:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok ID:/);
@@ -2180,7 +2180,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE Stripe live charges are off on this Create host \(ledger \/ credits only\)/
+      /Valid 9:16 CREATE Stripe live charges are off on this CREATE host \(ledger \/ credits only\)/
     );
     assert.match(comp, /liveChargesEnabled/);
     assert.match(comp, /CREATE charges off/);

@@ -907,7 +907,7 @@ export function M811AutonomousCreator() {
                   title={
                     revenueStatus?.saas.liveChargesEnabled
                       ? "Valid 9:16 CREATE Stripe live charges enabled on this host"
-                      : "Valid 9:16 CREATE Stripe live charges are off on this Create host (ledger / credits only)"
+                      : "Valid 9:16 CREATE Stripe live charges are off on this CREATE host (ledger / credits only)"
                   }
                 >
                   {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 CREATE Stripe{" "}
@@ -2491,8 +2491,7 @@ export function M811AutonomousCreator() {
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Valid 9:16 CREATE TikTok auto-publish is off on this Create host."}
-                    </p>
+                        "Valid 9:16 CREATE TikTok auto-publish is off on this CREATE host."}                    </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (
                     <p
