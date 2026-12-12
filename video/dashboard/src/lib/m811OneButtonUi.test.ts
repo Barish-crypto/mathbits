@@ -311,7 +311,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     } = await import("./createUiLabels.js");
     assert.match(
       formatCreateDedupeNotice("ACTIVE_LOCK_DEDUP"),
-      /already running/
+      /Viral STEM Valid 9:16 job is already running/
     );
     assert.match(
       formatCreateDedupeNotice("IDEMPOTENCY_REPLAY"),
@@ -807,7 +807,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
     assert.match(labels, /IDEMPOTENCY_REPLAY/);
-    assert.match(labels, /Viral STEM create is already running/);
+    assert.match(labels, /Viral STEM Valid 9:16 job is already running/);
     assert.match(labels, /existing Viral STEM job/);
   });
 

@@ -612,7 +612,7 @@ export function formatCreateHttpNotice(params: {
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();
   if (r === "ACTIVE_LOCK_DEDUP") {
-    return "A Viral STEM create is already running — continuing that job (no duplicate started).";
+    return "A Viral STEM Valid 9:16 job is already running — continuing that job (no duplicate started).";
   }
   if (r === "IDEMPOTENCY_REPLAY") {
     return "Replayed the same CREATE request — showing the existing Viral STEM job.";
