@@ -2730,7 +2730,7 @@ export function M811AutonomousCreator() {
               <div
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
                 aria-busy="true"
-                aria-label="Loading Viral STEM Create history"
+                aria-label="Loading Viral STEM job history"
                 data-testid="m811-history-loading"
               >
                 {[0, 1].map((idx) => (

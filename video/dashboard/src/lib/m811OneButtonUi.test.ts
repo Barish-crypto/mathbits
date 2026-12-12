@@ -881,6 +881,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Loading Viral STEM Create status/);
     assert.match(comp, /CREATE disabled — loading Viral STEM Create status/);
     assert.match(comp, /data-testid="m811-history-loading"/);
+    assert.match(comp, /aria-label="Loading Viral STEM job history"/);
     assert.match(comp, /View Viral STEM gallery/);
     assert.match(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
     assert.match(comp, /Valid Viral STEM jobs with inline MP4 preview/);
