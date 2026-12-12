@@ -757,7 +757,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
   });
 
-  it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
+  it("Create hero and SELECTING_TOPIC stage name Valid 9:16 formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
     assert.match(comp, /MathBits Valid 9:16 job · M8\.11/);
@@ -868,7 +868,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
   });
 
-  it("Create failure copy names Viral STEM rerun", () => {
+  it("Create failure copy names Valid 9:16 rerun", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /This Valid 9:16 failure is recoverable/);
     assert.match(comp, /Blocked by mandatory Valid 9:16 safety or M8\.8 quality gate/);
@@ -885,7 +885,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /fresh run/);
   });
 
-  it("Create surfaces Viral STEM dedupe notices for ACTIVE_LOCK and idempotency replay", () => {
+  it("Create surfaces Valid 9:16 dedupe notices for ACTIVE_LOCK and idempotency replay", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
@@ -901,14 +901,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /existing Valid 9:16 job/);
   });
 
-  it("Create status pill uses Viral STEM Maintenance label", () => {
+  it("Create status pill uses Valid 9:16 Maintenance label", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16: Maintenance/);
     assert.doesNotMatch(comp, /Viral STEM: Maintenance/);
     assert.doesNotMatch(comp, /STATUS: MAINTENANCE/);
   });
 
-  it("Create TOPIC_POOL_EXHAUSTED copy is Viral STEM rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
+  it("Create TOPIC_POOL_EXHAUSTED copy is Valid 9:16 rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 pool needs a moment/);
     assert.match(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
@@ -919,7 +919,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
   });
 
-  it("Create maps HTTP 429 to a Viral STEM rate-limit notice", () => {
+  it("Create maps HTTP 429 to a Valid 9:16 rate-limit notice", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /res\.status === 429/);
@@ -930,7 +930,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /Valid 9:16 job poll is rate-limited.*pausing polls for this job/);
   });
 
-  it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
+  it("Create maps HTTP 502/503/504 to a temporary Valid 9:16 API unavailable notice", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", status: res\.status \}\)/);
@@ -938,7 +938,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /Retry CREATE for a fresh job shortly/);
   });
 
-  it("Create maps HTTP 401/403 to Viral STEM sign-in notices", () => {
+  it("Create maps HTTP 401/403 to Valid 9:16 sign-in notices", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice/);
@@ -962,7 +962,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
   });
 
-  it("Create maintenance and submitting feedback name Viral STEM Create", () => {
+  it("Create maintenance and submitting feedback name Valid 9:16 Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
     assert.match(comp, /Maintenance · Valid 9:16 jobs locked; C ignored/);
@@ -1153,7 +1153,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(layout, /Create — MathBits Viral STEM/);
   });
 
-  it("Create status pill prefixes Viral STEM for idle and running states", () => {
+  it("Create status pill prefixes Valid 9:16 for idle and running states", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\?\.state\)/);
     assert.match(comp, /Valid 9:16: \$\{/);
@@ -1164,7 +1164,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /"Running"/);
   });
 
-  it("Create verification strip cards name Viral STEM verifier, vision QA, and TikTok publish", () => {
+  it("Create verification strip cards name Valid 9:16 verifier, vision QA, and TikTok publish", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 Content Verifier/);
     assert.match(comp, /Valid 9:16 Vision QA/);
@@ -1507,7 +1507,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /motion delta \$\{item\.visualFrameQa\.motionDelta\}/);
   });
 
-  it("Create revenue and singularity strip cards name Viral STEM", () => {
+  it("Create revenue and singularity strip cards name Valid 9:16", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Funnel \(Mode 1\)/);
     assert.match(comp, /SaaS \(Mode 3\)/);
