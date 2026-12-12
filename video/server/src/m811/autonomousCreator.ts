@@ -670,12 +670,14 @@ export class M811AutonomousCreatorService {
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
-      job.audioSubtitleStatus.audioMode = resolveM811AudioMode({
+      const topicAudioMode = resolveM811AudioMode({
         explicit: opts.audioMode,
         topic: selection.selectedTopic,
         envAudioMode: process.env.M811_AUDIO_MODE,
         preferViralFormats,
       });
+      job.audioSubtitleStatus.audioMode = topicAudioMode;
+      job.audioSubtitleStatus.requestedAudioMode = topicAudioMode;
       const agentLanguage = "vi";
       const agentDurationTargetSec = 18;
       const localizedAgentTopic = localizeTopicTitle(

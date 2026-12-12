@@ -401,6 +401,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
   });
 
+  it("OpenAPI Create routes document viral createDefaults and Voice+Music CREATE", async () => {
+    const { M69_V1_ROUTE_CATALOG } = await import("../m69/openapi.js");
+    const status = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/status"
+    );
+    assert.ok(status, "Expected autonomous-creator status route in OpenAPI catalog");
+    assert.match(status.summary, /createDefaults/);
+    assert.match(status.summary, /format mix|pool remaining/i);
+    const create = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
+    );
+    assert.ok(create, "Expected autonomous-creator create route in OpenAPI catalog");
+    assert.match(create.summary, /Viral STEM/i);
+    assert.match(create.summary, /voice\+music/i);
+  });
+
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {
     assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "" }), true);
     assert.equal(resolveM811PreferViral({ explicit: undefined, envPreferViral: null }), true);
