@@ -707,7 +707,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
     assert.match(comp, /Viral STEM job topic & semantics/);
     assert.match(comp, /Viral STEM Run/);
-    assert.match(comp, /No Viral STEM jobs yet/);
+    assert.match(comp, /No Viral STEM Valid 9:16 jobs yet/);
+    assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /produce a Valid\s+9:16 job/);
     assert.match(comp, /Selecting Viral STEM job topic/);
     assert.match(comp, /createDefaults/);

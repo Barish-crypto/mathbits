@@ -2748,7 +2748,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-history-empty"
                 className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
               >
-                <p className="text-sm font-medium text-slate-300">No Viral STEM jobs yet</p>
+                <p className="text-sm font-medium text-slate-300">No Viral STEM Valid 9:16 jobs yet</p>
                 <p className="text-xs text-slate-500">
                   Click CREATE above to pick a Viral STEM topic, research and verify facts, then produce a Valid
                   9:16 job (Voice + Music by default).
