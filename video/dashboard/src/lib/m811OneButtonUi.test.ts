@@ -727,7 +727,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
-    assert.match(comp, /MathBits Viral STEM · M8\.11/);
+    assert.match(comp, /MathBits Viral STEM Valid 9:16 job · M8\.11/);
+    assert.doesNotMatch(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
     assert.match(comp, /Viral STEM · Valid 9:16 job/);
     assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
