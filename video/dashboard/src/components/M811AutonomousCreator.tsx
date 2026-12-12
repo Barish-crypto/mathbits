@@ -1539,7 +1539,7 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "Jobs rotate the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Valid 9:16."
+                    ? "CREATE rotates the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Valid 9:16 CREATE."
                     : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
@@ -1551,7 +1551,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-create-error-meta"
                 className="font-mono text-[11px] text-rose-300/70"
               >
-                Valid 9:16 error · stage{" "}
+                Valid 9:16 CREATE error · stage{" "}
                 {formatCreatePipelineStageLabel(currentJob.error.stage) ||
                   currentJob.error.stage ||
                   "Unknown stage"}{" "}

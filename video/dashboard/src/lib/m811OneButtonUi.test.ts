@@ -890,7 +890,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
-    assert.match(comp, /Valid 9:16 error · stage/);
+    assert.match(comp, /Valid 9:16 CREATE error · stage/);
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /"no code"/);
@@ -926,9 +926,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create TOPIC_POOL_EXHAUSTED copy is Valid 9:16 rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 CREATE pool needs a moment/);
-    assert.match(comp, /CREATE rotates the curated myth \/ quiz \/ number pool/);
-    assert.match(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
-    assert.match(comp, /no USER_TOPIC_QUEUE setup required for Valid 9:16/);
+    assert.match(comp, /CREATE rotates the curated myth \/ quiz \/ number pool after recent jobs; try CREATE again shortly/);
+    assert.doesNotMatch(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
+    assert.match(comp, /no USER_TOPIC_QUEUE setup required for Valid 9:16 CREATE/);
     assert.match(
       comp,
       /setSystemNotice\(\(prev\) => \(prev\?\.tone === "info" \? null : prev\)\)/
@@ -1027,7 +1027,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\/TOPIC_POOL_EXHAUSTED\/i\.test\(raw\)/);
     assert.match(
       comp,
-      /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs; try CREATE again shortly/
+      /CREATE rotates the curated myth \/ quiz \/ number pool after recent jobs; try CREATE again shortly/
     );
   });
 
