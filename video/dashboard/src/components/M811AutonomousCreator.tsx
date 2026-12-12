@@ -1978,6 +1978,39 @@ export function M811AutonomousCreator() {
                         {currentJob.grokVisionQa.reviewerSummary ||
                           "Viral STEM Vision QA returned no summary."}
                       </p>
+                      {currentJob.grokVisionQa.findings?.length > 0 && (
+                        <ul
+                          data-testid="m811-create-vision-findings"
+                          className="space-y-1 text-[11px] text-slate-400"
+                        >
+                          {currentJob.grokVisionQa.findings.slice(0, 2).map((finding, idx) => (
+                            <li key={`vq-finding-${idx}`} className="flex gap-1.5">
+                              <span
+                                className={
+                                  finding.severity === "High"
+                                    ? "shrink-0 text-rose-300"
+                                    : finding.severity === "Medium"
+                                      ? "shrink-0 text-amber-300"
+                                      : "shrink-0 text-slate-400"
+                                }
+                              >
+                                {finding.severity}
+                              </span>
+                              <span>
+                                {finding.category ? `${finding.category}: ` : ""}
+                                {finding.finding}
+                                {finding.location ? ` · ${finding.location}` : ""}
+                              </span>
+                            </li>
+                          ))}
+                          {currentJob.grokVisionQa.findings.length > 2 && (
+                            <li className="text-slate-500">
+                              +{currentJob.grokVisionQa.findings.length - 2} more Viral STEM
+                              Vision QA findings
+                            </li>
+                          )}
+                        </ul>
+                      )}
                       {currentJob.grokVisionQa.framesReviewed?.length > 0 && (
                         <p
                           data-testid="m811-create-vision-frames"

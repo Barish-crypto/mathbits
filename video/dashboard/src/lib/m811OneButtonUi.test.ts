@@ -743,6 +743,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Vision QA/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
     assert.match(comp, /Viral STEM provider:/);
+    assert.match(comp, /data-testid="m811-create-vision-findings"/);
+    assert.match(comp, /Vision QA findings/);
+    assert.match(comp, /grokVisionQa\.findings/);
     assert.match(comp, /data-testid="m811-create-vision-frames"/);
     assert.match(comp, /Viral STEM frames reviewed:/);
     assert.match(comp, /data-testid="m811-create-vision-error"/);
