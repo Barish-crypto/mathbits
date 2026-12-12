@@ -587,6 +587,12 @@ export function M811AutonomousCreator() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [handleCreateClick]);
 
+  // Clear informational Create notices once the tracked job leaves active pipeline states.
+  useEffect(() => {
+    if (!currentJob || ACTIVE_STATES.has(currentJob.state)) return;
+    setSystemNotice((prev) => (prev?.tone === "info" ? null : prev));
+  }, [currentJob?.jobId, currentJob?.state]);
+
   const visitedStates = new Set<M811JobState>(
     currentJob ? [...currentJob.stateHistory.map((h) => h.to), currentJob.state] : []
   );
@@ -970,12 +976,16 @@ export function M811AutonomousCreator() {
             >
               <div className="font-semibold">
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
-                  ? "Đã hết chủ đề mới chưa sản xuất (tránh trùng nội dung)"
+                  ? statusData?.createDefaults?.preferViralFormats !== false
+                    ? "Viral STEM pool needs a moment — no fresh unused topic right now"
+                    : "Đã hết chủ đề mới chưa sản xuất (tránh trùng nội dung)"
                   : `Failed at stage ${currentJob.error.stage} (${currentJob.error.code})`}
               </div>
               <p>
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
-                  ? "Toàn bộ chủ đề hiện có đã được tạo video. Vui lòng thêm chủ đề mới vào hàng đợi (USER_TOPIC_QUEUE) trước khi bấm CREATE."
+                  ? statusData?.createDefaults?.preferViralFormats !== false
+                    ? "CREATE rotates the curated myth / quiz / number pool after recent runs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
+                    : "Toàn bộ chủ đề hiện có đã được tạo video. Vui lòng thêm chủ đề mới vào hàng đợi (USER_TOPIC_QUEUE) trước khi bấm CREATE."
                   : currentJob.error.message}
               </p>
               <p className="text-xs text-rose-300/80">

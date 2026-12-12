@@ -383,4 +383,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Create notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
   });
+
+  it("Create TOPIC_POOL_EXHAUSTED copy is Viral STEM rotation-honest (no USER_TOPIC_QUEUE for viral-first)", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM pool needs a moment/);
+    assert.match(comp, /rotates the curated myth \/ quiz \/ number pool/);
+    assert.match(comp, /no USER_TOPIC_QUEUE setup required for Viral STEM/);
+    assert.match(
+      comp,
+      /setSystemNotice\(\(prev\) => \(prev\?\.tone === "info" \? null : prev\)\)/
+    );
+  });
 });
