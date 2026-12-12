@@ -2207,16 +2207,16 @@ export function M811AutonomousCreator() {
                         >
                           Valid 9:16 CREATE TikTok Auto-Publish:{" "}
                           {currentJob.unifiedVerification.shouldAutoPublishToTikTok
-                            ? "TikTok allowed"
-                            : "TikTok blocked"}
+                            ? "CREATE allowed"
+                            : "CREATE blocked"}
                         </span>
                         <span
                           data-testid="m811-create-verifier-severity-counts"
                           className="font-mono text-[10px] text-slate-400"
-                          title="Valid 9:16 CREATE verifier issue severity counts (High / Medium / Low) from unified verification"
+                          title="Valid 9:16 CREATE verifier issue severity counts (CREATE High / CREATE Medium / CREATE Low) from unified verification"
                         >
-                          High {currentJob.unifiedVerification.highCount} · Medium{" "}
-                          {currentJob.unifiedVerification.mediumCount} · Low{" "}
+                          CREATE High {currentJob.unifiedVerification.highCount} · CREATE
+                          Medium {currentJob.unifiedVerification.mediumCount} · CREATE Low{" "}
                           {currentJob.unifiedVerification.lowCount}
                         </span>
                       </div>
@@ -2237,7 +2237,7 @@ export function M811AutonomousCreator() {
                                       : "shrink-0 text-slate-400"
                                 }
                               >
-                                {issue.severity}
+                                CREATE {issue.severity}
                               </span>
                               <span>
                                 {issue.layer
@@ -2336,7 +2336,7 @@ export function M811AutonomousCreator() {
                           {currentJob.grokVisionQa.findings.length} Valid 9:16 CREATE finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
                           {currentJob.grokVisionQa.findings.length > 0
-                            ? ` (High ${currentJob.grokVisionQa.highCount} · Medium ${currentJob.grokVisionQa.mediumCount} · Low ${currentJob.grokVisionQa.lowCount})`
+                            ? ` (CREATE High ${currentJob.grokVisionQa.highCount} · CREATE Medium ${currentJob.grokVisionQa.mediumCount} · CREATE Low ${currentJob.grokVisionQa.lowCount})`
                             : ""}
                         </span>
                       </div>
@@ -2360,7 +2360,7 @@ export function M811AutonomousCreator() {
                                       : "shrink-0 text-slate-400"
                                 }
                               >
-                                {finding.severity}
+                                CREATE {finding.severity}
                               </span>
                               <span>
                                 {finding.category
@@ -3114,17 +3114,17 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.unifiedVerification.status) ||
                                   item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
-                                  ? ` · ${item.unifiedVerification.layersRun.length} layers`
+                                  ? ` · ${item.unifiedVerification.layersRun.length} CREATE layers`
                                   : ""}
                                 {item.unifiedVerification.issues?.length > 0
-                                  ? ` · ${item.unifiedVerification.issues.length} issues`
+                                  ? ` · ${item.unifiedVerification.issues.length} CREATE issues`
                                   : ""}
                                 {item.unifiedVerification.highCount > 0
-                                  ? ` · High ${item.unifiedVerification.highCount}`
+                                  ? ` · CREATE High ${item.unifiedVerification.highCount}`
                                   : ""}
                                 {item.unifiedVerification.shouldAutoPublishToTikTok
-                                  ? " · TikTok allowed"
-                                  : " · TikTok blocked"}
+                                  ? " · CREATE TikTok allowed"
+                                  : " · CREATE TikTok blocked"}
                               </span>
                             )}
                             {item.tiktokAutoPublish && (
@@ -3246,7 +3246,7 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.grokVisionQa.status) ||
                                   item.grokVisionQa.status}
                                 {item.grokVisionQa.highCount > 0
-                                  ? ` · High ${item.grokVisionQa.highCount}`
+                                  ? ` · CREATE High ${item.grokVisionQa.highCount}`
                                   : ""}
                               </span>
                             )}

@@ -462,11 +462,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateSkillIdLabel("algorithm-animator"), "Algorithm Animator");
     assert.equal(formatCreateSkillIdLabel("storyboard_architect"), "Storyboard Architect");
     const { formatCreateLanguageLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateLanguageLabel("en"), "English");
-    assert.equal(formatCreateLanguageLabel("vi"), "Vietnamese");
+    assert.equal(formatCreateLanguageLabel("en"), "CREATE English");
+    assert.equal(formatCreateLanguageLabel("vi"), "CREATE Vietnamese");
     const { formatCreateModelEngineLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateModelEngineLabel("local_llm"), "Local LLM");
-    assert.equal(formatCreateModelEngineLabel("grok"), "Grok");
+    assert.equal(formatCreateModelEngineLabel("local_llm"), "CREATE Local LLM");
+    assert.equal(formatCreateModelEngineLabel("grok"), "CREATE Grok");
     const { formatCreateProviderPolicyLabel } = await import("./createUiLabels.js");
     assert.match(
       formatCreateProviderPolicyLabel("LOCAL_FREE_PREFERRED_NO_PAID_SWITCH") || "",
@@ -490,9 +490,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateErrorCodeLabel("FRAME_QA_BLOCKED"), "CREATE Frame QA blocked");
     assert.equal(formatCreateErrorCodeLabel("UNKNOWN_STAGE_BOOM"), "CREATE unknown stage boom");
     const { formatCreateCodecLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateCodecLabel("h264"), "H.264");
-    assert.equal(formatCreateCodecLabel("aac"), "AAC");
-    assert.equal(formatCreateCodecLabel("libx265"), "H.265");
+    assert.equal(formatCreateCodecLabel("h264"), "CREATE H.264");
+    assert.equal(formatCreateCodecLabel("aac"), "CREATE AAC");
+    assert.equal(formatCreateCodecLabel("libx265"), "CREATE H.265");
     const { formatCreateSingularityProfileLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateSingularityProfileLabel("safe_fast"), "CREATE Safe Fast");
     assert.equal(
@@ -538,9 +538,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "CREATE Layout");
     assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "CREATE Numeric");
     const { formatCreateMimeTypeLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateMimeTypeLabel("video/mp4"), "MP4");
-    assert.equal(formatCreateMimeTypeLabel("image/png"), "PNG");
-    assert.equal(formatCreateMimeTypeLabel("text/vtt"), "VTT");
+    assert.equal(formatCreateMimeTypeLabel("video/mp4"), "CREATE MP4");
+    assert.equal(formatCreateMimeTypeLabel("image/png"), "CREATE PNG");
+    assert.equal(formatCreateMimeTypeLabel("text/vtt"), "CREATE VTT");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1266,8 +1266,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /formatCreateModelEngineLabel\(\s*currentJob\.grokVisionQa\.provider/
     );
     assert.match(comp, /data-testid="m811-create-verifier-severity-counts"/);
-    assert.match(comp, /High \{currentJob\.unifiedVerification\.highCount\}/);
-    assert.match(comp, /High \$\{currentJob\.grokVisionQa\.highCount\} · Medium/);
+    assert.match(comp, /CREATE High \{currentJob\.unifiedVerification\.highCount\}/);
+    assert.match(
+      comp,
+      /CREATE High \$\{currentJob\.grokVisionQa\.highCount\} · CREATE Medium/
+    );
+    assert.match(comp, /CREATE \{issue\.severity\}/);
+    assert.match(comp, /CREATE \{finding\.severity\}/);
+    assert.match(comp, /CREATE allowed/);
+    assert.match(comp, /CREATE blocked/);
     assert.match(comp, /data-testid="m811-create-vision-findings"/);
     assert.match(comp, /Vision QA findings/);
     assert.match(comp, /grokVisionQa\.findings/);
@@ -1513,8 +1520,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-stages"/);
     assert.match(comp, /item\.performance\?\.stageDurationsMs/);
     assert.match(comp, /item\.unifiedVerification\.shouldAutoPublishToTikTok/);
-    assert.match(comp, /TikTok allowed|TikTok blocked/);
+    assert.match(comp, /CREATE TikTok allowed|CREATE TikTok blocked/);
     assert.doesNotMatch(comp, /TikTok ok/);
+    assert.match(comp, /CREATE layers/);
+    assert.match(comp, /CREATE issues/);
+    assert.match(comp, /CREATE High \$\{item\.unifiedVerification\.highCount\}/);
+    assert.match(comp, /CREATE High \$\{item\.grokVisionQa\.highCount\}/);
     assert.match(comp, /formatCreateValidationStatusLabel/);
     assert.match(comp, /formatCreateArtifactKindLabel/);
     assert.match(comp, /formatCreateMimeTypeLabel/);
@@ -1525,7 +1536,6 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateModelEngineLabel/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(comp, /formatCreateDomainLabel/);
-    assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
     assert.match(comp, /Valid 9:16 CREATE caption:/);
     assert.match(comp, /data-testid="m811-history-normalized"/);
@@ -2009,7 +2019,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE verifier issue severity counts \(High \/ Medium \/ Low\) from unified verification/
+      /Valid 9:16 CREATE verifier issue severity counts \(CREATE High \/ CREATE Medium \/ CREATE Low\) from unified verification/
     );
     assert.match(
       comp,

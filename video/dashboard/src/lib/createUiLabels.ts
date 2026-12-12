@@ -324,18 +324,22 @@ export function formatCreateCodecLabel(codec?: string | null): string | null {
   const raw = String(codec || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "h264" || key === "avc" || key === "avc1" || key === "libx264") return "H.264";
-  if (key === "h265" || key === "hevc" || key === "hvc1" || key === "libx265") return "H.265";
-  if (key === "vp9" || key === "vp09") return "VP9";
-  if (key === "av1" || key === "av01") return "AV1";
-  if (key === "prores") return "ProRes";
-  if (key === "aac" || key === "mp4a") return "AAC";
-  if (key === "mp3" || key === "mpeg" || key === "mpeg_audio") return "MP3";
-  if (key === "opus") return "Opus";
-  if (key === "flac") return "FLAC";
-  if (key === "pcm" || key === "pcm_s16le" || key === "pcm_s24le") return "PCM";
+  if (key === "h264" || key === "avc" || key === "avc1" || key === "libx264") {
+    return "CREATE H.264";
+  }
+  if (key === "h265" || key === "hevc" || key === "hvc1" || key === "libx265") {
+    return "CREATE H.265";
+  }
+  if (key === "vp9" || key === "vp09") return "CREATE VP9";
+  if (key === "av1" || key === "av01") return "CREATE AV1";
+  if (key === "prores") return "CREATE ProRes";
+  if (key === "aac" || key === "mp4a") return "CREATE AAC";
+  if (key === "mp3" || key === "mpeg" || key === "mpeg_audio") return "CREATE MP3";
+  if (key === "opus") return "CREATE Opus";
+  if (key === "flac") return "CREATE FLAC";
+  if (key === "pcm" || key === "pcm_s16le" || key === "pcm_s24le") return "CREATE PCM";
   if (key === "none" || key === "unknown" || key === "n_a" || key === "na") return null;
-  return raw.toUpperCase();
+  return `CREATE ${raw.toUpperCase()}`;
 }
 
 /** Humanize Create artifact mimeType for Valid artifact lists. */
@@ -343,19 +347,21 @@ export function formatCreateMimeTypeLabel(mimeType?: string | null): string | nu
   const raw = String(mimeType || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase();
-  if (key === "video/mp4" || key === "video/mpeg4") return "MP4";
-  if (key === "image/png") return "PNG";
-  if (key === "image/jpeg" || key === "image/jpg") return "JPEG";
-  if (key === "image/webp") return "WebP";
-  if (key === "text/vtt" || key === "text/vtt; charset=utf-8") return "VTT";
-  if (key === "application/x-subrip" || key === "text/srt") return "SRT";
-  if (key === "audio/mpeg" || key === "audio/mp3") return "MP3";
-  if (key === "audio/wav" || key === "audio/x-wav") return "WAV";
-  if (key === "application/json") return "JSON";
-  if (key === "application/zip" || key === "application/x-zip-compressed") return "ZIP";
+  if (key === "video/mp4" || key === "video/mpeg4") return "CREATE MP4";
+  if (key === "image/png") return "CREATE PNG";
+  if (key === "image/jpeg" || key === "image/jpg") return "CREATE JPEG";
+  if (key === "image/webp") return "CREATE WebP";
+  if (key === "text/vtt" || key === "text/vtt; charset=utf-8") return "CREATE VTT";
+  if (key === "application/x-subrip" || key === "text/srt") return "CREATE SRT";
+  if (key === "audio/mpeg" || key === "audio/mp3") return "CREATE MP3";
+  if (key === "audio/wav" || key === "audio/x-wav") return "CREATE WAV";
+  if (key === "application/json") return "CREATE JSON";
+  if (key === "application/zip" || key === "application/x-zip-compressed") {
+    return "CREATE ZIP";
+  }
   if (key.includes("/")) {
     const subtype = key.split("/")[1]?.split(";")[0]?.trim();
-    if (subtype) return subtype.toUpperCase();
+    if (subtype) return `CREATE ${subtype.toUpperCase()}`;
   }
   return raw;
 }
@@ -444,15 +450,15 @@ export function formatCreateModelEngineLabel(engine?: string | null): string | n
   const raw = String(engine || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "local_llm" || key === "local") return "Local LLM";
-  if (key === "openai" || key === "open_ai") return "OpenAI";
-  if (key === "anthropic" || key === "claude") return "Anthropic";
-  if (key === "grok" || key === "xai" || key === "x_ai") return "Grok";
-  if (key === "gemini" || key === "google") return "Gemini";
-  if (key === "ffmpeg" || key === "render") return "FFmpeg";
-  if (key === "remotion") return "Remotion";
-  if (key === "tts" || key === "local_tts") return "TTS";
-  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  if (key === "local_llm" || key === "local") return "CREATE Local LLM";
+  if (key === "openai" || key === "open_ai") return "CREATE OpenAI";
+  if (key === "anthropic" || key === "claude") return "CREATE Anthropic";
+  if (key === "grok" || key === "xai" || key === "x_ai") return "CREATE Grok";
+  if (key === "gemini" || key === "google") return "CREATE Gemini";
+  if (key === "ffmpeg" || key === "render") return "CREATE FFmpeg";
+  if (key === "remotion") return "CREATE Remotion";
+  if (key === "tts" || key === "local_tts") return "CREATE TTS";
+  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create topic/script language codes for honesty pills. */
@@ -460,18 +466,19 @@ export function formatCreateLanguageLabel(language?: string | null): string | nu
   const raw = String(language || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/_/g, "-");
-  if (key === "en" || key === "en-us" || key === "english") return "English";
-  if (key === "vi" || key === "vi-vn" || key === "vietnamese") return "Vietnamese";
-  if (key === "zh" || key === "zh-cn" || key === "zh-hans") return "Chinese";
-  if (key === "ja" || key === "ja-jp" || key === "japanese") return "Japanese";
-  if (key === "ko" || key === "ko-kr" || key === "korean") return "Korean";
-  if (key === "es" || key === "es-es" || key === "spanish") return "Spanish";
-  if (key === "fr" || key === "fr-fr" || key === "french") return "French";
-  if (key === "de" || key === "de-de" || key === "german") return "German";
-  if (raw.length <= 5 && /^[a-z]{2}(-[a-z]{2})?$/i.test(raw)) return raw.toUpperCase();
-  return raw;
+  if (key === "en" || key === "en-us" || key === "english") return "CREATE English";
+  if (key === "vi" || key === "vi-vn" || key === "vietnamese") return "CREATE Vietnamese";
+  if (key === "zh" || key === "zh-cn" || key === "zh-hans") return "CREATE Chinese";
+  if (key === "ja" || key === "ja-jp" || key === "japanese") return "CREATE Japanese";
+  if (key === "ko" || key === "ko-kr" || key === "korean") return "CREATE Korean";
+  if (key === "es" || key === "es-es" || key === "spanish") return "CREATE Spanish";
+  if (key === "fr" || key === "fr-fr" || key === "french") return "CREATE French";
+  if (key === "de" || key === "de-de" || key === "german") return "CREATE German";
+  if (raw.length <= 5 && /^[a-z]{2}(-[a-z]{2})?$/i.test(raw)) {
+    return `CREATE ${raw.toUpperCase()}`;
+  }
+  return `CREATE ${raw}`;
 }
-
 /** Humanize Create skillRouting.selectedSkillId for result/history strips. */
 export function formatCreateSkillIdLabel(skillId?: string | null): string | null {
   const raw = String(skillId || "").trim();
