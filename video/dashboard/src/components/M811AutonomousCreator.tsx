@@ -3600,7 +3600,11 @@ export function M811AutonomousCreator() {
                             title={[
                               itemVideo
                                 ? `Viral STEM MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
-                                : "Viral STEM Create artifacts",
+                                : "Viral STEM job artifacts",
+                              itemVideo
+                                ? formatCreateValidationStatusLabel(itemVideo.validationStatus) ||
+                                  itemVideo.validationStatus
+                                : null,
                               itemVideo?.mediaDetails?.durationSec
                                 ? `${itemVideo.mediaDetails.durationSec}s`
                                 : null,

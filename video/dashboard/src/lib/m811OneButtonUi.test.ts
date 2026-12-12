@@ -1223,6 +1223,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
+    assert.match(comp, /Viral STEM job artifacts/);
+    assert.match(
+      comp,
+      /formatCreateValidationStatusLabel\(itemVideo\.validationStatus\)/
+    );
     assert.match(comp, /validationStatus === "VALID"/);
     assert.match(comp, /validationStatus === "INVALID"/);
     assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
