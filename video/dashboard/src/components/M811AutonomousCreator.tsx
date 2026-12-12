@@ -1594,7 +1594,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-create-subdomain"
                             className="rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[10px] text-slate-300"
-                            title="Valid 9:16 subdomain"
+                            title="Valid 9:16 CREATE semantic subdomain for this job (finer than domain)"
                           >
                             {formatCreateDomainLabel(currentJob.semanticTruth.subdomain) ||
                               currentJob.semanticTruth.subdomain}
@@ -1911,7 +1911,7 @@ export function M811AutonomousCreator() {
                           <p
                             data-testid="m811-create-music-credit"
                             className="select-all text-[11px] text-violet-200/70"
-                            title="Valid 9:16 music credit line (click to select)"
+                            title="Valid 9:16 CREATE music credit line (click to select / copy attribution)"
                           >
                             Valid 9:16 credit: {currentJob.musicAttribution.creditLine}
                           </p>
@@ -2875,7 +2875,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-subdomain"
                                   className="rounded-full border border-cyan-700/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-200/90"
-                                  title="Valid 9:16 subdomain"
+                                  title="Valid 9:16 CREATE semantic subdomain for this gallery job (finer than domain)"
                                 >
                                   {formatCreateDomainLabel(item.semanticTruth.subdomain) ||
                                     item.semanticTruth.subdomain}
@@ -2948,7 +2948,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-created-at"
                                 className="text-slate-500"
-                                title="Valid 9:16 job created"
+                                title="Valid 9:16 CREATE gallery job created timestamp"
                               >
                                 {formatIso(item.createdAt)}
                               </span>
@@ -2956,7 +2956,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-completed-at"
                                   className="text-slate-500"
-                                  title="Valid 9:16 job completed"
+                                  title="Valid 9:16 CREATE gallery job completed timestamp"
                                 >
                                   · done {formatIso(item.completedAt)}
                                 </span>

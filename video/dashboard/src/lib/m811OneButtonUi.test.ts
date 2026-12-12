@@ -1235,7 +1235,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
-    assert.match(comp, /Valid 9:16 subdomain/);
+    assert.match(comp, /Valid 9:16 CREATE semantic subdomain/);
     assert.match(comp, /data-testid="m811-create-normalized-topic"/);
     assert.match(comp, /Valid 9:16 normalized:/);
     assert.match(comp, /semanticTruth\?\.subdomain/);
@@ -1264,9 +1264,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-language"/);
     assert.match(comp, /Valid 9:16 topic language/);
     assert.match(comp, /data-testid="m811-history-created-at"/);
-    assert.match(comp, /title="Valid 9:16 job created"/);
+    assert.match(comp, /title="Valid 9:16 CREATE gallery job created timestamp"/);
     assert.match(comp, /data-testid="m811-history-completed-at"/);
-    assert.match(comp, /title="Valid 9:16 job completed"/);
+    assert.match(comp, /title="Valid 9:16 CREATE gallery job completed timestamp"/);
     assert.match(comp, /done \{formatIso\(item\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-history-quality"/);
     assert.match(comp, /item\.quality\.releaseDecision/);
@@ -1539,6 +1539,24 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create music credit, subdomain, and gallery timestamps name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE music credit line \(click to select \/ copy attribution\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE semantic subdomain for this job \(finer than domain\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE semantic subdomain for this gallery job \(finer than domain\)/
+    );
+    assert.match(comp, /Valid 9:16 CREATE gallery job created timestamp/);
+    assert.match(comp, /Valid 9:16 CREATE gallery job completed timestamp/);
   });
 
   it("Create duration and fabricated-citations titles name CREATE honesty", () => {
