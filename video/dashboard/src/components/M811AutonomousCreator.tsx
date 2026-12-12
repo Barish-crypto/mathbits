@@ -16,6 +16,7 @@ import {
   formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
+  formatCreateVisionFindingCategoryLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -51,6 +52,7 @@ export {
   formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
+  formatCreateVisionFindingCategoryLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -2263,7 +2265,13 @@ export function M811AutonomousCreator() {
                                 {finding.severity}
                               </span>
                               <span>
-                                {finding.category ? `${finding.category}: ` : ""}
+                                {finding.category
+                                  ? `${
+                                      formatCreateVisionFindingCategoryLabel(
+                                        finding.category
+                                      ) || finding.category
+                                    }: `
+                                  : ""}
                                 {finding.finding}
                                 {finding.location ? ` · ${finding.location}` : ""}
                               </span>

@@ -211,6 +211,28 @@ export function formatCreateSingularityTargetLabel(
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Humanize Create Vision QA finding.category codes. */
+export function formatCreateVisionFindingCategoryLabel(
+  category?: string | null
+): string | null {
+  const raw = String(category || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "subtitle" || key === "subtitles" || key === "caption") {
+    return "Subtitle";
+  }
+  if (key === "diagram" || key === "chart") return "Diagram";
+  if (key === "localization" || key === "i18n" || key === "language") {
+    return "Localization";
+  }
+  if (key === "numeric" || key === "number" || key === "math") return "Numeric";
+  if (key === "layout" || key === "composition" || key === "framing") {
+    return "Layout";
+  }
+  if (key === "other" || key === "misc" || key === "general") return "Other";
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize Create musicAttribution.provider / media musicProvider codes. */
 export function formatCreateMusicProviderLabel(
   provider?: string | null

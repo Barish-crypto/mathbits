@@ -408,6 +408,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "Pixabay");
     assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "Local FFmpeg");
     assert.equal(formatCreateMusicProviderLabel("incompetech"), "Incompetech");
+    const { formatCreateVisionFindingCategoryLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "Subtitle");
+    assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "Layout");
+    assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "Numeric");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -978,6 +982,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-vision-findings"/);
     assert.match(comp, /Vision QA findings/);
     assert.match(comp, /grokVisionQa\.findings/);
+    assert.match(comp, /formatCreateVisionFindingCategoryLabel/);
     assert.match(comp, /data-testid="m811-create-vision-frames"/);
     assert.match(comp, /Viral STEM frames reviewed:/);
     assert.match(comp, /data-testid="m811-create-vision-error"/);
