@@ -1441,7 +1441,10 @@ export function M811AutonomousCreator() {
                         {currentJob.quality.releaseDecision} · {currentJob.quality.overallScore}/100
                       </span>
                     </div>
-                    <p className="text-slate-200">
+                    <p
+                      data-testid="m811-create-quality-counts"
+                      className="text-slate-200"
+                    >
                       <strong>Viral STEM evidence:</strong>{" "}
                       {Number.isFinite(currentJob.quality.evidenceCoverage)
                         ? `${(currentJob.quality.evidenceCoverage <= 1
@@ -1450,6 +1453,7 @@ export function M811AutonomousCreator() {
                           ).toFixed(1)}%`
                         : "—"}{" "}
                       · <strong>Critical:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
+                      <strong>Viral STEM warnings:</strong> {currentJob.quality.warningCount} ·{" "}
                       <strong>Self-repairs:</strong> {currentJob.quality.repairsApplied}
                       {currentJob.quality.revalidated ? " · revalidated" : ""}
                     </p>

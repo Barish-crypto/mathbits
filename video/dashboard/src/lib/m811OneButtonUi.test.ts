@@ -754,6 +754,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM source:/);
     assert.match(comp, /Viral STEM evidence:/);
     assert.match(comp, /Viral STEM warnings:/);
+    assert.match(comp, /data-testid="m811-create-quality-counts"/);
+    assert.match(comp, /warningCount/);
+    assert.match(comp, /currentJob\.quality\.warningCount/);
     assert.doesNotMatch(comp, /Mở đầu sáng/);
     assert.doesNotMatch(comp, /sẵn sàng dán/);
   });
