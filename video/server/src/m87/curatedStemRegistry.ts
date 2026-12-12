@@ -264,6 +264,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   avogadro_number: ["N_A ≈ 6.022×10²³ / mol", "1 mol = đúng N_A thực thể"],
   ice_floats_quiz: ["Băng: mạng H-bond rỗng", "ρ_băng < ρ_nước lỏng"],
   blood_blue_veins_myth: ["Máu luôn đỏ (Hb-O₂/deoxy)", "Da + tán xạ làm tĩnh mạch xanh"],
+  earth_spin_equator_number: ["v = 2πR/T tại xích đạo", "≈ 1.670 km/h (bạn đang 'bay')"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2257,6 +2258,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Minh họa xanh/đỏ = chiều dòng, không phải sắc máu",
           "Ống nghiệm máu tĩnh mạch: đỏ sẫm rõ ràng",
           "Cua móng ngựa mới dùng hemocyanin xanh đồng",
+        ],
+      },
+    ],
+  },
+  {
+    id: "earth_spin_equator_number",
+    match:
+      /earth\s*(?:spin|rotation|equator)|1[,.]?670\s*km\s*\/?\s*h|t[oố]c\s*[dđ][oộ]\s*quay.*x[ií]ch\s*[dđ][aạ]o|x[ií]ch\s*[dđ][aạ]o.*1[,.]?670/i,
+    domain: "astronomy",
+    contentFormat: "surprising_number",
+    diagramType: "concept_map",
+    viralHookLines: ["Bạn đang bay nhanh cỡ nào?", "≈ 1.670 km/h ở xích đạo!"],
+    hookNarration: "Xích đạo: ≈ 1.670 km/h!",
+    keyFormula:
+      "KEY: v = 2πR/T  |  R_eq ≈ 6.378 km, T_sidereal ≈ 86.164 s → v_eq ≈ 465 m/s ≈ 1.670 km/h",
+    statPills: [["v XÍCH ĐẠO", "≈ 1.670 km/h"], ["v POLE", "≈ 0"], ["T SIDEREAL", "≈ 23h 56m"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 1.670 km/h khi đứng yên ở xích đạo",
+        purpose:
+          "Trái Đất tự quay mang bạn theo vòng lớn nhất tại xích đạo — nhanh hơn hầu hết máy bay thương mại.",
+        script:
+          "Xích đạo: ≈ 1.670 km/h! Bạn đứng yên trên bãi biển vẫn đang 'bay' quanh trục Trái Đất nhanh hơn tàu siêu tốc!",
+        cards: [
+          "Hook số: v_eq ≈ 1.670 km/h ≈ 465 m/s",
+          "Chu vi xích đạo ≈ 40.075 km mỗi ngày sao",
+          "Nhanh hơn nhiều máy bay dân dụng hành trình",
+        ],
+      },
+      {
+        title: "2. Cơ chế: v = 2πR/T — phụ thuộc vĩ độ",
+        purpose:
+          "Bán kính quỹ đạo quay = R·cos(φ); cực có v ≈ 0, xích đạo cực đại.",
+        script:
+          "Công thức v = 2πR/T với ngày sidereal ≈ 23 giờ 56 phút. Càng gần cực, vòng quay nhỏ hơn — tốc độ tuyến tính giảm theo cos(vĩ độ)!",
+        cards: [
+          "T_sidereal ≈ 86.164 s (không phải 86.400 s mặt trời)",
+          "v(φ) ≈ v_eq · cos(φ)",
+          "Việt Nam ≈ 10–23°N: vẫn hàng trăm m/s",
+        ],
+      },
+      {
+        title: "3. Đời thường: tại sao không bị thổi bay?",
+        purpose:
+          "Bạn và không khí cùng quay; cảm giác đứng yên vì cùng hệ quy chiếu quay.",
+        script:
+          "Không khí, đất, và bạn quay cùng tốc độ nên không có gió 'quay Trái Đất' thổi bay bạn. Tên lửa vẫn phải cộng vận tốc này khi phóng gần xích đạo!",
+        cards: [
+          "Cùng hệ quay → cảm giác đứng yên",
+          "Sân bay vũ trụ gần xích đạo tận dụng v_eq",
+          "Coriolis xuất hiện khi chuyển động tương đối",
         ],
       },
     ],
