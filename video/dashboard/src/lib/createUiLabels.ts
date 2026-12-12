@@ -713,7 +713,7 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
   if (key === "RECOVERY_BACKEND_RESTART") return "backend restart recovery";
   if (key === "AUTONOMOUS_EXECUTION_FAILED") return "pipeline execution failed";
   if (key === "M811_TENANT_LOCK_BUSY" || key === "TENANT_LOCK_BUSY") {
-    return "create already running";
+    return "job already running";
   }
   if (key === "M811_RETRY_LIMIT_EXCEEDED" || key === "RETRY_LIMIT_EXCEEDED") {
     return "retry limit reached";

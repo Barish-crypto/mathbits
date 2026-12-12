@@ -399,6 +399,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateErrorCodeLabel("TOPIC_POOL_EXHAUSTED"), "topic pool exhausted");
     assert.equal(formatCreateErrorCodeLabel("VIDEO_RENDER_FAILED"), "MP4 render failed");
     assert.equal(formatCreateErrorCodeLabel("QUALITY_GATE_BLOCKED"), "quality gate blocked");
+    assert.equal(formatCreateErrorCodeLabel("M811_TENANT_LOCK_BUSY"), "job already running");
     const { formatCreateCodecLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateCodecLabel("h264"), "H.264");
     assert.equal(formatCreateCodecLabel("aac"), "AAC");
