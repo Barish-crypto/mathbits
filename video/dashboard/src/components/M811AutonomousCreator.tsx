@@ -2439,7 +2439,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-tiktok-checked-at"
                       className="font-mono text-[10px] text-slate-600"
                     >
-                      Viral STEM TikTok checked:{" "}
+                      Viral STEM TikTok publish checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
                         ? " · upload attempted"

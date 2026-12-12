@@ -1051,7 +1051,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM · Disabled/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
-    assert.match(comp, /Viral STEM TikTok checked:/);
+    assert.match(comp, /Viral STEM TikTok publish checked:/);
     assert.match(comp, /upload attempted/);
     assert.match(comp, /upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
