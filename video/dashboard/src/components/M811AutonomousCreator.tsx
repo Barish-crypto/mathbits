@@ -2559,14 +2559,14 @@ export function M811AutonomousCreator() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            alt="Viral STEM TikTok cover (cover.png)"
+                            alt="Valid Viral STEM TikTok cover (cover.png)"
                             loading="lazy"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                           />
                         </a>
                         <div className="text-center space-y-0.5">
                           <div className="text-xs font-medium text-emerald-200">
-                            Viral STEM TikTok cover (cover.png)
+                            Valid Viral STEM TikTok cover (cover.png)
                           </div>
                           <div
                             data-testid="m811-cover-meta"
