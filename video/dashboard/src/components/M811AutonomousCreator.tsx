@@ -1778,7 +1778,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-quality-counts"
                       className="text-slate-200"
                     >
-                      <strong>Valid 9:16 evidence:</strong>{" "}
+                      <strong>Valid 9:16 CREATE evidence:</strong>{" "}
                       {Number.isFinite(currentJob.quality.evidenceCoverage)
                         ? `${(currentJob.quality.evidenceCoverage <= 1
                             ? currentJob.quality.evidenceCoverage * 100
@@ -1787,7 +1787,7 @@ export function M811AutonomousCreator() {
                         : "—"}{" "}
                       · <strong>Critical failures:</strong>{" "}
                       {currentJob.quality.criticalFailureCount} ·{" "}
-                      <strong>Valid 9:16 warnings:</strong> {currentJob.quality.warningCount} ·{" "}
+                      <strong>Valid 9:16 CREATE warnings:</strong> {currentJob.quality.warningCount} ·{" "}
                       <strong>Self-repairs applied:</strong>{" "}
                       {currentJob.quality.repairsApplied}
                       {currentJob.quality.revalidated ? " · revalidated after repair" : ""}
@@ -1797,11 +1797,11 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-quality-report-id"
                         className="font-mono text-[11px] text-slate-500"
                       >
-                        Valid 9:16 quality report: {currentJob.quality.reportId}
+                        Valid 9:16 CREATE quality report: {currentJob.quality.reportId}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Valid 9:16 models:</strong>{" "}
+                      <strong>Valid 9:16 CREATE models:</strong>{" "}
                       {currentJob.modelsExecuted
                         .map(
                           (m) =>
@@ -1818,13 +1818,13 @@ export function M811AutonomousCreator() {
                             : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200 space-y-1"
                         }
                       >
-                        <div>{activeAudioLabel || "Valid 9:16 audio pending"}</div>
+                        <div>{activeAudioLabel || "Valid 9:16 CREATE audio pending"}</div>
                         {currentJob.audioSubtitleStatus && (
                           <p
                             data-testid="m811-create-audio-tracks"
                             className="text-[11px] opacity-90"
                           >
-                            Valid 9:16 tracks:{" "}
+                            Valid 9:16 CREATE tracks:{" "}
                             {currentJob.audioSubtitleStatus.narrationTracks} narration ·{" "}
                             {currentJob.audioSubtitleStatus.subtitleCues} subtitle cues
                             {formatCreateAudioStatusLabel(
@@ -1858,7 +1858,7 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-violet-800/50 bg-violet-950/25 px-3 py-2 text-xs text-violet-100 space-y-1"
                       >
                         <p>
-                          <strong>Valid 9:16 music:</strong>{" "}
+                          <strong>Valid 9:16 CREATE music:</strong>{" "}
                           {currentJob.musicAttribution.title || "Untitled"}
                           {currentJob.musicAttribution.author
                             ? ` · ${currentJob.musicAttribution.author}`
@@ -1872,7 +1872,7 @@ export function M811AutonomousCreator() {
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
-                          Valid 9:16 license:{" "}
+                          Valid 9:16 CREATE license:{" "}
                           {formatCreateMusicLicenseLabel(
                             currentJob.musicAttribution.license
                           ) ||
@@ -1889,7 +1889,7 @@ export function M811AutonomousCreator() {
                                 className="text-cyan-300 hover:underline"
                                 aria-label="Open Valid 9:16 CREATE music license"
                               >
-                                Valid 9:16 license link
+                                Valid 9:16 CREATE license link
                               </a>
                             </>
                           ) : null}
@@ -1904,7 +1904,7 @@ export function M811AutonomousCreator() {
                                 className="text-cyan-300 hover:underline"
                                 aria-label="Open Valid 9:16 CREATE music source"
                               >
-                                Valid 9:16 source
+                                Valid 9:16 CREATE source
                               </a>
                             </>
                           ) : null}
@@ -1915,7 +1915,7 @@ export function M811AutonomousCreator() {
                             className="select-all text-[11px] text-violet-200/70"
                             title="Valid 9:16 CREATE music credit line (click to select / copy attribution)"
                           >
-                            Valid 9:16 credit: {currentJob.musicAttribution.creditLine}
+                            Valid 9:16 CREATE credit: {currentJob.musicAttribution.creditLine}
                           </p>
                         )}
                       </div>

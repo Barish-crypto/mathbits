@@ -108,15 +108,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /requestedAudioMode/);
     assert.match(comp, /requested \$\{/);
     assert.match(comp, /Valid 9:16 CREATE license:/);
-    assert.match(comp, /Valid 9:16 source/);
+    assert.match(comp, /Valid 9:16 CREATE source/);
     assert.match(comp, /Open Valid 9:16 CREATE music source/);
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /formatCreateMusicLicenseLabel/);
-    assert.match(comp, /Valid 9:16 music:/);
-    assert.match(comp, /Valid 9:16 license/);
+    assert.match(comp, /Valid 9:16 CREATE music:/);
+    assert.match(comp, /Valid 9:16 CREATE license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
     assert.match(
       comp,
@@ -870,9 +870,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /DEGRADED_OPTIONAL_AUDIO/);
     assert.match(comp, /data-testid="m811-create-result-audio"/);
     assert.match(comp, /data-testid="m811-create-audio-tracks"/);
-    assert.match(comp, /Valid 9:16 tracks:/);
+    assert.match(comp, /Valid 9:16 CREATE tracks:/);
     assert.match(comp, /data-testid="m811-create-quality-report-id"/);
-    assert.match(comp, /Valid 9:16 quality report:/);
+    assert.match(comp, /Valid 9:16 CREATE quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
     assert.match(comp, /CREATE Valid 9:16 CREATE job with Voice and Music/);
@@ -1262,8 +1262,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-normalized-topic"/);
     assert.match(comp, /Valid 9:16 CREATE normalized:/);
     assert.match(comp, /semanticTruth\?\.subdomain/);
-    assert.match(comp, /Valid 9:16 evidence:/);
-    assert.match(comp, /Valid 9:16 warnings:/);
+    assert.match(comp, /Valid 9:16 CREATE evidence:/);
+    assert.match(comp, /Valid 9:16 CREATE warnings:/);
     assert.match(comp, /data-testid="m811-create-quality-counts"/);
     assert.match(comp, /warningCount/);
     assert.match(comp, /currentJob\.quality\.warningCount/);
