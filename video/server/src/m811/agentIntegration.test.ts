@@ -12,6 +12,7 @@ import {
   computeSceneBudget,
   isValidTopologicalPlan,
   isViralContentFormat,
+  resolveEffectiveContentFormat,
   resolveViralDurationTargetSec,
   ManagerAgent,
 } from "../agents/manager.js";
@@ -283,6 +284,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(resolveViralDurationTargetSec(30, "myth_vs_fact"), 18);
     assert.equal(resolveViralDurationTargetSec(15, "quiz_reveal"), 15);
     assert.equal(resolveViralDurationTargetSec(30, "explainer"), 30);
+    // Infer viral format from curated topic when contentFormat omitted.
+    assert.equal(resolveEffectiveContentFormat("Heat Loss Through Head Myth"), "myth_vs_fact");
+    assert.equal(computeSceneBudget(30, undefined, "Heat Loss Through Head Myth"), 3);
+    assert.equal(resolveViralDurationTargetSec(30, undefined, "Sneeze Speed 160 km/h Number"), 18);
+    assert.match(
+      buildViralManagerBeatNote(undefined, 18, true, "Salt Water Boiling Point Quiz"),
+      /quiz_reveal|A-vs-B|thử thách/i
+    );
     assert.match(buildViralManagerBeatNote("myth_vs_fact", 18, true), /lật lầm tưởng|myth_vs_fact/i);
     assert.match(buildViralManagerBeatNote("quiz_reveal", 18, true), /A-vs-B|thử thách/i);
     assert.match(buildViralManagerBeatNote("surprising_number", 18, false), /shocking number|formula/i);
@@ -308,6 +317,21 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(myth.data!.sceneBudget, 3);
       assert.equal(myth.data!.durationTargetSec, 18);
       assert.match(myth.data!.rationale || "", /myth_vs_fact|3-beat/i);
+      const inferred = await agent.execute(
+        {
+          jobId: "j-mgr-inf",
+          userId: "u",
+          topic: "Bats Blind Myth",
+          mode: "m811_autonomous",
+          language: "vi",
+          durationTargetSec: 30,
+        },
+        { jobId: "j-mgr-inf", workflowId: "w-mgr-inf", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(inferred.success, true);
+      assert.equal(inferred.data!.sceneBudget, 3);
+      assert.equal(inferred.data!.durationTargetSec, 18);
+      assert.match(inferred.data!.rationale || "", /myth_vs_fact|3-beat/i);
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;

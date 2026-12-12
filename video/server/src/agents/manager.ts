@@ -3,7 +3,7 @@ import { AgentContext } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { AGENT_CATALOG } from "./agentRegistry.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
-import type { CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 
 export interface ManagerInput {
   jobId: string;
@@ -57,13 +57,26 @@ export function isViralContentFormat(format?: CuratedContentFormat): boolean {
   return Boolean(format && VIRAL_SCENE_FORMATS.has(format));
 }
 
+/** Prefer explicit contentFormat; else infer from curated STEM topic registry. */
+export function resolveEffectiveContentFormat(
+  topic: string | undefined,
+  contentFormat?: CuratedContentFormat
+): CuratedContentFormat | undefined {
+  return (contentFormat ??
+    (topic ? findCuratedStemSpec(topic)?.contentFormat : undefined)) as
+    | CuratedContentFormat
+    | undefined;
+}
+
 /** Prefer ~18s TikTok STEM shorts for viral formats when caller left default/long targets. */
 export function resolveViralDurationTargetSec(
   durationTargetSec: number,
-  contentFormat?: CuratedContentFormat
+  contentFormat?: CuratedContentFormat,
+  topic?: string
 ): number {
+  const format = resolveEffectiveContentFormat(topic, contentFormat);
   const dur = normalizeRequestedDurationSec(durationTargetSec);
-  if (!isViralContentFormat(contentFormat)) return dur;
+  if (!isViralContentFormat(format)) return dur;
   // Keep explicit short targets; clamp long/default (≥25s) down to 18s viral beat.
   if (dur >= 25) return 18;
   return dur;
@@ -72,9 +85,11 @@ export function resolveViralDurationTargetSec(
 /** Compute an optimal scene count budget for the requested video duration. */
 export function computeSceneBudget(
   durationTargetSec: number,
-  contentFormat?: CuratedContentFormat
+  contentFormat?: CuratedContentFormat,
+  topic?: string
 ): number {
-  if (isViralContentFormat(contentFormat)) return 3;
+  const format = resolveEffectiveContentFormat(topic, contentFormat);
+  if (isViralContentFormat(format)) return 3;
   if (durationTargetSec <= 20) return 3;
   if (durationTargetSec <= 35) return 4;
   if (durationTargetSec <= 50) return 5;
@@ -85,15 +100,17 @@ export function computeSceneBudget(
 export function buildViralManagerBeatNote(
   contentFormat: CuratedContentFormat | undefined,
   durationTargetSec: number,
-  vi: boolean
+  vi: boolean,
+  topic?: string
 ): string {
-  if (!isViralContentFormat(contentFormat)) return "";
+  const format = resolveEffectiveContentFormat(topic, contentFormat);
+  if (!isViralContentFormat(format)) return "";
   const beats =
-    contentFormat === "quiz_reveal"
+    format === "quiz_reveal"
       ? vi
         ? "thử thách A-vs-B → đáp án + định luật → quy luật đời thường"
         : "A-vs-B bet → reveal + law → everyday rule"
-      : contentFormat === "surprising_number"
+      : format === "surprising_number"
         ? vi
           ? "con số sốc → công thức/cơ chế → hệ quả đời thường"
           : "shocking number → formula/mechanism → everyday payoff"
@@ -101,8 +118,8 @@ export function buildViralManagerBeatNote(
           ? "lật lầm tưởng → chứng minh + công thức → hệ quả đời thường"
           : "myth bust → proof + formula → everyday payoff";
   return vi
-    ? ` Format ${contentFormat}: đúng 3 cảnh (${beats}), ~${durationTargetSec}s.`
-    : ` Format ${contentFormat}: exactly 3 scenes (${beats}), ~${durationTargetSec}s.`;
+    ? ` Format ${format}: đúng 3 cảnh (${beats}), ~${durationTargetSec}s.`
+    : ` Format ${format}: exactly 3 scenes (${beats}), ~${durationTargetSec}s.`;
 }
 
 export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
@@ -116,17 +133,18 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
       typeof input.durationTargetSec === "number" && Number.isFinite(input.durationTargetSec)
         ? input.durationTargetSec
         : 30;
-    const durationTargetSec = resolveViralDurationTargetSec(rawDuration, input.contentFormat);
-    const sceneBudget = computeSceneBudget(durationTargetSec, input.contentFormat);
+    const format = resolveEffectiveContentFormat(input.topic, input.contentFormat);
+    const durationTargetSec = resolveViralDurationTargetSec(rawDuration, format);
+    const sceneBudget = computeSceneBudget(durationTargetSec, format);
     const canonicalPlan = AGENT_CATALOG.map((a) => a.stage);
     let plan = [...canonicalPlan];
-    const formatTag = isViralContentFormat(input.contentFormat)
-      ? ` · format=${input.contentFormat} · 3-beat viral`
+    const formatTag = isViralContentFormat(format)
+      ? ` · format=${format} · 3-beat viral`
       : "";
     let rationale = `Free $0 plan for ${durationTargetSec}s (${sceneBudget} scenes) · mode=${input.mode}${formatTag}`;
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
-    const viralBeatNote = buildViralManagerBeatNote(input.contentFormat, durationTargetSec, vi);
+    const viralBeatNote = buildViralManagerBeatNote(format, durationTargetSec, vi);
     const prompt = vi
       ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).${viralBeatNote}
 Trả JSON: {"rationale":"1-2 câu","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
