@@ -114,7 +114,7 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     profile: "singularity_real",
     armed: true,
     softBrakes: false,
-    intervalSeconds: 180,
+    intervalSeconds: 0,
     improvementsPerWave: 4,
     scope: [
       "C:/Project/video",

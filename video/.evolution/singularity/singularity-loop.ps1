@@ -99,8 +99,9 @@ while ($true) {
     exit 0
   }
 
+  # 0 = continuous (no pause between waves); negative clamped to 0
   $interval = [int]($cfg.intervalSeconds)
-  if ($interval -lt 30) { $interval = 30 }
+  if ($interval -lt 0) { $interval = 0 }
 
   Push-Location $ServerDir
   try {

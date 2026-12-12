@@ -16,7 +16,7 @@ HARD rails + kill switch always remain.
 |------|-------|
 | `armed` | `true` |
 | `softBrakes` | `false` |
-| `intervalSeconds` | `180` |
+| `intervalSeconds` | `0` (continuous) |
 | `improvementsPerWave` | `4` |
 | `closedLoop.scoreThreshold` | `15` |
 
