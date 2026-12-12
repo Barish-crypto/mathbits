@@ -605,6 +605,17 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     const idempKey = extractHeader(req.headers, "idempotency-key") || undefined;
     const topic =
       typeof b.topic === "string" && b.topic.trim() ? b.topic.trim().slice(0, 200) : undefined;
+    const rawAudioMode = b.audioMode;
+    if (
+      rawAudioMode !== undefined &&
+      rawAudioMode !== "music_only" &&
+      rawAudioMode !== "voice_and_music"
+    ) {
+      sendErr("VALIDATION_ERROR", 'audioMode must be "music_only" or "voice_and_music"', {});
+      return true;
+    }
+    const audioMode = rawAudioMode as "music_only" | "voice_and_music" | undefined;
+    const preferViralFormats = typeof b.preferViralFormats === "boolean" ? b.preferViralFormats : undefined;
     try {
       const result = await getSharedM811AutonomousCreator().triggerAutonomousCreate({
         tenantId: user.id,
@@ -613,6 +624,8 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
         topic,
         async: b.sync === true ? false : true,
         produceVideo: b.produceVideo === false ? false : true,
+        audioMode,
+        preferViralFormats,
       });
       sendOk(result, { status: result.deduplicated ? 200 : 202 });
     } catch (err) {

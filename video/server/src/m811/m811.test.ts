@@ -1073,4 +1073,61 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.ok(seen.length >= 66, `Expected at least 66 unique topics before exhaustion, got ${seen.length}`);
     assert.equal(new Set(seen).size, seen.length, "Every pick before exhaustion must be unique");
   });
+
+  it("17. Website create route forwards audioMode & preferViralFormats and rejects invalid audioMode", async () => {
+    const apiStore = tmpDir("m811-route-opts-");
+    const service = makeService(apiStore);
+    setSharedM811AutonomousCreatorForTests(service);
+    const captured: Array<Record<string, unknown>> = [];
+    const original = service.triggerAutonomousCreate.bind(service);
+    service.triggerAutonomousCreate = async (opts) => {
+      captured.push({ ...opts });
+      return original({ ...opts, produceVideo: false, async: false });
+    };
+    const db = new DatabaseSync(":memory:");
+    const owner = { id: "owner-route-opts", email: "o@test.local", role: "owner" as const };
+    const call = async (body: unknown) => {
+      let status = 200;
+      let payload: unknown = null;
+      const res = {
+        status(code: number) {
+          status = code;
+          return this;
+        },
+        json(data: unknown) {
+          payload = data;
+        },
+      };
+      const handled = await handleM69V1Request(
+        db,
+        {
+          method: "POST",
+          path: "/api/v1/autonomous-creator/create",
+          body,
+          headers: { "idempotency-key": `route-opts-${Math.random().toString(36).slice(2)}` },
+          user: owner,
+        },
+        res
+      );
+      assert.equal(handled, true);
+      return { status, payload: payload as { success: boolean; error?: { code: string } } };
+    };
+
+    const bad = await call({ sync: true, produceVideo: false, audioMode: "surround_sound" });
+    assert.equal(bad.status, 400);
+    assert.equal(bad.payload.success, false);
+    assert.equal(bad.payload.error?.code, "VALIDATION_ERROR");
+    assert.equal(captured.length, 0, "Invalid audioMode must not reach the creator");
+
+    const ok = await call({ sync: true, produceVideo: false, audioMode: "voice_and_music", preferViralFormats: true });
+    assert.equal(ok.payload.success, true);
+    assert.equal(captured.length, 1);
+    assert.equal(captured[0].audioMode, "voice_and_music");
+    assert.equal(captured[0].preferViralFormats, true);
+
+    const defaults = await call({ sync: true, produceVideo: false });
+    assert.equal(defaults.payload.success, true);
+    assert.equal(captured[1].audioMode, undefined);
+    assert.equal(captured[1].preferViralFormats, undefined);
+  });
 });
