@@ -2442,13 +2442,28 @@ export function M811AutonomousCreator() {
                         </div>
 
                         {item.error && (
-                          <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
-                            {formatCreateJobErrorMessage(
-                              item.error.message,
-                              statusData?.createDefaults?.preferViralFormats,
-                              item.error.code
-                            )}
-                          </p>
+                          <div
+                            data-testid="m811-history-error"
+                            className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5 space-y-1"
+                          >
+                            <p>
+                              {formatCreateJobErrorMessage(
+                                item.error.message,
+                                statusData?.createDefaults?.preferViralFormats,
+                                item.error.code
+                              )}
+                            </p>
+                            <p
+                              data-testid="m811-history-error-meta"
+                              className="font-mono text-[10px] text-rose-200/70"
+                            >
+                              Viral STEM failed at {item.error.stage || "unknown"}
+                              {item.error.code ? ` · ${item.error.code}` : ""}
+                              {item.error.recoverable
+                                ? " · recoverable — rerun CREATE"
+                                : " · not recoverable"}
+                            </p>
+                          </div>
                         )}
                       </div>
 
