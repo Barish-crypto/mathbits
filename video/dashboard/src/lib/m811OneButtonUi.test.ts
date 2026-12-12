@@ -1145,6 +1145,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-research"/);
     assert.match(comp, /Viral STEM research: \{item\.research\.establishedFacts\.length\} facts/);
     assert.match(comp, /item\.quality\.revalidated/);
+    assert.match(comp, /Critical failures:/);
+    assert.match(comp, /Self-repairs applied:/);
+    assert.match(comp, /revalidated after repair/);
+    assert.match(comp, / · revalidated/);
     assert.match(comp, /item\.quality\.evidenceCoverage/);
     assert.match(comp, /data-testid="m811-history-assumptions"/);
     assert.match(comp, /Viral STEM assumptions:/);

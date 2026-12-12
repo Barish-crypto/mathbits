@@ -1728,10 +1728,12 @@ export function M811AutonomousCreator() {
                             : currentJob.quality.evidenceCoverage
                           ).toFixed(1)}%`
                         : "—"}{" "}
-                      · <strong>Critical:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
+                      · <strong>Critical failures:</strong>{" "}
+                      {currentJob.quality.criticalFailureCount} ·{" "}
                       <strong>Viral STEM warnings:</strong> {currentJob.quality.warningCount} ·{" "}
-                      <strong>Self-repairs:</strong> {currentJob.quality.repairsApplied}
-                      {currentJob.quality.revalidated ? " · revalidated" : ""}
+                      <strong>Self-repairs applied:</strong>{" "}
+                      {currentJob.quality.repairsApplied}
+                      {currentJob.quality.revalidated ? " · revalidated after repair" : ""}
                     </p>
                     {currentJob.quality.reportId && (
                       <p
@@ -2926,7 +2928,7 @@ export function M811AutonomousCreator() {
                                 {item.quality.repairsApplied > 0
                                   ? ` · ${item.quality.repairsApplied}fix`
                                   : ""}
-                                {item.quality.revalidated ? " · reval" : ""}
+                                {item.quality.revalidated ? " · revalidated" : ""}
                               </span>
                             )}
                             {item.agentExecution && (
