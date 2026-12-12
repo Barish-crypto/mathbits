@@ -778,8 +778,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /"no code"/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
-    assert.match(comp, /fresh run/);
+    assert.match(comp, /fresh job/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
+    assert.doesNotMatch(comp, /fresh run/);
   });
 
   it("Create surfaces Viral STEM dedupe notices for ACTIVE_LOCK and idempotency replay", () => {

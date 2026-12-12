@@ -1513,7 +1513,7 @@ export function M811AutonomousCreator() {
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
-                  ? "This Viral STEM failure is recoverable. Click CREATE when ready to start a fresh run."
+                  ? "This Viral STEM failure is recoverable. Click CREATE when ready to start a fresh job."
                   : "Blocked by mandatory Viral STEM safety or M8.8 quality gate — no invalid artifact was released."}
               </p>
             </div>
