@@ -2214,7 +2214,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Viral STEM verification report unavailable for this historical run.
+                      Viral STEM verification report unavailable for this historical job.
                     </p>
                   )}
                 </div>

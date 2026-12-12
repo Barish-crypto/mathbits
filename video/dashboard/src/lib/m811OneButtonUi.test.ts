@@ -1021,7 +1021,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Opening luma/);
     assert.match(comp, /Viral STEM TikTok caption & hashtags/);
     assert.match(comp, /Viral STEM TikTok Auto-Publish:/);
-    assert.match(comp, /Viral STEM verification report unavailable/);
+    assert.match(
+      comp,
+      /Viral STEM verification report unavailable for this historical job/
+    );
     assert.match(comp, /Viral STEM · Disabled/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
