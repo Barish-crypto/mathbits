@@ -2380,19 +2380,37 @@ export function M811AutonomousCreator() {
                       >
                         <div>
                           <span className="font-medium text-slate-100">{art.fileName}</span>{" "}
+                          <span
+                            className={`rounded-full border px-1.5 py-0.5 text-[10px] font-semibold ${
+                              art.validationStatus === "VALID"
+                                ? "border-emerald-700/50 bg-emerald-950/40 text-emerald-300"
+                                : "border-rose-700/50 bg-rose-950/40 text-rose-300"
+                            }`}
+                          >
+                            {art.validationStatus}
+                          </span>{" "}
                           <span className="text-slate-500">
                             ({art.kind} · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
                           </span>
                         </div>
-                        <a
-                          href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(art.artifactId)}`}
-                          className="text-cyan-400 hover:underline"
-                          target="_blank"
-                          rel="noreferrer"
-                          aria-label={`Open Viral STEM artifact ${art.fileName}`}
-                        >
-                          Open Viral STEM artifact
-                        </a>
+                        {art.validationStatus === "VALID" ? (
+                          <a
+                            href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(art.artifactId)}`}
+                            className="text-cyan-400 hover:underline"
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label={`Open Viral STEM artifact ${art.fileName}`}
+                          >
+                            Open Viral STEM artifact
+                          </a>
+                        ) : (
+                          <span
+                            data-testid="m811-artifact-invalid"
+                            className="text-[11px] text-rose-300/80"
+                          >
+                            Invalid — not downloadable
+                          </span>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -2417,6 +2435,16 @@ export function M811AutonomousCreator() {
               <p className="text-xs text-slate-500">
                 Verified Viral STEM runs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
+              {statusData && (
+                <p
+                  data-testid="m811-history-summary-totals"
+                  className="pt-1 text-[11px] font-mono text-slate-500"
+                >
+                  Viral STEM totals · done {statusData.totalCompleted} · failed{" "}
+                  {statusData.totalFailed} · cancelled {statusData.totalCancelled ?? 0} · jobs{" "}
+                  {statusData.totalJobs}
+                </p>
+              )}
             </div>
             <div className="flex items-center gap-2.5">
               <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
