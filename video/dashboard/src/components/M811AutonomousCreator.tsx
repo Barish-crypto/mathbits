@@ -530,9 +530,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "status",
-            raw: `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
+            raw: `Viral STEM job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
           }) ||
-            `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
+            `Viral STEM job status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {
@@ -540,7 +540,7 @@ export function M811AutonomousCreator() {
         if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message ||
-          `Viral STEM Create status unavailable (HTTP ${res.status}) — job status will retry shortly.`
+          `Viral STEM job status unavailable (HTTP ${res.status}) — job status will retry shortly.`
         );
       }
       setStatusData(json.data);
@@ -688,10 +688,10 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "create",
-            raw: `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
+            raw: `Viral STEM job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
           }) ||
-            `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
-        );
+            `Viral STEM job got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
+          );
       }
       const errorDefaults = json.error?.details?.createDefaults;
       if (errorDefaults) {
