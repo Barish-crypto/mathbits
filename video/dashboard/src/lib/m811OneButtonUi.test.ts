@@ -623,7 +623,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
       ),
-      /This Viral STEM job requested Voice \+ Music, but finished Music Only/
+      /This Valid 9:16 job requested Voice \+ Music, but finished Music Only/
     );
     assert.match(
       formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
@@ -639,15 +639,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("Grok Vision QA [high] scene-1: blur"),
-      /Viral STEM visual QA:/
+      /Valid 9:16 visual QA:/
     );
     assert.match(
       formatCreateWarningLabel("Standalone offline package export skipped: validation warning"),
-      /Offline package export skipped — Valid 9:16 Viral STEM MP4 preview is still available/
+      /Offline package export skipped — Valid 9:16 MP4 preview is still available/
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
-      /Viral STEM job finished without requiring publish/
+      /Valid 9:16 job finished without requiring publish/
     );
     assert.match(
       formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
