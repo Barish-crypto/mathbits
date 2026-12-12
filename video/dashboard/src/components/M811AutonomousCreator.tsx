@@ -902,7 +902,7 @@ export function M811AutonomousCreator() {
                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300"
                   title={
                     revenueStatus?.saas.liveChargesEnabled
-                      ? "Valid 9:16 Stripe live charges enabled on this host"
+                      ? "Valid 9:16 CREATE Stripe live charges enabled on this host"
                       : "Valid 9:16 Stripe live charges are off on this Create host (ledger / credits only)"
                   }
                 >
@@ -939,7 +939,7 @@ export function M811AutonomousCreator() {
                 <p
                   data-testid="m811-revenue-next-actions"
                   className="mt-1 text-[10px] text-slate-500"
-                  title={revenueStatus.nextActions.join(" · ")}
+                  title={`Valid 9:16 CREATE revenue next actions: ${revenueStatus.nextActions.join(" · ")}`}
                 >
                   Next action: {revenueStatus.nextActions[0]}
                   {revenueStatus.nextActions.length > 1
@@ -984,7 +984,7 @@ export function M811AutonomousCreator() {
                 <p
                   data-testid="m811-singularity-plan-rationale"
                   className="mt-1 text-[10px] text-slate-500"
-                  title={singularityStatus.latestPlan.rationale}
+                  title={`Valid 9:16 CREATE singularity plan rationale: ${singularityStatus.latestPlan.rationale}`}
                 >
                   {singularityStatus.latestPlan.rationale.length > 120
                     ? `${singularityStatus.latestPlan.rationale.slice(0, 120)}…`

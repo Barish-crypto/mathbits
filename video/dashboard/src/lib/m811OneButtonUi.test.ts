@@ -1550,6 +1550,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create revenue next-actions and singularity rationale titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-revenue-next-actions"/);
+    assert.match(comp, /Valid 9:16 CREATE revenue next actions:/);
+    assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
+    assert.match(comp, /Valid 9:16 CREATE singularity plan rationale:/);
+    assert.match(comp, /Valid 9:16 CREATE Stripe live charges enabled on this host/);
+  });
+
   it("Create history agent/logic/media titles name CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
