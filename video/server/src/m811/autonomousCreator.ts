@@ -321,7 +321,7 @@ export class M811AutonomousCreatorService {
   private checkCancelled(job: M811AutonomousJob, stageStartedMs: number): boolean {
     if (!this.cancelFlags.has(job.jobId)) return false;
     if (job.state !== "CANCELLED" && job.state !== "COMPLETED" && job.state !== "FAILED") {
-      this.transition(job, "CANCELLED", stageStartedMs, "Cancelled by request");
+      this.transition(job, "CANCELLED", stageStartedMs, "Viral STEM Create cancelled by request");
     }
     this.cancelFlags.delete(job.jobId);
     return true;
@@ -364,6 +364,9 @@ export class M811AutonomousCreatorService {
     ).length;
     const viralFormatCounts = auditViralCuratedTopicRegistry().counts;
     const viralRemainingFormatCounts = countViralRemainingByFormat(producedSet);
+    const skillsAvailableCount = this.m810
+      .listCanonicalSkills()
+      .filter((s) => s.skillFileExists).length;
 
     return {
       schemaVersion: M811_SCHEMA_VERSION,
@@ -376,7 +379,7 @@ export class M811AutonomousCreatorService {
       catalogTotalCount,
       remainingTopicsCount,
       providerPolicy: "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH" as const,
-      skillsAvailableCount: this.m810.listCanonicalSkills().filter((s) => s.skillFileExists).length,
+      skillsAvailableCount,
       recentHistory: history.slice(0, 20),
       /** Honest Create defaults for / and /create idle strip (zero forms). */
       createDefaults: {
@@ -388,6 +391,8 @@ export class M811AutonomousCreatorService {
         viralRemainingFormatCounts,
         /** Viral STEM Create stays in curated pool and rotates when remaining hits 0. */
         viralPoolMode: preferViralFormats ? ("curated_rotate" as const) : ("catalog_exhaust" as const),
+        /** Echo skills readiness so /create clients refresh without a second status call. */
+        skillsAvailableCount,
       },
     };
   }
@@ -436,7 +441,12 @@ export class M811AutonomousCreatorService {
         }
       }
       if (job.state === "QUEUED") {
-        this.transition(job, "CANCELLED", performance.now(), "Cancelled while queued");
+        this.transition(
+          job,
+          "CANCELLED",
+          performance.now(),
+          "Viral STEM Create cancelled while queued"
+        );
         this.releaseTenantLock(tenantId, jobId);
       }
     }
@@ -586,7 +596,12 @@ export class M811AutonomousCreatorService {
     this.activeJobByTenant.set(tenantId, jobId);
     job.error = null;
     job.completedAt = null;
-    this.transition(job, "QUEUED", performance.now(), `Safe retry attempt #${priorRetries + 1}`);
+    this.transition(
+      job,
+      "QUEUED",
+      performance.now(),
+      `Viral STEM Create safe retry attempt #${priorRetries + 1}`
+    );
 
     const retryOpts: M811TriggerOptions = {
       tenantId,

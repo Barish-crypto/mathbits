@@ -629,6 +629,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create status typing includes viralPoolMode curated_rotate", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /viralPoolMode\?: "curated_rotate" \| "catalog_exhaust"/);
+    assert.match(comp, /skillsAvailableCount\?: number/);
+    assert.match(
+      comp,
+      /createDefaults\?\.skillsAvailableCount \?\?[\s\S]*?skillsAvailableCount \?\?[\s\S]*?17/
+    );
   });
 
   it("Create viral pool pill uses viralPoolMode label and title", () => {

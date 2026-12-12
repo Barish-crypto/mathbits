@@ -442,6 +442,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
     assert.match(status.summary, /cancelled/i);
+    assert.match(status.summary, /skillsAvailableCount/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
@@ -501,6 +502,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       creatorSrc,
       /totalCancelled:\s*history\.filter\(\(j\) => j\.state === "CANCELLED"\)\.length/
     );
+    assert.match(creatorSrc, /skillsAvailableCount,/);
+    assert.match(creatorSrc, /listCanonicalSkills\(\)/);
+    assert.match(creatorSrc, /Viral STEM Create cancelled by request/);
+    assert.match(creatorSrc, /Viral STEM Create cancelled while queued/);
+    assert.match(creatorSrc, /Viral STEM Create safe retry attempt/);
   });
 
   it("Create jobs list echoes createDefaults and Viral STEM totals", async () => {

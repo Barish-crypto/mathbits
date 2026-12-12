@@ -249,6 +249,7 @@ interface M811StatusPayload {
       quiz_reveal: number;
       surprising_number: number;
     };
+    skillsAvailableCount?: number;
   };
 }
 
@@ -1015,7 +1016,13 @@ export function M811AutonomousCreator() {
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
-            Viral STEM skills: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
+            Viral STEM skills:{" "}
+            <strong className="text-white">
+              {statusData?.createDefaults?.skillsAvailableCount ??
+                statusData?.skillsAvailableCount ??
+                17}
+              /17
+            </strong>
           </span>
           <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
             Viral STEM · Local / Free · $0 Paid APIs
