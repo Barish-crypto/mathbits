@@ -20,9 +20,9 @@ export interface M69RouteSpec {
 
 export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   // Meta & Docs
-  { method: "GET", path: "/api/v1", tag: "Platform", summary: "API v1 metadata, capabilities, and deprecation map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/openapi.json", tag: "Platform", summary: "OpenAPI 3.1.0 contract specification for /api/v1/*", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/overview", tag: "Platform", summary: "Aggregated unified operations overview from M6.1–M6.8 services", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1", tag: "Platform", summary: "Valid 9:16 CREATE API v1 metadata, CREATE capabilities, and deprecation map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/openapi.json", tag: "Platform", summary: "Valid 9:16 CREATE OpenAPI 3.1.0 contract specification for /api/v1/*", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/overview", tag: "Platform", summary: "Aggregated Valid 9:16 CREATE unified operations overview from M6.1–M6.8 CREATE services", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Create & Jobs (Phase D)
   { method: "GET", path: "/api/v1/create/capabilities", tag: "Create", summary: "Valid 9:16 CREATE supported domains, visual styles, resolutions, templates, and CREATE capability honesty map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
@@ -113,9 +113,9 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/reasoning/assumptions", tag: "Reasoning", summary: "Extract structured Valid 9:16 CREATE assumptions and detect missing CREATE assumptions that would make an educational explanation misleading", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/reasoning/counterexamples", tag: "Reasoning", summary: "Run bounded reproducible Valid 9:16 CREATE counterexample search and adversarial CREATE falsification", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/reasoning/compare", tag: "Reasoning", summary: "Compare independent Valid 9:16 CREATE deterministic validation methods with honest CREATE independence classification", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/reasoning/cases", tag: "Reasoning", summary: "List owner-scoped scientific reasoning validation history", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/reasoning/cases/{id}", tag: "Reasoning", summary: "Inspect a persisted ScientificReasoningCase with full formal steps, assumptions, counterexamples, and M6.4/M6.5 provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/reasoning/cases/{id}/verdict", tag: "Reasoning", summary: "Inspect concise scientific verdict, uncertainty, and graduated M4 downstream video production impact", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/reasoning/cases", tag: "Reasoning", summary: "List owner-scoped Valid 9:16 CREATE scientific reasoning validation history", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/reasoning/cases/{id}", tag: "Reasoning", summary: "Inspect a persisted Valid 9:16 CREATE ScientificReasoningCase with full formal steps, CREATE assumptions, counterexamples, and M6.4/M6.5 CREATE provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/reasoning/cases/{id}/verdict", tag: "Reasoning", summary: "Inspect concise Valid 9:16 CREATE scientific verdict, uncertainty, and graduated M4 downstream CREATE video production impact", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   // M7.4 Adaptive Explanation Intelligence Engine
   { method: "POST", path: "/api/v1/explanations/generate", tag: "Explanations", summary: "Generate an audience-adaptive, M7.3-gated ExplanationPlan with progressive segments, bounded analogies, misconceptions, and M4/M6 handoff", auth: "jwt_required", roles: ["admin", "owner", "viewer"], idempotent: true },
   { method: "GET", path: "/api/v1/explanations/plans", tag: "Explanations", summary: "List owner-scoped persisted M7.4 ExplanationPlan versions", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
