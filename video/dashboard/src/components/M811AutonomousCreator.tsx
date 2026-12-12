@@ -1088,7 +1088,7 @@ export function M811AutonomousCreator() {
                 <span data-testid="m811-create-ready-hint">
                   {currentJob?.state === "COMPLETED" ? (
                     <>
-                      Viral STEM completed
+                      Viral STEM Valid 9:16 job completed
                       {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
                       <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">

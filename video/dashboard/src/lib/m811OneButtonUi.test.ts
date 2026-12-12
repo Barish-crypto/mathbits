@@ -780,7 +780,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
     assert.match(comp, /Viral STEM ready · press/);
     assert.match(comp, /Viral STEM Valid 9:16 job \(Voice \+ Music\)/);
-    assert.match(comp, /Viral STEM completed/);
+    assert.match(comp, /Viral STEM Valid 9:16 job completed/);
+    assert.doesNotMatch(comp, /Viral STEM completed\n/);
     assert.match(comp, /next myth \/ quiz \/ number/);
     assert.match(comp, /Last Viral STEM Valid 9:16 job/);
     assert.doesNotMatch(comp, /Last Viral STEM job(?!s)/);
