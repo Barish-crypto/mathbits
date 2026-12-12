@@ -563,7 +563,7 @@ export function formatCreateHttpNotice(params: {
     if (ctx === "job_poll") {
       return "Viral STEM Create job poll is rate-limited — pausing for a few seconds.";
     }
-    return "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again.";
+    return "CREATE is rate-limited — wait a few seconds, then try CREATE again for a fresh Viral STEM job.";
   }
   if (status === 401 || status === 403) {
     if (ctx === "status") {

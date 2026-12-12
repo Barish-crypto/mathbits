@@ -861,7 +861,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /res\.status === 429/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(labels, /CREATE is rate-limited/);
-    assert.match(labels, /Viral STEM Create again/);
+    assert.match(labels, /try CREATE again for a fresh Viral STEM job/);
     assert.match(labels, /Viral STEM Create status is rate-limited/);
     assert.match(labels, /Viral STEM Create job poll is rate-limited/);
   });
