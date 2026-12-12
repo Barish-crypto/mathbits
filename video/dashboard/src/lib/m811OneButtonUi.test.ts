@@ -603,6 +603,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Vision QA/);
     assert.match(comp, /Viral STEM TikTok Publish/);
     assert.match(comp, /off by default for Viral STEM Create/);
+    assert.match(comp, /Viral STEM Frame QA/);
+    assert.match(comp, /Opening luma/);
+    assert.match(comp, /Viral STEM TikTok caption & hashtags/);
+    assert.doesNotMatch(comp, /Mở đầu sáng/);
+    assert.doesNotMatch(comp, /sẵn sàng dán/);
   });
 
   it("Create history cards humanize job errors via formatCreateJobErrorMessage", () => {

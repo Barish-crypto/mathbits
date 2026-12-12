@@ -1232,22 +1232,22 @@ export function M811AutonomousCreator() {
                             : "border-amber-700/50 bg-amber-950/30 text-amber-200"
                         }`}
                       >
-                        <strong>Visual Frame QA ({currentJob.visualFrameQa.status}):</strong>{" "}
+                        <strong>Viral STEM Frame QA ({currentJob.visualFrameQa.status}):</strong>{" "}
                         {currentJob.visualFrameQa.openingLuma !== null
-                          ? `Mở đầu sáng ${currentJob.visualFrameQa.openingLuma} luma (không khung đen)`
-                          : "Đã kiểm tra mở đầu"}
+                          ? `Opening luma ${currentJob.visualFrameQa.openingLuma} (no black frame)`
+                          : "Opening frame checked"}
                         {currentJob.visualFrameQa.avgSceneDelta !== null
-                          ? ` · Khác biệt cảnh Δ=${currentJob.visualFrameQa.avgSceneDelta}`
+                          ? ` · Scene delta Δ=${currentJob.visualFrameQa.avgSceneDelta}`
                           : ""}
                         {currentJob.visualFrameQa.motionDelta !== null
-                          ? ` · Chuyển động Δ=${currentJob.visualFrameQa.motionDelta}`
+                          ? ` · Motion delta Δ=${currentJob.visualFrameQa.motionDelta}`
                           : ""}
                       </div>
                     )}
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
                       <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Caption & Hashtag TikTok sẵn sàng dán (nhấn để bôi đen)
+                          Viral STEM TikTok caption & hashtags (click to select)
                         </div>
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
