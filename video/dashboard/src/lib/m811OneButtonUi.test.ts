@@ -1743,10 +1743,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /Valid 9:16 CREATE curated pool off/);
     assert.match(comp, /funnelSales/);
-    assert.match(comp, /revenue \$/);
-    assert.match(comp, /sales ·/);
-    assert.match(comp, /impressions ·/);
-    assert.match(comp, /clicks`/);
+    assert.match(comp, /CREATE revenue \$/);
+    assert.match(comp, /CREATE sales ·/);
+    assert.match(comp, /CREATE impressions ·/);
+    assert.match(comp, /CREATE clicks`/);
     assert.match(comp, /credits remaining/);
     assert.match(comp, /this period/);
     assert.match(comp, /stripeConnected/);

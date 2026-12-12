@@ -887,7 +887,7 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `${revenueStatus.funnel.productName} · revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} sales · ${revenueStatus.ledger.funnelImpressions} impressions · ${revenueStatus.ledger.funnelClicks} clicks`
+                  ? `${revenueStatus.funnel.productName} · CREATE revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} CREATE sales · ${revenueStatus.ledger.funnelImpressions} CREATE impressions · ${revenueStatus.ledger.funnelClicks} CREATE clicks`
                   : "Loading Valid 9:16 CREATE funnel…"}
               </p>
               {revenueStatus?.honestLabel && (
