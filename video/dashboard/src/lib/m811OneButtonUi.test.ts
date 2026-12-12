@@ -1562,7 +1562,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
     assert.match(
       comp,
-      /preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
+      /Valid 9:16 CREATE preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
     );
     assert.match(comp, /Valid 9:16 CREATE curated pool off/);
     assert.match(comp, /funnelSales/);
@@ -2063,7 +2063,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
+      /Valid 9:16 CREATE preferViralFormats is off — CREATE may pick outside the curated myth\/quiz\/number pool/
     );
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
     assert.match(comp, /Valid 9:16 CREATE curated pool off/);
