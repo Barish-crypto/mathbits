@@ -1401,7 +1401,7 @@ export function M811AutonomousCreator() {
                     <span className="font-semibold text-slate-200">Viral STEM TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        PUBLISHED
+                        Viral STEM · PUBLISHED
                       </span>
                     ) : currentJob.tiktokAutoPublish?.enabled ? (
                       <span
@@ -1411,11 +1411,13 @@ export function M811AutonomousCreator() {
                             : "border-amber-600/50 bg-amber-950/60 text-amber-300"
                         }`}
                       >
-                        {currentJob.tiktokAutoPublish.attempted ? "FAILED" : "SKIPPED"}
+                        {currentJob.tiktokAutoPublish.attempted
+                          ? "Viral STEM · FAILED"
+                          : "Viral STEM · SKIPPED"}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        DISABLED
+                        Viral STEM · DISABLED
                       </span>
                     )}
                   </div>
@@ -1423,14 +1425,15 @@ export function M811AutonomousCreator() {
                     <div className="space-y-1 text-slate-300">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
-                          ID: {currentJob.tiktokAutoPublish.publishId ?? "—"}
+                          Viral STEM ID: {currentJob.tiktokAutoPublish.publishId ?? "—"}
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
-                          Cover: {currentJob.tiktokAutoPublish.coverApplied ? "Applied" : "Original MP4"}
+                          Viral STEM cover:{" "}
+                          {currentJob.tiktokAutoPublish.coverApplied ? "Applied" : "Original MP4"}
                         </span>
                       </div>
                       <p className="text-[11px] text-slate-400">
-                        Privacy: {currentJob.tiktokAutoPublish.privacyLevel}
+                        Viral STEM privacy: {currentJob.tiktokAutoPublish.privacyLevel}
                         {currentJob.tiktokAutoPublish.url ? (
                           <>
                             {" "}
@@ -1441,7 +1444,7 @@ export function M811AutonomousCreator() {
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
                             >
-                              View post
+                              View Viral STEM post
                             </a>
                           </>
                         ) : null}
@@ -1449,11 +1452,13 @@ export function M811AutonomousCreator() {
                     </div>
                   ) : currentJob.tiktokAutoPublish?.enabled ? (
                     <p className="text-amber-200/90 leading-relaxed">
-                      {currentJob.tiktokAutoPublish.error || "Skipped before upload."}
+                      {currentJob.tiktokAutoPublish.error ||
+                        "Viral STEM TikTok publish skipped before upload."}
                     </p>
                   ) : (
                     <p className="text-slate-500">
-                      {currentJob.tiktokAutoPublish?.error || "Disabled (M811_TIKTOK_AUTO_PUBLISH is off)."}
+                      {currentJob.tiktokAutoPublish?.error ||
+                        "Viral STEM TikTok auto-publish disabled (M811_TIKTOK_AUTO_PUBLISH is off)."}
                     </p>
                   )}
                 </div>
@@ -1715,7 +1720,7 @@ export function M811AutonomousCreator() {
                                     : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
                               }`}
                             >
-                              {item.state}
+                              Viral STEM · {item.state}
                             </span>
                           </div>
                         </div>

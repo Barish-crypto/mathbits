@@ -65,9 +65,9 @@ export function formatCreateViralFormatMixLabel(
     const rm = Number(remaining.myth_vs_fact) || 0;
     const rq = Number(remaining.quiz_reveal) || 0;
     const rn = Number(remaining.surprising_number) || 0;
-    return `${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
+    return `Viral STEM mix · ${rm}/${myth} myth · ${rq}/${quiz} quiz · ${rn}/${number} number`;
   }
-  return `${myth} myth · ${quiz} quiz · ${number} number`;
+  return `Viral STEM mix · ${myth} myth · ${quiz} quiz · ${number} number`;
 }
 
 /** Idle Create viral-pool pill: remaining vs total, with rotation honesty at 0. */
