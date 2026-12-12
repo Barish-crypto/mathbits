@@ -555,11 +555,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("busy", true, "M811_TENANT_LOCK_BUSY"),
-      /Valid 9:16 job is already running for this account/
+      /Valid 9:16 CREATE job is already running for this account/
     );
     assert.match(
       formatCreateJobErrorMessage("limit", true, "M811_RETRY_LIMIT_EXCEEDED"),
-      /Valid 9:16 job retry limit reached/
+      /Valid 9:16 CREATE retry limit reached/
     );
     assert.match(
       formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
@@ -567,11 +567,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("", true, "AUTONOMOUS_EXECUTION_FAILED"),
-      /Valid 9:16 job failed during pipeline execution/
+      /Valid 9:16 CREATE failed during pipeline execution/
     );
     assert.match(
       formatCreateJobErrorMessage("stage boom", true, "AUTONOMOUS_EXECUTION_FAILED"),
-      /Valid 9:16 job failed: stage boom/
+      /Valid 9:16 CREATE failed: stage boom/
     );
     assert.match(
       formatCreateJobErrorMessage("nope", true, "M811_RETRY_NOT_ALLOWED"),
@@ -579,7 +579,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("missing", true, "M811_JOB_NOT_FOUND"),
-      /Valid 9:16 job was not found.*press CREATE for a new job/
+      /Valid 9:16 CREATE job was not found.*press CREATE for a new job/
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
@@ -599,7 +599,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
-      /Valid 9:16 job was cancelled.*ready for a new job/
+      /Valid 9:16 CREATE was cancelled.*ready for a new job/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Valid 9:16 curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Valid 9:16 catalog");
