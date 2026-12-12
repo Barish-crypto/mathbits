@@ -1356,6 +1356,26 @@ export function M811AutonomousCreator() {
                       {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
                         currentJob.topicSelection.sourcePriorityUsed}
                     </p>
+                    <p
+                      data-testid="m811-create-topic-language"
+                      className="text-slate-400"
+                    >
+                      <strong>Viral STEM language:</strong>{" "}
+                      {currentJob.topicSelection.language || "—"}
+                      <span
+                        data-testid="m811-create-trending-claimed"
+                        className={
+                          currentJob.topicSelection.trendingClaimed
+                            ? "ml-2 text-amber-200/90"
+                            : "ml-2 text-slate-500"
+                        }
+                      >
+                        · Viral STEM trending:{" "}
+                        {currentJob.topicSelection.trendingClaimed
+                          ? "claimed"
+                          : "not claimed"}
+                      </span>
+                    </p>
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
