@@ -2452,6 +2452,12 @@ export function M811AutonomousCreator() {
                                 {item.quality.warningCount > 0
                                   ? ` · ${item.quality.warningCount}w`
                                   : ""}
+                                {item.quality.criticalFailureCount > 0
+                                  ? ` · ${item.quality.criticalFailureCount}crit`
+                                  : ""}
+                                {item.quality.repairsApplied > 0
+                                  ? ` · ${item.quality.repairsApplied}fix`
+                                  : ""}
                               </span>
                             )}
                             {item.agentExecution && (
@@ -2711,6 +2717,32 @@ export function M811AutonomousCreator() {
                               {item.agentExecution.growthMetadata.hashtags.length}
                             </span>
                           )}
+                          {item.research &&
+                            (item.research.establishedFacts.length > 0 ||
+                              item.research.domainVerificationChecks.length > 0) && (
+                              <span
+                                data-testid="m811-history-research"
+                                className="rounded-md border border-cyan-800/50 bg-cyan-950/30 px-2 py-0.5 text-cyan-200/90"
+                                title={
+                                  item.research.domainVerificationChecks.length
+                                    ? `Viral STEM domain checks ${
+                                        item.research.domainVerificationChecks.filter(
+                                          (c) => c.passed,
+                                        ).length
+                                      }/${item.research.domainVerificationChecks.length} passed`
+                                    : "Viral STEM research facts"
+                                }
+                              >
+                                Viral STEM research: {item.research.establishedFacts.length} facts
+                                {item.research.domainVerificationChecks.length > 0
+                                  ? ` · ${
+                                      item.research.domainVerificationChecks.filter(
+                                        (c) => c.passed,
+                                      ).length
+                                    }/${item.research.domainVerificationChecks.length} checks`
+                                  : ""}
+                              </span>
+                            )}
                         </div>
 
                         {item.error && (
