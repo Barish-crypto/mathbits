@@ -43,6 +43,10 @@ import {
   buildViralVisualCraftHint,
 } from "../agents/visualGenerator.js";
 import {
+  VideoGeneratorAgent,
+  resolveViralComposeProfile,
+} from "../agents/videoGenerator.js";
+import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
   sanitizeHashtags,
@@ -246,6 +250,42 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(15), 3);
     assert.equal(computeSceneBudget(30), 4);
     assert.equal(computeSceneBudget(45), 5);
+  });
+
+  it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {
+    const profile = resolveViralComposeProfile({
+      topic: "ISS Microgravity Myth",
+      contentFormat: "myth_vs_fact",
+      durationTargetSec: 30,
+    });
+    assert.ok(profile);
+    assert.equal(profile!.audioMode, "voice_and_music");
+    assert.equal(profile!.sceneCount, 3);
+    assert.equal(profile!.targetDurationSec, 18);
+    assert.equal(profile!.aspectRatio, "9:16");
+    assert.equal(profile!.sfxBeats.length, 3);
+    assert.equal(resolveViralComposeProfile({ topic: "Huffman Coding Compression" }), null);
+
+    const agent = new VideoGeneratorAgent();
+    const res = await agent.execute(
+      {
+        assets: [
+          { sceneNumber: 1, url: "mock://a.png" },
+          { sceneNumber: 2, url: "mock://b.png" },
+        ],
+        topic: "Vacuum Fall Feather vs Hammer Quiz",
+        contentFormat: "quiz_reveal",
+        durationTargetSec: 30,
+        audioMode: "music_only",
+      },
+      { jobId: "j-vd1", workflowId: "w-vd1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+    );
+    assert.equal(res.success, true);
+    assert.ok(res.data!.composeProfile);
+    assert.equal(res.data!.composeProfile!.contentFormat, "quiz_reveal");
+    assert.equal(res.data!.composeProfile!.audioMode, "voice_and_music");
+    assert.equal(res.data!.clips.length, 3);
+    assert.ok(res.data!.clips.every((c) => c.provider === "mock_viral_compose"));
   });
 
   it("VisualGeneratorAgent enriches myth/quiz scenes with curated viral visual craft", async () => {

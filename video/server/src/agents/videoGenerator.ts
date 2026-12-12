@@ -1,6 +1,11 @@
 import fs from "node:fs";
 import { BaseAgent } from "./base.js";
 import { AgentContext, VideoClip } from "./types.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import {
+  isViralContentFormat,
+  resolveViralDurationTargetSec,
+} from "./manager.js";
 
 /** file:// or absolute paths must exist + non-empty; mock:// / remote URLs skipped. */
 function assertLocalClipPresent(urlOrPath: string): void {
@@ -15,6 +20,53 @@ function assertLocalClipPresent(urlOrPath: string): void {
   }
 }
 
+export type ViralSfxBeat = "whoosh" | "ding" | "impact" | "reveal";
+
+/** TikTok STEM compose knobs for myth/quiz/number shorts. */
+export interface ViralComposeProfile {
+  contentFormat: CuratedContentFormat;
+  audioMode: "voice_and_music";
+  targetDurationSec: number;
+  sceneCount: 3;
+  sfxBeats: [ViralSfxBeat, ViralSfxBeat, ViralSfxBeat];
+  aspectRatio: "9:16";
+  duckBgm: true;
+  motionStyle: "viral_motion_badges";
+}
+
+export function resolveViralComposeProfile(params: {
+  topic?: string;
+  contentFormat?: CuratedContentFormat;
+  durationTargetSec?: number;
+  sceneCount?: number;
+}): ViralComposeProfile | null {
+  const curated = params.topic ? findCuratedStemSpec(params.topic) : undefined;
+  const format = params.contentFormat ?? curated?.contentFormat;
+  if (!isViralContentFormat(format)) return null;
+  const durationTargetSec = resolveViralDurationTargetSec(
+    typeof params.durationTargetSec === "number" && Number.isFinite(params.durationTargetSec)
+      ? params.durationTargetSec
+      : 18,
+    format
+  );
+  const sfxBeats: [ViralSfxBeat, ViralSfxBeat, ViralSfxBeat] =
+    format === "quiz_reveal"
+      ? ["whoosh", "reveal", "ding"]
+      : format === "surprising_number"
+        ? ["impact", "whoosh", "ding"]
+        : ["impact", "whoosh", "ding"];
+  return {
+    contentFormat: format!,
+    audioMode: "voice_and_music",
+    targetDurationSec: durationTargetSec,
+    sceneCount: 3,
+    sfxBeats,
+    aspectRatio: "9:16",
+    duckBgm: true,
+    motionStyle: "viral_motion_badges",
+  };
+}
+
 export interface VideoGeneratorInput {
   assets: { sceneNumber: number; url: string }[];
   /**
@@ -23,16 +75,23 @@ export interface VideoGeneratorInput {
   liveClips?: VideoClip[];
   /** Final composed MP4 when single-file render. */
   composedOutput?: { path: string; provider?: string; jobId?: string };
+  topic?: string;
+  contentFormat?: CuratedContentFormat;
+  durationTargetSec?: number;
+  /** Preferred audio path — viral formats force voice_and_music via compose profile. */
+  audioMode?: "voice_only" | "music_only" | "voice_and_music" | string;
 }
 
 export interface VideoGeneratorOutput {
   clips: VideoClip[];
   providerHints?: string[];
+  /** Present when topic/format is viral STEM — downstream exporters should honor these knobs. */
+  composeProfile?: ViralComposeProfile;
 }
 
 export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGeneratorOutput> {
   name = "VideoGeneratorAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 300000;
   maxRetries = 3;
 
@@ -40,6 +99,21 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
     input: VideoGeneratorInput,
     ctx: AgentContext
   ): Promise<VideoGeneratorOutput> {
+    const composeProfile = resolveViralComposeProfile({
+      topic: input.topic,
+      contentFormat: input.contentFormat,
+      durationTargetSec: input.durationTargetSec,
+      sceneCount: input.assets?.length,
+    });
+    if (composeProfile) {
+      ctx.logger("info", "VideoGeneratorAgent viral compose profile", {
+        contentFormat: composeProfile.contentFormat,
+        audioMode: composeProfile.audioMode,
+        targetDurationSec: composeProfile.targetDurationSec,
+        sfxBeats: composeProfile.sfxBeats,
+      });
+    }
+
     if (Array.isArray(input.liveClips) && input.liveClips.length > 0) {
       for (const clip of input.liveClips) {
         assertLocalClipPresent(clip.clipUrl);
@@ -48,6 +122,7 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
       return {
         clips: input.liveClips,
         providerHints: input.liveClips.map((c) => c.provider || "live_pipeline"),
+        composeProfile: composeProfile ?? undefined,
       };
     }
 
@@ -64,15 +139,39 @@ export class VideoGeneratorAgent extends BaseAgent<VideoGeneratorInput, VideoGen
       ctx.logger("info", "VideoGeneratorAgent used composedOutput", {
         provider: clip.provider,
       });
-      return { clips: [clip], providerHints: [clip.provider] };
+      return {
+        clips: [clip],
+        providerHints: [clip.provider],
+        composeProfile: composeProfile ?? undefined,
+      };
     }
 
-    const clips: VideoClip[] = input.assets.map((a) => ({
-      sceneNumber: a.sceneNumber,
-      clipUrl: `mock://clip-${a.sceneNumber}.mp4`,
-      provider: "mock",
-      jobId: `job-${a.sceneNumber}`,
-    }));
-    return { clips, providerHints: clips.map(() => "mock") };
+    const sceneCount = composeProfile?.sceneCount ?? Math.max(1, input.assets.length);
+    const assets =
+      composeProfile && input.assets.length !== 3
+        ? Array.from({ length: 3 }, (_, i) => {
+            const existing = input.assets[i];
+            return (
+              existing || {
+                sceneNumber: i + 1,
+                url: `mock://scene-${i + 1}.png`,
+              }
+            );
+          })
+        : input.assets;
+
+    const clips: VideoClip[] = (assets.length ? assets : [{ sceneNumber: 1, url: "mock://scene-1.png" }])
+      .slice(0, sceneCount)
+      .map((a) => ({
+        sceneNumber: a.sceneNumber,
+        clipUrl: `mock://clip-${a.sceneNumber}.mp4`,
+        provider: composeProfile ? "mock_viral_compose" : "mock",
+        jobId: `job-${a.sceneNumber}`,
+      }));
+    return {
+      clips,
+      providerHints: clips.map((c) => c.provider),
+      composeProfile: composeProfile ?? undefined,
+    };
   }
 }

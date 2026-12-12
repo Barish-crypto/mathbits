@@ -585,11 +585,14 @@ export class M811AgentSession {
     m811Stage: M811JobState;
     renderedMp4Path?: string;
     sceneCount: number;
+    audioMode?: "voice_only" | "music_only" | "voice_and_music" | string;
   }): Promise<void> {
+    const contentFormat = findCuratedStemSpec(this.topic)?.contentFormat;
+    const viralScenes = isViralContentFormat(contentFormat) ? 3 : params.sceneCount;
     const assets =
       this.lastVisualAssets.length > 0
         ? this.lastVisualAssets.map((a) => ({ sceneNumber: a.sceneNumber, url: a.url }))
-        : Array.from({ length: Math.max(1, params.sceneCount) }, (_, idx) => ({
+        : Array.from({ length: Math.max(1, viralScenes) }, (_, idx) => ({
             sceneNumber: idx + 1,
             url: `vp://m811/${this.ctx.jobId}/scene-${idx + 1}`,
           }));
@@ -610,11 +613,20 @@ export class M811AgentSession {
         composedOutput: params.renderedMp4Path
           ? { path: params.renderedMp4Path, provider: "m89_ffmpeg", jobId: this.ctx.jobId }
           : undefined,
+        topic: this.topic,
+        contentFormat,
+        durationTargetSec: this.durationTargetSec,
+        audioMode:
+          params.audioMode ||
+          (isViralContentFormat(contentFormat) ? "voice_and_music" : undefined),
       },
       this.ctx
     );
     this.recordResult("video_generator", params.m811Stage, res, (d) => {
-      return `clips=${d.clips.length}, provider=${d.clips[0]?.provider ?? "unknown"}`;
+      const profile = d.composeProfile
+        ? `, viral=${d.composeProfile.contentFormat}/${d.composeProfile.audioMode}/${d.composeProfile.targetDurationSec}s`
+        : "";
+      return `clips=${d.clips.length}, provider=${d.clips[0]?.provider ?? "unknown"}${profile}`;
     });
   }
 
