@@ -60,6 +60,23 @@ export interface SingularityConfigFile {
     minEvidenceSignals: number;
     scoreThreshold: number;
   };
+  /** Fast-loop Ollama tag (default qwen2.5-coder:7b for GTX 1660). Env: SINGULARITY_OLLAMA_MODEL */
+  ollamaModel?: string;
+  hermes?: {
+    /** Ollama model for recursive code improve (default qwen2.5-coder:7b) */
+    model?: string;
+    fallbackModel?: string;
+    /** Opt-in Hermes CLI oneshot (heavier); default uses ollama adapter */
+    preferCli?: boolean;
+    home?: string;
+    /** When model fails, still promote rails labeled NON_MODEL (default true) */
+    allowRailsFallback?: boolean;
+    /**
+     * Optional quality note — Cursor/Hermes Local Models llama.cpp Qwen3.8 27B
+     * is agent-quality but system-RAM offload (slow). Not the 60s loop default.
+     */
+    qualityLlamacppModel?: string;
+  };
 }
 
 export interface EvidenceSignal {
@@ -162,6 +179,14 @@ export function defaultSingularityConfig(): SingularityConfigFile {
       minEvidenceSignals: 1,
       scoreThreshold: 15,
     },
+    ollamaModel: "qwen2.5-coder:7b",
+    hermes: {
+      model: "qwen2.5-coder:7b",
+      fallbackModel: "qwen2.5-coder:7b",
+      preferCli: false,
+      allowRailsFallback: true,
+      qualityLlamacppModel: "Qwen3.8-27B-UD-Q4_K_M",
+    },
   };
 }
 
@@ -175,6 +200,8 @@ export function loadSingularityConfig(singularityDir = DEFAULT_SINGULARITY_DIR):
     costPolicy: { ...base.costPolicy, ...(loaded.costPolicy || {}) },
     revenuePolicy: { ...base.revenuePolicy, ...(loaded.revenuePolicy || {}) },
     closedLoop: { ...base.closedLoop!, ...(loaded.closedLoop || {}) },
+    hermes: { ...base.hermes!, ...(loaded.hermes || {}) },
+    ollamaModel: loaded.ollamaModel || base.ollamaModel,
     priorityTargets:
       Array.isArray(loaded.priorityTargets) && loaded.priorityTargets.length > 0
         ? (loaded.priorityTargets as SingularityTargetId[])

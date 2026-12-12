@@ -5,6 +5,14 @@
   "softBrakes": false,
   "intervalSeconds": 60,
   "improvementsPerWave": 4,
+  "ollamaModel": "qwen2.5-coder:7b",
+  "hermes": {
+    "model": "qwen2.5-coder:7b",
+    "fallbackModel": "qwen2.5-coder:7b",
+    "preferCli": false,
+    "allowRailsFallback": true,
+    "qualityLlamacppModel": "Qwen3.8-27B-UD-Q4_K_M"
+  },
   "scope": [
     "C:/Project/video",
     "C:/Project/.cursor/skills/supreme-ai-orchestrator",
@@ -54,6 +62,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T11:40:00.000Z",
-  "notes": "Baseline: recursive agent self-improve (9-agent CREATE suite → code rails + gen bump + wave_diffs). softBrakes=false, interval=60s, improvementsPerWave=4. HARD rails + kill switch kept."
+  "updatedAt": "2026-12-12T11:46:00.000Z",
+  "notes": "Hermes+Ollama recursive improve. Loop default qwen2.5-coder:7b (GTX 1660 6GB). Opt-in quality: SINGULARITY_OLLAMA_MODEL=qwen2.5-coder:14b or llama.cpp Qwen3.8 27B (system RAM, slower). Pull: ollama pull qwen2.5-coder:7b. softBrakes=false, interval=60s. HARD rails + kill switch kept."
 }

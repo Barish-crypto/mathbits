@@ -1,9 +1,10 @@
 /**
  * Singularity baseline: recursive CREATE-suite agents self-improve code.
  *
- * Each wave advances a cursor across the 9 agents, promotes QA lessons into
- * durable rails in `agents/selfImproveRails.ts`, bumps intelligence generation,
- * and returns filesChanged for wave_diff review. Local / free only.
+ * Each wave advances a cursor across the 9 agents, calls Hermes+Ollama
+ * (default qwen2.5-coder:7b) for bounded reviewable patches, promotes QA
+ * lessons into durable rails, bumps intelligence generation, and returns
+ * filesChanged for wave_diff review. Local / free only — no paid Grok.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -13,6 +14,12 @@ import {
   type CreateSuiteAgentName,
 } from "../agents/selfImproveRails.js";
 import { loadLessons, type ImprovementLesson } from "../agents/selfImprove.js";
+import {
+  extractJson,
+  hermesOllamaChat,
+  type HermesConfigKnobs,
+  type HermesModelStatus,
+} from "./hermesOllamaAssist.js";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const VIDEO_ROOT = path.resolve(MODULE_DIR, "../../..");
@@ -30,6 +37,19 @@ const AGENT_FILE: Record<CreateSuiteAgentName, string> = {
   GrowthOptimizerAgent: "server/src/agents/growthOptimizer.ts",
 };
 
+const MAX_PATCHES_PER_WAVE = 2;
+const MAX_FIND_CHARS = 2000;
+const MAX_REPLACE_CHARS = 2500;
+const MAX_SOURCE_CHARS = 7000;
+
+const FORBIDDEN_IN_PATCH = [
+  "C:/Project/trade",
+  "C:\\Project\\trade",
+  "git push",
+  "M811_XAI_VISION_PAID=1",
+  "force push",
+];
+
 export interface AgentRecursionState {
   cursor: number;
   generation: number;
@@ -39,15 +59,41 @@ export interface AgentRecursionState {
   updatedAt: string;
 }
 
+export interface ModelAssistMeta {
+  status: HermesModelStatus | "APPLIED" | "REJECTED" | "SKIPPED" | "RAILS_ONLY";
+  provider?: string;
+  model?: string | null;
+  path?: string;
+  patchesProposed: number;
+  patchesApplied: number;
+  rejectionReasons: string[];
+  detail: string;
+  pullHint?: string;
+}
+
 export interface RecursiveImproveResult {
-  status: "IMPROVED" | "NOOP";
+  status: "IMPROVED" | "NOOP" | "MODEL_UNAVAILABLE" | "RAILS_FALLBACK";
   generation: number;
   agentsTouched: string[];
   promotedRails: string[];
   filesChanged: string[];
   summary: string;
   state: AgentRecursionState;
+  intelligenceMode: "model" | "rails_fallback" | "none";
+  modelAssist: ModelAssistMeta;
 }
+
+export interface ModelPatchProposal {
+  file: string;
+  find: string;
+  replace: string;
+  rationale?: string;
+}
+
+type ModelChatFn = (
+  messages: Array<{ role: string; content: string }>,
+  knobs?: HermesConfigKnobs & { timeoutMs?: number; label?: string }
+) => ReturnType<typeof hermesOllamaChat>;
 
 function readJson<T>(filePath: string, fallback: T): T {
   try {
@@ -224,14 +270,162 @@ function pickPromotion(
   for (const synth of SYNTHETIC[agent] || []) {
     if (!have.has(normalizeRail(synth))) return synth;
   }
-  // Generation-tagged synthesis so recursion never stalls
   const genRail = `[rail:gen${nextGeneration}] ${agent} recursive harden — tests green, no paid Grok, kill switch intact`;
   if (!have.has(normalizeRail(genRail))) return genRail;
-  return genRail; // always advance — uniqueness includes gen number
+  return genRail;
+}
+
+function normalizeRel(rel: string): string {
+  return rel.replace(/\\/g, "/").replace(/^\.?\//, "");
+}
+
+function isAllowedPatchFile(rel: string, agents: CreateSuiteAgentName[]): boolean {
+  const n = normalizeRel(rel);
+  if (n.includes("..") || n.includes("trade/") || n.includes("/trade")) return false;
+  if (n === RAILS_REL || n === "server/src/m811/agentIntegration.ts") return true;
+  return agents.some((a) => n === AGENT_FILE[a]);
+}
+
+function patchContainsForbidden(text: string): string | null {
+  for (const bad of FORBIDDEN_IN_PATCH) {
+    if (text.includes(bad)) return bad;
+  }
+  return null;
+}
+
+/** Apply one exact find→replace; returns true if file changed. */
+export function applyBoundedPatch(
+  videoRoot: string,
+  patch: ModelPatchProposal,
+  agents: CreateSuiteAgentName[]
+): { ok: boolean; reason?: string } {
+  const rel = normalizeRel(patch.file || "");
+  if (!isAllowedPatchFile(rel, agents)) {
+    return { ok: false, reason: `file not in allowlist: ${rel}` };
+  }
+  if (!patch.find || typeof patch.find !== "string") {
+    return { ok: false, reason: "missing find" };
+  }
+  if (typeof patch.replace !== "string") {
+    return { ok: false, reason: "missing replace" };
+  }
+  if (patch.find.length > MAX_FIND_CHARS || patch.replace.length > MAX_REPLACE_CHARS) {
+    return { ok: false, reason: "patch too large" };
+  }
+  const forbidden =
+    patchContainsForbidden(patch.find) || patchContainsForbidden(patch.replace);
+  if (forbidden) {
+    return { ok: false, reason: `forbidden snippet: ${forbidden}` };
+  }
+  const abs = path.join(videoRoot, rel);
+  if (!fs.existsSync(abs)) return { ok: false, reason: `missing file ${rel}` };
+  const raw = fs.readFileSync(abs, "utf8");
+  const norm = raw.replace(/\r\n/g, "\n");
+  const findN = patch.find.replace(/\r\n/g, "\n");
+  const replaceN = patch.replace.replace(/\r\n/g, "\n");
+  if (!norm.includes(findN)) return { ok: false, reason: "find not found" };
+  if (norm.split(findN).length - 1 !== 1) {
+    return { ok: false, reason: "find not unique" };
+  }
+  if (findN === replaceN) return { ok: false, reason: "no-op replace" };
+  const next = norm.replace(findN, replaceN);
+  const out = raw.includes("\r\n") ? next.replace(/\n/g, "\r\n") : next;
+  fs.writeFileSync(abs, out, "utf8");
+  return { ok: true };
+}
+
+function truncateSource(raw: string, max = MAX_SOURCE_CHARS): string {
+  if (raw.length <= max) return raw;
+  return `${raw.slice(0, max)}\n/* …truncated… */\n`;
+}
+
+function buildModelPrompt(params: {
+  agents: CreateSuiteAgentName[];
+  videoRoot: string;
+  lessons: ImprovementLesson[];
+  generation: number;
+}): string {
+  const sections: string[] = [];
+  for (const agent of params.agents.slice(0, 2)) {
+    const rel = AGENT_FILE[agent];
+    const abs = path.join(params.videoRoot, rel);
+    if (!fs.existsSync(abs)) continue;
+    sections.push(`### ${agent} (\`${rel}\`)\n\`\`\`ts\n${truncateSource(fs.readFileSync(abs, "utf8"))}\n\`\`\``);
+  }
+  const lessonBits = params.lessons
+    .filter((l) => params.agents.includes(l.agent as CreateSuiteAgentName))
+    .slice(-6)
+    .map((l) => `- ${l.agent}: ${l.fixHint}`)
+    .join("\n");
+
+  return `You are Hermes coding for Singularity recursive self-improve (local Ollama only).
+Propose at most ${MAX_PATCHES_PER_WAVE} bounded TypeScript find/replace patches to harden CREATE-suite agents.
+HARD RULES: no trade/, no git push/deploy, no paid Grok/xAI, keep kill switch & quality gates.
+Generation: ${params.generation}
+Agents in this wave: ${params.agents.join(", ")}
+Lessons:
+${lessonBits || "(none)"}
+
+Source (truncated):
+${sections.join("\n\n")}
+
+Reply with ONLY minified JSON:
+{"patches":[{"file":"server/src/agents/....ts","find":"exact snippet","replace":"new snippet","rationale":"short"}],"railHints":["optional sticky hint"]}
+find must be an exact unique substring from the source. Prefer small surgical edits (comments OK if no safe logic change).`;
+}
+
+function stampAgentIntegration(videoRoot: string, generation: number, filesChanged: Set<string>): void {
+  const agentIntRel = "server/src/m811/agentIntegration.ts";
+  const agentIntPath = path.join(videoRoot, agentIntRel);
+  if (!fs.existsSync(agentIntPath)) return;
+  let body = fs.readFileSync(agentIntPath, "utf8");
+  const marker = "export const CREATE_SUITE_RECURSIVE_GENERATION";
+  const line = `export const CREATE_SUITE_RECURSIVE_GENERATION = ${generation}; // singularity recursive baseline\n`;
+  if (body.includes(marker)) {
+    body = body.replace(/export const CREATE_SUITE_RECURSIVE_GENERATION = \d+;.*\n/, line);
+  } else if (body.includes("CREATE_SUITE_AGENT_ORDER")) {
+    body = body.replace(
+      /export const CREATE_SUITE_AGENT_ORDER[\s\S]*?] as const;\n/,
+      (m) => `${m}\n${line}`
+    );
+  } else {
+    body = `${body.trimEnd()}\n\n${line}`;
+  }
+  fs.writeFileSync(agentIntPath, body, "utf8");
+  filesChanged.add(agentIntRel);
+}
+
+function promoteRailsForAgents(params: {
+  agents: CreateSuiteAgentName[];
+  lessons: ImprovementLesson[];
+  rails: Record<string, string[]>;
+  have: Set<string>;
+  nextGeneration: number;
+  extraHints?: string[];
+}): string[] {
+  const promotedRails: string[] = [];
+  let hintIdx = 0;
+  for (const agent of params.agents) {
+    let rail: string | null = null;
+    if (params.extraHints && hintIdx < params.extraHints.length) {
+      const h = params.extraHints[hintIdx++]!.slice(0, 200);
+      rail = `[rail:model] ${h}`;
+      if (params.have.has(normalizeRail(rail))) rail = null;
+    }
+    if (!rail) rail = pickPromotion(agent, params.lessons, params.have, params.nextGeneration);
+    if (!rail) continue;
+    const list = params.rails[agent] || [];
+    list.push(rail);
+    params.rails[agent] = list.slice(-12);
+    params.have.add(normalizeRail(rail));
+    promotedRails.push(`${agent}: ${rail}`);
+  }
+  return promotedRails;
 }
 
 /**
- * Run one recursive improve wave: advance cursor across the suite, promote rails, bump generation.
+ * Sync rails-only wave (tests / explicit NON_MODEL fallback).
+ * Does not call a model — label intelligenceMode accordingly when used from async path.
  */
 export function runRecursiveAgentImproveWave(params?: {
   singularityDir?: string;
@@ -251,26 +445,22 @@ export function runRecursiveAgentImproveWave(params?: {
   const lessons = loadLessons(params?.lessonsPath);
 
   const agentsTouched: CreateSuiteAgentName[] = [];
-  const promotedRails: string[] = [];
-  const filesChanged = new Set<string>([RAILS_REL]);
   const nextGeneration = Math.max(parsed.generation, state.generation) + 1;
 
   for (let i = 0; i < n; i++) {
     const idx = (state.cursor + i) % CREATE_SUITE_AGENT_ORDER.length;
-    const agent = CREATE_SUITE_AGENT_ORDER[idx]!;
-    agentsTouched.push(agent);
-    const rail = pickPromotion(agent, lessons, have, nextGeneration);
-    if (!rail) continue;
-    const list = rails[agent] || [];
-    list.push(rail);
-    // Cap per agent to keep prompts bounded
-    rails[agent] = list.slice(-12);
-    have.add(normalizeRail(rail));
-    promotedRails.push(`${agent}: ${rail}`);
-    // Agent .ts modules are proposed for review context; rails file is the mutation.
-    // Only list files we actually write (rails + optional agentIntegration stamp).
+    agentsTouched.push(CREATE_SUITE_AGENT_ORDER[idx]!);
   }
 
+  const promotedRails = promoteRailsForAgents({
+    agents: agentsTouched,
+    lessons,
+    rails,
+    have,
+    nextGeneration,
+  });
+
+  const filesChanged = new Set<string>([RAILS_REL]);
   const generation = nextGeneration;
   const next: AgentRecursionState = {
     cursor: (state.cursor + n) % CREATE_SUITE_AGENT_ORDER.length,
@@ -290,41 +480,258 @@ export function runRecursiveAgentImproveWave(params?: {
       filesChanged: [],
       summary: "Recursive wave found nothing new to promote",
       state,
+      intelligenceMode: "none",
+      modelAssist: {
+        status: "RAILS_ONLY",
+        patchesProposed: 0,
+        patchesApplied: 0,
+        rejectionReasons: [],
+        detail: "NON_MODEL_RAILS_FALLBACK — sync rails path (no Hermes/Ollama call)",
+      },
     };
   }
 
   fs.writeFileSync(railsPath, serializeRailsFile(generation, rails), "utf8");
   writeJson(statePath(singularityDir), next);
-
-  // Stamp generation into agentIntegration contract if present
-  const agentIntRel = "server/src/m811/agentIntegration.ts";
-  const agentIntPath = path.join(videoRoot, agentIntRel);
-  if (fs.existsSync(agentIntPath)) {
-    let body = fs.readFileSync(agentIntPath, "utf8");
-    const marker = "export const CREATE_SUITE_RECURSIVE_GENERATION";
-    const line = `export const CREATE_SUITE_RECURSIVE_GENERATION = ${generation}; // singularity recursive baseline\n`;
-    if (body.includes(marker)) {
-      body = body.replace(/export const CREATE_SUITE_RECURSIVE_GENERATION = \d+;.*\n/, line);
-    } else if (body.includes("CREATE_SUITE_AGENT_ORDER")) {
-      body = body.replace(
-        /export const CREATE_SUITE_AGENT_ORDER[\s\S]*?] as const;\n/,
-        (m) => `${m}\n${line}`
-      );
-    } else {
-      body = `${body.trimEnd()}\n\n${line}`;
-    }
-    fs.writeFileSync(agentIntPath, body, "utf8");
-    filesChanged.add(agentIntRel);
-  }
+  stampAgentIntegration(videoRoot, generation, filesChanged);
 
   return {
-    status: "IMPROVED",
+    status: "RAILS_FALLBACK",
     generation,
     agentsTouched,
     promotedRails,
     filesChanged: [...filesChanged],
-    summary: `Recursive gen ${generation}: promoted ${promotedRails.length} rail(s) across ${agentsTouched.join(", ")}`,
+    summary: `NON_MODEL_RAILS_FALLBACK gen ${generation}: promoted ${promotedRails.length} rail(s) (no model) across ${agentsTouched.join(", ")}`,
     state: next,
+    intelligenceMode: "rails_fallback",
+    modelAssist: {
+      status: "RAILS_ONLY",
+      patchesProposed: 0,
+      patchesApplied: 0,
+      rejectionReasons: [],
+      detail: "NON_MODEL_RAILS_FALLBACK — sync rails-only path",
+    },
+  };
+}
+
+/**
+ * Model-backed recursive improve: Hermes+Ollama proposes bounded patches, then rails promote.
+ * If model unavailable: honest MODEL_UNAVAILABLE / OLLAMA_* and optional labeled rails fallback.
+ */
+export async function runRecursiveAgentImproveWaveAsync(params?: {
+  singularityDir?: string;
+  videoRoot?: string;
+  agentsPerWave?: number;
+  lessonsPath?: string;
+  hermes?: HermesConfigKnobs;
+  /** Injected chat for tests */
+  modelChat?: ModelChatFn;
+  /** Default true — still write rails but label NON_MODEL when model fails */
+  allowRailsFallback?: boolean;
+  /** Skip model (tests) */
+  skipModel?: boolean;
+}): Promise<RecursiveImproveResult> {
+  const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
+  const videoRoot = params?.videoRoot || VIDEO_ROOT;
+  const n = Math.max(1, Math.min(9, params?.agentsPerWave ?? 4));
+  const allowRailsFallback = params?.allowRailsFallback !== false;
+  const railsPath = path.join(videoRoot, RAILS_REL);
+  const state = loadRecursionState(singularityDir);
+  const raw = fs.readFileSync(railsPath, "utf8");
+  const parsed = parseRailsFile(raw);
+  const rails = parsed.rails;
+  const have = existingRailSet(rails);
+  const lessons = loadLessons(params?.lessonsPath);
+  const nextGeneration = Math.max(parsed.generation, state.generation) + 1;
+
+  const agentsTouched: CreateSuiteAgentName[] = [];
+  for (let i = 0; i < n; i++) {
+    const idx = (state.cursor + i) % CREATE_SUITE_AGENT_ORDER.length;
+    agentsTouched.push(CREATE_SUITE_AGENT_ORDER[idx]!);
+  }
+
+  const filesChanged = new Set<string>();
+  const rejectionReasons: string[] = [];
+  let patchesProposed = 0;
+  let patchesApplied = 0;
+  let modelAssist: ModelAssistMeta = {
+    status: "SKIPPED",
+    patchesProposed: 0,
+    patchesApplied: 0,
+    rejectionReasons: [],
+    detail: "",
+  };
+  let railHints: string[] = [];
+  let intelligenceMode: RecursiveImproveResult["intelligenceMode"] = "none";
+
+  if (!params?.skipModel) {
+    const chat = params?.modelChat || hermesOllamaChat;
+    const prompt = buildModelPrompt({
+      agents: agentsTouched,
+      videoRoot,
+      lessons,
+      generation: nextGeneration,
+    });
+    const chatRes = await chat([{ role: "user", content: prompt }], {
+      ...params?.hermes,
+      label: "singularity-recursive",
+    });
+
+    if (!chatRes.ok) {
+      modelAssist = {
+        status: chatRes.status,
+        model: chatRes.resolve.model,
+        patchesProposed: 0,
+        patchesApplied: 0,
+        rejectionReasons: [chatRes.detail],
+        detail: chatRes.detail,
+        pullHint: chatRes.resolve.pullHint,
+      };
+    } else {
+      const parsedJson = extractJson<{
+        patches?: ModelPatchProposal[];
+        railHints?: string[];
+      }>(chatRes.result.content);
+      const patches = Array.isArray(parsedJson?.patches) ? parsedJson!.patches!.slice(0, MAX_PATCHES_PER_WAVE) : [];
+      patchesProposed = patches.length;
+      railHints = Array.isArray(parsedJson?.railHints)
+        ? parsedJson!.railHints!.map((h) => String(h)).slice(0, 4)
+        : [];
+
+      for (const p of patches) {
+        const applied = applyBoundedPatch(videoRoot, p, agentsTouched);
+        if (applied.ok) {
+          patchesApplied++;
+          filesChanged.add(normalizeRel(p.file));
+        } else {
+          rejectionReasons.push(applied.reason || "reject");
+        }
+      }
+
+      modelAssist = {
+        status: patchesApplied > 0 ? "APPLIED" : patchesProposed > 0 ? "REJECTED" : "EMPTY",
+        provider: chatRes.result.provider,
+        model: chatRes.result.model,
+        path: chatRes.result.path,
+        patchesProposed,
+        patchesApplied,
+        rejectionReasons,
+        detail:
+          patchesApplied > 0
+            ? `Hermes/Ollama applied ${patchesApplied}/${patchesProposed} patch(es) via ${chatRes.result.path}`
+            : patchesProposed > 0
+              ? `Model returned patches but none applied: ${rejectionReasons.join("; ")}`
+              : "Model response had no usable patches JSON",
+      };
+      if (patchesApplied > 0) intelligenceMode = "model";
+    }
+  } else {
+    modelAssist = {
+      status: "SKIPPED",
+      patchesProposed: 0,
+      patchesApplied: 0,
+      rejectionReasons: [],
+      detail: "skipModel=true",
+    };
+  }
+
+  const modelFailed =
+    modelAssist.status === "OLLAMA_UNAVAILABLE" ||
+    modelAssist.status === "OLLAMA_MODEL_MISSING" ||
+    modelAssist.status === "MODEL_UNAVAILABLE" ||
+    modelAssist.status === "HERMES_UNAVAILABLE" ||
+    modelAssist.status === "EMPTY" ||
+    modelAssist.status === "REJECTED" ||
+    modelAssist.status === "SKIPPED";
+
+  if (modelFailed && !allowRailsFallback && patchesApplied === 0) {
+    return {
+      status: "MODEL_UNAVAILABLE",
+      generation: parsed.generation,
+      agentsTouched,
+      promotedRails: [],
+      filesChanged: [],
+      summary: `${modelAssist.status}: ${modelAssist.detail}${modelAssist.pullHint ? ` | ${modelAssist.pullHint}` : ""}`,
+      state,
+      intelligenceMode: "none",
+      modelAssist,
+    };
+  }
+
+  // Always promote rails (labeled) so sticky intelligence advances; when model failed, mark fallback.
+  const promotedRails = promoteRailsForAgents({
+    agents: agentsTouched,
+    lessons,
+    rails,
+    have,
+    nextGeneration,
+    extraHints: railHints,
+  });
+
+  if (promotedRails.length === 0 && patchesApplied === 0) {
+    return {
+      status: modelFailed ? "MODEL_UNAVAILABLE" : "NOOP",
+      generation: parsed.generation,
+      agentsTouched,
+      promotedRails: [],
+      filesChanged: [...filesChanged],
+      summary: modelFailed
+        ? `${modelAssist.status}: ${modelAssist.detail}`
+        : "Recursive wave found nothing to change",
+      state,
+      intelligenceMode: "none",
+      modelAssist,
+    };
+  }
+
+  const generation = nextGeneration;
+  const next: AgentRecursionState = {
+    cursor: (state.cursor + n) % CREATE_SUITE_AGENT_ORDER.length,
+    generation,
+    waves: state.waves + 1,
+    lastAgents: agentsTouched,
+    lastPromoted: promotedRails,
+    updatedAt: new Date().toISOString(),
+  };
+
+  if (promotedRails.length > 0) {
+    fs.writeFileSync(railsPath, serializeRailsFile(generation, rails), "utf8");
+    filesChanged.add(RAILS_REL);
+  }
+  writeJson(statePath(singularityDir), next);
+  stampAgentIntegration(videoRoot, generation, filesChanged);
+
+  if (patchesApplied > 0) {
+    intelligenceMode = "model";
+    return {
+      status: "IMPROVED",
+      generation,
+      agentsTouched,
+      promotedRails,
+      filesChanged: [...filesChanged],
+      summary: `MODEL gen ${generation}: ${patchesApplied} patch(es) + ${promotedRails.length} rail(s) via ${modelAssist.provider || "hermes-ollama"}/${modelAssist.model || "?"} — ${agentsTouched.join(", ")}`,
+      state: next,
+      intelligenceMode,
+      modelAssist,
+    };
+  }
+
+  // Rails only — honest non-model label
+  intelligenceMode = "rails_fallback";
+  modelAssist = {
+    ...modelAssist,
+    detail: `${modelAssist.status}: ${modelAssist.detail} | NON_MODEL_RAILS_FALLBACK applied`,
+  };
+  return {
+    status: "RAILS_FALLBACK",
+    generation,
+    agentsTouched,
+    promotedRails,
+    filesChanged: [...filesChanged],
+    summary: `NON_MODEL_RAILS_FALLBACK gen ${generation} (${modelAssist.status}): promoted ${promotedRails.length} rail(s) — ${modelAssist.detail}`,
+    state: next,
+    intelligenceMode,
+    modelAssist,
   };
 }
 

@@ -17,8 +17,10 @@ import { loadSingularityConfig, persistWavePlan, planNextWave } from "./singular
 import {
   loadRecursionState,
   recursiveProposedFiles,
-  runRecursiveAgentImproveWave,
+  runRecursiveAgentImproveWaveAsync,
+  type ModelAssistMeta,
 } from "./recursiveAgentImprove.js";
+import { DEFAULT_CODER_MODEL, QUALITY_LLAMACPP_AGENT_MODEL } from "./hermesOllamaAssist.js";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const VIDEO_ROOT = path.resolve(MODULE_DIR, "../../..");
@@ -39,6 +41,9 @@ export interface WaveApplyResult {
   summary: string;
   fingerprint: string;
   honestLabel: string;
+  /** Hermes+Ollama model assist status (honest when unavailable). */
+  modelAssist?: ModelAssistMeta;
+  intelligenceMode?: "model" | "rails_fallback" | "none" | "catalog";
 }
 
 interface PatchDef {
@@ -370,6 +375,7 @@ function writeReviewArtifacts(params: {
 
   fs.writeFileSync(diffPath, params.diffText || "(no textual diff — see filesChanged)\n", "utf8");
 
+  const ma = params.result.modelAssist;
   const md = [
     `# Singularity wave apply \`${params.id}\``,
     "",
@@ -379,6 +385,17 @@ function writeReviewArtifacts(params: {
     `- **targets:** ${params.result.targets.join(", ") || "(none)"}`,
     `- **patchIds:** ${params.result.patchIds.join(", ") || "(none)"}`,
     `- **fingerprint:** ${params.result.fingerprint}`,
+    `- **intelligenceMode:** ${params.result.intelligenceMode || "n/a"}`,
+    ...(ma
+      ? [
+          `- **modelAssist.status:** ${ma.status}`,
+          `- **modelAssist.model:** ${ma.model || "(none)"}`,
+          `- **modelAssist.provider:** ${ma.provider || "(none)"}`,
+          `- **modelAssist.patches:** ${ma.patchesApplied}/${ma.patchesProposed}`,
+          `- **modelAssist.detail:** ${ma.detail}`,
+          ...(ma.pullHint ? [`- **pullHint:** \`${ma.pullHint}\``] : []),
+        ]
+      : []),
     "",
     "## Summary",
     params.result.summary,
@@ -414,10 +431,10 @@ function writeReviewArtifacts(params: {
 /**
  * Apply pending patches for the given plan. Skips when disarmed, idle, or duplicate fingerprint.
  */
-export function applyWavePlan(
+export async function applyWavePlan(
   plan: WavePlan,
   params?: { singularityDir?: string; videoRoot?: string }
-): WaveApplyResult {
+): Promise<WaveApplyResult> {
   const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
   const videoRoot = params?.videoRoot || VIDEO_ROOT;
   const ts = new Date().toISOString();
@@ -443,6 +460,7 @@ export function applyWavePlan(
       ...base,
       status: "DISARMED" as const,
       summary: "Singularity disarmed — apply skipped (kill switch)",
+      intelligenceMode: "none" as const,
     };
     const paths = writeReviewArtifacts({
       singularityDir,
@@ -464,6 +482,7 @@ export function applyWavePlan(
       ...base,
       status: "IDLE" as const,
       summary: "No selected targets — idle apply",
+      intelligenceMode: "none" as const,
     };
     const paths = writeReviewArtifacts({
       singularityDir,
@@ -483,21 +502,41 @@ export function applyWavePlan(
   const filesChanged = new Set<string>();
   const patchIds: string[] = [];
   const notes: string[] = [];
+  let modelAssist: ModelAssistMeta | undefined;
+  let intelligenceMode: WaveApplyResult["intelligenceMode"] = "catalog";
 
-  // ── Baseline: recursive agent self-improve (code rails + generation bump) ──
+  // ── Baseline: Hermes+Ollama recursive agent self-improve ──
   if (wantsRecursive) {
-    const rec = runRecursiveAgentImproveWave({
+    const hermesCfg = cfg.hermes || {};
+    const rec = await runRecursiveAgentImproveWaveAsync({
       singularityDir,
       videoRoot,
       agentsPerWave: cfg.improvementsPerWave || 4,
+      hermes: {
+        model: hermesCfg.model || cfg.ollamaModel || DEFAULT_CODER_MODEL,
+        fallbackModel: hermesCfg.fallbackModel,
+        preferCli: hermesCfg.preferCli === true,
+        home: hermesCfg.home,
+      },
+      allowRailsFallback: hermesCfg.allowRailsFallback !== false,
     });
-    if (rec.status === "IMPROVED") {
-      patchIds.push(`recursive-gen-${rec.generation}`);
+    modelAssist = rec.modelAssist;
+    intelligenceMode = rec.intelligenceMode;
+    if (rec.status === "IMPROVED" || rec.status === "RAILS_FALLBACK") {
+      patchIds.push(
+        rec.intelligenceMode === "model"
+          ? `recursive-model-gen-${rec.generation}`
+          : `recursive-rails-gen-${rec.generation}`
+      );
       notes.push(rec.summary);
       for (const f of rec.filesChanged) filesChanged.add(f);
       for (const rail of rec.promotedRails.slice(0, 6)) notes.push(rail);
     } else {
       notes.push(`recursive: ${rec.summary}`);
+      // Still surface honest model status in review even when no files changed
+      if (rec.modelAssist.status !== "SKIPPED") {
+        patchIds.push(`recursive-${rec.modelAssist.status}`);
+      }
     }
   }
 
@@ -518,6 +557,7 @@ export function applyWavePlan(
         patchIds.push(patch.id);
         notes.push(`${patch.id}: ${patch.description}`);
         for (const f of patch.files) filesChanged.add(f);
+        if (intelligenceMode === "catalog" || !wantsRecursive) intelligenceMode = "catalog";
       } else {
         notes.push(`${patch.id}: already present`);
       }
@@ -532,7 +572,8 @@ export function applyWavePlan(
   const finalFiles = [...filesChanged];
   const diffText = gitDiffForFiles(finalFiles);
   const id = `wave-${ts.replace(/[:.]/g, "-")}-${fingerprint}`;
-  const status = finalFiles.length > 0 || patchIds.some((p) => p.startsWith("recursive-")) ? "APPLIED" : "SKIPPED";
+  const status =
+    finalFiles.length > 0 || patchIds.some((p) => p.startsWith("recursive-")) ? "APPLIED" : "SKIPPED";
   const result = {
     ...base,
     fingerprint: planFingerprint(plan, singularityDir), // refresh after recursion advanced
@@ -543,6 +584,8 @@ export function applyWavePlan(
       status === "APPLIED"
         ? notes.join(" | ")
         : `No code mutations this wave: ${notes.join(" | ") || "idle"}`,
+    modelAssist,
+    intelligenceMode,
   };
 
   const paths = writeReviewArtifacts({
@@ -561,18 +604,21 @@ export function applyWavePlan(
     filesChanged: finalFiles,
     reviewPath: paths.reviewPath,
     diffPath: paths.diffPath,
-    baseline: wantsRecursive ? "recursive-agent-improve" : "catalog",
+    baseline: wantsRecursive ? "hermes-ollama-recursive" : "catalog",
+    modelAssist: modelAssist || null,
+    intelligenceMode,
+    qualityNote: `Loop default ${DEFAULT_CODER_MODEL}; opt-in llama.cpp ${QUALITY_LLAMACPP_AGENT_MODEL} is slower (system RAM)`,
   });
 
   return { ...result, filesChanged: finalFiles, ...paths };
 }
 
 /** Plan then apply — used by CLI and loop. */
-export function planAndApply(params?: {
+export async function planAndApply(params?: {
   singularityDir?: string;
   revenueDataDir?: string;
   videoRoot?: string;
-}): { plan: WavePlan; apply: WaveApplyResult } {
+}): Promise<{ plan: WavePlan; apply: WaveApplyResult }> {
   const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
   const plan = planNextWave(params);
   // Attach proposed files into persisted plan for review-before-apply visibility
@@ -581,7 +627,7 @@ export function planAndApply(params?: {
     proposedFiles: proposedFilesForTargets(plan.selectedTargets),
   } as WavePlan & { proposedFiles: string[] };
   persistWavePlan(withFiles, singularityDir);
-  const apply = applyWavePlan(withFiles, {
+  const apply = await applyWavePlan(withFiles, {
     singularityDir,
     videoRoot: params?.videoRoot,
   });

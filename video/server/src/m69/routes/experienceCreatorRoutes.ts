@@ -606,7 +606,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       return true;
     }
     const { planAndApply } = await import("../../m811/singularityApply.js");
-    const { plan, apply } = planAndApply();
+    const { plan, apply } = await planAndApply();
     sendOk({ plan, apply });
     return true;
   }
