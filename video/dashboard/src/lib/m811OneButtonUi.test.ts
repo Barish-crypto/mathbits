@@ -832,6 +832,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM job: \{item\.jobId\}/);
     assert.match(comp, /Viral STEM Create job id/);
     assert.match(comp, /item\.sceneCount/);
+    assert.match(comp, /data-testid="m811-history-verifier"/);
+    assert.match(comp, /Viral STEM verifier · \{item\.unifiedVerification\.status\}/);
+    assert.match(comp, /item\.unifiedVerification\.highCount/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

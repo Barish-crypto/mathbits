@@ -2438,6 +2438,27 @@ export function M811AutonomousCreator() {
                                 {item.agentExecution.executedCount}
                               </span>
                             )}
+                            {item.unifiedVerification && (
+                              <span
+                                data-testid="m811-history-verifier"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.unifiedVerification.status === "PASS"
+                                    ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+                                    : item.unifiedVerification.status === "WARN"
+                                      ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                      : "border-rose-700/60 bg-rose-950/40 text-rose-300"
+                                }`}
+                                title={
+                                  item.unifiedVerification.summary ||
+                                  "Viral STEM Content Verifier"
+                                }
+                              >
+                                Viral STEM verifier · {item.unifiedVerification.status}
+                                {item.unifiedVerification.highCount > 0
+                                  ? ` · H${item.unifiedVerification.highCount}`
+                                  : ""}
+                              </span>
+                            )}
                             {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
                               <span
                                 data-testid="m811-history-duration"
