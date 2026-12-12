@@ -1000,6 +1000,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /non-JSON response/);
+    assert.match(comp, /retry CREATE for a fresh job/);
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
     assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
     assert.match(labels, /Cannot reach Viral STEM Create API/);

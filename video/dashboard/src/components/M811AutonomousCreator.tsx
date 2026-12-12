@@ -687,9 +687,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "create",
-            raw: `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`,
+            raw: `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`,
           }) ||
-            `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`
+            `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE for a fresh job.`
         );
       }
       const errorDefaults = json.error?.details?.createDefaults;
