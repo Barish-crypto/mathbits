@@ -1,4 +1,4 @@
-/** Create-page audio pill: viral STEM defaults to voice+music. */
+/** Create-page audio pill: Valid 9:16 defaults to voice+music. */
 export function formatCreateAudioLabel(params: {
   audioMode?: string | null;
   voiceUsed?: boolean | null;
@@ -116,7 +116,7 @@ export function isCreateViralPoolLow(remaining?: number | null): boolean {
   return typeof remaining === "number" && Number.isFinite(remaining) && remaining <= 3;
 }
 
-/** Amber tone when any Viral STEM format lane has 0 remaining. */
+/** Amber tone when any Valid 9:16 format lane has 0 remaining. */
 export function isCreateViralMixLaneEmpty(remaining?: {
   myth_vs_fact?: number;
   quiz_reveal?: number;
@@ -130,7 +130,7 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
-/** Human Viral STEM pipeline stage label for Create progress / error meta. */
+/** Human Valid 9:16 pipeline stage label for Create progress / error meta. */
 export function formatCreatePipelineStageLabel(stage?: string | null): string | null {
   const id = String(stage || "").trim();
   if (!id) return null;
