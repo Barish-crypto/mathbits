@@ -237,7 +237,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Next Viral STEM:/);
     assert.match(comp, /Loading Valid 9:16 funnel/);
     assert.doesNotMatch(comp, /Loading Viral STEM funnel/);
-    assert.match(comp, /Loading Viral STEM plan credits/);
+    assert.match(comp, /Loading Valid 9:16 plan credits/);
+    assert.doesNotMatch(comp, /Loading Viral STEM plan credits/);
   });
 
   it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {

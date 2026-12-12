@@ -912,7 +912,7 @@ export function M811AutonomousCreator() {
                         ? " · credit gate on"
                         : " · credit gate off"
                     }`
-                  : "Loading Viral STEM plan credits…"}
+                  : "Loading Valid 9:16 plan credits…"}
               </p>
               {revenueStatus?.nextActions?.length > 0 && (
                 <p
