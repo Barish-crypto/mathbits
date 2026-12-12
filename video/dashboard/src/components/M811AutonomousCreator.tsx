@@ -2226,7 +2226,10 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-vision-provider"
                             className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300"
                           >
-                            Viral STEM provider: {currentJob.grokVisionQa.provider}
+                            Viral STEM provider:{" "}
+                            {formatCreateModelEngineLabel(
+                              currentJob.grokVisionQa.provider
+                            ) || currentJob.grokVisionQa.provider}
                           </span>
                         )}
                         <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
@@ -3091,7 +3094,13 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.grokVisionQa.reviewerSummary ||
-                                  `Viral STEM Vision QA · ${item.grokVisionQa.provider || item.grokVisionQa.model}`
+                                  `Viral STEM Vision QA · ${
+                                    formatCreateModelEngineLabel(
+                                      item.grokVisionQa.provider
+                                    ) ||
+                                    item.grokVisionQa.provider ||
+                                    item.grokVisionQa.model
+                                  }`
                                 }
                               >
                                 Viral STEM Vision ·{" "}
