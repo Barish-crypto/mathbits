@@ -1269,7 +1269,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Unified Content Verifier</span>
+                    <span className="font-semibold text-slate-200">Viral STEM Content Verifier</span>
                     {currentJob.unifiedVerification ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -1319,7 +1319,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Vision QA</span>
+                    <span className="font-semibold text-slate-200">Viral STEM Vision QA</span>
                     {currentJob.grokVisionQa ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -1360,7 +1360,8 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Paid Grok/xAI Vision is off by default (cost control). Free local layout QA still runs.
+                      Paid Grok/xAI Vision is off by default for Viral STEM Create (cost control). Free local layout QA
+                      still runs.
                     </p>
                   )}
                 </div>
@@ -1371,7 +1372,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">TikTok Auto-Publish</span>
+                    <span className="font-semibold text-slate-200">Viral STEM TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                         PUBLISHED

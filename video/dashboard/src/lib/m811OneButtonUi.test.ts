@@ -562,4 +562,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM: \$\{currentJob\?\.state\}/);
     assert.match(comp, /Viral STEM: \$\{statusData\?\.systemState \?\? "IDLE"\}/);
   });
+
+  it("Create verification strip cards name Viral STEM verifier, vision QA, and TikTok publish", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM Content Verifier/);
+    assert.match(comp, /Viral STEM Vision QA/);
+    assert.match(comp, /Viral STEM TikTok Publish/);
+    assert.match(comp, /off by default for Viral STEM Create/);
+  });
 });
