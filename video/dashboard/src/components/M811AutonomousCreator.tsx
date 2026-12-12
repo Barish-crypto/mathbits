@@ -918,9 +918,9 @@ export function M811AutonomousCreator() {
                   className="mt-1 text-[10px] text-slate-500"
                   title={revenueStatus.nextActions.join(" · ")}
                 >
-                  Next: {revenueStatus.nextActions[0]}
+                  Next action: {revenueStatus.nextActions[0]}
                   {revenueStatus.nextActions.length > 1
-                    ? ` · +${revenueStatus.nextActions.length - 1} more`
+                    ? ` · +${revenueStatus.nextActions.length - 1} more actions`
                     : ""}
                 </p>
               )}
