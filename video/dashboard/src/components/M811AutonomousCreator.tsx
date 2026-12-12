@@ -3361,7 +3361,7 @@ export function M811AutonomousCreator() {
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Valid 9:16 audio:{" "}
+                              Valid 9:16 CREATE audio:{" "}
                               {item.audioSubtitleStatus.narrationTracks} narr ·{" "}
                               {item.audioSubtitleStatus.subtitleCues} cues
                               {formatCreateAudioStatusLabel(
@@ -3403,7 +3403,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
                               title={`Valid 9:16 CREATE core concepts: ${item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}`}
                             >
-                              Valid 9:16 concepts: {item.semanticTruth.coreConcepts.length}
+                              Valid 9:16 CREATE concepts: {item.semanticTruth.coreConcepts.length}
                             </span>
                           )}
                           {item.musicAttribution?.title && (
@@ -3425,7 +3425,7 @@ export function M811AutonomousCreator() {
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Valid 9:16 music: {item.musicAttribution.title}
+                              Valid 9:16 CREATE music: {item.musicAttribution.title}
                               {item.musicAttribution.provider
                                 ? ` · ${
                                     formatCreateMusicProviderLabel(
@@ -3455,7 +3455,7 @@ export function M811AutonomousCreator() {
                                 .slice(0, 4)
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 caption:{" "}
+                              Valid 9:16 CREATE caption:{" "}
                               {item.tiktokIntegration.distribution.tiktokMetadata.title.length > 28
                                 ? `${item.tiktokIntegration.distribution.tiktokMetadata.title.slice(0, 28)}…`
                                 : item.tiktokIntegration.distribution.tiktokMetadata.title}
@@ -3473,7 +3473,7 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
                                 title={`Valid 9:16 CREATE normalized topic: ${item.semanticTruth.normalizedTopic}`}
                               >
-                                Valid 9:16 normalized:{" "}
+                                Valid 9:16 CREATE normalized:{" "}
                                 {item.semanticTruth.normalizedTopic.length > 32
                                   ? `${item.semanticTruth.normalizedTopic.slice(0, 32)}…`
                                   : item.semanticTruth.normalizedTopic}
@@ -3503,7 +3503,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
                               title="Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job"
                             >
-                              Valid 9:16 citations flagged
+                              Valid 9:16 CREATE citations flagged
                             </span>
                           )}
                           {item.agentExecution?.growthMetadata?.title && (
@@ -3529,7 +3529,7 @@ export function M811AutonomousCreator() {
                                 .slice(0, 6)
                                 .join(" ")}`}
                             >
-                              Valid 9:16 hashtags:{" "}
+                              Valid 9:16 CREATE hashtags:{" "}
                               {item.agentExecution.growthMetadata.hashtags.length}
                             </span>
                           )}
@@ -3565,7 +3565,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-amber-800/40 bg-amber-950/30 px-2 py-0.5 text-amber-200/90"
                               title={`Valid 9:16 CREATE model assumptions: ${item.research.modelAssumptions.slice(0, 3).join(" · ")}`}
                             >
-                              Valid 9:16 assumptions: {item.research.modelAssumptions.length}
+                              Valid 9:16 CREATE assumptions: {item.research.modelAssumptions.length}
                             </span>
                           )}
                           {item.semanticTruth?.excludedConcepts?.length > 0 && (
@@ -3574,7 +3574,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={`Valid 9:16 CREATE excluded concepts: ${item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}`}
                             >
-                              Valid 9:16 excludes: {item.semanticTruth.excludedConcepts.length}
+                              Valid 9:16 CREATE excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
                           )}
                           {item.warnings?.length > 0 && (
@@ -3586,7 +3586,7 @@ export function M811AutonomousCreator() {
                                 .map(formatCreateWarningLabel)
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 warnings: {item.warnings.length}
+                              Valid 9:16 CREATE warnings: {item.warnings.length}
                             </span>
                           )}
                           {item.modelsExecuted?.length > 0 && (
@@ -3601,7 +3601,7 @@ export function M811AutonomousCreator() {
                                 )
                                 .join(" · ")}`}
                             >
-                              Valid 9:16 models: {item.modelsExecuted.length}
+                              Valid 9:16 CREATE models: {item.modelsExecuted.length}
                             </span>
                           )}
                           {item.performance?.stageDurationsMs &&
@@ -3618,7 +3618,7 @@ export function M811AutonomousCreator() {
                                   })
                                   .join(" · ")}`}
                               >
-                                Valid 9:16 stages:{" "}
+                                Valid 9:16 CREATE stages:{" "}
                                 {Object.keys(item.performance.stageDurationsMs).length}
                               </span>
                             )}
@@ -3628,7 +3628,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
                               title={`Valid 9:16 CREATE gallery cover · ${formatBytes(itemCover.bytes)} · Valid artifact only`}
                             >
-                              Valid 9:16 cover · {formatBytes(itemCover.bytes)}
+                              Valid 9:16 CREATE cover · {formatBytes(itemCover.bytes)}
                             </span>
                           )}
                         </div>
@@ -3658,7 +3658,7 @@ export function M811AutonomousCreator() {
                                 "no code"
                               }`}
                             >
-                              Valid 9:16 failed at{" "}
+                              Valid 9:16 CREATE failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "Unknown stage"}
@@ -3715,7 +3715,7 @@ export function M811AutonomousCreator() {
                               .filter(Boolean)
                               .join(" · ")}
                           >
-                            {item.artifacts.length} Valid 9:16 artifact
+                            {item.artifacts.length} Valid 9:16 CREATE artifact
                             {item.artifacts.length === 1 ? "" : "s"}
                             {item.artifacts.length > 0
                               ? ` · ${
@@ -3778,7 +3778,7 @@ export function M811AutonomousCreator() {
                             className="text-[11px] text-slate-500"
                             title="Valid 9:16 CREATE gallery job has no Valid MP4 yet (INVALID or missing)"
                           >
-                            No Valid 9:16 MP4
+                            No Valid 9:16 CREATE MP4
                           </span>
                         )}
                       </div>

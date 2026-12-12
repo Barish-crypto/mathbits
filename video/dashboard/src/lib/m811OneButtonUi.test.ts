@@ -1278,7 +1278,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.error\.code/);
     assert.match(comp, /no Invalid artifact was released/);
     assert.doesNotMatch(comp, /no invalid artifact was released/);
-    assert.match(comp, /Valid 9:16 artifact/);
+    assert.match(comp, /Valid 9:16 CREATE artifact/);
     assert.match(comp, /Valid 9:16 CREATE finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
     assert.match(comp, /Valid 9:16 CREATE agents \{item\.agentExecution\.succeededCount\}/);
@@ -1307,7 +1307,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-error"/);
     assert.match(comp, /data-testid="m811-history-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
-    assert.match(comp, /Valid 9:16 failed at/);
+    assert.match(comp, /Valid 9:16 CREATE failed at/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);
     assert.match(comp, /formatCreatePipelineStageLabel\(item\.error\.stage\)/);
@@ -1338,7 +1338,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.tiktokAutoPublish/);
     assert.match(comp, /data-testid="m811-history-music"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
-    assert.match(comp, /Valid 9:16 music: \{item\.musicAttribution\.title\}/);
+    assert.match(comp, /Valid 9:16 CREATE music: \{item\.musicAttribution\.title\}/);
     assert.match(comp, /Valid 9:16 CREATE music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /requiredCapability/);
@@ -1362,7 +1362,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /title="Valid 9:16 CREATE research flagged possible fabricated citations and withheld them from this job"/
     );
-    assert.match(comp, /Valid 9:16 citations flagged/);
+    assert.match(comp, /Valid 9:16 CREATE citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
     assert.match(
@@ -1382,7 +1382,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-topic-source"/);
     assert.match(comp, /formatCreateTopicSourceLabel\(\s*item\.topicSelection\?\.sourcePriorityUsed/);
     assert.match(comp, /data-testid="m811-history-growth-hashtags"/);
-    assert.match(comp, /Valid 9:16 hashtags:/);
+    assert.match(comp, /Valid 9:16 CREATE hashtags:/);
     assert.match(comp, /item\.unifiedVerification\.layersRun/);
     assert.match(comp, /Valid 9:16 CREATE layers:/);
     assert.match(comp, /item\.quality\.criticalFailureCount/);
@@ -1396,11 +1396,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, / · revalidated/);
     assert.match(comp, /item\.quality\.evidenceCoverage/);
     assert.match(comp, /data-testid="m811-history-assumptions"/);
-    assert.match(comp, /Valid 9:16 assumptions:/);
+    assert.match(comp, /Valid 9:16 CREATE assumptions:/);
     assert.match(comp, /data-testid="m811-history-excludes"/);
-    assert.match(comp, /Valid 9:16 excludes:/);
+    assert.match(comp, /Valid 9:16 CREATE excludes:/);
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
-    assert.match(comp, /Valid 9:16 audio:/);
+    assert.match(comp, /Valid 9:16 CREATE audio:/);
     assert.match(comp, /data-testid="m811-history-quality-report"/);
     assert.match(
       comp,
@@ -1408,13 +1408,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /item\.quality\?\.reportId/);
     assert.match(comp, /data-testid="m811-history-concepts"/);
-    assert.match(comp, /Valid 9:16 concepts:/);
+    assert.match(comp, /Valid 9:16 CREATE concepts:/);
     assert.match(comp, /item\.agentExecution\.totalCatalogAgents/);
     assert.match(comp, /item\.agentExecution\.storyboardSceneCount/);
     assert.match(comp, /item\.unifiedVerification\.issues\?\.length/);
     assert.match(comp, /item\.performance\.heapUsedMb/);
     assert.match(comp, /data-testid="m811-history-warnings"/);
-    assert.match(comp, /Valid 9:16 warnings: \{item\.warnings\.length\}/);
+    assert.match(comp, /Valid 9:16 CREATE warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
     assert.match(comp, /Valid 9:16 CREATE job artifacts/);
@@ -1426,14 +1426,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /validationStatus === "INVALID"/);
     assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
-    assert.match(comp, /No Valid 9:16 MP4/);
+    assert.match(comp, /No Valid 9:16 CREATE MP4/);
     assert.doesNotMatch(comp, /No Valid Viral STEM MP4/);
     assert.doesNotMatch(comp, /Download Valid Viral STEM MP4(?! )/);
     assert.match(comp, /const itemCover = getValidCoverArtifact\(item\)/);
     assert.match(comp, /data-testid="m811-history-cover"/);
-    assert.match(comp, /Valid 9:16 cover ·/);
+    assert.match(comp, /Valid 9:16 CREATE cover ·/);
     assert.match(comp, /data-testid="m811-history-models"/);
-    assert.match(comp, /Valid 9:16 models: \{item\.modelsExecuted\.length\}/);
+    assert.match(comp, /Valid 9:16 CREATE models: \{item\.modelsExecuted\.length\}/);
     assert.match(comp, /data-testid="m811-history-stages"/);
     assert.match(comp, /item\.performance\?\.stageDurationsMs/);
     assert.match(comp, /item\.unifiedVerification\.shouldAutoPublishToTikTok/);
@@ -1451,7 +1451,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
-    assert.match(comp, /Valid 9:16 caption:/);
+    assert.match(comp, /Valid 9:16 CREATE caption:/);
     assert.match(comp, /data-testid="m811-history-normalized"/);
     assert.match(comp, /item\.musicAttribution\.creditLine/);
     assert.match(comp, /data-testid="m811-history-growth-title"/);
