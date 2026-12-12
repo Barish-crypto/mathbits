@@ -151,6 +151,21 @@ export function buildViralThumbnailConcept(
     : `Clean visual thumbnail highlighting the core mechanism of ${topic}`;
 }
 
+/** Prefer format-biased cover brief when LLM thumbnail is soft/generic. */
+export function resolveViralThumbnailConcept(
+  topic: string,
+  format: GrowthContentFormat | undefined,
+  vi: boolean,
+  llmConcept?: string
+): string {
+  const viral = buildViralThumbnailConcept(topic, format, vi);
+  const llm = String(llmConcept || "").trim();
+  if (!isViralGrowthFormat(format)) return llm || viral;
+  if (!llm) return viral;
+  const looksViral = /9:16|myth|quiz|số sốc|shock|thử thách|sự thật|surprising|hook|vertical/i.test(llm);
+  return looksViral ? llm : viral;
+}
+
 export interface GrowthOptimizerOutput {
   metadata: Metadata;
 }
@@ -187,7 +202,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.5.3";
+  version = "1.5.4";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -258,9 +273,12 @@ Mix niche + broad tags. No spam.`;
               Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : [],
               fallbackTags
             ),
-            thumbnailConcept:
-              String(meta.thumbnailConcept || "").trim() ||
-              buildViralThumbnailConcept(input.topic, format, vi),
+            thumbnailConcept: resolveViralThumbnailConcept(
+              input.topic,
+              format,
+              vi,
+              String(meta.thumbnailConcept || "")
+            ),
           },
         };
       }

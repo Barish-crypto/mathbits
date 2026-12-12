@@ -52,6 +52,7 @@ import {
   buildViralFallbackTitle,
   buildViralThumbnailConcept,
   resolveViralGrowthTitle,
+  resolveViralThumbnailConcept,
   sanitizeHashtags,
   truncateWordBoundary,
   viralFormatHashtags,
@@ -785,6 +786,24 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(resolveViralGrowthTitle("Huffman Coding", "explainer", true, "Huffman Coding 30s"), "Huffman Coding 30s");
       assert.match(buildViralThumbnailConcept("ISS Microgravity Myth", "myth_vs_fact", true), /myth|sự thật|9:16/i);
       assert.match(buildViralThumbnailConcept("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /số sốc|9:16/i);
+      assert.match(
+        resolveViralThumbnailConcept(
+          "ISS Microgravity Myth",
+          "myth_vs_fact",
+          true,
+          "Bright colorful thumbnail of space"
+        ),
+        /9:16|myth|sự thật/i
+      );
+      assert.match(
+        resolveViralThumbnailConcept(
+          "ISS Microgravity Myth",
+          "myth_vs_fact",
+          true,
+          "9:16 myth vs sự thật contrast cover"
+        ),
+        /9:16 myth vs sự thật/i
+      );
 
       const myth = await growth.execute(
         {
