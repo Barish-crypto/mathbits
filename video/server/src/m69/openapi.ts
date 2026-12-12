@@ -40,10 +40,10 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/jobs/{id}/download", tag: "Jobs", summary: "Download authorized verified Valid 9:16 CREATE final MP4 artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 
   // Batches (Phase D)
-  { method: "GET", path: "/api/v1/batches", tag: "Batches", summary: "List multi-job batches with ownership isolation and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "POST", path: "/api/v1/batches", tag: "Batches", summary: "Submit a multi-job batch through M6.6 with per-job isolation", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
-  { method: "GET", path: "/api/v1/batches/{id}", tag: "Batches", summary: "Inspect batch status and per-job statuses", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "POST", path: "/api/v1/batches/{id}/cancel", tag: "Batches", summary: "Cancel eligible jobs in an owned batch", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/batches", tag: "Batches", summary: "List Valid 9:16 CREATE multi-job batches with ownership isolation and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/batches", tag: "Batches", summary: "Submit a Valid 9:16 CREATE multi-job batch through M6.6 with per-CREATE-job isolation", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
+  { method: "GET", path: "/api/v1/batches/{id}", tag: "Batches", summary: "Inspect Valid 9:16 CREATE batch status and per-CREATE-job statuses", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "POST", path: "/api/v1/batches/{id}/cancel", tag: "Batches", summary: "Cancel eligible Valid 9:16 CREATE jobs in an owned CREATE batch", auth: "jwt_required", roles: ["admin", "owner"] },
 
   // Workflow & Scheduler (Phase E)
   { method: "GET", path: "/api/v1/workflows/definitions", tag: "Workflows", summary: "List executable M6.2 workflow definitions and reusable subworkflows", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
