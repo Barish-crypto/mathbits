@@ -2248,7 +2248,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM · Skipped
+                        Viral STEM Vision QA · Skipped
                       </span>
                     )}
                   </div>

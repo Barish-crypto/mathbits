@@ -864,6 +864,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /Viral STEM Create job poll requires sign-in/);
     assert.match(comp, /Viral STEM Create request failed/);
     assert.match(comp, /Viral STEM verifier · Not available/);
+    assert.match(comp, /Viral STEM Vision QA · Skipped/);
     assert.match(comp, /Viral STEM · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
