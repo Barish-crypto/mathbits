@@ -910,6 +910,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /rotationUsed/);
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);
+    assert.match(
+      comp,
+      /curated pool was fully used — this job rotated to a least-used domain topic/
+    );
     assert.match(comp, /Viral STEM pool rotated/);
     assert.match(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
