@@ -81,7 +81,7 @@ Bounded improve loop (2 min/tick, 1 change/wave, test+commit) shipped the follow
 
 | Area | Status |
 |---|---|
-| Viral topic pool | **21** topics (10 myth + 5 quiz + 6 number); viral-first default via `resolveM811PreferViral` |
+| Viral topic pool | **22** topics (11 myth + 5 quiz + 6 number); viral-first default via `resolveM811PreferViral` |
 | 9-agent suite | Format-aware (Manager/Trend/Research/Script/Storyboard/Visual/Video/QA/Growth) |
 | Audio | Viral → `voice_and_music`; TTS +18%; BGM duck 0.16; punchier SFX |
 | Renderer | Compact HUD for myth/quiz/**surprising_number** (CON SỐ SỐC badges) |

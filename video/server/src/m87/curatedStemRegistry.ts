@@ -1532,6 +1532,54 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
     ],
   },
+  {
+    id: "tongue_taste_map_myth",
+    match:
+      /tongue\s*taste\s*map|taste\s*(?:bud\s*)?map|v[uù]ng\s*l[uư][oơ]i|l[uư][oơ]i\s*(?:c[oó]\s*)?v[uù]ng\s*v[iị]|taste\s*zones?\s*myth/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Lưỡi có vùng vị riêng?", "SAI — vị khắp lưỡi!"],
+    hookNarration: "Lưỡi vùng vị riêng? SAI!",
+    keyFormula:
+      "KEY: Thụ thể T1R/T2R phân bố rộng trên lưỡi  |  Bản đồ vị 'ngọt–đắng–chua–mặn' kiểu sách giáo khoa cũ là đơn giản hóa sai",
+    statPills: [["THỤ THỂ", "T1R / T2R"], ["VỊ CƠ BẢN", "≥ 5 loại"], ["PHÂN BỐ", "Khắp lưỡi"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: mỗi vùng lưỡi chỉ nếm một vị?",
+        purpose:
+          "Sơ đồ vùng vị giác phổ biến trong sách cũ gán ngọt/đắng/chua/mặn vào từng khu vực — không khớp sinh lý hiện đại.",
+        script:
+          "Lưỡi vùng vị riêng? SAI! Thụ thể vị nằm rải khắp lưỡi; bạn vẫn nếm được ngọt ở phía sau và đắng ở đầu lưỡi!",
+        cards: [
+          "Lầm tưởng: bản đồ 'vùng vị' kiểu sách giáo khoa cũ",
+          "Thụ thể vị nằm trong nụ vị giác trên hầu hết bề mặt lưỡi",
+          "Mọi vùng lưỡi đều phát hiện được nhiều vị cơ bản"],
+      },
+      {
+        title: "2. Cơ chế: thụ thể T1R/T2R + tín hiệu về não",
+        purpose:
+          "Các thụ thể G-protein (T1R cho ngọt/umami, T2R cho đắng) kích hoạt cascade tín hiệu đưa về vỏ vị giác.",
+        script:
+          "Phân tử vị khóa vào thụ thể T1R hoặc T2R trên tế bào vị giác, mở kênh ion và gửi xung thần kinh lên não — không cần 'đúng vùng' mới nếm được!",
+        cards: [
+          "T1R2+T1R3 → ngọt; T1R1+T1R3 → umami",
+          "T2R → đắng (hàng chục biến thể)",
+          "Dây thần kinh VII/IX/X đưa tín hiệu về nhân tractus solitarius"],
+      },
+      {
+        title: "3. Đời thường: vì sao vẫn 'cảm' vùng khác nhau?",
+        purpose:
+          "Mật độ nụ vị giác và trải nghiệm văn hóa tạo ảo giác vùng; mất khứu giác làm món ăn 'nhạt' hơn nhiều so với mất một vùng lưỡi.",
+        script:
+          "Bạn tưởng đầu lưỡi ngọt hơn vì mật độ nụ và thói quen ăn — nhưng mất khứu giác khi cảm cúm mới làm món ăn nhạt đi rõ rệt nhất!",
+        cards: [
+          "Khứu giác đóng góp lớn vào 'hương vị' tổng thể",
+          "Umami (glutamate) cũng là vị cơ bản, không có trên bản đồ cũ",
+          "Vệ sinh răng miệng ảnh hưởng cảm nhận vị nhiều hơn 'đúng vùng'"],
+      },
+    ],
+  },
 
   // ── QUIZ REVEAL VIRAL FORMAT ─────────────────────────────────────────────────────────
   {
