@@ -1411,6 +1411,21 @@ export function M811AutonomousCreator() {
                 {statusData.recentHistory.map((item) => {
                   const itemVideo = getValidVideoArtifact(item);
                   const music = getMusicDisplay(item, itemVideo);
+                  const itemAudioLabel = formatCreateAudioLabel({
+                    audioMode:
+                      item.audioSubtitleStatus?.audioMode ||
+                      itemVideo?.mediaDetails?.audioMode,
+                    voiceUsed:
+                      item.audioSubtitleStatus?.voiceUsed ??
+                      itemVideo?.mediaDetails?.voiceUsed,
+                    trackTitle: music.title,
+                    provider: music.provider,
+                    status: item.audioSubtitleStatus?.status,
+                    requestedAudioMode: item.audioSubtitleStatus?.requestedAudioMode,
+                  });
+                  const itemAudioDegraded =
+                    item.audioSubtitleStatus?.status === "DEGRADED_OPTIONAL_AUDIO" ||
+                    /Voice fallback/i.test(itemAudioLabel);
                   return (
                     <article
                       key={item.jobId}
@@ -1469,20 +1484,16 @@ export function M811AutonomousCreator() {
                           </div>
                         ) : null}
 
-                        <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
-                          <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
-                            {formatCreateAudioLabel({
-                              audioMode:
-                                item.audioSubtitleStatus?.audioMode ||
-                                itemVideo?.mediaDetails?.audioMode,
-                              voiceUsed:
-                                item.audioSubtitleStatus?.voiceUsed ??
-                                itemVideo?.mediaDetails?.voiceUsed,
-                              trackTitle: music.title,
-                              provider: music.provider,
-                              status: item.audioSubtitleStatus?.status,
-                              requestedAudioMode: item.audioSubtitleStatus?.requestedAudioMode,
-                            })}
+                        <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                          <span
+                            data-testid="m811-history-audio-pill"
+                            className={
+                              itemAudioDegraded
+                                ? "rounded-md border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
+                                : "rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5 text-indigo-300/90"
+                            }
+                          >
+                            {itemAudioLabel}
                           </span>
                         </div>
 

@@ -517,6 +517,7 @@ export class M811AutonomousCreatorService {
       sceneCount: 0,
       audioSubtitleStatus: {
         audioMode: seededAudioMode,
+        requestedAudioMode: seededAudioMode,
         voiceUsed: false,
         musicTrackTitle: null,
         musicProvider: null,

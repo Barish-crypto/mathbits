@@ -288,6 +288,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /audioDegraded/);
     assert.match(comp, /DEGRADED_OPTIONAL_AUDIO/);
     assert.match(comp, /data-testid="m811-create-result-audio"/);
+    assert.match(comp, /data-testid="m811-history-audio-pill"/);
+    assert.match(comp, /itemAudioDegraded/);
     assert.match(comp, /CREATE Viral STEM 9:16 video with Voice and Music/);
     assert.doesNotMatch(
       comp,
