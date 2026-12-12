@@ -538,7 +538,7 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(
       (createDefaults as { viralPoolMode?: string }).viralPoolMode,
       "curated_rotate",
-      "Viral STEM Create must advertise curated_rotate pool mode"
+      "Valid 9:16 CREATE must advertise curated_rotate pool mode"
     );
     assert.ok(createDefaults.viralTopicsCount >= 15);
     assert.ok(

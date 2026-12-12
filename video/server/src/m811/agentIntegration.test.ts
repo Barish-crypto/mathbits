@@ -1795,7 +1795,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(numberStory.contentFormat, "surprising_number");
     assert.ok(numberStory.storyboardHint && /Shocking number|18s/i.test(numberStory.storyboardHint));
 
-    // Viral STEM Create rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
+    // Valid 9:16 CREATE rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
     const producedAll = VIRAL_CURATED_TOPICS.map((v) => {
       const truth = buildM810SemanticTruth(v.topic);
       return {
@@ -1812,8 +1812,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(rotated.rotationUsed, true);
     assert.ok(
       VIRAL_CURATED_TOPICS.some((v) => v.topic === rotated.selectedTopic),
-      `Expected Viral STEM rotation to stay in curated pool, got "${rotated.selectedTopic}"`
+      `Expected Valid 9:16 CREATE rotation to stay in curated pool, got "${rotated.selectedTopic}"`
     );
-    assert.match(rotated.rationale, /Viral STEM pool exhausted/i);
+    assert.match(rotated.rationale, /Valid 9:16 CREATE pool exhausted/i);
   });
 });

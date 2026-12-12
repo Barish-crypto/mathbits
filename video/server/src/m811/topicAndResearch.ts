@@ -892,7 +892,7 @@ export function selectAutonomousTopic(params: {
     params.preferViralFormats === true ||
     (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
   if (preferViral) {
-    // Create stays inside the curated Viral STEM pool (rotate when exhausted) — no silent catalog fallback.
+    // Create stays inside the curated Valid 9:16 CREATE pool (rotate when exhausted) — no silent catalog fallback.
     VIRAL_CURATED_TOPICS.forEach((entry, idx) => {
       addCandidate(entry.topic, "CONFIGURED_SERIES", entry.educationalValue, entry.feasibility, 0.96, idx);
     });
@@ -1002,7 +1002,7 @@ export function selectAutonomousTopic(params: {
   if (eligible.length > 0) {
     chosen = eligible[0]!;
   } else if (preferViral) {
-    // Viral STEM Create: when the curated myth/quiz/number pool is fully used, rotate
+    // Valid 9:16 CREATE: when the curated myth/quiz/number pool is fully used, rotate
     // least-used domain rather than blocking operators on USER_TOPIC_QUEUE.
     const viralRotated = evaluations
       .slice()
@@ -1017,7 +1017,7 @@ export function selectAutonomousTopic(params: {
       });
     if (viralRotated.length === 0) {
       const err = new Error(
-        `TOPIC_POOL_EXHAUSTED: Viral STEM curated pool is empty — no myth / quiz / number candidates available for CREATE.`
+        `TOPIC_POOL_EXHAUSTED: Valid 9:16 CREATE curated pool is empty — no myth / quiz / number candidates available for CREATE.`
       );
       err.name = "TopicPoolExhaustedError";
       throw err;
@@ -1059,7 +1059,7 @@ export function selectAutonomousTopic(params: {
     configuredNicheId: brandPref.nicheId,
     rationale: rotationUsed
       ? preferViral
-        ? `Viral STEM pool exhausted (${evaluations.length} curated candidates already produced); rotated least-used domain "${chosen.domain}" ("${chosen.topic}") for CREATE. No live trend claims made.`
+        ? `Valid 9:16 CREATE pool exhausted (${evaluations.length} curated candidates already produced); rotated least-used domain "${chosen.domain}" ("${chosen.topic}") for CREATE. No live trend claims made.`
         : `All ${evaluations.length} catalog candidates were previously produced; rotated least-used domain "${chosen.domain}" ("${chosen.topic}", score=${chosen.compositeScore}). No live trend claims made.`
       : `Selected "${chosen.topic}" (${chosen.domain}) from ${chosen.source} with composite score ${chosen.compositeScore} after evaluating ${evaluations.length} candidates (${rejectedCount} duplicate/near-duplicate filtered). No unverified trend claims made.`,
     rotationUsed,
