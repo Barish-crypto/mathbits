@@ -168,7 +168,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
-/** Compact Create job.state label for pills (no Viral STEM prefix — UI already has it). */
+/** Compact Create job.state label for pills (no Valid 9:16 prefix — UI already has it). */
 export function formatCreateJobStateLabel(state?: string | null): string | null {
   const id = String(state || "").trim().toUpperCase();
   if (!id) return null;
