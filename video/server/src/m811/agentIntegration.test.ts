@@ -472,15 +472,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
     assert.match(status.summary, /cancelled/i);
-    assert.match(status.summary, /total jobs/i);
+    assert.match(status.summary, /total CREATE jobs/i);
     assert.match(status.summary, /Recent Valid 9:16 CREATE/);
     assert.match(status.summary, /recent jobs window/i);
     assert.match(status.summary, /skillsAvailableCount/);
     assert.match(status.summary, /recentHistory/);
     assert.match(status.summary, /artifacts\/warnings\/quality|warnings/);
     assert.match(status.summary, /providerPolicy/);
+    assert.match(status.summary, /\$0 CREATE paid switch/);
     assert.match(status.summary, /singularity/i);
-    assert.match(status.summary, /Idle\/Running\/Maintenance|Safe Fast/i);
+    assert.match(status.summary, /Idle\/Running\/Maintenance CREATE status|Safe Fast/i);
+    assert.match(status.summary, /network CREATE honesty/);
+    assert.match(status.summary, /active CREATE job/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
