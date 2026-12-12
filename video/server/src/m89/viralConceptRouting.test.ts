@@ -1024,6 +1024,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(blob, /≈\s*343/);
   });
 
+  it("atp_synthase curated spec avoids ASCII '~' before digits (shared biology with viral heart short)", () => {
+    const spec = CURATED_STEM_REGISTRY.find((s) => s.id === "atp_synthase");
+    assert.ok(spec, "missing atp_synthase");
+    const blob = JSON.stringify(spec);
+    assert.ok(!/~\d/.test(blob), "atp_synthase still has ASCII '~' before a digit (use ≈)");
+    assert.match(blob, /≈\s*100 vòng/);
+    assert.match(blob, /≈\s*50 kg ATP/);
+  });
+
   it("VIRAL FORMATS STATIC AUDIT (24 topics: 11 myth + 6 quiz + 7 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");

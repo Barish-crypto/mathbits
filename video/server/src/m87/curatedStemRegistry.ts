@@ -227,7 +227,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   zero_knowledge_proof: ["Người chứng minh <-> Kiểm định", "Xác thực không lộ bí mật"],
   elliptic_curve_crypto: ["Đường cong y² = x³ + ax + b", "Khóa 256-bit siêu gọn"],
   monty_hall: ["3 cửa: 1 xe, 2 dê", "Đổi cửa: 2/3 (66.7%)"],
-  atp_synthase: ["Dòng proton H+ quay rotor", "Tổng hợp ~100 ATP/giây"],
+  atp_synthase: ["Dòng proton H+ quay rotor", "Tổng hợp ≈ 100 ATP/giây"],
   mrna_vaccine: ["mRNA -> Ribosome dịch mã", "Tạo kháng thể miễn dịch"],
   epigenetics: ["Chuỗi DNA giữ nguyên", "Công tắc Methyl / Acetyl"],
   solid_state_battery: ["Điện phân rắn gốm/sulfide", "Chặn nhánh cây Dendrite"],
@@ -839,8 +839,8 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "atp_synthase",
     match: /atp\s*synthase/i,
     domain: "biology",
-    keyFormula: "KEY: Dòng H+ quay rotor F0 -> F1 tổng hợp ADP + Pi -> ATP (~100 vòng/giây)",
-    statPills: [["TỐC ĐỘ QUAY", "~100 vòng/giây"], ["SẢN LƯỢNG", "3 ATP / 1 vòng"], ["CƠ THỂ NGƯỜI", "~50 kg ATP/ngày"]],
+    keyFormula: "KEY: Dòng H+ quay rotor F0 -> F1 tổng hợp ADP + Pi -> ATP (≈ 100 vòng/giây)",
+    statPills: [["TỐC ĐỘ QUAY", "≈ 100 vòng/giây"], ["SẢN LƯỢNG", "3 ATP / 1 vòng"], ["CƠ THỂ NGƯỜI", "≈ 50 kg ATP/ngày"]],
     scenes: [
       {
         title: "1. Tuabin điện siêu nhỏ quay 100 vòng/giây trong ty thể!",
@@ -855,8 +855,8 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         cards: ["Đầu F1 có 3 vị trí xúc tác luân phiên: Mở -> Lỏng -> Chặt", "Năng lượng quay biến đổi hình dạng protein ép ADP + Pi -> ATP", "Hiệu suất chuyển hóa cơ–hóa lên tới gần 90%"],
       },
       {
-        title: "3. Tái chế ~50 kg ATP mỗi ngày để nuôi từng nhịp tim!",
-        purpose: "Cơ thể chỉ dự trữ ~50g ATP tại 1 thời điểm nhưng tái chế hơn 1.000 lần mỗi ngày.",
+        title: "3. Tái chế ≈ 50 kg ATP mỗi ngày để nuôi từng nhịp tim!",
+        purpose: "Cơ thể chỉ dự trữ ≈ 50g ATP tại 1 thời điểm nhưng tái chế hơn 1.000 lần mỗi ngày.",
         script: "Cơ thể bạn chỉ giữ vài chục gam ATP mỗi lúc, nhưng ATP Synthase tái chế liên tục tới 50 kg ATP mỗi ngày để nuôi não bộ, cơ bắp và từng nhịp tim!",
         cards: ["ATP là 'đồng tiền năng lượng' chung của mọi sinh vật", "1 phân tử ATP được nạp và xả hàng nghìn lần mỗi ngày", "Ngưng tổng hợp ATP chỉ vài phút là tế bào cạn kiệt sự sống"],
       },
