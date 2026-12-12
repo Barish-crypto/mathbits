@@ -855,6 +855,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
     assert.match(comp, /Viral STEM citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
+    assert.match(comp, /data-testid="m811-history-trending-claimed"/);
+    assert.match(comp, /Viral STEM trending claimed/);
+    assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
+    assert.match(comp, /data-testid="m811-history-logic-audit"/);
+    assert.match(comp, /item\.agentExecution\?\.logicAudit/);
+    assert.match(comp, /Viral STEM logic/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

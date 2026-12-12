@@ -2381,6 +2381,15 @@ export function M811AutonomousCreator() {
                                   {item.topicSelection.language}
                                 </span>
                               )}
+                              {item.topicSelection?.trendingClaimed && (
+                                <span
+                                  data-testid="m811-history-trending-claimed"
+                                  className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
+                                  title="Viral STEM topic was flagged as trending-claimed"
+                                >
+                                  Viral STEM trending claimed
+                                </span>
+                              )}
                               <span
                                 data-testid="m811-history-created-at"
                                 className="text-slate-500"
@@ -2436,6 +2445,28 @@ export function M811AutonomousCreator() {
                               >
                                 Viral STEM agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
+                              </span>
+                            )}
+                            {item.agentExecution?.logicAudit && (
+                              <span
+                                data-testid="m811-history-logic-audit"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.agentExecution.logicAudit.passed
+                                    ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+                                    : "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                }`}
+                                title={
+                                  item.agentExecution.logicAudit.passed
+                                    ? "Viral STEM logic audit passed"
+                                    : "Viral STEM logic audit needs review"
+                                }
+                              >
+                                Viral STEM logic{" "}
+                                {item.agentExecution.logicAudit.passedCount}/
+                                {item.agentExecution.logicAudit.totalChecks}
+                                {item.agentExecution.logicAudit.passed
+                                  ? " passed"
+                                  : " review"}
                               </span>
                             )}
                             {item.unifiedVerification && (
