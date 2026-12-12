@@ -2001,7 +2001,9 @@ export function M811AutonomousCreator() {
                         Viral STEM logic audit:{" "}
                         {currentJob.agentExecution.logicAudit.passedCount}/
                         {currentJob.agentExecution.logicAudit.totalChecks} checks
-                        {currentJob.agentExecution.logicAudit.passed ? " passed" : " — review needed"}
+                        {currentJob.agentExecution.logicAudit.passed
+                          ? " passed"
+                          : " — needs review"}
                       </p>
                     )}
                     {currentJob.agentExecution.scriptPreview?.hook && (
@@ -2977,12 +2979,12 @@ export function M811AutonomousCreator() {
                                     : "Viral STEM logic audit needs review"
                                 }
                               >
-                                Viral STEM logic{" "}
+                                Viral STEM logic audit{" "}
                                 {item.agentExecution.logicAudit.passedCount}/
                                 {item.agentExecution.logicAudit.totalChecks}
                                 {item.agentExecution.logicAudit.passed
                                   ? " passed"
-                                  : " review"}
+                                  : " needs review"}
                               </span>
                             )}
                             {item.unifiedVerification && (

@@ -1129,6 +1129,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
+    assert.match(comp, /Viral STEM logic audit /);
+    assert.match(comp, /needs review/);
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
     assert.match(comp, /Viral STEM logic/);
     assert.match(comp, /data-testid="m811-history-subdomain"/);
