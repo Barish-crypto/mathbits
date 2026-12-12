@@ -64,6 +64,33 @@ export function buildViralFallbackTitle(topic: string, format: GrowthContentForm
   return "";
 }
 
+/** Cover/thumbnail brief biased to viral format (single subject, high contrast, no text clutter). */
+export function buildViralThumbnailConcept(
+  topic: string,
+  format: GrowthContentFormat | undefined,
+  vi: boolean
+): string {
+  const hook = (findCuratedStemSpec(topic)?.viralHookLines?.[0] || "").trim();
+  if (format === "myth_vs_fact") {
+    return vi
+      ? `Cover 9:16 tương phản myth vs sự thật${hook ? ` — “${hook}”` : ""}; 1 chủ thể STEM, không chữ dày`
+      : `9:16 myth-vs-fact contrast cover${hook ? ` — "${hook}"` : ""}; one STEM subject, minimal text`;
+  }
+  if (format === "quiz_reveal") {
+    return vi
+      ? `Cover 9:16 thử thách 2s${hook ? ` — “${hook}”` : ""}; khung hỏi đáp rõ, 1 chủ thể`
+      : `9:16 2s-quiz cover${hook ? ` — "${hook}"` : ""}; clear question frame, one subject`;
+  }
+  if (format === "surprising_number") {
+    return vi
+      ? `Cover 9:16 hero số sốc${hook ? ` — “${hook}”` : ""}; số lớn nổi bật, nền tối tương phản`
+      : `9:16 shocking-number hero cover${hook ? ` — "${hook}"` : ""}; big numeral, high contrast`;
+  }
+  return vi
+    ? `Thumbnail trực quan, nổi bật chủ thể chính của ${topic}`
+    : `Clean visual thumbnail highlighting the core mechanism of ${topic}`;
+}
+
 export interface GrowthOptimizerOutput {
   metadata: Metadata;
 }
@@ -100,7 +127,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.5.0";
+  version = "1.5.1";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -160,7 +187,7 @@ Mix niche + broad tags. No spam.`;
             ),
             thumbnailConcept:
               String(meta.thumbnailConcept || "").trim() ||
-              (vi ? `Ảnh sáng, chủ thể rõ về ${input.topic}` : `Bright clear subject for ${input.topic}`),
+              buildViralThumbnailConcept(input.topic, format, vi),
           },
         };
       }
@@ -188,9 +215,7 @@ Mix niche + broad tags. No spam.`;
           260
         ),
         hashtags: fallbackTags,
-        thumbnailConcept: vi
-          ? `Thumbnail trực quan, nổi bật chủ thể chính của ${input.topic}`
-          : `Clean visual thumbnail highlighting the core mechanism of ${input.topic}`,
+        thumbnailConcept: buildViralThumbnailConcept(input.topic, format, vi),
       },
     };
   }
