@@ -136,7 +136,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Queue Viral STEM Create";
+      return "Queue Viral STEM job";
     case "SELECTING_TOPIC":
       return "Pick Viral STEM topic";
     case "RESEARCHING":
@@ -146,7 +146,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "GENERATING":
       return "Viral STEM simulate & graphics";
     case "COMPOSING":
-      return "Compose Viral STEM 9:16 scenes";
+      return "Compose Viral STEM Valid 9:16 job";
     case "VALIDATING":
       return "Viral STEM M8.8 quality gate";
     case "REPAIRING":

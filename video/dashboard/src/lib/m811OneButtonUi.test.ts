@@ -719,7 +719,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(stageLabels, /Viral STEM research & fact-check/);
     assert.match(stageLabels, /Viral STEM script & skills/);
     assert.match(stageLabels, /Viral STEM simulate & graphics/);
-    assert.match(stageLabels, /Compose Viral STEM 9:16 scenes/);
+    assert.match(stageLabels, /Queue Viral STEM job/);
+    assert.match(stageLabels, /Compose Viral STEM Valid 9:16 job/);
     assert.match(stageLabels, /Viral STEM M8\.8 quality gate/);
     assert.match(stageLabels, /Viral STEM auto-repair/);
     assert.match(stageLabels, /Render Viral STEM 60 FPS · Voice\+Music/);
