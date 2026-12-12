@@ -1336,7 +1336,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /validationStatus === "INVALID"/);
     assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
     assert.match(comp, /data-testid="m811-history-no-mp4"/);
-    assert.match(comp, /No Valid Viral STEM MP4/);
+    assert.match(comp, /No Valid 9:16 Viral STEM MP4/);
+    assert.doesNotMatch(comp, /No Valid Viral STEM MP4/);
+    assert.doesNotMatch(comp, /Download Valid Viral STEM MP4(?! )/);
     assert.match(comp, /const itemCover = getValidCoverArtifact\(item\)/);
     assert.match(comp, /data-testid="m811-history-cover"/);
     assert.match(comp, /Viral STEM cover ·/);
