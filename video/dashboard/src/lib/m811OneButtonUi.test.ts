@@ -1068,6 +1068,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
     assert.match(comp, /data-testid="m811-create-music-credit"/);
     assert.match(comp, /Viral STEM credit:/);
+    assert.match(comp, /Open published Viral STEM TikTok post/);
     assert.match(comp, /item\.tiktokAutoPublish\.privacyLevel/);
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
     assert.match(comp, /itemVideo\.mediaDetails\.width/);

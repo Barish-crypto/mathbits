@@ -2247,6 +2247,8 @@ export function M811AutonomousCreator() {
                               target="_blank"
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
+                              aria-label="Open published Viral STEM TikTok post"
+                              title="Open published Viral STEM TikTok post"
                             >
                               View Viral STEM post
                             </a>
@@ -3105,7 +3107,9 @@ export function M811AutonomousCreator() {
                                 item.musicAttribution.license
                                   ? `Viral STEM license: ${item.musicAttribution.license}`
                                   : "Viral STEM music attribution",
-                                item.musicAttribution.creditLine || null,
+                                item.musicAttribution.creditLine
+                                  ? `Viral STEM credit: ${item.musicAttribution.creditLine}`
+                                  : null,
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
