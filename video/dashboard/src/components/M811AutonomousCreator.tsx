@@ -2415,7 +2415,7 @@ export function M811AutonomousCreator() {
                     <span className="font-semibold text-slate-200">Valid 9:16 CREATE TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Valid 9:16 TikTok · Published
+                        Valid 9:16 CREATE TikTok · Published
                       </span>
                     ) : currentJob.tiktokAutoPublish?.enabled ? (
                       <span
@@ -2426,12 +2426,12 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.tiktokAutoPublish.attempted
-                          ? "Valid 9:16 TikTok · Failed"
-                          : "Valid 9:16 TikTok · Skipped"}
+                          ? "Valid 9:16 CREATE TikTok · Failed"
+                          : "Valid 9:16 CREATE TikTok · Skipped"}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Valid 9:16 TikTok · Disabled
+                        Valid 9:16 CREATE TikTok · Disabled
                       </span>
                     )}
                   </div>
@@ -2483,7 +2483,7 @@ export function M811AutonomousCreator() {
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Valid 9:16 TikTok auto-publish is off on this Create host."}
+                        "Valid 9:16 CREATE TikTok auto-publish is off on this Create host."}
                     </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (
@@ -3097,7 +3097,7 @@ export function M811AutonomousCreator() {
                                     : "CREATE TikTok auto-publish blocked by verifier",
                                 ].join(" · ")}
                               >
-                                Valid 9:16 verifier ·{" "}
+                                Valid 9:16 CREATE verifier ·{" "}
                                 {formatCreateQaStatusLabel(item.unifiedVerification.status) ||
                                   item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
@@ -3154,13 +3154,13 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.tiktokAutoPublish.published
-                                  ? "Valid 9:16 TikTok · Published"
+                                  ? "Valid 9:16 CREATE TikTok · Published"
                                   : item.tiktokAutoPublish.enabled &&
                                       item.tiktokAutoPublish.attempted
-                                    ? "Valid 9:16 TikTok · Failed"
+                                    ? "Valid 9:16 CREATE TikTok · Failed"
                                     : item.tiktokAutoPublish.enabled
-                                      ? "Valid 9:16 TikTok · Skipped"
-                                      : "Valid 9:16 TikTok · Disabled"}
+                                      ? "Valid 9:16 CREATE TikTok · Skipped"
+                                      : "Valid 9:16 CREATE TikTok · Disabled"}
                                 {item.tiktokAutoPublish.privacyLevel
                                   ? ` · ${
                                       formatCreateTikTokPrivacyLabel(

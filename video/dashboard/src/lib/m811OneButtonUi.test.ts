@@ -894,7 +894,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /"no code"/);
-    assert.match(comp, /TikTok auto-publish is off on this Create host/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this Create host/);
     assert.match(comp, /fresh job/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
     assert.doesNotMatch(comp, /fresh run/);
@@ -973,7 +973,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Valid 9:16 CREATE verifier · Not available/);
     assert.match(comp, /Valid 9:16 CREATE Vision QA · Skipped/);
-    assert.match(comp, /Valid 9:16 TikTok · Skipped/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
   });
@@ -1223,10 +1223,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE verification report unavailable for this historical job/
     );
-    assert.match(comp, /Valid 9:16 TikTok · Published/);
-    assert.match(comp, /Valid 9:16 TikTok · Failed/);
-    assert.match(comp, /Valid 9:16 TikTok · Disabled/);
-    assert.match(comp, /TikTok auto-publish is off on this Create host/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Published/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Failed/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Disabled/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Valid 9:16 CREATE TikTok publish checked:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok ID:/);
@@ -1321,7 +1321,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /item\.sceneCount/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
-    assert.match(comp, /Valid 9:16 verifier ·/);
+    assert.match(comp, /Valid 9:16 CREATE verifier ·/);
     assert.match(
       comp,
       /formatCreateQaStatusLabel\(item\.unifiedVerification\.status\)/
@@ -1331,10 +1331,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /layers`/);
     assert.match(comp, /issues`/);
     assert.match(comp, /data-testid="m811-history-tiktok"/);
-    assert.match(comp, /Valid 9:16 TikTok · Published/);
-    assert.match(comp, /Valid 9:16 TikTok · Failed/);
-    assert.match(comp, /Valid 9:16 TikTok · Skipped/);
-    assert.match(comp, /Valid 9:16 TikTok · Disabled/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Published/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Failed/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Skipped/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok · Disabled/);
     assert.match(comp, /item\.tiktokAutoPublish/);
     assert.match(comp, /data-testid="m811-history-music"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
