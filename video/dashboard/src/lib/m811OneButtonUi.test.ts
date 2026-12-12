@@ -388,7 +388,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateDedupeNotice(""),
-      /Valid 9:16 CREATE deduplicated \(existing job\)/
+      /Valid 9:16 CREATE deduplicated \(existing CREATE job\)/
     );
     assert.match(
       formatCreateStartedNotice("Orbit Myth"),
@@ -1421,7 +1421,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
     assert.match(
       comp,
-      /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
+      /title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"/
     );
     assert.match(comp, /Valid 9:16 CREATE trending:/);
     assert.match(comp, /CREATE claimed/);
@@ -1541,7 +1541,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
     assert.match(
       comp,
-      /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
+      /title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"/
     );
     assert.match(comp, /Valid 9:16 CREATE trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
@@ -2107,7 +2107,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 CREATE music credit line \(click to select \/ copy attribution\)/
+      /Valid 9:16 CREATE music credit line \(CREATE click to select \/ copy CREATE attribution\)/
     );
     assert.match(
       comp,
@@ -2168,7 +2168,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified/
+      /Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified/
     );
     assert.match(comp, /data-testid="m811-history-rotation-pill"/);
     assert.match(

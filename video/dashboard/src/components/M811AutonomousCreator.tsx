@@ -1662,7 +1662,7 @@ export function M811AutonomousCreator() {
                             ? "ml-2 text-amber-200/90"
                             : "ml-2 text-slate-500"
                         }
-                        title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
+                        title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"
                       >
                         · Valid 9:16 CREATE trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
@@ -1945,7 +1945,7 @@ export function M811AutonomousCreator() {
                           <p
                             data-testid="m811-create-music-credit"
                             className="select-all text-[11px] text-violet-200/70"
-                            title="Valid 9:16 CREATE music credit line (click to select / copy attribution)"
+                            title="Valid 9:16 CREATE music credit line (CREATE click to select / copy CREATE attribution)"
                           >
                             Valid 9:16 CREATE credit: {currentJob.musicAttribution.creditLine}
                           </p>
@@ -2980,7 +2980,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-trending-claimed"
                                   className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                                  title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
+                                  title="Valid 9:16 CREATE trending-claimed is a CREATE topic-selection signal only — not independently CREATE-verified"
                                 >
                                   Valid 9:16 CREATE trending claimed
                                 </span>

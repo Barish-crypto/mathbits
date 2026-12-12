@@ -657,7 +657,7 @@ export function formatCreateDedupeNotice(reason?: string | null): string {
   if (r === "IDEMPOTENCY_REPLAY") {
     return "Replayed the same CREATE request — showing the existing Valid 9:16 CREATE job.";
   }
-  if (!r) return "Valid 9:16 CREATE deduplicated (existing job).";
+  if (!r) return "Valid 9:16 CREATE deduplicated (existing CREATE job).";
   return `Valid 9:16 CREATE deduplicated (${r}).`;
 }
 
