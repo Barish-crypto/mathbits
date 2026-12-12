@@ -2692,6 +2692,11 @@ export function M811AutonomousCreator() {
                                 ? "border-emerald-700/50 bg-emerald-950/40 text-emerald-300"
                                 : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                             }`}
+                            title={
+                              art.validationStatus === "VALID"
+                                ? "Valid 9:16 CREATE artifact passed validation — downloadable"
+                                : "Valid 9:16 CREATE artifact failed validation — not downloadable"
+                            }
                           >
                             {formatCreateValidationStatusLabel(art.validationStatus) ||
                               art.validationStatus}
@@ -2714,6 +2719,7 @@ export function M811AutonomousCreator() {
                             target="_blank"
                             rel="noreferrer"
                             aria-label={`Open Valid 9:16 artifact ${art.fileName}`}
+                            title={`Open Valid 9:16 CREATE artifact ${art.fileName} (Valid only)`}
                           >
                             Open Valid 9:16 artifact
                           </a>

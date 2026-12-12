@@ -1551,6 +1551,22 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create artifact validation and open-link titles name CREATE Valid honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE artifact passed validation — downloadable/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE artifact failed validation — not downloadable/
+    );
+    assert.match(
+      comp,
+      /Open Valid 9:16 CREATE artifact \$\{art\.fileName\} \(Valid only\)/
+    );
+  });
+
   it("Create gallery MP4 download and no-mp4 titles name CREATE Valid honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
