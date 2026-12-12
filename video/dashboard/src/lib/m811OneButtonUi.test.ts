@@ -111,6 +111,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM logic audit:/);
     assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
     assert.match(comp, /Viral STEM script hook:/);
+    assert.match(comp, /data-testid="m811-create-agent-growth"/);
+    assert.match(comp, /Viral STEM growth title:/);
+    assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
+    assert.match(comp, /Viral STEM growth hashtags:/);
     assert.match(comp, /Viral STEM workflow:/);
     assert.match(comp, /agentExecution/);
     assert.match(comp, /data-testid="m811-history"/);
@@ -774,10 +778,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /allCatalogAgentsExecuted/);
     assert.match(comp, /logicAudit\?:/);
     assert.match(comp, /scriptPreview\?:/);
+    assert.match(comp, /growthMetadata\?:/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Viral STEM agents:/);
     assert.match(comp, /Viral STEM logic audit:/);
     assert.match(comp, /Viral STEM script hook:/);
+    assert.match(comp, /data-testid="m811-create-agent-growth"/);
+    assert.match(comp, /Viral STEM growth title:/);
+    assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
+    assert.match(comp, /Viral STEM growth hashtags:/);
     assert.match(comp, /Viral STEM workflow:/);
     assert.match(comp, /Full catalog/);
     assert.match(comp, /Partial catalog/);

@@ -229,6 +229,11 @@ interface M811AutonomousJob {
       passedCount: number;
       totalChecks: number;
     };
+    growthMetadata?: {
+      title: string;
+      description?: string;
+      hashtags: string[];
+    };
   } | null;
   error: {
     code: string;
@@ -1672,6 +1677,30 @@ export function M811AutonomousCreator() {
                           {currentJob.agentExecution.scriptPreview.hook}
                         </span>
                       </p>
+                    )}
+                    {currentJob.agentExecution.growthMetadata && (
+                      <div
+                        data-testid="m811-create-agent-growth"
+                        className="rounded-lg border border-sky-800/40 bg-sky-950/25 px-3 py-2 space-y-1 text-sky-100"
+                      >
+                        {currentJob.agentExecution.growthMetadata.title && (
+                          <p>
+                            <strong>Viral STEM growth title:</strong>{" "}
+                            {currentJob.agentExecution.growthMetadata.title}
+                          </p>
+                        )}
+                        {currentJob.agentExecution.growthMetadata.hashtags?.length > 0 && (
+                          <p
+                            data-testid="m811-create-agent-hashtags"
+                            className="select-all text-[11px] text-sky-200/85"
+                          >
+                            Viral STEM growth hashtags:{" "}
+                            {currentJob.agentExecution.growthMetadata.hashtags
+                              .map((h) => (h.startsWith("#") ? h : `#${h}`))
+                              .join(" ")}
+                          </p>
+                        )}
+                      </div>
                     )}
                     {currentJob.agentExecution.workflowId && (
                       <p className="font-mono text-[11px] text-slate-500">
