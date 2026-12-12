@@ -788,7 +788,7 @@ export function formatCreateTopicSourceLabel(source?: string | null): string | n
   if (s === "USER_TOPIC_QUEUE") return "CREATE user topic queue";
   if (s === "SAVED_BACKLOG") return "CREATE saved backlog";
   if (s === "BRAND_NICHE_CANDIDATES") return "CREATE brand niche";
-  return s.replace(/_/g, " ");
+  return `CREATE ${s.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create pipeline warnings for the one-button UI strip. */
@@ -802,7 +802,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Valid 9:16 CREATE scene count drifted from the expected 3-beat board.";
   }
   if (/Subtitle auto-repair/i.test(w)) {
-    return "Subtitles were auto-repaired so Valid 9:16 CREATE captions stay readable.";
+    return "Valid 9:16 CREATE subtitles were auto-repaired so captions stay readable.";
   }
   if (/QA frame extraction/i.test(w)) {
     return "Frame extraction for Valid 9:16 CREATE visual QA had a soft warning (job continued).";
@@ -817,7 +817,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Offline package export skipped — Valid 9:16 CREATE MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
-    return "TikTok publish step warned — Valid 9:16 CREATE finished without requiring publish.";
+    return "Valid 9:16 CREATE TikTok publish warned — finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
     return "Valid 9:16 CREATE QA learner saved new checks from this job.";
