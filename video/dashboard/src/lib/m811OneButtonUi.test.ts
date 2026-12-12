@@ -1485,7 +1485,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
-    assert.match(comp, /Valid 9:16 job preview \(Valid artifact stream\)/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
+    );
     assert.match(comp, /aria-label="Valid 9:16 job preview"/);
     assert.match(comp, /Open Valid 9:16 cover PNG/);
     assert.match(comp, /Valid 9:16 paid API calls/);
@@ -1539,6 +1542,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create job preview titles Valid-only stream honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
+    );
   });
 
   it("Create music credit, subdomain, and gallery timestamps name CREATE honesty", () => {

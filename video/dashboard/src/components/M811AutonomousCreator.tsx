@@ -2594,7 +2594,7 @@ export function M811AutonomousCreator() {
                         playsInline
                         preload="metadata"
                         aria-label="Valid 9:16 job preview"
-                        title="Valid 9:16 job preview (Valid artifact stream)"
+                        title="Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only (INVALID never play here)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
