@@ -37,7 +37,12 @@ import {
 } from "./topicAndResearch.js";
 import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
-import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
+import {
+  generateTikTokCoverImage,
+  resolveViralCoverTitle,
+  runVisualFrameQa,
+  type M811VisualFrameQaResult,
+} from "./visualFrameQa.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import {
   runUnifiedContentVerification,
@@ -1378,10 +1383,14 @@ export class M811AutonomousCreatorService {
           m810Job.experience.topic || selection.selectedTopic,
           "vi"
         );
+        const coverTitle = resolveViralCoverTitle(
+          selection.selectedTopic || m810Job.experience.topic,
+          localizedCoverTitle
+        );
         const coverOk = await generateTikTokCoverImage(
           renderedMp4Path,
           coverPath,
-          localizedCoverTitle,
+          coverTitle,
           selection.domain
         );
         if (coverOk) {

@@ -340,6 +340,20 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(viralSceneCountMismatchWarning("Huffman Coding Compression", 5), null);
   });
 
+  it("resolveViralCoverTitle prefers curated ≤2s hooks for viral STEM topics", async () => {
+    const { resolveViralCoverTitle } = await import("./visualFrameQa.js");
+    assert.equal(
+      resolveViralCoverTitle("ISS Microgravity Myth", "Some long localized title"),
+      "Không trọng lực trên ISS? SAI!"
+    );
+    assert.match(resolveViralCoverTitle("Honeybee Wingbeat 230 Hz Number", "Bee"), /230/);
+    assert.equal(
+      resolveViralCoverTitle("Huffman Coding Compression", "Huffman Coding Compression"),
+      "Huffman Coding Compression"
+    );
+    assert.equal(resolveViralCoverTitle(undefined, ""), "MathBits");
+  });
+
   it("auditViralCuratedTopicRegistry: all 20 viral topics resolve curated 3-beat formats", () => {
     const audit = auditViralCuratedTopicRegistry();
     assert.equal(audit.ok, true, `Viral registry failures: ${audit.failures.join("; ")}`);

@@ -14,6 +14,8 @@ import path from "node:path";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { getFFmpegCommand } from "../utils/platform.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "../agents/manager.js";
 
 const execFileAsync = promisify(execFile);
 
@@ -335,6 +337,20 @@ export function resolveCoverAccentColor(domain?: string): string {
     default:
       return "#38BDF8";
   }
+}
+
+/**
+ * Prefer curated ≤2s viral hook for TikTok cover text; fall back to localized title.
+ * Keeps cover punchy for myth/quiz/number shorts.
+ */
+export function resolveViralCoverTitle(topic: string | undefined, fallbackTitle?: string): string {
+  const curated = topic ? findCuratedStemSpec(topic) : null;
+  if (curated && isViralContentFormat(curated.contentFormat)) {
+    const hook = (curated.hookNarration || curated.viralHookLines?.[0] || "").trim();
+    if (hook) return hook.slice(0, 70);
+  }
+  const fallback = (fallbackTitle || "").trim();
+  return fallback || "MathBits";
 }
 
 export async function generateTikTokCoverImage(
