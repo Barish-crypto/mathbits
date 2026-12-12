@@ -1082,7 +1082,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.quality\.warningCount/);
     assert.match(comp, /formatCreateReleaseDecisionLabel\(item\.quality\.releaseDecision\)/);
     assert.match(comp, /data-testid="m811-history-paid"/);
-    assert.match(comp, /Viral STEM paid: \$0/);
+    assert.match(comp, /Viral STEM paid API calls: \$0/);
+    assert.match(comp, /codecs unavailable/);
     assert.match(comp, /externalPaidApiCalls/);
     assert.match(comp, /estimatedPaidCostUsd/);
     assert.match(

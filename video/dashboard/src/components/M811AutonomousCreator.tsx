@@ -2483,7 +2483,7 @@ export function M811AutonomousCreator() {
                             videoArtifact.mediaDetails?.audioCodec,
                         ]
                           .filter(Boolean)
-                          .join(" / ") || "codecs n/a"}{" "}
+                          .join(" / ") || "codecs unavailable"}{" "}
                         · {formatBytes(videoArtifact.bytes)}
                         {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
                           ? videoArtifact.mediaDetails.voiceUsed
@@ -3192,12 +3192,12 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.performance.externalPaidApiCalls > 0
-                                  ? `Viral STEM paid: ${item.performance.externalPaidApiCalls}${
+                                  ? `Viral STEM paid API calls: ${item.performance.externalPaidApiCalls}${
                                       typeof item.performance.estimatedPaidCostUsd === "number"
                                         ? ` · ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
                                         : ""
                                     }`
-                                  : "Viral STEM paid: $0"}
+                                  : "Viral STEM paid API calls: $0"}
                                 {typeof item.performance.heapUsedMb === "number"
                                   ? ` · JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
