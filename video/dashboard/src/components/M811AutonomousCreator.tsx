@@ -1944,13 +1944,13 @@ export function M811AutonomousCreator() {
                           ):
                         </strong>{" "}
                         {currentJob.visualFrameQa.openingLuma !== null
-                          ? `Opening luma ${currentJob.visualFrameQa.openingLuma} · black-frame check passed`
-                          : "Opening luma unavailable"}
+                          ? `CREATE opening luma ${currentJob.visualFrameQa.openingLuma} · CREATE black-frame check passed`
+                          : "CREATE opening luma unavailable"}
                         {currentJob.visualFrameQa.avgSceneDelta !== null
-                          ? ` · scene delta ${currentJob.visualFrameQa.avgSceneDelta}`
+                          ? ` · CREATE scene delta ${currentJob.visualFrameQa.avgSceneDelta}`
                           : ""}
                         {currentJob.visualFrameQa.motionDelta !== null
-                          ? ` · motion delta ${currentJob.visualFrameQa.motionDelta}`
+                          ? ` · CREATE motion delta ${currentJob.visualFrameQa.motionDelta}`
                           : ""}
                       </div>
                     )}
@@ -3194,13 +3194,13 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.visualFrameQa.openingLuma !== null
-                                    ? `Valid 9:16 CREATE opening luma ${item.visualFrameQa.openingLuma} · black-frame check passed`
+                                    ? `Valid 9:16 CREATE opening luma ${item.visualFrameQa.openingLuma} · CREATE black-frame check passed`
                                     : "Valid 9:16 CREATE opening luma unavailable",
                                   item.visualFrameQa.avgSceneDelta !== null
-                                    ? `scene delta ${item.visualFrameQa.avgSceneDelta}`
+                                    ? `CREATE scene delta ${item.visualFrameQa.avgSceneDelta}`
                                     : null,
                                   item.visualFrameQa.motionDelta !== null
-                                    ? `motion delta ${item.visualFrameQa.motionDelta}`
+                                    ? `CREATE motion delta ${item.visualFrameQa.motionDelta}`
                                     : null,
                                 ]
                                   .filter(Boolean)
@@ -3210,7 +3210,7 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
                                   item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
-                                  ? ` · luma ${item.visualFrameQa.openingLuma}`
+                                  ? ` · CREATE luma ${item.visualFrameQa.openingLuma}`
                                   : ""}
                               </span>
                             )}

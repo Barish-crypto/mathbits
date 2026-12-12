@@ -1258,9 +1258,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /off by default for Valid 9:16 CREATE/);
     assert.match(comp, /Valid 9:16 CREATE Frame QA/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 Quality Gate & Audio/);
-    assert.match(comp, /Valid 9:16 CREATE opening luma .* black-frame check passed/);
-    assert.match(comp, /Valid 9:16 CREATE opening luma unavailable/);
-    assert.match(comp, /scene delta/);
+    assert.match(comp, /CREATE opening luma .* CREATE black-frame check passed/);
+    assert.match(comp, /CREATE opening luma unavailable/);
+    assert.match(comp, /CREATE scene delta/);
     assert.match(comp, /motion delta/);
     assert.match(comp, /Valid 9:16 CREATE TikTok caption & hashtags/);
     assert.match(comp, /Valid 9:16 CREATE TikTok Auto-Publish:/);
@@ -1393,7 +1393,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
+      /Valid 9:16 CREATE opening luma \$\{item\.visualFrameQa\.openingLuma\} · CREATE black-frame check passed/
     );
     assert.match(comp, /Valid 9:16 CREATE Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
@@ -1578,7 +1578,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
-    assert.match(comp, /scene delta \$\{item\.visualFrameQa\.avgSceneDelta\}/);
+    assert.match(comp, /CREATE scene delta \$\{item\.visualFrameQa\.avgSceneDelta\}/);
+    assert.match(comp, /CREATE motion delta/);
+    assert.match(comp, /CREATE luma \$\{/);
     assert.match(comp, /motion delta \$\{item\.visualFrameQa\.motionDelta\}/);
   });
 
