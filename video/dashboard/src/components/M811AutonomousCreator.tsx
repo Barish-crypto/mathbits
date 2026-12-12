@@ -1499,7 +1499,7 @@ export function M811AutonomousCreator() {
                 data-testid="m811-create-error-meta"
                 className="font-mono text-[11px] text-rose-300/70"
               >
-                Viral STEM error · stage{" "}
+                Valid 9:16 error · stage{" "}
                 {formatCreatePipelineStageLabel(currentJob.error.stage) ||
                   currentJob.error.stage ||
                   "Unknown stage"}{" "}
@@ -1522,7 +1522,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-warnings"
               className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200"
             >
-              <strong>Viral STEM warnings:</strong>{" "}
+              <strong>Valid 9:16 warnings:</strong>{" "}
               {currentJob.warnings.map(formatCreateWarningLabel).join(" · ")}
             </div>
           )}
@@ -1534,7 +1534,7 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-cyan-300">Viral STEM job topic & semantics</span>
+                      <span className="font-semibold text-cyan-300">Valid 9:16 job topic & semantics</span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
                           {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
@@ -1735,7 +1735,7 @@ export function M811AutonomousCreator() {
                         : "—"}{" "}
                       · <strong>Critical failures:</strong>{" "}
                       {currentJob.quality.criticalFailureCount} ·{" "}
-                      <strong>Viral STEM warnings:</strong> {currentJob.quality.warningCount} ·{" "}
+                      <strong>Valid 9:16 warnings:</strong> {currentJob.quality.warningCount} ·{" "}
                       <strong>Self-repairs applied:</strong>{" "}
                       {currentJob.quality.repairsApplied}
                       {currentJob.quality.revalidated ? " · revalidated after repair" : ""}
@@ -1878,7 +1878,7 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         <strong>
-                          Viral STEM Frame QA (
+                          Valid 9:16 Frame QA (
                           {formatCreateQaStatusLabel(currentJob.visualFrameQa.status) ||
                             currentJob.visualFrameQa.status}
                           ):
@@ -1963,7 +1963,7 @@ export function M811AutonomousCreator() {
                     className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2 text-sm"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-semibold text-sky-300">Viral STEM agent execution</span>
+                      <span className="font-semibold text-sky-300">Valid 9:16 agent execution</span>
                       <span
                         data-testid="m811-create-agent-catalog"
                         className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
@@ -2111,7 +2111,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Viral STEM Content Verifier</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 Content Verifier</span>
                     {currentJob.unifiedVerification ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2229,7 +2229,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Viral STEM Vision QA</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 Vision QA</span>
                     {currentJob.grokVisionQa ? (
                       <span
                         className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
@@ -2247,7 +2247,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM Vision QA · Skipped
+                        Valid 9:16 Vision QA · Skipped
                       </span>
                     )}
                   </div>
@@ -2278,7 +2278,7 @@ export function M811AutonomousCreator() {
                       </div>
                       <p className="text-slate-400 leading-relaxed">
                         {currentJob.grokVisionQa.reviewerSummary ||
-                          "Viral STEM Vision QA returned no summary."}
+                          "Valid 9:16 Vision QA returned no summary."}
                       </p>
                       {currentJob.grokVisionQa.findings?.length > 0 && (
                         <ul
@@ -2333,7 +2333,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-error"
                           className="text-[11px] text-amber-200/90"
                         >
-                          Viral STEM Vision QA error: {currentJob.grokVisionQa.error}
+                          Valid 9:16 Vision QA error: {currentJob.grokVisionQa.error}
                         </p>
                       )}
                       {currentJob.grokVisionQa.checkedAt && (
@@ -2341,7 +2341,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Viral STEM Vision QA checked:{" "}
+                          Valid 9:16 Vision QA checked:{" "}
                           {formatIso(currentJob.grokVisionQa.checkedAt)}
                         </p>
                       )}
@@ -2360,7 +2360,7 @@ export function M811AutonomousCreator() {
                   className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-3.5 space-y-2"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-1.5">
-                    <span className="font-semibold text-slate-200">Viral STEM TikTok Publish</span>
+                    <span className="font-semibold text-slate-200">Valid 9:16 TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
                         Viral STEM TikTok · Published
@@ -2595,7 +2595,7 @@ export function M811AutonomousCreator() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
                 <span className="text-slate-400">
-                  Viral STEM job output
+                  Valid 9:16 job output
                   {videoArtifact
                     ? ` · ${
                         formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
@@ -2622,7 +2622,7 @@ export function M811AutonomousCreator() {
               {currentJob.artifacts.length > 0 && (
                 <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
-                    Viral STEM Valid artifacts ({currentJob.artifacts.length})
+                    Valid 9:16 Valid artifacts ({currentJob.artifacts.length})
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {currentJob.artifacts.map((art) => (
@@ -3020,7 +3020,7 @@ export function M811AutonomousCreator() {
                                         )
                                         .join(" · ")}`
                                     : item.unifiedVerification.summary ||
-                                      "Viral STEM Content Verifier",
+                                      "Valid 9:16 Content Verifier",
                                   item.unifiedVerification.shouldAutoPublishToTikTok
                                     ? "TikTok auto-publish allowed"
                                     : "TikTok auto-publish blocked by verifier",
@@ -3124,9 +3124,9 @@ export function M811AutonomousCreator() {
                                     : null,
                                 ]
                                   .filter(Boolean)
-                                  .join(" · ") || "Viral STEM Frame QA"}
+                                  .join(" · ") || "Valid 9:16 Frame QA"}
                               >
-                                Viral STEM Frame QA ·{" "}
+                                Valid 9:16 Frame QA ·{" "}
                                 {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
                                   item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
@@ -3148,7 +3148,7 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.grokVisionQa.reviewerSummary ||
-                                  `Viral STEM Vision QA · ${
+                                  `Valid 9:16 Vision QA · ${
                                     formatCreateModelEngineLabel(
                                       item.grokVisionQa.provider
                                     ) ||
@@ -3501,7 +3501,7 @@ export function M811AutonomousCreator() {
                                 .map(formatCreateWarningLabel)
                                 .join(" · ")}
                             >
-                              Viral STEM warnings: {item.warnings.length}
+                              Valid 9:16 warnings: {item.warnings.length}
                             </span>
                           )}
                           {item.modelsExecuted?.length > 0 && (

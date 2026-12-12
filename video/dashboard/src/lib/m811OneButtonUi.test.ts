@@ -136,7 +136,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 M8\.8 Quality Gate & Audio/);
     assert.doesNotMatch(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
-    assert.match(comp, /Viral STEM agent execution/);
+    assert.match(comp, /Valid 9:16 agent execution/);
     assert.match(comp, /data-testid="m811-create-agent-catalog"/);
     assert.match(comp, /Full agent catalog/);
     assert.match(comp, /Partial agent catalog/);
@@ -194,8 +194,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /max-w-\[240px\]/);
     assert.match(comp, /object-cover/);
     assert.match(comp, /data-testid="m811-output-folder"/);
-    assert.match(comp, /Viral STEM job output/);
-    assert.match(comp, /Viral STEM Valid artifacts/);
+    assert.match(comp, /Valid 9:16 job output/);
+    assert.match(comp, /Valid 9:16 Valid artifacts/);
     assert.match(comp, /Open Valid 9:16 Viral STEM artifact/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
@@ -731,7 +731,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /Recent Valid 9:16 jobs · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
-    assert.match(comp, /Viral STEM job topic & semantics/);
+    assert.match(comp, /Valid 9:16 job topic & semantics/);
     assert.match(comp, /Viral STEM Run/);
     assert.match(comp, /No Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
@@ -871,7 +871,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
-    assert.match(comp, /Viral STEM error · stage/);
+    assert.match(comp, /Valid 9:16 error · stage/);
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /"no code"/);
@@ -952,7 +952,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /Valid 9:16 job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Viral STEM verifier · Not available/);
-    assert.match(comp, /Viral STEM Vision QA · Skipped/);
+    assert.match(comp, /Valid 9:16 Vision QA · Skipped/);
     assert.match(comp, /Viral STEM TikTok · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
@@ -1146,8 +1146,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create verification strip cards name Viral STEM verifier, vision QA, and TikTok publish", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM Content Verifier/);
-    assert.match(comp, /Viral STEM Vision QA/);
+    assert.match(comp, /Valid 9:16 Content Verifier/);
+    assert.match(comp, /Valid 9:16 Vision QA/);
     assert.match(comp, /Paid Grok\/xAI Vision is off by default for Viral STEM jobs \(cost control\)/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
     assert.match(comp, /Viral STEM provider:/);
@@ -1165,12 +1165,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-vision-frames"/);
     assert.match(comp, /Viral STEM frames reviewed:/);
     assert.match(comp, /data-testid="m811-create-vision-error"/);
-    assert.match(comp, /Viral STEM Vision QA error:/);
+    assert.match(comp, /Valid 9:16 Vision QA error:/);
     assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
-    assert.match(comp, /Viral STEM Vision QA checked:/);
-    assert.match(comp, /Viral STEM TikTok Publish/);
+    assert.match(comp, /Valid 9:16 Vision QA checked:/);
+    assert.match(comp, /Valid 9:16 TikTok Publish/);
     assert.match(comp, /off by default for Viral STEM jobs/);
-    assert.match(comp, /Viral STEM Frame QA/);
+    assert.match(comp, /Valid 9:16 Frame QA/);
     assert.match(comp, /Opening luma .* black-frame check passed/);
     assert.match(comp, /Opening luma unavailable/);
     assert.match(comp, /scene delta/);
@@ -1220,7 +1220,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM normalized:/);
     assert.match(comp, /semanticTruth\?\.subdomain/);
     assert.match(comp, /Viral STEM evidence:/);
-    assert.match(comp, /Viral STEM warnings:/);
+    assert.match(comp, /Valid 9:16 warnings:/);
     assert.match(comp, /data-testid="m811-create-quality-counts"/);
     assert.match(comp, /warningCount/);
     assert.match(comp, /currentJob\.quality\.warningCount/);
@@ -1301,7 +1301,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Opening luma \$\{item\.visualFrameQa\.openingLuma\} · black-frame check passed/
     );
-    assert.match(comp, /Viral STEM Frame QA ·/);
+    assert.match(comp, /Valid 9:16 Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /luma \$\{item\.visualFrameQa\.openingLuma\}/);
@@ -1364,7 +1364,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.unifiedVerification\.issues\?\.length/);
     assert.match(comp, /item\.performance\.heapUsedMb/);
     assert.match(comp, /data-testid="m811-history-warnings"/);
-    assert.match(comp, /Viral STEM warnings: \{item\.warnings\.length\}/);
+    assert.match(comp, /Valid 9:16 warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
     assert.match(comp, /Viral STEM job artifacts/);
