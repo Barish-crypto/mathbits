@@ -512,11 +512,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/video"
     );
     assert.ok(jobVideo);
-    assert.match(jobVideo.summary, /Valid video_mp4|validated Valid 9:16 MP4/i);
+    assert.match(jobVideo.summary, /validated Valid 9:16 CREATE MP4/i);
+    assert.match(jobVideo.summary, /Valid video_mp4/i);
     const jobDownload = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/download"
     );
     assert.ok(jobDownload);
+    assert.match(jobDownload.summary, /Valid 9:16 CREATE artifact/i);
     assert.match(jobDownload.summary, /SHA-256/i);
     assert.match(jobDownload.summary, /rejects Invalid|artifactId/i);
     assert.match(jobDownload.summary, /marks Invalid as not downloadable/);
