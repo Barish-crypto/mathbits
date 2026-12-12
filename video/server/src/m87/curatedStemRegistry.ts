@@ -1993,6 +1993,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
     ],
   },
+  {
+    id: "speed_of_sound_number",
+    match:
+      /speed\s*of\s*sound|343\s*m\s*\/?\s*s|t[oố]c\s*[dđ][oộ]\s*[aâ]m\s*thanh|[aâ]m\s*thanh.*343/i,
+    domain: "physics",
+    contentFormat: "surprising_number",
+    diagramType: "wave_pulse",
+    viralHookLines: ["Tốc độ âm thanh?", "≈ 343 m/s (không khí)!"],
+    hookNarration: "Âm thanh: 343 m/s!",
+    keyFormula:
+      "KEY: v ≈ √(γRT/M)  |  Không khí khô 20°C: v ≈ 343 m/s ≈ 1.235 km/h ≈ 1 km / 2.9 s",
+    statPills: [["20°C", "≈ 343 m/s"], ["≈ km/h", "≈ 1.235"], ["1 km", "≈ 2.9 s"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 343 m/s trong không khí",
+        purpose:
+          "Ở 20°C, sóng âm trong không khí khô lan khoảng 343 mét mỗi giây — nhanh hơn xe đua nhưng chậm hơn ánh sáng gấp triệu lần.",
+        script:
+          "Âm thanh: 343 m/s! Trong không khí khoảng 20°C, tiếng nói của bạn đi gần 1.235 km/h — đủ để vượt 1 km trong khoảng 3 giây!",
+        cards: [
+          "Hook số: ≈ 343 m/s (không khí khô, ≈ 20°C)",
+          "≈ 1.235 km/h — nhanh hơn hầu hết phương tiện mặt đất",
+          "Ánh sáng vẫn nhanh hơn khoảng 874.000 lần",
+        ],
+      },
+      {
+        title: "2. Cơ chế: v phụ thuộc nhiệt độ và môi trường",
+        purpose:
+          "Công thức xấp xỉ khí lý tưởng v = √(γRT/M); không khí nóng → phân tử nhanh hơn → âm nhanh hơn.",
+        script:
+          "Âm là sóng nén–giãn: phân tử không khí đụng nhau truyền dao động. Trời nóng hơn thì chúng chuyển động nhanh hơn — tốc độ âm tăng khoảng 0.6 m/s mỗi độ C!",
+        cards: [
+          "v ≈ √(γRT/M) với γ ≈ 1.4 cho không khí",
+          "Nước: âm ≈ 1.480 m/s — nhanh hơn không khí nhiều",
+          "Chân không: không có hạt → không truyền sóng âm",
+        ],
+      },
+      {
+        title: "3. Đời thường: sấm, máy bay và độ trễ",
+        purpose:
+          "Đếm giây giữa chớp và sấm ước khoảng cách; máy bay vượt âm tạo sóng xung kích.",
+        script:
+          "Thấy chớp rồi mới nghe sấm vì ánh sáng tới gần như tức thì còn âm chậm. Mỗi 3 giây trễ ≈ thêm 1 km — và máy bay siêu thanh phải vượt bức tường 343 m/s đó!",
+        cards: [
+          "Quy tắc sấm: ≈ 1 km mỗi 3 giây trễ",
+          "Mach 1 ≈ tốc độ âm tại điều kiện địa phương",
+          "Độ cao/nhiệt độ thay đổi Mach 1 trên máy bay",
+        ],
+      },
+    ],
+  },
 ];
 
 export function findCuratedStemSpec(topicOrTitle: string): CuratedStemTopicSpec | null {

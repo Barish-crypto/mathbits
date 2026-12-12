@@ -677,8 +677,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 23 high-retention short-form STEM viral topics
- * (11 myth_vs_fact + 6 quiz_reveal + 6 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 24 high-retention short-form STEM viral topics
+ * (11 myth_vs_fact + 6 quiz_reveal + 7 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -705,6 +705,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "DNA Length 2 Meters Number", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "dna", "surprising_number", "viral"] },
   { topic: "Heart Pumps 7500 Liters Day Number", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "heart", "surprising_number", "viral"] },
   { topic: "Neutron Star Teaspoon 110 Mt Number", domain: "astronomy", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["astronomy", "neutron_star", "surprising_number", "viral"] },
+  { topic: "Speed of Sound 343 m/s Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "sound", "surprising_number", "viral"] },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {

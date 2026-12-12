@@ -1007,13 +1007,13 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
   });
 
-  it("VIRAL FORMATS STATIC AUDIT (23 topics: 11 myth + 6 quiz + 6 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
+  it("VIRAL FORMATS STATIC AUDIT (24 topics: 11 myth + 6 quiz + 7 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
     const numberSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "surprising_number");
     assert.equal(mythSpecs.length, 11, "Expected 11 myth_vs_fact curated STEM specs");
     assert.equal(quizSpecs.length, 6, "Expected 6 quiz_reveal curated STEM specs");
-    assert.equal(numberSpecs.length, 6, "Expected 6 surprising_number curated STEM specs");
+    assert.equal(numberSpecs.length, 7, "Expected 7 surprising_number curated STEM specs");
     const viralSpecs = [...mythSpecs, ...quizSpecs, ...numberSpecs];
     for (const spec of viralSpecs) {
       assert.equal(spec.scenes.length, 3, `${spec.id}: viral curated specs must be exactly 3 scenes`);
