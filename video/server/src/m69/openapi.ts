@@ -69,9 +69,9 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/knowledge/jobs/{id}", tag: "Knowledge", summary: "Read job script-to-claim, scene-to-claim, and video timecode provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Templates & Analytics
-  { method: "GET", path: "/api/v1/templates", tag: "Templates", summary: "List M6.7 production templates and performance metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "POST", path: "/api/v1/templates/plan", tag: "Templates", summary: "Select best template and build an adaptive production plan for a topic", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/analytics", tag: "Analytics", summary: "Read real production analytics aggregated from M6.7.1, M6.7, and M6.8 metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/templates", tag: "Templates", summary: "List Valid 9:16 CREATE M6.7 production templates and CREATE performance metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/templates/plan", tag: "Templates", summary: "Select best Valid 9:16 CREATE template and build an adaptive CREATE production plan for a topic", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/analytics", tag: "Analytics", summary: "Read real Valid 9:16 CREATE production analytics aggregated from M6.7.1, M6.7, and M6.8 CREATE metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Observability (Phase G)
   { method: "GET", path: "/api/v1/observability/overview", tag: "Observability", summary: "Read M6.8 system operations overview", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
