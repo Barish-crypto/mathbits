@@ -1368,7 +1368,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
+    assert.match(comp, /Viral STEM job poll returned a non-JSON response.*retrying this job shortly/);
     assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM job poll.*retrying this job/);
+    assert.match(
+      readSrc("lib/createUiLabels.ts"),
+      /Viral STEM job poll returned a non-JSON response — retrying this job shortly/
+    );
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
     assert.match(comp, /scene delta \$\{item\.visualFrameQa\.avgSceneDelta\}/);

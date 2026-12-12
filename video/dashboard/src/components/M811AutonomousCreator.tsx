@@ -587,9 +587,9 @@ export function M811AutonomousCreator() {
             message:
               formatCreateHttpNotice({
                 context: "job_poll",
-                raw: `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
+                raw: `Viral STEM job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
               }) ||
-              `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
+              `Viral STEM job poll returned a non-JSON response (HTTP ${res.status}) — retrying this job shortly.`,
           });
           return;
         }

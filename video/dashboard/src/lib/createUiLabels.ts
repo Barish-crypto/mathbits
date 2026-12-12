@@ -595,7 +595,7 @@ export function formatCreateHttpNotice(params: {
       return "Viral STEM Create status returned a non-JSON response. Retry in a moment.";
     }
     if (ctx === "job_poll") {
-      return "Viral STEM Create job poll returned a non-JSON response.";
+      return "Viral STEM job poll returned a non-JSON response — retrying this job shortly.";
     }
     return "Viral STEM Create returned an unexpected response — retry CREATE in a moment.";
   }
