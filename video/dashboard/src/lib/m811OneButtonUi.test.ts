@@ -479,7 +479,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         context: "job_poll",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Viral STEM Create job poll/
+      /Cannot reach Viral STEM job poll.*CREATE will keep retrying this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
@@ -1365,7 +1365,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);
-    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM Create job poll/);
+    assert.match(readSrc("lib/createUiLabels.ts"), /Cannot reach Viral STEM job poll.*retrying this job/);
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
     assert.match(comp, /scene delta \$\{item\.visualFrameQa\.avgSceneDelta\}/);

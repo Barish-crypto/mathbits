@@ -585,7 +585,7 @@ export function formatCreateHttpNotice(params: {
       return "Cannot reach Viral STEM Create status — check the local server is running.";
     }
     if (ctx === "job_poll") {
-      return "Cannot reach Viral STEM Create job poll — check the local server is running; CREATE will keep retrying.";
+      return "Cannot reach Viral STEM job poll — check the local server is running; CREATE will keep retrying this job.";
     }
     return "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE for a fresh job.";
   }
