@@ -134,6 +134,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE note: possible fabricated citations were flagged and withheld from this job/
     );
     assert.match(comp, /data-testid="m811-create-domain-checks"/);
+    assert.match(comp, /CREATE pass/);
+    assert.match(comp, /CREATE warn/);
     assert.match(comp, /Valid 9:16 CREATE domain checks/);
     assert.match(comp, /data-testid="m811-create-model-assumptions"/);
     assert.match(comp, /Valid 9:16 CREATE assumptions:/);
