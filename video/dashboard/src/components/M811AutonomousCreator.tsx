@@ -1673,7 +1673,7 @@ export function M811AutonomousCreator() {
                         </ul>
                         {currentJob.research.fabricatedCitations && (
                           <p className="text-[11px] text-amber-300">
-                            Valid 9:16 note: possible fabricated citations were flagged and withheld from this job.
+                            Valid 9:16 CREATE note: possible fabricated citations were flagged and withheld from this job.
                           </p>
                         )}
                       </div>
@@ -2270,7 +2270,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Valid 9:16 verification report unavailable for this historical job.
+                      Valid 9:16 CREATE verification report unavailable for this historical job.
                     </p>
                   )}
                 </div>

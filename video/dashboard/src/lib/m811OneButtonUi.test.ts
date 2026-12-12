@@ -126,7 +126,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE research facts/);
     assert.match(
       comp,
-      /possible fabricated citations were flagged and withheld from this job/
+      /Valid 9:16 CREATE note: possible fabricated citations were flagged and withheld from this job/
     );
     assert.match(comp, /data-testid="m811-create-domain-checks"/);
     assert.match(comp, /Valid 9:16 domain checks/);
@@ -1218,7 +1218,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 TikTok Auto-Publish:/);
     assert.match(
       comp,
-      /Valid 9:16 verification report unavailable for this historical job/
+      /Valid 9:16 CREATE verification report unavailable for this historical job/
     );
     assert.match(comp, /Valid 9:16 TikTok · Published/);
     assert.match(comp, /Valid 9:16 TikTok · Failed/);
