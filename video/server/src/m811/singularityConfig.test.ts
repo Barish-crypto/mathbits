@@ -53,14 +53,16 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.ok(cfg.forbidden.some((f) => /M811_XAI_VISION_PAID/i.test(f)));
     assert.ok(cfg.forbidden.includes("remove kill switch"));
     assert.ok(cfg.priorityTargets.includes("viral_visual_atoms_engage"));
+    assert.ok(cfg.priorityTargets.includes("tiktok_publish_reliability"));
     assert.ok(cfg.priorityTargets.includes("agent_suite_reliability"));
     assert.ok(cfg.priorityTargets.includes("revenue_mode_1_plus_3"));
     assert.ok(cfg.priorityTargets.includes("free_local_qa_layout"));
-    assert.equal(cfg.priorityTargets[0], "agent_suite_reliability");
+    assert.equal(cfg.priorityTargets[0], "viral_visual_atoms_engage");
+    assert.equal(cfg.priorityTargets[1], "tiktok_publish_reliability");
     assert.ok(
-      cfg.priorityTargets.indexOf("agent_suite_reliability") <
-        cfg.priorityTargets.indexOf("revenue_mode_1_plus_3"),
-      "agent_suite_reliability should rank above revenue under agent recursion"
+      cfg.priorityTargets.indexOf("viral_visual_atoms_engage") <
+        cfg.priorityTargets.indexOf("agent_suite_reliability"),
+      "Visual Atoms should rank above agent_suite in upgraded plan"
     );
     assert.equal(cfg.costPolicy.paidGrokXaiDefault, "off");
     assert.match(cfg.costPolicy.requireExplicitPaidFlag, /M811_XAI_VISION_PAID=1/);

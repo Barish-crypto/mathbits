@@ -115,7 +115,16 @@ export const TARGET_PROPOSED_FILES: Record<SingularityTargetId, string[]> = {
   ],
   skill_15_docs_registry: [".evolution/singularity/README.md"],
   cost_control_grok_off: ["server/src/m811/grokVisionQa.ts"],
-  viral_visual_atoms_engage: ["server/src/m89/viralVisualAtoms.py"],
+  viral_visual_atoms_engage: [
+    "server/src/m89/viralVisualAtoms.py",
+    "server/src/m89/viralMotionRenderer.py",
+    "server/src/m89/viralMotionBridge.ts",
+  ],
+  tiktok_publish_reliability: [
+    "server/src/m811/tiktokAutoPublisher.ts",
+    "server/src/m811/tiktokAutoPublisher.test.ts",
+    "server/src/m811/tiktokOauthCli.ts",
+  ],
   viral_formats_myth_quiz_number: ["server/src/m87/curatedStemRegistry.ts"],
   free_local_qa_layout: ["server/src/m811/unifiedContentVerifier.ts"],
 };

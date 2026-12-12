@@ -21,6 +21,7 @@ export type SingularityProfile = "safe_fast" | "safe_dense" | "singularity_real"
 export type SingularityTargetId =
   | "revenue_mode_1_plus_3"
   | "viral_visual_atoms_engage"
+  | "tiktok_publish_reliability"
   | "viral_formats_myth_quiz_number"
   | "free_local_qa_layout"
   | "agent_suite_reliability"
@@ -159,11 +160,12 @@ export function defaultSingularityConfig(): SingularityConfigFile {
       "unbounded privilege expansion",
     ],
     priorityTargets: [
-      "agent_suite_reliability",
       "viral_visual_atoms_engage",
-      "revenue_mode_1_plus_3",
+      "tiktok_publish_reliability",
+      "agent_suite_reliability",
       "viral_formats_myth_quiz_number",
       "free_local_qa_layout",
+      "revenue_mode_1_plus_3",
       "skill_15_docs_registry",
     ],
     costPolicy: {
@@ -539,10 +541,97 @@ export function collectEvidenceSignals(params?: {
     signals.push({
       id: "visual_atoms_ready",
       target: "viral_visual_atoms_engage",
-      severity: "low",
-      score: 12,
-      detail: "Visual atoms module present (generate→slice→animate); recursive waves can harden motion modes",
+      severity: "medium",
+      score: 52,
+      detail:
+        "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
       measured: true,
+    });
+  }
+
+  // TikTok Content Posting — auto-publish + ensureFresh refresh path
+  try {
+    const tokensPath = path.join(videoRoot, "server", "data", ".tiktok_tokens.json");
+    const autoPub = (process.env.M811_TIKTOK_AUTO_PUBLISH || "").trim().toLowerCase();
+    const autoOn = autoPub === "1" || autoPub === "true" || autoPub === "on";
+    const publisherTs = path.join(videoRoot, "server", "src", "m811", "tiktokAutoPublisher.ts");
+    const hasEnsure = fs.existsSync(publisherTs)
+      ? fs.readFileSync(publisherTs, "utf8").includes("ensureFreshTikTokTokens")
+      : false;
+
+    if (autoOn && !fs.existsSync(tokensPath)) {
+      signals.push({
+        id: "tiktok_tokens_missing",
+        target: "tiktok_publish_reliability",
+        severity: "high",
+        score: 90,
+        detail: "M811_TIKTOK_AUTO_PUBLISH on but server/data/.tiktok_tokens.json missing — OAuth via tiktokOauthCli.ts",
+        measured: true,
+      });
+    } else if (fs.existsSync(tokensPath)) {
+      const raw = JSON.parse(fs.readFileSync(tokensPath, "utf8")) as {
+        refreshToken?: string;
+        expiresAt?: number;
+      };
+      const hasRefresh = typeof raw.refreshToken === "string" && raw.refreshToken.length > 8;
+      const expiring =
+        typeof raw.expiresAt === "number" && raw.expiresAt - Date.now() < 30 * 60 * 1000;
+      if (!hasRefresh) {
+        signals.push({
+          id: "tiktok_refresh_missing",
+          target: "tiktok_publish_reliability",
+          severity: "high",
+          score: 85,
+          detail: "TikTok store lacks refreshToken — re-OAuth so ensureFresh can rotate access",
+          measured: true,
+        });
+      } else if (!hasEnsure) {
+        signals.push({
+          id: "tiktok_ensure_fresh_missing",
+          target: "tiktok_publish_reliability",
+          severity: "high",
+          score: 80,
+          detail: "tiktokAutoPublisher missing ensureFreshTikTokTokens — wire auto-refresh before publish",
+          measured: true,
+        });
+      } else if (expiring) {
+        signals.push({
+          id: "tiktok_token_expiring",
+          target: "tiktok_publish_reliability",
+          severity: "medium",
+          score: 60,
+          detail: "TikTok access expires within 30m — boot/publish ensureFresh should rotate soon",
+          measured: true,
+        });
+      } else {
+        signals.push({
+          id: "tiktok_publish_ready",
+          target: "tiktok_publish_reliability",
+          severity: "medium",
+          score: 45,
+          detail:
+            "TikTok tokens+refresh OK — harden publish path (cover upload, privacy SELF_ONLY, caption packing, retry honesty)",
+          measured: true,
+        });
+      }
+    } else if (autoOn) {
+      signals.push({
+        id: "tiktok_autopublish_unconfigured",
+        target: "tiktok_publish_reliability",
+        severity: "medium",
+        score: 55,
+        detail: "Auto-publish enabled without token store — connect OAuth",
+        measured: true,
+      });
+    }
+  } catch (err) {
+    signals.push({
+      id: "tiktok_scan_error",
+      target: "tiktok_publish_reliability",
+      severity: "low",
+      score: 18,
+      detail: `TikTok scan failed: ${err instanceof Error ? err.message : String(err)}`,
+      measured: false,
     });
   }
 
@@ -632,6 +721,14 @@ const PROPOSALS: Record<
     checks: [
       "npx tsx --test src/m89/viralVisualAtoms.test.ts",
       "python -m py_compile src/m89/viralVisualAtoms.py src/m89/viralMotionRenderer.py",
+    ],
+  },
+  tiktok_publish_reliability: {
+    change:
+      "Harden TikTok auto-publish: ensureFreshTikTokTokens, cover upload, privacy/caption honesty — never invent views/$",
+    checks: [
+      "npx tsx --test src/m811/tiktokAutoPublisher.test.ts",
+      "npx tsc --noEmit",
     ],
   },
   viral_formats_myth_quiz_number: {

@@ -33,11 +33,12 @@
     "unbounded privilege expansion"
   ],
   "priorityTargets": [
-    "agent_suite_reliability",
     "viral_visual_atoms_engage",
-    "revenue_mode_1_plus_3",
+    "tiktok_publish_reliability",
+    "agent_suite_reliability",
     "viral_formats_myth_quiz_number",
     "free_local_qa_layout",
+    "revenue_mode_1_plus_3",
     "skill_15_docs_registry"
   ],
   "costPolicy": {
@@ -65,6 +66,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T13:02:00.000Z",
-  "notes": "User requested loop 27B: ollamaModel=qwen3.8:27b, intervalSeconds=180, fallback 7b. softBrakes=false. HARD rails + kill switch kept."
+  "updatedAt": "2026-12-12T13:52:00.000Z",
+  "notes": "Upgraded plan priorities: Visual Atoms → TikTok publish → agent suite. Loop 27B, interval 180s, softBrakes=false. HARD rails + kill switch kept."
 }
