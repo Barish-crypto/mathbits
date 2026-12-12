@@ -1922,6 +1922,14 @@ export function M811AutonomousCreator() {
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 font-mono text-cyan-200">
                           {currentJob.grokVisionQa.model}
                         </span>
+                        {currentJob.grokVisionQa.provider && (
+                          <span
+                            data-testid="m811-create-vision-provider"
+                            className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300"
+                          >
+                            Viral STEM provider: {currentJob.grokVisionQa.provider}
+                          </span>
+                        )}
                         <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
                           {currentJob.grokVisionQa.findings.length} Viral STEM finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
@@ -1934,6 +1942,32 @@ export function M811AutonomousCreator() {
                         {currentJob.grokVisionQa.reviewerSummary ||
                           "Viral STEM Vision QA returned no summary."}
                       </p>
+                      {currentJob.grokVisionQa.framesReviewed?.length > 0 && (
+                        <p
+                          data-testid="m811-create-vision-frames"
+                          className="font-mono text-[10px] text-slate-500"
+                        >
+                          Viral STEM frames reviewed:{" "}
+                          {currentJob.grokVisionQa.framesReviewed.length}
+                        </p>
+                      )}
+                      {currentJob.grokVisionQa.error && (
+                        <p
+                          data-testid="m811-create-vision-error"
+                          className="text-[11px] text-amber-200/90"
+                        >
+                          Viral STEM Vision QA error: {currentJob.grokVisionQa.error}
+                        </p>
+                      )}
+                      {currentJob.grokVisionQa.checkedAt && (
+                        <p
+                          data-testid="m811-create-vision-checked-at"
+                          className="font-mono text-[10px] text-slate-600"
+                        >
+                          Viral STEM vision checked:{" "}
+                          {formatIso(currentJob.grokVisionQa.checkedAt)}
+                        </p>
+                      )}
                     </>
                   ) : (
                     <p className="text-slate-500">

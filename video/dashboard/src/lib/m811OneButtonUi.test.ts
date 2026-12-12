@@ -737,6 +737,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Viral STEM Content Verifier/);
     assert.match(comp, /Viral STEM Vision QA/);
+    assert.match(comp, /data-testid="m811-create-vision-provider"/);
+    assert.match(comp, /Viral STEM provider:/);
+    assert.match(comp, /data-testid="m811-create-vision-frames"/);
+    assert.match(comp, /Viral STEM frames reviewed:/);
+    assert.match(comp, /data-testid="m811-create-vision-error"/);
+    assert.match(comp, /Viral STEM Vision QA error:/);
+    assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
+    assert.match(comp, /Viral STEM vision checked:/);
     assert.match(comp, /Viral STEM TikTok Publish/);
     assert.match(comp, /off by default for Viral STEM Create/);
     assert.match(comp, /Viral STEM Frame QA/);
