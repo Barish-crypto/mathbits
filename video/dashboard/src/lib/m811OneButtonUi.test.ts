@@ -85,6 +85,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
     assert.match(comp, /formatCreateAudioStatusLabel/);
     assert.match(comp, /formatCreateAudioModeLabel/);
+    assert.match(comp, /requestedAudioMode/);
+    assert.match(comp, /requested \$\{/);
+    assert.match(comp, /Viral STEM license:/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /Viral STEM music:/);

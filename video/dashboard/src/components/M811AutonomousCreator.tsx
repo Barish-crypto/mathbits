@@ -1663,6 +1663,20 @@ export function M811AutonomousCreator() {
                                   currentJob.audioSubtitleStatus.status
                                 )}`
                               : ""}
+                            {currentJob.audioSubtitleStatus.requestedAudioMode &&
+                            currentJob.audioSubtitleStatus.audioMode &&
+                            currentJob.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
+                              currentJob.audioSubtitleStatus.audioMode.toLowerCase()
+                              ? ` · requested ${
+                                  formatCreateAudioModeLabel(
+                                    currentJob.audioSubtitleStatus.requestedAudioMode
+                                  ) || currentJob.audioSubtitleStatus.requestedAudioMode
+                                } → got ${
+                                  formatCreateAudioModeLabel(
+                                    currentJob.audioSubtitleStatus.audioMode
+                                  ) || currentJob.audioSubtitleStatus.audioMode
+                                }`
+                              : ""}
                           </p>
                         )}
                       </div>
@@ -1683,7 +1697,7 @@ export function M811AutonomousCreator() {
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
-                          License: {currentJob.musicAttribution.license || "—"}
+                          Viral STEM license: {currentJob.musicAttribution.license || "—"}
                           {currentJob.musicAttribution.licenseUrl ? (
                             <>
                               {" "}
@@ -1693,8 +1707,9 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
+                                aria-label="Open Viral STEM music license"
                               >
-                                Viral STEM license
+                                Viral STEM license link
                               </a>
                             </>
                           ) : null}
