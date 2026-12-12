@@ -957,7 +957,7 @@ export function M811AutonomousCreator() {
                 : "rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300"
             }
           >
-            Audio: {activeAudioLabel}
+            {activeAudioLabel}
           </span>
           {statusData?.createDefaults?.preferViralFormats && (
             <>
@@ -1160,7 +1160,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-warnings"
               className="rounded-xl border border-amber-700/60 bg-amber-950/30 p-3 text-xs text-amber-200"
             >
-              <strong>Warnings:</strong>{" "}
+              <strong>Viral STEM warnings:</strong>{" "}
               {currentJob.warnings.map(formatCreateWarningLabel).join(" · ")}
             </div>
           )}
@@ -1182,19 +1182,20 @@ export function M811AutonomousCreator() {
                     </p>
                     {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
                       <p className="text-violet-200/90">
-                        <strong>Format:</strong>{" "}
+                        <strong>Viral STEM format:</strong>{" "}
                         {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat)}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Source:</strong>{" "}
+                      <strong>Viral STEM source:</strong>{" "}
                       {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
                         currentJob.topicSelection.sourcePriorityUsed}
                     </p>
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
-                        <strong>Concepts:</strong> {currentJob.semanticTruth.coreConcepts.join(", ")}
+                        <strong>Viral STEM concepts:</strong>{" "}
+                        {currentJob.semanticTruth.coreConcepts.join(", ")}
                       </p>
                     )}
                   </div>
@@ -1209,18 +1210,18 @@ export function M811AutonomousCreator() {
                       </span>
                     </div>
                     <p className="text-slate-200">
-                      <strong>Evidence Coverage:</strong>{" "}
+                      <strong>Viral STEM evidence:</strong>{" "}
                       {Number.isFinite(currentJob.quality.evidenceCoverage)
                         ? `${(currentJob.quality.evidenceCoverage <= 1
                             ? currentJob.quality.evidenceCoverage * 100
                             : currentJob.quality.evidenceCoverage
                           ).toFixed(1)}%`
                         : "—"}{" "}
-                      · <strong>Critical Failures:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
-                      <strong>Self-Repairs:</strong> {currentJob.quality.repairsApplied}
+                      · <strong>Critical:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
+                      <strong>Self-repairs:</strong> {currentJob.quality.repairsApplied}
                     </p>
                     <p className="text-slate-400">
-                      <strong>Models Executed:</strong>{" "}
+                      <strong>Viral STEM models:</strong>{" "}
                       {currentJob.modelsExecuted.map((m) => `${m.engine}:${m.modelId}`).join(", ") || "—"}
                     </p>
                     {(currentMusic || audioDegraded) && (
@@ -1232,7 +1233,7 @@ export function M811AutonomousCreator() {
                             : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200"
                         }
                       >
-                        <strong>Audio:</strong> {activeAudioLabel}
+                        {activeAudioLabel}
                       </div>
                     )}
                     {currentJob.visualFrameQa && currentJob.visualFrameQa.status !== "SKIPPED" && (
@@ -1321,7 +1322,7 @@ export function M811AutonomousCreator() {
                               : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                           }`}
                         >
-                          TikTok Auto-Publish:{" "}
+                          Viral STEM TikTok Auto-Publish:{" "}
                           {currentJob.unifiedVerification.shouldAutoPublishToTikTok ? "Allowed" : "Blocked"}
                         </span>
                         <span className="font-mono text-[10px] text-slate-400">
@@ -1332,7 +1333,9 @@ export function M811AutonomousCreator() {
                       <p className="text-slate-400 leading-relaxed">{currentJob.unifiedVerification.summary}</p>
                     </>
                   ) : (
-                    <p className="text-slate-500">Verification report unavailable for this historical run.</p>
+                    <p className="text-slate-500">
+                      Viral STEM verification report unavailable for this historical run.
+                    </p>
                   )}
                 </div>
 

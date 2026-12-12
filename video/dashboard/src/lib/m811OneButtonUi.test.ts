@@ -633,6 +633,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Frame QA/);
     assert.match(comp, /Opening luma/);
     assert.match(comp, /Viral STEM TikTok caption & hashtags/);
+    assert.match(comp, /Viral STEM TikTok Auto-Publish:/);
+    assert.match(comp, /Viral STEM verification report unavailable/);
+    assert.match(comp, /Viral STEM format:/);
+    assert.match(comp, /Viral STEM source:/);
+    assert.match(comp, /Viral STEM evidence:/);
+    assert.match(comp, /Viral STEM warnings:/);
     assert.doesNotMatch(comp, /Mở đầu sáng/);
     assert.doesNotMatch(comp, /sẵn sàng dán/);
   });
