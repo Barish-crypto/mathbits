@@ -307,6 +307,34 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateStartedNotice(null),
       /selecting topic/
     );
+    const { formatCreateHttpNotice } = await import("./createUiLabels.js");
+    assert.match(
+      formatCreateHttpNotice({ context: "create", status: 429 }) || "",
+      /rate-limited/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "status", status: 429 }) || "",
+      /status is rate-limited/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "job_poll", status: 429 }) || "",
+      /job poll is rate-limited/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "create", status: 401 }) || "",
+      /requires sign-in/
+    );
+    assert.match(
+      formatCreateHttpNotice({ context: "create", status: 503 }) || "",
+      /temporarily unavailable/
+    );
+    assert.match(
+      formatCreateHttpNotice({
+        context: "create",
+        raw: "Failed to fetch",
+      }) || "",
+      /Cannot reach Viral STEM Create API/
+    );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
       /Viral STEM pool needed rotation/
@@ -646,26 +674,30 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create maps HTTP 429 to a Viral STEM rate-limit notice", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
+    const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /res\.status === 429/);
-    assert.match(comp, /CREATE is rate-limited/);
-    assert.match(comp, /Viral STEM Create again/);
-    assert.match(comp, /Viral STEM Create status is rate-limited/);
-    assert.match(comp, /Viral STEM Create job poll is rate-limited/);
+    assert.match(comp, /formatCreateHttpNotice/);
+    assert.match(labels, /CREATE is rate-limited/);
+    assert.match(labels, /Viral STEM Create again/);
+    assert.match(labels, /Viral STEM Create status is rate-limited/);
+    assert.match(labels, /Viral STEM Create job poll is rate-limited/);
   });
 
   it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /res\.status === 502 \|\| res\.status === 503 \|\| res\.status === 504/);
-    assert.match(comp, /temporarily unavailable/);
-    assert.match(comp, /Retry CREATE shortly/);
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", status: res\.status \}\)/);
+    assert.match(labels, /temporarily unavailable/);
+    assert.match(labels, /Retry CREATE shortly/);
   });
 
   it("Create maps HTTP 401/403 to Viral STEM sign-in notices", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /res\.status === 401 \|\| res\.status === 403/);
-    assert.match(comp, /Viral STEM Create requires sign-in/);
-    assert.match(comp, /Viral STEM Create status requires sign-in/);
-    assert.match(comp, /Viral STEM Create job poll requires sign-in/);
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(comp, /formatCreateHttpNotice/);
+    assert.match(labels, /Viral STEM Create requires sign-in/);
+    assert.match(labels, /Viral STEM Create status requires sign-in/);
+    assert.match(labels, /Viral STEM Create job poll requires sign-in/);
     assert.match(comp, /Viral STEM Create request failed/);
     assert.match(comp, /Viral STEM · N\/A/);
     assert.match(comp, /Viral STEM · SKIPPED/);
@@ -751,16 +783,20 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create humanizes viewer PERMISSION_DENIED and maintenance RESOURCE_UNAVAILABLE notices", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /PERMISSION_DENIED\|Viewers cannot trigger/);
-    assert.match(comp, /sign in as owner\/admin/);
-    assert.match(comp, /RESOURCE_UNAVAILABLE\|maintenance/);
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", raw \}/);
+    assert.match(labels, /PERMISSION_DENIED\|Viewers cannot trigger/);
+    assert.match(labels, /sign in as owner\/admin/);
+    assert.match(labels, /RESOURCE_UNAVAILABLE\|maintenance/);
   });
 
   it("Create tolerates non-JSON CREATE responses and humanizes network failures", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
+    const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /non-JSON response/);
-    assert.match(comp, /Failed to fetch\|NetworkError\|Load failed/);
-    assert.match(comp, /Cannot reach Viral STEM Create API/);
+    assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
+    assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
+    assert.match(labels, /Cannot reach Viral STEM Create API/);
   });
 
   it("Create system notice shows Esc to dismiss hint without a second button", () => {
@@ -779,9 +815,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create status poll humanizes non-JSON and network failures", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM Create status returned a non-JSON response/);
-    assert.match(comp, /Cannot reach Viral STEM Create status/);
-    assert.match(comp, /Viral STEM Create status API is temporarily unavailable/);
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
+    assert.match(labels, /Viral STEM Create status returned a non-JSON response/);
+    assert.match(labels, /Cannot reach Viral STEM Create status/);
+    assert.match(labels, /Viral STEM Create status API is temporarily unavailable/);
   });
 
   it("/create layout metadata names Viral STEM Create", () => {
@@ -996,6 +1034,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Invalid — not downloadable/);
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
+    assert.match(comp, /formatCreateHttpNotice/);
+    assert.match(comp, /CREATE submitting Viral STEM Create request/);
     assert.match(comp, /item\.visualFrameQa\.avgSceneDelta/);
     assert.match(comp, /item\.visualFrameQa\.motionDelta/);
     assert.match(comp, /opening luma/);

@@ -130,6 +130,64 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
+/** Humanize CREATE/status/job-poll HTTP and catch failures for notice strip. */
+export function formatCreateHttpNotice(params: {
+  context: "create" | "status" | "job_poll";
+  status?: number | null;
+  raw?: string | null;
+}): string | null {
+  const ctx = params.context;
+  const status = typeof params.status === "number" ? params.status : null;
+  const raw = String(params.raw || "").trim();
+  if (status === 429) {
+    if (ctx === "status") {
+      return "Viral STEM Create status is rate-limited — pausing polls for a few seconds.";
+    }
+    if (ctx === "job_poll") {
+      return "Viral STEM Create job poll is rate-limited — pausing for a few seconds.";
+    }
+    return "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again.";
+  }
+  if (status === 401 || status === 403) {
+    if (ctx === "status") {
+      return "Viral STEM Create status requires sign-in — refresh the session, then reload /create.";
+    }
+    if (ctx === "job_poll") {
+      return "Viral STEM Create job poll requires sign-in — refresh the session, then reload /create.";
+    }
+    return "Viral STEM Create requires sign-in — refresh the session, then press CREATE again.";
+  }
+  if (status === 502 || status === 503 || status === 504) {
+    if (ctx === "status") {
+      return `Viral STEM Create status API is temporarily unavailable (HTTP ${status}).`;
+    }
+    return `Viral STEM Create API is temporarily unavailable (HTTP ${status}). Retry CREATE shortly.`;
+  }
+  if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
+    if (ctx === "status") {
+      return "Cannot reach Viral STEM Create status — check the local server is running.";
+    }
+    return "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE again.";
+  }
+  if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
+    if (raw) return raw;
+    if (ctx === "status") {
+      return "Viral STEM Create status returned a non-JSON response. Retry in a moment.";
+    }
+    if (ctx === "job_poll") {
+      return "Viral STEM Create job poll returned a non-JSON response.";
+    }
+    return "Viral STEM Create returned an unexpected response — retry CREATE in a moment.";
+  }
+  if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
+    return "This account can view Viral STEM Create but cannot press CREATE — sign in as owner/admin.";
+  }
+  if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
+    return "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back.";
+  }
+  return null;
+}
+
 /** Humanize CREATE response dedupe reasons for the one-button notice strip. */
 export function formatCreateDedupeNotice(reason?: string | null): string {
   const r = String(reason || "").trim().toUpperCase();

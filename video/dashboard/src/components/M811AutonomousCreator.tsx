@@ -7,6 +7,7 @@ import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
+  formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
@@ -22,6 +23,7 @@ export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
+  formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
@@ -462,8 +464,7 @@ export function M811AutonomousCreator() {
         pollBackoffUntilRef.current = Date.now() + 5000;
         setSystemNotice({
           tone: "info",
-          message:
-            "Viral STEM Create status is rate-limited — pausing polls for a few seconds.",
+          message: formatCreateHttpNotice({ context: "status", status: 429 })!,
         });
         return;
       }
@@ -472,20 +473,16 @@ export function M811AutonomousCreator() {
         json = (await res.json()) as typeof json;
       } catch {
         throw new Error(
-          `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`
+          formatCreateHttpNotice({
+            context: "status",
+            raw: `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`,
+          }) ||
+            `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {
-        if (res.status === 401 || res.status === 403) {
-          throw new Error(
-            "Viral STEM Create status requires sign-in — refresh the session, then reload /create."
-          );
-        }
-        if (res.status === 502 || res.status === 503 || res.status === 504) {
-          throw new Error(
-            `Viral STEM Create status API is temporarily unavailable (HTTP ${res.status}).`
-          );
-        }
+        const mapped = formatCreateHttpNotice({ context: "status", status: res.status });
+        if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message || `Viral STEM Create status unavailable (HTTP ${res.status}).`
         );
@@ -500,11 +497,9 @@ export function M811AutonomousCreator() {
       void loadRevenue();
     } catch (e) {
       const raw = e instanceof Error ? e.message : String(e);
-      const message = /Failed to fetch|NetworkError|Load failed|ECONNREFUSED/i.test(raw)
-        ? "Cannot reach Viral STEM Create status — check the local server is running."
-        : raw;
       setSystemNotice({
-        message,
+        message:
+          formatCreateHttpNotice({ context: "status", raw }) || raw,
         tone: "error",
       });
     } finally {
@@ -524,8 +519,7 @@ export function M811AutonomousCreator() {
           pollBackoffUntilRef.current = Date.now() + 5000;
           setSystemNotice({
             tone: "info",
-            message:
-              "Viral STEM Create job poll is rate-limited — pausing for a few seconds.",
+            message: formatCreateHttpNotice({ context: "job_poll", status: 429 })!,
           });
           return;
         }
@@ -535,17 +529,22 @@ export function M811AutonomousCreator() {
         } catch {
           setSystemNotice({
             tone: "error",
-            message: `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
+            message:
+              formatCreateHttpNotice({
+                context: "job_poll",
+                raw: `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
+              }) ||
+              `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
           });
           return;
         }
         if (!res.ok || !json.success || !json.data) {
-          if (res.status === 401 || res.status === 403) {
-            setSystemNotice({
-              tone: "error",
-              message:
-                "Viral STEM Create job poll requires sign-in — refresh the session, then reload /create.",
-            });
+          const mapped = formatCreateHttpNotice({
+            context: "job_poll",
+            status: res.status,
+          });
+          if (mapped) {
+            setSystemNotice({ tone: "error", message: mapped });
           }
           return;
         }
@@ -619,12 +618,14 @@ export function M811AutonomousCreator() {
         json = (await res.json()) as typeof json;
       } catch {
         if (res.status === 429) {
-          throw new Error(
-            "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
-          );
+          throw new Error(formatCreateHttpNotice({ context: "create", status: 429 })!);
         }
         throw new Error(
-          `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`
+          formatCreateHttpNotice({
+            context: "create",
+            raw: `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`,
+          }) ||
+            `Viral STEM Create got a non-JSON response (HTTP ${res.status}). Check the API is up, then retry CREATE.`
         );
       }
       const errorDefaults = json.error?.details?.createDefaults;
@@ -632,21 +633,8 @@ export function M811AutonomousCreator() {
         setStatusData((prev) => (prev ? { ...prev, createDefaults: errorDefaults } : prev));
       }
       if (!res.ok || !json.success || !json.data?.job) {
-        if (res.status === 429) {
-          throw new Error(
-            "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
-          );
-        }
-        if (res.status === 401 || res.status === 403) {
-          throw new Error(
-            "Viral STEM Create requires sign-in — refresh the session, then press CREATE again."
-          );
-        }
-        if (res.status === 502 || res.status === 503 || res.status === 504) {
-          throw new Error(
-            `Viral STEM Create API is temporarily unavailable (HTTP ${res.status}). Retry CREATE shortly.`
-          );
-        }
+        const mapped = formatCreateHttpNotice({ context: "create", status: res.status });
+        if (mapped) throw new Error(mapped);
         throw new Error(
           json.error?.message || `Viral STEM Create request failed (HTTP ${res.status}).`
         );
@@ -679,18 +667,8 @@ export function M811AutonomousCreator() {
       if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
         message =
           "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool; try again shortly.";
-      } else if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
-        message =
-          "This account can view Viral STEM Create but cannot press CREATE — sign in as owner/admin.";
-      } else if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
-        message =
-          "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back.";
-      } else if (/Failed to fetch|NetworkError|Load failed|ECONNREFUSED|network/i.test(raw)) {
-        message =
-          "Cannot reach Viral STEM Create API — check the local server is running, then press CREATE again.";
-      } else if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
-        message =
-          "Viral STEM Create returned an unexpected response — retry CREATE in a moment.";
+      } else {
+        message = formatCreateHttpNotice({ context: "create", raw }) || raw;
       }
       setSystemNotice({
         tone: "error",
@@ -953,18 +931,22 @@ export function M811AutonomousCreator() {
                   ? "CREATE disabled — Viral STEM Create paused for maintenance"
                   : loadingStatus
                     ? "CREATE disabled — loading Viral STEM Create status"
-                    : isRunning
-                      ? `CREATE running: ${currentStageLabel}`
-                      : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
+                    : submitting
+                      ? "CREATE submitting Viral STEM Create request"
+                      : isRunning
+                        ? `CREATE running: ${currentStageLabel}`
+                        : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
                   ? "Viral STEM Create paused for maintenance"
                   : loadingStatus
                     ? "Loading Viral STEM Create status…"
-                    : isRunning
-                      ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
-                      : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
+                    : submitting
+                      ? "Submitting Viral STEM Create…"
+                      : isRunning
+                        ? `Viral STEM running: ${currentStageLabel} (${formattedElapsed})`
+                        : "Press CREATE for Viral STEM 9:16 · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
