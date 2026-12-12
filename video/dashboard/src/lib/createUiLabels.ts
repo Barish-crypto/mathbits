@@ -43,6 +43,20 @@ export function formatCreateContentFormatLabel(
   return null;
 }
 
+/** Compact Create mix label for myth / quiz / number pool composition. */
+export function formatCreateViralFormatMixLabel(counts?: {
+  myth_vs_fact?: number;
+  quiz_reveal?: number;
+  surprising_number?: number;
+} | null): string | null {
+  if (!counts) return null;
+  const myth = Number(counts.myth_vs_fact) || 0;
+  const quiz = Number(counts.quiz_reveal) || 0;
+  const number = Number(counts.surprising_number) || 0;
+  if (myth + quiz + number <= 0) return null;
+  return `${myth} myth · ${quiz} quiz · ${number} number`;
+}
+
 /** Idle Create viral-pool pill: remaining vs total, with rotation honesty at 0. */
 export function formatCreateViralPoolLabel(params: {
   viralTopicsCount: number;

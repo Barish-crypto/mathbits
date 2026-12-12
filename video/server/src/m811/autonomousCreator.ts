@@ -30,6 +30,7 @@ import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBou
 import {
   AUTONOMOUS_CURATED_CATALOG,
   VIRAL_CURATED_TOPICS,
+  auditViralCuratedTopicRegistry,
   conductAutonomousResearch,
   resolveM811AudioMode,
   resolveM811PreferViral,
@@ -360,6 +361,7 @@ export class M811AutonomousCreatorService {
     const viralRemainingTopicsCount = VIRAL_CURATED_TOPICS.filter(
       (e) => !producedSet.has(e.topic.toLowerCase())
     ).length;
+    const viralFormatCounts = auditViralCuratedTopicRegistry().counts;
 
     return {
       schemaVersion: M811_SCHEMA_VERSION,
@@ -379,6 +381,7 @@ export class M811AutonomousCreatorService {
         defaultAudioMode,
         viralTopicsCount,
         viralRemainingTopicsCount,
+        viralFormatCounts,
       },
     };
   }

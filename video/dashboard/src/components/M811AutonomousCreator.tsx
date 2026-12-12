@@ -6,6 +6,7 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
 } from "@/lib/createUiLabels";
@@ -13,6 +14,7 @@ import {
 export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
 } from "@/lib/createUiLabels";
@@ -223,6 +225,11 @@ interface M811StatusPayload {
     defaultAudioMode: "music_only" | "voice_and_music" | string;
     viralTopicsCount: number;
     viralRemainingTopicsCount?: number;
+    viralFormatCounts?: {
+      myth_vs_fact: number;
+      quiz_reveal: number;
+      surprising_number: number;
+    };
   };
 }
 
@@ -765,20 +772,30 @@ export function M811AutonomousCreator() {
             Audio: {activeAudioLabel}
           </span>
           {statusData?.createDefaults?.preferViralFormats && (
-            <span
-              data-testid="m811-create-viral-pool-pill"
-              className={
-                typeof statusData.createDefaults.viralRemainingTopicsCount === "number" &&
-                statusData.createDefaults.viralRemainingTopicsCount <= 0
-                  ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
-                  : "rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
-              }
-            >
-              {formatCreateViralPoolLabel({
-                viralTopicsCount: statusData.createDefaults.viralTopicsCount,
-                viralRemainingTopicsCount: statusData.createDefaults.viralRemainingTopicsCount,
-              })}
-            </span>
+            <>
+              <span
+                data-testid="m811-create-viral-pool-pill"
+                className={
+                  typeof statusData.createDefaults.viralRemainingTopicsCount === "number" &&
+                  statusData.createDefaults.viralRemainingTopicsCount <= 0
+                    ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
+                    : "rounded-full border border-violet-800/70 bg-violet-950/50 px-3 py-1 text-violet-200"
+                }
+              >
+                {formatCreateViralPoolLabel({
+                  viralTopicsCount: statusData.createDefaults.viralTopicsCount,
+                  viralRemainingTopicsCount: statusData.createDefaults.viralRemainingTopicsCount,
+                })}
+              </span>
+              {formatCreateViralFormatMixLabel(statusData.createDefaults.viralFormatCounts) && (
+                <span
+                  data-testid="m811-create-viral-mix-pill"
+                  className="rounded-full border border-slate-700/80 bg-slate-900/80 px-3 py-1 text-slate-300"
+                >
+                  {formatCreateViralFormatMixLabel(statusData.createDefaults.viralFormatCounts)}
+                </span>
+              )}
+            </>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
             Brand: MathBits
