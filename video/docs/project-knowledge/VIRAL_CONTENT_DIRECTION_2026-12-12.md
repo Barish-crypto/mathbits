@@ -31,7 +31,7 @@ Domains covered across the 35 curated specs:
 - **Duration & Pacing**: Fixed **18 seconds** (`agentDurationTargetSec = 18`), split into **3 scenes × 6 seconds** (`curatedStemRegistry.ts`).
 - **Visual Style**: 1080×1920 (9:16), 60 FPS dark-mode animated 2D STEM motion graphics (`viralMotionRenderer.py`). Each scene displays: domain badge, 2-line top hook header (`getViralHookLines`), animated diagram stage (Scene 0: topic archetype → Scene 1: process chain → Scene 2: concept map), 3 metric `statPills`, 3 bullet `conceptCards`, `KEY:` formula footer, and 2-line bottom Vietnamese captions.
 - **Audio / Narration (Safe Fast update)**: Viral curated topics default to `voice_and_music` (Edge TTS `vi-VN-HoaiMyNeural` + ducked BGM + transition SFX). Explainers remain `music_only` unless `M811_AUDIO_MODE` / explicit opt overrides.
-- **Narrative Structure**: Baseline catalog still uses textbook explainer arcs; **18 viral specs** now use format-specific 3-beat boards (`myth_vs_fact` / `quiz_reveal` / `surprising_number`).
+- **Narrative Structure**: Baseline catalog still uses textbook explainer arcs; **27 viral specs** now use format-specific 3-beat boards (`myth_vs_fact` / `quiz_reveal` / `surprising_number`).
 - **Agent Script/Storyboard Pipeline (Safe Fast)**: All 9 agents + M89 exporter are format-aware (Manager 3-beat/~18s, curated script/storyboard/research fallbacks, Growth hashtags, QA viral gates, compact renderer badges).
 
 ### 1.3 Why Current Videos May Underperform *(Hypotheses)*
@@ -40,7 +40,7 @@ Domains covered across the 35 curated specs:
 2. **Hypothesis — Weak first 2 seconds (no curiosity gap)**: Many `getViralHookLines` entries read like lecture subtitles (*"Bài toán Cái túi: Quy hoạch động tối ưu giá trị..."*, *"Bên trong pin Thể Rắn..."*) instead of creating immediate tension or an unresolved question in ≤ 2 seconds.
 3. **Hypothesis — Format fatigue across the channel**: Running 35+ topics through the identical "1. Definition → 2. Formula → 3. Applications" template makes consecutive uploads feel visually and structurally repetitive.
 4. **Hypothesis — High reading load in `music_only` mode**: Because there is no voiceover by default, dense technical opening sentences compete with 3 stat pills, 3 cards, and a `KEY:` formula within 6 seconds.
-5. **Minor typography debt in legacy specs**: Several older entries in `curatedStemRegistry.ts` still use ASCII `~` before numbers (`~100 vòng/giây`, `~50 kg ATP/ngày`, `~1 ms`, `~150 triệu °C`) in raw spec text; new formats should enforce `≈` or Vietnamese wording (`khoảng`) at the source.
+5. **Minor typography debt in legacy specs**: ASCII `~` approx marks before numbers in `curatedStemRegistry.ts` were scrubbed to `≈` (distributional `X̄ ~ N(...)` kept). Prefer `≈` or `khoảng` for new copy.
 
 ---
 

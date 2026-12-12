@@ -137,7 +137,7 @@ const DIAGRAM_TYPE_BY_ID: Record<string, CuratedDiagramType> = {
 export function resolveCuratedDiagramType(spec: CuratedStemTopicSpec | null): CuratedDiagramType {
   // Only the Huffman spec may draw the Huffman tree. Everything else without a dedicated
   // archetype gets the generic concept map (previously it silently drew a fixed Huffman
-  // tree with invented "A:45%" data on ~half of all autonomous topics).
+  // tree with invented "A:45%" data on about half of all autonomous topics).
   if (!spec) return GENERIC_DIAGRAM_TYPE;
   return spec.diagramType ?? DIAGRAM_TYPE_BY_ID[spec.id] ?? GENERIC_DIAGRAM_TYPE;
 }
@@ -304,7 +304,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /bloom\s*filter/i,
     domain: "algorithms",
     keyFormula: "KEY: p ≈ (1 - e^(-kn/m))^k  |  Tra cứu O(k) — 0% âm tính giả",
-    statPills: [["TỐC ĐỘ", "O(k) — ~1 ms"], ["ÂM TÍNH GIẢ", "0% (Tuyệt đối)"], ["BỘ NHỚ", "Giảm > 90% RAM"]],
+    statPills: [["TỐC ĐỘ", "O(k) — ≈1 ms"], ["ÂM TÍNH GIẢ", "0% (Tuyệt đối)"], ["BỘ NHỚ", "Giảm > 90% RAM"]],
     scenes: [
       {
         title: "1. Mảng m bit & k hàm băm siêu nhỏ gọn",
@@ -315,7 +315,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       {
         title: "2. Quy tắc vàng: Không có là CHẮC CHẮN không!",
         purpose: "Chỉ cần 1 bit bằng 0 thì chắc chắn chưa tồn tại; toàn bit 1 có thể trùng nhỏ.",
-        script: "Khi kiểm tra: hễ 1 bit bằng 0 thì chắc chắn 100% chưa tồn tại. Nếu cả k bit đều 1, có thể tồn tại với tỉ lệ nhầm rất nhỏ (~1%).",
+        script: "Khi kiểm tra: hễ 1 bit bằng 0 thì chắc chắn 100% chưa tồn tại. Nếu cả k bit đều 1, có thể tồn tại với tỉ lệ nhầm rất nhỏ (≈1%).",
         cards: ["1 bit = 0 => CHẮC CHẮN không có (0% âm tính giả)", "Cả k bit = 1 => Có thể tồn tại (dương tính giả nhỏ)", "Tối ưu số hàm băm: k = (m/n) · ln(2)"],
       },
       {
@@ -384,20 +384,20 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "consistent_hashing",
     match: /consistent\s*hashing/i,
     domain: "algorithms",
-    keyFormula: "KEY: Dữ liệu di chuyển khi thêm/bớt server ≈ K / N (thay vì ~(N-1)/N)",
-    statPills: [["HASH % N CŨ", "Lệch ~(N-1)/N"], ["CONSISTENT HASH", "Chỉ dời ~K/N"], ["VIRTUAL NODES", "Cân bằng tải"]],
+    keyFormula: "KEY: Dữ liệu di chuyển khi thêm/bớt server ≈ K / N (thay vì ≈(N-1)/N)",
+    statPills: [["HASH % N CŨ", "Lệch ≈(N-1)/N"], ["CONSISTENT HASH", "Chỉ dời ≈K/N"], ["VIRTUAL NODES", "Cân bằng tải"]],
     scenes: [
       {
         title: "1. Thảm họa hash(key) % N khi 1 server chết!",
-        purpose: "Khi đổi N thành N-1, đa số khóa (tới ~(N-1)/N) đổi vị trí làm sập cache hàng loạt.",
+        purpose: "Khi đổi N thành N-1, đa số khóa (tới ≈(N-1)/N) đổi vị trí làm sập cache hàng loạt.",
         script: "Nếu chia dữ liệu bằng hash(key) chia lấy dư N, chỉ cần 1 máy chủ sập là tới 75–90% khóa bị lệch chỗ — gây bão truy vấn vào database!",
-        cards: ["Đổi hash(key) % 4 sang % 3 làm lệch tới 75% số khóa", "Với N máy, thêm hoặc bớt 1 máy làm xáo trộn ~(N-1)/N cache", "Hàng triệu request dội thẳng vào DB gây sập dây chuyền"],
+        cards: ["Đổi hash(key) % 4 sang % 3 làm lệch tới 75% số khóa", "Với N máy, thêm hoặc bớt 1 máy làm xáo trộn ≈(N-1)/N cache", "Hàng triệu request dội thẳng vào DB gây sập dây chuyền"],
       },
       {
         title: "2. Vòng băm 0..2^32-1: Dữ liệu đi theo chiều kim đồng hồ",
         purpose: "Cả server lẫn khóa đều băm lên cùng 1 vòng tròn; khóa thuộc về server gần nhất.",
         script: "Consistent Hashing đặt cả server lẫn khóa lên vòng tròn băm. Mỗi khóa chạy theo chiều kim đồng hồ tới server đầu tiên nó gặp!",
-        cards: ["Băm cả Server và Key lên vòng 0 đến 2^32 - 1", "Mỗi Key thuộc về Server gần nhất theo chiều kim đồng hồ", "Xóa 1 Server chỉ ảnh hưởng trung bình ~1/N lượng khóa lân cận"],
+        cards: ["Băm cả Server và Key lên vòng 0 đến 2^32 - 1", "Mỗi Key thuộc về Server gần nhất theo chiều kim đồng hồ", "Xóa 1 Server chỉ ảnh hưởng trung bình ≈1/N lượng khóa lân cận"],
       },
       {
         title: "3. Nút ảo (Virtual Nodes) trong DynamoDB & CDN",
@@ -414,7 +414,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /monte\s*carlo/i,
     domain: "mathematics",
     keyFormula: "KEY: π ≈ 4 · (N_trong / N_tổng)  |  Sai số chuẩn O(1 / √N)",
-    statPills: [["CÔNG THỨC", "π ≈ 4·(N_in/N)"], ["HỘI TỤ", "Sai số ~ 1/√N"], ["ỨNG DỤNG", "Tài chính & Vật lý"]],
+    statPills: [["CÔNG THỨC", "π ≈ 4·(N_in/N)"], ["HỘI TỤ", "Sai số ≈ 1/√N"], ["ỨNG DỤNG", "Tài chính & Vật lý"]],
     scenes: [
       {
         title: "1. Ném phi tiêu ngẫu nhiên để tính số Pi!",
@@ -426,7 +426,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Luật số lớn: Càng nhiều mẫu càng sát 3.14159",
         purpose: "Kiểm tra x² + y² <= 1 trên hàng triệu điểm; sai số giảm theo 1/√N.",
         script: "Rải ngẫu nhiên N điểm và đếm số điểm thỏa x² + y² nhỏ hơn 1. Nhân tỉ lệ với 4: ở 1 triệu điểm, kết quả hội tụ sát 3.1416!",
-        cards: ["Kiểm tra nhanh từng điểm: x² + y² <= 1", "N = 10.000 => sai số ~0.01; N = 1.000.000 => ~0.001", "Muốn chính xác gấp 10 lần cần tăng mẫu gấp 100 lần"],
+        cards: ["Kiểm tra nhanh từng điểm: x² + y² <= 1", "N = 10.000 => sai số ≈0.01; N = 1.000.000 => ≈0.001", "Muốn chính xác gấp 10 lần cần tăng mẫu gấp 100 lần"],
       },
       {
         title: "3. Vũ khí giải tích phân nhiều chiều & định giá rủi ro",
@@ -507,7 +507,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Ranh giới phức tạp vô hạn — Phóng to mãi không hết!",
         purpose: "Đường biên có số chiều Hausdorff bằng 2, chứa vô số bản sao Mandelbrot thu nhỏ.",
         script: "Phóng to đường biên lên 1 tỷ lần hay 10 mũ 100 lần, những hình xoắn ốc và bản sao Mandelbrot tí hon vẫn tiếp tục nở ra vô tận!",
-        cards: ["Màu sắc ngoài rìa phản ánh số bước trước khi thoát |z| > 2", "Ranh giới có cấu trúc tự đồng dạng ở mọi tỷ lệ phóng đại", "Đường biên dài vô hạn bao quanh diện tích hữu hạn (~1.506)"],
+        cards: ["Màu sắc ngoài rìa phản ánh số bước trước khi thoát |z| > 2", "Ranh giới có cấu trúc tự đồng dạng ở mọi tỷ lệ phóng đại", "Đường biên dài vô hạn bao quanh diện tích hữu hạn (≈1.506)"],
       },
       {
         title: "3. Hình học Fractal trong Tự nhiên & Công nghệ",
@@ -594,7 +594,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
       {
         title: "3. Không phải viễn tưởng: Hạt Muon & Định vị GPS!",
-        purpose: "Không hiệu chỉnh thuyết tương đối, GPS sẽ lệch tới ~11 km chỉ sau 1 ngày.",
+        purpose: "Không hiệu chỉnh thuyết tương đối, GPS sẽ lệch tới ≈11 km chỉ sau 1 ngày.",
         script: "Vệ tinh GPS bay 14.000 km/h làm đồng hồ chạy chậm 7 micro-giây mỗi ngày. Nếu không chỉnh theo Einstein, bản đồ GPS sẽ sai lệch hàng km!",
         cards: ["Hạt Muon vũ trụ sống lâu hơn 10x khi lao xuống mặt đất", "Đồng hồ nguyên tử trên máy bay & vệ tinh xác nhận trực tiếp", "GPS hiệu chỉnh cả Tương đối hẹp (-7 μs) & Rộng (+45 μs)/ngày"],
       },
@@ -671,7 +671,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Rào cản Coulomb & 'Lồng từ trường' 150 triệu độ C",
         purpose: "Hai hạt nhân cùng mang điện dương đẩy nhau cực mạnh nên cần Plasma 150 triệu °C.",
         script: "Hai hạt nhân đều dương nên đẩy nhau dữ dội. Để thắng lực đẩy đó, lò Tokamak nung khí thành Plasma 150 triệu độ C rồi giữ lơ lửng bằng nam châm siêu dẫn!",
-        cards: ["Lực đẩy tĩnh điện Coulomb ngăn hạt nhân lại gần", "Nung Plasma ~150 triệu °C (gấp 10x tâm Mặt Trời)", "Từ trường Tokamak (ITER) giữ Plasma không chạm thành lò"],
+        cards: ["Lực đẩy tĩnh điện Coulomb ngăn hạt nhân lại gần", "Nung Plasma ≈150 triệu °C (gấp 10x tâm Mặt Trời)", "Từ trường Tokamak (ITER) giữ Plasma không chạm thành lò"],
       },
       {
         title: "3. Nguồn điện sạch không CO2 và không lo tan chảy lõi",
@@ -935,13 +935,13 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /solid-?state\s*battery|lithium\s*ion/i,
     domain: "chemistry",
     keyFormula: "KEY: Anode Li kim loại | Điện phân rắn (Li+ đi qua) | Cathode oxit",
-    statPills: [["MẬT ĐỘ NĂNG LƯỢNG", "~400–500 Wh/kg"], ["AN TOÀN", "Không lỏng dễ cháy"], ["SẠC NHANH", "10–80% ~10–15 phút"]],
+    statPills: [["MẬT ĐỘ NĂNG LƯỢNG", "≈400–500 Wh/kg"], ["AN TOÀN", "Không lỏng dễ cháy"], ["SẠC NHANH", "10–80% ≈10–15 phút"]],
     scenes: [
       {
         title: "1. Pin Li-ion thường dùng chất lỏng dễ cháy & dễ mọc gai!",
         purpose: "Chất điện phân lỏng hữu cơ dễ bắt lửa và không chặn được tinh thể nhánh cây (dendrite).",
         script: "Pin Lithium-ion hiện nay dùng dung dịch điện phân lỏng dễ cháy. Khi sạc nhanh, các 'gai kim loại' dendrite có thể đâm xuyên màng ngăn gây chập nổ!",
-        cards: ["Pin truyền thống: Anode than chì + điện phân lỏng hữu cơ", "Mật độ năng lượng chạm trần ~250–300 Wh/kg", "Nhánh cây Lithium (Dendrite) gây đoản mạch & cháy pin"],
+        cards: ["Pin truyền thống: Anode than chì + điện phân lỏng hữu cơ", "Mật độ năng lượng chạm trần ≈250–300 Wh/kg", "Nhánh cây Lithium (Dendrite) gây đoản mạch & cháy pin"],
       },
       {
         title: "2. Pin thể rắn: Thay chất lỏng bằng gốm/sulfide dẫn ion Li+!",
@@ -980,7 +980,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Giữ sự sống trên Trái Đất & Dán chặt xoắn kép DNA!",
         purpose: "Liên kết Hydro giúp nước sôi ở 100°C (thay vì -80°C) và giữ ổn định protein, DNA.",
         script: "Không có liên kết Hydro, nước sẽ bốc hơi ở âm 80°C, đại dương đóng băng từ đáy lên và hai mạch xoắn kép DNA cũng chẳng thể dính vào nhau!",
-        cards: ["Không có liên kết H: H2O sẽ sôi ở ~ -80°C như H2S!", "Sức căng bề mặt & mao dẫn đưa nước lên đỉnh cây cao 100m", "Giữ ổn định cấu trúc xoắn kép DNA (A=T, G≡C) & protein"],
+        cards: ["Không có liên kết H: H2O sẽ sôi ở ≈ −80°C như H2S!", "Sức căng bề mặt & mao dẫn đưa nước lên đỉnh cây cao 100m", "Giữ ổn định cấu trúc xoắn kép DNA (A=T, G≡C) & protein"],
       },
     ],
   },
@@ -995,7 +995,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "1. Dùng dòng điện một chiều xé đôi phân tử nước H₂O!",
         purpose: "Phản ứng tách nước thu nhiệt mạnh nên cần nguồn điện DC vượt quá thế phân giải 1.23 V.",
         script: "Phân tử nước cực kỳ bền vững. Nhưng khi đưa dòng điện một chiều vượt ngưỡng 1.23 V qua nước có chất điện ly, điện năng trực tiếp tách H2O thành khí Hydro và Oxy!",
-        cards: ["Phương trình tổng: 2H₂O → 2H₂ (cực âm) + O₂ (cực dương)", "Nước tinh khiết dẫn điện kém → thêm ít chất điện ly", "Thế lý thuyết 1.23 V (thực tế ~1.8–2.0 V do quá thế)"],
+        cards: ["Phương trình tổng: 2H₂O → 2H₂ (cực âm) + O₂ (cực dương)", "Nước tinh khiết dẫn điện kém → thêm ít chất điện ly", "Thế lý thuyết 1.23 V (thực tế ≈1.8–2.0 V do quá thế)"],
       },
       {
         title: "2. Hai điện cực: Thể tích Hydro luôn GẤP ĐÔI Oxy!",
@@ -1007,7 +1007,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Hydro Xanh & Tạo Oxy cho Trạm Vũ trụ ISS!",
         purpose: "Lưu trữ điện mặt trời/gió thành nhiên liệu Hydro sạch và nuôi phi hành gia ngoài không gian.",
         script: "Khi chạy bằng điện mặt trời hoặc điện gió, điện phân tạo ra 'Hydro Xanh' không phát thải carbon — và chính công nghệ này đang tạo Oxy thở trên Trạm Vũ trụ ISS!",
-        cards: ["Hydro Xanh lưu trữ điện gió & điện mặt trời dư thừa", "Cung cấp Oxy hô hấp liên tục cho phi hành gia trên ISS", "Điện phân màng PEM đạt hiệu suất thương mại ~65–75%"],
+        cards: ["Hydro Xanh lưu trữ điện gió & điện mặt trời dư thừa", "Cung cấp Oxy hô hấp liên tục cho phi hành gia trên ISS", "Điện phân màng PEM đạt hiệu suất thương mại ≈65–75%"],
       },
     ],
   },
@@ -1195,7 +1195,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Cửa sập 1 chiều: Tính k·G mất 1 ms, tìm ngược k mất tỷ năm!",
         purpose: "Bài toán Logarit rời rạc trên đường cong Elliptic (ECDLP) khó hơn phân tích thừa số RSA nhiều.",
         script: "Cho khóa bí mật k, tính khóa công khai Q = k nhân G chỉ tốn 1 mili-giây. Nhưng biết Q và G mà tìm ngược số lần nhảy k thì siêu máy tính cũng bó tay!",
-        cards: ["Nhân nhanh Double-and-Add tính k·G chỉ trong ~256 bước", "Tìm k từ Q = k·G (ECDLP) tốn độ phức tạp hàm mũ O(√n)", "Khóa ECC 256-bit đạt độ an toàn ngang khóa RSA 3072-bit!"],
+        cards: ["Nhân nhanh Double-and-Add tính k·G chỉ trong ≈256 bước", "Tìm k từ Q = k·G (ECDLP) tốn độ phức tạp hàm mũ O(√n)", "Khóa ECC 256-bit đạt độ an toàn ngang khóa RSA 3072-bit!"],
       },
       {
         title: "3. Khóa nhỏ gấp 12 lần — Bảo vệ Bitcoin, SSH & Điện thoại!",
@@ -1222,7 +1222,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Xác minh 1 giao dịch trong 1 triệu bản ghi chỉ bằng 20 mã băm!",
         purpose: "Merkle Proof chỉ cần log2(N) nút anh em dọc đường lên gốc thay vì tải toàn bộ dữ liệu.",
         script: "Muốn kiểm tra 1 giao dịch trong 1 triệu giao dịch? Bạn không cần tải cả triệu bản ghi — chỉ cần đúng 20 mã băm anh em (log2 của 1 triệu) để đối chiếu với Merkle Root!",
-        cards: ["Đường dẫn Merkle Proof chỉ gồm log2(N) mã băm anh em", "1.000.000 giao dịch => chỉ cần ~20 mã băm (~640 byte!)", "Kiểm tra độc lập trong vài micro-giây trên điện thoại"],
+        cards: ["Đường dẫn Merkle Proof chỉ gồm log2(N) mã băm anh em", "1.000.000 giao dịch => chỉ cần ≈20 mã băm (≈640 byte!)", "Kiểm tra độc lập trong vài micro-giây trên điện thoại"],
       },
       {
         title: "3. Trụ cột toàn vẹn dữ liệu của Bitcoin, Git & BitTorrent",
