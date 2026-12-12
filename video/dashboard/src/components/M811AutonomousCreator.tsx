@@ -3173,14 +3173,14 @@ export function M811AutonomousCreator() {
                                         ? "Valid 9:16 CREATE TikTok enabled"
                                         : "Valid 9:16 CREATE TikTok auto-publish disabled"),
                                   item.tiktokAutoPublish.privacyLevel
-                                    ? `privacy ${
+                                    ? `CREATE privacy ${
                                         formatCreateTikTokPrivacyLabel(
                                           item.tiktokAutoPublish.privacyLevel
                                         ) || item.tiktokAutoPublish.privacyLevel
                                       }`
                                     : null,
                                   item.tiktokAutoPublish.publishId
-                                    ? `id ${item.tiktokAutoPublish.publishId}`
+                                    ? `CREATE TikTok ID ${item.tiktokAutoPublish.publishId}`
                                     : null,
                                   typeof item.tiktokAutoPublish.coverApplied === "boolean"
                                     ? item.tiktokAutoPublish.coverApplied
