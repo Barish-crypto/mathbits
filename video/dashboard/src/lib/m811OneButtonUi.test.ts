@@ -979,6 +979,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /formatCreateModelEngineLabel\(\s*currentJob\.grokVisionQa\.provider/
     );
+    assert.match(comp, /data-testid="m811-create-verifier-severity-counts"/);
+    assert.match(comp, /High \{currentJob\.unifiedVerification\.highCount\}/);
+    assert.match(comp, /High \$\{currentJob\.grokVisionQa\.highCount\} · Medium/);
     assert.match(comp, /data-testid="m811-create-vision-findings"/);
     assert.match(comp, /Vision QA findings/);
     assert.match(comp, /grokVisionQa\.findings/);

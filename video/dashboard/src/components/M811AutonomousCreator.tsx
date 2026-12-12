@@ -2118,8 +2118,13 @@ export function M811AutonomousCreator() {
                             ? "TikTok allowed"
                             : "TikTok blocked"}
                         </span>
-                        <span className="font-mono text-[10px] text-slate-400">
-                          H:{currentJob.unifiedVerification.highCount} M:{currentJob.unifiedVerification.mediumCount} L:
+                        <span
+                          data-testid="m811-create-verifier-severity-counts"
+                          className="font-mono text-[10px] text-slate-400"
+                          title="Viral STEM verifier issue severity counts"
+                        >
+                          High {currentJob.unifiedVerification.highCount} · Medium{" "}
+                          {currentJob.unifiedVerification.mediumCount} · Low{" "}
                           {currentJob.unifiedVerification.lowCount}
                         </span>
                       </div>
@@ -2238,7 +2243,7 @@ export function M811AutonomousCreator() {
                           {currentJob.grokVisionQa.findings.length} Viral STEM finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
                           {currentJob.grokVisionQa.findings.length > 0
-                            ? ` (H:${currentJob.grokVisionQa.highCount} M:${currentJob.grokVisionQa.mediumCount} L:${currentJob.grokVisionQa.lowCount})`
+                            ? ` (High ${currentJob.grokVisionQa.highCount} · Medium ${currentJob.grokVisionQa.mediumCount} · Low ${currentJob.grokVisionQa.lowCount})`
                             : ""}
                         </span>
                       </div>
