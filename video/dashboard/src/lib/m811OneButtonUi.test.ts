@@ -489,7 +489,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         context: "create",
         raw: "Failed to fetch",
       }) || "",
-      /Cannot reach Viral STEM Create API.*press CREATE for a fresh job/
+      /Cannot reach Viral STEM job API.*press CREATE for a fresh job/
     );
     assert.match(
       formatCreateHttpNotice({
@@ -1054,7 +1054,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /retry CREATE for a fresh job/);
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create"/);
     assert.match(labels, /Failed to fetch\|NetworkError\|Load failed/);
-    assert.match(labels, /Cannot reach Viral STEM Create API.*press CREATE for a fresh job/);
+    assert.match(labels, /Cannot reach Viral STEM job API.*press CREATE for a fresh job/);
   });
 
   it("Create system notice shows Esc to dismiss hint without a second button", () => {
@@ -1081,16 +1081,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
     assert.match(
       labels,
-      /Viral STEM Create status returned a non-JSON response — retry job status in a moment/
+      /Viral STEM job status returned a non-JSON response — retry job status in a moment/
     );
     assert.match(comp, /retry job status in a moment/);
     assert.match(
       labels,
-      /Cannot reach Viral STEM Create status — check the local server is running to resume job status/
+      /Cannot reach Viral STEM job status — check the local server is running to resume job status/
     );
     assert.match(
       labels,
-      /Viral STEM Create status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
+      /Viral STEM job status API is temporarily unavailable \(HTTP \$\{status\}\) — job status will retry shortly/
     );
   });
 
