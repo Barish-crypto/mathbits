@@ -27,6 +27,24 @@ export interface ScriptwriterInput {
   lessonPatches?: string[];
 }
 
+/** FreeLLM craft note so live scripts keep the curated viral beat. */
+export function buildViralScriptFormatHint(
+  topic: string,
+  contentFormat?: CuratedContentFormat
+): string {
+  const format = contentFormat ?? findCuratedStemSpec(topic)?.contentFormat;
+  if (format === "myth_vs_fact") {
+    return `\nViral STEM myth_vs_fact: hook ≤2s must bust the myth (SAI!/FALSE!); body = formula+SI; CTA = everyday payoff. No generic tips.`;
+  }
+  if (format === "quiz_reveal") {
+    return `\nViral STEM quiz_reveal: hook ≤2s is an A-vs-B bet with ?; body reveals answer + law; CTA = general rule. No generic tips.`;
+  }
+  if (format === "surprising_number") {
+    return `\nViral STEM surprising_number: hook ≤2s leads with the shocking magnitude; body = governing formula; CTA = human-scale payoff. No generic tips.`;
+  }
+  return "";
+}
+
 /** Deterministic viral STEM fallback: curated hook + scene scripts (never generic self-help tips). */
 export function buildCuratedViralScriptFallback(
   topic: string,
@@ -87,13 +105,14 @@ export interface ScriptwriterOutput {
 
 export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, ScriptwriterOutput> {
   name = "ScriptwriterAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 90000;
   maxRetries = 3;
 
   protected async executeInternal(input: ScriptwriterInput, ctx: AgentContext): Promise<ScriptwriterOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const research = (input.research || "").slice(0, 600);
+    const viralFormatHint = buildViralScriptFormatHint(input.topic, input.contentFormat);
     let hints = input.promptHints;
     if (!hints?.scriptHint) {
       try {
@@ -116,6 +135,7 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
       .slice(0, 6)
       .join(" | ");
     const craft =
+      viralFormatHint +
       (hints?.scriptHint ? `\nCraft guidance (sanitized): ${hints.scriptHint.slice(0, 360)}` : "") +
       (lessonBit ? `\nPrior QA lessons (apply): ${lessonBit.slice(0, 500)}` : "");
     const hookCraft = hints?.hookHint ? `\nHook guidance: ${hints.hookHint.slice(0, 200)}` : "";

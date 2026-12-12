@@ -29,6 +29,7 @@ import {
 import {
   ScriptwriterAgent,
   buildCuratedViralScriptFallback,
+  buildViralScriptFormatHint,
 } from "../agents/scriptwriter.js";
 import {
   StoryboardAgent,
@@ -681,6 +682,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(!/trì hoãn|mẹo tiếp theo|5 phút/i.test(built!.body));
       assert.ok(/8\.69|rơi tự do|89%/i.test(built!.body));
       assert.equal(buildCuratedViralScriptFallback("Huffman Coding Compression", "vi", "", 18), null);
+      assert.match(buildViralScriptFormatHint("ISS Microgravity Myth", "myth_vs_fact"), /myth_vs_fact|SAI!/i);
+      assert.match(buildViralScriptFormatHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal"), /quiz_reveal|A-vs-B/i);
+      assert.match(
+        buildViralScriptFormatHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number"),
+        /surprising_number|shocking magnitude/i
+      );
+      assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new ScriptwriterAgent();
       const myth = await agent.execute(
