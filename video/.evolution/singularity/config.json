@@ -1,8 +1,8 @@
 {
-  "mode": "singularity-lite",
-  "profile": "safe_fast",
+  "mode": "singularity-real",
+  "profile": "singularity_real",
   "armed": true,
-  "intervalSeconds": 120,
+  "intervalSeconds": 180,
   "improvementsPerWave": 1,
   "scope": [
     "C:/Project/video",
@@ -17,7 +17,8 @@
     "paid spend",
     "enable M811_XAI_VISION_PAID without user ask",
     "remove kill switch",
-    "disable quality gates"
+    "disable quality gates",
+    "unbounded privilege expansion"
   ],
   "priorityTargets": [
     "revenue_mode_1_plus_3",
@@ -38,14 +39,19 @@
     "funnelEnv": "M811_FUNNEL_PRODUCT_URL",
     "docs": "C:/Project/video/docs/project-knowledge/REVENUE_MODE_1_PLUS_3.md"
   },
+  "closedLoop": {
+    "enabled": true,
+    "minEvidenceSignals": 1,
+    "scoreThreshold": 40
+  },
   "killSwitchPhrases": [
     "tạm dừng",
     "pause",
     "stop singularity",
     "stop loop"
   ],
-  "honestLabel": "braked auto-improve (NOT technological singularity)",
+  "honestLabel": "Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T02:22:00.000Z",
-  "notes": "2026-12-12 refresh: Grok/xAI Vision off by default; Revenue Mode 1+3 active; single Safe Fast loop; free/local QA preferred."
+  "updatedAt": "2026-12-12T02:29:00.000Z",
+  "notes": "Upgraded from Safe Fast lite ticks to evidence-ranked wave planning via singularityEngine.ts. Kill switch retained. No paid Grok. No Stripe live charges."
 }

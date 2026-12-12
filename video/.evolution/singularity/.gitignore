@@ -1,2 +1,5 @@
 # Runtime loop PID/status — regenerated when armed
 loop.json
+latest_plan.json
+plans.jsonl
+

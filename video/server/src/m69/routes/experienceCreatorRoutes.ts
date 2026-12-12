@@ -579,6 +579,25 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     }
   }
 
+  // ── Skill 15 Singularity Real (braked closed-loop) ──
+  if (path === "/api/v1/singularity/status" && method === "GET") {
+    const { getSingularityStatus } = await import("../../m811/singularityEngine.js");
+    sendOk(getSingularityStatus());
+    return true;
+  }
+
+  if (path === "/api/v1/singularity/plan" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot run singularity planning", {});
+      return true;
+    }
+    const { planNextWave, persistWavePlan } = await import("../../m811/singularityEngine.js");
+    const plan = planNextWave();
+    const latestPath = persistWavePlan(plan);
+    sendOk({ plan, latestPath });
+    return true;
+  }
+
   // ── M8.11 Revenue Mode (funnel + SaaS) ──
   if (path === "/api/v1/revenue/status" && method === "GET") {
     const { getSharedRevenueMode } = await import("../../m811/revenueMode.js");

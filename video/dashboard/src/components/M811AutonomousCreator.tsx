@@ -237,6 +237,19 @@ interface M811RevenueStatus {
   nextActions: string[];
 }
 
+interface M811SingularityStatus {
+  config: {
+    profile: string;
+    armed: boolean;
+    honestLabel: string;
+  };
+  latestPlan: {
+    selectedTarget: string | null;
+    score: number;
+    rationale: string;
+  } | null;
+}
+
 const ACTIVE_STATES = new Set<M811JobState>([
   "QUEUED",
   "SELECTING_TOPIC",
@@ -332,6 +345,7 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
   const [revenueStatus, setRevenueStatus] = useState<M811RevenueStatus | null>(null);
+  const [singularityStatus, setSingularityStatus] = useState<M811SingularityStatus | null>(null);
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -349,6 +363,14 @@ export function M811AutonomousCreator() {
       if (json.success && json.data) setRevenueStatus(json.data);
     } catch {
       // Revenue strip is informational — never block Create.
+    }
+    try {
+      const res = await fetch("/api/v1/singularity/status", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { success?: boolean; data?: M811SingularityStatus };
+      if (json.success && json.data) setSingularityStatus(json.data);
+    } catch {
+      // Singularity strip is informational — never block Create.
     }
   }, []);
 
@@ -560,6 +582,23 @@ export function M811AutonomousCreator() {
                 {revenueStatus
                   ? `Credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}`
                   : "Loading plan credits…"}
+              </p>
+            </div>
+            <div
+              data-testid="m811-singularity-card"
+              className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs sm:col-span-2"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-200">Singularity Real</span>
+                <span className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200">
+                  {singularityStatus?.config.profile ?? "—"} ·{" "}
+                  {singularityStatus?.config.armed ? "armed" : "disarmed"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-slate-400">
+                {singularityStatus?.latestPlan?.selectedTarget
+                  ? `Next: ${singularityStatus.latestPlan.selectedTarget} (score ${singularityStatus.latestPlan.score})`
+                  : "Closed-loop planner idle — braked, not unbounded."}
               </p>
             </div>
           </div>

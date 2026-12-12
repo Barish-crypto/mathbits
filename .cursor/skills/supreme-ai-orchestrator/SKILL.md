@@ -7,29 +7,28 @@ description: Supreme command system for the entire visual education ecosystem. R
 
 Universal Education AI Production System **v2.0** — Master Workflow + M2 Autonomous Multi-Agent Orchestration. Scope: `C:/Project` visual education (MathBits). Never edit `trade/`. **Delegate** to specialist skills; do not do their work when a skill exists. Prefer free/local tools. Never invent research, citations, experimental results, or media assets. Never claim success without verifying outputs. No publish/deploy/paid spend without authorization.
 
-## Singularity Mode (braked / singularity-lite)
+## Singularity Mode (braked / Singularity Real)
 
-When the user asks for **singularity**, **Safe Fast**, **Safe Dense**, **auto-improve loop**, or **self-improvement waves** on this skill or the agent suite:
+When the user asks for **singularity**, **Singularity Real**, **Safe Fast**, **Safe Dense**, **auto-improve loop**, or **self-improvement waves** on this skill or the agent suite:
 
-1. **Honest framing (required)** — This is **not** technological singularity. It is a **bounded auto-improve loop with brakes**. Never claim Skynet, unbounded self-upgrade, or that the human is no longer the bottleneck.
-2. **Default profile** — **Safe Fast** unless the user explicitly picks another profile (see [reference.md](reference.md) § Singularity profiles).
+1. **Honest framing (required)** — **Singularity Real ≠ unbounded technological singularity.** It is a **braked closed-loop** auto-improve system: measure local evidence → rank one target → implement → verify → log. Never claim Skynet, unbounded self-upgrade, auto privilege expansion, or that the human is no longer the bottleneck.
+2. **Default profile** — **`singularity_real`** when the user asks for “bản thật” / singularity real; otherwise Safe Fast / Safe Dense per request (see [reference.md](reference.md) § Singularity profiles).
 3. **Hard brakes (never remove without explicit user override)**  
    - Scope: `C:/Project/video/` (+ `.cursor/skills` / `.cursor/universal-education-ai` only when the wave targets skill/docs/registry).  
    - **Never** edit `trade/`.  
    - **Never** `git push`, deploy, TikTok publish, paid spend, or expand permissions.  
-   - Each wave: **at most N improvements** (Safe Fast = 1; Safe Dense = 2–3 related).  
+   - Each wave: **at most N improvements** (`singularity_real` / Safe Fast = 1; Safe Dense = 2–3 related).  
    - Every code change: write/update tests → run `tsc` + targeted tests → commit only after pass.  
-   - Kill switch: user says `tạm dừng` / `pause` / `stop singularity` → stop the loop process immediately and confirm.
-4. **Wave protocol**  
-   - Read `C:/Project/video/.evolution/singularity/config.json` first (`armed`, `priorityTargets`, `costPolicy`, `revenuePolicy`).  
-   - Inspect evidence (agents, m811, skills, latest QA/render failures, revenue ledger gaps).  
-   - Pick **one** high-impact concrete improvement (or the Dense batch), preferring `priorityTargets` order.  
-   - Prefer free/local tools; **never** re-enable paid Grok/xAI (`M811_XAI_VISION_PAID`) without explicit user ask.  
-   - Do not invent metrics or TikTok performance / ad revenue claims.  
-   - Persist wave notes under `C:/Project/video/.evolution/singularity/` (`config.json`, append-only `waves.jsonl`).  
-   - Report: what changed, tests, commit hash, residual risk.
-5. **Meta-target** — Waves may improve Skill 15 itself (this `SKILL.md` / `reference.md` / registry), M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
-6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, calling the loop “true singularity,” or spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
+   - Kill switch: user says `tạm dừng` / `pause` / `stop singularity` → stop the loop process immediately, set `armed=false`, confirm.
+4. **Closed-loop wave protocol (Singularity Real)**  
+   - Run `npx tsx src/m811/singularityCli.ts plan` (or `POST /api/v1/singularity/plan`) — engine: `singularityEngine.ts`.  
+   - Read `C:/Project/video/.evolution/singularity/config.json` + `latest_plan.json`.  
+   - Evidence sources (local only): revenue ledger gaps, viral format counts, `layout_qa.json` truncations, paid-Grok arm state, Skill 15 docs.  
+   - **Never invent** TikTok views, Creator Fund $, or AdSense $.  
+   - Implement the **selectedTarget** only; prefer free/local tools; **never** arm `M811_XAI_VISION_PAID` without explicit user ask.  
+   - Persist outcomes to `plans.jsonl` / `waves.jsonl`. Report: target, score, tests, commit hash, residual risk.
+5. **Meta-target** — Waves may improve Skill 15, M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
+6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, calling this “unbounded singularity,” or spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
 
 ## Role
 

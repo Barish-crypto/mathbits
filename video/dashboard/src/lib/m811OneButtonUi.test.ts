@@ -110,6 +110,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-revenue-funnel-card"/);
     assert.match(comp, /data-testid="m811-revenue-saas-card"/);
     assert.match(comp, /\/api\/v1\/revenue\/status/);
+    assert.match(comp, /data-testid="m811-singularity-card"/);
+    assert.match(comp, /\/api\/v1\/singularity\/status/);
+    assert.match(comp, /Singularity Real/);
   });
 
   it("AppNav provides link-only module navigation on / and /create with ZERO competing <button> elements", () => {

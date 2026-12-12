@@ -9,3 +9,8 @@
 {"ts":"2026-12-12T02:20:05.0231313Z","status":"TICK","profile":"safe_fast","summary":"Skill15 singularity tick armed"}
 {"ts":"2026-12-12T02:22:05.0271099Z","status":"TICK","profile":"safe_fast","summary":"Skill15 singularity tick armed"}
 {"ts":"2026-12-12T02:24:11.6560874Z","wave":2,"status":"SUCCESS","profile":"safe_fast","summary":"Singularity v2: costPolicy+revenuePolicy+priorityTargets; deduped loops; singularityConfig.test; re-armed pid=2392"}
+{"ts":"2026-12-12T02:26:03.0104100Z","status":"TICK","profile":"safe_fast","summary":"Skill15 singularity v2 tick (cost+revenue policy)"}
+{"ts":"2026-12-12T02:28:03.0259512Z","status":"TICK","profile":"safe_fast","summary":"Skill15 singularity v2 tick (cost+revenue policy)"}
+{"ts":"2026-12-12T02:30:03.0313241Z","status":"TICK","profile":"safe_fast","summary":"Skill15 singularity v2 tick (cost+revenue policy)"}
+{"ts":"2026-12-12T02:31:01.800Z","status":"PLAN","profile":"singularity_real","target":"revenue_mode_1_plus_3","score":95,"summary":"funnel_url_missing: Funnel product URL not configured — set M811_FUNNEL_PRODUCT_URL to enable monetization path 1","honestLabel":"Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)"}
+{"ts":"2026-12-12T02:31:23.4108746Z","wave":3,"status":"SUCCESS","profile":"singularity_real","summary":"Upgraded to Singularity Real closed-loop engine+CLI+API+dashboard; first plan target=revenue_mode_1_plus_3 score=95; loop pid=36636"}

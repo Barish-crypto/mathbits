@@ -28,11 +28,13 @@ describe("Skill 15 Singularity config (braked)", () => {
       honestLabel: string;
     };
 
-    assert.equal(cfg.mode, "singularity-lite");
-    assert.equal(cfg.profile, "safe_fast");
+    assert.equal(cfg.mode, "singularity-real");
+    assert.equal(cfg.profile, "singularity_real");
     assert.equal(cfg.armed, true);
-    assert.equal(cfg.intervalSeconds, 120);
+    assert.equal(cfg.intervalSeconds, 180);
     assert.equal(cfg.improvementsPerWave, 1);
+    assert.equal((cfg as { closedLoop?: { enabled?: boolean } }).closedLoop?.enabled, true);
+    assert.match(cfg.honestLabel, /NOT unbounded/i);
     assert.ok(cfg.forbidden.includes("C:/Project/trade"));
     assert.ok(cfg.forbidden.includes("paid spend"));
     assert.ok(cfg.forbidden.some((f) => /M811_XAI_VISION_PAID/i.test(f)));
@@ -44,7 +46,7 @@ describe("Skill 15 Singularity config (braked)", () => {
     assert.equal(cfg.revenuePolicy.mode, "funnel+saas");
     assert.equal(cfg.revenuePolicy.stripeLiveCharges, false);
     assert.ok(cfg.killSwitchPhrases.includes("tạm dừng"));
-    assert.match(cfg.honestLabel, /NOT technological singularity/i);
+    assert.match(cfg.honestLabel, /NOT unbounded technological singularity/i);
   });
 
   it("runtime cost gate matches singularity costPolicy (paid Grok off by default)", () => {

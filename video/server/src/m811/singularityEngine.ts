@@ -1,0 +1,482 @@
+/**
+ * Skill 15 — Singularity Real (braked closed-loop)
+ *
+ * Honest framing: this is NOT unbounded technological singularity.
+ * It is evidence-driven auto-improve: scan local gaps → rank one target →
+ * emit a wave plan. Kill switch + cost/revenue brakes always apply.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { createRevenueModeForTest, getSharedRevenueMode } from "./revenueMode.js";
+import { isGrokVisionQaEnabled, isXaiVisionPaidEnabled } from "./grokVisionQa.js";
+
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+const VIDEO_ROOT = path.resolve(MODULE_DIR, "../../..");
+const DEFAULT_SINGULARITY_DIR = path.join(VIDEO_ROOT, ".evolution", "singularity");
+
+export type SingularityProfile = "safe_fast" | "safe_dense" | "singularity_real" | "maintenance";
+
+export type SingularityTargetId =
+  | "revenue_mode_1_plus_3"
+  | "viral_formats_myth_quiz_number"
+  | "free_local_qa_layout"
+  | "agent_suite_reliability"
+  | "skill_15_docs_registry"
+  | "cost_control_grok_off";
+
+export interface SingularityConfigFile {
+  mode: string;
+  profile: SingularityProfile;
+  armed: boolean;
+  intervalSeconds: number;
+  improvementsPerWave: number;
+  scope: string[];
+  forbidden: string[];
+  priorityTargets: SingularityTargetId[];
+  costPolicy: {
+    paidGrokXaiDefault: string;
+    requireExplicitPaidFlag: string;
+    preferLocalVision: string;
+    preferFreeTools: boolean;
+  };
+  revenuePolicy: {
+    mode: string;
+    stripeLiveCharges: boolean;
+    funnelEnv: string;
+    docs: string;
+  };
+  killSwitchPhrases: string[];
+  honestLabel: string;
+  ownerSkill: string;
+  updatedAt: string;
+  notes?: string;
+  closedLoop?: {
+    enabled: boolean;
+    minEvidenceSignals: number;
+    scoreThreshold: number;
+  };
+}
+
+export interface EvidenceSignal {
+  id: string;
+  target: SingularityTargetId;
+  severity: "high" | "medium" | "low";
+  score: number;
+  detail: string;
+  measured: boolean;
+}
+
+export interface WavePlan {
+  ts: string;
+  profile: SingularityProfile;
+  armed: boolean;
+  selectedTarget: SingularityTargetId | null;
+  score: number;
+  rationale: string;
+  proposedChange: string;
+  acceptanceChecks: string[];
+  evidence: EvidenceSignal[];
+  brakes: {
+    killSwitchArmed: boolean;
+    paidGrokOff: boolean;
+    stripeLiveCharges: false;
+    tradeForbidden: true;
+  };
+  honestLabel: string;
+}
+
+function readJson<T>(filePath: string, fallback: T): T {
+  try {
+    if (!fs.existsSync(filePath)) return fallback;
+    return JSON.parse(fs.readFileSync(filePath, "utf8")) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function appendJsonl(filePath: string, row: unknown): void {
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.appendFileSync(filePath, `${JSON.stringify(row)}\n`, "utf8");
+}
+
+export function defaultSingularityConfig(): SingularityConfigFile {
+  return {
+    mode: "singularity-real",
+    profile: "singularity_real",
+    armed: true,
+    intervalSeconds: 180,
+    improvementsPerWave: 1,
+    scope: [
+      "C:/Project/video",
+      "C:/Project/.cursor/skills/supreme-ai-orchestrator",
+      "C:/Project/.cursor/universal-education-ai",
+    ],
+    forbidden: [
+      "C:/Project/trade",
+      "git push",
+      "deploy",
+      "tiktok publish without auth",
+      "paid spend",
+      "enable M811_XAI_VISION_PAID without user ask",
+      "remove kill switch",
+      "disable quality gates",
+      "unbounded privilege expansion",
+    ],
+    priorityTargets: [
+      "revenue_mode_1_plus_3",
+      "viral_formats_myth_quiz_number",
+      "free_local_qa_layout",
+      "agent_suite_reliability",
+      "skill_15_docs_registry",
+    ],
+    costPolicy: {
+      paidGrokXaiDefault: "off",
+      requireExplicitPaidFlag: "M811_XAI_VISION_PAID=1",
+      preferLocalVision: "LOCAL_VISION_FALLBACK=1",
+      preferFreeTools: true,
+    },
+    revenuePolicy: {
+      mode: "funnel+saas",
+      stripeLiveCharges: false,
+      funnelEnv: "M811_FUNNEL_PRODUCT_URL",
+      docs: "C:/Project/video/docs/project-knowledge/REVENUE_MODE_1_PLUS_3.md",
+    },
+    killSwitchPhrases: ["tạm dừng", "pause", "stop singularity", "stop loop"],
+    honestLabel:
+      "Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
+    ownerSkill: "15-supreme-ai-orchestrator",
+    updatedAt: new Date().toISOString(),
+    closedLoop: {
+      enabled: true,
+      minEvidenceSignals: 1,
+      scoreThreshold: 40,
+    },
+  };
+}
+
+export function loadSingularityConfig(singularityDir = DEFAULT_SINGULARITY_DIR): SingularityConfigFile {
+  const cfgPath = path.join(singularityDir, "config.json");
+  const base = defaultSingularityConfig();
+  const loaded = readJson<Partial<SingularityConfigFile>>(cfgPath, base);
+  return {
+    ...base,
+    ...loaded,
+    costPolicy: { ...base.costPolicy, ...(loaded.costPolicy || {}) },
+    revenuePolicy: { ...base.revenuePolicy, ...(loaded.revenuePolicy || {}) },
+    closedLoop: { ...base.closedLoop!, ...(loaded.closedLoop || {}) },
+    priorityTargets:
+      Array.isArray(loaded.priorityTargets) && loaded.priorityTargets.length > 0
+        ? (loaded.priorityTargets as SingularityTargetId[])
+        : base.priorityTargets,
+    forbidden: Array.isArray(loaded.forbidden) && loaded.forbidden.length > 0 ? loaded.forbidden : base.forbidden,
+    killSwitchPhrases:
+      Array.isArray(loaded.killSwitchPhrases) && loaded.killSwitchPhrases.length > 0
+        ? loaded.killSwitchPhrases
+        : base.killSwitchPhrases,
+  };
+}
+
+function countViralSpecs(curatedPath: string): { myth: number; quiz: number; number: number; total: number } {
+  try {
+    const raw = fs.readFileSync(curatedPath, "utf8");
+    const myth = (raw.match(/contentFormat:\s*"myth_vs_fact"/g) || []).length;
+    const quiz = (raw.match(/contentFormat:\s*"quiz_reveal"/g) || []).length;
+    const number = (raw.match(/contentFormat:\s*"surprising_number"/g) || []).length;
+    return { myth, quiz, number, total: myth + quiz + number };
+  } catch {
+    return { myth: 0, quiz: 0, number: 0, total: 0 };
+  }
+}
+
+function scanLatestLayoutTruncations(autonomousDir: string): { jobsScanned: number; truncatedJobs: number; samples: string[] } {
+  const samples: string[] = [];
+  let jobsScanned = 0;
+  let truncatedJobs = 0;
+  try {
+    if (!fs.existsSync(autonomousDir)) return { jobsScanned, truncatedJobs, samples };
+    const jobs = fs
+      .readdirSync(autonomousDir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .map((d) => d.name)
+      .slice(-30);
+    for (const job of jobs) {
+      const layoutPath = path.join(autonomousDir, job, "layout_qa.json");
+      if (!fs.existsSync(layoutPath)) continue;
+      jobsScanned += 1;
+      try {
+        const qa = JSON.parse(fs.readFileSync(layoutPath, "utf8")) as {
+          truncatedCount?: number;
+          truncatedSamples?: string[];
+        };
+        if ((qa.truncatedCount || 0) > 0) {
+          truncatedJobs += 1;
+          for (const s of qa.truncatedSamples || []) {
+            if (samples.length < 5) samples.push(String(s).slice(0, 80));
+          }
+        }
+      } catch {
+        // ignore bad sidecar
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return { jobsScanned, truncatedJobs, samples };
+}
+
+export function collectEvidenceSignals(params?: {
+  singularityDir?: string;
+  revenueDataDir?: string;
+  videoRoot?: string;
+}): EvidenceSignal[] {
+  const videoRoot = params?.videoRoot || VIDEO_ROOT;
+  const signals: EvidenceSignal[] = [];
+
+  // Revenue gaps (measured via local ledger / config — never invent TikTok revenue)
+  try {
+    const revenue = params?.revenueDataDir
+      ? createRevenueModeForTest(params.revenueDataDir)
+      : getSharedRevenueMode();
+    const status = revenue.getStatus("singularity-scan");
+    if (!status.funnel.productConfigured) {
+      signals.push({
+        id: "funnel_url_missing",
+        target: "revenue_mode_1_plus_3",
+        severity: "high",
+        score: 95,
+        detail: "Funnel product URL not configured — set M811_FUNNEL_PRODUCT_URL to enable monetization path 1",
+        measured: true,
+      });
+    } else if (status.ledger.funnelSales === 0 && status.ledger.funnelImpressions > 0) {
+      signals.push({
+        id: "funnel_no_sales_yet",
+        target: "revenue_mode_1_plus_3",
+        severity: "medium",
+        score: 55,
+        detail: `Funnel has ${status.ledger.funnelImpressions} impressions but 0 recorded sales (honest local ledger)`,
+        measured: true,
+      });
+    }
+    if (!status.saas.stripeConnected) {
+      signals.push({
+        id: "saas_stripe_not_live",
+        target: "revenue_mode_1_plus_3",
+        severity: "medium",
+        score: 50,
+        detail: "SaaS credits are local-ledger only (Stripe live charges disabled) — expected until checkout is wired",
+        measured: true,
+      });
+    }
+  } catch (err) {
+    signals.push({
+      id: "revenue_scan_error",
+      target: "revenue_mode_1_plus_3",
+      severity: "low",
+      score: 20,
+      detail: `Revenue scan failed: ${err instanceof Error ? err.message : String(err)}`,
+      measured: false,
+    });
+  }
+
+  // Cost control — paid Grok must stay off unless user opted in
+  const paidOn = isXaiVisionPaidEnabled();
+  const grokOn = isGrokVisionQaEnabled();
+  if (paidOn) {
+    signals.push({
+      id: "paid_grok_armed",
+      target: "cost_control_grok_off",
+      severity: "high",
+      score: 90,
+      detail: "M811_XAI_VISION_PAID is armed — confirm user authorization or disarm to stop spend",
+      measured: true,
+    });
+  } else if (!grokOn) {
+    signals.push({
+      id: "paid_grok_off_ok",
+      target: "cost_control_grok_off",
+      severity: "low",
+      score: 5,
+      detail: "Paid Grok/xAI Vision correctly disabled (cost control OK)",
+      measured: true,
+    });
+  }
+
+  // Viral format depth
+  const curatedPath = path.join(videoRoot, "server", "src", "m87", "curatedStemRegistry.ts");
+  const viral = countViralSpecs(curatedPath);
+  if (viral.total < 15) {
+    signals.push({
+      id: "viral_catalog_thin",
+      target: "viral_formats_myth_quiz_number",
+      severity: "medium",
+      score: 70,
+      detail: `Viral contentFormat specs counted myth=${viral.myth} quiz=${viral.quiz} number=${viral.number} (total ${viral.total} < 15)`,
+      measured: true,
+    });
+  } else if (viral.myth < 5 || viral.quiz < 3 || viral.number < 3) {
+    signals.push({
+      id: "viral_format_imbalance",
+      target: "viral_formats_myth_quiz_number",
+      severity: "medium",
+      score: 60,
+      detail: `Viral format imbalance myth=${viral.myth} quiz=${viral.quiz} number=${viral.number}`,
+      measured: true,
+    });
+  }
+
+  // Free local layout QA truncations
+  const autonomousDir = path.join(videoRoot, "server", "data", "m811_autonomous");
+  const layout = scanLatestLayoutTruncations(autonomousDir);
+  if (layout.truncatedJobs > 0) {
+    signals.push({
+      id: "layout_truncations",
+      target: "free_local_qa_layout",
+      severity: "high",
+      score: 80 + Math.min(15, layout.truncatedJobs),
+      detail: `${layout.truncatedJobs}/${layout.jobsScanned} recent jobs have truncated text in layout_qa.json` +
+        (layout.samples[0] ? ` e.g. "${layout.samples[0]}"` : ""),
+      measured: true,
+    });
+  }
+
+  // Skill 15 singularity docs presence
+  const skillPath = path.join(videoRoot, "..", ".cursor", "skills", "supreme-ai-orchestrator", "SKILL.md");
+  const skillAlt = path.join("C:/Project/.cursor/skills/supreme-ai-orchestrator/SKILL.md");
+  const skillFile = fs.existsSync(skillPath) ? skillPath : skillAlt;
+  try {
+    const skill = fs.readFileSync(skillFile, "utf8");
+    if (!/Singularity Real|closed-loop|closed loop/i.test(skill)) {
+      signals.push({
+        id: "skill15_missing_real_docs",
+        target: "skill_15_docs_registry",
+        severity: "medium",
+        score: 45,
+        detail: "Skill 15 docs lack Singularity Real / closed-loop language",
+        measured: true,
+      });
+    }
+  } catch {
+    signals.push({
+      id: "skill15_unreadable",
+      target: "skill_15_docs_registry",
+      severity: "low",
+      score: 25,
+      detail: "Could not read Skill 15 SKILL.md",
+      measured: false,
+    });
+  }
+
+  return signals.sort((a, b) => b.score - a.score);
+}
+
+const PROPOSALS: Record<
+  SingularityTargetId,
+  { change: string; checks: string[] }
+> = {
+  revenue_mode_1_plus_3: {
+    change:
+      "Improve funnel/SaaS monetization plumbing (CTA packaging, config UX, ledger honesty) — do not invent revenue numbers",
+    checks: ["npx tsx --test src/m811/revenueMode.test.ts", "npx tsc --noEmit"],
+  },
+  viral_formats_myth_quiz_number: {
+    change: "Add or balance curated viral specs (myth_vs_fact / quiz_reveal / surprising_number) with hook ≤2s audits",
+    checks: ["npx tsx --test src/m89/viralConceptRouting.test.ts", "npx tsc --noEmit"],
+  },
+  free_local_qa_layout: {
+    change: "Harden local layout_qa truncation detection / renderer wrap-fit so text truncation is caught without paid vision",
+    checks: ["npx tsx --test src/m811/unifiedContentVerifier.test.ts", "python -m py_compile src/m89/viralMotionRenderer.py"],
+  },
+  agent_suite_reliability: {
+    change: "Improve one M8.11 agent reliability path (Growth/Script/Storyboard/QA) with a focused unit test",
+    checks: ["npx tsx --test src/m811/agentIntegration.test.ts", "npx tsc --noEmit"],
+  },
+  skill_15_docs_registry: {
+    change: "Update supreme-ai-orchestrator SKILL/reference + singularity config contract for Singularity Real",
+    checks: ["npx tsx --test src/m811/singularityConfig.test.ts"],
+  },
+  cost_control_grok_off: {
+    change: "Keep paid Grok/xAI disarmed; verify isGrokVisionQaEnabled stays false without M811_XAI_VISION_PAID",
+    checks: ["npx tsx --test src/m811/grokVisionQa.test.ts src/m811/singularityConfig.test.ts"],
+  },
+};
+
+export function planNextWave(params?: {
+  singularityDir?: string;
+  revenueDataDir?: string;
+  videoRoot?: string;
+}): WavePlan {
+  const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
+  const cfg = loadSingularityConfig(singularityDir);
+  const evidence = collectEvidenceSignals({
+    singularityDir,
+    revenueDataDir: params?.revenueDataDir,
+    videoRoot: params?.videoRoot,
+  });
+
+  const actionable = evidence.filter((e) => e.score >= (cfg.closedLoop?.scoreThreshold ?? 40));
+  const byPriority = [...actionable].sort((a, b) => {
+    const ia = cfg.priorityTargets.indexOf(a.target);
+    const ib = cfg.priorityTargets.indexOf(b.target);
+    const pa = ia === -1 ? 999 : ia;
+    const pb = ib === -1 ? 999 : ib;
+    if (pa !== pb) return pa - pb;
+    return b.score - a.score;
+  });
+
+  const top = cfg.armed ? byPriority[0] ?? null : null;
+  const proposal = top ? PROPOSALS[top.target] : null;
+
+  return {
+    ts: new Date().toISOString(),
+    profile: cfg.profile,
+    armed: cfg.armed,
+    selectedTarget: top?.target ?? null,
+    score: top?.score ?? 0,
+    rationale: !cfg.armed
+      ? "Singularity disarmed (armed=false) — no wave"
+      : top
+        ? `${top.id}: ${top.detail}`
+        : "No evidence signal above score threshold — idle wave",
+    proposedChange: proposal?.change ?? "No-op",
+    acceptanceChecks: proposal?.checks ?? ["npx tsc --noEmit"],
+    evidence,
+    brakes: {
+      killSwitchArmed: true,
+      paidGrokOff: !isXaiVisionPaidEnabled(),
+      stripeLiveCharges: false,
+      tradeForbidden: true,
+    },
+    honestLabel: cfg.honestLabel,
+  };
+}
+
+export function persistWavePlan(plan: WavePlan, singularityDir = DEFAULT_SINGULARITY_DIR): string {
+  const plansPath = path.join(singularityDir, "plans.jsonl");
+  const wavesPath = path.join(singularityDir, "waves.jsonl");
+  appendJsonl(plansPath, plan);
+  appendJsonl(wavesPath, {
+    ts: plan.ts,
+    status: plan.selectedTarget ? "PLAN" : "IDLE",
+    profile: plan.profile,
+    target: plan.selectedTarget,
+    score: plan.score,
+    summary: plan.rationale,
+    honestLabel: plan.honestLabel,
+  });
+  const latestPath = path.join(singularityDir, "latest_plan.json");
+  fs.mkdirSync(singularityDir, { recursive: true });
+  fs.writeFileSync(latestPath, JSON.stringify(plan, null, 2), "utf8");
+  return latestPath;
+}
+
+export function getSingularityStatus(singularityDir = DEFAULT_SINGULARITY_DIR): {
+  config: SingularityConfigFile;
+  latestPlan: WavePlan | null;
+  loop: Record<string, unknown> | null;
+} {
+  const config = loadSingularityConfig(singularityDir);
+  const latestPlan = readJson<WavePlan | null>(path.join(singularityDir, "latest_plan.json"), null);
+  const loop = readJson<Record<string, unknown> | null>(path.join(singularityDir, "loop.json"), null);
+  return { config, latestPlan, loop };
+}

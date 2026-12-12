@@ -119,29 +119,31 @@ Critical scientific errors (skill 12 S0) **block approval**.
 | Tools | FFmpeg local, seeded/lavfi music, Edge/SAPI TTS free path |
 | 3D | procedural_3d / schematic; label limits |
 | Platform redesign | skip unless asked |
-| Singularity | **Safe Fast** (braked); never unbounded |
+| Singularity | **`singularity_real`** (braked closed-loop); never unbounded |
 | Revenue | **1+3**: funnel digital product + SaaS credits (`m811/revenueMode.ts`); Stripe live charges off until wired |
 
 ## Singularity profiles (Skill 15)
 
-Durable state: `C:/Project/video/.evolution/singularity/`
+Durable state: `C:/Project/video/.evolution/singularity/`  
+Engine: `video/server/src/m811/singularityEngine.ts` · CLI: `npx tsx src/m811/singularityCli.ts plan|status`
 
 | Profile | Interval | Improvements / wave | Use when |
 |---------|----------|---------------------|----------|
-| **Safe Fast** (default) | 2 min | 1 concrete change | User says singularity / auto-improve without denser ask |
+| **`singularity_real`** (current default) | 3 min | 1 evidence-ranked change | User asks “singularity thật” / closed-loop |
+| **Safe Fast** | 2 min | 1 concrete change | Lightweight ticks without full evidence scan |
 | **Safe Dense** | 5 min | 2–3 related changes | User wants denser waves |
-| **Maintenance** | 10 min | hygiene only (temp clean, DB/report compact inspect) | Ops ticks; not skill self-rewrite |
+| **Maintenance** | 10 min | hygiene only | Ops ticks; not skill self-rewrite |
 
-### Wave contract (every tick)
+### Wave contract (Singularity Real tick)
 
 ```text
-1. Read .evolution/singularity/config.json (profile, armed, killSwitch, costPolicy, revenuePolicy, priorityTargets)
-2. If armed=false → no-op and report idle
-3. Inspect target surface in priorityTargets order (revenue → viral → free QA → agents → skill 15)
-4. Implement ≤N improvements; never touch trade/; never arm M811_XAI_VISION_PAID without user ask
+1. npx tsx src/m811/singularityCli.ts plan  → writes latest_plan.json + plans.jsonl
+2. If armed=false or selectedTarget=null → IDLE (log + stop)
+3. Implement ONLY selectedTarget (≤ improvementsPerWave); never touch trade/
+4. Never arm M811_XAI_VISION_PAID without user ask; never invent platform revenue metrics
 5. Tests + tsc must pass; else do not commit; log FAILURE to waves.jsonl
-6. Commit locally with clear message; append SUCCESS wave line
-7. Never push / publish / paid spend; keep a single Safe Fast loop (dedupe PIDs)
+6. Commit locally; append SUCCESS wave with target+score+commit
+7. Never push / publish / paid spend; keep a single loop PID (dedupe)
 ```
 
 ### Cost & revenue brakes (2026-12-12)
