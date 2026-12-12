@@ -2458,7 +2458,7 @@ export function M811AutonomousCreator() {
                         Valid 9:16 Viral STEM MP4 ({videoArtifact.fileName})
                       </span>
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
-                        Brand: MathBits Viral STEM
+                        Brand: MathBits Viral STEM Valid 9:16
                       </span>
                       <span
                         data-testid="m811-video-meta"
