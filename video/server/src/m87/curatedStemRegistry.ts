@@ -1695,14 +1695,14 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     contentFormat: "surprising_number",
     diagramType: "wave_pulse",
     viralHookLines: ["Ánh sáng vòng Trái Đất?", "≈ 7,5 vòng mỗi giây!"],
-    hookNarration: "Ánh sáng vòng Trái Đất mấy lần/giây?",
+    hookNarration: "Ánh sáng: 7,5 vòng/giây!",
     keyFormula: "KEY: c ≈ 2.998×10⁸ m/s  |  C_Earth ≈ 4.0075×10⁷ m  |  c/C ≈ 7.5 vòng/s",
     statPills: [["c", "≈ 299.792 km/s"], ["CHU VI TRÁI ĐẤT", "≈ 40.075 km"], ["VÒNG / GIÂY", "≈ 7,5"]],
     scenes: [
       {
         title: "1. Con số sốc: 7,5 vòng Trái Đất mỗi giây",
         purpose: "Tốc độ ánh sáng trong chân không đủ để “lượn” quanh xích đạo khoảng bảy lần rưỡi trong một nhịp đếm.",
-        script: "Ánh sáng vòng Trái Đất mấy lần mỗi giây? Khoảng 7,5! c ≈ 299.792 km/s chia chu vi ≈ 40.075 km cho ra gần 7,5 vòng mỗi giây!",
+        script: "Ánh sáng: 7,5 vòng/giây! c ≈ 299.792 km/s chia chu vi ≈ 40.075 km cho ra gần 7,5 vòng Trái Đất mỗi giây!",
         cards: ["Hook số: ≈ 7,5 vòng xích đạo / giây", "c ≈ 299.792 km/s (định nghĩa mét gắn với c)", "Chu vi xích đạo ≈ 40.075 km"],
       },
       {
@@ -1726,14 +1726,14 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     contentFormat: "surprising_number",
     diagramType: "wave_pulse",
     viralHookLines: ["Ong đập cánh bao nhanh?", "≈ 230 lần mỗi giây!"],
-    hookNarration: "Ong mật đập cánh bao nhiêu lần/giây?",
+    hookNarration: "Ong mật: 230 nhịp/giây!",
     keyFormula: "KEY: f_wing ≈ 200–250 Hz  |  âm vo ve ≈ f_wing (cùng bậc)",
-    statPills: [["TẦN SỐ CÁNH", "≈ 230 Hz"], ["CHU KỲ", "≈ 4,3 ms"], ["ÂM VO", "~ cùng bậc Hz"]],
+    statPills: [["TẦN SỐ CÁNH", "≈ 230 Hz"], ["CHU KỲ", "≈ 4,3 ms"], ["ÂM VO", "≈ cùng bậc Hz"]],
     scenes: [
       {
         title: "1. Con số sốc: ≈ 230 nhịp cánh / giây",
         purpose: "Ong mật (Apis) duy trì tần số đập cánh khoảng 200–250 Hz — tai người nghe thành tiếng vo đặc trưng.",
-        script: "Ong mật đập cánh bao nhiêu lần mỗi giây? Khoảng 230! Mỗi chu kỳ chỉ khoảng 4 mili giây — đủ nhanh để tạo tiếng vo ve bạn nghe thấy!",
+        script: "Ong mật: 230 nhịp/giây! Mỗi chu kỳ chỉ khoảng 4 mili giây — đủ nhanh để tạo tiếng vo ve bạn nghe thấy!",
         cards: ["Hook số: ≈ 230 Hz (nhịp/giây)", "Chu kỳ ≈ 1/230 ≈ 4,3 ms", "Tần số nằm trong dải nghe của người"],
       },
       {
@@ -1757,21 +1757,21 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     contentFormat: "surprising_number",
     diagramType: "molecular_rotor",
     viralHookLines: ["Cơ thể có bao nhiêu atom?", "≈ 7×10²⁷ — số khổng lồ!"],
-    hookNarration: "Cơ thể người có bao nhiêu atom?",
-    keyFormula: "KEY: N ≈ (m / M) · N_A  |  ≈ 7×10²⁷ atom (người ~70 kg, chủ yếu H₂O)",
-    statPills: [["KHỐI LƯỢNG", "~70 kg"], ["CHỦ YẾU", "H, O, C, N"], ["SỐ ATOM", "≈ 7×10²⁷"]],
+    hookNarration: "Cơ thể: ≈ 7×10²⁷ atom!",
+    keyFormula: "KEY: N ≈ (m / M) · N_A  |  ≈ 7×10²⁷ atom (người ≈70 kg, chủ yếu H₂O)",
+    statPills: [["KHỐI LƯỢNG", "≈70 kg"], ["CHỦ YẾU", "H, O, C, N"], ["SỐ ATOM", "≈ 7×10²⁷"]],
     scenes: [
       {
         title: "1. Con số sốc: ≈ 7×10²⁷ atom",
         purpose: "Ước lượng bậc độ lớn: phần lớn khối lượng là nước và hợp chất hữu cơ — số hạt nguyên tử khoảng 10²⁷–10²⁸.",
-        script: "Cơ thể người có bao nhiêu atom? Khoảng 7 lần 10 mũ 27! Viết ra là 7 theo sau 27 chữ số 0 — nhiều hơn cả số sao ước tính trong thiên hà gần!",
+        script: "Cơ thể: ≈ 7×10²⁷ atom! Viết ra là 7 theo sau 27 chữ số 0 — nhiều hơn cả số sao ước tính trong thiên hà gần!",
         cards: ["Hook số: ≈ 7×10²⁷ atom", "Bậc độ lớn phụ thuộc cân nặng & thành phần", "Đa số là hydrogen trong nước và mô"],
       },
       {
         title: "2. Cơ chế: mol × số Avogadro",
         purpose: "N = n · N_A với n = m/M; nước 18 g/mol và N_A ≈ 6.022×10²³ cho ra thang 10²⁷ khi nhân cả cơ thể.",
         script: "Lấy khối lượng từng nguyên tố chia khối lượng mol rồi nhân số Avogadro 6.022×10²³. Cộng hydrogen, oxy, carbon, nitơ… ra tổng ≈ 7×10²⁷!",
-        cards: ["N_A ≈ 6.022×10²³ hạt / mol", "Nước ~ 18 g/mol → số phân tử khổng lồ", "Mỗi phân tử H₂O có 3 atom → nhân thêm hệ số"],
+        cards: ["N_A ≈ 6.022×10²³ hạt / mol", "Nước ≈ 18 g/mol → số phân tử khổng lồ", "Mỗi phân tử H₂O có 3 atom → nhân thêm hệ số"],
       },
       {
         title: "3. Đời thường: thở một hơi cũng “đổi” vô số atom",
