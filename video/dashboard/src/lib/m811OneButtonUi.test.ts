@@ -544,7 +544,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
-      /Viral STEM export packaging failed/
+      /Valid MP4 preview may still be available.*retry this job/
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),

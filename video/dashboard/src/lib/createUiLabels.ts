@@ -689,7 +689,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
-    return "Viral STEM export packaging failed — MP4 preview may still be available; press CREATE to retry.";
+    return "Viral STEM export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
     return "Viral STEM job was cancelled — press CREATE when ready for a new job.";
