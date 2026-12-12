@@ -32,8 +32,14 @@ import type {
 import type { M811GrokVisionQaResult } from "./grokVisionQa.js";
 import type { M811JobState } from "./types.js";
 import { loadLessons, promptPatchesFromLessons, recordAndPatch, type SelfImproveReport } from "../agents/selfImprove.js";
-import { railsFor } from "../agents/selfImproveRails.js";
+import { railsFor, type CreateSuiteAgentName } from "../agents/selfImproveRails.js";
+import {
+  CONTENT_VISUAL_FORCE_MARKER,
+  mergeContentVisualForceRails,
+} from "../agents/contentVisualForce.js";
+import { evaluateContentVisualQualityGates } from "./m811Complexity.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { resolveVisualAtomsEnabled } from "../m89/viralMotionBridge.js";
 import { loadLearnedRules } from "./dynamicQaLearner.js";
 import { resolveM811AudioMode } from "./topicAndResearch.js";
 import { runScientificFactCheck, type StatPillInput, type UnifiedVerificationIssue } from "./unifiedContentVerifier.js";
@@ -146,9 +152,13 @@ export function buildContentFormatPromptGuidance(
   return { contentFormat, patches: [] };
 }
 
-/** Build lesson patches for creative agents from the persisted self-improve store + dynamic QA learned rules. */
+/**
+ * Build sticky patches for ANY CREATE-suite agent:
+ * CONTENT_VISUAL_FORCE rails (durable) + selfImproveRails + lessons + learned rules.
+ * Ephemeral JSON alone is not enough — force rails always win.
+ */
 export function loadPriorLessonPatches(
-  agentClassName: "ScriptwriterAgent" | "StoryboardAgent",
+  agentClassName: CreateSuiteAgentName | string,
   storePath?: string,
   learnedRulesPath?: string
 ): string[] {
@@ -179,7 +189,19 @@ export function loadPriorLessonPatches(
   }
 
   const stickyRails = railsFor(agentClassName);
-  return [...new Set([...stickyRails, ...base, ...subtitle, ...learnedPatches])].slice(0, 12);
+  return mergeContentVisualForceRails(
+    agentClassName,
+    [...stickyRails, ...base, ...subtitle, ...learnedPatches],
+    12
+  );
+}
+
+/** Compact craft line for agents that take a single promptHints string. */
+export function suiteCraftHint(agentClassName: CreateSuiteAgentName | string): string {
+  const rails = loadPriorLessonPatches(agentClassName).filter((r) =>
+    r.includes(CONTENT_VISUAL_FORCE_MARKER)
+  );
+  return rails.slice(0, 2).join(" | ").slice(0, 360);
 }
 
 
@@ -411,6 +433,7 @@ export class M811AgentSession {
         language: params.language,
         durationTargetSec: this.durationTargetSec,
         contentFormat,
+        craftHint: suiteCraftHint("ManagerAgent"),
       },
       this.ctx
     );
@@ -443,6 +466,7 @@ export class M811AgentSession {
           params.preferViralFormats === true ||
           isViralContentFormat(contentFormat) ||
           process.env.M811_PREFER_VIRAL === "1",
+        craftHint: suiteCraftHint("TrendHunterAgent"),
       },
       this.ctx
     );
@@ -460,6 +484,7 @@ export class M811AgentSession {
         topic: params.topic,
         language: params.language,
         contentFormat: curatedFormat,
+        promptHints: { researchHint: suiteCraftHint("ResearchAgent") },
       },
       this.ctx
     );
@@ -603,6 +628,7 @@ export class M811AgentSession {
         language: params.language,
         contentFormat,
         liveAssets,
+        promptHints: { visualHint: suiteCraftHint("VisualGeneratorAgent") },
       },
       this.ctx
     );
@@ -723,7 +749,8 @@ export class M811AgentSession {
     });
 
     // 4b. Valid 9:16 CREATE 3-beat board (when curated format is myth/quiz/number)
-    const viralFormat = findCuratedStemSpec(this.topic)?.contentFormat;
+    const curatedSpec = findCuratedStemSpec(this.topic);
+    const viralFormat = curatedSpec?.contentFormat;
     if (isViralContentFormat(viralFormat)) {
       const threeBeat = sbScenes.length === 3;
       const budgetOk = this.managerSceneBudget === undefined || this.managerSceneBudget === 3;
@@ -736,6 +763,25 @@ export class M811AgentSession {
           ? `format=${viralFormat} scenes=3 duration=${this.durationTargetSec}s`
           : `viral_3beat_fail format=${viralFormat} scenes=${sbScenes.length} budget=${this.managerSceneBudget ?? "n/a"} duration=${this.durationTargetSec}s`,
       });
+
+      // 4c. Deeper content+visual quality gates (M811_COMPLEXITY_UPLIFT_V1)
+      const diagramType = curatedSpec?.diagramType || "concept_map";
+      const cvGates = evaluateContentVisualQualityGates({
+        contentFormat: viralFormat,
+        hookText: this.lastScript?.hook || curatedSpec?.hookNarration || curatedSpec?.viralHookLines?.[0],
+        sceneCount: sbScenes.length,
+        durationTargetSec: this.durationTargetSec,
+        visualAtomsEnabled: resolveVisualAtomsEnabled(viralFormat!, diagramType),
+        diagramType,
+        conceptCardCount: curatedSpec?.scenes?.[0]?.cards?.length,
+      });
+      for (const g of cvGates) {
+        checks.push({
+          checkId: g.checkId,
+          passed: g.passed,
+          details: g.details,
+        });
+      }
     }
 
     // 5. Growth metadata hygiene (checked once GrowthOptimizerAgent has run)
@@ -915,6 +961,7 @@ export class M811AgentSession {
         platform: "tiktok",
         language: params.language,
         contentFormat: formatGuidance.contentFormat,
+        promptHints: { growthHint: suiteCraftHint("GrowthOptimizerAgent") },
       },
       this.ctx
     );
@@ -968,5 +1015,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 45; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 70; // singularity recursive baseline
 

@@ -9,6 +9,7 @@ import {
   runRecursiveAgentImproveWave,
   runRecursiveAgentImproveWaveAsync,
 } from "./recursiveAgentImprove.js";
+import { RECURSION_BRANCHES, saveBranchState } from "./recursionBranches.js";
 
 const VIDEO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const RAILS = path.join(VIDEO_ROOT, "server/src/agents/selfImproveRails.ts");
@@ -87,6 +88,20 @@ describe("Recursive agent improve (Singularity + Hermes/Ollama)", () => {
       fs.writeFileSync(path.join(agentDir, f), "export {};\n", "utf8");
     }
 
+    // Park branch on agent_suite_spine so ManagerAgent is in the allowlist
+    const spineIdx = RECURSION_BRANCHES.findIndex((b) => b.id === "agent_suite_spine");
+    saveBranchState(
+      {
+        branchCursor: Math.max(0, spineIdx),
+        consecutiveNoops: 0,
+        wavesOnBranch: 0,
+        recentBranches: [],
+        advances: 0,
+        updatedAt: new Date().toISOString(),
+        honestLabel: "test",
+      },
+      dir
+    );
     const find = "return x.length > 0;";
     const replace = "return Array.isArray(x) && x.length > 0;";
     const r = await runRecursiveAgentImproveWaveAsync({

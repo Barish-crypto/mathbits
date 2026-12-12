@@ -33,6 +33,13 @@ def ease_out_cubic(t: float) -> float:
     return 1.0 - u * u * u
 
 
+def ease_out_back(t: float, overshoot: float = 1.15) -> float:
+    """Snappy overshoot ease for ≤2s TikTok hook punch (ENGAGE_HARDENED_V2)."""
+    x = _clamp01(t)
+    c = max(1.01, float(overshoot))
+    return 1.0 + (c + 1.0) * (x - 1.0) ** 3 + c * (x - 1.0) ** 2
+
+
 def generate_seed_image(
     w: int,
     h: int,
@@ -40,19 +47,33 @@ def generate_seed_image(
     accent: Accent,
     accent2: Accent,
 ) -> Image.Image:
-    """Procedural vivid seed image (local, $0)."""
+    """Procedural vivid seed image (local, $0). Seed families diversify mosaic look."""
     w = max(32, int(w))
     h = max(32, int(h))
     rng = np.random.default_rng((seed * 2654435761) & 0xFFFFFFFF)
     ys = np.linspace(0.0, 1.0, h, dtype=np.float32)[:, None]
     xs = np.linspace(0.0, 1.0, w, dtype=np.float32)[None, :]
-    # Multi-scale plasma / nebula field keyed by seed phase
+    # Seed variety families (chip_contrast / plasma / lattice)
+    family = int(seed) % 3
     ph = (seed % 97) * 0.17
-    field = (
-        0.45 * np.sin((xs * 6.2 + ys * 3.1 + ph) * math.pi)
-        + 0.30 * np.cos((xs * 11.0 - ys * 8.5 - ph * 0.7) * math.pi)
-        + 0.25 * np.sin(((xs - 0.5) ** 2 + (ys - 0.4) ** 2) * 18.0 - ph)
-    )
+    if family == 0:
+        field = (
+            0.45 * np.sin((xs * 6.2 + ys * 3.1 + ph) * math.pi)
+            + 0.30 * np.cos((xs * 11.0 - ys * 8.5 - ph * 0.7) * math.pi)
+            + 0.25 * np.sin(((xs - 0.5) ** 2 + (ys - 0.4) ** 2) * 18.0 - ph)
+        )
+    elif family == 1:
+        field = (
+            0.50 * np.sin((xs * 9.0 - ys * 2.0 + ph * 1.3) * math.pi)
+            + 0.28 * np.cos((xs * 4.0 + ys * 12.0 - ph) * math.pi)
+            + 0.22 * np.sin((xs * ys * 40.0) + ph)
+        )
+    else:
+        field = (
+            0.40 * np.sin((xs * 14.0 + ph) * math.pi) * np.cos((ys * 14.0 - ph) * math.pi)
+            + 0.35 * np.sin(((xs - 0.3) ** 2 + (ys - 0.55) ** 2) * 22.0)
+            + 0.25 * np.cos((xs * 7.5 - ys * 5.5 + ph * 0.5) * math.pi)
+        )
     field = (field - field.min()) / max(1e-6, float(field.max() - field.min()))
     noise = rng.random((h, w), dtype=np.float32) * 0.12
     u = np.clip(field * 0.88 + noise, 0.0, 1.0)
@@ -65,11 +86,14 @@ def generate_seed_image(
         + a[None, None, :] * (u[..., None] * 0.65)
         + b[None, None, :] * (u[..., None] * 0.55)
     )
-    # Bright radial hotspot (eye catch for TikTok first 1s)
+    # Bright radial hotspot (eye catch for TikTok first 1s) + chip_contrast lift
     cx, cy = 0.5, 0.42
     rr = np.sqrt((xs - cx) ** 2 + (ys - cy) ** 2)
     hot = np.clip(1.0 - rr * 2.2, 0.0, 1.0) ** 2
-    rgb = rgb + hot[..., None] * np.array([40.0, 55.0, 70.0], dtype=np.float32)
+    rgb = rgb + hot[..., None] * np.array([48.0, 62.0, 78.0], dtype=np.float32)
+    # Edge vignette so center chip stays readable
+    vig = np.clip(rr * 0.55, 0.0, 1.0)[..., None]
+    rgb = rgb * (1.0 - vig * 0.22)
     return Image.fromarray(np.clip(rgb, 0, 255).astype(np.uint8), mode="RGB")
 
 
@@ -119,46 +143,62 @@ def compose_atoms_frame(
         return
 
     tw, th = bw // cols, bh // rows
-    t = ease_out_cubic(_clamp01(float(t_norm)))
+    # Front-load motion into first ~40% of scene for ≤2s hook energy
+    t_raw = _clamp01(float(t_norm))
+    t_fast = ease_out_back(min(1.0, t_raw * 1.55))
+    t = ease_out_cubic(t_raw)
     mode_l = (mode or "assemble").strip().lower()
 
     for i in range(n):
         r, c = divmod(i, cols)
         atom = atoms[i]
-        tile = atom.resize((max(4, tw - 4), max(4, th - 4)), Image.Resampling.BILINEAR)
-        tx_home = dx0 + c * tw + 2
-        ty_home = dy0 + r * th + 2
+        # Slight scale pop while assembling (ENGAGE_HARDENED_V2)
+        scale = 0.82 + 0.18 * t_fast if mode_l != "orbit" else 1.0
+        tw_s = max(4, int((tw - 4) * scale))
+        th_s = max(4, int((th - 4) * scale))
+        tile = atom.resize((tw_s, th_s), Image.Resampling.BILINEAR)
+        tx_home = dx0 + c * tw + 2 + max(0, (tw - 4 - tw_s) // 2)
+        ty_home = dy0 + r * th + 2 + max(0, (th - 4 - th_s) // 2)
 
         if mode_l == "cascade":
-            appear = _clamp01((t * 1.15) - i * (0.85 / max(1, n)))
-            ox = int((1.0 - ease_out_cubic(appear)) * (bw * 0.35))
-            tx, ty = tx_home - ox, ty_home
+            appear = _clamp01((t_fast * 1.25) - i * (0.9 / max(1, n)))
+            ox = int((1.0 - ease_out_back(appear)) * (bw * 0.42))
+            oy = int((1.0 - appear) * 10)
+            tx, ty = tx_home - ox, ty_home + oy
             alpha_gate = appear
         elif mode_l == "orbit":
-            ang = t * math.tau + i * 0.7
-            ox = int(math.cos(ang) * 6)
-            oy = int(math.sin(ang * 1.3) * 5)
+            # Larger early amplitude that settles — number-hook energy
+            amp = 10.0 * (0.35 + 0.65 * (1.0 - t * 0.7))
+            ang = t * math.tau * 1.15 + i * 0.85
+            ox = int(math.cos(ang) * amp)
+            oy = int(math.sin(ang * 1.35) * amp * 0.85)
             tx, ty = tx_home + ox, ty_home + oy
             alpha_gate = 1.0
-        else:  # assemble
-            # Start scattered outside, snap into mosaic
+        else:  # assemble — snappy fly-in
             scatter_x = ((i * 47) % 11 - 5) / 5.0
             scatter_y = ((i * 31) % 9 - 4) / 4.0
-            sx = tx_home + int(scatter_x * bw * 0.55)
-            sy = ty_home + int(scatter_y * bh * 0.45) - int(bh * 0.25)
-            tx = int(sx + (tx_home - sx) * t)
-            ty = int(sy + (ty_home - sy) * t)
-            alpha_gate = 0.35 + 0.65 * t
+            sx = tx_home + int(scatter_x * bw * 0.62)
+            sy = ty_home + int(scatter_y * bh * 0.5) - int(bh * 0.28)
+            tx = int(sx + (tx_home - sx) * t_fast)
+            ty = int(sy + (ty_home - sy) * t_fast)
+            alpha_gate = 0.25 + 0.75 * t_fast
 
         if alpha_gate <= 0.02:
             continue
-        # Soft border glow via rectangle under tile
+        # High-contrast chip border (chip_contrast)
         draw = ImageDraw.Draw(canvas)
-        pad = 1
+        pad = 2
+        glow = tuple(min(255, int(c) + 40) for c in accent)
+        draw.rounded_rectangle(
+            [tx - pad - 1, ty - pad - 1, tx + tile.size[0] + pad + 1, ty + tile.size[1] + pad + 1],
+            radius=7,
+            outline=(8, 12, 28),
+            width=3,
+        )
         draw.rounded_rectangle(
             [tx - pad, ty - pad, tx + tile.size[0] + pad, ty + tile.size[1] + pad],
             radius=6,
-            outline=accent,
+            outline=glow,
             width=2,
         )
         canvas.paste(tile, (tx, ty))
@@ -199,3 +239,6 @@ def render_visual_atoms_into(
         "mode": mode,
         "seed": int(seed),
     }
+
+# SINGULARITY_VIRAL_ATOMS_ENGAGE — generate→slice→animate harden target
+# ENGAGE_HARDENED_V2 — ease_out_back + seed families + chip_contrast (free/local)

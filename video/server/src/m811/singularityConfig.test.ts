@@ -58,11 +58,16 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.ok(cfg.priorityTargets.includes("revenue_mode_1_plus_3"));
     assert.ok(cfg.priorityTargets.includes("free_local_qa_layout"));
     assert.equal(cfg.priorityTargets[0], "viral_visual_atoms_engage");
-    assert.equal(cfg.priorityTargets[1], "tiktok_publish_reliability");
+    assert.equal(cfg.priorityTargets[1], "agent_suite_reliability");
     assert.ok(
       cfg.priorityTargets.indexOf("viral_visual_atoms_engage") <
         cfg.priorityTargets.indexOf("agent_suite_reliability"),
       "Visual Atoms should rank above agent_suite in upgraded plan"
+    );
+    assert.ok(
+      cfg.priorityTargets.indexOf("agent_suite_reliability") <
+        cfg.priorityTargets.indexOf("tiktok_publish_reliability"),
+      "agent_suite (complexity + rails) ranks above tiktok publish for self-improve"
     );
     assert.equal(cfg.costPolicy.paidGrokXaiDefault, "off");
     assert.match(cfg.costPolicy.requireExplicitPaidFlag, /M811_XAI_VISION_PAID=1/);

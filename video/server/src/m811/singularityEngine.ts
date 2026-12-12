@@ -11,6 +11,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createRevenueModeForTest, getSharedRevenueMode } from "./revenueMode.js";
 import { isGrokVisionQaEnabled, isXaiVisionPaidEnabled } from "./grokVisionQa.js";
+import {
+  branchEvidenceBoost,
+  currentBranch,
+  loadBranchState,
+  rotatePriorityTargets,
+} from "./recursionBranches.js";
+import { measureM811ComplexitySurface, M811_COMPLEXITY_UPLIFT_MARKER } from "./m811Complexity.js";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
 const VIDEO_ROOT = path.resolve(MODULE_DIR, "../../..");
@@ -161,10 +168,10 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     ],
     priorityTargets: [
       "viral_visual_atoms_engage",
-      "tiktok_publish_reliability",
       "agent_suite_reliability",
       "viral_formats_myth_quiz_number",
       "free_local_qa_layout",
+      "tiktok_publish_reliability",
       "revenue_mode_1_plus_3",
       "skill_15_docs_registry",
     ],
@@ -538,15 +545,44 @@ export function collectEvidenceSignals(params?: {
       measured: true,
     });
   } else {
+    const atomsRaw = fs.readFileSync(atomsPy, "utf8");
+    const atomsHardened = /ENGAGE_HARDENED_V2|ease_out_back|chip_contrast/i.test(atomsRaw);
     signals.push({
-      id: "visual_atoms_ready",
+      id: atomsHardened ? "visual_atoms_hardened" : "visual_atoms_ready",
       target: "viral_visual_atoms_engage",
       severity: "medium",
-      score: 52,
-      detail:
-        "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
+      score: atomsHardened ? 38 : 52,
+      detail: atomsHardened
+        ? "Visual atoms ENGAGE_HARDENED — continue polish via branch visual_atoms_motion"
+        : "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
       measured: true,
     });
+  }
+
+  // M8.11 complexity uplift branch fuel
+  try {
+    const surface = measureM811ComplexitySurface(videoRoot);
+    if (!surface.markerPresent || surface.complexityScore < 120) {
+      signals.push({
+        id: "m811_complexity_gap",
+        target: "agent_suite_reliability",
+        severity: "medium",
+        score: 58,
+        detail: `Branch m811_complexity_uplift: ${surface.detail} (want ${M811_COMPLEXITY_UPLIFT_MARKER} + richer contracts)`,
+        measured: true,
+      });
+    } else {
+      signals.push({
+        id: "m811_complexity_ok",
+        target: "agent_suite_reliability",
+        severity: "low",
+        score: 28,
+        detail: `M8.11 complexity surface OK: ${surface.detail}`,
+        measured: true,
+      });
+    }
+  } catch {
+    // ignore
   }
 
   // TikTok Content Posting — auto-publish + ensureFresh refresh path
@@ -703,6 +739,35 @@ export function collectEvidenceSignals(params?: {
   // M8.11 agent suite recursive reliability
   signals.push(...scanAgentSuiteReliability(videoRoot));
 
+  // Multi-branch recursion cursor — boost active branch so waves fan out
+  try {
+    const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
+    const branchState = loadBranchState(singularityDir);
+    const branch = currentBranch(branchState);
+    const boost = branchEvidenceBoost(branch);
+    signals.push({
+      id: `branch_cursor_${branch.id}`,
+      target: boost.target as SingularityTargetId,
+      severity: "medium",
+      score: boost.score,
+      detail: `${boost.detail} (noop=${branchState.consecutiveNoops}, wavesOnBranch=${branchState.wavesOnBranch}, advances=${branchState.advances})`,
+      measured: true,
+    });
+    // Mild secondary boost so fan-out stays in selectedTargets under dense waves
+    for (const sec of branch.secondaryTargets || []) {
+      signals.push({
+        id: `branch_secondary_${branch.id}_${sec}`,
+        target: sec as SingularityTargetId,
+        severity: "low",
+        score: 40,
+        detail: `Secondary of branch ${branch.id}`,
+        measured: true,
+      });
+    }
+  } catch {
+    // branch state optional on first boot
+  }
+
   return signals.sort((a, b) => b.score - a.score);
 }
 
@@ -771,9 +836,15 @@ export function planNextWave(params?: {
 
   const threshold = cfg.closedLoop?.scoreThreshold ?? (softBrakesOn ? 40 : 15);
   const actionable = evidence.filter((e) => e.score >= threshold);
+  // Rotate priority tree from branch cursor so finishing one branch opens others
+  const branch = currentBranch(loadBranchState(singularityDir));
+  const rotatedPriority = rotatePriorityTargets(
+    cfg.priorityTargets as import("./recursionBranches.js").BranchTargetId[],
+    branch
+  ) as SingularityTargetId[];
   const byPriority = [...actionable].sort((a, b) => {
-    const ia = cfg.priorityTargets.indexOf(a.target);
-    const ib = cfg.priorityTargets.indexOf(b.target);
+    const ia = rotatedPriority.indexOf(a.target);
+    const ib = rotatedPriority.indexOf(b.target);
     const pa = ia === -1 ? 999 : ia;
     const pb = ib === -1 ? 999 : ib;
     if (pa !== pb) return pa - pb;
@@ -811,9 +882,9 @@ export function planNextWave(params?: {
       ? "Singularity disarmed (armed=false) — no wave"
       : top
         ? softBrakesOn
-          ? `${top.id}: ${top.detail}`
-          : `aggressive×${picked.length}: ${picked.map((p) => `${p.target}(${p.score})`).join(", ")} — ${top.detail}`
-        : "No evidence signal above score threshold — idle wave",
+          ? `branch=${branch.id} | ${top.id}: ${top.detail}`
+          : `branch=${branch.id} aggressive×${picked.length}: ${picked.map((p) => `${p.target}(${p.score})`).join(", ")} — ${top.detail}`
+        : `branch=${branch.id} | No evidence signal above score threshold — idle wave`,
     proposedChange:
       picked.length > 1
         ? multiChanges.join(" | ")

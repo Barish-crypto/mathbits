@@ -15,6 +15,8 @@ export interface ManagerInput {
   durationTargetSec?: number;
   /** Viral STEM formats lock to a fixed 3-beat board. */
   contentFormat?: CuratedContentFormat;
+  /** CONTENT_VISUAL_FORCE sticky craft from Singularity rails. */
+  craftHint?: string;
 }
 
 export interface ManagerOutput {
@@ -145,11 +147,16 @@ export class ManagerAgent extends BaseAgent<ManagerInput, ManagerOutput> {
 
     const vi = (input.language || "").toLowerCase().startsWith("vi");
     const viralBeatNote = buildViralManagerBeatNote(format, durationTargetSec, vi);
+    const craftBit = input.craftHint?.trim()
+      ? vi
+        ? ` Rail: ${input.craftHint.trim().slice(0, 220)}`
+        : ` Rail: ${input.craftHint.trim().slice(0, 220)}`
+      : "";
     const prompt = vi
-      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).${viralBeatNote}
+      ? `Lập kế hoạch pipeline video TikTok faceless về "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} cảnh).${viralBeatNote}${craftBit}
 Trả JSON: {"rationale":"1-2 câu","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
 Giữ đúng các stage đã cho và đúng thứ tự phụ thuộc.`
-      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} scenes).${viralBeatNote}
+      : `Plan a faceless TikTok pipeline for "${input.topic}" (~${durationTargetSec}s, ${sceneBudget} scenes).${viralBeatNote}${craftBit}
 JSON: {"rationale":"1-2 sentences","plan":[${canonicalPlan.map((p) => `"${p}"`).join(",")}]}
 Keep all required stages in valid dependency order.`;
 

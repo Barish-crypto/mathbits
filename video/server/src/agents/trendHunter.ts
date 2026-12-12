@@ -10,6 +10,8 @@ export interface TrendHunterInput {
   /** Prefer myth/quiz/number TikTok angles (or auto when curated viral topic). */
   preferViralFormats?: boolean;
   contentFormat?: CuratedContentFormat;
+  /** CONTENT_VISUAL_FORCE sticky craft from Singularity rails. */
+  craftHint?: string;
 }
 
 export interface TrendHunterOutput {
@@ -180,11 +182,14 @@ export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOut
         ? ` Ưu tiên góc myth_vs_fact / quiz_reveal / surprising_number (hook ≤2s, 3 beat).`
         : ` Prefer myth_vs_fact / quiz_reveal / surprising_number angles (≤2s hook, 3-beat).`
       : "";
+    const craftBit = input.craftHint?.trim()
+      ? ` Rail: ${input.craftHint.trim().slice(0, 220)}`
+      : "";
     const prompt = vi
-      ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}" (lĩnh vực: ${domain}).${viralPromptNote}
+      ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}" (lĩnh vực: ${domain}).${viralPromptNote}${craftBit}
 JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
 confidence 0.6-0.9. topic phải cụ thể, chính xác về mặt khoa học/kỹ thuật.`
-      : `Suggest 3 faceless TikTok content angles for: "${input.topic}" (domain: ${domain}).${viralPromptNote}
+      : `Suggest 3 faceless TikTok content angles for: "${input.topic}" (domain: ${domain}).${viralPromptNote}${craftBit}
 Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
 confidence 0.6-0.9. Make angles specific and technically accurate.`;
 

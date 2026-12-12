@@ -34,10 +34,10 @@
   ],
   "priorityTargets": [
     "viral_visual_atoms_engage",
-    "tiktok_publish_reliability",
     "agent_suite_reliability",
     "viral_formats_myth_quiz_number",
     "free_local_qa_layout",
+    "tiktok_publish_reliability",
     "revenue_mode_1_plus_3",
     "skill_15_docs_registry"
   ],
@@ -67,5 +67,5 @@
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
   "updatedAt": "2026-12-12T13:52:00.000Z",
-  "notes": "Upgraded plan priorities: Visual Atoms → TikTok publish → agent suite. Loop 27B, interval 180s, softBrakes=false. HARD rails + kill switch kept."
+  "notes": "Multi-branch recursion (recursion_branches.json): content_hook_vi → visual_atoms_motion → m811_complexity_uplift → … Success/NOOP×2 advances cursor. Priorities rotated by branch. Loop 27B, interval 180s, softBrakes=false. HARD rails + kill switch kept. No paid Grok."
 }

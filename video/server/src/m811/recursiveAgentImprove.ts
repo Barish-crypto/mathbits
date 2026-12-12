@@ -13,6 +13,11 @@ import {
   CREATE_SUITE_AGENT_ORDER,
   type CreateSuiteAgentName,
 } from "../agents/selfImproveRails.js";
+import {
+  CONTENT_VISUAL_FORCE_MARKER,
+  CONTENT_VISUAL_FORCE_RAILS,
+} from "../agents/contentVisualForce.js";
+import { currentBranch, loadBranchState } from "./recursionBranches.js";
 import { loadLessons, type ImprovementLesson } from "../agents/selfImprove.js";
 import {
   extractJson,
@@ -218,43 +223,107 @@ function lessonToRail(lesson: ImprovementLesson): string {
 
 const SYNTHETIC: Record<CreateSuiteAgentName, string[]> = {
   ManagerAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.ManagerAgent,
     "[rail:orchestration] Prefer topological CREATE plan; refuse unpaid Grok side-paths",
     "[rail:orchestration] Rank agent_suite reliability above revenue when recursion is armed",
   ],
   TrendHunterAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.TrendHunterAgent,
     "[rail:trend] Prefer STEM viral formats myth/quiz/number with hook ≤2s",
     "[rail:trend] Reject non-educational clickbait that cannot cite a mechanism",
   ],
   ResearchAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.ResearchAgent,
     "[rail:research] Every claim needs a quantitative or SI-backed mechanism",
     "[rail:research] Prefer primary STEM sources; flag speculation explicitly",
   ],
   ScriptwriterAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.ScriptwriterAgent,
     "[rail:duration] Keep spoken word budget ≥ durationTargetSec × SPOKEN_WORDS_PER_SEC end-to-end",
     "[rail:content] Hook ≤2s; no generic tip lists for curated viral STEM",
     "[rail:vi] Never use ASCII '~' before numbers — use ≈ or 'khoảng'",
   ],
   StoryboardAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.StoryboardAgent,
     "[rail:storyboard] Align scene beats to hook/body/CTA; keep on-screen labels Vietnamese",
     "[rail:storyboard] Budget scene durations so spoken track is not truncated",
   ],
   VisualGeneratorAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.VisualGeneratorAgent,
     "[rail:visual] Prefer liveAssets/Pixabay; enrich English stock queries",
     "[rail:visual] Avoid black/placeholder frames when stock fails — retry query",
   ],
   QAInspectorAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.QAInspectorAgent,
     "[rail:qa] Fail closed on duration mismatch and Vietnamese compound splits",
     "[rail:qa] Prefer free local layout_qa over paid vision unless explicitly armed",
   ],
   VideoGeneratorAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.VideoGeneratorAgent,
     "[rail:subtitle] Never split Vietnamese compound words across subtitle cues",
     "[rail:audio] Re-TTS when spoken duration undershoots target beyond tolerance",
   ],
   GrowthOptimizerAgent: [
+    ...CONTENT_VISUAL_FORCE_RAILS.GrowthOptimizerAgent,
     "[rail:growth] Title/hashtags must match contentFormat; keep STEM honesty",
     "[rail:growth] Funnel CTA only when product URL configured — never invent revenue",
   ],
 };
+
+/**
+ * Prefer agents listed on the active recursion branch; fall back to suite cursor.
+ * Multi-branch tree → finishing one branch opens another (not sticky same agents).
+ */
+export function pickAgentsForWave(params: {
+  singularityDir: string;
+  agentCursor: number;
+  count: number;
+}): CreateSuiteAgentName[] {
+  const n = Math.max(1, Math.min(9, params.count));
+  const branch = currentBranch(loadBranchState(params.singularityDir));
+  const fromBranch = (branch.agents || []).filter((a): a is CreateSuiteAgentName =>
+    (CREATE_SUITE_AGENT_ORDER as readonly string[]).includes(a)
+  );
+  const out: CreateSuiteAgentName[] = [];
+  const seen = new Set<string>();
+  for (const a of fromBranch) {
+    if (seen.has(a)) continue;
+    seen.add(a);
+    out.push(a);
+    if (out.length >= n) return out;
+  }
+  for (let i = 0; out.length < n; i++) {
+    const idx = (params.agentCursor + i) % CREATE_SUITE_AGENT_ORDER.length;
+    const a = CREATE_SUITE_AGENT_ORDER[idx]!;
+    if (seen.has(a)) continue;
+    seen.add(a);
+    out.push(a);
+  }
+  return out;
+}
+
+/** Ensure every agent keeps CONTENT_VISUAL_FORCE rails after a recursive rewrite. */
+export function ensureContentVisualForceInRails(
+  rails: Record<string, string[]>
+): { rails: Record<string, string[]>; injected: number } {
+  let injected = 0;
+  const next: Record<string, string[]> = { ...rails };
+  for (const agent of CREATE_SUITE_AGENT_ORDER) {
+    const list = [...(next[agent] || [])];
+    const forced = CONTENT_VISUAL_FORCE_RAILS[agent] || [];
+    for (const rail of forced) {
+      if (!list.some((r) => r.includes(CONTENT_VISUAL_FORCE_MARKER) && r === rail)) {
+        if (!list.some((r) => r.includes(CONTENT_VISUAL_FORCE_MARKER))) {
+          list.unshift(rail);
+          injected += 1;
+        }
+      }
+    }
+    // Cap growth — keep newest + force rails
+    next[agent] = list.slice(-14);
+  }
+  return { rails: next, injected };
+}
 
 function pickPromotion(
   agent: CreateSuiteAgentName,
@@ -282,7 +351,15 @@ function normalizeRel(rel: string): string {
 function isAllowedPatchFile(rel: string, agents: CreateSuiteAgentName[]): boolean {
   const n = normalizeRel(rel);
   if (n.includes("..") || n.includes("trade/") || n.includes("/trade")) return false;
-  if (n === RAILS_REL || n === "server/src/m811/agentIntegration.ts") return true;
+  if (
+    n === RAILS_REL ||
+    n === "server/src/m811/agentIntegration.ts" ||
+    n === "server/src/agents/contentVisualForce.ts" ||
+    n === "server/src/m89/viralVisualAtoms.py" ||
+    n === "server/src/m89/viralMotionBridge.ts"
+  ) {
+    return true;
+  }
   return agents.some((a) => n === AGENT_FILE[a]);
 }
 
@@ -504,13 +581,12 @@ export function runRecursiveAgentImproveWave(params?: {
   const have = existingRailSet(rails);
   const lessons = loadLessons(params?.lessonsPath);
 
-  const agentsTouched: CreateSuiteAgentName[] = [];
+  const agentsTouched: CreateSuiteAgentName[] = pickAgentsForWave({
+    singularityDir,
+    agentCursor: state.cursor,
+    count: n,
+  });
   const nextGeneration = Math.max(parsed.generation, state.generation) + 1;
-
-  for (let i = 0; i < n; i++) {
-    const idx = (state.cursor + i) % CREATE_SUITE_AGENT_ORDER.length;
-    agentsTouched.push(CREATE_SUITE_AGENT_ORDER[idx]!);
-  }
 
   const promotedRails = promoteRailsForAgents({
     agents: agentsTouched,
@@ -519,11 +595,18 @@ export function runRecursiveAgentImproveWave(params?: {
     have,
     nextGeneration,
   });
+  const forced = ensureContentVisualForceInRails(rails);
+  Object.assign(rails, forced.rails);
+  if (forced.injected > 0) {
+    promotedRails.push(
+      `suite: injected ${forced.injected} ${CONTENT_VISUAL_FORCE_MARKER} rail(s)`
+    );
+  }
 
   const filesChanged = new Set<string>([RAILS_REL]);
   const generation = nextGeneration;
   const next: AgentRecursionState = {
-    cursor: (state.cursor + n) % CREATE_SUITE_AGENT_ORDER.length,
+    cursor: (state.cursor + Math.max(1, agentsTouched.length)) % CREATE_SUITE_AGENT_ORDER.length,
     generation,
     waves: state.waves + 1,
     lastAgents: agentsTouched,
@@ -604,11 +687,11 @@ export async function runRecursiveAgentImproveWaveAsync(params?: {
   const lessons = loadLessons(params?.lessonsPath);
   const nextGeneration = Math.max(parsed.generation, state.generation) + 1;
 
-  const agentsTouched: CreateSuiteAgentName[] = [];
-  for (let i = 0; i < n; i++) {
-    const idx = (state.cursor + i) % CREATE_SUITE_AGENT_ORDER.length;
-    agentsTouched.push(CREATE_SUITE_AGENT_ORDER[idx]!);
-  }
+  const agentsTouched: CreateSuiteAgentName[] = pickAgentsForWave({
+    singularityDir,
+    agentCursor: state.cursor,
+    count: n,
+  });
 
   const filesChanged = new Set<string>();
   const rejectionReasons: string[] = [];
@@ -733,6 +816,13 @@ export async function runRecursiveAgentImproveWaveAsync(params?: {
     nextGeneration,
     extraHints: railHints,
   });
+  const forcedAsync = ensureContentVisualForceInRails(rails);
+  Object.assign(rails, forcedAsync.rails);
+  if (forcedAsync.injected > 0) {
+    promotedRails.push(
+      `suite: injected ${forcedAsync.injected} ${CONTENT_VISUAL_FORCE_MARKER} rail(s)`
+    );
+  }
 
   if (promotedRails.length === 0 && patchesApplied === 0) {
     return {
@@ -752,7 +842,7 @@ export async function runRecursiveAgentImproveWaveAsync(params?: {
 
   const generation = nextGeneration;
   const next: AgentRecursionState = {
-    cursor: (state.cursor + n) % CREATE_SUITE_AGENT_ORDER.length,
+    cursor: (state.cursor + Math.max(1, agentsTouched.length)) % CREATE_SUITE_AGENT_ORDER.length,
     generation,
     waves: state.waves + 1,
     lastAgents: agentsTouched,

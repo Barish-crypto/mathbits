@@ -20,6 +20,11 @@ import {
   runRecursiveAgentImproveWaveAsync,
   type ModelAssistMeta,
 } from "./recursiveAgentImprove.js";
+import {
+  currentBranch,
+  loadBranchState,
+  recordBranchWaveOutcome,
+} from "./recursionBranches.js";
 import { DEFAULT_CODER_MODEL, QUALITY_LLAMACPP_AGENT_MODEL } from "./hermesOllamaAssist.js";
 
 const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
@@ -44,6 +49,15 @@ export interface WaveApplyResult {
   /** Hermes+Ollama model assist status (honest when unavailable). */
   modelAssist?: ModelAssistMeta;
   intelligenceMode?: "model" | "rails_fallback" | "none" | "catalog";
+  /** Multi-branch recursion cursor advance receipt. */
+  branch?: {
+    id: number;
+    previous: string;
+    next: string;
+    advanced: boolean;
+    reason: string;
+    advances: number;
+  };
 }
 
 interface PatchDef {
@@ -583,6 +597,23 @@ export async function applyWavePlan(
   const id = `wave-${ts.replace(/[:.]/g, "-")}-${fingerprint}`;
   const status =
     finalFiles.length > 0 || patchIds.some((p) => p.startsWith("recursive-")) ? "APPLIED" : "SKIPPED";
+
+  // Multi-branch recursion: success OR enough NOOPs → advance to next branch
+  const branchBefore = currentBranch(loadBranchState(singularityDir));
+  const branchAdvance = recordBranchWaveOutcome(
+    {
+      improved: status === "APPLIED" && finalFiles.length > 0,
+      noop: status === "SKIPPED" || finalFiles.length === 0,
+      detail: notes.slice(0, 3).join(" | "),
+    },
+    singularityDir
+  );
+  notes.push(
+    branchAdvance.advanced
+      ? `branch: ${branchAdvance.previous.id} → ${branchAdvance.next.id} (${branchAdvance.reason})`
+      : `branch: stay ${branchBefore.id} (${branchAdvance.reason})`
+  );
+
   const result = {
     ...base,
     fingerprint: planFingerprint(plan, singularityDir), // refresh after recursion advanced
@@ -595,6 +626,14 @@ export async function applyWavePlan(
         : `No code mutations this wave: ${notes.join(" | ") || "idle"}`,
     modelAssist,
     intelligenceMode,
+    branch: {
+      id: branchAdvance.state.branchCursor,
+      previous: branchAdvance.previous.id,
+      next: branchAdvance.next.id,
+      advanced: branchAdvance.advanced,
+      reason: branchAdvance.reason,
+      advances: branchAdvance.state.advances,
+    },
   };
 
   const paths = writeReviewArtifacts({
@@ -616,6 +655,7 @@ export async function applyWavePlan(
     baseline: wantsRecursive ? "hermes-ollama-recursive" : "catalog",
     modelAssist: modelAssist || null,
     intelligenceMode,
+    branch: result.branch,
     qualityNote: `Loop Ollama bridge may use qwen3.8:27b (user quality) or ${DEFAULT_CODER_MODEL}; Hermes UI llama.cpp ${QUALITY_LLAMACPP_AGENT_MODEL} is separate (:18434, auth-gated)`,
   });
 

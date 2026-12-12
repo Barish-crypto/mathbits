@@ -1,0 +1,9 @@
+{
+  "branchCursor": 0,
+  "consecutiveNoops": 0,
+  "wavesOnBranch": 0,
+  "recentBranches": [],
+  "advances": 0,
+  "updatedAt": "2026-12-12T14:01:00.000Z",
+  "honestLabel": "Multi-branch Singularity recursion — finishing one branch opens the next (not sticky single-target). Includes m811_complexity_uplift."
+}
