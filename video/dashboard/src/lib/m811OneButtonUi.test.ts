@@ -784,8 +784,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const nav = readSrc("lib/navGroups.ts");
     assert.match(nav, /Viral STEM Home/);
     assert.match(nav, /Viral STEM Create/);
-    assert.match(nav, /Viral STEM Valid 9:16 job/);
+    assert.match(nav, /label: "Viral STEM Valid 9:16 job"/);
+    assert.match(nav, /label: "Viral STEM Valid 9:16 job \(\/create\)"/);
+    assert.match(nav, /One-button Viral STEM Valid 9:16 job/);
+    assert.match(nav, /Same one-button Viral STEM Valid 9:16 job flow on \/create/);
     assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
+    assert.doesNotMatch(nav, /label: "Viral STEM Creator"/);
+    assert.doesNotMatch(nav, /label: "Viral STEM Create Reel"/);
   });
 
   it("Create ambers audio UI when voice falls back and updates CREATE aria-label", () => {

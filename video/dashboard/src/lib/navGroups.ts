@@ -32,15 +32,15 @@ export type QuickAccessHubItem = {
 export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
-    label: "Viral STEM Creator",
+    label: "Viral STEM Valid 9:16 job",
     category: "Studio",
-    description: "One-button M8.11 Viral STEM shorts (myth · quiz · number) with Voice + Music",
+    description: "One-button Viral STEM Valid 9:16 job (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
-    label: "Viral STEM Valid 9:16 job",
+    label: "Viral STEM Valid 9:16 job (/create)",
     category: "Pipeline",
-    description: "Launch zero-config Viral STEM 9:16 production (Voice + Music default)",
+    description: "Same one-button Viral STEM Valid 9:16 job flow on /create (Voice + Music default)",
   },
 ];
 
