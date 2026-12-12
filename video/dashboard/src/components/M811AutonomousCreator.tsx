@@ -2388,10 +2388,11 @@ export function M811AutonomousCreator() {
                     <div className="space-y-1 text-slate-300">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
-                          Viral STEM ID: {currentJob.tiktokAutoPublish.publishId ?? "—"}
+                          Viral STEM TikTok ID:{" "}
+                          {currentJob.tiktokAutoPublish.publishId ?? "—"}
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
-                          Viral STEM cover:{" "}
+                          Viral STEM TikTok cover:{" "}
                           {currentJob.tiktokAutoPublish.coverApplied
                             ? "Cover applied"
                             : "Original MP4 frame"}
