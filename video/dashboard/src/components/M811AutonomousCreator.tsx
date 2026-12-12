@@ -3621,7 +3621,7 @@ export function M811AutonomousCreator() {
                             <p
                               data-testid="m811-history-error-meta"
                               className="font-mono text-[10px] text-rose-200/70"
-                              title={`Valid 9:16 error stage ${
+                              title={`Valid 9:16 CREATE gallery error stage ${
                                 formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "Unknown stage"

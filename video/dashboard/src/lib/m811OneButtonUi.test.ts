@@ -1544,6 +1544,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history error-meta title names CREATE gallery stage honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-error-meta"/);
+    assert.match(comp, /Valid 9:16 CREATE gallery error stage \$\{/);
+  });
+
   it("Create cover titles name CREATE Valid-artifact honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
