@@ -1091,10 +1091,18 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "Viral STEM: MAINTENANCE"
+              ? "Viral STEM: Maintenance"
               : isRunning
-                ? `Viral STEM: ${currentJob?.state}`
-                : `Viral STEM: ${statusData?.systemState ?? "IDLE"}`}
+                ? `Viral STEM: ${
+                    formatCreatePipelineStageLabel(currentJob?.state) ||
+                    currentJob?.state ||
+                    "Running"
+                  }`
+                : `Viral STEM: ${
+                    String(statusData?.systemState || "IDLE").toUpperCase() === "RUNNING"
+                      ? "Running"
+                      : "Idle"
+                  }`}
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
             Viral STEM done: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>

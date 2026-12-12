@@ -743,9 +743,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /existing Viral STEM job/);
   });
 
-  it("Create status pill uses Viral STEM MAINTENANCE label", () => {
+  it("Create status pill uses Viral STEM Maintenance label", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM: MAINTENANCE/);
+    assert.match(comp, /Viral STEM: Maintenance/);
     assert.doesNotMatch(comp, /STATUS: MAINTENANCE/);
   });
 
@@ -932,8 +932,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create status pill prefixes Viral STEM for idle and running states", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Viral STEM: \$\{currentJob\?\.state\}/);
-    assert.match(comp, /Viral STEM: \$\{statusData\?\.systemState \?\? "IDLE"\}/);
+    assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\?\.state\)/);
+    assert.match(comp, /Viral STEM: \$\{/);
+    assert.match(comp, /"Idle"/);
+    assert.match(comp, /"Running"/);
   });
 
   it("Create verification strip cards name Viral STEM verifier, vision QA, and TikTok publish", () => {
