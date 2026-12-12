@@ -1251,7 +1251,7 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-prefer-viral-off"
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
-                title="Viral STEM preferViralFormats is off — jobs may leave the curated myth/quiz/number pool"
+                title="Valid 9:16 preferViralFormats is off — jobs may leave the curated myth/quiz/number pool"
               >
                 Valid 9:16 curated pool off
               </span>
@@ -1342,7 +1342,7 @@ export function M811AutonomousCreator() {
                 Active / Latest Viral STEM Valid 9:16 job
               </p>
               <h2 className="text-xl font-semibold text-white">
-                {currentJob.topicSelection?.selectedTopic ?? "Selecting Viral STEM job topic..."}
+                {currentJob.topicSelection?.selectedTopic ?? "Selecting Valid 9:16 job topic..."}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-slate-400">
                 <span className="font-mono text-slate-500" title="Viral STEM job id">
@@ -1382,9 +1382,9 @@ export function M811AutonomousCreator() {
                   <span
                     data-testid="m811-create-rotation-pill"
                     className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
-                    title="Viral STEM curated pool was fully used — this job rotated to a least-used domain topic"
+                    title="Valid 9:16 curated pool was fully used — this job rotated to a least-used domain topic"
                   >
-                    Viral STEM pool rotated
+                    Valid 9:16 pool rotated
                   </span>
                 )}
               </div>
@@ -2850,7 +2850,7 @@ export function M811AutonomousCreator() {
                               )}
                               {item.topicSelection?.rotationUsed && (
                                 <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200">
-                                  Viral STEM pool rotated
+                                  Valid 9:16 pool rotated
                                 </span>
                               )}
                               {item.topicSelection?.language && (

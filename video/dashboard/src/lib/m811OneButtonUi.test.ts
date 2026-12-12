@@ -736,7 +736,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /No Viral STEM Valid 9:16 jobs yet/);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
     assert.match(comp, /produce a Valid\s+9:16 job/);
-    assert.match(comp, /Selecting Viral STEM job topic/);
+    assert.match(comp, /Selecting Valid 9:16 job topic/);
     assert.match(comp, /createDefaults/);
     assert.doesNotMatch(comp, /Recent Autonomous Creations/);
     assert.doesNotMatch(comp, /Autonomous Topic & Semantics/);
@@ -1009,7 +1009,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /curated pool was fully used — this job rotated to a least-used domain topic/
     );
-    assert.match(comp, /Viral STEM pool rotated/);
+    assert.match(comp, /Valid 9:16 pool rotated/);
     assert.match(comp, /Viral STEM Valid 9:16 running:/);
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
