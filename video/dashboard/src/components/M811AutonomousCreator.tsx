@@ -1558,15 +1558,15 @@ export function M811AutonomousCreator() {
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-                  All Studios & Modules
+                  Viral STEM Create Routes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Click to expand quick links to legacy studios & operations consoles.
+                  Quick links to / and /create — same one-button Viral STEM Voice + Music flow.
                 </p>
               </div>
             </div>
             <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-              {QUICK_ACCESS_HUB.length} modules
+              {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>
 

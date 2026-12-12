@@ -298,6 +298,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM 9:16 · Voice \+ Music/);
   });
 
+  it("Create quick-access section no longer claims legacy studios", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM Create Routes/);
+    assert.match(comp, /one-button Viral STEM Voice \+ Music flow/);
+    assert.doesNotMatch(comp, /All Studios & Modules/);
+    assert.doesNotMatch(comp, /legacy studios/i);
+  });
+
   it("Create ambers audio UI when voice falls back and updates CREATE aria-label", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /audioDegraded/);
