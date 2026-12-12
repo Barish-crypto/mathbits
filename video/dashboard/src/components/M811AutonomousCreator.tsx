@@ -867,6 +867,11 @@ export function M811AutonomousCreator() {
                       ? "border-emerald-600/50 bg-emerald-950/60 text-emerald-300"
                       : "border-amber-600/50 bg-amber-950/60 text-amber-300"
                   }`}
+                  title={
+                    revenueStatus?.funnel.productConfigured
+                      ? "Valid 9:16 funnel Mode 1 has a product URL configured for click-out"
+                      : "Valid 9:16 funnel Mode 1 needs a product URL before click-out revenue can record"
+                  }
                 >
                   {revenueStatus?.funnel.productConfigured
                     ? "Product URL set"

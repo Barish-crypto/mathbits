@@ -1520,6 +1520,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create funnel pill titles product URL honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Valid 9:16 funnel Mode 1 has a product URL configured for click-out/);
+    assert.match(comp, /Valid 9:16 funnel Mode 1 needs a product URL before click-out revenue can record/);
+    assert.match(comp, /Product URL set/);
+    assert.match(comp, /Need product URL/);
+  });
+
   it("Create singularity pill titles armed vs braked honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 singularity loop is armed \(Safe Fast ticks continue\)/);
