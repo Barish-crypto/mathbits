@@ -6,6 +6,7 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
@@ -16,6 +17,7 @@ import {
 export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
   formatCreateWarningLabel,
@@ -1086,7 +1088,9 @@ export function M811AutonomousCreator() {
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Source:</strong> {currentJob.topicSelection.sourcePriorityUsed}
+                      <strong>Source:</strong>{" "}
+                      {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
+                        currentJob.topicSelection.sourcePriorityUsed}
                     </p>
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (

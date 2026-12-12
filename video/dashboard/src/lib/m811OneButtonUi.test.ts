@@ -212,11 +212,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
     const {
       formatCreateWarningLabel,
+      formatCreateTopicSourceLabel,
       formatCreateViralPoolLabel,
       formatCreateViralFormatMixLabel,
       isCreateViralPoolLow,
       isCreateViralMixLaneEmpty,
     } = await import("./createUiLabels.js");
+    assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
+    assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "STEM catalog");
+    assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
+    assert.equal(formatCreateTopicSourceLabel(null), null);
     assert.match(
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
@@ -454,5 +459,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /rotationUsed/);
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);
     assert.match(comp, /Pool rotated/);
+  });
+
+  it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /formatCreateTopicSourceLabel/);
   });
 });

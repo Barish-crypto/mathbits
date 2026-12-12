@@ -107,6 +107,18 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
+/** Human label for Create topic source priority (hide internal queue codes). */
+export function formatCreateTopicSourceLabel(source?: string | null): string | null {
+  const s = String(source || "").trim();
+  if (!s) return null;
+  if (s === "CONFIGURED_SERIES") return "Viral STEM curated";
+  if (s === "AUTONOMOUS_CURATED_CATALOG") return "STEM catalog";
+  if (s === "USER_TOPIC_QUEUE") return "User topic queue";
+  if (s === "SAVED_BACKLOG") return "Saved backlog";
+  if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";
+  return s.replace(/_/g, " ");
+}
+
 /** Humanize Create pipeline warnings for the one-button UI strip. */
 export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
