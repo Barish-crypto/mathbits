@@ -963,7 +963,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
     assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
-    assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked/);
+    assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked; C ignored/);
     assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored/);
     assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
     assert.match(
@@ -1531,7 +1531,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create submitting state locks CREATE until request finishes", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request; C ignored/);
-    assert.match(comp, /CREATE locked until this request finishes/);
+    assert.match(comp, /CREATE locked; C ignored until request finishes/);
   });
 
   it("Create running CREATE aria/title admit C ignored; no cancel on /create", () => {
