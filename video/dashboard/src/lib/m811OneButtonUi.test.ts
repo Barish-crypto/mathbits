@@ -207,4 +207,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-warnings"/);
     assert.match(comp, /formatCreateWarningLabel/);
   });
+
+  it("Create history empty/summary copy no longer claims music-only only", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-empty"/);
+    assert.match(comp, /Voice \+ Music by default/);
+    assert.match(comp, /viral format \+ audio labels/);
+    assert.doesNotMatch(
+      comp,
+      /first music-only video/i,
+      "Empty history must not claim music-only-only Create"
+    );
+    assert.doesNotMatch(
+      comp,
+      /music-only track metadata/i,
+      "History summary must not claim music-only-only metadata"
+    );
+  });
 });

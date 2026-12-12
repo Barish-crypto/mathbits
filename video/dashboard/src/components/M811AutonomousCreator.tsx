@@ -1317,7 +1317,7 @@ export function M811AutonomousCreator() {
                 Recent Autonomous Creations · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Verified autonomous runs with inline MP4 preview, music-only track metadata, and direct downloads.
+                Verified autonomous runs with inline MP4 preview, viral format + audio labels, and direct downloads.
               </p>
             </div>
             <div className="flex items-center gap-2.5">
@@ -1351,10 +1351,14 @@ export function M811AutonomousCreator() {
                 ))}
               </div>
             ) : !statusData || statusData.recentHistory.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5">
+              <div
+                data-testid="m811-history-empty"
+                className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-8 text-center space-y-1.5"
+              >
                 <p className="text-sm font-medium text-slate-300">No autonomous creations yet</p>
                 <p className="text-xs text-slate-500">
-                  Click CREATE above to autonomously research, simulate, verify, and render your first music-only video.
+                  Click CREATE above to pick a Viral STEM topic, research and verify facts, then render a 9:16 video
+                  (Voice + Music by default).
                 </p>
               </div>
             ) : (
