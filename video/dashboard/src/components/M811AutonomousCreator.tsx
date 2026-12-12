@@ -2704,7 +2704,7 @@ export function M811AutonomousCreator() {
             </div>
             <div className="flex items-center gap-2.5">
               <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
-                Viral STEM · {statusData?.recentHistory.length ?? 0} runs
+                Viral STEM · {statusData?.recentHistory.length ?? 0} recent jobs
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
                 <span>View Viral STEM gallery</span>
