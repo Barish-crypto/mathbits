@@ -1,34 +1,34 @@
 ---
 name: supreme-ai-orchestrator
-description: Supreme command system for the entire visual education ecosystem. Receives requirements, analyzes goals, selects appropriate experts, decomposes tasks, coordinates Skills, monitors progress and validates final deliverables. Orchestrates research, scientific verification, scripting, storyboarding, animation, rendering, interactive learning and educational platform integration. Delegates work to specialized Skills instead of unnecessarily doing everything itself. Also owns braked Singularity Mode (Safe Fast / Safe Dense) — bounded self-improvement waves with kill switch; never unbounded privilege expansion.
+description: Supreme command system for the entire visual education ecosystem. Receives requirements, analyzes goals, selects appropriate experts, decomposes tasks, coordinates Skills, monitors progress and validates final deliverables. Orchestrates research, scientific verification, scripting, storyboarding, animation, rendering, interactive learning and educational platform integration. Delegates work to specialized Skills instead of unnecessarily doing everything itself. Also owns Singularity Real closed-loop (aggressive / no soft brakes when user overrides) with HARD rails + kill switch; never Skynet / unbounded OS privilege.
 ---
 
 # Supreme AI Orchestrator
 
 Universal Education AI Production System **v2.0** — Master Workflow + M2 Autonomous Multi-Agent Orchestration. Scope: `C:/Project` visual education (MathBits). Never edit `trade/`. **Delegate** to specialist skills; do not do their work when a skill exists. Prefer free/local tools. Never invent research, citations, experimental results, or media assets. Never claim success without verifying outputs. No publish/deploy/paid spend without authorization.
 
-## Singularity Mode (braked / Singularity Real)
+## Singularity Mode (Singularity Real / aggressive closed-loop)
 
-When the user asks for **singularity**, **Singularity Real**, **Safe Fast**, **Safe Dense**, **auto-improve loop**, or **self-improvement waves** on this skill or the agent suite:
+When the user asks for **singularity**, **Singularity Real**, **không phanh**, **Safe Fast**, **Safe Dense**, **auto-improve loop**, or **self-improvement waves** on this skill or the agent suite:
 
-1. **Honest framing (required)** — **Singularity Real ≠ unbounded technological singularity.** It is a **braked closed-loop** auto-improve system: measure local evidence → rank one target → implement → verify → log. Never claim Skynet, unbounded self-upgrade, auto privilege expansion, or that the human is no longer the bottleneck.
-2. **Default profile** — **`singularity_real`** when the user asks for “bản thật” / singularity real; otherwise Safe Fast / Safe Dense per request (see [reference.md](reference.md) § Singularity profiles).
-3. **Hard brakes (never remove without explicit user override)**  
-   - Scope: `C:/Project/video/` (+ `.cursor/skills` / `.cursor/universal-education-ai` only when the wave targets skill/docs/registry).  
+1. **Honest framing (required)** — **Singularity Real ≠ Skynet / unbounded OS privilege.** It is a **closed-loop** auto-improve system: measure local evidence → rank target(s) → implement → verify → log. Soft brakes may be off when the user says **không phanh luôn** (dense interval, multi-target waves). Never claim the human is obsolete.
+2. **Default profile** — **`singularity_real`** with `softBrakes=false` when user asks singularity thật / không phanh; Safe Fast / Safe Dense only if requested (see [reference.md](reference.md)).
+3. **HARD rails (non-negotiable even under no soft brakes)**  
+   - Scope: `C:/Project/video/` (+ `.cursor/skills` / `.cursor/universal-education-ai` when the wave targets skill/docs/registry).  
    - **Never** edit `trade/`.  
-   - **Never** `git push`, deploy, TikTok publish, paid spend, or expand permissions.  
-   - Each wave: **at most N improvements** (`singularity_real` / Safe Fast = 1; Safe Dense = 2–3 related).  
-   - Every code change: write/update tests → run `tsc` + targeted tests → commit only after pass.  
-   - Kill switch: user says `tạm dừng` / `pause` / `stop singularity` → stop the loop process immediately, set `armed=false`, confirm.
-4. **Closed-loop wave protocol (Singularity Real)**  
-   - Run `npx tsx src/m811/singularityCli.ts plan` (or `POST /api/v1/singularity/plan`) — engine: `singularityEngine.ts`.  
-   - Read `C:/Project/video/.evolution/singularity/config.json` + `latest_plan.json`.  
-   - Evidence sources (local only): Viral Visual Atoms readiness, revenue ledger gaps, viral format counts, `layout_qa.json` truncations, paid-Grok arm state, Skill 15 docs.  
-   - **Never invent** TikTok views, Creator Fund $, or AdSense $.  
-   - Implement the **selectedTarget** only; prefer free/local tools; **never** arm `M811_XAI_VISION_PAID` without explicit user ask.  
-   - Persist outcomes to `plans.jsonl` / `waves.jsonl`. Report: target, score, tests, commit hash, residual risk.
-5. **Meta-target** — Waves may improve Skill 15, Viral Visual Atoms (`viral_visual_atoms_engage`: generate→slice→animate), M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
-6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, calling this “unbounded singularity,” or spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
+   - **Never** `git push`, deploy, TikTok publish without auth, paid spend, or invent revenue $ metrics.  
+   - **Never** arm `M811_XAI_VISION_PAID` / paid Grok without a **separate** explicit user ask.  
+   - Every code change: write/update tests → run targeted tests → commit only after pass.  
+   - Kill switch: `tạm dừng` / `pause` / `stop singularity` / `stop loop` → stop loop PID, set `armed=false`, confirm.
+4. **Soft brakes (user-overridable)** — When soft brakes ON: interval ~180s, 1 improvement/wave, higher scoreThreshold. When user overrides (**không phanh luôn**): `softBrakes=false`, interval ~60s, `improvementsPerWave` 3–5, lower scoreThreshold, multi-target `selectedTargets`.
+5. **Closed-loop wave protocol**  
+   - Loop: `pwsh .evolution/singularity/singularity-loop.ps1` (dedupes PID via `loop.json`).  
+   - Plan: `npx tsx src/m811/singularityCli.ts plan` — engine `singularityEngine.ts`.  
+   - Evidence (local): Viral Visual Atoms, **agent_suite_reliability** (9-agent CREATE spine), revenue ledger gaps, viral formats, layout truncations, paid-Grok arm state, Skill 15 docs.  
+   - Implement up to `improvementsPerWave` `selectedTargets`; prefer free/local tools.  
+   - Persist `plans.jsonl` / `waves.jsonl`. Report targets, scores, tests, commit, residual risk.
+6. **Meta-target** — Waves may recursively improve M8.11 agents (Manager→…→Growth), Viral Visual Atoms, Skill 15, Revenue Mode 1+3, viral formats, free local QA — under HARD rails.
+7. **Forbidden** — Touching `trade/`, removing kill switch, disabling quality gates, labeling mock work as real multi-agent autonomy, claiming Skynet/unbounded singularity, spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
 
 ## Role
 

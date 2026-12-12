@@ -1,9 +1,10 @@
 /**
- * Skill 15 — Singularity Real (braked closed-loop)
+ * Skill 15 — Singularity Real (closed-loop)
  *
- * Honest framing: this is NOT unbounded technological singularity.
- * It is evidence-driven auto-improve: scan local gaps → rank one target →
- * emit a wave plan. Kill switch + cost/revenue brakes always apply.
+ * Honest framing: this is NOT unbounded technological singularity / Skynet.
+ * Soft brakes may be relaxed by user override ("không phanh luôn") for denser
+ * waves; HARD rails always apply: no trade/, no push/deploy/TikTok, no paid
+ * Grok without explicit ask, kill switch phrases still disarm the loop.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,6 +31,8 @@ export interface SingularityConfigFile {
   mode: string;
   profile: SingularityProfile;
   armed: boolean;
+  /** false = user override denser recursion; HARD rails still apply */
+  softBrakes?: boolean;
   intervalSeconds: number;
   improvementsPerWave: number;
   scope: string[];
@@ -72,7 +75,10 @@ export interface WavePlan {
   ts: string;
   profile: SingularityProfile;
   armed: boolean;
+  softBrakes: boolean;
   selectedTarget: SingularityTargetId | null;
+  /** Up to improvementsPerWave evidence-ranked targets (aggressive recursion) */
+  selectedTargets: SingularityTargetId[];
   score: number;
   rationale: string;
   proposedChange: string;
@@ -83,6 +89,7 @@ export interface WavePlan {
     paidGrokOff: boolean;
     stripeLiveCharges: false;
     tradeForbidden: true;
+    softBrakes: boolean;
   };
   honestLabel: string;
 }
@@ -106,8 +113,9 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     mode: "singularity-real",
     profile: "singularity_real",
     armed: true,
-    intervalSeconds: 180,
-    improvementsPerWave: 1,
+    softBrakes: false,
+    intervalSeconds: 60,
+    improvementsPerWave: 4,
     scope: [
       "C:/Project/video",
       "C:/Project/.cursor/skills/supreme-ai-orchestrator",
@@ -126,10 +134,10 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     ],
     priorityTargets: [
       "viral_visual_atoms_engage",
+      "agent_suite_reliability",
       "revenue_mode_1_plus_3",
       "viral_formats_myth_quiz_number",
       "free_local_qa_layout",
-      "agent_suite_reliability",
       "skill_15_docs_registry",
     ],
     costPolicy: {
@@ -146,13 +154,13 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     },
     killSwitchPhrases: ["tạm dừng", "pause", "stop singularity", "stop loop"],
     honestLabel:
-      "Valid 9:16 CREATE Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
+      "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
     ownerSkill: "15-supreme-ai-orchestrator",
     updatedAt: new Date().toISOString(),
     closedLoop: {
       enabled: true,
       minEvidenceSignals: 1,
-      scoreThreshold: 40,
+      scoreThreshold: 15,
     },
   };
 }
@@ -225,6 +233,172 @@ function scanLatestLayoutTruncations(autonomousDir: string): { jobsScanned: numb
     // ignore
   }
   return { jobsScanned, truncatedJobs, samples };
+}
+
+const EXPECTED_AGENT_FILES = [
+  "manager.ts",
+  "trendHunter.ts",
+  "research.ts",
+  "scriptwriter.ts",
+  "storyboard.ts",
+  "visualGenerator.ts",
+  "videoGenerator.ts",
+  "qaInspector.ts",
+  "growthOptimizer.ts",
+] as const;
+
+const EXPECTED_SESSION_RUNNERS = [
+  "runManager",
+  "runTrendHunter",
+  "runResearch",
+  "runScriptwriter",
+  "runStoryboard",
+  "runVisualGenerator",
+  "runVideoGenerator",
+  "runQaInspector",
+  "runGrowthOptimizer",
+] as const;
+
+function scanAgentSuiteReliability(videoRoot: string): EvidenceSignal[] {
+  const signals: EvidenceSignal[] = [];
+  const agentsDir = path.join(videoRoot, "server", "src", "agents");
+  const integrationPath = path.join(videoRoot, "server", "src", "m811", "agentIntegration.ts");
+  const registryPath = path.join(agentsDir, "agentRegistry.ts");
+
+  const missingFiles: string[] = [];
+  for (const f of EXPECTED_AGENT_FILES) {
+    if (!fs.existsSync(path.join(agentsDir, f))) missingFiles.push(f);
+  }
+  if (missingFiles.length > 0) {
+    signals.push({
+      id: "agent_files_missing",
+      target: "agent_suite_reliability",
+      severity: "high",
+      score: 88,
+      detail: `M811 agent suite missing files: ${missingFiles.join(", ")}`,
+      measured: true,
+    });
+  }
+
+  let catalogCount = 0;
+  try {
+    const registry = fs.readFileSync(registryPath, "utf8");
+    catalogCount = (registry.match(/id:\s*"[a-z_]+"/g) || []).length;
+    if (catalogCount < 9) {
+      signals.push({
+        id: "agent_catalog_thin",
+        target: "agent_suite_reliability",
+        severity: "high",
+        score: 85,
+        detail: `AGENT_CATALOG entries≈${catalogCount} (<9) — suite incomplete for recursive CREATE`,
+        measured: true,
+      });
+    }
+  } catch {
+    signals.push({
+      id: "agent_registry_unreadable",
+      target: "agent_suite_reliability",
+      severity: "high",
+      score: 80,
+      detail: "agentRegistry.ts unreadable — cannot verify 9-agent CREATE spine",
+      measured: false,
+    });
+  }
+
+  try {
+    const integ = fs.readFileSync(integrationPath, "utf8");
+    const missingRunners = EXPECTED_SESSION_RUNNERS.filter((r) => !integ.includes(r));
+    if (missingRunners.length > 0) {
+      signals.push({
+        id: "agent_session_runners_gap",
+        target: "agent_suite_reliability",
+        severity: "high",
+        score: 82,
+        detail: `M811AgentSession missing runners: ${missingRunners.join(", ")}`,
+        measured: true,
+      });
+    } else if (!/evaluateLogicAudit/.test(integ)) {
+      signals.push({
+        id: "agent_logic_audit_gap",
+        target: "agent_suite_reliability",
+        severity: "medium",
+        score: 55,
+        detail: "M811AgentSession lacks evaluateLogicAudit — cross-agent gates thin",
+        measured: true,
+      });
+    }
+  } catch {
+    signals.push({
+      id: "agent_integration_unreadable",
+      target: "agent_suite_reliability",
+      severity: "high",
+      score: 78,
+      detail: "agentIntegration.ts unreadable",
+      measured: false,
+    });
+  }
+
+  const autonomousDir = path.join(videoRoot, "server", "data", "m811_autonomous");
+  let jobsScanned = 0;
+  let warnJobs = 0;
+  const warnSamples: string[] = [];
+  try {
+    if (fs.existsSync(autonomousDir)) {
+      const jobs = fs
+        .readdirSync(autonomousDir, { withFileTypes: true })
+        .filter((d) => d.isDirectory())
+        .map((d) => d.name)
+        .slice(-40);
+      for (const job of jobs) {
+        const summaryPath = path.join(autonomousDir, job, "agent_summary.json");
+        const altPath = path.join(autonomousDir, job, "execution_summary.json");
+        const p = fs.existsSync(summaryPath) ? summaryPath : altPath;
+        if (!fs.existsSync(p)) continue;
+        jobsScanned += 1;
+        try {
+          const raw = fs.readFileSync(p, "utf8");
+          const hasWarn =
+            /"passed"\s*:\s*false/.test(raw) ||
+            /"warnings"\s*:\s*\[[^\]]+".+"/.test(raw);
+          if (hasWarn) {
+            warnJobs += 1;
+            if (warnSamples.length < 3) warnSamples.push(job.slice(0, 48));
+          }
+        } catch {
+          // ignore
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  if (warnJobs > 0) {
+    signals.push({
+      id: "agent_suite_job_warnings",
+      target: "agent_suite_reliability",
+      severity: "high",
+      score: 72 + Math.min(18, warnJobs),
+      detail:
+        `${warnJobs}/${jobsScanned} recent CREATE jobs show agent/logicAudit warnings` +
+        (warnSamples[0] ? ` e.g. ${warnSamples[0]}` : ""),
+      measured: true,
+    });
+  }
+
+  // Aggressive recursion fuel: suite OK → still emit medium signal so waves harden agents.
+  if (missingFiles.length === 0 && catalogCount >= 9) {
+    signals.push({
+      id: "agent_suite_recursive_harden",
+      target: "agent_suite_reliability",
+      severity: "medium",
+      score: 48,
+      detail:
+        "9-agent CREATE suite present — recursive waves may harden Manager/TrendHunter/Research/Script/Storyboard/Visual/QA/Video/Growth (tests required)",
+      measured: true,
+    });
+  }
+
+  return signals;
 }
 
 export function collectEvidenceSignals(params?: {
@@ -401,6 +575,9 @@ export function collectEvidenceSignals(params?: {
     });
   }
 
+  // M8.11 agent suite recursive reliability
+  signals.push(...scanAgentSuiteReliability(videoRoot));
+
   return signals.sort((a, b) => b.score - a.score);
 }
 
@@ -430,7 +607,8 @@ const PROPOSALS: Record<
     checks: ["npx tsx --test src/m811/unifiedContentVerifier.test.ts", "python -m py_compile src/m89/viralMotionRenderer.py"],
   },
   agent_suite_reliability: {
-    change: "Improve one M8.11 agent reliability path (Growth/Script/Storyboard/QA) with a focused unit test",
+    change:
+      "Recursively harden M8.11 agent suite (Manager→TrendHunter→Research→Scriptwriter→Storyboard→Visual→QA→Video→Growth) with focused unit tests — no paid Grok",
     checks: ["npx tsx --test src/m811/agentIntegration.test.ts", "npx tsc --noEmit"],
   },
   skill_15_docs_registry: {
@@ -450,13 +628,16 @@ export function planNextWave(params?: {
 }): WavePlan {
   const singularityDir = params?.singularityDir || DEFAULT_SINGULARITY_DIR;
   const cfg = loadSingularityConfig(singularityDir);
+  // softBrakes=false (default under "không phanh luôn") → denser multi-target waves
+  const softBrakesOn = cfg.softBrakes === true;
   const evidence = collectEvidenceSignals({
     singularityDir,
     revenueDataDir: params?.revenueDataDir,
     videoRoot: params?.videoRoot,
   });
 
-  const actionable = evidence.filter((e) => e.score >= (cfg.closedLoop?.scoreThreshold ?? 40));
+  const threshold = cfg.closedLoop?.scoreThreshold ?? (softBrakesOn ? 40 : 15);
+  const actionable = evidence.filter((e) => e.score >= threshold);
   const byPriority = [...actionable].sort((a, b) => {
     const ia = cfg.priorityTargets.indexOf(a.target);
     const ib = cfg.priorityTargets.indexOf(b.target);
@@ -466,28 +647,52 @@ export function planNextWave(params?: {
     return b.score - a.score;
   });
 
-  const top = cfg.armed ? byPriority[0] ?? null : null;
+  // Dedupe by target, keep highest-priority signal per target
+  const seen = new Set<SingularityTargetId>();
+  const uniqueByTarget: EvidenceSignal[] = [];
+  for (const sig of byPriority) {
+    if (seen.has(sig.target)) continue;
+    seen.add(sig.target);
+    uniqueByTarget.push(sig);
+  }
+
+  const maxN = Math.max(1, Math.min(5, cfg.improvementsPerWave || 1));
+  const picked = cfg.armed ? uniqueByTarget.slice(0, maxN) : [];
+  const top = picked[0] ?? null;
+  const selectedTargets = picked.map((p) => p.target);
   const proposal = top ? PROPOSALS[top.target] : null;
+  const multiChanges = picked.map((p) => PROPOSALS[p.target]?.change).filter(Boolean);
+  const multiChecks = [
+    ...new Set(picked.flatMap((p) => PROPOSALS[p.target]?.checks ?? [])),
+  ];
 
   return {
     ts: new Date().toISOString(),
     profile: cfg.profile,
     armed: cfg.armed,
+    softBrakes: softBrakesOn,
     selectedTarget: top?.target ?? null,
+    selectedTargets,
     score: top?.score ?? 0,
     rationale: !cfg.armed
       ? "Singularity disarmed (armed=false) — no wave"
       : top
-        ? `${top.id}: ${top.detail}`
+        ? softBrakesOn
+          ? `${top.id}: ${top.detail}`
+          : `aggressive×${picked.length}: ${picked.map((p) => `${p.target}(${p.score})`).join(", ")} — ${top.detail}`
         : "No evidence signal above score threshold — idle wave",
-    proposedChange: proposal?.change ?? "No-op",
-    acceptanceChecks: proposal?.checks ?? ["npx tsc --noEmit"],
+    proposedChange:
+      picked.length > 1
+        ? multiChanges.join(" | ")
+        : proposal?.change ?? "No-op",
+    acceptanceChecks: multiChecks.length > 0 ? multiChecks : ["npx tsc --noEmit"],
     evidence,
     brakes: {
       killSwitchArmed: true,
       paidGrokOff: !isXaiVisionPaidEnabled(),
       stripeLiveCharges: false,
       tradeForbidden: true,
+      softBrakes: softBrakesOn,
     },
     honestLabel: cfg.honestLabel,
   };
@@ -502,7 +707,9 @@ export function persistWavePlan(plan: WavePlan, singularityDir = DEFAULT_SINGULA
     status: plan.selectedTarget ? "PLAN" : "IDLE",
     profile: plan.profile,
     target: plan.selectedTarget,
+    targets: plan.selectedTargets,
     score: plan.score,
+    softBrakes: plan.softBrakes,
     summary: plan.rationale,
     honestLabel: plan.honestLabel,
   });

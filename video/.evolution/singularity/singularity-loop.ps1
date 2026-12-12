@@ -1,0 +1,138 @@
+﻿# Singularity Real plan loop (aggressive closed-loop ticks).
+# Reads config.json; stops when armed=false (kill switch). Hard rails unchanged.
+param(
+  [string]$VideoRoot = "C:/Project/video",
+  [string]$ServerDir = ""
+)
+$ErrorActionPreference = "Continue"
+$singDir = Join-Path $VideoRoot ".evolution/singularity"
+$cfgPath = Join-Path $singDir "config.json"
+$loopPath = Join-Path $singDir "loop.json"
+$wavesPath = Join-Path $singDir "waves.jsonl"
+if (-not $ServerDir) { $ServerDir = Join-Path $VideoRoot "server" }
+
+function Read-Config {
+  if (-not (Test-Path $cfgPath)) { return $null }
+  return Get-Content $cfgPath -Raw | ConvertFrom-Json
+}
+
+function Write-Utf8NoBom([string]$path, [string]$text) {
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  [System.IO.File]::WriteAllText($path, $text, $utf8)
+}
+
+function Write-Loop([hashtable]$obj) {
+  Write-Utf8NoBom $loopPath ($obj | ConvertTo-Json -Depth 6)
+}
+
+function Append-Wave([hashtable]$row) {
+  $line = ($row | ConvertTo-Json -Compress -Depth 6)
+  $utf8 = New-Object System.Text.UTF8Encoding $false
+  [System.IO.File]::AppendAllText($wavesPath, ($line + [Environment]::NewLine), $utf8)
+}
+
+# Dedupe: if another live loop owns loop.json, exit
+$existing = $null
+if (Test-Path $loopPath) {
+  try { $existing = Get-Content $loopPath -Raw | ConvertFrom-Json } catch { $existing = $null }
+}
+if ($existing -and $existing.status -eq "running" -and $existing.pid) {
+  $alive = Get-Process -Id ([int]$existing.pid) -ErrorAction SilentlyContinue
+  if ($alive -and [int]$existing.pid -ne $PID) {
+    Write-Output "singularity-loop already running pid=$($existing.pid) — exit to dedupe"
+    exit 0
+  }
+}
+
+$cfg = Read-Config
+if (-not $cfg -or -not $cfg.armed) {
+  Write-Loop @{
+    pid = $null
+    status = "stopped"
+    reason = "not-armed"
+    profile = $(if ($cfg) { $cfg.profile } else { "singularity_real" })
+    startedAt = $null
+    stoppedAt = (Get-Date).ToUniversalTime().ToString("o")
+    lastWaveAt = $null
+    terminalHint = "disarmed"
+  }
+  Write-Output "singularity-loop not armed — exit"
+  exit 0
+}
+
+$startedAt = (Get-Date).ToUniversalTime().ToString("o")
+Write-Loop @{
+  pid = $PID
+  status = "running"
+  reason = "aggressive-no-soft-brakes"
+  profile = $cfg.profile
+  startedAt = $startedAt
+  stoppedAt = $null
+  lastWaveAt = $null
+  intervalSeconds = $cfg.intervalSeconds
+  improvementsPerWave = $cfg.improvementsPerWave
+  softBrakes = $false
+  terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
+}
+Write-Output "singularity-loop started pid=$PID interval=$($cfg.intervalSeconds)s improvementsPerWave=$($cfg.improvementsPerWave) softBrakes=false"
+
+while ($true) {
+  $cfg = Read-Config
+  if (-not $cfg -or -not $cfg.armed) {
+    Write-Loop @{
+      pid = $null
+      status = "stopped"
+      reason = "kill-switch"
+      profile = $(if ($cfg) { $cfg.profile } else { "singularity_real" })
+      startedAt = $startedAt
+      stoppedAt = (Get-Date).ToUniversalTime().ToString("o")
+      lastWaveAt = $null
+      terminalHint = "kill-switch"
+    }
+    Append-Wave @{
+      ts = (Get-Date).ToUniversalTime().ToString("o")
+      status = "STOPPED"
+      profile = $(if ($cfg) { $cfg.profile } else { "singularity_real" })
+      summary = "singularity loop stopped (armed=false / kill switch)"
+    }
+    Write-Output "singularity-loop stopped (armed=false)"
+    exit 0
+  }
+
+  $interval = [int]($cfg.intervalSeconds)
+  if ($interval -lt 30) { $interval = 30 }
+
+  Push-Location $ServerDir
+  try {
+    $planOut = & npx --yes tsx src/m811/singularityCli.ts plan 2>&1 | Out-String
+  } catch {
+    $planOut = $_.Exception.Message
+  }
+  Pop-Location
+
+  $now = (Get-Date).ToUniversalTime().ToString("o")
+  Append-Wave @{
+    ts = $now
+    status = "TICK"
+    profile = $cfg.profile
+    summary = "aggressive closed-loop plan tick (no soft brakes)"
+    pid = $PID
+  }
+  Write-Loop @{
+    pid = $PID
+    status = "running"
+    reason = "aggressive-no-soft-brakes"
+    profile = $cfg.profile
+    startedAt = $startedAt
+    stoppedAt = $null
+    lastWaveAt = $now
+    intervalSeconds = $cfg.intervalSeconds
+    improvementsPerWave = $cfg.improvementsPerWave
+    softBrakes = $false
+    terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
+    lastPlanSnippet = $(if ($planOut.Length -gt 240) { $planOut.Substring(0, 240) } else { $planOut })
+  }
+  Write-Output "tick ok at $now"
+
+  Start-Sleep -Seconds $interval
+}

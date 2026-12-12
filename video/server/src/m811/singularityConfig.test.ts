@@ -1,5 +1,5 @@
 /**
- * Skill 15 Singularity Mode — durable config contract (braked / cost-aware).
+ * Skill 15 Singularity Mode — durable config contract (hard rails + optional soft brakes).
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -11,13 +11,14 @@ import { isGrokVisionQaEnabled, isXaiVisionPaidEnabled } from "./grokVisionQa.js
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const CONFIG_PATH = path.join(ROOT, ".evolution", "singularity", "config.json");
 
-describe("Skill 15 Singularity config (braked)", () => {
-  it("config.json encodes Safe Fast brakes, costPolicy, and revenuePolicy", () => {
+describe("Skill 15 Singularity config (hard rails)", () => {
+  it("config.json encodes aggressive closed-loop, hard rails, and kill switch", () => {
     assert.ok(fs.existsSync(CONFIG_PATH), `Missing ${CONFIG_PATH}`);
     const cfg = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8")) as {
       mode: string;
       profile: string;
       armed: boolean;
+      softBrakes?: boolean;
       intervalSeconds: number;
       improvementsPerWave: number;
       forbidden: string[];
@@ -26,30 +27,43 @@ describe("Skill 15 Singularity config (braked)", () => {
       revenuePolicy: { mode: string; stripeLiveCharges: boolean };
       killSwitchPhrases: string[];
       honestLabel: string;
+      closedLoop?: { enabled?: boolean; scoreThreshold?: number };
     };
 
     assert.equal(cfg.mode, "singularity-real");
     assert.equal(cfg.profile, "singularity_real");
-    assert.equal(typeof cfg.armed, "boolean"); // kill switch may leave armed=false
-    assert.equal(cfg.intervalSeconds, 180);
-    assert.equal(cfg.improvementsPerWave, 1);
-    assert.equal((cfg as { closedLoop?: { enabled?: boolean } }).closedLoop?.enabled, true);
+    assert.equal(typeof cfg.armed, "boolean");
+    assert.equal(cfg.softBrakes, false);
+    assert.ok(cfg.intervalSeconds <= 90, `intervalSeconds=${cfg.intervalSeconds} should be dense (≤90)`);
+    assert.ok(cfg.intervalSeconds >= 30);
+    assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
+    assert.ok(cfg.improvementsPerWave <= 5);
+    assert.equal(cfg.closedLoop?.enabled, true);
+    assert.ok((cfg.closedLoop?.scoreThreshold ?? 99) <= 20, "aggressive scoreThreshold ≤20");
     assert.match(cfg.honestLabel, /Valid 9:16 CREATE/i);
-    assert.match(cfg.honestLabel, /NOT unbounded/i);
+    assert.match(cfg.honestLabel, /no soft brakes|aggressive closed-loop/i);
+    assert.match(cfg.honestLabel, /NOT Skynet|NOT unbounded/i);
     assert.ok(cfg.forbidden.includes("C:/Project/trade"));
     assert.ok(cfg.forbidden.includes("paid spend"));
     assert.ok(cfg.forbidden.some((f) => /M811_XAI_VISION_PAID/i.test(f)));
+    assert.ok(cfg.forbidden.includes("remove kill switch"));
     assert.ok(cfg.priorityTargets.includes("viral_visual_atoms_engage"));
+    assert.ok(cfg.priorityTargets.includes("agent_suite_reliability"));
     assert.ok(cfg.priorityTargets.includes("revenue_mode_1_plus_3"));
     assert.ok(cfg.priorityTargets.includes("free_local_qa_layout"));
     assert.equal(cfg.priorityTargets[0], "viral_visual_atoms_engage");
+    assert.ok(
+      cfg.priorityTargets.indexOf("agent_suite_reliability") <
+        cfg.priorityTargets.indexOf("revenue_mode_1_plus_3"),
+      "agent_suite_reliability should rank above revenue under agent recursion"
+    );
     assert.equal(cfg.costPolicy.paidGrokXaiDefault, "off");
     assert.match(cfg.costPolicy.requireExplicitPaidFlag, /M811_XAI_VISION_PAID=1/);
     assert.equal(cfg.costPolicy.preferFreeTools, true);
     assert.equal(cfg.revenuePolicy.mode, "funnel+saas");
     assert.equal(cfg.revenuePolicy.stripeLiveCharges, false);
     assert.ok(cfg.killSwitchPhrases.includes("tạm dừng"));
-    assert.match(cfg.honestLabel, /NOT unbounded technological singularity/i);
+    assert.ok(cfg.killSwitchPhrases.includes("stop singularity"));
   });
 
   it("runtime cost gate matches singularity costPolicy (paid Grok off by default)", () => {
@@ -74,5 +88,14 @@ describe("Skill 15 Singularity config (braked)", () => {
       if (prevKey === undefined) delete process.env.XAI_API_KEY;
       else process.env.XAI_API_KEY = prevKey;
     }
+  });
+
+  it("loop script exists for aggressive singularity ticks", () => {
+    const loopScript = path.join(ROOT, ".evolution", "singularity", "singularity-loop.ps1");
+    assert.ok(fs.existsSync(loopScript), `Missing ${loopScript}`);
+    const body = fs.readFileSync(loopScript, "utf8");
+    assert.match(body, /armed/);
+    assert.match(body, /singularityCli\.ts plan/);
+    assert.match(body, /tạm dừng|kill/);
   });
 });

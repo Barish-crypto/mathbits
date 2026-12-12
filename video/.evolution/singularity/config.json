@@ -1,9 +1,10 @@
 {
   "mode": "singularity-real",
   "profile": "singularity_real",
-  "armed": false,
-  "intervalSeconds": 180,
-  "improvementsPerWave": 1,
+  "armed": true,
+  "softBrakes": false,
+  "intervalSeconds": 60,
+  "improvementsPerWave": 4,
   "scope": [
     "C:/Project/video",
     "C:/Project/.cursor/skills/supreme-ai-orchestrator",
@@ -22,10 +23,10 @@
   ],
   "priorityTargets": [
     "viral_visual_atoms_engage",
+    "agent_suite_reliability",
     "revenue_mode_1_plus_3",
     "viral_formats_myth_quiz_number",
     "free_local_qa_layout",
-    "agent_suite_reliability",
     "skill_15_docs_registry"
   ],
   "costPolicy": {
@@ -43,7 +44,7 @@
   "closedLoop": {
     "enabled": true,
     "minEvidenceSignals": 1,
-    "scoreThreshold": 40
+    "scoreThreshold": 15
   },
   "killSwitchPhrases": [
     "tạm dừng",
@@ -51,8 +52,8 @@
     "stop singularity",
     "stop loop"
   ],
-  "honestLabel": "Valid 9:16 CREATE Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
+  "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T11:05:00.000Z",
-  "notes": "Visual Atoms (generate→slice→animate) is top priorityTarget viral_visual_atoms_engage. Loop remains disarmed after kill switch. No paid Grok. No Stripe live charges."
+  "updatedAt": "2026-12-12T11:15:00.000Z",
+  "notes": "User override 'không phanh luôn': softBrakes=false, interval=60s, improvementsPerWave=4, scoreThreshold=15. Agent suite + viral_visual_atoms fair game. HARD rails: no trade/, no push/deploy/TikTok, no paid Grok, kill switch kept."
 }
