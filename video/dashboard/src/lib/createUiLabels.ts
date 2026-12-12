@@ -168,6 +168,25 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Humanize Create audioSubtitleStatus.status codes for result/history strips. */
+export function formatCreateAudioStatusLabel(status?: string | null): string | null {
+  const s = String(status || "").trim();
+  if (!s) return null;
+  if (s === "DEGRADED_OPTIONAL_AUDIO") {
+    return "Voice fallback · Music Only";
+  }
+  if (s === "OK" || s === "READY" || s === "COMPLETE") {
+    return "audio ready";
+  }
+  if (s === "PENDING" || s === "PROCESSING") {
+    return "audio processing";
+  }
+  if (s === "MISSING" || s === "UNAVAILABLE") {
+    return "audio unavailable";
+  }
+  return s.replace(/_/g, " ").toLowerCase();
+}
+
 /** Humanize CREATE/status/job-poll HTTP and catch failures for notice strip. */
 export function formatCreateHttpNotice(params: {
   context: "create" | "status" | "job_poll";

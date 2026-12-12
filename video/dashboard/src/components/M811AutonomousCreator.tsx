@@ -5,6 +5,7 @@ import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
+  formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
@@ -22,6 +23,7 @@ import {
 
 export {
   formatCreateAudioLabel,
+  formatCreateAudioStatusLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
@@ -1655,8 +1657,12 @@ export function M811AutonomousCreator() {
                             Viral STEM tracks:{" "}
                             {currentJob.audioSubtitleStatus.narrationTracks} narration ·{" "}
                             {currentJob.audioSubtitleStatus.subtitleCues} subtitle cues
-                            {currentJob.audioSubtitleStatus.status
-                              ? ` · ${currentJob.audioSubtitleStatus.status}`
+                            {formatCreateAudioStatusLabel(
+                              currentJob.audioSubtitleStatus.status
+                            )
+                              ? ` · ${formatCreateAudioStatusLabel(
+                                  currentJob.audioSubtitleStatus.status
+                                )}`
                               : ""}
                           </p>
                         )}
@@ -2988,11 +2994,25 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-audio-tracks"
                               className="rounded-md border border-indigo-800/40 bg-indigo-950/30 px-2 py-0.5 text-indigo-200/80"
-                              title="Viral STEM narration tracks and subtitle cues"
+                              title={[
+                                "Viral STEM narration tracks and subtitle cues",
+                                formatCreateAudioStatusLabel(
+                                  item.audioSubtitleStatus.status
+                                ),
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             >
                               Viral STEM audio:{" "}
                               {item.audioSubtitleStatus.narrationTracks} narr ·{" "}
                               {item.audioSubtitleStatus.subtitleCues} cues
+                              {formatCreateAudioStatusLabel(
+                                item.audioSubtitleStatus.status
+                              )
+                                ? ` · ${formatCreateAudioStatusLabel(
+                                    item.audioSubtitleStatus.status
+                                  )}`
+                                : ""}
                             </span>
                           )}
                           {item.quality?.reportId && (

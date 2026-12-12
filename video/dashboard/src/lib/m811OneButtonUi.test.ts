@@ -83,6 +83,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM policy:/);
     assert.match(comp, /Viral STEM stages:/);
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
+    assert.match(comp, /formatCreateAudioStatusLabel/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /Viral STEM music:/);
@@ -317,6 +318,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Render Viral STEM 60 FPS · Voice+Music"
     );
     assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM failed");
+    const { formatCreateAudioStatusLabel } = await import("./createUiLabels.js");
+    assert.equal(
+      formatCreateAudioStatusLabel("DEGRADED_OPTIONAL_AUDIO"),
+      "Voice fallback · Music Only"
+    );
+    assert.equal(formatCreateAudioStatusLabel("OK"), "audio ready");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
