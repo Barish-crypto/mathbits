@@ -1781,6 +1781,68 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
     ],
   },
+  {
+    id: "dna_length_number",
+    match: /dna\s*length|unwound\s*dna|2\s*m(?:eters?)?\s*dna|adn.*2\s*m[eé]t|chi[eề]u\s*d[aà]i\s*adn/i,
+    domain: "biology",
+    contentFormat: "surprising_number",
+    diagramType: "ribosome_mrna",
+    viralHookLines: ["ADN trong mỗi tế bào?", "Kéo ra dài ≈ 2 mét!"],
+    hookNarration: "ADN tế bào: ≈ 2 mét!",
+    keyFormula: "KEY: L ≈ N_bp · 0.34 nm  |  ≈ 6×10⁹ bp → L ≈ 2 m (nhân tế bào người lưỡng bội)",
+    statPills: [["CẶP BAZƠ", "≈ 6×10⁹"], ["BƯỚC XOẮN", "0.34 nm/bp"], ["CHIỀU DÀI", "≈ 2 m"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 2 mét ADN trong nhân tế bào",
+        purpose: "Genome người lưỡng bội khoảng 6 tỷ cặp bazơ; mỗi cặp cách ≈ 0.34 nm trên chuỗi B-DNA.",
+        script: "ADN tế bào: ≈ 2 mét! Khoảng 6 tỷ cặp bazơ nhân 0.34 nanomet cho chiều dài nếu kéo thẳng sợi double helix!",
+        cards: ["Hook số: ≈ 2 m ADN / tế bào lưỡng bội", "≈ 6×10⁹ cặp bazơ (order of magnitude)", "Khoảng cách dọc trục ≈ 0.34 nm mỗi cặp bazơ"],
+      },
+      {
+        title: "2. Cơ chế: đóng gói chromatin siêu đặc",
+        purpose: "Histone + cuộn nucleosome rồi loop/domain nhét 2 m vào nhân chỉ khoảng micromet.",
+        script: "Nhân tế bào chỉ khoảng vài micromet: ADN cuộn quanh histone thành nucleosome, rồi nén thành chromatin — giống cuộn dây cực dài vào hộp siêu nhỏ!",
+        cards: ["Nucleosome: ADN quấn lõi histone", "Chromatin loop giúp điều hòa gen", "Không phải 'sợi rối' — có tổ chức theo vùng"],
+      },
+      {
+        title: "3. Đời thường: mỗi lần phân bào phải sao chép toàn bộ",
+        purpose: "Trước khi tế bào chia, toàn bộ ≈ 2 m được sao chép một lần với enzyme polymerase.",
+        script: "Trước khi chia đôi, tế bào phải sao chép gần như toàn bộ 2 mét ADN đó. Sai một chữ cũng có thể thành đột biến — nên sửa lỗi DNA cực quan trọng!",
+        cards: ["Nhân đôi ADN trước phân bào", "Polymerase + proofreading giảm lỗi", "Đột biến = thay đổi trình tự bazơ"],
+      },
+    ],
+  },
+  {
+    id: "heart_daily_volume_number",
+    match: /heart\s*(?:pumps?|daily)|7500\s*l|tim\s*b[oơ]m|7[,.]?500\s*l[ií]t|blood\s*volume\s*day/i,
+    domain: "biology",
+    contentFormat: "surprising_number",
+    diagramType: "wave_pulse",
+    viralHookLines: ["Tim bơm bao nhiêu máu/ngày?", "Khoảng 7.500 lít!"],
+    hookNarration: "Tim: ≈ 7.500 L/ngày!",
+    keyFormula: "KEY: V_ngày ≈ HR · SV · 1440 min  |  ≈ 70·70·1440 mL ≈ 7.0×10⁶ mL ≈ 7.000–7.500 L",
+    statPills: [["NHỊP NGHỈ", "≈ 70 bpm"], ["THỂ TÍCH NHÁT", "≈ 70 mL"], ["/ NGÀY", "≈ 7.500 L"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 7.500 lít máu mỗi ngày",
+        purpose: "Ở nhịp nghỉ ≈ 70 nhịp/phút và thể tích nhát bóp ≈ 70 mL, lưu lượng ngày đạt hàng nghìn lít.",
+        script: "Tim: ≈ 7.500 L/ngày! Khoảng 70 nhịp mỗi phút nhân 70 mililit mỗi nhát, nhân 1.440 phút — tương đương vài tấn chất lỏng bơm quanh cơ thể!",
+        cards: ["Hook số: ≈ 7.500 L / ngày (bậc độ lớn)", "Công suất nghỉ: HR × SV", "1440 phút trong một ngày"],
+      },
+      {
+        title: "2. Cơ chế: cung lượng tim = nhịp × thể tích nhát",
+        purpose: "Cardiac output CO = HR × SV; tích phân theo thời gian cho thể tích ngày.",
+        script: "Bác sĩ gọi là cung lượng tim: nhịp nhân thể tích máu mỗi nhát bóp. Khi chạy, cả hai tăng — tổng máu bơm trong ngày còn lớn hơn mức nghỉ!",
+        cards: ["CO = HR × SV", "Vận động làm tăng HR và thường cả SV", "Van tim một chiều giữ dòng chảy đúng chiều"],
+      },
+      {
+        title: "3. Đời thường: vì sao nghỉ ngơi và muối quan trọng",
+        purpose: "Tim làm việc liên tục; huyết áp và thể tích tuần hoàn ảnh hưởng gánh nặng cơ tim.",
+        script: "Tim không được nghỉ cả ngày như cơ tay. Ngủ đủ, vận động đều và kiểm soát huyết áp giúp giảm gánh nặng cho cái bơm 7.500 lít này!",
+        cards: ["Cơ tim cần oxy liên tục qua mạch vành", "Huyết áp cao = hậu tải lớn hơn", "Thói quen sống tác động trực tiếp lên CO"],
+      },
+    ],
+  },
 ];
 
 export function findCuratedStemSpec(topicOrTitle: string): CuratedStemTopicSpec | null {

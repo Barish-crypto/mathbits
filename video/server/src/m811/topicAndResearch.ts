@@ -645,8 +645,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 18 high-retention short-form STEM viral topics
- * (10 myth_vs_fact + 5 quiz_reveal + 3 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 20 high-retention short-form STEM viral topics
+ * (10 myth_vs_fact + 5 quiz_reveal + 5 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -668,6 +668,8 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Light Travels Earth 7.5 Laps Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "light", "surprising_number", "viral"] },
   { topic: "Honeybee Wingbeat 230 Hz Number", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "insects", "surprising_number", "viral"] },
   { topic: "Human Body 7e27 Atoms Number", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "atoms", "surprising_number", "viral"] },
+  { topic: "DNA Length 2 Meters Number", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "dna", "surprising_number", "viral"] },
+  { topic: "Heart Pumps 7500 Liters Day Number", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "heart", "surprising_number", "viral"] },
 ];
 
 const SOURCE_PRIORITY_BONUS: Record<M811TopicSourcePriority, number> = {
