@@ -149,7 +149,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-logic-audit"/);
     assert.match(comp, /Valid 9:16 logic audit:/);
     assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
-    assert.match(comp, /Valid 9:16 script hook:/);
+    assert.match(comp, /Valid 9:16 CREATE script hook:/);
     assert.match(comp, /data-testid="m811-create-agent-growth"/);
     assert.match(comp, /Valid 9:16 CREATE growth title:/);
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
@@ -385,7 +385,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreatePipelineStageLabel("RENDERING"),
-      "Render Valid 9:16 · 60 FPS · Voice+Music"
+      "Render Valid 9:16 CREATE · 60 FPS · Voice+Music"
     );
     assert.equal(formatCreatePipelineStageLabel("FAILED"), "Valid 9:16 CREATE failed");
     assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Valid 9:16 CREATE complete");
@@ -791,21 +791,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /PIPELINE_STAGE_IDS/);
     const stageLabels = readSrc("lib/createUiLabels.ts");
-    assert.match(stageLabels, /Pick Valid 9:16 topic/);
-    assert.match(stageLabels, /Valid 9:16 research & fact-check/);
-    assert.match(stageLabels, /Valid 9:16 script & skills/);
-    assert.match(stageLabels, /Valid 9:16 simulate & graphics/);
+    assert.match(stageLabels, /Pick Valid 9:16 CREATE topic/);
+    assert.match(stageLabels, /Valid 9:16 CREATE research & fact-check/);
+    assert.match(stageLabels, /Valid 9:16 CREATE script & skills/);
+    assert.match(stageLabels, /Valid 9:16 CREATE simulate & graphics/);
     assert.doesNotMatch(stageLabels, /Viral STEM research & fact-check/);
     assert.doesNotMatch(stageLabels, /Viral STEM script & skills/);
     assert.doesNotMatch(stageLabels, /Viral STEM simulate & graphics/);
     assert.match(stageLabels, /Queue Valid 9:16 CREATE/);
     assert.match(stageLabels, /Compose Valid 9:16 CREATE/);
-    assert.match(stageLabels, /Valid 9:16 M8\.8 quality gate/);
-    assert.match(stageLabels, /Valid 9:16 auto-repair/);
-    assert.match(stageLabels, /Render Valid 9:16 · 60 FPS · Voice\+Music/);
+    assert.match(stageLabels, /Valid 9:16 CREATE M8\.8 quality gate/);
+    assert.match(stageLabels, /Valid 9:16 CREATE auto-repair/);
+    assert.match(stageLabels, /Render Valid 9:16 CREATE · 60 FPS · Voice\+Music/);
     assert.match(stageLabels, /Package Valid 9:16 CREATE/);
     assert.doesNotMatch(stageLabels, /Package Viral STEM experience/);
-    assert.match(stageLabels, /Valid 9:16 frame QA & knowledge/);
+    assert.match(stageLabels, /Valid 9:16 CREATE frame QA & knowledge/);
     assert.match(stageLabels, /Valid 9:16 CREATE complete/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM auto-repair"/);
     assert.doesNotMatch(stageLabels, /return "Viral STEM frame QA & knowledge"/);
@@ -1039,7 +1039,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic/
     );
-    assert.match(comp, /Valid 9:16 pool rotated/);
+    assert.match(comp, /Valid 9:16 CREATE pool rotated/);
     assert.match(comp, /Valid 9:16 CREATE running:/);
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
@@ -1388,7 +1388,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.quality\.criticalFailureCount/);
     assert.match(comp, /item\.quality\.repairsApplied/);
     assert.match(comp, /data-testid="m811-history-research"/);
-    assert.match(comp, /Valid 9:16 research: \{item\.research\.establishedFacts\.length\} facts/);
+    assert.match(comp, /Valid 9:16 CREATE research: \{item\.research\.establishedFacts\.length\} facts/);
     assert.match(comp, /item\.quality\.revalidated/);
     assert.match(comp, /Critical failures:/);
     assert.match(comp, /Self-repairs applied:/);
@@ -2005,7 +2005,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic/
     );
-    assert.match(comp, /Valid 9:16 pool rotated/);
+    assert.match(comp, /Valid 9:16 CREATE pool rotated/);
   });
 
   it("Create job-timestamps pill titles created/updated/completed honesty", () => {
@@ -2177,12 +2177,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 agent failures:/);
     assert.match(comp, /of \{currentJob\.agentExecution\.executedCount\} agents/);
     assert.match(comp, /Valid 9:16 logic audit:/);
-    assert.match(comp, /Valid 9:16 script hook:/);
+    assert.match(comp, /Valid 9:16 CREATE script hook:/);
     assert.match(comp, /data-testid="m811-create-agent-script-cta"/);
-    assert.match(comp, /Valid 9:16 script CTA:/);
+    assert.match(comp, /Valid 9:16 CREATE script CTA:/);
     assert.match(comp, /scriptPreview\.language/);
     assert.match(comp, /data-testid="m811-create-agent-script-body"/);
-    assert.match(comp, /Valid 9:16 script body:/);
+    assert.match(comp, /Valid 9:16 CREATE script body:/);
     assert.match(comp, /scriptPreview\.body/);
     assert.match(comp, /data-testid="m811-create-agent-growth"/);
     assert.match(comp, /Valid 9:16 CREATE growth title:/);

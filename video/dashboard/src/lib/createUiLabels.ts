@@ -138,25 +138,25 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "QUEUED":
       return "Queue Valid 9:16 CREATE";
     case "SELECTING_TOPIC":
-      return "Pick Valid 9:16 topic";
+      return "Pick Valid 9:16 CREATE topic";
     case "RESEARCHING":
-      return "Valid 9:16 research & fact-check";
+      return "Valid 9:16 CREATE research & fact-check";
     case "PLANNING":
-      return "Valid 9:16 script & skills";
+      return "Valid 9:16 CREATE script & skills";
     case "GENERATING":
-      return "Valid 9:16 simulate & graphics";
+      return "Valid 9:16 CREATE simulate & graphics";
     case "COMPOSING":
       return "Compose Valid 9:16 CREATE";
     case "VALIDATING":
-      return "Valid 9:16 M8.8 quality gate";
+      return "Valid 9:16 CREATE M8.8 quality gate";
     case "REPAIRING":
-      return "Valid 9:16 auto-repair";
+      return "Valid 9:16 CREATE auto-repair";
     case "RENDERING":
-      return "Render Valid 9:16 · 60 FPS · Voice+Music";
+      return "Render Valid 9:16 CREATE · 60 FPS · Voice+Music";
     case "EXPORTING":
       return "Package Valid 9:16 CREATE";
     case "SAVING":
-      return "Valid 9:16 frame QA & knowledge";
+      return "Valid 9:16 CREATE frame QA & knowledge";
     case "COMPLETED":
       return "Valid 9:16 CREATE complete";
     case "FAILED":

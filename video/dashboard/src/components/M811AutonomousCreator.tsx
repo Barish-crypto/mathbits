@@ -1436,7 +1436,7 @@ export function M811AutonomousCreator() {
                     className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
                     title="Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic"
                   >
-                    Valid 9:16 pool rotated
+                    Valid 9:16 CREATE pool rotated
                   </span>
                 )}
               </div>
@@ -1664,7 +1664,7 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-cyan-900/50 bg-cyan-950/20 px-3 py-2 space-y-1"
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                          Valid 9:16 research facts
+                          Valid 9:16 CREATE research facts
                         </p>
                         <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                           {currentJob.research.establishedFacts.slice(0, 4).map((fact, idx) => (
@@ -2073,7 +2073,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-hook"
                         className="text-slate-400"
                       >
-                        Valid 9:16 script hook:{" "}
+                        Valid 9:16 CREATE script hook:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.hook}
                         </span>
@@ -2091,7 +2091,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-cta"
                         className="text-slate-400"
                       >
-                        Valid 9:16 script CTA:{" "}
+                        Valid 9:16 CREATE script CTA:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.cta}
                         </span>
@@ -2102,7 +2102,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-body"
                         className="text-slate-500 leading-relaxed"
                       >
-                        <strong className="text-slate-400">Valid 9:16 script body:</strong>{" "}
+                        <strong className="text-slate-400">Valid 9:16 CREATE script body:</strong>{" "}
                         {currentJob.agentExecution.scriptPreview.body.length > 180
                           ? `${currentJob.agentExecution.scriptPreview.body.slice(0, 180)}…`
                           : currentJob.agentExecution.scriptPreview.body}
@@ -2921,7 +2921,7 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200"
                                   title="Valid 9:16 CREATE curated pool was fully used — this gallery job rotated to a least-used domain topic"
                                 >
-                                  Valid 9:16 pool rotated
+                                  Valid 9:16 CREATE pool rotated
                                 </span>
                               )}
                               {item.topicSelection?.language && (
@@ -3549,7 +3549,7 @@ export function M811AutonomousCreator() {
                                     : "Valid 9:16 CREATE research facts for this gallery job"
                                 }
                               >
-                                Valid 9:16 research: {item.research.establishedFacts.length} facts
+                                Valid 9:16 CREATE research: {item.research.establishedFacts.length} facts
                                 {item.research.domainVerificationChecks.length > 0
                                   ? ` · ${
                                       item.research.domainVerificationChecks.filter(
