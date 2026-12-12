@@ -532,6 +532,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobGet.summary, /Vision categories|findings categories/i);
     assert.match(jobGet.summary, /requiredCapability/i);
     assert.match(jobGet.summary, /coverApplied/i);
+    assert.match(jobGet.summary, /CREATE job poll|CREATE release/i);
+    assert.match(jobGet.summary, /network CREATE poll honesty/);
     const jobCancel = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
     );
@@ -553,14 +555,15 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(jobVideo);
     assert.match(jobVideo.summary, /validated Valid 9:16 CREATE MP4/i);
     assert.match(jobVideo.summary, /Valid video_mp4/i);
+    assert.match(jobVideo.summary, /verified CREATE preview player/);
     const jobDownload = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/download"
     );
     assert.ok(jobDownload);
     assert.match(jobDownload.summary, /Valid 9:16 CREATE artifact/i);
     assert.match(jobDownload.summary, /SHA-256/i);
-    assert.match(jobDownload.summary, /rejects Invalid|artifactId/i);
-    assert.match(jobDownload.summary, /marks Invalid as not downloadable/);
+    assert.match(jobDownload.summary, /rejects Invalid CREATE|artifactId/i);
+    assert.match(jobDownload.summary, /marks Invalid CREATE as not downloadable/);
   });
 
   it("Create route echoes createDefaults on failure and uses Valid 9:16 CREATE maintenance copy", async () => {
