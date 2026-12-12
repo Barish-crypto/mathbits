@@ -1296,7 +1296,7 @@ export function M811AutonomousCreator() {
             </>
           )}
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
-            Brand: MathBits Viral STEM
+            Brand: MathBits Viral STEM Valid 9:16
           </span>
         </div>
 
