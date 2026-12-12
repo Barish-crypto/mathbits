@@ -2445,7 +2445,15 @@ export function M811AutonomousCreator() {
                                       ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                       : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                                 }`}
-                                title={`Viral STEM ${item.quality.releaseDecision} · warnings ${item.quality.warningCount}`}
+                                title={`Viral STEM ${item.quality.releaseDecision} · warnings ${item.quality.warningCount}${
+                                  Number.isFinite(item.quality.evidenceCoverage)
+                                    ? ` · evidence ${
+                                        item.quality.evidenceCoverage <= 1
+                                          ? Math.round(item.quality.evidenceCoverage * 100)
+                                          : Math.round(item.quality.evidenceCoverage)
+                                      }%`
+                                    : ""
+                                }${item.quality.revalidated ? " · revalidated" : ""}`}
                               >
                                 Viral STEM {item.quality.releaseDecision} ·{" "}
                                 {item.quality.overallScore}/100
@@ -2458,6 +2466,7 @@ export function M811AutonomousCreator() {
                                 {item.quality.repairsApplied > 0
                                   ? ` · ${item.quality.repairsApplied}fix`
                                   : ""}
+                                {item.quality.revalidated ? " · reval" : ""}
                               </span>
                             )}
                             {item.agentExecution && (
@@ -2743,6 +2752,24 @@ export function M811AutonomousCreator() {
                                   : ""}
                               </span>
                             )}
+                          {item.research?.modelAssumptions?.length > 0 && (
+                            <span
+                              data-testid="m811-history-assumptions"
+                              className="rounded-md border border-amber-800/40 bg-amber-950/30 px-2 py-0.5 text-amber-200/90"
+                              title={item.research.modelAssumptions.slice(0, 3).join(" · ")}
+                            >
+                              Viral STEM assumptions: {item.research.modelAssumptions.length}
+                            </span>
+                          )}
+                          {item.semanticTruth?.excludedConcepts?.length > 0 && (
+                            <span
+                              data-testid="m811-history-excludes"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                              title={item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
+                            >
+                              Viral STEM excludes: {item.semanticTruth.excludedConcepts.length}
+                            </span>
+                          )}
                         </div>
 
                         {item.error && (
