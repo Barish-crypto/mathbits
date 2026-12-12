@@ -983,7 +983,7 @@ export function M811AutonomousCreator() {
           >
             <strong>Valid 9:16 Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked until the system is back."}
+              "Valid 9:16 jobs are paused for maintenance — one-click CREATE stays locked; C ignored until the system is back."}
           </div>
         )}
 
@@ -1018,7 +1018,7 @@ export function M811AutonomousCreator() {
               }
               title={
                 isMaintenance
-                  ? "Valid 9:16 jobs paused for maintenance"
+                  ? "Valid 9:16 jobs paused for maintenance; C ignored"
                   : loadingStatus
                     ? "Loading Valid 9:16 job status — CREATE locked; C ignored…"
                     : submitting
@@ -1046,7 +1046,7 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Maintenance · Valid 9:16 jobs locked</span>
+              <span className="text-amber-300">Maintenance · Valid 9:16 jobs locked; C ignored</span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />

@@ -962,7 +962,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create maintenance and submitting feedback name Viral STEM Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
-    assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
+    assert.match(comp, /Maintenance · Valid 9:16 jobs locked; C ignored/);
     assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\) — CREATE locked; C ignored/);
     assert.match(comp, /CREATE locked — Valid 9:16 jobs paused for maintenance; C ignored/);
     assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
