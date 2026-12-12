@@ -130,6 +130,22 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
+/** Humanize Create job error messages for history cards and notices. */
+export function formatCreateJobErrorMessage(
+  message?: string | null,
+  preferViralFormats?: boolean | null
+): string {
+  const raw = String(message || "").trim();
+  if (!raw) return raw;
+  if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
+    if (preferViralFormats !== false) {
+      return "Viral STEM pool needed rotation — curated myth / quiz / number topics were already produced for this run.";
+    }
+    return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
+  }
+  return raw;
+}
+
 /** Human label for Create topic source priority (hide internal queue codes). */
 export function formatCreateTopicSourceLabel(source?: string | null): string | null {
   const s = String(source || "").trim();

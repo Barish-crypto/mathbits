@@ -219,6 +219,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
     const {
       formatCreateWarningLabel,
+      formatCreateJobErrorMessage,
       formatCreateTopicSourceLabel,
       formatCreateViralPoolLabel,
       formatCreateViralPoolTitle,
@@ -226,6 +227,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       isCreateViralPoolLow,
       isCreateViralMixLaneEmpty,
     } = await import("./createUiLabels.js");
+    assert.match(
+      formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
+      /Viral STEM pool needed rotation/
+    );
+    assert.match(
+      formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
+      /USER_TOPIC_QUEUE/
+    );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "STEM catalog");
     assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
@@ -569,5 +578,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Vision QA/);
     assert.match(comp, /Viral STEM TikTok Publish/);
     assert.match(comp, /off by default for Viral STEM Create/);
+  });
+
+  it("Create history cards humanize job errors via formatCreateJobErrorMessage", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /formatCreateJobErrorMessage/);
   });
 });

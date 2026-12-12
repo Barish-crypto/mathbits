@@ -6,6 +6,7 @@ import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
 import {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateJobErrorMessage,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -18,6 +19,7 @@ import {
 export {
   formatCreateAudioLabel,
   formatCreateContentFormatLabel,
+  formatCreateJobErrorMessage,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -1721,7 +1723,10 @@ export function M811AutonomousCreator() {
 
                         {item.error && (
                           <p className="text-xs text-rose-300/90 bg-rose-950/35 border border-rose-800/50 rounded-lg px-2.5 py-1.5">
-                            {item.error.message}
+                            {formatCreateJobErrorMessage(
+                              item.error.message,
+                              statusData?.createDefaults?.preferViralFormats
+                            )}
                           </p>
                         )}
                       </div>
