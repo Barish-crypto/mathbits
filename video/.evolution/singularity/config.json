@@ -3,7 +3,7 @@
   "profile": "singularity_real",
   "armed": true,
   "softBrakes": false,
-  "intervalSeconds": 60,
+  "intervalSeconds": 180,
   "improvementsPerWave": 4,
   "scope": [
     "C:/Project/video",
@@ -54,6 +54,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T11:15:00.000Z",
-  "notes": "User override 'không phanh luôn': softBrakes=false, interval=60s, improvementsPerWave=4, scoreThreshold=15. Agent suite + viral_visual_atoms fair game. HARD rails: no trade/, no push/deploy/TikTok, no paid Grok, kill switch kept."
+  "updatedAt": "2026-12-12T11:20:00.000Z",
+  "notes": "User override '3 phút / wave': softBrakes=false, interval=180s, improvementsPerWave=4, scoreThreshold=15. Agent suite + viral_visual_atoms fair game. HARD rails: no trade/, no push/deploy/TikTok, no paid Grok, kill switch kept."
 }

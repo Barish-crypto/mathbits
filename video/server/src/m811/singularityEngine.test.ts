@@ -22,7 +22,7 @@ describe("Singularity Real (aggressive closed-loop) engine", () => {
     assert.equal(cfg.softBrakes, false);
     assert.equal(cfg.closedLoop?.enabled, true);
     assert.ok((cfg.closedLoop?.scoreThreshold ?? 99) <= 20);
-    assert.ok(cfg.intervalSeconds <= 90);
+    assert.equal(cfg.intervalSeconds, 180);
     assert.ok(cfg.improvementsPerWave >= 3);
     assert.match(cfg.honestLabel, /no soft brakes|aggressive/i);
     assert.match(cfg.honestLabel, /NOT Skynet|NOT unbounded/i);
