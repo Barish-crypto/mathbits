@@ -1662,6 +1662,16 @@ export function M811AutonomousCreator() {
                       <p
                         data-testid="m811-create-skill-routing"
                         className="text-slate-400"
+                        title={currentJob.skillRouting
+                          .slice(0, 6)
+                          .map((s) => {
+                            const skill =
+                              formatCreateSkillIdLabel(s.selectedSkillId) ||
+                              s.selectedSkillId;
+                            const cap = String(s.requiredCapability || "").trim();
+                            return cap ? `${skill}: ${cap}` : skill;
+                          })
+                          .join(" · ")}
                       >
                         <strong>Viral STEM skills:</strong>{" "}
                         {currentJob.skillRouting
@@ -3317,12 +3327,14 @@ export function M811AutonomousCreator() {
                               data-testid="m811-history-skills"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={item.skillRouting
-                                .slice(0, 4)
-                                .map(
-                                  (s) =>
+                                .slice(0, 6)
+                                .map((s) => {
+                                  const skill =
                                     formatCreateSkillIdLabel(s.selectedSkillId) ||
-                                    s.selectedSkillId
-                                )
+                                    s.selectedSkillId;
+                                  const cap = String(s.requiredCapability || "").trim();
+                                  return cap ? `${skill}: ${cap}` : skill;
+                                })
                                 .join(" · ")}
                             >
                               Viral STEM skills: {item.skillRouting.length}

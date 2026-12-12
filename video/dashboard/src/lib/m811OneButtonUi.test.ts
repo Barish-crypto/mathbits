@@ -110,6 +110,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-scene-count"/);
     assert.match(comp, /Viral STEM scenes:/);
     assert.match(comp, /data-testid="m811-create-skill-routing"/);
+    assert.match(comp, /requiredCapability/);
     assert.match(comp, /Viral STEM skills:/);
     assert.match(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
@@ -1083,6 +1084,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM music: \{item\.musicAttribution\.title\}/);
     assert.match(comp, /Viral STEM music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);
+    assert.match(comp, /requiredCapability/);
     assert.match(comp, /Viral STEM skills: \{item\.skillRouting\.length\}/);
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
     assert.match(comp, /Viral STEM Frame QA ·/);
