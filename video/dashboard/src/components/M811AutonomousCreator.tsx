@@ -12,6 +12,7 @@ import {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
+  formatCreateQaStatusLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateTopicSourceLabel,
@@ -32,6 +33,7 @@ export {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
+  formatCreateQaStatusLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateTopicSourceLabel,
@@ -1744,13 +1746,19 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.visualFrameQa && currentJob.visualFrameQa.status !== "SKIPPED" && (
                       <div
+                        data-testid="m811-create-frame-qa"
                         className={`rounded-lg border px-3 py-2 text-xs ${
                           currentJob.visualFrameQa.status === "PASSED"
                             ? "border-cyan-800/50 bg-cyan-950/30 text-cyan-200"
                             : "border-amber-700/50 bg-amber-950/30 text-amber-200"
                         }`}
                       >
-                        <strong>Viral STEM Frame QA ({currentJob.visualFrameQa.status}):</strong>{" "}
+                        <strong>
+                          Viral STEM Frame QA (
+                          {formatCreateQaStatusLabel(currentJob.visualFrameQa.status) ||
+                            currentJob.visualFrameQa.status}
+                          ):
+                        </strong>{" "}
                         {currentJob.visualFrameQa.openingLuma !== null
                           ? `Opening luma ${currentJob.visualFrameQa.openingLuma} (no black frame)`
                           : "Opening frame checked"}
@@ -1985,7 +1993,8 @@ export function M811AutonomousCreator() {
                               : "border-rose-600/50 bg-rose-950/60 text-rose-300"
                         }`}
                       >
-                        {currentJob.unifiedVerification.status}
+                        {formatCreateQaStatusLabel(currentJob.unifiedVerification.status) ||
+                          currentJob.unifiedVerification.status}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
@@ -2088,11 +2097,12 @@ export function M811AutonomousCreator() {
                                 : "border-slate-700 bg-slate-900 text-slate-300"
                         }`}
                       >
-                        {currentJob.grokVisionQa.status}
+                        {formatCreateQaStatusLabel(currentJob.grokVisionQa.status) ||
+                          currentJob.grokVisionQa.status}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM · SKIPPED
+                        Viral STEM · Skipped
                       </span>
                     )}
                   </div>
@@ -2916,7 +2926,9 @@ export function M811AutonomousCreator() {
                                   .filter(Boolean)
                                   .join(" · ") || "Viral STEM Frame QA"}
                               >
-                                Viral STEM Frame QA · {item.visualFrameQa.status}
+                                Viral STEM Frame QA ·{" "}
+                                {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
+                                  item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
                                   ? ` · L${item.visualFrameQa.openingLuma}`
                                   : ""}

@@ -340,6 +340,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Private (self only)"
     );
     assert.equal(formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"), "Public");
+    const { formatCreateQaStatusLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateQaStatusLabel("PASSED"), "Passed");
+    assert.equal(formatCreateQaStatusLabel("PASS"), "Passed");
+    assert.equal(formatCreateQaStatusLabel("BLOCKED"), "Blocked");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -746,7 +750,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /Viral STEM Create job poll requires sign-in/);
     assert.match(comp, /Viral STEM Create request failed/);
     assert.match(comp, /Viral STEM · N\/A/);
-    assert.match(comp, /Viral STEM · SKIPPED/);
+    assert.match(comp, /Viral STEM · Skipped/);
+    assert.match(comp, /formatCreateQaStatusLabel/);
+    assert.match(comp, /data-testid="m811-create-frame-qa"/);
   });
 
   it("Create maintenance and submitting feedback name Viral STEM Create", () => {
@@ -995,7 +1001,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-skills"/);
     assert.match(comp, /Viral STEM skills: \{item\.skillRouting\.length\}/);
     assert.match(comp, /data-testid="m811-history-frame-qa"/);
-    assert.match(comp, /Viral STEM Frame QA · \{item\.visualFrameQa\.status\}/);
+    assert.match(comp, /Viral STEM Frame QA ·/);
+    assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /data-testid="m811-history-vision-qa"/);
     assert.match(comp, /Viral STEM Vision · \{item\.grokVisionQa\.status\}/);

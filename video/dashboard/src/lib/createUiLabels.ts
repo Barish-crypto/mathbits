@@ -168,6 +168,21 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
+export function formatCreateQaStatusLabel(status?: string | null): string | null {
+  const raw = String(status || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase();
+  if (key === "PASS" || key === "PASSED") return "Passed";
+  if (key === "WARN" || key === "WARNING") return "Warn";
+  if (key === "BLOCKED" || key === "BLOCK" || key === "FAIL" || key === "FAILED") {
+    return "Blocked";
+  }
+  if (key === "SKIPPED" || key === "SKIP") return "Skipped";
+  if (key === "N/A" || key === "NA" || key === "NONE") return "N/A";
+  return raw.replace(/_/g, " ");
+}
+
 /** Humanize TikTok privacyLevel codes for Create publish honesty. */
 export function formatCreateTikTokPrivacyLabel(level?: string | null): string | null {
   const raw = String(level || "").trim();
