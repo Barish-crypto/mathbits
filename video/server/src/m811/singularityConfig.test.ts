@@ -34,6 +34,7 @@ describe("Skill 15 Singularity config (braked)", () => {
     assert.equal(cfg.intervalSeconds, 180);
     assert.equal(cfg.improvementsPerWave, 1);
     assert.equal((cfg as { closedLoop?: { enabled?: boolean } }).closedLoop?.enabled, true);
+    assert.match(cfg.honestLabel, /Valid 9:16 CREATE/i);
     assert.match(cfg.honestLabel, /NOT unbounded/i);
     assert.ok(cfg.forbidden.includes("C:/Project/trade"));
     assert.ok(cfg.forbidden.includes("paid spend"));
