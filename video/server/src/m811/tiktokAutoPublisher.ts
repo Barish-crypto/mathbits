@@ -32,7 +32,8 @@ export interface LoadedTikTokTokens {
   storePath?: string;
 }
 
-export const TIKTOK_TOKEN_REFRESH_BUFFER_MS = 5 * 60 * 1000;
+/** Refresh access token this far before expiresAt (TikTok access ≈ 2h). */
+export const TIKTOK_TOKEN_REFRESH_BUFFER_MS = 30 * 60 * 1000;
 
 export interface M811TikTokAutoPublishResult {
   enabled: boolean;
@@ -136,8 +137,117 @@ export function isTikTokTokenExpiringSoon(
   nowMs = Date.now(),
   bufferMs = TIKTOK_TOKEN_REFRESH_BUFFER_MS
 ): boolean {
-  if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) return false;
+  // Missing expiresAt → treat as unknown/stale so we refresh whenever refreshToken exists
+  if (typeof expiresAt !== "number" || !Number.isFinite(expiresAt)) return true;
   return expiresAt - nowMs <= bufferMs;
+}
+
+export function shouldRefreshTikTokTokens(
+  tokens: TikTokStoredTokens,
+  opts?: { force?: boolean; nowMs?: number; bufferMs?: number }
+): boolean {
+  if (opts?.force) return Boolean(tokens.refreshToken && isUsableSecret(tokens.refreshToken));
+  if (!tokens.refreshToken || !isUsableSecret(tokens.refreshToken)) return false;
+  if (!isUsableSecret(tokens.accessToken)) return true;
+  return isTikTokTokenExpiringSoon(tokens.expiresAt, opts?.nowMs, opts?.bufferMs);
+}
+
+export interface EnsureFreshTikTokTokensResult {
+  ok: boolean;
+  tokens?: TikTokStoredTokens;
+  refreshed: boolean;
+  storePath?: string;
+  source?: LoadedTikTokTokens["source"];
+  error?: string;
+}
+
+/**
+ * Load store → refresh via OAuth refresh_token when access is missing/expiring/forced → persist JSON.
+ * Call before publish (and optionally on server boot).
+ */
+export async function ensureFreshTikTokTokens(params?: {
+  tokenStorePath?: string;
+  adapter?: TikTokOAuthAdapter;
+  force?: boolean;
+}): Promise<EnsureFreshTikTokTokensResult> {
+  loadTikTokDotEnvOnce();
+  const adapter = params?.adapter ?? new TikTokOAuthAdapter();
+  const loaded = loadTikTokTokens(params?.tokenStorePath);
+  if (!loaded) {
+    return {
+      ok: false,
+      refreshed: false,
+      error:
+        "Thiếu server/data/.tiktok_tokens.json (cần accessToken + refreshToken). Chạy: npx tsx src/m811/tiktokOauthCli.ts",
+    };
+  }
+  if (!adapter.isConfigured()) {
+    return {
+      ok: false,
+      refreshed: false,
+      source: loaded.source,
+      storePath: loaded.storePath,
+      error: "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET chưa được cấu hình",
+    };
+  }
+
+  let tokens: TikTokStoredTokens = { ...loaded.tokens };
+  let refreshed = false;
+  const persistPath =
+    loaded.source === "json_store" && loaded.storePath
+      ? loaded.storePath
+      : resolveTikTokTokenStorePath(params?.tokenStorePath);
+
+  if (shouldRefreshTikTokTokens(tokens, { force: params?.force })) {
+    if (!tokens.refreshToken || !isUsableSecret(tokens.refreshToken)) {
+      return {
+        ok: isUsableSecret(tokens.accessToken),
+        tokens,
+        refreshed: false,
+        source: loaded.source,
+        storePath: loaded.storePath,
+        error: isUsableSecret(tokens.accessToken)
+          ? undefined
+          : "Access token invalid and no refreshToken — re-run tiktokOauthCli.ts",
+      };
+    }
+    try {
+      const next = await adapter.refreshToken(tokens.refreshToken);
+      tokens = {
+        accessToken: next.accessToken,
+        refreshToken: next.refreshToken ?? tokens.refreshToken,
+        expiresAt: next.expiresAt,
+      };
+      saveTikTokTokens(persistPath, tokens);
+      refreshed = true;
+    } catch (err) {
+      return {
+        ok: false,
+        refreshed: false,
+        source: loaded.source,
+        storePath: persistPath,
+        error: `TikTok token refresh failed: ${err instanceof Error ? err.message : String(err)}`,
+      };
+    }
+  }
+
+  if (!isUsableSecret(tokens.accessToken)) {
+    return {
+      ok: false,
+      refreshed,
+      source: loaded.source,
+      storePath: persistPath,
+      error: "Thiếu accessToken hợp lệ sau ensureFreshTikTokTokens",
+    };
+  }
+
+  return {
+    ok: true,
+    tokens,
+    refreshed,
+    source: loaded.source,
+    storePath: persistPath,
+  };
 }
 
 /** TikTok Content Posting API rejected the bearer token (expired / revoked / missing). */
@@ -266,17 +376,22 @@ export async function autoPublishToTikTok(params: {
   }
 
   const adapter = params.adapter ?? new TikTokOAuthAdapter();
-  const loadedTokens = loadTikTokTokens(params.tokenStorePath);
+  const ensured = await ensureFreshTikTokTokens({
+    tokenStorePath: params.tokenStorePath,
+    adapter,
+  });
 
-  if (!adapter.isConfigured() || !loadedTokens) {
+  if (!adapter.isConfigured() || !ensured.ok || !ensured.tokens) {
     return {
       enabled: true,
       attempted: false,
       published: false,
       privacyLevel,
+      tokenRefreshed: ensured.refreshed,
       error: !adapter.isConfigured()
         ? "TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET chưa được cấu hình"
-        : "Thiếu TIKTOK_ACCESS_TOKEN (hoặc file server/data/.tiktok_tokens.json / server/data/.tiktok_access_token)",
+        : ensured.error ||
+          "Thiếu TIKTOK_ACCESS_TOKEN (hoặc file server/data/.tiktok_tokens.json / server/data/.tiktok_access_token)",
       activationHints: adapter.getActivationHints(),
       checkedAt,
     };
@@ -288,56 +403,17 @@ export async function autoPublishToTikTok(params: {
       attempted: false,
       published: false,
       privacyLevel,
+      tokenRefreshed: ensured.refreshed,
       error: `Không tìm thấy file video: ${params.videoPath}`,
       checkedAt,
     };
   }
 
-  let activeTokens: TikTokStoredTokens = { ...loadedTokens.tokens };
-  let tokenRefreshed = false;
-  const needsRefresh =
-    Boolean(activeTokens.refreshToken && isUsableSecret(activeTokens.refreshToken)) &&
-    (!isUsableSecret(activeTokens.accessToken) || isTikTokTokenExpiringSoon(activeTokens.expiresAt));
-
-  if (needsRefresh) {
-    try {
-      const refreshed = await adapter.refreshToken(activeTokens.refreshToken!);
-      activeTokens = {
-        accessToken: refreshed.accessToken,
-        refreshToken: refreshed.refreshToken ?? activeTokens.refreshToken,
-        expiresAt: refreshed.expiresAt,
-      };
-      const persistPath =
-        loadedTokens.source === "json_store" && loadedTokens.storePath
-          ? loadedTokens.storePath
-          : resolveTikTokTokenStorePath(params.tokenStorePath);
-      saveTikTokTokens(persistPath, activeTokens);
-      tokenRefreshed = true;
-    } catch (err) {
-      return {
-        enabled: true,
-        attempted: false,
-        published: false,
-        privacyLevel,
-        tokenRefreshed: false,
-        error: `TikTok token refresh failed: ${err instanceof Error ? err.message : String(err)}`,
-        activationHints: adapter.getActivationHints(),
-        checkedAt,
-      };
-    }
-  }
-
-  if (!isUsableSecret(activeTokens.accessToken)) {
-    return {
-      enabled: true,
-      attempted: false,
-      published: false,
-      privacyLevel,
-      error: "Thiếu TIKTOK_ACCESS_TOKEN hợp lệ sau khi kiểm tra token store",
-      activationHints: adapter.getActivationHints(),
-      checkedAt,
-    };
-  }
+  let activeTokens: TikTokStoredTokens = { ...ensured.tokens };
+  let tokenRefreshed = ensured.refreshed;
+  const loadedSource = ensured.source;
+  const persistPath =
+    ensured.storePath || resolveTikTokTokenStorePath(params.tokenStorePath);
 
   let uploadVideoPath = params.videoPath;
   let coverApplied = false;
@@ -390,13 +466,12 @@ export async function autoPublishToTikTok(params: {
 
   let res = await publishWith(activeTokens);
 
-  // Access tokens can die before expiresAt (revoke / app reset). Retry once via refresh.
+  // Access tokens can die before expiresAt (revoke / app reset). Always retry once via refresh.
   if (
     !res.success &&
     isTikTokAccessTokenInvalidError(res.error) &&
     activeTokens.refreshToken &&
-    isUsableSecret(activeTokens.refreshToken) &&
-    !tokenRefreshed
+    isUsableSecret(activeTokens.refreshToken)
   ) {
     try {
       const refreshed = await adapter.refreshToken(activeTokens.refreshToken);
@@ -405,10 +480,6 @@ export async function autoPublishToTikTok(params: {
         refreshToken: refreshed.refreshToken ?? activeTokens.refreshToken,
         expiresAt: refreshed.expiresAt,
       };
-      const persistPath =
-        loadedTokens.source === "json_store" && loadedTokens.storePath
-          ? loadedTokens.storePath
-          : resolveTikTokTokenStorePath(params.tokenStorePath);
       saveTikTokTokens(persistPath, activeTokens);
       tokenRefreshed = true;
       res = await publishWith(activeTokens);
@@ -432,7 +503,7 @@ export async function autoPublishToTikTok(params: {
   let activationHints = res.activationHints;
   if (!res.success && isTikTokAccessTokenInvalidError(error)) {
     error =
-      loadedTokens.source === "legacy_file" || !activeTokens.refreshToken
+      loadedSource === "legacy_file" || !activeTokens.refreshToken
         ? "TikTok access_token_invalid — token hết hạn/thu hồi và không có refreshToken. Xóa server/data/.tiktok_access_token cũ, OAuth lại, lưu server/data/.tiktok_tokens.json {accessToken, refreshToken, expiresAt}."
         : `${error} — token store có refreshToken nhưng access vẫn invalid; chạy lại OAuth nếu refresh cũng fail.`;
     activationHints = [...TIKTOK_REAUTH_HINTS, ...(activationHints || [])];

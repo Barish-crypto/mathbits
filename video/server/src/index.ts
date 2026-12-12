@@ -394,6 +394,31 @@ async function main() {
     logger.info(`API server running on http://${HOST}:${PORT}`);
   });
 
+  // Proactive TikTok OAuth refresh so CREATE publish does not hit access_token_invalid
+  void (async () => {
+    try {
+      const { ensureFreshTikTokTokens, isTikTokAutoPublishEnabled } = await import(
+        "./m811/tiktokAutoPublisher.js"
+      );
+      if (!isTikTokAutoPublishEnabled()) return;
+      const ensured = await ensureFreshTikTokTokens();
+      if (ensured.ok) {
+        logger.info("TikTok tokens ready", {
+          refreshed: ensured.refreshed,
+          expiresAt: ensured.tokens?.expiresAt
+            ? new Date(ensured.tokens.expiresAt).toISOString()
+            : null,
+        });
+      } else {
+        logger.warn("TikTok token ensure skipped/failed", { error: ensured.error });
+      }
+    } catch (e) {
+      logger.warn("TikTok token ensure boot hook failed", {
+        error: e instanceof Error ? e.message : String(e),
+      });
+    }
+  })();
+
   logger.info("Server ready");
 }
 

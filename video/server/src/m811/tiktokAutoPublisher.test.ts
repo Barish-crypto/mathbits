@@ -159,6 +159,85 @@ describe("M8.11 TikTok Auto-Publisher", () => {
     }
   });
 
+  it("ensureFreshTikTokTokens refreshes when expiresAt missing and persists new access+refresh", async () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-ensure-"));
+    const tokenStorePath = path.join(tmpDir, ".tiktok_tokens.json");
+    fs.writeFileSync(
+      tokenStorePath,
+      JSON.stringify({
+        accessToken: "act.old_without_expiry_123456",
+        refreshToken: "rft.ensure_refresh_token_123456",
+      }),
+      "utf8"
+    );
+
+    const prevKey = process.env.TIKTOK_CLIENT_KEY;
+    const prevSecret = process.env.TIKTOK_CLIENT_SECRET;
+    const prevToken = process.env.TIKTOK_ACCESS_TOKEN;
+    const origFetch = globalThis.fetch;
+
+    process.env.TIKTOK_CLIENT_KEY = "real_client_key_123456";
+    process.env.TIKTOK_CLIENT_SECRET = "real_client_secret_123456";
+    delete process.env.TIKTOK_ACCESS_TOKEN;
+
+    let refreshCalls = 0;
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+      const url = String(input);
+      if (url.includes("/v2/oauth/token/")) {
+        refreshCalls += 1;
+        return new Response(
+          JSON.stringify({
+            access_token: "act.ensured_fresh_token_999",
+            refresh_token: "rft.ensured_rotated_999",
+            expires_in: 7200,
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } }
+        );
+      }
+      return new Response("unexpected", { status: 500 });
+    }) as typeof fetch;
+
+    try {
+      const { ensureFreshTikTokTokens, shouldRefreshTikTokTokens } = await import(
+        "./tiktokAutoPublisher.js"
+      );
+      assert.equal(
+        shouldRefreshTikTokTokens({
+          accessToken: "act.x",
+          refreshToken: "rft.y",
+        }),
+        true,
+        "missing expiresAt must trigger refresh"
+      );
+
+      const ensured = await ensureFreshTikTokTokens({
+        tokenStorePath,
+        adapter: new TikTokOAuthAdapter(),
+      });
+      assert.equal(ensured.ok, true);
+      assert.equal(ensured.refreshed, true);
+      assert.equal(refreshCalls, 1);
+      assert.equal(ensured.tokens?.accessToken, "act.ensured_fresh_token_999");
+      const persisted = JSON.parse(fs.readFileSync(tokenStorePath, "utf8")) as {
+        accessToken: string;
+        refreshToken: string;
+        expiresAt: number;
+      };
+      assert.equal(persisted.accessToken, "act.ensured_fresh_token_999");
+      assert.equal(persisted.refreshToken, "rft.ensured_rotated_999");
+      assert.ok(persisted.expiresAt > Date.now());
+    } finally {
+      globalThis.fetch = origFetch;
+      if (prevKey === undefined) delete process.env.TIKTOK_CLIENT_KEY;
+      else process.env.TIKTOK_CLIENT_KEY = prevKey;
+      if (prevSecret === undefined) delete process.env.TIKTOK_CLIENT_SECRET;
+      else process.env.TIKTOK_CLIENT_SECRET = prevSecret;
+      if (prevToken === undefined) delete process.env.TIKTOK_ACCESS_TOKEN;
+      else process.env.TIKTOK_ACCESS_TOKEN = prevToken;
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
   it("maps 401 access_token_invalid on legacy token file to reconnect guidance (no refreshToken)", async () => {
     const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "m811-tt-legacy401-"));
     const mp4 = path.join(tmpDir, "experience.mp4");
