@@ -2620,7 +2620,7 @@ export function M811AutonomousCreator() {
               {currentJob.artifacts.length > 0 && (
                 <div className="rounded-xl border border-slate-800/90 bg-slate-900/50 p-4 space-y-2.5">
                   <div className="text-xs font-semibold text-slate-300">
-                    Viral STEM verified artifacts ({currentJob.artifacts.length})
+                    Viral STEM Valid artifacts ({currentJob.artifacts.length})
                   </div>
                   <ul className="space-y-1.5 text-xs">
                     {currentJob.artifacts.map((art) => (

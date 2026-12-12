@@ -171,7 +171,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /object-cover/);
     assert.match(comp, /data-testid="m811-output-folder"/);
     assert.match(comp, /Viral STEM Create output/);
-    assert.match(comp, /Viral STEM verified artifacts/);
+    assert.match(comp, /Viral STEM Valid artifacts/);
     assert.match(comp, /Open Valid Viral STEM artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
     assert.match(
@@ -525,7 +525,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
-      /Viral STEM artifact is missing or invalid/
+      /fresh Valid MP4/
     );
     assert.match(
       formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
