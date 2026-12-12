@@ -1544,6 +1544,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create cover titles name CREATE Valid-artifact honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE cover sha256:\$\{coverArt\.sha256\.slice\(0, 12\)\} · Valid artifact only/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE gallery cover · \$\{formatBytes\(itemCover\.bytes\)\} · Valid artifact only/
+    );
+  });
+
   it("Create history language title names CREATE topic language honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-language"/);

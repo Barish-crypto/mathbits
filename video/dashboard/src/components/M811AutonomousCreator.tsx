@@ -2627,7 +2627,7 @@ export function M811AutonomousCreator() {
                           <div
                             data-testid="m811-cover-meta"
                             className="font-mono text-[10px] text-slate-400"
-                            title={`Valid 9:16 cover sha256:${coverArt.sha256.slice(0, 12)}`}
+                            title={`Valid 9:16 CREATE cover sha256:${coverArt.sha256.slice(0, 12)} · Valid artifact only`}
                           >
                             9:16 · {formatBytes(coverArt.bytes)}
                             {coverArt.mediaDetails?.width && coverArt.mediaDetails?.height
@@ -3599,7 +3599,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-cover"
                               className="rounded-md border border-violet-800/40 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
-                              title={`Valid 9:16 cover · ${formatBytes(itemCover.bytes)}`}
+                              title={`Valid 9:16 CREATE gallery cover · ${formatBytes(itemCover.bytes)} · Valid artifact only`}
                             >
                               Valid 9:16 cover · {formatBytes(itemCover.bytes)}
                             </span>
