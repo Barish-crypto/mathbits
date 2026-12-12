@@ -510,6 +510,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralVisualCraftHint("Earth Equator Spin 1670 km/h Number", "surprising_number", 1)!,
         /hero magnitude|1[,.]?670|v XÍCH ĐẠO/i
       );
+      assert.match(
+        buildViralVisualCraftHint("Lightning Hotter Than Sun Quiz", "quiz_reveal", 1)!,
+        /quiz prompt:|Sét nóng hơn Mặt Trời\?/i
+      );
+      assert.match(
+        buildViralVisualCraftHint("Chameleon Camouflage Myth", "myth_vs_fact", 1)!,
+        /myth bust hook:|Đổi màu để ẩn\? SAI!/i
+      );
 
       const enriched = applyViralVisualEnrichment(
         [

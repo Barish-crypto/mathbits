@@ -78,10 +78,20 @@ export function buildViralVisualCraftHint(
     curated?.statPills?.[0]
       ? `hero magnitude: ${curated.statPills[0][0]} ${curated.statPills[0][1]}`
       : "";
+  const hookLead = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
+  const hookBeat =
+    sceneNumber === 1 && hookLead
+      ? format === "quiz_reveal"
+        ? `quiz prompt: ${hookLead}`
+        : format === "myth_vs_fact"
+          ? `myth bust hook: ${hookLead}`
+          : ""
+      : "";
   return [
     `STEM viral ${format}`,
     `beat: ${beat}`,
     heroMagnitude,
+    hookBeat,
     `diagram:${diagram}`,
     formula ? `formula:${formula}` : "",
     "vertical 9:16, high contrast daylight, single subject, NO text overlay, NO watermark",
