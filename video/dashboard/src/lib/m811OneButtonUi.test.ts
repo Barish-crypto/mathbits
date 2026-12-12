@@ -488,7 +488,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("gate blocked", true, "QUALITY_GATE_BLOCKED"),
-      /M8\.8 quality gate blocked/
+      /M8\.8 quality gate blocked this job's release.*no Invalid MP4/
     );
     assert.match(
       formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),

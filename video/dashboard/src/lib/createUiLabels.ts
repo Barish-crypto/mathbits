@@ -644,7 +644,7 @@ export function formatCreateJobErrorMessage(
     return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
-    return "Viral STEM M8.8 quality gate blocked release — no invalid MP4 was published.";
+    return "Viral STEM M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
     return "Viral STEM subtitle compound issue could not be auto-repaired — this job stopped before release.";
