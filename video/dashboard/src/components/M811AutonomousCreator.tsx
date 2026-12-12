@@ -3223,8 +3223,12 @@ export function M811AutonomousCreator() {
                             <p
                               data-testid="m811-history-error-meta"
                               className="font-mono text-[10px] text-rose-200/70"
+                              title={`Viral STEM error stage ${item.error.stage || "unknown"} · ${item.error.code || "no code"}`}
                             >
-                              Viral STEM failed at {item.error.stage || "unknown"}
+                              Viral STEM failed at{" "}
+                              {PIPELINE_STAGES.find((s) => s.id === item.error!.stage)?.label ||
+                                item.error.stage ||
+                                "unknown"}
                               {item.error.code ? ` · ${item.error.code}` : ""}
                               {item.error.recoverable
                                 ? " · recoverable — rerun CREATE"
