@@ -13,7 +13,7 @@ HARD rails + kill switch always remain.
 
 | Hermes page | What it is | What to do |
 |-------------|------------|------------|
-| **Providers → Local Models** | llama.cpp CUDA / system-RAM models | Pick **Qwen3.8 27B** (`Qwen3.8-27B-UD-Q4_K_M`) — this is your **active quality** UI model |
+| **Providers → Local Models** | llama.cpp CUDA / system-RAM models | Hermes chat UI can stay on **Qwen3.8 27B** (`Qwen3.8-27B-UD-Q4_K_M`); the Singularity loop uses Ollama 7b below |
 | **Providers → Ollama** (`ollama-launch`) | Ollama at `http://127.0.0.1:11434/v1` | Keep available; Singularity loop uses this path |
 | **Tools & Keys** | API keys only | **Wrong page for model setup** — skip for local Qwen |
 
@@ -22,19 +22,19 @@ Your Hermes `config.yaml` already shows:
 - `model.provider: llamacpp`
 - `model.base_url: http://127.0.0.1:18434/v1`
 - `model.default: Qwen3.8-27B-UD-Q4_K_M`
-- `providers.ollama-launch.default_model: qwen3.8:27b`
+- `providers.ollama-launch.default_model: qwen2.5-coder:7b`
 
 ### 2) Dual runtime (honest)
 
 | Runtime | Endpoint | Model id | Who uses it |
 |---------|----------|----------|-------------|
 | **Cursor/Hermes Local Models** | `http://127.0.0.1:18434/v1` (llama.cpp) | `Qwen3.8-27B-UD-Q4_K_M` | Hermes chat UI |
-| **Ollama (Singularity bridge)** | `http://127.0.0.1:11434` | `qwen3.8:27b` | **60–180s Singularity loop** |
+| **Ollama (Singularity bridge)** | `http://127.0.0.1:11434` | `qwen2.5-coder:7b` | **90s Singularity loop** |
 
 Singularity **cannot** call Cursor’s llama.cpp port directly (returns **401** to non-Cursor clients).  
-So the loop **bridges the same-family 27B** via the Ollama tag `qwen3.8:27b` (already pulled on this machine). Same quality tier; separate process/VRAM-vs-RAM scheduling.
+So the loop uses Ollama `qwen2.5-coder:7b` (fast loop, VRAM-safe on GTX 1660). Opt in to `qwen3.8:27b` only when Hermes UI is idle / VRAM free. 7b is the fallback and default.
 
-Fast fallback if 27B Ollama tag missing: `qwen2.5-coder:7b` (fits GTX 1660 6GB).
+Fast opt-in quality: `qwen3.8:27b` (slower, 180s interval).
 
 ### 3) Ollama pull (once)
 
@@ -43,20 +43,20 @@ ollama pull qwen3.8:27b
 ollama pull qwen2.5-coder:7b
 ```
 
-Env override: `SINGULARITY_OLLAMA_MODEL=qwen3.8:27b` (or `qwen2.5-coder:7b` for fast loop).
+Env override: `SINGULARITY_OLLAMA_MODEL=qwen2.5-coder:7b` (default loop) or `qwen3.8:27b` for opt-in quality.
 
-### 4) Singularity `config.json` knobs (already set for 27B)
+### 4) Singularity `config.json` knobs (already set for 7B loop)
 
 | Knob | Value | Why |
 |------|--------|-----|
 | `armed` | `true` | Loop runs |
 | `softBrakes` | `false` | Aggressive closed-loop |
-| `intervalSeconds` | **`180`** | 27B is system-RAM slow — 60s would pile ticks; 120–180s is sane |
+| `intervalSeconds` | **`90`** | 7b is fast; 60–180s is sane, 90 avoids pile-up |
 | `improvementsPerWave` | `4` | Bounded |
-| `ollamaModel` / `hermes.model` | **`qwen3.8:27b`** | Loop bridge to 27B |
-| `hermes.fallbackModel` | `qwen2.5-coder:7b` | If 27B tag missing |
-| `hermes.qualityLlamacppModel` | `Qwen3.8-27B-UD-Q4_K_M` | Documents Hermes UI pick |
-| `priorityTargets[0]` | `agent_suite_reliability` | First |
+| `ollamaModel` / `hermes.model` | **`qwen2.5-coder:7b`** | Loop bridge to 7b |
+| `hermes.fallbackModel` | `qwen2.5-coder:7b` | Same fast model |
+| `hermes.qualityLlamacppModel` | `Qwen3.8-27B-UD-Q4_K_M` | Documents optional Hermes UI 27B pick |
+| `priorityTargets[0]` | `viral_visual_atoms_engage` | First |
 | `costPolicy.paidGrokXaiDefault` | `off` | No paid Grok |
 | `forbidden` | includes `C:/Project/trade` | Never touch trade/ |
 | Kill switch | `tạm dừng` / `pause` / `stop singularity` / `stop loop` | Kept |
@@ -73,8 +73,8 @@ Review: `wave_diffs/LATEST_REVIEW.md` + sibling `.patch` · `latest_apply.json` 
 
 | Path | Model | When |
 |------|--------|------|
-| **User active quality (now)** | Ollama `qwen3.8:27b` (+ Hermes UI llama.cpp 27B) | Best quality; **slow** — interval **180s** |
-| Fast loop | Ollama `qwen2.5-coder:7b` | Fits 6GB VRAM — set `SINGULARITY_OLLAMA_MODEL=qwen2.5-coder:7b` + `intervalSeconds: 60` |
+| **Fast loop (now)** | Ollama `qwen2.5-coder:7b` | Fits 6GB VRAM — default; interval **90s** |
+| Opt-in quality | Ollama `qwen3.8:27b` (+ Hermes UI llama.cpp 27B) | Best quality; slow — interval **180s**, only when VRAM idle |
 | Opt-in mid | `qwen2.5-coder:14b` | Partial CPU offload |
 | Avoid for loop | Flash Next, 30GB+ MoE | Too big / too slow |
 

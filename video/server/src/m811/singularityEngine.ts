@@ -69,12 +69,13 @@ export interface SingularityConfigFile {
     scoreThreshold: number;
   };
   /**
-   * Ollama tag for Singularity loop (Hermes ollama-launch → :11434).
-   * User quality: `qwen3.8:27b`. Fast: `qwen2.5-coder:7b`. Env: SINGULARITY_OLLAMA_MODEL
-   */
-  ollamaModel?: string;
-  hermes?: {
-    /** Ollama model for recursive code improve (live config may pin qwen3.8:27b) */
+     * Ollama tag for Singularity loop (Hermes ollama-launch → :11434).
+     * User fast choice: `qwen2.5-coder:7b`. Opt-in quality: `qwen3.8:27b`.
+     * Env: SINGULARITY_OLLAMA_MODEL.
+     */
+    ollamaModel?: string;
+    hermes?: {
+      /** Ollama model for recursive code improve (live config may pin qwen2.5-coder:7b) */
     model?: string;
     fallbackModel?: string;
     /** Opt-in Hermes CLI oneshot (heavier); default uses ollama adapter */
@@ -148,8 +149,8 @@ export function defaultSingularityConfig(): SingularityConfigFile {
     profile: "singularity_real",
     armed: true,
     softBrakes: false,
-    intervalSeconds: 60,
-    improvementsPerWave: 4,
+    intervalSeconds: 90,
+        improvementsPerWave: 4,
     scope: [
       "C:/Project/video",
       "C:/Project/.cursor/skills/supreme-ai-orchestrator",
@@ -198,13 +199,14 @@ export function defaultSingularityConfig(): SingularityConfigFile {
       scoreThreshold: 15,
     },
     ollamaModel: "qwen2.5-coder:7b",
-    hermes: {
-      model: "qwen2.5-coder:7b",
-      fallbackModel: "qwen2.5-coder:7b",
-      preferCli: false,
-      allowRailsFallback: true,
-      qualityLlamacppModel: "Qwen3.8-27B-UD-Q4_K_M",
-    },
+        hermes: {
+          model: "qwen2.5-coder:7b",
+          fallbackModel: "qwen2.5-coder:7b",
+          preferCli: false,
+          allowRailsFallback: true,
+          qualityLlamacppModel: "Qwen3.8-27B-UD-Q4_K_M",
+          activeQualityChoice: "loop-ollama-7b",
+        },
   };
 }
 
@@ -546,21 +548,33 @@ export function collectEvidenceSignals(params?: {
     });
   } else {
     const atomsRaw = fs.readFileSync(atomsPy, "utf8");
-    const atomsHardened = /ENGAGE_HARDENED_V3|ENGAGE_HARDENED_V2|ease_out_back|chip_contrast|motif/i.test(
+    const atomsHardened = /ENGAGE_HARDENED_V4|ENGAGE_HARDENED_V3|ENGAGE_HARDENED_V2|ease_out_back|chip_contrast|motif/i.test(
       atomsRaw
     );
     const hasTopicMotif = /motif_l in \(\"brain\"|visualAtomsMotif|resolveVisualAtomsMotif/i.test(atomsRaw)
       || /def generate_seed_image[\s\S]*motif/i.test(atomsRaw);
+    const hasV4Motifs =
+      /ENGAGE_HARDENED_V4|pulse_glow|motif_l in \(\"dna\"|SINGULARITY_VISUAL_ATOMS_WAVE/i.test(
+        atomsRaw
+      );
     signals.push({
-      id: hasTopicMotif ? "visual_atoms_semantic_motif" : atomsHardened ? "visual_atoms_hardened" : "visual_atoms_ready",
+      id: hasV4Motifs
+        ? "visual_atoms_v4_motion"
+        : hasTopicMotif
+          ? "visual_atoms_semantic_motif"
+          : atomsHardened
+            ? "visual_atoms_hardened"
+            : "visual_atoms_ready",
       target: "viral_visual_atoms_engage",
       severity: "medium",
-      score: hasTopicMotif ? 28 : atomsHardened ? 38 : 52,
-      detail: hasTopicMotif
-        ? "Visual atoms have topic motifs (brain/orbit) — keep polishing motion + caption honesty"
-        : atomsHardened
-          ? "Visual atoms ENGAGE_HARDENED — add topic-semantic motifs (not abstract plasma) via branch visual_atoms_motion"
-          : "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
+      score: hasV4Motifs ? 22 : hasTopicMotif ? 28 : atomsHardened ? 38 : 52,
+      detail: hasV4Motifs
+        ? "Visual atoms V4 (brain/orbit/dna/wave/circuit + pulse_glow) — keep polishing motion timing via visual_atoms_motion"
+        : hasTopicMotif
+          ? "Visual atoms have topic motifs (brain/orbit) — expand dna/wave/circuit + pulse_glow via branch visual_atoms_motion"
+          : atomsHardened
+            ? "Visual atoms ENGAGE_HARDENED — add topic-semantic motifs (not abstract plasma) via branch visual_atoms_motion"
+            : "Visual atoms present — upgrade Scene-1 mosaic (assemble/cascade/orbit timing, chip contrast, seed variety) for stronger TikTok hooks",
       measured: true,
     });
   }

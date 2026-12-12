@@ -14,7 +14,7 @@
     "qualityLlamacppModel": "Qwen3.8-27B-UD-Q4_K_M",
     "llamacppBaseUrl": "http://127.0.0.1:18434/v1",
     "activeQualityChoice": "loop-ollama-7b",
-    "runtimeNote": "Singularity loop pinned to Ollama qwen2.5-coder:7b (VRAM-safe on GTX 1660; avoids dual-27B fight with Hermes UI). Fallback stays 7b. Opt-in qwen3.8:27b only when Hermes UI idle / VRAM free. intervalSeconds=90."
+    "runtimeNote": "Singularity loop pinned to Ollama qwen2.5-coder:7b (user quality). Fallback qwen2.5-coder:7b if 27b missing/OOM. Prefer Hermes UI idle / free VRAM. intervalSeconds=90."
   },
   "scope": [
     "C:/Project/video",
@@ -66,6 +66,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T14:18:00.000Z",
-  "notes": "Multi-branch recursion (recursion_branches.json): content_hook_vi → visual_atoms_motion → m811_complexity_uplift → … Success/NOOP×2 advances cursor. Priorities rotated by branch. Loop pinned qwen2.5-coder:7b, interval 90s, softBrakes=false. qwen3.8:27b opt-in when Hermes idle/VRAM free. HARD rails + kill switch kept. No paid Grok."
+  "updatedAt": "2026-12-12T19:19:35.000Z",
+  "notes": "Multi-branch recursion: full code surface allowlisted + focusFiles per branch. Loop pinned qwen2.5-coder:7b, fallback 7b, interval 90s, softBrakes=false. HARD rails + kill switch. No paid Grok."
 }

@@ -18,30 +18,52 @@ import { createRevenueModeForTest } from "./revenueMode.js";
 const VIDEO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 
 describe("Singularity apply (Hermes/Ollama recursive + reviewable diffs)", () => {
-  it("proposedFilesForTargets includes selfImproveRails for agent suite", () => {
+  it("proposedFilesForTargets includes full Singularity code surface", () => {
     const files = proposedFilesForTargets(["agent_suite_reliability"]);
     assert.ok(files.some((f) => f.includes("selfImproveRails")));
     assert.ok(files.some((f) => f.includes("agentIntegration")));
-  });
-
-  it("code defaults pin fast 7b; live config may pin Ollama 27B quality", () => {
-    const cfg = defaultSingularityConfig();
-    assert.equal(cfg.ollamaModel, "qwen2.5-coder:7b");
-    assert.equal(cfg.hermes?.model, "qwen2.5-coder:7b");
-    assert.match(cfg.hermes?.qualityLlamacppModel || "", /27B/);
-    const livePath = path.join(VIDEO_ROOT, ".evolution", "singularity", "config.json");
-    if (fs.existsSync(livePath)) {
-      const live = JSON.parse(fs.readFileSync(livePath, "utf8")) as {
-        ollamaModel?: string;
-        intervalSeconds?: number;
-        hermes?: { model?: string; qualityLlamacppModel?: string };
-      };
-      if (live.ollamaModel?.includes("27b") || live.hermes?.model?.includes("27b")) {
-        assert.ok((live.intervalSeconds || 0) >= 60, "loop interval should be ≥60s");
-        assert.match(live.hermes?.qualityLlamacppModel || "", /27B/);
-      }
+    for (const must of [
+      "viralVisualAtoms.py",
+      "viralMotionRenderer.py",
+      "viralMotionBridge.ts",
+      "manager.ts",
+      "trendHunter.ts",
+      "research.ts",
+      "scriptwriter.ts",
+      "storyboard.ts",
+      "visualGenerator.ts",
+      "qaInspector.ts",
+      "videoGenerator.ts",
+      "growthOptimizer.ts",
+      "tiktokAutoPublisher.ts",
+      "tiktokOauthCli.ts",
+      "revenueMode.ts",
+    ]) {
+      assert.ok(files.some((f) => f.includes(must)), `missing ${must}`);
     }
   });
+
+  it("code defaults + live config pin Ollama 7b fast loop (7b fallback)", () => {
+      const cfg = defaultSingularityConfig();
+      assert.equal(cfg.ollamaModel, "qwen2.5-coder:7b");
+      assert.equal(cfg.hermes?.model, "qwen2.5-coder:7b");
+      assert.equal(cfg.hermes?.fallbackModel, "qwen2.5-coder:7b");
+      assert.ok((cfg.intervalSeconds || 0) >= 60 && (cfg.intervalSeconds || 0) <= 180);
+      assert.match(cfg.hermes?.qualityLlamacppModel || "", /27B/);
+      const livePath = path.join(VIDEO_ROOT, ".evolution", "singularity", "config.json");
+      if (fs.existsSync(livePath)) {
+        const live = JSON.parse(fs.readFileSync(livePath, "utf8")) as {
+          ollamaModel?: string;
+          intervalSeconds?: number;
+          hermes?: { model?: string; fallbackModel?: string; qualityLlamacppModel?: string };
+        };
+        assert.equal(live.ollamaModel, "qwen2.5-coder:7b");
+        assert.equal(live.hermes?.model, "qwen2.5-coder:7b");
+        assert.equal(live.hermes?.fallbackModel, "qwen2.5-coder:7b");
+        assert.equal(live.intervalSeconds, 90, "live fast loop should be 90s");
+        assert.match(live.hermes?.qualityLlamacppModel || "", /27B/);
+      }
+    });
 
   it("applyWavePlan runs recursive improve and writes wave_diffs + modelAssist", async () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sing-apply-"));

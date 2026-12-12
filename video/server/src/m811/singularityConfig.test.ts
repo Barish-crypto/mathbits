@@ -40,15 +40,12 @@ describe("Skill 15 Singularity config (hard rails)", () => {
       hermes?: { model?: string; fallbackModel?: string };
     };
     const liveModel = liveCfg.ollamaModel || liveCfg.hermes?.model || "";
-    // Live loop pins 7b (VRAM-safe); 27b is opt-in only when Hermes idle / VRAM free
-    assert.equal(liveCfg.ollamaModel, "qwen2.5-coder:7b");
-    assert.equal(liveCfg.hermes?.model, "qwen2.5-coder:7b");
-    assert.equal(liveCfg.hermes?.fallbackModel, "qwen2.5-coder:7b");
-    if (/27b/i.test(liveModel)) {
-      assert.ok(cfg.intervalSeconds >= 180, `27b loop needs intervalSeconds≥180, got ${cfg.intervalSeconds}`);
-    } else {
-      assert.ok(cfg.intervalSeconds >= 90 && cfg.intervalSeconds <= 120, `7b loop prefers 90–120s, got ${cfg.intervalSeconds}`);
-    }
+        // Live loop pinned to Ollama 7b fast; 27b is opt-in quality (separate Hermes UI model)
+        assert.equal(liveCfg.ollamaModel, "qwen2.5-coder:7b");
+        assert.equal(liveCfg.hermes?.model, "qwen2.5-coder:7b");
+        assert.equal(liveCfg.hermes?.fallbackModel, "qwen2.5-coder:7b");
+        assert.match(liveModel, /7b/i);
+        assert.equal(cfg.intervalSeconds, 90, "live fast loop should be 90s");
     assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
     assert.ok(cfg.improvementsPerWave <= 5);
     assert.equal(cfg.closedLoop?.enabled, true);
