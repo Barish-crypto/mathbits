@@ -590,6 +590,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateMimeTypeLabel("video/mp4"), "CREATE MP4");
     assert.equal(formatCreateMimeTypeLabel("image/png"), "CREATE PNG");
     assert.equal(formatCreateMimeTypeLabel("text/vtt"), "CREATE VTT");
+    assert.equal(formatCreateMimeTypeLabel("application/custom"), "CREATE CUSTOM");
+    assert.equal(formatCreateMimeTypeLabel("weirdtype"), "CREATE weirdtype");
+    assert.equal(formatCreateArtifactKindLabel("storyboard_json"), "CREATE storyboard json");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
