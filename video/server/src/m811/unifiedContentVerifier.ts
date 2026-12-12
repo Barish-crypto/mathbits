@@ -392,7 +392,7 @@ export function runUnifiedContentVerification(
         issues.push({
           layer: "visual_frame_qa",
           severity: "Medium",
-          message: `Visual Frame QA: Render-time text truncation detected (${vqa.layoutQa.truncatedCount}): ${samples || "(no samples)"}`,
+          message: `Visual Frame QA: Render-time text truncation detected /* SINGULARITY_FREE_LOCAL_QA_LAYOUT */ (${vqa.layoutQa.truncatedCount}): ${samples || "(no samples)"}`,
           autoRepairable: false,
         });
       }
