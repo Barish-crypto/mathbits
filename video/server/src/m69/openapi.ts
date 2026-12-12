@@ -61,12 +61,12 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/artifacts/{id}/download", tag: "Artifacts", summary: "Stream authorized Valid 9:16 CREATE artifact bytes with path-traversal protection", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 
   // Knowledge (Phase F)
-  { method: "GET", path: "/api/v1/knowledge/overview", tag: "Knowledge", summary: "Read M6.5 knowledge entities, relations, sources, evidence, claims, and contradictions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/knowledge/sources", tag: "Knowledge", summary: "List registered sources with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/knowledge/evidence", tag: "Knowledge", summary: "List scientific evidence items with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/knowledge/claims", tag: "Knowledge", summary: "List scientific claims and verification statuses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/knowledge/contradictions", tag: "Knowledge", summary: "List detected knowledge contradictions and stale dependencies", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/knowledge/jobs/{id}", tag: "Knowledge", summary: "Read job script-to-claim, scene-to-claim, and video timecode provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/knowledge/overview", tag: "Knowledge", summary: "Read Valid 9:16 CREATE M6.5 knowledge entities, relations, sources, evidence, claims, and CREATE contradictions", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/knowledge/sources", tag: "Knowledge", summary: "List registered Valid 9:16 CREATE sources with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/evidence", tag: "Knowledge", summary: "List Valid 9:16 CREATE scientific evidence items with pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/claims", tag: "Knowledge", summary: "List Valid 9:16 CREATE scientific claims and CREATE verification statuses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/knowledge/contradictions", tag: "Knowledge", summary: "List detected Valid 9:16 CREATE knowledge contradictions and stale CREATE dependencies", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/knowledge/jobs/{id}", tag: "Knowledge", summary: "Read Valid 9:16 CREATE job script-to-claim, scene-to-claim, and CREATE video timecode provenance", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Templates & Analytics
   { method: "GET", path: "/api/v1/templates", tag: "Templates", summary: "List Valid 9:16 CREATE M6.7 production templates and CREATE performance metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
