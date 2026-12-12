@@ -549,4 +549,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Cannot reach Viral STEM Create status/);
     assert.match(comp, /Viral STEM Create status API is temporarily unavailable/);
   });
+
+  it("/create layout metadata names Viral STEM Create", () => {
+    const layout = readSrc("app/create/layout.tsx");
+    assert.match(layout, /Create — MathBits Viral STEM/);
+    assert.match(layout, /One-click Viral STEM Create/);
+    assert.match(layout, /Voice \+ Music/);
+  });
 });
