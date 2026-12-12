@@ -202,7 +202,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-singularity-card"/);
     assert.match(comp, /\/api\/v1\/singularity\/status/);
     assert.match(comp, /Viral STEM Singularity/);
-    assert.match(comp, /Need Viral STEM product URL/);
+    assert.match(comp, /Need product URL/);
+    assert.match(comp, /Product URL set/);
     assert.match(comp, /Viral STEM Stripe/);
     assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
     assert.match(comp, /Viral STEM credits/);

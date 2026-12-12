@@ -867,8 +867,8 @@ export function M811AutonomousCreator() {
                   }`}
                 >
                   {revenueStatus?.funnel.productConfigured
-                    ? "Viral STEM URL set"
-                    : "Need Viral STEM product URL"}
+                    ? "Product URL set"
+                    : "Need product URL"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
