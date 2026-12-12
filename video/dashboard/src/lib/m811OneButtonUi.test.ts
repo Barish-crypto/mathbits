@@ -470,7 +470,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateHttpNotice({ context: "status", status: 429 }) || "",
-      /Viral STEM Create status is rate-limited — pausing job status polls/
+      /Viral STEM job status is rate-limited — pausing job status polls/
     );
     assert.match(
       formatCreateHttpNotice({ context: "job_poll", status: 429 }) || "",
@@ -894,7 +894,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(labels, /CREATE is rate-limited/);
     assert.match(labels, /try CREATE again for a fresh Viral STEM job/);
-    assert.match(labels, /Viral STEM Create status is rate-limited — pausing job status polls/);
+    assert.match(labels, /Viral STEM job status is rate-limited — pausing job status polls/);
     assert.match(labels, /Viral STEM job poll is rate-limited.*pausing polls for this job/);
   });
 

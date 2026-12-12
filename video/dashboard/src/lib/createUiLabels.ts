@@ -558,7 +558,7 @@ export function formatCreateHttpNotice(params: {
   const raw = String(params.raw || "").trim();
   if (status === 429) {
     if (ctx === "status") {
-      return "Viral STEM Create status is rate-limited — pausing job status polls for a few seconds.";
+      return "Viral STEM job status is rate-limited — pausing job status polls for a few seconds.";
     }
     if (ctx === "job_poll") {
       return "Viral STEM job poll is rate-limited — pausing polls for this job for a few seconds.";
