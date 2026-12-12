@@ -2748,8 +2748,8 @@ export function M811AutonomousCreator() {
               >
                 <p className="text-sm font-medium text-slate-300">No Viral STEM jobs yet</p>
                 <p className="text-xs text-slate-500">
-                  Click CREATE above to pick a Viral STEM topic, research and verify facts, then render a 9:16 video
-                  (Voice + Music by default).
+                  Click CREATE above to pick a Viral STEM topic, research and verify facts, then produce a Valid
+                  9:16 job (Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
                   <p
