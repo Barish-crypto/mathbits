@@ -498,7 +498,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("busy", true, "M811_TENANT_LOCK_BUSY"),
-      /already running/
+      /Valid 9:16 job is already running for this account/
     );
     assert.match(
       formatCreateJobErrorMessage("limit", true, "M811_RETRY_LIMIT_EXCEEDED"),

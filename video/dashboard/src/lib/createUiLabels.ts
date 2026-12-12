@@ -664,7 +664,7 @@ export function formatCreateJobErrorMessage(
       : "Viral STEM Create failed during pipeline execution — press CREATE to retry.";
   }
   if (/M811_TENANT_LOCK_BUSY|TENANT_LOCK_BUSY/i.test(hay)) {
-    return "Another Viral STEM Create is already running for this account — wait for it to finish, then press CREATE.";
+    return "Another Viral STEM Valid 9:16 job is already running for this account — wait for it to finish, then press CREATE.";
   }
   if (/M811_RETRY_LIMIT_EXCEEDED|RETRY_LIMIT_EXCEEDED/i.test(hay)) {
     return "Viral STEM Create retry limit reached — press CREATE for a fresh job instead of retrying this one.";
