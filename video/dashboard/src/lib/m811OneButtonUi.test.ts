@@ -394,4 +394,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /setSystemNotice\(\(prev\) => \(prev\?\.tone === "info" \? null : prev\)\)/
     );
   });
+
+  it("Create maps HTTP 429 to a Viral STEM rate-limit notice", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /res\.status === 429/);
+    assert.match(comp, /CREATE is rate-limited/);
+    assert.match(comp, /Viral STEM Create again/);
+  });
 });

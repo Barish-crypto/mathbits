@@ -520,6 +520,11 @@ export function M811AutonomousCreator() {
         error?: { message?: string };
       };
       if (!res.ok || !json.success || !json.data?.job) {
+        if (res.status === 429) {
+          throw new Error(
+            "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
+          );
+        }
         throw new Error(json.error?.message || `Creation request failed (HTTP ${res.status})`);
       }
       setCurrentJob(json.data.job);
