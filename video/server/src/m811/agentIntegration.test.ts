@@ -9,7 +9,12 @@ import { describe, it } from "node:test";
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
 import { computeSceneBudget, isValidTopologicalPlan } from "../agents/manager.js";
 import { classifyTopicDomain, TrendHunterAgent } from "../agents/trendHunter.js";
-import { refineResearchClaims, scoreClaimRelevance } from "../agents/research.js";
+import {
+  ResearchAgent,
+  buildCuratedViralResearchClaims,
+  refineResearchClaims,
+  scoreClaimRelevance,
+} from "../agents/research.js";
 import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
@@ -168,6 +173,47 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(refined.length, 2, "Duplicate claim must be removed");
     assert.ok(refined[0].claim.includes("Merge Sort"), "Topic-grounded claim must rank first");
     assert.ok(refined[0].confidence > refined[1].confidence);
+  });
+
+  it("ResearchAgent seeds curated myth_vs_fact / quiz_reveal claims instead of generic niche tips", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const seeded = buildCuratedViralResearchClaims("ISS Microgravity Myth");
+      assert.ok(seeded.length >= 2, `Expected curated viral claims, got ${seeded.length}`);
+      assert.ok(
+        seeded.some((c) => /89%|8\.69|vi trọng lực|rơi tự do|không trọng lực/i.test(c.claim)),
+        `Expected ISS microgravity science claim, got: ${seeded.map((c) => c.claim).join(" | ")}`
+      );
+      assert.ok(seeded.every((c) => c.sources.some((s) => s.startsWith("curated_stem:"))));
+      assert.deepEqual(buildCuratedViralResearchClaims("Huffman Coding Compression"), []);
+
+      const agent = new ResearchAgent();
+      const myth = await agent.execute(
+        { topic: "ISS Microgravity Myth", language: "vi", contentFormat: "myth_vs_fact" },
+        { jobId: "j-r1", workflowId: "w-r1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.ok(myth.data!.claims.length >= 2);
+      assert.ok(
+        myth.data!.claims.some((c) => /89%|8\.69|rơi tự do|vi trọng lực/i.test(c.claim)),
+        `ResearchAgent fallback must use curated ISS facts, got: ${myth.data!.claims.map((c) => c.claim).join(" | ")}`
+      );
+
+      const quiz = await agent.execute(
+        { topic: "Vacuum Fall Feather vs Hammer Quiz", language: "vi", contentFormat: "quiz_reveal" },
+        { jobId: "j-r2", workflowId: "w-r2", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(quiz.success, true);
+      assert.ok(quiz.data!.claims.length >= 2);
+      assert.ok(
+        quiz.data!.claims.some((c) => /chân không|rơi|Galile|cùng lúc|không khí/i.test(c.claim)),
+        `ResearchAgent quiz fallback must use curated vacuum-fall facts, got: ${quiz.data!.claims.map((c) => c.claim).join(" | ")}`
+      );
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
   });
 
   it("GrowthOptimizerAgent sanitizes hashtags, infers domain tags, and truncates titles cleanly", async () => {

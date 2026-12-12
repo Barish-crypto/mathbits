@@ -411,8 +411,13 @@ export class M811AgentSession {
   }
 
   async runResearch(params: { topic: string; language: string }): Promise<{ claims: string[]; summary: string } | null> {
+    const curatedFormat = findCuratedStemSpec(params.topic)?.contentFormat;
     const res = await this.research.execute(
-      { topic: params.topic, language: params.language },
+      {
+        topic: params.topic,
+        language: params.language,
+        contentFormat: curatedFormat,
+      },
       this.ctx
     );
     const data = this.recordResult("research", "RESEARCHING", res, (d) => {

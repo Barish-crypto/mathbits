@@ -7,12 +7,50 @@ import {
   renderProductionPrompt,
 } from "../prompts/productionPrompts.js";
 import { gateResearchOutput } from "../prompts/promptQualityGates.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 
 export interface ResearchInput {
   topic: string;
   language: string;
+  /** Optional viral/content format — biases curated STEM claim seeding. */
+  contentFormat?: CuratedContentFormat;
   /** M17.1 Prompt Intelligence research craft hint. */
   promptHints?: { researchHint?: string };
+}
+
+/**
+ * Prefer curated STEM scene scripts/cards for viral formats so ResearchAgent
+ * fallback claims match myth_vs_fact / quiz_reveal scientific beats (not generic niche tips).
+ */
+export function buildCuratedViralResearchClaims(topic: string): ResearchClaim[] {
+  const curated = findCuratedStemSpec(topic);
+  if (!curated) return [];
+  const format = curated.contentFormat ?? "explainer";
+  if (format !== "myth_vs_fact" && format !== "quiz_reveal" && format !== "surprising_number") {
+    return [];
+  }
+  const out: ResearchClaim[] = [];
+  const seen = new Set<string>();
+  const push = (text: string, confidence: number) => {
+    const clean = String(text || "").replace(/\s+/g, " ").trim();
+    if (clean.length < 12) return;
+    const key = clean.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+    out.push({
+      claim: clean,
+      verified: true,
+      confidence,
+      sources: [`curated_stem:${curated.id}`],
+    });
+  };
+  if (curated.hookNarration) push(curated.hookNarration, 0.92);
+  if (curated.keyFormula) push(curated.keyFormula.replace(/^KEY:\s*/i, "").trim(), 0.9);
+  for (const scene of curated.scenes.slice(0, 3)) {
+    push(scene.script, 0.88);
+    for (const card of scene.cards.slice(0, 2)) push(card, 0.84);
+  }
+  return refineResearchClaims(out, topic).slice(0, 4);
 }
 
 export interface ResearchOutput {
@@ -85,12 +123,17 @@ export function refineResearchClaims(rawClaims: ResearchClaim[], topic: string):
 
 export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
   name = "ResearchAgent";
-  version = "1.4.0";
+  version = "1.5.0";
   timeoutMs = 120000;
   maxRetries = 3;
 
   protected async executeInternal(input: ResearchInput, ctx: AgentContext): Promise<ResearchOutput> {
     const vi = (input.language || "").toLowerCase().startsWith("vi");
+    const curatedViral = buildCuratedViralResearchClaims(input.topic);
+    const formatHint =
+      curatedViral.length > 0
+        ? `\nViral STEM format: seed claims must include the misconception/quiz hook, the verified counter-fact with SI units/formula, and one everyday payoff. Prefer quantitative claims over slogans.`
+        : "";
     const craft = input.promptHints?.researchHint
       ? `\nCraft guidance (sanitized): ${input.promptHints.researchHint.slice(0, 360)}`
       : "";
@@ -99,14 +142,15 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
       { topic: input.topic },
       { language: input.language }
     );
-    const prompt = `${rendered.text}${craft}`;
+    const prompt = `${rendered.text}${craft}${formatHint}`;
 
     const live = await freeAgentChat(prompt, { label: "ResearchAgent", requireJson: true });
     if (live) {
       const parsed = extractJson<{ summary?: string; claims?: ResearchClaim[] }>(live.content);
       if (parsed?.summary && Array.isArray(parsed.claims) && parsed.claims.length > 0) {
-        const claims = refineResearchClaims(
-          parsed.claims.map((c) => ({
+        const mergedRaw = [
+          ...curatedViral,
+          ...parsed.claims.map((c) => ({
             claim: String(c.claim || "").trim() || input.topic,
             verified: c.verified !== false,
             confidence:
@@ -115,8 +159,8 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
                 : 0.7,
             sources: Array.isArray(c.sources) && c.sources.length ? c.sources : ["freellm"],
           })),
-          input.topic
-        );
+        ];
+        const claims = refineResearchClaims(mergedRaw, input.topic).slice(0, 4);
         const gates = gateResearchOutput({ summary: parsed.summary.trim(), claims });
         if (gates.failReasons.some((r) => /no_fake_stats|no_invented_citation/.test(r))) {
           ctx.logger("warn", "ResearchAgent FreeLLM failed hard gates — fallback", {
@@ -128,6 +172,7 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
             provider: live.provider,
             promptVersion: rendered.version,
             gateFailReasons: gates.failReasons,
+            curatedSeeded: curatedViral.length,
           });
           return {
             summary: parsed.summary.trim(),
@@ -144,6 +189,11 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
 
   private fallback(input: ResearchInput, _vi: boolean): ResearchOutput {
     const topic = input.topic.trim();
+    const curatedViral = buildCuratedViralResearchClaims(topic);
+    if (curatedViral.length >= 2) {
+      const summary = curatedViral.slice(0, 2).map((c) => c.claim).join(" ") || topic;
+      return { claims: curatedViral.slice(0, 3), summary };
+    }
     // Niche spoken facts — never writer meta-instructions (those leaked into voiceover).
     const facts = nicheSpokenFacts(topic, input.language);
     const rawClaims: ResearchClaim[] = facts.slice(0, 4).map((claim, i) => ({
