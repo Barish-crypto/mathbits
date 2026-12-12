@@ -421,12 +421,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Invalid — not downloadable"
     );
     const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved");
+    assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved for release");
     assert.equal(
       formatCreateReleaseDecisionLabel("APPROVED_WITH_WARNINGS"),
-      "Approved with warnings"
+      "Approved for release · warnings"
     );
-    assert.equal(formatCreateReleaseDecisionLabel("BLOCKED"), "Blocked");
+    assert.equal(formatCreateReleaseDecisionLabel("BLOCKED"), "Blocked for release");
+    assert.equal(formatCreateReleaseDecisionLabel("HOLD"), "Hold for CREATE review");
     const { formatCreateArtifactKindLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateArtifactKindLabel("video_mp4"), "CREATE MP4 video");
     assert.equal(formatCreateArtifactKindLabel("cover_image"), "CREATE Cover PNG");

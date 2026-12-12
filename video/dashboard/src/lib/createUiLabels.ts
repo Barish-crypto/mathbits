@@ -379,10 +379,12 @@ export function formatCreateReleaseDecisionLabel(
   const raw = String(decision || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (key === "APPROVED") return "Approved";
-  if (key === "APPROVED_WITH_WARNINGS") return "Approved with warnings";
-  if (key === "BLOCKED" || key === "REJECTED" || key === "FAILED") return "Blocked";
-  if (key === "HOLD" || key === "REVIEW") return "Hold for review";
+  if (key === "APPROVED") return "Approved for release";
+  if (key === "APPROVED_WITH_WARNINGS") return "Approved for release · warnings";
+  if (key === "BLOCKED" || key === "REJECTED" || key === "FAILED") {
+    return "Blocked for release";
+  }
+  if (key === "HOLD" || key === "REVIEW") return "Hold for CREATE review";
   return raw.replace(/_/g, " ");
 }
 
