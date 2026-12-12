@@ -2246,11 +2246,24 @@ export function M811AutonomousCreator() {
                       <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-medium text-cyan-200">
                         Brand: MathBits Viral STEM
                       </span>
-                      <span className="font-mono text-slate-400">
+                      <span
+                        data-testid="m811-video-meta"
+                        className="font-mono text-slate-400"
+                        title={`Viral STEM MP4 sha256:${videoArtifact.sha256.slice(0, 16)} · ${videoArtifact.validationStatus}`}
+                      >
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
                         {videoArtifact.mediaDetails?.fps ? `${videoArtifact.mediaDetails.fps} FPS · ` : ""}
                         {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
                         {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
+                        {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
+                          ? videoArtifact.mediaDetails.voiceUsed
+                            ? " · voice"
+                            : " · no voice"
+                          : ""}
+                        {" · "}
+                        sha256:{videoArtifact.sha256.slice(0, 12)}
+                        {" · "}
+                        {videoArtifact.validationStatus}
                       </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
@@ -2332,8 +2345,23 @@ export function M811AutonomousCreator() {
                 data-testid="m811-output-folder"
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
-                <span className="text-slate-400">Viral STEM Create output</span>
-                <code className="font-mono text-cyan-300 break-all">
+                <span className="text-slate-400">
+                  Viral STEM Create output
+                  {videoArtifact
+                    ? ` · ${videoArtifact.validationStatus} MP4`
+                    : currentJob.artifacts.length > 0
+                      ? ` · ${currentJob.artifacts.length} artifacts`
+                      : ""}
+                </span>
+                <code
+                  data-testid="m811-output-path"
+                  className="font-mono text-cyan-300 break-all"
+                  title={
+                    videoArtifact
+                      ? `Viral STEM job ${currentJob.jobId} · sha256:${videoArtifact.sha256.slice(0, 12)}`
+                      : `Viral STEM job ${currentJob.jobId}`
+                  }
+                >
                   server/data/m811_autonomous/artifacts/{currentJob.jobId}/
                 </code>
               </div>

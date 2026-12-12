@@ -962,6 +962,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateViralPoolLabel/);
     assert.match(comp, /data-testid="m811-cover-meta"/);
     assert.match(comp, /coverArt\.sha256\.slice\(0, 12\)/);
+    assert.match(comp, /data-testid="m811-video-meta"/);
+    assert.match(comp, /videoArtifact\.sha256\.slice\(0, 12\)/);
+    assert.match(comp, /videoArtifact\.validationStatus/);
+    assert.match(comp, /data-testid="m811-output-path"/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
