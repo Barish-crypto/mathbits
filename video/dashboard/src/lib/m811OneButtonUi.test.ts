@@ -887,8 +887,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /json\.data\.deduplicated/);
     assert.match(comp, /systemNotice/);
-    assert.match(comp, /Viral STEM notice:/);
-    assert.match(comp, /Viral STEM notice:/);
+    assert.match(comp, /Valid 9:16 notice:/);
+    assert.match(comp, /Valid 9:16 notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
@@ -1092,7 +1092,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-system-notice"/);
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
-    assert.match(comp, /Esc · dismiss Viral STEM notice/);
+    assert.match(comp, /Esc · dismiss Valid 9:16 notice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(comp, /Viral STEM job timestamps/);
