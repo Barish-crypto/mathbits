@@ -2423,8 +2423,8 @@ export function M811AutonomousCreator() {
                       Viral STEM TikTok checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
-                        ? " · attempted"
-                        : " · not attempted"}
+                        ? " · upload attempted"
+                        : " · upload not attempted"}
                     </p>
                   )}
                 </div>

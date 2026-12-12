@@ -1013,7 +1013,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Viral STEM TikTok checked:/);
-    assert.match(comp, /not attempted/);
+    assert.match(comp, /upload attempted/);
+    assert.match(comp, /upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
     assert.match(comp, /Viral STEM layers:/);
