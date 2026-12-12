@@ -805,7 +805,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Valid 9:16 CREATE subtitles were auto-repaired so captions stay readable.";
   }
   if (/QA frame extraction/i.test(w)) {
-    return "Frame extraction for Valid 9:16 CREATE visual QA had a soft warning (job continued).";
+    return "Valid 9:16 CREATE frame extraction for visual QA had a soft warning (job continued).";
   }
   if (/Grok Vision QA/i.test(w)) {
     return w.replace(/^Grok Vision QA\s*/i, "Valid 9:16 CREATE visual QA: ");

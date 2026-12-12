@@ -729,7 +729,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("QA frame extraction before Grok Vision QA warning: boom"),
-      /Valid 9:16 CREATE visual QA had a soft warning \(job continued\)/
+      /Valid 9:16 CREATE frame extraction for visual QA had a soft warning \(job continued\)/
     );
     assert.match(
       formatCreateWarningLabel("Grok Vision QA [high] scene-1: blur"),
@@ -964,7 +964,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
-    assert.match(comp, /CREATE Valid 9:16 CREATE job with Voice and Music/);
+    assert.match(
+      comp,
+      /Start Valid 9:16 CREATE job with CREATE Voice and Music/
+    );
     assert.doesNotMatch(
       comp,
       /CREATE autonomous educational video \(shortcut: C\)/,

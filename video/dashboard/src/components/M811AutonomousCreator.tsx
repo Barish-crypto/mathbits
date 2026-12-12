@@ -1053,7 +1053,7 @@ export function M811AutonomousCreator() {
                       ? "CREATE locked — submitting Valid 9:16 CREATE request; C ignored"
                       : isRunning
                         ? `CREATE locked — Valid 9:16 CREATE running (${currentStageLabel}); C ignored; no cancel on /create`
-                        : "CREATE Valid 9:16 CREATE job with Voice and Music (shortcut: C)"
+                        : "Start Valid 9:16 CREATE job with CREATE Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
