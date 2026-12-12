@@ -2378,6 +2378,30 @@ export function M811AutonomousCreator() {
                                 {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>
                             )}
+                            {item.performance && (
+                              <span
+                                data-testid="m811-history-paid"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.performance.externalPaidApiCalls > 0
+                                    ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                    : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
+                                }`}
+                                title={
+                                  item.performance.providerPolicy ===
+                                  "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
+                                    ? "Viral STEM local/free preferred · $0 paid switch"
+                                    : `Viral STEM policy: ${item.performance.providerPolicy}`
+                                }
+                              >
+                                {item.performance.externalPaidApiCalls > 0
+                                  ? `Viral STEM paid: ${item.performance.externalPaidApiCalls}${
+                                      typeof item.performance.estimatedPaidCostUsd === "number"
+                                        ? ` · ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
+                                        : ""
+                                    }`
+                                  : "Viral STEM paid: $0"}
+                              </span>
+                            )}
                             <span
                               className={`rounded-full px-2 py-0.5 text-[10px] font-mono font-semibold border ${
                                 item.state === "COMPLETED"
