@@ -504,7 +504,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("restarted", true, "RECOVERY_BACKEND_RESTART"),
-      /backend restart/
+      /recovered after a backend restart.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("busy", true, "M811_TENANT_LOCK_BUSY"),

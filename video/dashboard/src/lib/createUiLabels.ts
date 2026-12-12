@@ -656,7 +656,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM visual QA blocked this job — review findings, then press CREATE for a fresh job.";
   }
   if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
-    return "Viral STEM Create recovered after a backend restart — press CREATE to continue.";
+    return "Viral STEM recovered after a backend restart — press CREATE to start a fresh job.";
   }
   if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
     return raw
