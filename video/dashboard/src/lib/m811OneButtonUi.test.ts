@@ -1319,6 +1319,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /growthMetadata\?:/);
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Viral STEM agents:/);
+    assert.match(comp, /agents executed/);
     assert.match(comp, /data-testid="m811-create-agent-failed-count"/);
     assert.match(comp, /Viral STEM agent failures:/);
     assert.match(comp, /of \{currentJob\.agentExecution\.executedCount\} agents/);

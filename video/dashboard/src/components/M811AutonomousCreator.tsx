@@ -1980,7 +1980,7 @@ export function M811AutonomousCreator() {
                     </div>
                     <p className="text-slate-200">
                       Viral STEM agents: {currentJob.agentExecution.succeededCount}/
-                      {currentJob.agentExecution.executedCount} succeeded · agents run{" "}
+                      {currentJob.agentExecution.executedCount} succeeded · agents executed{" "}
                       {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
                       {typeof currentJob.agentExecution.storyboardSceneCount === "number"
