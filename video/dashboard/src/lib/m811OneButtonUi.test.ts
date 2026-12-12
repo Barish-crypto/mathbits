@@ -92,7 +92,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 CREATE job routes/);
-    assert.match(comp, /Valid 9:16 · \{QUICK_ACCESS_HUB\.length\} routes/);
+    assert.match(comp, /Valid 9:16 CREATE · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Valid 9:16 completed in/);
@@ -785,8 +785,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Job(?!s)/);
-    assert.match(comp, /Valid 9:16 topic \(myth, quiz, or surprising number\)/);
-    assert.match(comp, /produces a Valid 9:16 MP4/);
+    assert.match(comp, /Valid 9:16 CREATE topic \(myth, quiz, or surprising number\)/);
+    assert.match(comp, /produces a Valid 9:16 CREATE MP4/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /PIPELINE_STAGE_IDS/);
@@ -1070,7 +1070,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-skills-count"/);
     assert.match(
       comp,
-      /title="Valid 9:16 skills available for CREATE routing on this host \(count\/17 catalog slots\)"/
+      /title="Valid 9:16 CREATE skills available for CREATE routing on this host \(count\/17 catalog slots\)"/
     );
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
@@ -2072,7 +2072,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 skills available for CREATE routing on this host \(count\/17 catalog slots\)/
+      /Valid 9:16 CREATE skills available for CREATE routing on this host \(count\/17 catalog slots\)/
     );
     assert.match(comp, /data-testid="m811-create-skills-count"/);
   });

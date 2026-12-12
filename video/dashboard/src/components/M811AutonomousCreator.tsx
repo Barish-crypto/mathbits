@@ -847,9 +847,9 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-copy"
             className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90"
           >
-            Click once. CREATE picks a Valid 9:16 topic (myth, quiz, or surprising number), researches and
+            Click once. CREATE picks a Valid 9:16 CREATE topic (myth, quiz, or surprising number), researches and
             verifies facts, runs real scientific models, validates with M8.8, self-repairs safe defects, then
-            produces a Valid 9:16 MP4 with Voice + Music by default.
+            produces a Valid 9:16 CREATE MP4 with Voice + Music by default.
           </p>
           <div
             data-testid="m811-revenue-strip"
@@ -1213,7 +1213,7 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-skills-count"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Valid 9:16 skills available for CREATE routing on this host (count/17 catalog slots)"
+            title="Valid 9:16 CREATE skills available for CREATE routing on this host (count/17 catalog slots)"
           >
             Valid 9:16 CREATE skills:{" "}
             <strong className="text-white">
@@ -3822,7 +3822,7 @@ export function M811AutonomousCreator() {
               className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
               title="Count of Valid 9:16 CREATE quick-access routes in this hub"
             >
-              Valid 9:16 · {QUICK_ACCESS_HUB.length} routes
+              Valid 9:16 CREATE · {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>
 
