@@ -758,7 +758,7 @@ export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
   if (!w) return w;
   if (/create_voice_fallback/i.test(w)) {
-    return "This Valid 9:16 job requested Voice + Music, but finished Music Only (no usable narration track).";
+    return "This Valid 9:16 CREATE requested Voice + Music, but finished Music Only (no usable narration track).";
   }
   if (/viral_scene_count_mismatch/i.test(w)) {
     return "Valid 9:16 scene count drifted from the expected 3-beat board.";
@@ -779,7 +779,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Offline package export skipped — Valid 9:16 MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
-    return "TikTok publish step warned — Valid 9:16 job finished without requiring publish.";
+    return "TikTok publish step warned — Valid 9:16 CREATE finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
     return "Valid 9:16 QA learner saved new checks from this job.";

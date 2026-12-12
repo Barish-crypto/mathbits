@@ -2398,7 +2398,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <p className="text-slate-500">
-                      Paid Grok/xAI Vision is off by default for Valid 9:16 jobs (cost control). Free local layout QA
+                      Paid Grok/xAI Vision is off by default for Valid 9:16 CREATE (cost control). Free local layout QA
                       still runs.
                     </p>
                   )}

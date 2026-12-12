@@ -634,7 +634,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"
       ),
-      /This Valid 9:16 job requested Voice \+ Music, but finished Music Only/
+      /This Valid 9:16 CREATE requested Voice \+ Music, but finished Music Only/
     );
     assert.match(
       formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
@@ -658,7 +658,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
-      /Valid 9:16 job finished without requiring publish/
+      /Valid 9:16 CREATE finished without requiring publish/
     );
     assert.match(
       formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
@@ -1187,7 +1187,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 Content Verifier/);
     assert.match(comp, /Valid 9:16 Vision QA/);
-    assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 jobs \(cost control\)/);
+    assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 CREATE \(cost control\)/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
     assert.match(comp, /Valid 9:16 provider:/);
     assert.match(
@@ -1208,7 +1208,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
     assert.match(comp, /Valid 9:16 Vision QA checked:/);
     assert.match(comp, /Valid 9:16 TikTok Publish/);
-    assert.match(comp, /off by default for Valid 9:16 jobs/);
+    assert.match(comp, /off by default for Valid 9:16 CREATE/);
     assert.match(comp, /Valid 9:16 Frame QA/);
     assert.match(comp, /Valid 9:16 CREATE opening luma .* black-frame check passed/);
     assert.match(comp, /Valid 9:16 CREATE opening luma unavailable/);
