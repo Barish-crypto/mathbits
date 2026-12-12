@@ -779,7 +779,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Offline package export skipped — Viral STEM MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
-    return "TikTok publish step warned — Viral STEM create finished without requiring publish.";
+    return "TikTok publish step warned — Viral STEM job finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
     return "Viral STEM QA learner saved new checks from this job.";

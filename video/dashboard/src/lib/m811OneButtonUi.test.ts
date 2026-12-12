@@ -609,7 +609,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
-      /without requiring publish/
+      /Viral STEM job finished without requiring publish/
     );
     assert.match(
       formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
