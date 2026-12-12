@@ -892,33 +892,35 @@ export function selectAutonomousTopic(params: {
     params.preferViralFormats === true ||
     (params.preferViralFormats !== false && process.env.M811_PREFER_VIRAL === "1");
   if (preferViral) {
+    // Create stays inside the curated Viral STEM pool (rotate when exhausted) — no silent catalog fallback.
     VIRAL_CURATED_TOPICS.forEach((entry, idx) => {
       addCandidate(entry.topic, "CONFIGURED_SERIES", entry.educationalValue, entry.feasibility, 0.96, idx);
     });
+  } else {
+    // Non-viral Create: curated multi-domain educational catalog (verified M8 executable models!)
+    const nicheLower = (brandPref.nicheId ?? "").toLowerCase();
+    AUTONOMOUS_CURATED_CATALOG.forEach((entry, idx) => {
+      const nicheMatch =
+        nicheLower && entry.nicheTags.some((t) => nicheLower.includes(t) || t.includes(nicheLower));
+      addCandidate(
+        entry.topic,
+        "AUTONOMOUS_CURATED_CATALOG",
+        entry.educationalValue,
+        entry.feasibility,
+        nicheMatch ? 0.94 : 0.85,
+        idx
+      );
+    });
+
+    // Include configured brand niche candidates as secondary pool (only if mapped to executable models)
+    const brandTopics = brandTopicCandidates({
+      brandId: brandPref.brandId,
+      nicheId: brandPref.nicheId,
+    }).slice(0, 6);
+    brandTopics.forEach((t, idx) => {
+      addCandidate(t, "BRAND_NICHE_CANDIDATES", 0.86, 0.88, 0.92, 50 + idx);
+    });
   }
-
-  // Add curated multi-domain educational catalog (verified M8 executable models!)
-  const nicheLower = (brandPref.nicheId ?? "").toLowerCase();
-  AUTONOMOUS_CURATED_CATALOG.forEach((entry, idx) => {
-    const nicheMatch = nicheLower && entry.nicheTags.some((t) => nicheLower.includes(t) || t.includes(nicheLower));
-    addCandidate(
-      entry.topic,
-      "AUTONOMOUS_CURATED_CATALOG",
-      entry.educationalValue,
-      entry.feasibility,
-      nicheMatch ? 0.94 : 0.85,
-      idx
-    );
-  });
-
-  // Include configured brand niche candidates as secondary pool (only if mapped to executable models)
-  const brandTopics = brandTopicCandidates({
-    brandId: brandPref.brandId,
-    nicheId: brandPref.nicheId,
-  }).slice(0, 6);
-  brandTopics.forEach((t, idx) => {
-    addCandidate(t, "BRAND_NICHE_CANDIDATES", 0.86, 0.88, 0.92, 50 + idx);
-  });
 
   const producedNormalized = new Set(params.producedTopics.map((p) => p.normalizedTopic.toLowerCase()));
   const domainUsageCount = new Map<string, number>();
@@ -999,8 +1001,31 @@ export function selectAutonomousTopic(params: {
 
   if (eligible.length > 0) {
     chosen = eligible[0]!;
+  } else if (preferViral) {
+    // Viral STEM Create: when the curated myth/quiz/number pool is fully used, rotate
+    // least-used domain rather than blocking operators on USER_TOPIC_QUEUE.
+    const viralRotated = evaluations
+      .slice()
+      .sort((a, b) => {
+        const da = domainUsageCount.get(a.domain) ?? 0;
+        const db = domainUsageCount.get(b.domain) ?? 0;
+        if (da !== db) return da - db;
+        if (a.maxSimilarityToProduced !== b.maxSimilarityToProduced) {
+          return a.maxSimilarityToProduced - b.maxSimilarityToProduced;
+        }
+        return b.compositeScore - a.compositeScore;
+      });
+    if (viralRotated.length === 0) {
+      const err = new Error(
+        `TOPIC_POOL_EXHAUSTED: Viral STEM curated pool is empty — no myth / quiz / number candidates available for CREATE.`
+      );
+      err.name = "TopicPoolExhaustedError";
+      throw err;
+    }
+    chosen = viralRotated[0]!;
+    rotationUsed = true;
   } else {
-    // Pool exhausted: NEVER silently repeat a produced topic (user requirement: no duplicate content).
+    // Non-viral catalog: NEVER silently repeat a produced topic.
     // Fail loudly so the operator adds new topics to the queue instead.
     const err = new Error(
       `TOPIC_POOL_EXHAUSTED: all ${evaluations.length} candidates were already produced. ` +
@@ -1033,7 +1058,9 @@ export function selectAutonomousTopic(params: {
     configuredBrandId: brandPref.brandId,
     configuredNicheId: brandPref.nicheId,
     rationale: rotationUsed
-      ? `All ${evaluations.length} catalog candidates were previously produced; rotated least-used domain "${chosen.domain}" ("${chosen.topic}", score=${chosen.compositeScore}). No live trend claims made.`
+      ? preferViral
+        ? `Viral STEM pool exhausted (${evaluations.length} curated candidates already produced); rotated least-used domain "${chosen.domain}" ("${chosen.topic}") for CREATE. No live trend claims made.`
+        : `All ${evaluations.length} catalog candidates were previously produced; rotated least-used domain "${chosen.domain}" ("${chosen.topic}", score=${chosen.compositeScore}). No live trend claims made.`
       : `Selected "${chosen.topic}" (${chosen.domain}) from ${chosen.source} with composite score ${chosen.compositeScore} after evaluating ${evaluations.length} candidates (${rejectedCount} duplicate/near-duplicate filtered). No unverified trend claims made.`,
     rotationUsed,
     trendingClaimed: false,

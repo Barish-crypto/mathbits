@@ -98,6 +98,7 @@ import {
   auditViralCuratedTopicRegistry,
   countViralRemainingByFormat,
 } from "./topicAndResearch.js";
+import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
   it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
@@ -1672,5 +1673,26 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
     assert.equal(numberStory.contentFormat, "surprising_number");
     assert.ok(numberStory.storyboardHint && /Shocking number|18s/i.test(numberStory.storyboardHint));
+
+    // Viral STEM Create rotates instead of TOPIC_POOL_EXHAUSTED when curated pool is fully used.
+    const producedAll = VIRAL_CURATED_TOPICS.map((v) => {
+      const truth = buildM810SemanticTruth(v.topic);
+      return {
+        topic: v.topic,
+        normalizedTopic: truth.normalizedTopic,
+        domain: truth.domain,
+      };
+    });
+    const rotated = selectAutonomousTopic({
+      queuePath: path.join(os.tmpdir(), `m811-viral-rotate-${Date.now()}.json`),
+      producedTopics: producedAll,
+      preferViralFormats: true,
+    });
+    assert.equal(rotated.rotationUsed, true);
+    assert.ok(
+      VIRAL_CURATED_TOPICS.some((v) => v.topic === rotated.selectedTopic),
+      `Expected Viral STEM rotation to stay in curated pool, got "${rotated.selectedTopic}"`
+    );
+    assert.match(rotated.rationale, /Viral STEM pool exhausted/i);
   });
 });
