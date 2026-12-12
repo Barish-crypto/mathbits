@@ -1456,7 +1456,7 @@ export function M811AutonomousCreator() {
               data-testid="m811-create-stage-detail"
               className="rounded-lg border border-cyan-800/40 bg-cyan-950/25 px-3 py-2 text-xs text-cyan-100/90"
             >
-              <strong className="text-cyan-200">Viral STEM stage:</strong> {currentStageDetail}
+              <strong className="text-cyan-200">Valid 9:16 stage:</strong> {currentStageDetail}
             </p>
           )}
 

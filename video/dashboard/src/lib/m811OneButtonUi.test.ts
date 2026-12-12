@@ -786,7 +786,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(stageLabels, /return "Viral STEM M8\.8 quality gate"/);
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
-    assert.match(comp, /Viral STEM stage:/);
+    assert.match(comp, /Valid 9:16 stage:/);
+    assert.doesNotMatch(comp, /Viral STEM stage:/);
     assert.match(comp, /currentStageDetail/);
     assert.doesNotMatch(
       stageLabels,
