@@ -77,7 +77,9 @@ import {
   VIRAL_CURATED_TOPICS,
   resolveM811AudioMode,
   resolveM811PreferViral,
+  resolveM811SceneCount,
   selectAutonomousTopic,
+  viralSceneCountMismatchWarning,
 } from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
@@ -321,6 +323,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       resolveM811AudioMode({ topic: "Vacuum Fall Feather vs Hammer Quiz", envAudioMode: "" }),
       "voice_and_music"
     );
+  });
+
+  it("resolveM811SceneCount locks viral topics to 3 and warns on mismatch", () => {
+    assert.equal(resolveM811SceneCount({ topic: "ISS Microgravity Myth", fallbackSceneCount: 5 }), 3);
+    assert.equal(resolveM811SceneCount({ topic: "Honeybee Wingbeat 230 Hz Number", fallbackSceneCount: 2 }), 3);
+    assert.equal(resolveM811SceneCount({ topic: "Huffman Coding Compression", fallbackSceneCount: 5 }), 5);
+    assert.equal(resolveM811SceneCount({ fallbackSceneCount: 4 }), 4);
+    assert.equal(viralSceneCountMismatchWarning("ISS Microgravity Myth", 3), null);
+    assert.match(
+      viralSceneCountMismatchWarning("ISS Microgravity Myth", 5) || "",
+      /viral_scene_count_mismatch.*got=5/
+    );
+    assert.equal(viralSceneCountMismatchWarning("Huffman Coding Compression", 5), null);
   });
 
   it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {

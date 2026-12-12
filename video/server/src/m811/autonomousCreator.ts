@@ -33,6 +33,7 @@ import {
   resolveM811AudioMode,
   resolveM811PreferViral,
   selectAutonomousTopic,
+  viralSceneCountMismatchWarning,
 } from "./topicAndResearch.js";
 import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
@@ -653,6 +654,11 @@ export class M811AutonomousCreatorService {
       if (m810Job.experience) {
         job.experienceId = m810Job.experience.experienceId;
         job.sceneCount = m810Job.experience.scenes.length;
+        const mismatch = viralSceneCountMismatchWarning(
+          selection.selectedTopic,
+          m810Job.experience.scenes.length
+        );
+        if (mismatch) job.warnings.push(mismatch);
         const sessions = Object.values(m810Job.experience.controllerSessions);
         job.modelsExecuted = sessions.map((s) => ({
           engine: s.engineSource,
