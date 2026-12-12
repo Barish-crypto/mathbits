@@ -590,7 +590,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         viralRemainingTopicsCount: 12,
         viralPoolMode: "curated_rotate",
       }),
-      "Viral STEM pool · 12/39 left · curated"
+      "Valid 9:16 pool · 12/39 left · curated"
     );
     assert.equal(
       formatCreateViralPoolLabel({
@@ -598,7 +598,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         viralRemainingTopicsCount: 0,
         viralPoolMode: "curated_rotate",
       }),
-      "Viral STEM pool · 0/39 left · curated rotate"
+      "Valid 9:16 pool · 0/39 left · curated rotate"
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
@@ -658,19 +658,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 12 }),
-      "Viral STEM pool · 12/39 left"
+      "Valid 9:16 pool · 12/39 left"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 3 }),
-      "Viral STEM pool · 3/39 left · low"
+      "Valid 9:16 pool · 3/39 left · low"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 0 }),
-      "Viral STEM pool · 0/39 left · rotating"
+      "Valid 9:16 pool · 0/39 left · rotating"
     );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39 }),
-      "Viral STEM pool · 39 topics"
+      "Valid 9:16 pool · 39 topics"
     );
     assert.equal(isCreateViralPoolLow(3), true);
     assert.equal(isCreateViralPoolLow(4), false);

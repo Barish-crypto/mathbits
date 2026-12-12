@@ -85,17 +85,17 @@ export function formatCreateViralPoolLabel(params: {
     const left = Math.max(0, Math.floor(params.viralRemainingTopicsCount));
     if (left <= 0) {
       return curatedRotate
-        ? `Viral STEM pool · 0/${total} left · curated rotate`
-        : `Viral STEM pool · 0/${total} left · rotating`;
+        ? `Valid 9:16 pool · 0/${total} left · curated rotate`
+        : `Valid 9:16 pool · 0/${total} left · rotating`;
     }
-    if (left <= 3) return `Viral STEM pool · ${left}/${total} left · low`;
+    if (left <= 3) return `Valid 9:16 pool · ${left}/${total} left · low`;
     return curatedRotate
-      ? `Viral STEM pool · ${left}/${total} left · curated`
-      : `Viral STEM pool · ${left}/${total} left`;
+      ? `Valid 9:16 pool · ${left}/${total} left · curated`
+      : `Valid 9:16 pool · ${left}/${total} left`;
   }
   return curatedRotate
-    ? `Viral STEM pool · ${total} topics · curated rotate`
-    : `Viral STEM pool · ${total} topics`;
+    ? `Valid 9:16 pool · ${total} topics · curated rotate`
+    : `Valid 9:16 pool · ${total} topics`;
 }
 
 /** Title/tooltip for Create viral-pool pill (API viralPoolMode honesty). */
