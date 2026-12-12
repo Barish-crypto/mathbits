@@ -481,6 +481,7 @@ export class M811AgentSession {
         language: params.language,
         mode: "m811_autonomous",
         durationTargetSec: params.durationTargetSec ?? this.durationTargetSec,
+        contentFormat: formatGuidance.contentFormat,
         promptHints: formatGuidance.hookHint ? { hookHint: formatGuidance.hookHint } : undefined,
         lessonPatches,
       },

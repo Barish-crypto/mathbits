@@ -16,6 +16,10 @@ import {
   scoreClaimRelevance,
 } from "../agents/research.js";
 import {
+  ScriptwriterAgent,
+  buildCuratedViralScriptFallback,
+} from "../agents/scriptwriter.js";
+import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
   sanitizeHashtags,
@@ -210,6 +214,53 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         quiz.data!.claims.some((c) => /chân không|rơi|Galile|cùng lúc|không khí/i.test(c.claim)),
         `ResearchAgent quiz fallback must use curated vacuum-fall facts, got: ${quiz.data!.claims.map((c) => c.claim).join(" | ")}`
       );
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
+  });
+
+  it("ScriptwriterAgent viral fallback uses curated myth/quiz hooks instead of generic self-help tips", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const built = buildCuratedViralScriptFallback("ISS Microgravity Myth", "vi", "g(h)≈8.69 m/s²", 18);
+      assert.ok(built);
+      assert.match(built!.hook, /Không trọng lực trên ISS\? SAI!/i);
+      assert.ok(!/trì hoãn|mẹo tiếp theo|5 phút/i.test(built!.body));
+      assert.ok(/8\.69|rơi tự do|89%/i.test(built!.body));
+      assert.equal(buildCuratedViralScriptFallback("Huffman Coding Compression", "vi", "", 18), null);
+
+      const agent = new ScriptwriterAgent();
+      const myth = await agent.execute(
+        {
+          topic: "ISS Microgravity Myth",
+          research: "g(h)≈8.69 m/s² ≈ 89% g₀; ISS rơi tự do liên tục",
+          language: "vi",
+          mode: "m811_autonomous",
+          durationTargetSec: 18,
+          contentFormat: "myth_vs_fact",
+        },
+        { jobId: "j-sw1", workflowId: "w-sw1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.match(myth.data!.script.hook, /Không trọng lực trên ISS\? SAI!/i);
+      assert.ok(!/Dừng lại vài giây nếu bạn đang vướng/i.test(myth.data!.script.hook));
+
+      const quiz = await agent.execute(
+        {
+          topic: "Vacuum Fall Feather vs Hammer Quiz",
+          research: "Trong chân không a = g = 9.81 m/s²",
+          language: "vi",
+          mode: "m811_autonomous",
+          durationTargetSec: 18,
+          contentFormat: "quiz_reveal",
+        },
+        { jobId: "j-sw2", workflowId: "w-sw2", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(quiz.success, true);
+      assert.match(quiz.data!.script.hook, /Bi sắt hay lông rơi trước/i);
+      assert.ok(/CÙNG LÚC|9\.81|chân không/i.test(quiz.data!.script.body));
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;

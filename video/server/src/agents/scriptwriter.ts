@@ -10,6 +10,7 @@ import { gateScriptOutput } from "../prompts/promptQualityGates.js";
 import { estimateSpokenSec, spokenWordBudget } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 import { fitListPromise } from "../content/listCoverage.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 
 export interface ScriptwriterInput {
   topic: string;
@@ -18,10 +19,64 @@ export interface ScriptwriterInput {
   mode: string;
   /** Target spoken length (seconds); scales prompt word budget (M15.4). */
   durationTargetSec?: number;
+  /** Optional viral/content format — biases deterministic fallback away from generic tip scripts. */
+  contentFormat?: CuratedContentFormat;
   /** Optional Prompt Intelligence hints (M15.2); auto-fetched when absent. */
   promptHints?: { scriptHint?: string; hookHint?: string };
   /** Prior QA self-improve patches (local lessons) for the next script. */
   lessonPatches?: string[];
+}
+
+/** Deterministic viral STEM fallback: curated hook + scene scripts (never generic self-help tips). */
+export function buildCuratedViralScriptFallback(
+  topic: string,
+  language: string,
+  research: string,
+  dur: number
+): Script | null {
+  const curated = findCuratedStemSpec(topic);
+  if (!curated) return null;
+  const format = curated.contentFormat ?? "explainer";
+  if (format !== "myth_vs_fact" && format !== "quiz_reveal" && format !== "surprising_number") {
+    return null;
+  }
+  const vi = (language || "").toLowerCase().startsWith("vi");
+  const hook = (curated.hookNarration || curated.viralHookLines?.[0] || topic).trim();
+  const sceneBodies = curated.scenes.map((s) => s.script.trim()).filter(Boolean);
+  const formula = curated.keyFormula ? curated.keyFormula.replace(/^KEY:\s*/i, "").trim() : "";
+  let body = [research.slice(0, 220), ...sceneBodies, formula].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  const cta = vi
+    ? format === "quiz_reveal"
+      ? "Bình luận đáp án bạn đoán lúc đầu — follow để thử thách STEM tiếp!"
+      : "Save nếu bạn từng tin lầm tưởng này — follow để lật thêm sự thật STEM!"
+    : format === "quiz_reveal"
+      ? "Comment your first guess — follow for the next STEM quiz!"
+      : "Save if this myth got you — follow for more STEM fact checks!";
+  const need = spokenWordBudget(dur);
+  const pads = vi
+    ? [
+        `Giữ đơn vị SI rõ ràng, không dùng dấu '~' trước số (dùng ≈ hoặc 'khoảng').`,
+        `Nhắc lại công thức cốt lõi một lần ở nhịp giữa để người xem kịp ghi nhớ.`,
+        `Kết bằng một hệ quả đời thường ngắn, tránh danh sách mẹo chung chung.`,
+      ]
+    : [
+        `Keep SI units explicit and avoid ASCII '~' before numbers (use ≈).`,
+        `Restate the governing formula once mid-script so viewers can retain it.`,
+        `End with one everyday payoff — never generic productivity tips.`,
+      ];
+  let i = 0;
+  const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+  while (countWords(`${hook} ${body} ${cta}`) < need && i < 24) {
+    body += ` ${pads[i % pads.length]}`;
+    i++;
+  }
+  return {
+    hook,
+    body: body.trim(),
+    cta,
+    variants: curated.viralHookLines ? [...curated.viralHookLines] : [hook],
+    language,
+  };
 }
 
 export interface ScriptwriterOutput {
@@ -32,7 +87,7 @@ export interface ScriptwriterOutput {
 
 export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, ScriptwriterOutput> {
   name = "ScriptwriterAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 90000;
   maxRetries = 3;
 
@@ -218,6 +273,9 @@ export class ScriptwriterAgent extends BaseAgent<ScriptwriterInput, Scriptwriter
   }
 
   private fallback(input: ScriptwriterInput, vi: boolean, research: string, dur: number): Script {
+    const curatedViral = buildCuratedViralScriptFallback(input.topic, input.language, research, dur);
+    if (curatedViral) return curatedViral;
+
     const need = spokenWordBudget(dur);
     const topic = input.topic;
     const countWords = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
