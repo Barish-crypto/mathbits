@@ -362,7 +362,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(45), 5);
   });
 
-  it("resolveM811AudioMode defaults voice_and_music for curated viral STEM topics", () => {
+  it("resolveM811AudioMode defaults voice_and_music for curated Valid 9:16 CREATE topics", () => {
     assert.equal(
       resolveM811AudioMode({ topic: "ISS Microgravity Myth", envAudioMode: "" }),
       "voice_and_music"
@@ -627,7 +627,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(viralSceneCountMismatchWarning("Huffman Coding Compression", 5), null);
   });
 
-  it("resolveViralCoverTitle prefers curated ≤2s hooks for viral STEM topics", async () => {
+  it("resolveViralCoverTitle prefers curated ≤2s hooks for Valid 9:16 CREATE topics", async () => {
     const { resolveViralCoverTitle } = await import("./visualFrameQa.js");
     assert.equal(
       resolveViralCoverTitle("ISS Microgravity Myth", "Some long localized title"),
@@ -1534,7 +1534,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     }
   });
 
-  it("selectAutonomousTopic attaches curated contentFormat for Create viral STEM topics", async () => {
+  it("selectAutonomousTopic attaches curated contentFormat for Valid 9:16 CREATE topics", async () => {
     const { selectAutonomousTopic } = await import("./topicAndResearch.js");
     const os = await import("node:os");
     const path = await import("node:path");

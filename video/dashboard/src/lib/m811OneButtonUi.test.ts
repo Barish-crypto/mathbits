@@ -412,6 +412,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateQaStatusLabel("PASS"), "QA passed");
     assert.equal(formatCreateQaStatusLabel("WARN"), "QA warning");
     assert.equal(formatCreateQaStatusLabel("BLOCKED"), "QA blocked");
+    assert.equal(formatCreateQaStatusLabel("PENDING"), "QA in progress");
     const { formatCreateJobStateLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateJobStateLabel("SELECTING_TOPIC"), "Selecting CREATE topic");
     assert.equal(formatCreateJobStateLabel("COMPLETED"), "Completed");

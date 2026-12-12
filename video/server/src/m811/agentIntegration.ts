@@ -921,7 +921,7 @@ export class M811AgentSession {
         ...res.data.metadata,
         hashtags: cleanGrowthHashtags(res.data.metadata.hashtags, params.topic),
       };
-      // Post-growth packaging gate: viral STEM shorts need format hashtags for TikTok paste.
+      // Post-growth packaging gate: Valid 9:16 CREATE shorts need format hashtags for TikTok paste.
       if (isViralContentFormat(formatGuidance.contentFormat)) {
         const tagAudit = buildViralFormatQaChecks({
           contentFormat: formatGuidance.contentFormat,

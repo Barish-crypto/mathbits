@@ -1,6 +1,6 @@
 /**
  * M8.11 Revenue Mode — dual path:
- *  (1) Funnel: STEM shorts → link-in-bio → digital product
+ *  (1) Funnel: Valid 9:16 CREATE shorts → link-in-bio → digital product
  *  (3) SaaS: sell the video factory via plans + render credits
  *
  * Honesty: Stripe is NOT live-charged here. Local ledger only until

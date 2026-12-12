@@ -503,6 +503,9 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
     return "QA blocked";
   }
   if (key === "SKIPPED" || key === "SKIP") return "QA skipped";
+  if (key === "PENDING" || key === "IN_PROGRESS" || key === "RUNNING") {
+    return "QA in progress";
+  }
   if (key === "N/A" || key === "NA" || key === "NONE") return "QA N/A";
   return raw.replace(/_/g, " ");
 }

@@ -36,7 +36,7 @@ import type {
 
 /**
  * Default audio path for M8.11 renders:
- * explicit opt > env > viral STEM topic (myth/quiz/number) → voice_and_music > music_only.
+ * explicit opt > env > Valid 9:16 CREATE topic (myth/quiz/number) → voice_and_music > music_only.
  */
 export function resolveM811AudioMode(params: {
   explicit?: "music_only" | "voice_and_music" | string | null;

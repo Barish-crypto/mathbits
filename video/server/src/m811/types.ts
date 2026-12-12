@@ -101,7 +101,7 @@ export interface M811TopicSelectionRecord {
   normalizedTopic: string;
   domain: string;
   language: string;
-  /** Curated viral STEM format when topic matches myth/quiz/number registry. */
+  /** Curated Valid 9:16 CREATE format when topic matches myth/quiz/number registry. */
   contentFormat?: "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
   sourcePriorityUsed: M811TopicSourcePriority;
   configuredBrandId: string;
