@@ -1475,7 +1475,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
     assert.match(comp, /Valid 9:16 CREATE logic audit /);
-    assert.match(comp, /needs review/);
+    assert.match(comp, /CREATE needs review/);
+    assert.match(comp, /CREATE checks/);
+    assert.match(comp, /CREATE passed/);
+    assert.match(comp, /CREATE catalog \$\{/);
+    assert.match(comp, /CREATE workflow \$\{/);
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
     assert.match(comp, /Valid 9:16 CREATE logic/);
     assert.match(comp, /data-testid="m811-history-subdomain"/);
@@ -1844,8 +1848,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE full agent catalog/);
     assert.match(comp, /Valid 9:16 CREATE partial agent catalog/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
-    assert.match(comp, /Valid 9:16 CREATE logic audit passed/);
-    assert.match(comp, /Valid 9:16 CREATE logic audit needs review/);
+    assert.match(comp, /Valid 9:16 CREATE logic audit CREATE passed/);
+    assert.match(comp, /Valid 9:16 CREATE logic audit CREATE needs review/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
     assert.match(comp, /Valid 9:16 CREATE MP4 sha256:\$\{itemVideo\.sha256/);
     assert.match(comp, /Valid 9:16 CREATE job artifacts/);

@@ -2079,10 +2079,11 @@ export function M811AutonomousCreator() {
                       >
                         Valid 9:16 CREATE logic audit:{" "}
                         {currentJob.agentExecution.logicAudit.passedCount}/
-                        {currentJob.agentExecution.logicAudit.totalChecks} checks
+                        {currentJob.agentExecution.logicAudit.totalChecks}{" "}
+                        CREATE checks
                         {currentJob.agentExecution.logicAudit.passed
-                          ? " passed"
-                          : " — needs review"}
+                          ? " CREATE passed"
+                          : " — CREATE needs review"}
                       </p>
                     )}
                     {currentJob.agentExecution.scriptPreview?.hook && (
@@ -3049,7 +3050,7 @@ export function M811AutonomousCreator() {
                                     ? "Valid 9:16 CREATE full agent catalog"
                                     : "Valid 9:16 CREATE partial agent catalog",
                                   item.agentExecution.workflowId
-                                    ? `workflow ${item.agentExecution.workflowId}`
+                                    ? `CREATE workflow ${item.agentExecution.workflowId}`
                                     : null,
                                   typeof item.agentExecution.storyboardSceneCount === "number"
                                     ? `${item.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
@@ -3061,7 +3062,7 @@ export function M811AutonomousCreator() {
                                 Valid 9:16 CREATE agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
                                 {item.agentExecution.totalCatalogAgents > 0
-                                  ? ` · catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
+                                  ? ` · CREATE catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
                                   : ""}
                                 {typeof item.agentExecution.storyboardSceneCount === "number"
                                   ? ` · ${item.agentExecution.storyboardSceneCount} CREATE scenes`
@@ -3078,16 +3079,16 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.agentExecution.logicAudit.passed
-                                    ? "Valid 9:16 CREATE logic audit passed"
-                                    : "Valid 9:16 CREATE logic audit needs review"
+                                    ? "Valid 9:16 CREATE logic audit CREATE passed"
+                                    : "Valid 9:16 CREATE logic audit CREATE needs review"
                                 }
                               >
                                 Valid 9:16 CREATE logic audit{" "}
                                 {item.agentExecution.logicAudit.passedCount}/
                                 {item.agentExecution.logicAudit.totalChecks}
                                 {item.agentExecution.logicAudit.passed
-                                  ? " passed"
-                                  : " needs review"}
+                                  ? " CREATE passed"
+                                  : " CREATE needs review"}
                               </span>
                             )}
                             {item.unifiedVerification && (
