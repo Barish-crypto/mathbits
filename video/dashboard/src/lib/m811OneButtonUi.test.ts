@@ -750,7 +750,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create quick-access section no longer claims legacy studios", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Viral STEM Create Routes/);
-    assert.match(comp, /one-button Viral STEM Voice \+ Music flow/);
+    assert.match(comp, /one-button Viral STEM Valid 9:16 job flow/);
     assert.doesNotMatch(comp, /All Studios & Modules/);
     assert.doesNotMatch(comp, /legacy studios/i);
     const nav = readSrc("lib/navGroups.ts");

@@ -3718,7 +3718,7 @@ export function M811AutonomousCreator() {
                   Viral STEM Create Routes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Quick links to / and /create — same one-button Viral STEM Voice + Music flow.
+                  Quick links to / and /create — same one-button Viral STEM Valid 9:16 job flow.
                 </p>
               </div>
             </div>
