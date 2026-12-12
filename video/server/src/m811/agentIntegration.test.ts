@@ -636,6 +636,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(classifyTopicDomain("Merge Sort Algorithm"), "algorithm_cs");
       assert.equal(classifyTopicDomain("Black Hole Event Horizon"), "physics_astro");
       assert.equal(classifyTopicDomain("Fourier Transform"), "mathematics");
+      assert.equal(classifyTopicDomain("Chameleon Camouflage Myth"), "biology");
+      assert.equal(classifyTopicDomain("Nerve Signal 100 m/s Number"), "biology");
+      assert.equal(classifyTopicDomain("Lightning Hotter Than Sun Quiz"), "physics_astro");
+      assert.equal(classifyTopicDomain("Earth Equator Spin 1670 km/h Number"), "physics_astro");
+      assert.equal(classifyTopicDomain("Blood Blue Veins Myth"), "biology");
 
       const hunter = new TrendHunterAgent();
       const res = await hunter.execute(
