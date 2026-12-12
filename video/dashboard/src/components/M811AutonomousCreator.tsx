@@ -2887,7 +2887,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-created-at"
                                 className="text-slate-500"
-                                title="Viral STEM created"
+                                title="Viral STEM job created"
                               >
                                 {formatIso(item.createdAt)}
                               </span>
@@ -2895,7 +2895,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-completed-at"
                                   className="text-slate-500"
-                                  title="Viral STEM completed"
+                                  title="Viral STEM job completed"
                                 >
                                   · done {formatIso(item.completedAt)}
                                 </span>
