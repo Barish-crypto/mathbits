@@ -415,8 +415,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateJobStateLabel("COMPLETED"), "Completed");
     assert.equal(formatCreateJobStateLabel("FAILED"), "Failed");
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid");
-    assert.equal(formatCreateValidationStatusLabel("INVALID"), "Invalid");
+    assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid CREATE artifact");
+    assert.equal(
+      formatCreateValidationStatusLabel("INVALID"),
+      "Invalid — not downloadable"
+    );
     const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved");
     assert.equal(
