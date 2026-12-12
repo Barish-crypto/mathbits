@@ -667,7 +667,7 @@ export function formatCreateJobErrorMessage(
     return "Another Viral STEM Valid 9:16 job is already running for this account — wait for it to finish, then press CREATE.";
   }
   if (/M811_RETRY_LIMIT_EXCEEDED|RETRY_LIMIT_EXCEEDED/i.test(hay)) {
-    return "Viral STEM Create retry limit reached — press CREATE for a fresh job instead of retrying this one.";
+    return "Viral STEM job retry limit reached — press CREATE for a fresh job instead of retrying this one.";
   }
   if (/M811_RETRY_NOT_ALLOWED|RETRY_NOT_ALLOWED/i.test(hay)) {
     return "This Viral STEM job cannot be retried from its current state — press CREATE for a new job.";
@@ -676,7 +676,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM core generation failed — press CREATE to retry Voice + Music.";
   }
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
-    return "Viral STEM Create job was not found — it may have been removed; press CREATE for a new job.";
+    return "Viral STEM job was not found — it may have been removed; press CREATE for a new job.";
   }
   if (
     /M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_ARTIFACT_INVALID_OR_MISSING|M811_VIDEO_NOT_AVAILABLE/i.test(
@@ -692,7 +692,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM export packaging failed — MP4 preview may still be available; press CREATE to retry.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
-    return "Viral STEM Create was cancelled — press CREATE when ready for a new job.";
+    return "Viral STEM job was cancelled — press CREATE when ready for a new job.";
   }
   if (!raw) return raw;
   return raw;
