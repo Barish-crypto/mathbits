@@ -1089,8 +1089,12 @@ export function M811AutonomousCreator() {
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
-                      Last Viral STEM run {currentJob.state.toLowerCase()} · press{" "}
-                      <strong className="text-white">CREATE</strong> or{" "}
+                      Last Viral STEM run{" "}
+                      {(
+                        formatCreateJobStateLabel(currentJob.state) ||
+                        currentJob.state
+                      ).toLowerCase()}{" "}
+                      · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
