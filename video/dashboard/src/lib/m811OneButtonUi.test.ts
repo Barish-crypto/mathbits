@@ -411,7 +411,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateQaStatusLabel("WARN"), "Warning");
     assert.equal(formatCreateQaStatusLabel("BLOCKED"), "Blocked");
     const { formatCreateJobStateLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateJobStateLabel("SELECTING_TOPIC"), "Selecting topic");
+    assert.equal(formatCreateJobStateLabel("SELECTING_TOPIC"), "Selecting CREATE topic");
     assert.equal(formatCreateJobStateLabel("COMPLETED"), "Completed");
     assert.equal(formatCreateJobStateLabel("FAILED"), "Failed");
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
@@ -464,6 +464,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(
       formatCreateSingularityTargetLabel("revenue_mode_1_plus_3"),
       "Revenue Mode 1+3"
+    );
+    assert.equal(
+      formatCreateSingularityTargetLabel("viral_formats_myth_quiz_number"),
+      "CREATE formats (myth / quiz / number)"
     );
     assert.equal(
       formatCreateSingularityTargetLabel("cost_control_grok_off"),
