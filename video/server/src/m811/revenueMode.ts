@@ -88,6 +88,8 @@ export interface FunnelCaptionPack {
   trackingUrl: string | null;
   captionSuffix: string;
   hashtags: string[];
+  /** Honest operator hint for review / Singularity apply waves */
+  reviewHint?: string | null;
 }
 
 export interface RevenueStatusSnapshot {
@@ -373,6 +375,11 @@ export class M811RevenueMode {
         ]
           .filter(Boolean)
           .join("\n");
+    const reviewHint = !enabled
+      ? null
+      : productConfigured
+        ? null
+        : "Product URL missing — set M811_FUNNEL_PRODUCT_URL (Singularity revenue wave)";
     return {
       enabled,
       productConfigured,
@@ -383,6 +390,7 @@ export class M811RevenueMode {
       trackingUrl,
       captionSuffix,
       hashtags,
+      reviewHint,
     };
   }
 

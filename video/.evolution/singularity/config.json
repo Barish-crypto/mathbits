@@ -3,7 +3,7 @@
   "profile": "singularity_real",
   "armed": true,
   "softBrakes": false,
-  "intervalSeconds": 0,
+  "intervalSeconds": 60,
   "improvementsPerWave": 4,
   "scope": [
     "C:/Project/video",
@@ -54,6 +54,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T11:27:00.000Z",
-  "notes": "User override 'liên tục không dừng': softBrakes=false, interval=0 (no sleep between waves), improvementsPerWave=4, scoreThreshold=15. HARD rails + kill switch kept."
+  "updatedAt": "2026-12-12T11:35:00.000Z",
+  "notes": "Option 3: plan→apply with wave_diffs for review. softBrakes=false, interval=60s, improvementsPerWave=4. HARD rails + kill switch kept."
 }

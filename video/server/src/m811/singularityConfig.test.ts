@@ -34,7 +34,7 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.equal(cfg.profile, "singularity_real");
     assert.equal(typeof cfg.armed, "boolean");
     assert.equal(cfg.softBrakes, false);
-    assert.equal(cfg.intervalSeconds, 0, `intervalSeconds=${cfg.intervalSeconds} should be continuous (0)`);
+    assert.equal(cfg.intervalSeconds, 60, `intervalSeconds=${cfg.intervalSeconds} should be plan→apply cadence`);
     assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
     assert.ok(cfg.improvementsPerWave <= 5);
     assert.equal(cfg.closedLoop?.enabled, true);
@@ -94,7 +94,8 @@ describe("Skill 15 Singularity config (hard rails)", () => {
     assert.ok(fs.existsSync(loopScript), `Missing ${loopScript}`);
     const body = fs.readFileSync(loopScript, "utf8");
     assert.match(body, /armed/);
-    assert.match(body, /singularityCli\.ts plan/);
+    assert.match(body, /singularityCli\.ts plan-apply/);
     assert.match(body, /tạm dừng|kill/);
+    assert.match(body, /wave_diffs/);
   });
 });

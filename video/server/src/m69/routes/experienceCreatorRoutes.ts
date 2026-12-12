@@ -592,9 +592,22 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       return true;
     }
     const { planNextWave, persistWavePlan } = await import("../../m811/singularityEngine.js");
+    const { proposedFilesForTargets } = await import("../../m811/singularityApply.js");
     const plan = planNextWave();
-    const latestPath = persistWavePlan(plan);
-    sendOk({ plan, latestPath });
+    const withFiles = { ...plan, proposedFiles: proposedFilesForTargets(plan.selectedTargets) };
+    const latestPath = persistWavePlan(withFiles);
+    sendOk({ plan: withFiles, latestPath });
+    return true;
+  }
+
+  if (path === "/api/v1/singularity/apply" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot run singularity apply", {});
+      return true;
+    }
+    const { planAndApply } = await import("../../m811/singularityApply.js");
+    const { plan, apply } = planAndApply();
+    sendOk({ plan, apply });
     return true;
   }
 

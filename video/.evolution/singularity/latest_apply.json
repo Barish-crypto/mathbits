@@ -1,0 +1,29 @@
+{
+  "ts": "2026-12-12T11:35:18.712Z",
+  "planTs": "2026-12-12T11:35:18.710Z",
+  "targets": [
+    "agent_suite_reliability",
+    "revenue_mode_1_plus_3"
+  ],
+  "patchIds": [
+    "rev-caption-review-hint-v1",
+    "agent-suite-order-export-v1"
+  ],
+  "filesChanged": [
+    "server/src/m811/revenueMode.ts",
+    "server/src/m811/agentIntegration.ts"
+  ],
+  "proposedFiles": [
+    "server/src/m811/agentIntegration.ts",
+    "server/src/m811/agentIntegration.test.ts",
+    "server/src/m811/revenueMode.ts",
+    "server/src/m811/revenueMode.test.ts"
+  ],
+  "fingerprint": "f6250fc9dbe82928",
+  "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
+  "status": "APPLIED",
+  "summary": "Applied/reconciled 2 patch(es): rev-caption-review-hint-v1: already present (marked applied) | agent-suite-order-export-v1: already present (marked applied)",
+  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T11-35-18-712Z-f6250fc9dbe82928.patch",
+  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T11-35-18-712Z-f6250fc9dbe82928.md",
+  "latestApplyPath": "C:\\Project\\video\\.evolution\\singularity\\latest_apply.json"
+}

@@ -1,5 +1,6 @@
-﻿# Singularity Real plan loop (aggressive closed-loop ticks).
+﻿# Singularity Real plan→apply loop (closed-loop ticks with reviewable diffs).
 # Reads config.json; stops when armed=false (kill switch). Hard rails unchanged.
+# Each tick: singularityCli.ts plan-apply → writes wave_diffs/*.md + *.patch.
 param(
   [string]$VideoRoot = "C:/Project/video",
   [string]$ServerDir = ""
@@ -105,24 +106,25 @@ while ($true) {
 
   Push-Location $ServerDir
   try {
-    $planOut = & npx --yes tsx src/m811/singularityCli.ts plan 2>&1 | Out-String
+    $planOut = & npx --yes tsx src/m811/singularityCli.ts plan-apply 2>&1 | Out-String
   } catch {
     $planOut = $_.Exception.Message
   }
   Pop-Location
 
   $now = (Get-Date).ToUniversalTime().ToString("o")
+  $reviewHint = "wave_diffs/LATEST_REVIEW.md"
   Append-Wave @{
     ts = $now
     status = "TICK"
     profile = $cfg.profile
-    summary = "aggressive closed-loop plan tick (no soft brakes)"
+    summary = "plan→apply tick (review: $reviewHint)"
     pid = $PID
   }
   Write-Loop @{
     pid = $PID
     status = "running"
-    reason = "aggressive-no-soft-brakes"
+    reason = "plan-apply-with-wave-diffs"
     profile = $cfg.profile
     startedAt = $startedAt
     stoppedAt = $null
@@ -131,9 +133,10 @@ while ($true) {
     improvementsPerWave = $cfg.improvementsPerWave
     softBrakes = $false
     terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
+    reviewPath = $reviewHint
     lastPlanSnippet = $(if ($planOut.Length -gt 240) { $planOut.Substring(0, 240) } else { $planOut })
   }
-  Write-Output "tick ok at $now"
+  Write-Output "plan-apply tick ok at $now"
 
   Start-Sleep -Seconds $interval
 }

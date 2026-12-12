@@ -963,3 +963,17 @@ export class M811AgentSession {
     };
   }
 }
+
+/** Canonical CREATE suite order — Singularity agent_suite_reliability contract */
+export const CREATE_SUITE_AGENT_ORDER = [
+  "ManagerAgent",
+  "TrendHunterAgent",
+  "ResearchAgent",
+  "ScriptwriterAgent",
+  "StoryboardAgent",
+  "VisualGeneratorAgent",
+  "QAInspectorAgent",
+  "VideoGeneratorAgent",
+  "GrowthOptimizerAgent",
+] as const;
+

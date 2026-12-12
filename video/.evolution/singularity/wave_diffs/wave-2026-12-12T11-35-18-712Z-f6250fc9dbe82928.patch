@@ -1,0 +1,55 @@
+diff --git a/video/server/src/m811/agentIntegration.ts b/video/server/src/m811/agentIntegration.ts
+index 37dcbab..2ee8f86 100644
+--- a/video/server/src/m811/agentIntegration.ts
++++ b/video/server/src/m811/agentIntegration.ts
+@@ -963,3 +963,17 @@ export class M811AgentSession {
+     };
+   }
+ }
++
++/** Canonical CREATE suite order — Singularity agent_suite_reliability contract */
++export const CREATE_SUITE_AGENT_ORDER = [
++  "ManagerAgent",
++  "TrendHunterAgent",
++  "ResearchAgent",
++  "ScriptwriterAgent",
++  "StoryboardAgent",
++  "VisualGeneratorAgent",
++  "QAInspectorAgent",
++  "VideoGeneratorAgent",
++  "GrowthOptimizerAgent",
++] as const;
++
+diff --git a/video/server/src/m811/revenueMode.ts b/video/server/src/m811/revenueMode.ts
+index d1b3136..3ca1aba 100644
+--- a/video/server/src/m811/revenueMode.ts
++++ b/video/server/src/m811/revenueMode.ts
+@@ -88,6 +88,8 @@ export interface FunnelCaptionPack {
+   trackingUrl: string | null;
+   captionSuffix: string;
+   hashtags: string[];
++  /** Honest operator hint for review / Singularity apply waves */
++  reviewHint?: string | null;
+ }
+ 
+ export interface RevenueStatusSnapshot {
+@@ -373,6 +375,11 @@ export class M811RevenueMode {
+         ]
+           .filter(Boolean)
+           .join("\n");
++    const reviewHint = !enabled
++      ? null
++      : productConfigured
++        ? null
++        : "Product URL missing — set M811_FUNNEL_PRODUCT_URL (Singularity revenue wave)";
+     return {
+       enabled,
+       productConfigured,
+@@ -383,6 +390,7 @@ export class M811RevenueMode {
+       trackingUrl,
+       captionSuffix,
+       hashtags,
++      reviewHint,
+     };
+   }
+ 
