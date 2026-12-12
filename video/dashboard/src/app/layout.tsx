@@ -23,9 +23,9 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MathBits — Autonomous Universal Education Creator",
+  title: "MathBits — Viral STEM Creator",
   description:
-    "MathBits M8.11: Zero-configuration autonomous educational video creation — verified simulations, M8.8 quality gate, music-only MP4 studio.",
+    "MathBits M8.11: one-button Viral STEM shorts (myth · quiz · surprising number) with Voice + Music, verified simulations, and M8.8 quality gate.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
