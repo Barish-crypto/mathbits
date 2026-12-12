@@ -386,6 +386,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateErrorCodeLabel("TOPIC_POOL_EXHAUSTED"), "topic pool exhausted");
     assert.equal(formatCreateErrorCodeLabel("VIDEO_RENDER_FAILED"), "MP4 render failed");
     assert.equal(formatCreateErrorCodeLabel("QUALITY_GATE_BLOCKED"), "quality gate blocked");
+    const { formatCreateCodecLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateCodecLabel("h264"), "H.264");
+    assert.equal(formatCreateCodecLabel("aac"), "AAC");
+    assert.equal(formatCreateCodecLabel("libx265"), "H.265");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1167,6 +1171,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /videoArtifact\.mediaDetails\?\.frameDecoded/);
     assert.match(comp, /frame ok|frame fail/);
     assert.match(comp, /formatCreateAudioModeLabel\(videoArtifact\.mediaDetails\?\.audioMode\)/);
+    assert.match(comp, /formatCreateCodecLabel/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /data-testid="m811-history-summary-totals"/);
     assert.match(comp, /Viral STEM totals · done/);

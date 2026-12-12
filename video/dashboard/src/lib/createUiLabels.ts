@@ -179,6 +179,25 @@ export function formatCreateValidationStatusLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create media video/audio codec codes for MP4 honesty. */
+export function formatCreateCodecLabel(codec?: string | null): string | null {
+  const raw = String(codec || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "h264" || key === "avc" || key === "avc1" || key === "libx264") return "H.264";
+  if (key === "h265" || key === "hevc" || key === "hvc1" || key === "libx265") return "H.265";
+  if (key === "vp9" || key === "vp09") return "VP9";
+  if (key === "av1" || key === "av01") return "AV1";
+  if (key === "prores") return "ProRes";
+  if (key === "aac" || key === "mp4a") return "AAC";
+  if (key === "mp3" || key === "mpeg" || key === "mpeg_audio") return "MP3";
+  if (key === "opus") return "Opus";
+  if (key === "flac") return "FLAC";
+  if (key === "pcm" || key === "pcm_s16le" || key === "pcm_s24le") return "PCM";
+  if (key === "none" || key === "unknown" || key === "n_a" || key === "na") return null;
+  return raw.toUpperCase();
+}
+
 /** Humanize Create artifact kind codes for verified artifact lists. */
 export function formatCreateArtifactKindLabel(kind?: string | null): string | null {
   const raw = String(kind || "").trim();

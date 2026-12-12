@@ -8,6 +8,7 @@ import {
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
+  formatCreateCodecLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
@@ -39,6 +40,7 @@ export {
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
+  formatCreateCodecLabel,
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
@@ -2399,8 +2401,16 @@ export function M811AutonomousCreator() {
                       >
                         {videoArtifact.mediaDetails?.width}×{videoArtifact.mediaDetails?.height} ·{" "}
                         {videoArtifact.mediaDetails?.fps ? `${videoArtifact.mediaDetails.fps} FPS · ` : ""}
-                        {videoArtifact.mediaDetails?.durationSec}s · {videoArtifact.mediaDetails?.videoCodec}/
-                        {videoArtifact.mediaDetails?.audioCodec} · {formatBytes(videoArtifact.bytes)}
+                        {videoArtifact.mediaDetails?.durationSec}s ·{" "}
+                        {[
+                          formatCreateCodecLabel(videoArtifact.mediaDetails?.videoCodec) ||
+                            videoArtifact.mediaDetails?.videoCodec,
+                          formatCreateCodecLabel(videoArtifact.mediaDetails?.audioCodec) ||
+                            videoArtifact.mediaDetails?.audioCodec,
+                        ]
+                          .filter(Boolean)
+                          .join(" / ") || "codecs n/a"}{" "}
+                        · {formatBytes(videoArtifact.bytes)}
                         {typeof videoArtifact.mediaDetails?.voiceUsed === "boolean"
                           ? videoArtifact.mediaDetails.voiceUsed
                             ? " · voice"
@@ -3484,12 +3494,12 @@ export function M811AutonomousCreator() {
                               itemVideo?.mediaDetails?.durationSec
                                 ? `${itemVideo.mediaDetails.durationSec}s`
                                 : null,
-                              itemVideo?.mediaDetails?.videoCodec
-                                ? itemVideo.mediaDetails.videoCodec
-                                : null,
-                              itemVideo?.mediaDetails?.audioCodec
-                                ? itemVideo.mediaDetails.audioCodec
-                                : null,
+                              formatCreateCodecLabel(itemVideo?.mediaDetails?.videoCodec) ||
+                                itemVideo?.mediaDetails?.videoCodec ||
+                                null,
+                              formatCreateCodecLabel(itemVideo?.mediaDetails?.audioCodec) ||
+                                itemVideo?.mediaDetails?.audioCodec ||
+                                null,
                               typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
                                 ? itemVideo.mediaDetails.frameDecoded
                                   ? "frame decoded"
