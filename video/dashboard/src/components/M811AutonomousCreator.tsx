@@ -1009,7 +1009,7 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "CREATE disabled — Viral STEM jobs paused for maintenance"
                   : loadingStatus
-                    ? "CREATE disabled — loading Viral STEM job status"
+                    ? "CREATE disabled — loading Valid 9:16 job status"
                     : submitting
                       ? "CREATE submitting Viral STEM job request"
                       : isRunning
@@ -1020,7 +1020,7 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "Viral STEM jobs paused for maintenance"
                   : loadingStatus
-                    ? "Loading Viral STEM job status…"
+                    ? "Loading Valid 9:16 job status…"
                     : submitting
                       ? "Submitting Viral STEM job…"
                       : isRunning
@@ -1051,7 +1051,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
                 <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
-                  Loading Viral STEM job status…
+                  Loading Valid 9:16 job status…
                 </span>
               </>
             ) : submitting ? (
@@ -2729,7 +2729,7 @@ export function M811AutonomousCreator() {
               <div
                 className="grid grid-cols-1 md:grid-cols-2 gap-4"
                 aria-busy="true"
-                aria-label="Loading Viral STEM job history"
+                aria-label="Loading Valid 9:16 job history"
                 data-testid="m811-history-loading"
               >
                 {[0, 1].map((idx) => (

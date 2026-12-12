@@ -969,12 +969,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /Viral STEM Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
-    assert.match(comp, /Loading Viral STEM job status/);
-    assert.match(comp, /CREATE disabled — loading Viral STEM job status/);
+    assert.match(comp, /Loading Valid 9:16 job status/);
+    assert.match(comp, /CREATE disabled — loading Valid 9:16 job status/);
     assert.match(comp, /Submitting Viral STEM job/);
     assert.match(comp, /CREATE submitting Viral STEM job request/);
     assert.match(comp, /data-testid="m811-history-loading"/);
-    assert.match(comp, /aria-label="Loading Viral STEM job history"/);
+    assert.match(comp, /aria-label="Loading Valid 9:16 job history"/);
     assert.match(comp, /View Valid 9:16 job gallery/);
     assert.doesNotMatch(comp, /View Viral STEM gallery/);
     assert.match(comp, /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
