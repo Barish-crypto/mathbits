@@ -97,8 +97,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-stage-durations"/);
     assert.match(comp, /Valid 9:16 policy:/);
     assert.match(comp, /Valid 9:16 · local\/free preferred · \$0 paid switch/);
-    assert.match(comp, /Viral STEM policy:/);
-    assert.match(comp, /Viral STEM stages:/);
+    assert.match(comp, /Valid 9:16 policy:/);
+    assert.match(comp, /Valid 9:16 stages:/);
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
     assert.match(comp, /formatCreateAudioStatusLabel/);
     assert.match(comp, /formatCreateAudioModeLabel/);

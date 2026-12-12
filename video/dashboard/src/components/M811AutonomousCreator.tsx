@@ -1929,7 +1929,7 @@ export function M811AutonomousCreator() {
                               : ""}
                         </p>
                         <p className="text-[11px] text-slate-500/90">
-                          Viral STEM policy:{" "}
+                          Valid 9:16 policy:{" "}
                           {formatCreateProviderPolicyLabel(
                             currentJob.performance.providerPolicy
                           ) || currentJob.performance.providerPolicy}
@@ -1940,7 +1940,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-create-stage-durations"
                               className="font-mono text-[11px] text-slate-500"
                             >
-                              Viral STEM stages:{" "}
+                              Valid 9:16 stages:{" "}
                               {Object.entries(currentJob.performance.stageDurationsMs)
                                 .sort((a, b) => b[1] - a[1])
                                 .slice(0, 4)
@@ -3183,7 +3183,7 @@ export function M811AutonomousCreator() {
                                     : "border-emerald-800/50 bg-emerald-950/30 text-emerald-300/90"
                                 }`}
                                 title={[
-                                  `Viral STEM policy: ${
+                                  `Valid 9:16 policy: ${
                                     formatCreateProviderPolicyLabel(
                                       item.performance.providerPolicy
                                     ) || item.performance.providerPolicy
@@ -3533,7 +3533,7 @@ export function M811AutonomousCreator() {
                                   })
                                   .join(" · ")}
                               >
-                                Viral STEM stages:{" "}
+                                Valid 9:16 stages:{" "}
                                 {Object.keys(item.performance.stageDurationsMs).length}
                               </span>
                             )}
