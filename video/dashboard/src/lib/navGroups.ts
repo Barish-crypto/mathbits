@@ -5,7 +5,7 @@ export type NavLink = { href: string; label: string };
 /** Primary navigation — only active M8.11 routes. */
 export const PRIMARY: NavLink[] = [
   { href: "/", label: "Valid 9:16 home" },
-  { href: "/create", label: "Valid 9:16 job" },
+  { href: "/create", label: "Valid 9:16 CREATE" },
 ];
 
 /** @deprecated alias kept for backwards compatibility. */
@@ -13,7 +13,7 @@ export const DISCOVER: NavLink[] = PRIMARY;
 
 export const STUDIO_MODULE_NAV: NavLink[] = [
   { href: "/", label: "Valid 9:16 home" },
-  { href: "/create", label: "Valid 9:16 job" },
+  { href: "/create", label: "Valid 9:16 CREATE" },
 ];
 
 export const MORE_MODULES_NAV: NavLink[] = [];
@@ -32,15 +32,15 @@ export type QuickAccessHubItem = {
 export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
-    label: "Valid 9:16 job",
+    label: "Valid 9:16 CREATE",
     category: "Studio",
-    description: "One-button Valid 9:16 job (myth · quiz · number) with Voice + Music",
+    description: "One-button Valid 9:16 CREATE (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
-    label: "Valid 9:16 job (/create)",
+    label: "Valid 9:16 CREATE (/create)",
     category: "Pipeline",
-    description: "Same one-button Valid 9:16 job flow on /create (Voice + Music default)",
+    description: "Same one-button Valid 9:16 CREATE flow on /create (Voice + Music default)",
   },
 ];
 

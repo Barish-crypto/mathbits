@@ -841,12 +841,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const nav = readSrc("lib/navGroups.ts");
     assert.match(nav, /Valid 9:16 home/);
     assert.doesNotMatch(nav, /label: "Viral STEM Home"/);
-    assert.match(nav, /href: "\/create", label: "Valid 9:16 job"/);
-    assert.match(nav, /label: "Valid 9:16 job"/);
-    assert.match(nav, /label: "Valid 9:16 job \(\/create\)"/);
+    assert.match(nav, /href: "\/create", label: "Valid 9:16 CREATE"/);
+    assert.match(nav, /label: "Valid 9:16 CREATE"/);
+    assert.match(nav, /label: "Valid 9:16 CREATE \(\/create\)"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Create"/);
-    assert.match(nav, /One-button Valid 9:16 job/);
-    assert.match(nav, /Same one-button Valid 9:16 job flow on \/create/);
+    assert.match(nav, /One-button Valid 9:16 CREATE/);
+    assert.match(nav, /Same one-button Valid 9:16 CREATE flow on \/create/);
     assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Creator"/);
     assert.doesNotMatch(nav, /label: "Viral STEM Create Reel"/);
@@ -1549,6 +1549,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create navGroups labels name Valid 9:16 CREATE honesty", () => {
+    const nav = readSrc("lib/navGroups.ts");
+    assert.match(nav, /label: "Valid 9:16 CREATE"/);
+    assert.match(nav, /label: "Valid 9:16 CREATE \(\/create\)"/);
+    assert.match(nav, /One-button Valid 9:16 CREATE \(myth/);
+    assert.match(nav, /Same one-button Valid 9:16 CREATE flow on \/create/);
+    assert.doesNotMatch(nav, /label: "Valid 9:16 job"/);
+    assert.doesNotMatch(nav, /label: "Valid 9:16 job \(\/create\)"/);
   });
 
   it("Create gallery job-state and preview titles name CREATE honesty", () => {
