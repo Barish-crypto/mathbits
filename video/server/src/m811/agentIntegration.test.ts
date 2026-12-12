@@ -485,9 +485,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobGet.summary, /domain\/subdomain|domains/i);
     assert.match(jobGet.summary, /codecs/i);
     assert.match(jobGet.summary, /music providers|music attribution provider/i);
+    assert.match(jobGet.summary, /licenses|license/i);
+    assert.match(jobGet.summary, /mimeType|mime/i);
+    assert.match(jobGet.summary, /job states|job state/i);
     assert.match(jobGet.summary, /error codes|error\.code/i);
     assert.match(jobGet.summary, /Vision categories|findings categories/i);
     assert.match(jobGet.summary, /requiredCapability/i);
+    assert.match(jobGet.summary, /coverApplied/i);
     const jobCancel = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
     );
