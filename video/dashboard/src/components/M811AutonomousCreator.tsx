@@ -3515,7 +3515,9 @@ export function M811AutonomousCreator() {
                                   const skill =
                                     formatCreateSkillIdLabel(s.selectedSkillId) ||
                                     s.selectedSkillId;
-                                  const cap = String(s.requiredCapability || "").trim();
+                                  const cap =
+                                    formatCreateCapabilityLabel(s.requiredCapability) ||
+                                    String(s.requiredCapability || "").trim();
                                   return cap ? `${skill}: ${cap}` : skill;
                                 })
                                 .join(" · ")}`}
