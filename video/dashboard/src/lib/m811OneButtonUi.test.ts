@@ -972,7 +972,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 job status/);
-    assert.match(comp, /CREATE disabled — loading Valid 9:16 job status/);
+    assert.match(comp, /CREATE locked — loading Valid 9:16 job status/);
     assert.match(comp, /Submitting Valid 9:16 job/);
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
     assert.match(comp, /data-testid="m811-history-loading"/);

@@ -1009,7 +1009,7 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "CREATE disabled — Valid 9:16 jobs paused for maintenance"
                   : loadingStatus
-                    ? "CREATE disabled — loading Valid 9:16 job status"
+                    ? "CREATE locked — loading Valid 9:16 job status"
                     : submitting
                       ? "CREATE locked — submitting Valid 9:16 job request"
                       : isRunning
@@ -1020,7 +1020,7 @@ export function M811AutonomousCreator() {
                 isMaintenance
                   ? "Valid 9:16 jobs paused for maintenance"
                   : loadingStatus
-                    ? "Loading Valid 9:16 job status…"
+                    ? "Loading Valid 9:16 job status — CREATE locked…"
                     : submitting
                       ? "Submitting Valid 9:16 job — CREATE locked until this request finishes…"
                       : isRunning
@@ -1051,7 +1051,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
                 <span data-testid="m811-create-loading-hint" className="text-slate-300 font-medium">
-                  Loading Valid 9:16 job status…
+                  Loading Valid 9:16 job status — CREATE locked…
                 </span>
               </>
             ) : submitting ? (
