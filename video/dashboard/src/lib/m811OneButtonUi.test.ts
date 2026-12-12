@@ -1046,7 +1046,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /createDefaults\?\.skillsAvailableCount \?\?[\s\S]*?skillsAvailableCount \?\?[\s\S]*?17/
     );
     assert.match(comp, /data-testid="m811-create-skills-count"/);
-    assert.match(comp, /title="Valid 9:16 skills available on this host"/);
+    assert.match(
+      comp,
+      /title="Valid 9:16 skills available for CREATE routing on this host \(count\/17 catalog slots\)"/
+    );
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
       comp,
@@ -1521,6 +1524,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create skills-count pill titles CREATE routing honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 skills available for CREATE routing on this host \(count\/17 catalog slots\)/
+    );
+    assert.match(comp, /data-testid="m811-create-skills-count"/);
   });
 
   it("Create default-audio pill titles createDefaults honesty", () => {

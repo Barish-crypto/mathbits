@@ -1211,7 +1211,7 @@ export function M811AutonomousCreator() {
           <span
             data-testid="m811-create-skills-count"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-            title="Valid 9:16 skills available on this host"
+            title="Valid 9:16 skills available for CREATE routing on this host (count/17 catalog slots)"
           >
             Valid 9:16 skills:{" "}
             <strong className="text-white">
