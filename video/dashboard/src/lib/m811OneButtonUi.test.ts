@@ -432,4 +432,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Starting Viral STEM Create \(topic → research → render\)/);
     assert.match(comp, /CREATE disabled — Viral STEM Create paused for maintenance/);
   });
+
+  it("Create applies createDefaults from error.details so pool pills refresh on failure", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /error\?\.details\?\.createDefaults/);
+    assert.match(comp, /errorDefaults/);
+    assert.match(comp, /createDefaults: errorDefaults/);
+  });
 });

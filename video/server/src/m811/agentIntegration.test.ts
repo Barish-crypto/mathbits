@@ -445,6 +445,24 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(create.summary, /Viral STEM/i);
     assert.match(create.summary, /voice\+music/i);
     assert.match(create.summary, /createDefaults/);
+    assert.match(create.summary, /success and failure/i);
+  });
+
+  it("Create route echoes createDefaults on failure and uses Viral STEM maintenance copy", async () => {
+    const fs = await import("node:fs");
+    const path = await import("node:path");
+    const { fileURLToPath } = await import("node:url");
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const routeSrc = fs.readFileSync(
+      path.join(here, "../m69/routes/experienceCreatorRoutes.ts"),
+      "utf8"
+    );
+    assert.match(routeSrc, /TOPIC_POOL_EXHAUSTED/);
+    assert.match(routeSrc, /Still echo createDefaults on failure/);
+    assert.match(
+      routeSrc,
+      /Viral STEM Create is paused for maintenance/
+    );
   });
 
   it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {

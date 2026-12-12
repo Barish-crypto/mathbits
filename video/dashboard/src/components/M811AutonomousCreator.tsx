@@ -517,8 +517,15 @@ export function M811AutonomousCreator() {
           reason: string;
           createDefaults?: M811StatusPayload["createDefaults"];
         };
-        error?: { message?: string };
+        error?: {
+          message?: string;
+          details?: { createDefaults?: M811StatusPayload["createDefaults"] };
+        };
       };
+      const errorDefaults = json.error?.details?.createDefaults;
+      if (errorDefaults) {
+        setStatusData((prev) => (prev ? { ...prev, createDefaults: errorDefaults } : prev));
+      }
       if (!res.ok || !json.success || !json.data?.job) {
         if (res.status === 429) {
           throw new Error(

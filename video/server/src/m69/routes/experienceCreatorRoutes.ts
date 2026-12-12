@@ -13,7 +13,7 @@ export function getMaintenanceMessage(): string {
   const custom = String(process.env.MAINTENANCE_MESSAGE ?? "").trim();
   return (
     custom ||
-    "Hệ thống đang trong chế độ bảo trì (Maintenance Mode). Tạm khóa tạo video mới."
+    "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back."
   );
 }
 
@@ -734,7 +734,16 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       const createDefaults = svc.getStatus(user.id).createDefaults;
       sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
     } catch (err) {
-      sendErr("INTERNAL_ERROR", err instanceof Error ? err.message : "Autonomous creation failed", {});
+      const msg = err instanceof Error ? err.message : "Autonomous creation failed";
+      const code = /TOPIC_POOL_EXHAUSTED/i.test(msg) ? "TOPIC_POOL_EXHAUSTED" : "INTERNAL_ERROR";
+      let createDefaults: unknown;
+      try {
+        createDefaults = getSharedM811AutonomousCreator().getStatus(user.id).createDefaults;
+      } catch {
+        createDefaults = undefined;
+      }
+      // Still echo createDefaults on failure so /create pool pills stay honest.
+      sendErr(code, msg, createDefaults ? { createDefaults } : {});
     }
     return true;
   }
