@@ -130,6 +130,44 @@ export function isCreateViralMixLaneEmpty(remaining?: {
   );
 }
 
+/** Human Viral STEM pipeline stage label for Create progress / error meta. */
+export function formatCreatePipelineStageLabel(stage?: string | null): string | null {
+  const id = String(stage || "").trim();
+  if (!id) return null;
+  switch (id) {
+    case "QUEUED":
+      return "Queue Viral STEM Create";
+    case "SELECTING_TOPIC":
+      return "Pick Viral STEM topic";
+    case "RESEARCHING":
+      return "Viral STEM research & fact-check";
+    case "PLANNING":
+      return "Viral STEM script & skills";
+    case "GENERATING":
+      return "Viral STEM simulate & graphics";
+    case "COMPOSING":
+      return "Compose Viral STEM 9:16 scenes";
+    case "VALIDATING":
+      return "Viral STEM M8.8 quality gate";
+    case "REPAIRING":
+      return "Viral STEM auto-repair";
+    case "RENDERING":
+      return "Render Viral STEM 60 FPS · Voice+Music";
+    case "EXPORTING":
+      return "Package Viral STEM experience";
+    case "SAVING":
+      return "Viral STEM frame QA & knowledge";
+    case "COMPLETED":
+      return "Viral STEM complete";
+    case "FAILED":
+      return "Viral STEM failed";
+    case "CANCELLED":
+      return "Viral STEM cancelled";
+    default:
+      return id.replace(/_/g, " ");
+  }
+}
+
 /** Humanize CREATE/status/job-poll HTTP and catch failures for notice strip. */
 export function formatCreateHttpNotice(params: {
   context: "create" | "status" | "job_poll";

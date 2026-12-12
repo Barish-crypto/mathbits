@@ -9,6 +9,7 @@ import {
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreatePipelineStageLabel,
   formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
@@ -25,6 +26,7 @@ export {
   formatCreateDedupeNotice,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreatePipelineStageLabel,
   formatCreateStartedNotice,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
@@ -345,20 +347,26 @@ const ACTIVE_STATES = new Set<M811JobState>([
   "SAVING",
 ]);
 
-const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
-  { id: "QUEUED", label: "Queue Viral STEM Create" },
-  { id: "SELECTING_TOPIC", label: "Pick Viral STEM topic" },
-  { id: "RESEARCHING", label: "Viral STEM research & fact-check" },
-  { id: "PLANNING", label: "Viral STEM script & skills" },
-  { id: "GENERATING", label: "Viral STEM simulate & graphics" },
-  { id: "COMPOSING", label: "Compose Viral STEM 9:16 scenes" },
-  { id: "VALIDATING", label: "Viral STEM M8.8 quality gate" },
-  { id: "REPAIRING", label: "Viral STEM auto-repair" },
-  { id: "RENDERING", label: "Render Viral STEM 60 FPS · Voice+Music" },
-  { id: "EXPORTING", label: "Package Viral STEM experience" },
-  { id: "SAVING", label: "Viral STEM frame QA & knowledge" },
-  { id: "COMPLETED", label: "Viral STEM complete" },
-];
+const PIPELINE_STAGE_IDS = [
+  "QUEUED",
+  "SELECTING_TOPIC",
+  "RESEARCHING",
+  "PLANNING",
+  "GENERATING",
+  "COMPOSING",
+  "VALIDATING",
+  "REPAIRING",
+  "RENDERING",
+  "EXPORTING",
+  "SAVING",
+  "COMPLETED",
+] as const satisfies ReadonlyArray<M811JobState>;
+
+const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> =
+  PIPELINE_STAGE_IDS.map((id) => ({
+    id,
+    label: formatCreatePipelineStageLabel(id) || id,
+  }));
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
@@ -1387,7 +1395,7 @@ export function M811AutonomousCreator() {
                     ? "Viral STEM pool needs a moment — no fresh unused topic right now"
                     : "No unused topics left in the catalog (duplicate-safe)"
                   : `Viral STEM failed at ${
-                      PIPELINE_STAGES.find((s) => s.id === currentJob.error!.stage)?.label ||
+                      formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage
                     } (${currentJob.error.code})`}
               </div>
@@ -3226,7 +3234,7 @@ export function M811AutonomousCreator() {
                               title={`Viral STEM error stage ${item.error.stage || "unknown"} · ${item.error.code || "no code"}`}
                             >
                               Viral STEM failed at{" "}
-                              {PIPELINE_STAGES.find((s) => s.id === item.error!.stage)?.label ||
+                              {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "unknown"}
                               {item.error.code ? ` · ${item.error.code}` : ""}

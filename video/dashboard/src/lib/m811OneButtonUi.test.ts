@@ -170,7 +170,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /musicAttribution\?\.creditLine/);
     // M8.11 60 FPS + Unified Content Verifier + Grok Vision QA + TikTok Auto-Publish status strip
     assert.doesNotMatch(comp, /30\s*fps/i, "Must not reference hardcoded 30fps");
-    assert.match(comp, /60 FPS/);
+    assert.match(readSrc("lib/createUiLabels.ts"), /60 FPS/);
+    assert.match(comp, /formatCreatePipelineStageLabel/);
     assert.match(comp, /data-testid="m811-verification-publish-strip"/);
     assert.match(comp, /data-testid="m811-unified-verifier-card"/);
     assert.match(comp, /data-testid="m811-grok-vision-qa-card"/);
@@ -307,7 +308,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateStartedNotice(null),
       /selecting topic/
     );
-    const { formatCreateHttpNotice } = await import("./createUiLabels.js");
+    const { formatCreateHttpNotice, formatCreatePipelineStageLabel } = await import(
+      "./createUiLabels.js"
+    );
+    assert.equal(
+      formatCreatePipelineStageLabel("RENDERING"),
+      "Render Viral STEM 60 FPS · Voice+Music"
+    );
+    assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM failed");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -569,24 +577,27 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /Voice \+ Music by default/);
-    assert.match(comp, /Pick Viral STEM topic/);
-    assert.match(comp, /Viral STEM research & fact-check/);
-    assert.match(comp, /Viral STEM script & skills/);
-    assert.match(comp, /Viral STEM simulate & graphics/);
-    assert.match(comp, /Compose Viral STEM 9:16 scenes/);
-    assert.match(comp, /Viral STEM M8\.8 quality gate/);
-    assert.match(comp, /Viral STEM auto-repair/);
-    assert.match(comp, /Render Viral STEM 60 FPS · Voice\+Music/);
-    assert.match(comp, /Package Viral STEM experience/);
-    assert.match(comp, /Viral STEM frame QA & knowledge/);
-    assert.match(comp, /Viral STEM complete/);
+    assert.match(comp, /formatCreatePipelineStageLabel/);
+    assert.match(comp, /PIPELINE_STAGE_IDS/);
+    const stageLabels = readSrc("lib/createUiLabels.ts");
+    assert.match(stageLabels, /Pick Viral STEM topic/);
+    assert.match(stageLabels, /Viral STEM research & fact-check/);
+    assert.match(stageLabels, /Viral STEM script & skills/);
+    assert.match(stageLabels, /Viral STEM simulate & graphics/);
+    assert.match(stageLabels, /Compose Viral STEM 9:16 scenes/);
+    assert.match(stageLabels, /Viral STEM M8\.8 quality gate/);
+    assert.match(stageLabels, /Viral STEM auto-repair/);
+    assert.match(stageLabels, /Render Viral STEM 60 FPS · Voice\+Music/);
+    assert.match(stageLabels, /Package Viral STEM experience/);
+    assert.match(stageLabels, /Viral STEM frame QA & knowledge/);
+    assert.match(stageLabels, /Viral STEM complete/);
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /data-testid="m811-create-stage-detail"/);
     assert.match(comp, /Viral STEM stage:/);
     assert.match(comp, /currentStageDetail/);
     assert.doesNotMatch(
-      comp,
-      /label: "Chọn chủ đề STEM"/,
+      stageLabels,
+      /Chọn chủ đề STEM/,
       "SELECTING_TOPIC must say Viral STEM, not generic STEM"
     );
     assert.doesNotMatch(
@@ -644,7 +655,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
     assert.match(comp, /Viral STEM error · stage/);
-    assert.match(comp, /PIPELINE_STAGES\.find\(\(s\) => s\.id === currentJob\.error!\.stage\)/);
+    assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /env M811_TIKTOK_AUTO_PUBLISH is off/);
     assert.match(comp, /fresh run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
@@ -937,10 +948,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);
-    assert.match(
-      comp,
-      /PIPELINE_STAGES\.find\(\(s\) => s\.id === item\.error!\.stage\)/
-    );
+    assert.match(comp, /formatCreatePipelineStageLabel\(item\.error\.stage\)/);
     assert.match(comp, /data-testid="m811-history-job-id"/);
     assert.match(comp, /Viral STEM job: \{item\.jobId\}/);
     assert.match(comp, /Viral STEM Create job id/);
