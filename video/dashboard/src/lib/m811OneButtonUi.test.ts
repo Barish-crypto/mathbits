@@ -382,6 +382,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateDomainLabel("mathematics"), "Mathematics");
     assert.equal(formatCreateDomainLabel("computer_science"), "Computer Science");
     assert.equal(formatCreateDomainLabel("linear_algebra"), "Linear Algebra");
+    const { formatCreateErrorCodeLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateErrorCodeLabel("TOPIC_POOL_EXHAUSTED"), "topic pool exhausted");
+    assert.equal(formatCreateErrorCodeLabel("VIDEO_RENDER_FAILED"), "MP4 render failed");
+    assert.equal(formatCreateErrorCodeLabel("QUALITY_GATE_BLOCKED"), "quality gate blocked");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -720,6 +724,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
+    assert.match(comp, /formatCreateErrorCodeLabel/);
     assert.match(comp, /Viral STEM error · stage/);
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
     assert.match(comp, /env M811_TIKTOK_AUTO_PUBLISH is off/);
@@ -1030,6 +1035,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(comp, /data-testid="m811-history-error"/);
     assert.match(comp, /data-testid="m811-history-error-meta"/);
+    assert.match(comp, /formatCreateErrorCodeLabel/);
     assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);

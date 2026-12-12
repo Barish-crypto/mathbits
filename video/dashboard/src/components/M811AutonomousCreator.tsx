@@ -11,6 +11,7 @@ import {
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
+  formatCreateErrorCodeLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -41,6 +42,7 @@ export {
   formatCreateContentFormatLabel,
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
+  formatCreateErrorCodeLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
@@ -1439,7 +1441,10 @@ export function M811AutonomousCreator() {
                   : `Viral STEM failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
                       currentJob.error.stage
-                    } (${currentJob.error.code})`}
+                    } (${
+                      formatCreateErrorCodeLabel(currentJob.error.code) ||
+                      currentJob.error.code
+                    })`}
               </div>
               <p>
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
@@ -1457,8 +1462,13 @@ export function M811AutonomousCreator() {
                 data-testid="m811-create-error-meta"
                 className="font-mono text-[11px] text-rose-300/70"
               >
-                Viral STEM error · stage {currentJob.error.stage} · code {currentJob.error.code} ·{" "}
-                {currentJob.error.recoverable ? "recoverable" : "not recoverable"}
+                Viral STEM error · stage{" "}
+                {formatCreatePipelineStageLabel(currentJob.error.stage) ||
+                  currentJob.error.stage}{" "}
+                · code{" "}
+                {formatCreateErrorCodeLabel(currentJob.error.code) ||
+                  currentJob.error.code}{" "}
+                · {currentJob.error.recoverable ? "recoverable" : "not recoverable"}
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
@@ -3434,13 +3444,26 @@ export function M811AutonomousCreator() {
                             <p
                               data-testid="m811-history-error-meta"
                               className="font-mono text-[10px] text-rose-200/70"
-                              title={`Viral STEM error stage ${item.error.stage || "unknown"} · ${item.error.code || "no code"}`}
+                              title={`Viral STEM error stage ${
+                                formatCreatePipelineStageLabel(item.error.stage) ||
+                                item.error.stage ||
+                                "unknown"
+                              } · ${
+                                formatCreateErrorCodeLabel(item.error.code) ||
+                                item.error.code ||
+                                "no code"
+                              }`}
                             >
                               Viral STEM failed at{" "}
                               {formatCreatePipelineStageLabel(item.error.stage) ||
                                 item.error.stage ||
                                 "unknown"}
-                              {item.error.code ? ` · ${item.error.code}` : ""}
+                              {item.error.code
+                                ? ` · ${
+                                    formatCreateErrorCodeLabel(item.error.code) ||
+                                    item.error.code
+                                  }`
+                                : ""}
                               {item.error.recoverable
                                 ? " · recoverable — rerun CREATE"
                                 : " · not recoverable"}

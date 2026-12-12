@@ -520,6 +520,49 @@ export function formatCreateJobErrorMessage(
   return raw;
 }
 
+/** Short human label for Create error.code in meta strips (keep codes readable, not raw SCREAMING). */
+export function formatCreateErrorCodeLabel(code?: string | null): string | null {
+  const raw = String(code || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase().replace(/\s+/g, "_");
+  if (key === "TOPIC_POOL_EXHAUSTED") return "topic pool exhausted";
+  if (key === "QUALITY_GATE_BLOCKED" || key === "MISSING_QUALITY_REPORT") {
+    return "quality gate blocked";
+  }
+  if (key === "SUBTITLE_COMPOUND_UNRESOLVED") return "subtitle repair failed";
+  if (key === "VIDEO_RENDER_FAILED") return "MP4 render failed";
+  if (key === "GROK_VISION_QA_BLOCKED") return "Vision QA blocked";
+  if (key === "RECOVERY_BACKEND_RESTART") return "backend restart recovery";
+  if (key === "AUTONOMOUS_EXECUTION_FAILED") return "pipeline execution failed";
+  if (key === "M811_TENANT_LOCK_BUSY" || key === "TENANT_LOCK_BUSY") {
+    return "create already running";
+  }
+  if (key === "M811_RETRY_LIMIT_EXCEEDED" || key === "RETRY_LIMIT_EXCEEDED") {
+    return "retry limit reached";
+  }
+  if (key === "M811_RETRY_NOT_ALLOWED" || key === "RETRY_NOT_ALLOWED") {
+    return "retry not allowed";
+  }
+  if (key === "CORE_GENERATION_FAILED") return "core generation failed";
+  if (key === "M811_JOB_NOT_FOUND" || key === "JOB_NOT_FOUND") return "job not found";
+  if (
+    key === "M811_ARTIFACT_NOT_FOUND" ||
+    key === "M811_ARTIFACT_INVALID" ||
+    key === "M811_ARTIFACT_INVALID_OR_MISSING" ||
+    key === "M811_VIDEO_NOT_AVAILABLE"
+  ) {
+    return "artifact missing/invalid";
+  }
+  if (key === "UNIFIED_VERIFICATION_BLOCKED" || key === "CONTENT_VERIFIER_BLOCKED") {
+    return "content verifier blocked";
+  }
+  if (key === "EXPORT_PACKAGE_FAILED" || key === "OFFLINE_PACKAGE_FAILED") {
+    return "export package failed";
+  }
+  if (key === "CANCELLED_BY_REQUEST" || key === "JOB_CANCELLED") return "cancelled";
+  return raw.replace(/_/g, " ").toLowerCase();
+}
+
 /** Human label for Create topic source priority (hide internal queue codes). */
 export function formatCreateTopicSourceLabel(source?: string | null): string | null {
   const s = String(source || "").trim();
