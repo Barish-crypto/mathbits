@@ -2561,6 +2561,34 @@ export function M811AutonomousCreator() {
                           >
                             {itemAudioLabel}
                           </span>
+                          {item.musicAttribution?.title && (
+                            <span
+                              data-testid="m811-history-music"
+                              className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
+                              title={
+                                item.musicAttribution.license
+                                  ? `Viral STEM license: ${item.musicAttribution.license}`
+                                  : "Viral STEM music attribution"
+                              }
+                            >
+                              Viral STEM music: {item.musicAttribution.title}
+                              {item.musicAttribution.provider
+                                ? ` · ${item.musicAttribution.provider}`
+                                : ""}
+                            </span>
+                          )}
+                          {item.skillRouting?.length > 0 && (
+                            <span
+                              data-testid="m811-history-skills"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                              title={item.skillRouting
+                                .slice(0, 4)
+                                .map((s) => s.selectedSkillId)
+                                .join(" · ")}
+                            >
+                              Viral STEM skills: {item.skillRouting.length}
+                            </span>
+                          )}
                         </div>
 
                         {item.error && (
