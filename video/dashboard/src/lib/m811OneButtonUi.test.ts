@@ -292,7 +292,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.ok(!fs.existsSync(path.join(srcRoot, "app/visual/page.tsx")));
   });
 
-  it("Root layout metadata names Viral STEM Voice+Music (not music-only-only)", () => {
+  it("Root layout metadata names Valid 9:16 Voice+Music (not music-only-only)", () => {
     const layout = readSrc("app/layout.tsx");
     assert.match(layout, /Valid 9:16 job/);
     assert.match(layout, /Voice \+ Music/);
@@ -1145,7 +1145,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
   });
 
-  it("/create layout metadata names Viral STEM Create", () => {
+  it("/create layout metadata names Valid 9:16 Create", () => {
     const layout = readSrc("app/create/layout.tsx");
     assert.match(layout, /Valid 9:16 job — MathBits/);
     assert.match(layout, /One-click Valid 9:16 job/);
