@@ -21,10 +21,10 @@ export function formatCreateAudioLabel(params: {
     !voiceFellBack &&
     (params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC");
   const base = voiceFellBack
-    ? "Valid 9:16 Voice fallback · Music Only"
+    ? "Valid 9:16 CREATE Voice fallback · Music Only"
     : voice
-      ? "Valid 9:16 Voice + Music"
-      : "Valid 9:16 Music Only · No Voice";
+      ? "Valid 9:16 CREATE Voice + Music"
+      : "Valid 9:16 CREATE Music Only · No Voice";
   const title = (params.trackTitle || "").trim();
   const provider = (params.provider || "").trim();
   if (title && provider) return `${base} — ${title} (${provider})`;
@@ -745,8 +745,8 @@ export function formatCreateErrorCodeLabel(code?: string | null): string | null 
 export function formatCreateTopicSourceLabel(source?: string | null): string | null {
   const s = String(source || "").trim();
   if (!s) return null;
-  if (s === "CONFIGURED_SERIES") return "Valid 9:16 curated";
-  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Valid 9:16 catalog";
+  if (s === "CONFIGURED_SERIES") return "Valid 9:16 CREATE curated";
+  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Valid 9:16 CREATE catalog";
   if (s === "USER_TOPIC_QUEUE") return "User topic queue";
   if (s === "SAVED_BACKLOG") return "Saved backlog";
   if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";

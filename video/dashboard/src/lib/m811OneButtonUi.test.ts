@@ -317,10 +317,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateContentFormatLabel,
     } = await import("./createUiLabels.js");
 
-    assert.equal(formatCreateAudioLabel({}), "Valid 9:16 Music Only · No Voice");
+    assert.equal(formatCreateAudioLabel({}), "Valid 9:16 CREATE Music Only · No Voice");
     assert.equal(
       formatCreateAudioLabel({ audioMode: "voice_and_music" }),
-      "Valid 9:16 Voice + Music"
+      "Valid 9:16 CREATE Voice + Music"
     );
     assert.equal(
       formatCreateAudioLabel({
@@ -328,7 +328,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         trackTitle: "Orbit Pulse",
         provider: "local",
       }),
-      "Valid 9:16 Voice + Music — Orbit Pulse (local)"
+      "Valid 9:16 CREATE Voice + Music — Orbit Pulse (local)"
     );
     assert.equal(
       formatCreateAudioLabel({
@@ -337,7 +337,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         status: "DEGRADED_OPTIONAL_AUDIO",
         trackTitle: "Orbit Pulse",
       }),
-      "Valid 9:16 Voice fallback · Music Only — Orbit Pulse"
+      "Valid 9:16 CREATE Voice fallback · Music Only — Orbit Pulse"
     );
     assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Valid 9:16 CREATE Myth vs Fact");
     assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Valid 9:16 CREATE Quiz Reveal");
@@ -601,8 +601,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
       /Valid 9:16 CREATE was cancelled.*ready for a new job/
     );
-    assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Valid 9:16 curated");
-    assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Valid 9:16 catalog");
+    assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Valid 9:16 CREATE curated");
+    assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Valid 9:16 CREATE catalog");
     assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
     assert.equal(formatCreateTopicSourceLabel(null), null);
     assert.equal(
