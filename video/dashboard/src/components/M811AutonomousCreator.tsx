@@ -2689,7 +2689,7 @@ export function M811AutonomousCreator() {
           <summary className="flex flex-wrap items-center justify-between gap-3 cursor-pointer list-none select-none [&::-webkit-details-marker]:hidden">
             <div>
               <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300 group-hover:text-white transition">
-                Recent Viral STEM Creates · Video Gallery
+                Recent Viral STEM Jobs · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
                 Verified Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
