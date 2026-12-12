@@ -912,7 +912,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateHttpNotice/);
     assert.match(
       labels,
-      /Viral STEM Create requires sign-in — refresh the session, then press CREATE for a fresh job/
+      /Viral STEM job requires sign-in — refresh the session, then press CREATE for a fresh job/
     );
     assert.match(
       labels,
