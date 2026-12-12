@@ -168,6 +168,46 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   }
 }
 
+/** Compact Create job.state label for pills (no Viral STEM prefix — UI already has it). */
+export function formatCreateJobStateLabel(state?: string | null): string | null {
+  const id = String(state || "").trim().toUpperCase();
+  if (!id) return null;
+  switch (id) {
+    case "IDLE":
+      return "Idle";
+    case "QUEUED":
+      return "Queued";
+    case "SELECTING_TOPIC":
+      return "Selecting topic";
+    case "RESEARCHING":
+      return "Researching";
+    case "PLANNING":
+      return "Planning";
+    case "GENERATING":
+      return "Generating";
+    case "COMPOSING":
+      return "Composing";
+    case "VALIDATING":
+      return "Validating";
+    case "REPAIRING":
+      return "Repairing";
+    case "RENDERING":
+      return "Rendering";
+    case "EXPORTING":
+      return "Exporting";
+    case "SAVING":
+      return "Saving";
+    case "COMPLETED":
+      return "Completed";
+    case "FAILED":
+      return "Failed";
+    case "CANCELLED":
+      return "Cancelled";
+    default:
+      return id.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+}
+
 /** Humanize artifact validationStatus for Create download honesty. */
 export function formatCreateValidationStatusLabel(
   status?: string | null

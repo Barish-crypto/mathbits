@@ -19,6 +19,7 @@ import {
   formatCreateVisionFindingCategoryLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreateJobStateLabel,
   formatCreateLanguageLabel,
   formatCreateMimeTypeLabel,
   formatCreateModelEngineLabel,
@@ -56,6 +57,7 @@ export {
   formatCreateVisionFindingCategoryLabel,
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
+  formatCreateJobStateLabel,
   formatCreateLanguageLabel,
   formatCreateMimeTypeLabel,
   formatCreateModelEngineLabel,
@@ -1409,7 +1411,8 @@ export function M811AutonomousCreator() {
                       : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
                 }`}
               >
-                Viral STEM · {currentJob.state}
+                Viral STEM ·{" "}
+                {formatCreateJobStateLabel(currentJob.state) || currentJob.state}
               </span>
             </div>
           </div>
@@ -3185,7 +3188,8 @@ export function M811AutonomousCreator() {
                                     : "border-cyan-800/70 bg-cyan-950/40 text-cyan-300"
                               }`}
                             >
-                              Viral STEM · {item.state}
+                              Viral STEM ·{" "}
+                              {formatCreateJobStateLabel(item.state) || item.state}
                             </span>
                           </div>
                         </div>

@@ -76,7 +76,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create Routes/);
     assert.match(comp, /Viral STEM · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Viral STEM M8\.8 ·/);
-    assert.match(comp, /Viral STEM · \{currentJob\.state\}/);
+    assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Viral STEM completed in/);
     assert.match(comp, /data-testid="m811-create-performance"/);
     assert.match(comp, /data-testid="m811-create-stage-durations"/);
@@ -351,6 +351,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateQaStatusLabel("PASS"), "Passed");
     assert.equal(formatCreateQaStatusLabel("WARN"), "Warning");
     assert.equal(formatCreateQaStatusLabel("BLOCKED"), "Blocked");
+    const { formatCreateJobStateLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateJobStateLabel("SELECTING_TOPIC"), "Selecting topic");
+    assert.equal(formatCreateJobStateLabel("COMPLETED"), "Completed");
+    assert.equal(formatCreateJobStateLabel("FAILED"), "Failed");
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid");
     assert.equal(formatCreateValidationStatusLabel("INVALID"), "Invalid");
@@ -1019,7 +1023,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /verifier issues/);
     assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
     assert.match(comp, /Viral STEM verified:/);
-    assert.match(comp, /Viral STEM · \{item\.state\}/);
+    assert.match(comp, /formatCreateJobStateLabel\(item\.state\)/);
     assert.match(comp, /Viral STEM format:/);
     assert.match(comp, /Viral STEM source:/);
     assert.match(comp, /data-testid="m811-create-topic-language"/);
