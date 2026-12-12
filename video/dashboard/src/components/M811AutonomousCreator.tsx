@@ -1145,7 +1145,7 @@ export function M811AutonomousCreator() {
                   }`}
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
-            Viral STEM completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
+            Valid 9:16 completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-total-jobs"
