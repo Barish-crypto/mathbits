@@ -573,6 +573,9 @@ export function M811AutonomousCreator() {
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
   );
+  const audioDegraded =
+    currentJob?.audioSubtitleStatus?.status === "DEGRADED_OPTIONAL_AUDIO" ||
+    /Voice fallback/i.test(activeAudioLabel);
 
   return (
     <div data-testid="m811-autonomous-page" className="mx-auto max-w-5xl space-y-8 py-4 sm:py-6 text-slate-100 ku-fade-in">
@@ -690,7 +693,7 @@ export function M811AutonomousCreator() {
                   ? "CREATE disabled during maintenance mode"
                   : isRunning
                     ? `CREATE running: ${currentStageLabel}`
-                    : "CREATE autonomous educational video (shortcut: C)"
+                    : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
@@ -772,7 +775,11 @@ export function M811AutonomousCreator() {
           </span>
           <span
             data-testid="m811-create-audio-pill"
-            className="rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300"
+            className={
+              audioDegraded
+                ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
+                : "rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300"
+            }
           >
             Audio: {activeAudioLabel}
           </span>
@@ -983,8 +990,15 @@ export function M811AutonomousCreator() {
                       <strong>Models Executed:</strong>{" "}
                       {currentJob.modelsExecuted.map((m) => `${m.engine}:${m.modelId}`).join(", ") || "—"}
                     </p>
-                    {currentMusic && (
-                      <div className="rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200">
+                    {(currentMusic || audioDegraded) && (
+                      <div
+                        data-testid="m811-create-result-audio"
+                        className={
+                          audioDegraded
+                            ? "rounded-lg border border-amber-700/50 bg-amber-950/35 px-3 py-2 text-amber-200"
+                            : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200"
+                        }
+                      >
                         <strong>Audio:</strong> {activeAudioLabel}
                       </div>
                     )}

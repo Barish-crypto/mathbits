@@ -282,4 +282,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM 9:16 \(Voice \+ Music\)/);
     assert.match(comp, /Viral STEM 9:16 · Voice \+ Music/);
   });
+
+  it("Create ambers audio UI when voice falls back and updates CREATE aria-label", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /audioDegraded/);
+    assert.match(comp, /DEGRADED_OPTIONAL_AUDIO/);
+    assert.match(comp, /data-testid="m811-create-result-audio"/);
+    assert.match(comp, /CREATE Viral STEM 9:16 video with Voice and Music/);
+    assert.doesNotMatch(
+      comp,
+      /CREATE autonomous educational video \(shortcut: C\)/,
+      "aria-label must name Viral STEM Voice and Music"
+    );
+  });
 });
