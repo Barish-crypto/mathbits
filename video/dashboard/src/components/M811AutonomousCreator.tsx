@@ -2816,8 +2816,8 @@ export function M811AutonomousCreator() {
               >
                 <p className="text-sm font-medium text-slate-300">No Valid 9:16 CREATE jobs yet</p>
                 <p className="text-xs text-slate-500">
-                  Press CREATE or C above to pick a Valid 9:16 topic, research and verify facts, then produce a Valid
-                  9:16 MP4 (Voice + Music by default).
+                  Press CREATE or C above to pick a Valid 9:16 CREATE topic, research and verify facts, then produce a
+                  Valid 9:16 CREATE MP4 (Voice + Music by default).
                 </p>
                 {statusData?.createDefaults && (
                   <p
