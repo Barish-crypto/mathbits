@@ -1007,6 +1007,15 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.match(out, /SUPERCONDUCTIVITY_REGRESSION_OK/);
   });
 
+  it("astronomy curated specs sharing viral diagrams avoid ASCII '~' before digits", () => {
+    for (const id of ["neutron_star_pulsar", "cosmic_microwave_background"]) {
+      const spec = CURATED_STEM_REGISTRY.find((s) => s.id === id);
+      assert.ok(spec, `missing curated spec ${id}`);
+      const blob = JSON.stringify(spec);
+      assert.ok(!/~\d/.test(blob), `${id} still has ASCII '~' before a digit (use ≈)`);
+    }
+  });
+
   it("VIRAL FORMATS STATIC AUDIT (24 topics: 11 myth + 6 quiz + 7 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");

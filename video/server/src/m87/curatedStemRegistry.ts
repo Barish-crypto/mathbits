@@ -1034,7 +1034,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /pulsar|(?:neutron\s*star|sao\s*neutron)(?!.*(?:teaspoon|th[iì]a|110\s*m))/i,
     domain: "astronomy",
     keyFormula: "KEY: L = I · ω = Hằng số  |  R ≈ 10–12 km, M ≈ 1.4–2 M_Sun, quay tới 716 vòng/s",
-    statPills: [["BÁN KÍNH", "~10 – 12 km"], ["MẬT ĐỘ", "~10¹⁴ g/cm³"], ["TỐC ĐỘ QUAY", "Lên tới 716 Hz"]],
+    statPills: [["BÁN KÍNH", "≈ 10 – 12 km"], ["MẬT ĐỘ", "≈ 10¹⁴ g/cm³"], ["TỐC ĐỘ QUAY", "Lên tới 716 Hz"]],
     scenes: [
       {
         title: "1. Nén khối lượng lớn hơn Mặt Trời vào quả cầu rộng 20 km!",
@@ -1046,7 +1046,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "2. Bảo toàn mô-men động lượng: Quay 700 vòng mỗi giây!",
         purpose: "Bán kính thu nhỏ hàng trăm nghìn lần nên tốc độ quay tăng vọt như vận động viên trượt băng.",
         script: "Giống vận động viên trượt băng khép tay lại, lõi sao thu nhỏ trăm nghìn lần nên xoay tít tới 716 vòng mỗi giây — quét hai chùm sóng vô tuyến như ngọn hải đăng!",
-        cards: ["Bảo toàn mô-men động lượng: I₁·ω₁ = I₂·ω₂", "Từ trường cực mạnh (~10⁸–10¹⁵ Gauss) phóng 2 tia bức xạ ở cực", "Trục từ lệch trục quay => chớp nhịp đều đặn về Trái Đất"],
+        cards: ["Bảo toàn mô-men động lượng: I₁·ω₁ = I₂·ω₂", "Từ trường cực mạnh (≈ 10⁸–10¹⁵ Gauss) phóng 2 tia bức xạ ở cực", "Trục từ lệch trục quay => chớp nhịp đều đặn về Trái Đất"],
       },
       {
         title: "3. Đồng hồ vũ trụ chính xác ngang đồng hồ nguyên tử!",
@@ -1061,7 +1061,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     match: /cosmic\s*microwave|big\s*bang/i,
     domain: "astronomy",
     keyFormula: "KEY: T_CMB = 2.725 K  |  Phát ra lúc t ≈ 380,000 năm (z ≈ 1100)",
-    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "~10⁻⁵ (Mầm thiên hà)"]],
+    statPills: [["NHIỆT ĐỘ NAY", "2.725 K (-270.4°C)"], ["THỜI ĐIỂM", "380.000 năm sau BB"], ["ĐỘ LỆCH ΔT/T", "≈ 10⁻⁵ (Mầm thiên hà)"]],
     scenes: [
       {
         title: "1. Bức ảnh 'em bé' của vũ trụ lúc mới 380.000 năm tuổi!",
@@ -1079,7 +1079,7 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         title: "3. Gợn sóng 1 phần 100.000 là hạt giống của mọi thiên hà!",
         purpose: "Chênh lệch nhiệt độ tí hon ΔT/T ≈ 10⁻⁵ cho biết thành phần vật chất của vũ trụ.",
         script: "Những đốm xanh–đỏ trên bản đồ CMB chỉ lệch vài chục phần triệu độ, nhưng chính chúng là hạt giống hấp dẫn kết tụ thành mọi ngôi sao và dải Ngân Hà!",
-        cards: ["Độ bất đẳng hướng ΔT/T ≈ 10⁻⁵ tạo nên mạng lưới vũ trụ", "Tiết lộ vũ trụ gồm: ~5% thường, ~27% tối, ~68% năng lượng tối", "Bằng chứng vững chắc nhất cho mô hình Big Bang"],
+        cards: ["Độ bất đẳng hướng ΔT/T ≈ 10⁻⁵ tạo nên mạng lưới vũ trụ", "Tiết lộ vũ trụ gồm: ≈ 5% thường, ≈ 27% tối, ≈ 68% năng lượng tối", "Bằng chứng vững chắc nhất cho mô hình Big Bang"],
       },
     ],
   },
