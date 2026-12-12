@@ -236,8 +236,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-singularity-card"/);
     assert.match(comp, /\/api\/v1\/singularity\/status/);
     assert.match(comp, /Valid 9:16 CREATE singularity planner/);
-    assert.match(comp, /Need product URL/);
-    assert.match(comp, /Product URL set/);
+    assert.match(comp, /CREATE needs product URL/);
+    assert.match(comp, /CREATE product URL set/);
+    assert.match(comp, /Valid 9:16 CREATE Funnel \(Mode 1\)/);
+    assert.match(comp, /Valid 9:16 CREATE SaaS \(Mode 3\)/);
     assert.match(comp, /Valid 9:16 CREATE Stripe/);
     assert.match(comp, /Valid 9:16 CREATE credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM credits remaining/);
@@ -2153,8 +2155,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 CREATE funnel Mode 1 has a product URL configured for click-out/);
     assert.match(comp, /Valid 9:16 CREATE funnel Mode 1 needs a product URL before click-out revenue can record/);
-    assert.match(comp, /Product URL set/);
-    assert.match(comp, /Need product URL/);
+    assert.match(comp, /CREATE product URL set/);
+    assert.match(comp, /CREATE needs product URL/);
+    assert.match(comp, /Valid 9:16 CREATE Funnel \(Mode 1\)/);
+    assert.match(comp, /Valid 9:16 CREATE SaaS \(Mode 3\)/);
   });
 
   it("Create singularity pill titles armed vs braked honesty", () => {
