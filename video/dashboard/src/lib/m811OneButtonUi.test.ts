@@ -412,6 +412,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateVisionFindingCategoryLabel("subtitle"), "Subtitle");
     assert.equal(formatCreateVisionFindingCategoryLabel("layout"), "Layout");
     assert.equal(formatCreateVisionFindingCategoryLabel("numeric"), "Numeric");
+    const { formatCreateMimeTypeLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateMimeTypeLabel("video/mp4"), "MP4");
+    assert.equal(formatCreateMimeTypeLabel("image/png"), "PNG");
+    assert.equal(formatCreateMimeTypeLabel("text/vtt"), "VTT");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1167,6 +1171,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /TikTok ok|TikTok blocked/);
     assert.match(comp, /formatCreateValidationStatusLabel/);
     assert.match(comp, /formatCreateArtifactKindLabel/);
+    assert.match(comp, /formatCreateMimeTypeLabel/);
     assert.match(comp, /formatCreateReleaseDecisionLabel/);
     assert.match(comp, /formatCreateVerifierLayerLabel/);
     assert.match(comp, /formatCreateSkillIdLabel/);

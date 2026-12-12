@@ -20,6 +20,7 @@ import {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
+  formatCreateMimeTypeLabel,
   formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
   formatCreateProviderPolicyLabel,
@@ -56,6 +57,7 @@ export {
   formatCreateHttpNotice,
   formatCreateJobErrorMessage,
   formatCreateLanguageLabel,
+  formatCreateMimeTypeLabel,
   formatCreateModelEngineLabel,
   formatCreatePipelineStageLabel,
   formatCreateProviderPolicyLabel,
@@ -2611,8 +2613,13 @@ export function M811AutonomousCreator() {
                           </span>{" "}
                           <span className="text-slate-500">
                             (
-                            {formatCreateArtifactKindLabel(art.kind) || art.kind} ·{" "}
-                            {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
+                            {formatCreateArtifactKindLabel(art.kind) || art.kind}
+                            {art.mimeType
+                              ? ` · ${
+                                  formatCreateMimeTypeLabel(art.mimeType) || art.mimeType
+                                }`
+                              : ""}{" "}
+                            · {formatBytes(art.bytes)} · sha256:{art.sha256.slice(0, 12)})
                           </span>
                         </div>
                         {art.validationStatus === "VALID" ? (

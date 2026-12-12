@@ -274,6 +274,28 @@ export function formatCreateCodecLabel(codec?: string | null): string | null {
   return raw.toUpperCase();
 }
 
+/** Humanize Create artifact mimeType for verified artifact lists. */
+export function formatCreateMimeTypeLabel(mimeType?: string | null): string | null {
+  const raw = String(mimeType || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase();
+  if (key === "video/mp4" || key === "video/mpeg4") return "MP4";
+  if (key === "image/png") return "PNG";
+  if (key === "image/jpeg" || key === "image/jpg") return "JPEG";
+  if (key === "image/webp") return "WebP";
+  if (key === "text/vtt" || key === "text/vtt; charset=utf-8") return "VTT";
+  if (key === "application/x-subrip" || key === "text/srt") return "SRT";
+  if (key === "audio/mpeg" || key === "audio/mp3") return "MP3";
+  if (key === "audio/wav" || key === "audio/x-wav") return "WAV";
+  if (key === "application/json") return "JSON";
+  if (key === "application/zip" || key === "application/x-zip-compressed") return "ZIP";
+  if (key.includes("/")) {
+    const subtype = key.split("/")[1]?.split(";")[0]?.trim();
+    if (subtype) return subtype.toUpperCase();
+  }
+  return raw;
+}
+
 /** Humanize Create artifact kind codes for verified artifact lists. */
 export function formatCreateArtifactKindLabel(kind?: string | null): string | null {
   const raw = String(kind || "").trim();
