@@ -991,6 +991,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "create", raw \}/);
     assert.match(labels, /PERMISSION_DENIED\|Viewers cannot trigger/);
+    assert.match(labels, /can view Viral STEM jobs but cannot press CREATE/);
     assert.match(labels, /sign in as owner\/admin/);
     assert.match(labels, /RESOURCE_UNAVAILABLE\|maintenance/);
   });
