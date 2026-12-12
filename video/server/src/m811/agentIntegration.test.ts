@@ -777,13 +777,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       const numberScript = buildCuratedViralScriptFallback(
         "Earth Equator Spin 1670 km/h Number",
         "vi",
-        "v_eq ≈ 1.670 km/h",
+        "GENERIC RESEARCH FILLER SHOULD NOT LEAD THE BODY",
         18
       );
       assert.ok(numberScript);
       assert.match(numberScript!.hook, /1[,.]?670/i);
       assert.match(numberScript!.cta, /con số sốc|shocking number/i);
       assert.ok(!/lầm tưởng/i.test(numberScript!.cta), "surprising_number CTA must not reuse myth CTA");
+      assert.match(numberScript!.body, /^Xích đạo:/i);
+      assert.ok(
+        !numberScript!.body.startsWith("GENERIC RESEARCH"),
+        "curated scene scripts must lead body before research filler"
+      );
       assert.equal(buildViralScriptFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new ScriptwriterAgent();

@@ -62,7 +62,12 @@ export function buildCuratedViralScriptFallback(
   const hook = (curated.hookNarration || curated.viralHookLines?.[0] || topic).trim();
   const sceneBodies = curated.scenes.map((s) => s.script.trim()).filter(Boolean);
   const formula = curated.keyFormula ? curated.keyFormula.replace(/^KEY:\s*/i, "").trim() : "";
-  let body = [research.slice(0, 220), ...sceneBodies, formula].filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  // Prefer curated 3-beat scripts/formula before optional research filler.
+  let body = [...sceneBodies, formula, research.slice(0, 160)]
+    .filter(Boolean)
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
   const cta = vi
     ? format === "quiz_reveal"
       ? "Bình luận đáp án bạn đoán lúc đầu — follow để thử thách STEM tiếp!"
