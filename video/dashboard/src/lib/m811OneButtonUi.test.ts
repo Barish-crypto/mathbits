@@ -92,7 +92,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Valid 9:16 CREATE skills:/);
     assert.match(comp, /Valid 9:16 CREATE job routes/);
-    assert.match(comp, /Valid 9:16 CREATE · \{QUICK_ACCESS_HUB\.length\} routes/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE · \{QUICK_ACCESS_HUB\.length\} CREATE routes/
+    );
+    assert.match(comp, /case "CREATE Studio"/);
+    assert.match(comp, /case "CREATE Pipeline"/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /Valid 9:16 CREATE completed in/);

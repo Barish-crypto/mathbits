@@ -21,7 +21,7 @@ export const MORE_MODULES_NAV: NavLink[] = [];
 export type QuickAccessHubItem = {
   href: string;
   label: string;
-  category: "Studio" | "Pipeline" | "Intelligence" | "Operations";
+  category: "CREATE Studio" | "CREATE Pipeline" | "CREATE Intelligence" | "CREATE Operations";
   description: string;
 };
 
@@ -33,13 +33,13 @@ export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   {
     href: "/",
     label: "Valid 9:16 CREATE",
-    category: "Studio",
+    category: "CREATE Studio",
     description: "One-button Valid 9:16 CREATE (myth · quiz · number) with Voice + Music",
   },
   {
     href: "/create",
     label: "Valid 9:16 CREATE (/create)",
-    category: "Pipeline",
+    category: "CREATE Pipeline",
     description: "Same one-button Valid 9:16 CREATE flow on /create (Voice + Music default)",
   },
 ];

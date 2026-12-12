@@ -458,13 +458,13 @@ function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | 
 
 function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
   switch (category) {
-    case "Studio":
+    case "CREATE Studio":
       return "border-cyan-500/30 bg-cyan-500/10 text-cyan-300";
-    case "Pipeline":
+    case "CREATE Pipeline":
       return "border-indigo-500/30 bg-indigo-500/10 text-indigo-300";
-    case "Intelligence":
+    case "CREATE Intelligence":
       return "border-emerald-500/30 bg-emerald-500/10 text-emerald-300";
-    case "Operations":
+    case "CREATE Operations":
       return "border-amber-500/30 bg-amber-500/10 text-amber-300";
   }
 }
@@ -3841,7 +3841,7 @@ export function M811AutonomousCreator() {
               className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
               title="Count of Valid 9:16 CREATE quick-access routes in this hub"
             >
-              Valid 9:16 CREATE · {QUICK_ACCESS_HUB.length} routes
+              Valid 9:16 CREATE · {QUICK_ACCESS_HUB.length} CREATE routes
             </span>
           </summary>
 
