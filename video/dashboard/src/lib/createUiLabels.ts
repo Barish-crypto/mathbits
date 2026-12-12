@@ -686,7 +686,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM artifact is missing or invalid — press CREATE for a fresh Valid MP4.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
-    return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE.";
+    return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
     return "Viral STEM export packaging failed — MP4 preview may still be available; press CREATE to retry.";

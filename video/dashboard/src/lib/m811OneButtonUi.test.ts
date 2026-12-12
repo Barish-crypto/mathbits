@@ -540,7 +540,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
-      /Viral STEM Content Verifier blocked/
+      /Viral STEM Content Verifier blocked release.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
