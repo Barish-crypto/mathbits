@@ -583,5 +583,6 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create history cards humanize job errors via formatCreateJobErrorMessage", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreateJobErrorMessage/);
+    assert.match(comp, /no invalid Viral STEM artifact was released/);
   });
 });

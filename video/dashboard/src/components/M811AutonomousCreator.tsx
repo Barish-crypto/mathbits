@@ -1125,12 +1125,15 @@ export function M811AutonomousCreator() {
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "CREATE rotates the curated myth / quiz / number pool after recent runs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
                     : "Toàn bộ chủ đề hiện có đã được tạo video. Vui lòng thêm chủ đề mới vào hàng đợi (USER_TOPIC_QUEUE) trước khi bấm CREATE."
-                  : currentJob.error.message}
+                  : formatCreateJobErrorMessage(
+                      currentJob.error.message,
+                      statusData?.createDefaults?.preferViralFormats
+                    )}
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
                   ? "This failure is recoverable. Click CREATE when ready to start a fresh Viral STEM run."
-                  : "Blocked by mandatory safety or M8.8 quality gate. No invalid artifact was released."}
+                  : "Blocked by mandatory safety or M8.8 quality gate — no invalid Viral STEM artifact was released."}
               </p>
             </div>
           )}
