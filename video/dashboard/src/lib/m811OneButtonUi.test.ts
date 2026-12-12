@@ -782,7 +782,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Valid 9:16 job \(Voice \+ Music\)/);
     assert.match(comp, /Viral STEM completed/);
     assert.match(comp, /next myth \/ quiz \/ number/);
-    assert.match(comp, /Last Viral STEM job/);
+    assert.match(comp, /Last Viral STEM Valid 9:16 job/);
+    assert.doesNotMatch(comp, /Last Viral STEM job(?!s)/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /to retry Voice \+ Music/);
   });

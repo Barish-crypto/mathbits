@@ -1098,7 +1098,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
-                      Last Viral STEM job{" "}
+                      Last Viral STEM Valid 9:16 job{" "}
                       {(
                         formatCreateJobStateLabel(currentJob.state) ||
                         currentJob.state
