@@ -869,8 +869,8 @@ export function M811AutonomousCreator() {
                   }`}
                   title={
                     revenueStatus?.funnel.productConfigured
-                      ? "Valid 9:16 funnel Mode 1 has a product URL configured for click-out"
-                      : "Valid 9:16 funnel Mode 1 needs a product URL before click-out revenue can record"
+                      ? "Valid 9:16 CREATE funnel Mode 1 has a product URL configured for click-out"
+                      : "Valid 9:16 CREATE funnel Mode 1 needs a product URL before click-out revenue can record"
                   }
                 >
                   {revenueStatus?.funnel.productConfigured
@@ -881,7 +881,7 @@ export function M811AutonomousCreator() {
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
                   ? `${revenueStatus.funnel.productName} · revenue $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · ${revenueStatus.ledger.funnelSales} sales · ${revenueStatus.ledger.funnelImpressions} impressions · ${revenueStatus.ledger.funnelClicks} clicks`
-                  : "Loading Valid 9:16 funnel…"}
+                  : "Loading Valid 9:16 CREATE funnel…"}
               </p>
               {revenueStatus?.honestLabel && (
                 <p
@@ -903,10 +903,10 @@ export function M811AutonomousCreator() {
                   title={
                     revenueStatus?.saas.liveChargesEnabled
                       ? "Valid 9:16 CREATE Stripe live charges enabled on this host"
-                      : "Valid 9:16 Stripe live charges are off on this Create host (ledger / credits only)"
+                      : "Valid 9:16 CREATE Stripe live charges are off on this Create host (ledger / credits only)"
                   }
                 >
-                  {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 Stripe{" "}
+                  {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 CREATE Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
                     ? "live charges"
                     : "charges off"}
@@ -922,18 +922,18 @@ export function M811AutonomousCreator() {
                 title={
                   revenueStatus
                     ? revenueStatus.saas.enforceCredits
-                      ? "Valid 9:16 credit gate is on — CREATE may refuse when credits are exhausted"
-                      : "Valid 9:16 credit gate is off — CREATE is not blocked by credit balance on this host"
-                    : "Loading Valid 9:16 SaaS credit ledger"
+                      ? "Valid 9:16 CREATE credit gate is on — CREATE may refuse when credits are exhausted"
+                      : "Valid 9:16 CREATE credit gate is off — CREATE is not blocked by credit balance on this host"
+                    : "Loading Valid 9:16 CREATE SaaS credit ledger"
                 }
               >
                 {revenueStatus
-                  ? `Valid 9:16 credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
+                  ? `Valid 9:16 CREATE credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
                         ? " · credit gate on"
                         : " · credit gate off"
                     }`
-                  : "Loading Valid 9:16 plan credits…"}
+                  : "Loading Valid 9:16 CREATE plan credits…"}
               </p>
               {revenueStatus?.nextActions?.length > 0 && (
                 <p
@@ -958,8 +958,8 @@ export function M811AutonomousCreator() {
                   className="rounded-full border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-[10px] font-semibold text-cyan-200"
                   title={
                     singularityStatus?.config.armed
-                      ? "Valid 9:16 singularity loop is armed (Safe Fast ticks continue)"
-                      : "Valid 9:16 singularity loop is braked (no autonomous unbounded spend)"
+                      ? "Valid 9:16 CREATE singularity loop is armed (Safe Fast ticks continue)"
+                      : "Valid 9:16 CREATE singularity loop is braked (no autonomous unbounded spend)"
                   }
                 >
                   {formatCreateSingularityProfileLabel(

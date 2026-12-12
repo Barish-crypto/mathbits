@@ -238,19 +238,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Singularity planner/);
     assert.match(comp, /Need product URL/);
     assert.match(comp, /Product URL set/);
-    assert.match(comp, /Valid 9:16 Stripe/);
-    assert.match(comp, /Valid 9:16 credits remaining/);
+    assert.match(comp, /Valid 9:16 CREATE Stripe/);
+    assert.match(comp, /Valid 9:16 CREATE credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM Stripe/);
     assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
-    assert.match(comp, /Valid 9:16 credits/);
+    assert.match(comp, /Valid 9:16 CREATE credits/);
     assert.match(comp, /Valid 9:16 CREATE closed-loop planner idle/);
     assert.doesNotMatch(comp, /Viral STEM closed-loop planner idle/);
     assert.match(comp, /Next Valid 9:16 CREATE:/);
     assert.doesNotMatch(comp, /Next Viral STEM:/);
-    assert.match(comp, /Loading Valid 9:16 funnel/);
+    assert.match(comp, /Loading Valid 9:16 CREATE funnel/);
     assert.doesNotMatch(comp, /Loading Viral STEM funnel/);
-    assert.match(comp, /Loading Valid 9:16 plan credits/);
+    assert.match(comp, /Loading Valid 9:16 CREATE plan credits/);
     assert.doesNotMatch(comp, /Loading Viral STEM plan credits/);
   });
 
@@ -2098,24 +2098,24 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create SaaS credits line titles credit-gate honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 credit gate is on — CREATE may refuse when credits are exhausted/);
-    assert.match(comp, /Valid 9:16 credit gate is off — CREATE is not blocked by credit balance on this host/);
+    assert.match(comp, /Valid 9:16 CREATE credit gate is on — CREATE may refuse when credits are exhausted/);
+    assert.match(comp, /Valid 9:16 CREATE credit gate is off — CREATE is not blocked by credit balance on this host/);
     assert.match(comp, /credit gate on/);
     assert.match(comp, /credit gate off/);
   });
 
   it("Create funnel pill titles product URL honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 funnel Mode 1 has a product URL configured for click-out/);
-    assert.match(comp, /Valid 9:16 funnel Mode 1 needs a product URL before click-out revenue can record/);
+    assert.match(comp, /Valid 9:16 CREATE funnel Mode 1 has a product URL configured for click-out/);
+    assert.match(comp, /Valid 9:16 CREATE funnel Mode 1 needs a product URL before click-out revenue can record/);
     assert.match(comp, /Product URL set/);
     assert.match(comp, /Need product URL/);
   });
 
   it("Create singularity pill titles armed vs braked honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 singularity loop is armed \(Safe Fast ticks continue\)/);
-    assert.match(comp, /Valid 9:16 singularity loop is braked \(no autonomous unbounded spend\)/);
+    assert.match(comp, /Valid 9:16 CREATE singularity loop is armed \(Safe Fast ticks continue\)/);
+    assert.match(comp, /Valid 9:16 CREATE singularity loop is braked \(no autonomous unbounded spend\)/);
     assert.match(comp, /loop armed/);
     assert.match(comp, /loop braked/);
   });
@@ -2124,7 +2124,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 Stripe live charges are off on this Create host \(ledger \/ credits only\)/
+      /Valid 9:16 CREATE Stripe live charges are off on this Create host \(ledger \/ credits only\)/
     );
     assert.match(comp, /liveChargesEnabled/);
     assert.match(comp, /charges off/);
