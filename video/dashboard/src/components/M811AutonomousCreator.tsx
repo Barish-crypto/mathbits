@@ -1562,17 +1562,17 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-normalized-topic"
                           className="text-[11px] text-slate-500"
                         >
-                          Viral STEM normalized: {currentJob.semanticTruth.normalizedTopic}
+                          Valid 9:16 normalized: {currentJob.semanticTruth.normalizedTopic}
                         </p>
                       )}
                     {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
                       <p className="text-violet-200/90">
-                        <strong>Viral STEM format:</strong>{" "}
+                        <strong>Valid 9:16 format:</strong>{" "}
                         {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat)}
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Viral STEM source:</strong>{" "}
+                      <strong>Valid 9:16 source:</strong>{" "}
                       {formatCreateTopicSourceLabel(currentJob.topicSelection.sourcePriorityUsed) ??
                         currentJob.topicSelection.sourcePriorityUsed}
                     </p>
@@ -1580,7 +1580,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-topic-language"
                       className="text-slate-400"
                     >
-                      <strong>Viral STEM language:</strong>{" "}
+                      <strong>Valid 9:16 language:</strong>{" "}
                       {formatCreateLanguageLabel(currentJob.topicSelection.language) ||
                         currentJob.topicSelection.language ||
                         "—"}
@@ -1602,7 +1602,7 @@ export function M811AutonomousCreator() {
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
-                        <strong>Viral STEM concepts:</strong>{" "}
+                        <strong>Valid 9:16 concepts:</strong>{" "}
                         {currentJob.semanticTruth.coreConcepts.join(", ")}
                       </p>
                     )}
@@ -1612,7 +1612,7 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-cyan-900/50 bg-cyan-950/20 px-3 py-2 space-y-1"
                       >
                         <p className="text-[11px] font-semibold uppercase tracking-wider text-cyan-300">
-                          Viral STEM research facts
+                          Valid 9:16 research facts
                         </p>
                         <ul className="list-disc space-y-0.5 pl-4 text-slate-300">
                           {currentJob.research.establishedFacts.slice(0, 4).map((fact, idx) => (
@@ -1633,7 +1633,7 @@ export function M811AutonomousCreator() {
                           className="rounded-lg border border-slate-800/80 bg-slate-950/40 px-3 py-2 space-y-1"
                         >
                           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
-                            Viral STEM domain checks
+                            Valid 9:16 domain checks
                           </p>
                           <ul className="space-y-0.5 text-slate-400">
                             {currentJob.research.domainVerificationChecks
@@ -1659,7 +1659,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-model-assumptions"
                           className="text-slate-500"
                         >
-                          <strong>Viral STEM assumptions:</strong>{" "}
+                          <strong>Valid 9:16 assumptions:</strong>{" "}
                           {currentJob.research.modelAssumptions.slice(0, 3).join(" · ")}
                           {currentJob.research.modelAssumptions.length > 3
                             ? ` · +${currentJob.research.modelAssumptions.length - 3} more`
@@ -1672,12 +1672,12 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-excluded-concepts"
                           className="text-slate-500"
                         >
-                          <strong>Viral STEM excludes:</strong>{" "}
+                          <strong>Valid 9:16 excludes:</strong>{" "}
                           {currentJob.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
                         </p>
                       )}
                     <p data-testid="m811-create-scene-count" className="text-slate-500">
-                      <strong>Viral STEM scenes:</strong> {currentJob.sceneCount}
+                      <strong>Valid 9:16 scenes:</strong> {currentJob.sceneCount}
                     </p>
                     {currentJob.skillRouting.length > 0 && (
                       <p
@@ -1726,7 +1726,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-quality-counts"
                       className="text-slate-200"
                     >
-                      <strong>Viral STEM evidence:</strong>{" "}
+                      <strong>Valid 9:16 evidence:</strong>{" "}
                       {Number.isFinite(currentJob.quality.evidenceCoverage)
                         ? `${(currentJob.quality.evidenceCoverage <= 1
                             ? currentJob.quality.evidenceCoverage * 100
@@ -1749,7 +1749,7 @@ export function M811AutonomousCreator() {
                       </p>
                     )}
                     <p className="text-slate-400">
-                      <strong>Viral STEM models:</strong>{" "}
+                      <strong>Valid 9:16 models:</strong>{" "}
                       {currentJob.modelsExecuted
                         .map(
                           (m) =>
@@ -1806,7 +1806,7 @@ export function M811AutonomousCreator() {
                         className="rounded-lg border border-violet-800/50 bg-violet-950/25 px-3 py-2 text-xs text-violet-100 space-y-1"
                       >
                         <p>
-                          <strong>Viral STEM music:</strong>{" "}
+                          <strong>Valid 9:16 music:</strong>{" "}
                           {currentJob.musicAttribution.title || "Untitled"}
                           {currentJob.musicAttribution.author
                             ? ` · ${currentJob.musicAttribution.author}`
@@ -1820,7 +1820,7 @@ export function M811AutonomousCreator() {
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
-                          Viral STEM license:{" "}
+                          Valid 9:16 license:{" "}
                           {formatCreateMusicLicenseLabel(
                             currentJob.musicAttribution.license
                           ) ||
@@ -1863,7 +1863,7 @@ export function M811AutonomousCreator() {
                             className="select-all text-[11px] text-violet-200/70"
                             title="Viral STEM music credit line (click to select)"
                           >
-                            Viral STEM credit: {currentJob.musicAttribution.creditLine}
+                            Valid 9:16 credit: {currentJob.musicAttribution.creditLine}
                           </p>
                         )}
                       </div>
@@ -1897,7 +1897,7 @@ export function M811AutonomousCreator() {
                     {currentJob.tiktokIntegration?.distribution?.tiktokMetadata && (
                       <div className="rounded-lg border border-emerald-800/50 bg-emerald-950/25 px-3 py-2.5 text-emerald-100 space-y-1">
                         <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-                          Viral STEM TikTok caption & hashtags (click to select)
+                          Valid 9:16 TikTok caption & hashtags (click to select)
                         </div>
                         <pre className="select-all whitespace-pre-wrap font-sans text-xs text-slate-100 leading-relaxed">
                           {`${currentJob.tiktokIntegration.distribution.tiktokMetadata.description}\n${currentJob.tiktokIntegration.distribution.tiktokMetadata.hashtags
@@ -1912,7 +1912,7 @@ export function M811AutonomousCreator() {
                         className="space-y-1 text-slate-500"
                       >
                         <p>
-                          Viral STEM completed in{" "}
+                          Valid 9:16 completed in{" "}
                           {Number.isFinite(currentJob.performance.totalDurationMs)
                             ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                             : "—"}{" "}
@@ -1920,7 +1920,7 @@ export function M811AutonomousCreator() {
                           {typeof currentJob.performance.heapUsedMb === "number"
                             ? ` · JS heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
-                          · Viral STEM paid API calls:{" "}
+                          · Valid 9:16 paid API calls:{" "}
                           {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
                             ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
@@ -1978,7 +1978,7 @@ export function M811AutonomousCreator() {
                       </span>
                     </div>
                     <p className="text-slate-200">
-                      Viral STEM agents: {currentJob.agentExecution.succeededCount}/
+                      Valid 9:16 agents: {currentJob.agentExecution.succeededCount}/
                       {currentJob.agentExecution.executedCount} succeeded · agents executed{" "}
                       {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
@@ -2008,7 +2008,7 @@ export function M811AutonomousCreator() {
                             : "text-amber-200/90"
                         }
                       >
-                        Viral STEM logic audit:{" "}
+                        Valid 9:16 logic audit:{" "}
                         {currentJob.agentExecution.logicAudit.passedCount}/
                         {currentJob.agentExecution.logicAudit.totalChecks} checks
                         {currentJob.agentExecution.logicAudit.passed
@@ -2021,7 +2021,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-hook"
                         className="text-slate-400"
                       >
-                        Viral STEM script hook:{" "}
+                        Valid 9:16 script hook:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.hook}
                         </span>
@@ -2039,7 +2039,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-cta"
                         className="text-slate-400"
                       >
-                        Viral STEM script CTA:{" "}
+                        Valid 9:16 script CTA:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.cta}
                         </span>
@@ -2050,7 +2050,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-agent-script-body"
                         className="text-slate-500 leading-relaxed"
                       >
-                        <strong className="text-slate-400">Viral STEM script body:</strong>{" "}
+                        <strong className="text-slate-400">Valid 9:16 script body:</strong>{" "}
                         {currentJob.agentExecution.scriptPreview.body.length > 180
                           ? `${currentJob.agentExecution.scriptPreview.body.slice(0, 180)}…`
                           : currentJob.agentExecution.scriptPreview.body}
@@ -2063,7 +2063,7 @@ export function M811AutonomousCreator() {
                       >
                         {currentJob.agentExecution.growthMetadata.title && (
                           <p>
-                            <strong>Viral STEM growth title:</strong>{" "}
+                            <strong>Valid 9:16 growth title:</strong>{" "}
                             {currentJob.agentExecution.growthMetadata.title}
                           </p>
                         )}
@@ -2072,7 +2072,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-growth-description"
                             className="text-[11px] text-sky-200/80 leading-relaxed"
                           >
-                            Viral STEM growth description:{" "}
+                            Valid 9:16 growth description:{" "}
                             {currentJob.agentExecution.growthMetadata.description.length > 160
                               ? `${currentJob.agentExecution.growthMetadata.description.slice(0, 160)}…`
                               : currentJob.agentExecution.growthMetadata.description}
@@ -2083,7 +2083,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-agent-hashtags"
                             className="select-all text-[11px] text-sky-200/85"
                           >
-                            Viral STEM growth hashtags:{" "}
+                            Valid 9:16 growth hashtags:{" "}
                             {currentJob.agentExecution.growthMetadata.hashtags
                               .map((h) => (h.startsWith("#") ? h : `#${h}`))
                               .join(" ")}
@@ -2093,7 +2093,7 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.agentExecution.workflowId && (
                       <p className="font-mono text-[11px] text-slate-500">
-                        Viral STEM workflow: {currentJob.agentExecution.workflowId}
+                        Valid 9:16 workflow: {currentJob.agentExecution.workflowId}
                       </p>
                     )}
                   </div>
@@ -2141,7 +2141,7 @@ export function M811AutonomousCreator() {
                               : "border-rose-700/50 bg-rose-950/40 text-rose-300"
                           }`}
                         >
-                          Viral STEM TikTok Auto-Publish:{" "}
+                          Valid 9:16 TikTok Auto-Publish:{" "}
                           {currentJob.unifiedVerification.shouldAutoPublishToTikTok
                             ? "TikTok allowed"
                             : "TikTok blocked"}
@@ -2363,7 +2363,7 @@ export function M811AutonomousCreator() {
                     <span className="font-semibold text-slate-200">Valid 9:16 TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Viral STEM TikTok · Published
+                        Valid 9:16 TikTok · Published
                       </span>
                     ) : currentJob.tiktokAutoPublish?.enabled ? (
                       <span
@@ -2374,12 +2374,12 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.tiktokAutoPublish.attempted
-                          ? "Viral STEM TikTok · Failed"
-                          : "Viral STEM TikTok · Skipped"}
+                          ? "Valid 9:16 TikTok · Failed"
+                          : "Valid 9:16 TikTok · Skipped"}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM TikTok · Disabled
+                        Valid 9:16 TikTok · Disabled
                       </span>
                     )}
                   </div>
@@ -2387,11 +2387,11 @@ export function M811AutonomousCreator() {
                     <div className="space-y-1 text-slate-300">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
-                          Viral STEM TikTok ID:{" "}
+                          Valid 9:16 TikTok ID:{" "}
                           {currentJob.tiktokAutoPublish.publishId ?? "—"}
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
-                          Viral STEM TikTok cover:{" "}
+                          Valid 9:16 TikTok cover:{" "}
                           {currentJob.tiktokAutoPublish.coverApplied
                             ? "Cover applied"
                             : "Original MP4 frame"}
@@ -2414,8 +2414,8 @@ export function M811AutonomousCreator() {
                               target="_blank"
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
-                              aria-label="Open published Viral STEM TikTok post"
-                              title="Open published Viral STEM TikTok post"
+                              aria-label="Open published Valid 9:16 TikTok post"
+                              title="Open published Valid 9:16 TikTok post"
                             >
                               View Viral STEM post
                             </a>
@@ -2426,12 +2426,12 @@ export function M811AutonomousCreator() {
                   ) : currentJob.tiktokAutoPublish?.enabled ? (
                     <p className="text-amber-200/90 leading-relaxed">
                       {currentJob.tiktokAutoPublish.error ||
-                        "Viral STEM TikTok publish skipped before upload."}
+                        "Valid 9:16 TikTok publish skipped before upload."}
                     </p>
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Viral STEM TikTok auto-publish is off on this Create host."}
+                        "Valid 9:16 TikTok auto-publish is off on this Create host."}
                     </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (
@@ -2439,7 +2439,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-tiktok-checked-at"
                       className="font-mono text-[10px] text-slate-600"
                     >
-                      Viral STEM TikTok publish checked:{" "}
+                      Valid 9:16 TikTok publish checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
                         ? " · upload attempted"
@@ -2539,8 +2539,8 @@ export function M811AutonomousCreator() {
                         controls
                         playsInline
                         preload="metadata"
-                        aria-label="Viral STEM Valid 9:16 job preview"
-                        title="Viral STEM Valid 9:16 job preview (Valid artifact stream)"
+                        aria-label="Valid 9:16 job preview"
+                        title="Valid 9:16 job preview (Valid artifact stream)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
                       />
@@ -2554,21 +2554,21 @@ export function M811AutonomousCreator() {
                           href={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
                           target="_blank"
                           rel="noreferrer"
-                          aria-label="Open Viral STEM cover PNG"
-                          title="Open Valid 9:16 Viral STEM TikTok cover (Valid cover.png)"
+                          aria-label="Open Valid 9:16 cover PNG"
+                          title="Open Valid 9:16 TikTok cover (Valid cover.png)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            alt="Valid 9:16 Viral STEM TikTok cover (cover.png)"
+                            alt="Valid 9:16 TikTok cover (cover.png)"
                             loading="lazy"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                           />
                         </a>
                         <div className="text-center space-y-0.5">
                           <div className="text-xs font-medium text-emerald-200">
-                            Valid 9:16 Viral STEM TikTok cover (cover.png)
+                            Valid 9:16 TikTok cover (cover.png)
                           </div>
                           <div
                             data-testid="m811-cover-meta"
@@ -2881,7 +2881,7 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                   title={item.topicSelection.rationale}
                                 >
-                                  Viral STEM why:{" "}
+                                  Valid 9:16 why:{" "}
                                   {item.topicSelection.rationale.length > 36
                                     ? `${item.topicSelection.rationale.slice(0, 36)}…`
                                     : item.topicSelection.rationale}
@@ -3059,10 +3059,10 @@ export function M811AutonomousCreator() {
                                 title={[
                                   item.tiktokAutoPublish.error ||
                                     (item.tiktokAutoPublish.published
-                                      ? "Viral STEM TikTok published"
+                                      ? "Valid 9:16 TikTok published"
                                       : item.tiktokAutoPublish.enabled
-                                        ? "Viral STEM TikTok enabled"
-                                        : "Viral STEM TikTok auto-publish disabled"),
+                                        ? "Valid 9:16 TikTok enabled"
+                                        : "Valid 9:16 TikTok auto-publish disabled"),
                                   item.tiktokAutoPublish.privacyLevel
                                     ? `privacy ${
                                         formatCreateTikTokPrivacyLabel(
@@ -3083,13 +3083,13 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.tiktokAutoPublish.published
-                                  ? "Viral STEM TikTok · Published"
+                                  ? "Valid 9:16 TikTok · Published"
                                   : item.tiktokAutoPublish.enabled &&
                                       item.tiktokAutoPublish.attempted
-                                    ? "Viral STEM TikTok · Failed"
+                                    ? "Valid 9:16 TikTok · Failed"
                                     : item.tiktokAutoPublish.enabled
-                                      ? "Viral STEM TikTok · Skipped"
-                                      : "Viral STEM TikTok · Disabled"}
+                                      ? "Valid 9:16 TikTok · Skipped"
+                                      : "Valid 9:16 TikTok · Disabled"}
                                 {item.tiktokAutoPublish.privacyLevel
                                   ? ` · ${
                                       formatCreateTikTokPrivacyLabel(
@@ -3199,12 +3199,12 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.performance.externalPaidApiCalls > 0
-                                  ? `Viral STEM paid API calls: ${item.performance.externalPaidApiCalls}${
+                                  ? `Valid 9:16 paid API calls: ${item.performance.externalPaidApiCalls}${
                                       typeof item.performance.estimatedPaidCostUsd === "number"
                                         ? ` · ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
                                         : ""
                                     }`
-                                  : "Viral STEM paid API calls: $0"}
+                                  : "Valid 9:16 paid API calls: $0"}
                                 {typeof item.performance.heapUsedMb === "number"
                                   ? ` · JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
@@ -3276,7 +3276,7 @@ export function M811AutonomousCreator() {
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Viral STEM audio:{" "}
+                              Valid 9:16 audio:{" "}
                               {item.audioSubtitleStatus.narrationTracks} narr ·{" "}
                               {item.audioSubtitleStatus.subtitleCues} cues
                               {formatCreateAudioStatusLabel(
@@ -3318,7 +3318,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
                               title={item.semanticTruth.coreConcepts.slice(0, 5).join(" · ")}
                             >
-                              Viral STEM concepts: {item.semanticTruth.coreConcepts.length}
+                              Valid 9:16 concepts: {item.semanticTruth.coreConcepts.length}
                             </span>
                           )}
                           {item.musicAttribution?.title && (
@@ -3327,20 +3327,20 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
                               title={[
                                 item.musicAttribution.license
-                                  ? `Viral STEM license: ${
+                                  ? `Valid 9:16 license: ${
                                       formatCreateMusicLicenseLabel(
                                         item.musicAttribution.license
                                       ) || item.musicAttribution.license
                                     }`
                                   : "Viral STEM music attribution",
                                 item.musicAttribution.creditLine
-                                  ? `Viral STEM credit: ${item.musicAttribution.creditLine}`
+                                  ? `Valid 9:16 credit: ${item.musicAttribution.creditLine}`
                                   : null,
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
                             >
-                              Viral STEM music: {item.musicAttribution.title}
+                              Valid 9:16 music: {item.musicAttribution.title}
                               {item.musicAttribution.provider
                                 ? ` · ${
                                     formatCreateMusicProviderLabel(
@@ -3370,7 +3370,7 @@ export function M811AutonomousCreator() {
                                 .slice(0, 4)
                                 .join(" · ")}
                             >
-                              Viral STEM caption:{" "}
+                              Valid 9:16 caption:{" "}
                               {item.tiktokIntegration.distribution.tiktokMetadata.title.length > 28
                                 ? `${item.tiktokIntegration.distribution.tiktokMetadata.title.slice(0, 28)}…`
                                 : item.tiktokIntegration.distribution.tiktokMetadata.title}
@@ -3388,7 +3388,7 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
                                 title={item.semanticTruth.normalizedTopic}
                               >
-                                Viral STEM normalized:{" "}
+                                Valid 9:16 normalized:{" "}
                                 {item.semanticTruth.normalizedTopic.length > 32
                                   ? `${item.semanticTruth.normalizedTopic.slice(0, 32)}…`
                                   : item.semanticTruth.normalizedTopic}
@@ -3456,12 +3456,12 @@ export function M811AutonomousCreator() {
                                 className="rounded-md border border-cyan-800/50 bg-cyan-950/30 px-2 py-0.5 text-cyan-200/90"
                                 title={
                                   item.research.domainVerificationChecks.length
-                                    ? `Viral STEM domain checks ${
+                                    ? `Valid 9:16 domain checks ${
                                         item.research.domainVerificationChecks.filter(
                                           (c) => c.passed,
                                         ).length
                                       }/${item.research.domainVerificationChecks.length} passed`
-                                    : "Viral STEM research facts"
+                                    : "Valid 9:16 research facts"
                                 }
                               >
                                 Viral STEM research: {item.research.establishedFacts.length} facts
@@ -3480,7 +3480,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-amber-800/40 bg-amber-950/30 px-2 py-0.5 text-amber-200/90"
                               title={item.research.modelAssumptions.slice(0, 3).join(" · ")}
                             >
-                              Viral STEM assumptions: {item.research.modelAssumptions.length}
+                              Valid 9:16 assumptions: {item.research.modelAssumptions.length}
                             </span>
                           )}
                           {item.semanticTruth?.excludedConcepts?.length > 0 && (
@@ -3489,7 +3489,7 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={item.semanticTruth.excludedConcepts.slice(0, 4).join(" · ")}
                             >
-                              Viral STEM excludes: {item.semanticTruth.excludedConcepts.length}
+                              Valid 9:16 excludes: {item.semanticTruth.excludedConcepts.length}
                             </span>
                           )}
                           {item.warnings?.length > 0 && (
@@ -3516,7 +3516,7 @@ export function M811AutonomousCreator() {
                                 )
                                 .join(" · ")}
                             >
-                              Viral STEM models: {item.modelsExecuted.length}
+                              Valid 9:16 models: {item.modelsExecuted.length}
                             </span>
                           )}
                           {item.performance?.stageDurationsMs &&
