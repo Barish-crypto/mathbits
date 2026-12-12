@@ -835,6 +835,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-verifier"/);
     assert.match(comp, /Viral STEM verifier · \{item\.unifiedVerification\.status\}/);
     assert.match(comp, /item\.unifiedVerification\.highCount/);
+    assert.match(comp, /data-testid="m811-history-tiktok"/);
+    assert.match(comp, /Viral STEM TikTok · PUBLISHED/);
+    assert.match(comp, /Viral STEM TikTok · FAILED/);
+    assert.match(comp, /Viral STEM TikTok · SKIPPED/);
+    assert.match(comp, /Viral STEM TikTok · DISABLED/);
+    assert.match(comp, /item\.tiktokAutoPublish/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

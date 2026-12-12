@@ -2459,6 +2459,38 @@ export function M811AutonomousCreator() {
                                   : ""}
                               </span>
                             )}
+                            {item.tiktokAutoPublish && (
+                              <span
+                                data-testid="m811-history-tiktok"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.tiktokAutoPublish.published
+                                    ? "border-emerald-700/60 bg-emerald-950/40 text-emerald-300"
+                                    : item.tiktokAutoPublish.enabled &&
+                                        item.tiktokAutoPublish.attempted
+                                      ? "border-rose-700/60 bg-rose-950/40 text-rose-300"
+                                      : item.tiktokAutoPublish.enabled
+                                        ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                        : "border-slate-700 bg-slate-900 text-slate-400"
+                                }`}
+                                title={
+                                  item.tiktokAutoPublish.error ||
+                                  (item.tiktokAutoPublish.published
+                                    ? "Viral STEM TikTok published"
+                                    : item.tiktokAutoPublish.enabled
+                                      ? "Viral STEM TikTok enabled"
+                                      : "Viral STEM TikTok auto-publish disabled")
+                                }
+                              >
+                                {item.tiktokAutoPublish.published
+                                  ? "Viral STEM TikTok · PUBLISHED"
+                                  : item.tiktokAutoPublish.enabled &&
+                                      item.tiktokAutoPublish.attempted
+                                    ? "Viral STEM TikTok · FAILED"
+                                    : item.tiktokAutoPublish.enabled
+                                      ? "Viral STEM TikTok · SKIPPED"
+                                      : "Viral STEM TikTok · DISABLED"}
+                              </span>
+                            )}
                             {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
                               <span
                                 data-testid="m811-history-duration"
