@@ -2596,7 +2596,7 @@ export function M811AutonomousCreator() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
                 <span className="text-slate-400">
-                  Viral STEM Create output
+                  Viral STEM job output
                   {videoArtifact
                     ? ` · ${
                         formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||

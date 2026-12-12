@@ -170,7 +170,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /max-w-\[240px\]/);
     assert.match(comp, /object-cover/);
     assert.match(comp, /data-testid="m811-output-folder"/);
-    assert.match(comp, /Viral STEM Create output/);
+    assert.match(comp, /Viral STEM job output/);
     assert.match(comp, /Viral STEM Valid artifacts/);
     assert.match(comp, /Open Valid Viral STEM artifact/);
     assert.match(comp, /formatCreateProviderPolicyLabel/);
