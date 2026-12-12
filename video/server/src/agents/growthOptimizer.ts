@@ -154,18 +154,20 @@ export function buildViralThumbnailConcept(
   format: GrowthContentFormat | undefined,
   vi: boolean
 ): string {
-  const hook = (findCuratedStemSpec(topic)?.viralHookLines?.[0] || "").trim();
-  if (format === "myth_vs_fact") {
+  const curated = findCuratedStemSpec(topic);
+  const effectiveFormat = (format ?? curated?.contentFormat) as GrowthContentFormat | undefined;
+  const hook = (curated?.viralHookLines?.[0] || "").trim();
+  if (effectiveFormat === "myth_vs_fact") {
     return vi
       ? `Cover 9:16 tương phản myth vs sự thật${hook ? ` — “${hook}”` : ""}; 1 chủ thể STEM, không chữ dày`
       : `9:16 myth-vs-fact contrast cover${hook ? ` — "${hook}"` : ""}; one STEM subject, minimal text`;
   }
-  if (format === "quiz_reveal") {
+  if (effectiveFormat === "quiz_reveal") {
     return vi
       ? `Cover 9:16 thử thách 2s${hook ? ` — “${hook}”` : ""}; khung hỏi đáp rõ, 1 chủ thể`
       : `9:16 2s-quiz cover${hook ? ` — "${hook}"` : ""}; clear question frame, one subject`;
   }
-  if (format === "surprising_number") {
+  if (effectiveFormat === "surprising_number") {
     return vi
       ? `Cover 9:16 hero số sốc${hook ? ` — “${hook}”` : ""}; số lớn nổi bật, nền tối tương phản`
       : `9:16 shocking-number hero cover${hook ? ` — "${hook}"` : ""}; big numeral, high contrast`;
@@ -182,9 +184,12 @@ export function resolveViralThumbnailConcept(
   vi: boolean,
   llmConcept?: string
 ): string {
-  const viral = buildViralThumbnailConcept(topic, format, vi);
+  const effectiveFormat = (format ?? findCuratedStemSpec(topic)?.contentFormat) as
+    | GrowthContentFormat
+    | undefined;
+  const viral = buildViralThumbnailConcept(topic, effectiveFormat, vi);
   const llm = String(llmConcept || "").trim();
-  if (!isViralGrowthFormat(format)) return llm || viral;
+  if (!isViralGrowthFormat(effectiveFormat)) return llm || viral;
   if (!llm) return viral;
   const looksViral = /9:16|myth|quiz|số sốc|shock|thử thách|sự thật|surprising|hook|vertical/i.test(llm);
   return looksViral ? llm : viral;
