@@ -99,7 +99,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-performance"/);
     assert.match(comp, /data-testid="m811-create-stage-durations"/);
     assert.match(comp, /Valid 9:16 policy:/);
-    assert.match(comp, /Valid 9:16 · local\/free preferred · \$0 paid switch/);
+    assert.match(comp, /Valid 9:16 CREATE · local\/free preferred · \$0 paid switch/);
     assert.match(comp, /Valid 9:16 policy:/);
     assert.match(comp, /Valid 9:16 stages:/);
     assert.match(comp, /formatCreatePipelineStageLabel\(stage\)/);
@@ -178,7 +178,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
     assert.match(comp, /Idempotency-Key/);
     assert.match(comp, /formatCreateAudioLabel/);
-    assert.match(comp, /Valid 9:16 · Voice \+ Music default/);
+    assert.match(comp, /Valid 9:16 CREATE · Voice \+ Music default/);
     assert.doesNotMatch(comp, /Viral STEM · Voice \+ Music default/);
     assert.match(comp, /data-testid="m811-create-audio-pill"/);
     assert.match(comp, /data-testid="m811-create-format-pill"/);
@@ -1075,7 +1075,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
       comp,
-      /title="Valid 9:16 catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers"/
+      /title="Valid 9:16 CREATE catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers"/
     );
     assert.match(comp, /catalogTotalCount/);
     assert.match(comp, /remainingTopicsCount/);
@@ -1088,9 +1088,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-default-audio"/);
     assert.match(
       comp,
-      /title="Valid 9:16 default audio from createDefaults — CREATE requests this mode unless the job falls back"/
+      /title="Valid 9:16 CREATE default audio from createDefaults — CREATE requests this mode unless the job falls back"/
     );
-    assert.match(comp, /Valid 9:16 default:/);
+    assert.match(comp, /Valid 9:16 CREATE default:/);
     assert.doesNotMatch(comp, /Viral STEM default:/);
     assert.match(
       comp,
@@ -2063,7 +2063,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers/
+      /Valid 9:16 CREATE catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers/
     );
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
   });
@@ -2081,17 +2081,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(
       comp,
-      /Valid 9:16 default audio from createDefaults — CREATE requests this mode unless the job falls back/
+      /Valid 9:16 CREATE default audio from createDefaults — CREATE requests this mode unless the job falls back/
     );
     assert.match(comp, /data-testid="m811-create-default-audio"/);
   });
 
   it("Create provider-policy pill titles paid-spend honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 provider policy controls paid API spend:/);
+    assert.match(comp, /Valid 9:16 CREATE provider policy controls paid API spend:/);
     assert.match(
       comp,
-      /Valid 9:16 provider policy defaults to local\/free preferred with \$0 paid switch until status loads/
+      /Valid 9:16 CREATE provider policy defaults to local\/free preferred with \$0 paid switch until status loads/
     );
     assert.match(comp, /local\/free preferred · \$0 paid switch/);
   });

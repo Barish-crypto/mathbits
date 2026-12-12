@@ -817,7 +817,7 @@ export function M811AutonomousCreator() {
       })
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
-      ? "Valid 9:16 · Voice + Music default"
+      ? "Valid 9:16 CREATE · Voice + Music default"
       : "Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
@@ -1228,9 +1228,9 @@ export function M811AutonomousCreator() {
             <span
               data-testid="m811-create-catalog-count"
               className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-              title="Valid 9:16 catalog remaining/total — broader topic inventory than the curated myth/quiz/number pool CREATE prefers"
+              title="Valid 9:16 CREATE catalog remaining/total — broader topic inventory than the curated myth/quiz/number pool CREATE prefers"
             >
-              Valid 9:16 catalog:{" "}
+              Valid 9:16 CREATE catalog:{" "}
               <strong className="text-white">
                 {typeof statusData?.remainingTopicsCount === "number"
                   ? statusData.remainingTopicsCount
@@ -1247,27 +1247,27 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
             title={
               statusData?.providerPolicy
-                ? `Valid 9:16 provider policy controls paid API spend: ${
+                ? `Valid 9:16 CREATE provider policy controls paid API spend: ${
                     formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                     statusData.providerPolicy
                   }`
-                : "Valid 9:16 provider policy defaults to local/free preferred with $0 paid switch until status loads"
+                : "Valid 9:16 CREATE provider policy defaults to local/free preferred with $0 paid switch until status loads"
             }
           >
             {statusData?.providerPolicy
-              ? `Valid 9:16 · ${
+              ? `Valid 9:16 CREATE · ${
                   formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                   statusData.providerPolicy
                 }`
-              : "Valid 9:16 · local/free preferred · $0 paid switch"}
+              : "Valid 9:16 CREATE · local/free preferred · $0 paid switch"}
           </span>
           {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
             <span
               data-testid="m811-create-default-audio"
               className="rounded-full border border-indigo-800/50 bg-indigo-950/40 px-3 py-1 text-indigo-300/90"
-              title="Valid 9:16 default audio from createDefaults — CREATE requests this mode unless the job falls back"
+              title="Valid 9:16 CREATE default audio from createDefaults — CREATE requests this mode unless the job falls back"
             >
-              Valid 9:16 default:{" "}
+              Valid 9:16 CREATE default:{" "}
               {formatCreateAudioModeLabel(statusData.createDefaults.defaultAudioMode) ||
                 statusData.createDefaults.defaultAudioMode}
             </span>
