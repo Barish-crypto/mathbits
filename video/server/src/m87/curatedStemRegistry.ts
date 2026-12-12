@@ -1030,7 +1030,8 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
   },
   {
     id: "neutron_star_pulsar",
-    match: /neutron\s*star|pulsar/i,
+    // Exclude teaspoon/110 Mt surprising_number topic (matched by neutron_star_teaspoon_number).
+    match: /pulsar|(?:neutron\s*star|sao\s*neutron)(?!.*(?:teaspoon|th[iì]a|110\s*m))/i,
     domain: "astronomy",
     keyFormula: "KEY: L = I · ω = Hằng số  |  R ≈ 10–12 km, M ≈ 1.4–2 M_Sun, quay tới 716 vòng/s",
     statPills: [["BÁN KÍNH", "~10 – 12 km"], ["MẬT ĐỘ", "~10¹⁴ g/cm³"], ["TỐC ĐỘ QUAY", "Lên tới 716 Hz"]],
@@ -1840,6 +1841,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
         purpose: "Tim làm việc liên tục; huyết áp và thể tích tuần hoàn ảnh hưởng gánh nặng cơ tim.",
         script: "Tim không được nghỉ cả ngày như cơ tay. Ngủ đủ, vận động đều và kiểm soát huyết áp giúp giảm gánh nặng cho cái bơm 7.500 lít này!",
         cards: ["Cơ tim cần oxy liên tục qua mạch vành", "Huyết áp cao = hậu tải lớn hơn", "Thói quen sống tác động trực tiếp lên CO"],
+      },
+    ],
+  },
+  {
+    id: "neutron_star_teaspoon_number",
+    match:
+      /neutron\s*star\s*teaspoon|teaspoon\s*(?:of\s*)?neutron|110\s*m(?:illion)?\s*t(?:ons?)?|th[iì]a\s*(?:sao\s*)?neutron|sao\s*neutron.*(?:th[iì]a|110)/i,
+    domain: "astronomy",
+    contentFormat: "surprising_number",
+    diagramType: "pulsar_beam",
+    viralHookLines: ["1 thìa sao neutron?", "≈ 110 triệu tấn!"],
+    hookNarration: "1 thìa neutron: 110 triệu tấn!",
+    keyFormula:
+      "KEY: m ≈ ρ_nuc · V  |  ρ_nuc ∼ 10¹⁷–10¹⁸ kg/m³  |  V_thìa ≈ 5 mL → m ∼ 10¹¹–10¹² kg (≈ 10⁸–10⁹ tấn)",
+    statPills: [["ρ HẠT NHÂN", "∼ 10¹⁷ kg/m³"], ["V THÌA", "≈ 5 mL"], ["KHỐI LƯỢNG", "≈ 110×10⁶ t"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 110 triệu tấn trong một thìa",
+        purpose:
+          "Mật độ vật chất sao neutron gần mật độ hạt nhân; vài mililit đã có khối lượng kiểu núi.",
+        script:
+          "1 thìa neutron: 110 triệu tấn! Vật chất sao neutron đặc gần mức hạt nhân — chỉ khoảng 5 mililit đã nặng cỡ hàng trăm triệu tấn!",
+        cards: [
+          "Hook số: ≈ 110 triệu tấn / thìa (bậc độ lớn phổ biến)",
+          "ρ ∼ 10¹⁷ kg/m³ (gần mật độ hạt nhân)",
+          "V_thìa ≈ 5 cm³ = 5×10⁻⁶ m³",
+        ],
+      },
+      {
+        title: "2. Cơ chế: suy biến neutron sau siêu tân tinh",
+        purpose:
+          "Lõi sao sụp đổ ép proton+electron thành neutron; áp suất suy biến chống sụp thành hố đen trong dải khối lượng điển hình.",
+        script:
+          "Sau siêu tân tinh, lực hấp dẫn ép proton và electron thành neutron siêu đặc. Áp suất suy biến neutron giữ ngôi sao không sụp hết — trừ khi khối lượng vượt ngưỡng!",
+        cards: [
+          "e⁻ + p⁺ → n + ν (trong lõi sụp)",
+          "Áp suất suy biến fermion chống hấp dẫn",
+          "Khối lượng điển hình ∼ 1.4 M_☉; bán kính ∼ 10–14 km",
+        ],
+      },
+      {
+        title: "3. Đời thường: vì sao không 'cầm' được thìa đó",
+        purpose:
+          "Trên Trái Đất không tồn tại mẫu vật tự do — hấp dẫn và phóng xạ; ẩn dụ giúp hình dung mật độ, không phải đồ gia dụng.",
+        script:
+          "Không ai xúc được thìa sao neutron trên Trái Đất — nó sẽ xuyên nền và phát bức xạ cực mạnh. Con số chỉ để bạn cảm nhận mật độ hạt nhân lớn cỡ nào!",
+        cards: [
+          "Ẩn dụ mật độ, không phải vật cầm tay",
+          "Sao neutron thật: từ trường + bức xạ cực mạnh",
+          "Pulsar = sao neutron quay + chùm sóng vô tuyến",
+        ],
       },
     ],
   },
