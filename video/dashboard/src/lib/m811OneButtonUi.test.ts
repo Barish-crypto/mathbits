@@ -516,7 +516,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
-      /core generation failed/
+      /core generation failed.*Valid 9:16 job with Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("", true, "AUTONOMOUS_EXECUTION_FAILED"),

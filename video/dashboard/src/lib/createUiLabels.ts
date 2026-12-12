@@ -673,7 +673,7 @@ export function formatCreateJobErrorMessage(
     return "This Viral STEM job cannot be retried from its current state — press CREATE for a new job.";
   }
   if (/CORE_GENERATION_FAILED/i.test(hay)) {
-    return "Viral STEM core generation failed — press CREATE to retry Voice + Music.";
+    return "Viral STEM core generation failed — press CREATE to retry this Valid 9:16 job with Voice + Music.";
   }
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
     return "Viral STEM job was not found — it may have been removed; press CREATE for a new job.";
