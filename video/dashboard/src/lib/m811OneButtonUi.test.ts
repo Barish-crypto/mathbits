@@ -1053,7 +1053,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/
     );
     assert.match(comp, /data-testid="m811-create-default-audio"/);
-    assert.match(comp, /title="Viral STEM default audio mode from createDefaults"/);
+    assert.match(comp, /title="Valid 9:16 default audio mode from createDefaults"/);
+    assert.match(comp, /Valid 9:16 default:/);
+    assert.doesNotMatch(comp, /Viral STEM default:/);
     assert.match(
       comp,
       /formatCreateAudioModeLabel\(statusData\.createDefaults\.defaultAudioMode\)/

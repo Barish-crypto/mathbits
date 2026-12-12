@@ -1229,9 +1229,9 @@ export function M811AutonomousCreator() {
             <span
               data-testid="m811-create-default-audio"
               className="rounded-full border border-indigo-800/50 bg-indigo-950/40 px-3 py-1 text-indigo-300/90"
-              title="Viral STEM default audio mode from createDefaults"
+              title="Valid 9:16 default audio mode from createDefaults"
             >
-              Viral STEM default:{" "}
+              Valid 9:16 default:{" "}
               {formatCreateAudioModeLabel(statusData.createDefaults.defaultAudioMode) ||
                 statusData.createDefaults.defaultAudioMode}
             </span>
