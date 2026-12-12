@@ -502,12 +502,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(jobCancel);
     assert.match(jobCancel.summary, /Valid 9:16 CREATE/i);
     assert.match(jobCancel.summary, /CANCELLED|per-tenant/i);
+    assert.match(jobCancel.summary, /\/create UI has no cancel|Esc dismisses notices only/i);
     const jobRetry = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/retry"
     );
     assert.ok(jobRetry);
     assert.match(jobRetry.summary, /Valid 9:16 CREATE/i);
     assert.match(jobRetry.summary, /bounded retries|RETRY_LIMIT/i);
+    assert.match(jobRetry.summary, /pressing CREATE for a fresh job/i);
     const jobVideo = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/video"
     );
