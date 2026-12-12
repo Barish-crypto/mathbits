@@ -1733,7 +1733,7 @@ export function M811AutonomousCreator() {
                       <p
                         data-testid="m811-create-skill-routing"
                         className="text-slate-400"
-                        title={currentJob.skillRouting
+                        title={`Valid 9:16 CREATE skill routing: ${currentJob.skillRouting
                           .slice(0, 6)
                           .map((s) => {
                             const skill =
@@ -1742,7 +1742,7 @@ export function M811AutonomousCreator() {
                             const cap = String(s.requiredCapability || "").trim();
                             return cap ? `${skill}: ${cap}` : skill;
                           })
-                          .join(" · ")}
+                          .join(" · ")}`}
                       >
                         <strong>Valid 9:16 skills:</strong>{" "}
                         {currentJob.skillRouting
