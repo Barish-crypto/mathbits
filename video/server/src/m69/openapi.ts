@@ -25,7 +25,7 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/overview", tag: "Platform", summary: "Aggregated unified operations overview from M6.1–M6.8 services", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Create & Jobs (Phase D)
-  { method: "GET", path: "/api/v1/create/capabilities", tag: "Create", summary: "Supported domains, visual styles, resolutions, templates, and capability honesty map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/create/capabilities", tag: "Create", summary: "Valid 9:16 CREATE supported domains, visual styles, resolutions, templates, and CREATE capability honesty map", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/create/plan", tag: "Create", summary: "Validate a Valid 9:16 CREATE CreateVideoRequest and preview CREATE template + adaptive CREATE production plan", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
   { method: "POST", path: "/api/v1/jobs", tag: "Jobs", summary: "Submit a new educational video production job (persisted through M6.7.1 + M6.1–M6.8)", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
   { method: "GET", path: "/api/v1/jobs", tag: "Jobs", summary: "List jobs with status/domain/search filtering and bounded pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
