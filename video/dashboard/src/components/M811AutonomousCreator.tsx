@@ -2801,9 +2801,10 @@ export function M811AutonomousCreator() {
                   data-testid="m811-history-summary-totals"
                   className="pt-1 text-[11px] font-mono text-slate-500"
                 >
-                  Valid 9:16 CREATE lifetime · completed {statusData.totalCompleted} · failed{" "}
-                  {statusData.totalFailed} · cancelled {statusData.totalCancelled ?? 0}
-                  {" · total "}
+                  Valid 9:16 CREATE lifetime · CREATE completed {statusData.totalCompleted} · CREATE
+                  failed {statusData.totalFailed} · CREATE cancelled{" "}
+                  {statusData.totalCancelled ?? 0}
+                  {" · CREATE total "}
                   {statusData.totalJobs}
                 </p>
               )}

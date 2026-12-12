@@ -1676,9 +1676,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateCodecLabel/);
     assert.match(comp, /data-testid="m811-output-path"/);
     assert.match(comp, /data-testid="m811-history-summary-totals"/);
-    assert.match(comp, /Valid 9:16 CREATE lifetime · completed/);
+    assert.match(comp, /Valid 9:16 CREATE lifetime · CREATE completed/);
     assert.doesNotMatch(comp, /Viral STEM job totals · completed/);
-    assert.match(comp, /\{\s*" · total "\s*\}/);
+    assert.match(comp, /\{\s*" · CREATE total "\s*\}/);
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
     assert.match(comp, /formatCreateValidationStatusLabel\("INVALID"\)/);
