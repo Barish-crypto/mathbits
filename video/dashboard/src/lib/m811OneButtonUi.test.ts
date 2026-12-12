@@ -1025,6 +1025,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
     assert.match(comp, /itemVideo\.mediaDetails\.width/);
     assert.match(comp, /itemVideo\.mediaDetails\.fps/);
+    assert.match(comp, /itemVideo\.mediaDetails\.audioMode/);
+    assert.match(comp, /itemVideo\.mediaDetails\.frameDecoded/);
     assert.match(comp, /itemVideo\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /data-testid="m811-history-empty-defaults"/);
     assert.match(comp, /formatCreateViralPoolLabel/);

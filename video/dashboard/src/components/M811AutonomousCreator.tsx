@@ -3245,6 +3245,14 @@ export function M811AutonomousCreator() {
                                   ? "frame decoded"
                                   : "frame not decoded"
                                 : null,
+                              itemVideo?.mediaDetails?.audioMode
+                                ? `audio ${itemVideo.mediaDetails.audioMode}`
+                                : null,
+                              typeof itemVideo?.mediaDetails?.voiceUsed === "boolean"
+                                ? itemVideo.mediaDetails.voiceUsed
+                                  ? "voice"
+                                  : "no voice"
+                                : null,
                             ]
                               .filter(Boolean)
                               .join(" · ")}
@@ -3272,6 +3280,14 @@ export function M811AutonomousCreator() {
                               : ""}
                             {itemVideo?.mediaDetails?.durationSec
                               ? ` · ${itemVideo.mediaDetails.durationSec}s`
+                              : ""}
+                            {typeof itemVideo?.mediaDetails?.frameDecoded === "boolean"
+                              ? itemVideo.mediaDetails.frameDecoded
+                                ? " · frame ok"
+                                : " · frame fail"
+                              : ""}
+                            {itemVideo?.mediaDetails?.audioMode
+                              ? ` · ${itemVideo.mediaDetails.audioMode}`
                               : ""}
                             {typeof item.sceneCount === "number"
                               ? ` · ${item.sceneCount} scenes`
