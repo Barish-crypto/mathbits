@@ -106,6 +106,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-output-folder"/);
     assert.match(comp, /Viral STEM Create output/);
     assert.match(comp, /Viral STEM verified artifacts/);
+    assert.match(comp, /Open Viral STEM artifact/);
     assert.match(comp, /Viral STEM · Local \/ Free/);
     assert.match(comp, /server\/data\/m811_autonomous\/artifacts\//);
     assert.match(comp, /data-testid="m811-create-feedback"/);

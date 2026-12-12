@@ -1529,8 +1529,9 @@ export function M811AutonomousCreator() {
                           className="text-cyan-400 hover:underline"
                           target="_blank"
                           rel="noreferrer"
+                          aria-label={`Open Viral STEM artifact ${art.fileName}`}
                         >
-                          Open artifact
+                          Open Viral STEM artifact
                         </a>
                       </li>
                     ))}
