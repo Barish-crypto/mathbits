@@ -3000,7 +3000,7 @@ export function M811AutonomousCreator() {
                               <span
                                 data-testid="m811-history-created-at"
                                 className="text-slate-500"
-                                title="Valid 9:16 CREATE gallery job created timestamp"
+                                title="Valid 9:16 CREATE gallery job CREATE created timestamp"
                               >
                                 {formatIso(item.createdAt)}
                               </span>
@@ -3008,7 +3008,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-completed-at"
                                   className="text-slate-500"
-                                  title="Valid 9:16 CREATE gallery job completed timestamp"
+                                  title="Valid 9:16 CREATE gallery job CREATE completed timestamp"
                                 >
                                   · CREATE done {formatIso(item.completedAt)}
                                 </span>

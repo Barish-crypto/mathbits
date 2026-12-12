@@ -1458,9 +1458,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-language"/);
     assert.match(comp, /Valid 9:16 CREATE topic language/);
     assert.match(comp, /data-testid="m811-history-created-at"/);
-    assert.match(comp, /title="Valid 9:16 CREATE gallery job created timestamp"/);
+    assert.match(comp, /title="Valid 9:16 CREATE gallery job CREATE created timestamp"/);
     assert.match(comp, /data-testid="m811-history-completed-at"/);
-    assert.match(comp, /title="Valid 9:16 CREATE gallery job completed timestamp"/);
+    assert.match(comp, /title="Valid 9:16 CREATE gallery job CREATE completed timestamp"/);
     assert.match(comp, /done \{formatIso\(item\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-history-quality"/);
     assert.match(comp, /item\.quality\.releaseDecision/);
@@ -2117,8 +2117,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE semantic subdomain for this gallery job \(finer than domain\)/
     );
-    assert.match(comp, /Valid 9:16 CREATE gallery job created timestamp/);
-    assert.match(comp, /Valid 9:16 CREATE gallery job completed timestamp/);
+    assert.match(comp, /Valid 9:16 CREATE gallery job CREATE created timestamp/);
+    assert.match(comp, /Valid 9:16 CREATE gallery job CREATE completed timestamp/);
   });
 
   it("Create duration and fabricated-citations titles name CREATE honesty", () => {
