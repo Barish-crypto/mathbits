@@ -119,7 +119,7 @@ export function classifyTopicDomain(topic: string): TopicDomain {
   if (/\b(biology|sinh học|dna|rna|cell|neuron|evolution|mitosis|enzyme|protein|genetics|immune|ecosystem|tế bào|di truyền|chameleon|tắc\s*kè|nerve|myelin|axon|blood|vein|máu|tĩnh\s*mạch|blink|chớp\s*mắt|bat|bats|dơi|echolocation|siêu\s*âm)\b/.test(t)) {
     return "biology";
   }
-  if (/\b(chemistry|hóa học|atom|molecule|bond|reaction|acid|periodic|orbital|catalyst|ph|ion|nguyên tử|phân tử|phản ứng)\b/.test(t)) {
+  if (/\b(chemistry|hóa học|atom|molecule|bond|reaction|acid|periodic|orbital|catalyst|ph|ion|nguyên tử|phân tử|phản ứng|salt|muối|boiling.?point|điểm\s*sôi|molality|colligative)\b/.test(t)) {
     return "chemistry";
   }
   return "general";

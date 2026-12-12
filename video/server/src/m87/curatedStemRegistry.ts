@@ -271,6 +271,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   human_blink_rate_number: ["Chớp mắt ≈ 15–20 lần/phút", "Phản xạ bảo vệ giác mạc"],
   ice_vs_water_colder_quiz: ["T = 0°C giống nhau", "Đá 'lạnh hơn' vì ΔH nóng chảy"],
   bats_blind_myth: ["Dơi có mắt + siêu âm", "Echolocation ≠ mù hoàn toàn"],
+  salt_boiling_point_quiz: ["ΔT_b = K_b · m", "Muối nâng điểm sôi (nhẹ)"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2621,6 +2622,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Sonar giúp né vật rất nhỏ, rất nhanh",
           "Dơi ăn côn trùng = đồng minh nông nghiệp",
           "Thành ngữ ≠ bằng chứng khoa học",
+        ],
+      },
+    ],
+  },
+  {
+    id: "salt_boiling_point_quiz",
+    match:
+      /salt\s*(?:water\s*)?boil(?:ing)?(?:\s*point)?|boil(?:ing)?\s*point.*salt|mu[oố]i.*(?:s[oô]i|đi[eể]m\s*s[oô]i)|(?:s[oô]i|đi[eể]m\s*s[oô]i).*mu[oố]i|boiling.?point.?elevation/i,
+    domain: "chemistry",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Muối làm nước sôi nóng hơn?", "Có — nhưng rất ít!"],
+    hookNarration: "Muối làm nước sôi nóng hơn?",
+    keyFormula:
+      "KEY: ΔT_b = K_b · m (boiling-point elevation)  |  Nước: K_b ≈ 0.51 °C·kg/mol  |  Muối bếp loãng → ΔT chỉ ≈ vài phần mười °C",
+    statPills: [["K_b NƯỚC", "≈ 0.51"], ["ΔT BẾP", "Nhỏ"], ["CƠ CHẾ", "Hạ P hơi"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Muối có làm nước sôi nóng hơn?",
+        purpose:
+          "Nhiều người nghe 'nêm muối để sôi nhanh hơn' — cần tách tốc độ đun và nhiệt độ sôi thật.",
+        script:
+          "Muối làm nước sôi nóng hơn? Một nhúm muối trong nồi — điểm sôi có tăng, giảm, hay gần như không đổi?",
+        cards: [
+          "Muối làm nước sôi ở nhiệt độ cao hơn?",
+          "Hay muối giúp nước sôi nhanh hơn?",
+          "Bạn đoán: tăng / giảm / gần như không đổi?",
+        ],
+      },
+      {
+        title: "2. Đáp án: có nâng điểm sôi — lượng bếp thì rất nhỏ",
+        purpose:
+          "Boiling-point elevation: chất tan làm giảm áp suất hơi → cần T cao hơn để P_hơi = P_khí quyển.",
+        script:
+          "Đáp án: Có, điểm sôi tăng! Công thức ΔT_b = K_b · m. Nhưng một thìa muối trong nồi lớn chỉ nâng khoảng vài phần mười độ — gần như không cảm nhận!",
+        cards: [
+          "ΔT_b = K_b · molality",
+          "K_b nước ≈ 0.51 °C·kg/mol",
+          "Muối bếp loãng → ΔT rất nhỏ",
+        ],
+      },
+      {
+        title: "3. Đời thường: muối để vị, không để 'sôi nhanh'",
+        purpose:
+          "Muối chủ yếu tạo vị và thẩm thấu; muốn sôi nhanh hơn thì đậy nắp / tăng công suất bếp.",
+        script:
+          "Nêm muối vì vị ngon — đừng kỳ vọng nồi sôi nhanh hơn rõ rệt. Muốn nhanh: đậy nắp giữ nhiệt, hoặc tăng lửa!",
+        cards: [
+          "Muối = gia vị + bảo quản, không phải 'turbo sôi'",
+          "Đậy nắp giảm mất nhiệt → sôi nhanh hơn muối",
+          "Đường cũng nâng điểm sôi theo cùng nguyên lý",
         ],
       },
     ],
