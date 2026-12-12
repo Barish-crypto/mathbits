@@ -770,11 +770,13 @@ export function selectAutonomousTopic(params: {
   // Controlled-test override path (never exposed in normal user UI)
   if (params.forceTopic?.trim()) {
     const truth = buildM810SemanticTruth(params.forceTopic.trim());
+    const contentFormat = findCuratedStemSpec(params.forceTopic.trim())?.contentFormat;
     return {
       selectedTopic: params.forceTopic.trim(),
       normalizedTopic: truth.normalizedTopic,
       domain: truth.domain,
       language: truth.language,
+      contentFormat,
       sourcePriorityUsed: "USER_TOPIC_QUEUE",
       configuredBrandId: brandPref.brandId,
       configuredNicheId: brandPref.nicheId,
@@ -803,11 +805,13 @@ export function selectAutonomousTopic(params: {
   if (params.topic?.trim()) {
     const explicitTopic = params.topic.trim();
     const truth = buildM810SemanticTruth(explicitTopic);
+    const contentFormat = findCuratedStemSpec(explicitTopic)?.contentFormat;
     return {
       selectedTopic: explicitTopic,
       normalizedTopic: truth.normalizedTopic,
       domain: truth.domain,
       language: truth.language,
+      contentFormat,
       sourcePriorityUsed: "USER_TOPIC_QUEUE",
       configuredBrandId: brandPref.brandId,
       configuredNicheId: brandPref.nicheId,
@@ -996,12 +1000,14 @@ export function selectAutonomousTopic(params: {
 
   const chosenTruth = buildM810SemanticTruth(chosen.topic);
   const rejectedCount = evaluations.filter((e) => e.rejectedReason !== null).length;
+  const contentFormat = findCuratedStemSpec(chosen.topic)?.contentFormat;
 
   return {
     selectedTopic: chosen.topic,
     normalizedTopic: chosen.normalizedTopic,
     domain: chosen.domain,
     language: chosenTruth.language,
+    contentFormat,
     sourcePriorityUsed: chosen.source,
     configuredBrandId: brandPref.brandId,
     configuredNicheId: brandPref.nicheId,

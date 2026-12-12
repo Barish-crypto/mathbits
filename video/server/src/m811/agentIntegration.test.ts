@@ -1327,6 +1327,33 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     }
   });
 
+  it("selectAutonomousTopic attaches curated contentFormat for Create viral STEM topics", async () => {
+    const { selectAutonomousTopic } = await import("./topicAndResearch.js");
+    const os = await import("node:os");
+    const path = await import("node:path");
+    const fs = await import("node:fs");
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "m811-create-fmt-"));
+    try {
+      const queuePath = path.join(tmp, "queue.json");
+      const viral = selectAutonomousTopic({
+        queuePath,
+        producedTopics: [],
+        forceTopic: "Metal Feels Colder Than Wood Quiz",
+        preferViralFormats: true,
+      });
+      assert.equal(viral.contentFormat, "quiz_reveal");
+      const myth = selectAutonomousTopic({
+        queuePath,
+        producedTopics: [],
+        topic: "Heat Loss Through Head Myth",
+        preferViralFormats: true,
+      });
+      assert.equal(myth.contentFormat, "myth_vs_fact");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
   it("supports optional custom topic override on Create while preserving autonomous catalog selection when omitted", async () => {
     const prevAgentLlm = process.env.AGENT_LLM;
     process.env.AGENT_LLM = "off";

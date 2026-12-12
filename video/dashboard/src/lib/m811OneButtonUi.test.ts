@@ -79,8 +79,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Download MP4/);
     assert.match(comp, /\/api\/v1\/autonomous-creator\/create/);
     assert.match(comp, /Idempotency-Key/);
-    assert.match(comp, /Music Only/i);
-    assert.match(comp, /No Voice/i);
+    assert.match(comp, /formatCreateAudioLabel/);
+    assert.match(comp, /Viral STEM · Voice \+ Music default/);
+    assert.match(comp, /data-testid="m811-create-audio-pill"/);
+    assert.match(comp, /data-testid="m811-create-format-pill"/);
+    assert.match(comp, /formatCreateContentFormatLabel/);
     assert.doesNotMatch(comp, /Procedural Ambient Loop/);
     assert.match(comp, /Brand: MathBits/);
     assert.match(comp, /aspect-\[9\/16\]/);
@@ -143,5 +146,34 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.ok(!fs.existsSync(path.join(srcRoot, "app/studio/page.tsx")));
     assert.ok(!fs.existsSync(path.join(srcRoot, "app/studio-home/page.tsx")));
     assert.ok(!fs.existsSync(path.join(srcRoot, "app/visual/page.tsx")));
+  });
+
+  it("Create audio/format helpers surface viral STEM voice+music and format labels", async () => {
+    const {
+      formatCreateAudioLabel,
+      formatCreateContentFormatLabel,
+    } = await import("./createUiLabels.js");
+
+    assert.equal(formatCreateAudioLabel({}), "Music Only · No Voice");
+    assert.equal(
+      formatCreateAudioLabel({ audioMode: "voice_and_music" }),
+      "Voice + Music"
+    );
+    assert.equal(
+      formatCreateAudioLabel({
+        voiceUsed: true,
+        trackTitle: "Orbit Pulse",
+        provider: "local",
+      }),
+      "Voice + Music — Orbit Pulse (local)"
+    );
+    assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Myth vs Fact");
+    assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Quiz Reveal");
+    assert.equal(
+      formatCreateContentFormatLabel("surprising_number"),
+      "Surprising Number"
+    );
+    assert.equal(formatCreateContentFormatLabel("explainer"), null);
+    assert.equal(formatCreateContentFormatLabel(undefined), null);
   });
 });

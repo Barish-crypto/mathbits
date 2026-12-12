@@ -3,6 +3,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { QUICK_ACCESS_HUB, type QuickAccessHubItem } from "@/lib/navGroups";
+import {
+  formatCreateAudioLabel,
+  formatCreateContentFormatLabel,
+} from "@/lib/createUiLabels";
+
+export { formatCreateAudioLabel, formatCreateContentFormatLabel } from "@/lib/createUiLabels";
 
 type M811JobState =
   | "IDLE"
@@ -55,6 +61,7 @@ interface M811AutonomousJob {
     normalizedTopic: string;
     domain: string;
     language: string;
+    contentFormat?: "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
     sourcePriorityUsed: string;
     rationale: string;
     trendingClaimed: boolean;
@@ -525,6 +532,19 @@ export function M811AutonomousCreator() {
   const videoArtifact = getValidVideoArtifact(currentJob);
   const coverArt = getValidCoverArtifact(currentJob);
   const currentMusic = currentJob ? getMusicDisplay(currentJob, videoArtifact) : null;
+  const activeAudioLabel = currentJob
+    ? formatCreateAudioLabel({
+        audioMode:
+          currentJob.audioSubtitleStatus?.audioMode || videoArtifact?.mediaDetails?.audioMode,
+        voiceUsed:
+          currentJob.audioSubtitleStatus?.voiceUsed ?? videoArtifact?.mediaDetails?.voiceUsed,
+        trackTitle: currentMusic?.title,
+        provider: currentMusic?.provider,
+      })
+    : "Viral STEM · Voice + Music default";
+  const activeFormatLabel = formatCreateContentFormatLabel(
+    currentJob?.topicSelection?.contentFormat
+  );
 
   return (
     <div data-testid="m811-autonomous-page" className="mx-auto max-w-5xl space-y-8 py-4 sm:py-6 text-slate-100 ku-fade-in">
@@ -715,8 +735,11 @@ export function M811AutonomousCreator() {
           <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
             Local / Free Policy · $0 Paid APIs
           </span>
-          <span className="rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300">
-            Audio: Music Only · No Voice
+          <span
+            data-testid="m811-create-audio-pill"
+            className="rounded-full border border-indigo-800/70 bg-indigo-950/50 px-3 py-1 text-indigo-300"
+          >
+            Audio: {activeAudioLabel}
           </span>
           <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
             Brand: MathBits
@@ -752,6 +775,14 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection?.domain && (
                   <span className="rounded-full border border-slate-700/80 bg-slate-900 px-2.5 py-0.5 text-[11px] text-cyan-300">
                     {currentJob.topicSelection.domain}
+                  </span>
+                )}
+                {activeFormatLabel && (
+                  <span
+                    data-testid="m811-create-format-pill"
+                    className="rounded-full border border-violet-700/70 bg-violet-950/50 px-2.5 py-0.5 text-[11px] text-violet-200"
+                  >
+                    {activeFormatLabel}
                   </span>
                 )}
               </div>
@@ -847,6 +878,12 @@ export function M811AutonomousCreator() {
                     <p className="text-slate-100 font-medium text-sm">
                       {currentJob.topicSelection.selectedTopic}
                     </p>
+                    {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
+                      <p className="text-violet-200/90">
+                        <strong>Format:</strong>{" "}
+                        {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat)}
+                      </p>
+                    )}
                     <p className="text-slate-400">
                       <strong>Source:</strong> {currentJob.topicSelection.sourcePriorityUsed}
                     </p>
@@ -884,28 +921,7 @@ export function M811AutonomousCreator() {
                     </p>
                     {currentMusic && (
                       <div className="rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200">
-                        <strong>Audio:</strong>{" "}
-                        {currentMusic.title ? (
-                          <>
-                            Music Only · No Voice — {currentMusic.title}
-                            {currentMusic.provider ? (
-                              <>
-                                {" "}
-                                <span className="text-indigo-300/75">({currentMusic.provider})</span>
-                              </>
-                            ) : null}
-                          </>
-                        ) : (
-                          <>
-                            Music Only · No Voice
-                            {currentMusic.provider ? (
-                              <>
-                                {" "}
-                                <span className="text-indigo-300/75">({currentMusic.provider})</span>
-                              </>
-                            ) : null}
-                          </>
-                        )}
+                        <strong>Audio:</strong> {activeAudioLabel}
                       </div>
                     )}
                     {currentJob.visualFrameQa && currentJob.visualFrameQa.status !== "SKIPPED" && (
@@ -1330,6 +1346,11 @@ export function M811AutonomousCreator() {
                                   {item.topicSelection.domain}
                                 </span>
                               )}
+                              {formatCreateContentFormatLabel(item.topicSelection?.contentFormat) && (
+                                <span className="rounded-full border border-violet-700/60 bg-violet-950/40 px-2 py-0.5 text-violet-200">
+                                  {formatCreateContentFormatLabel(item.topicSelection?.contentFormat)}
+                                </span>
+                              )}
                               <span className="text-slate-500">{formatIso(item.createdAt)}</span>
                             </div>
                           </div>
@@ -1368,11 +1389,16 @@ export function M811AutonomousCreator() {
 
                         <div className="flex flex-wrap items-center gap-2 text-[11px] text-indigo-300/90">
                           <span className="rounded-md border border-indigo-800/50 bg-indigo-950/40 px-2 py-0.5">
-                            {music.title
-                              ? `Music Only · ${music.title}${music.provider ? ` (${music.provider})` : ""}`
-                              : music.provider
-                                ? `Music Only · No Voice (${music.provider})`
-                                : "Music Only · No Voice"}
+                            {formatCreateAudioLabel({
+                              audioMode:
+                                item.audioSubtitleStatus?.audioMode ||
+                                itemVideo?.mediaDetails?.audioMode,
+                              voiceUsed:
+                                item.audioSubtitleStatus?.voiceUsed ??
+                                itemVideo?.mediaDetails?.voiceUsed,
+                              trackTitle: music.title,
+                              provider: music.provider,
+                            })}
                           </span>
                         </div>
 
