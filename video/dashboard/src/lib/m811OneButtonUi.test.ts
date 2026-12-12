@@ -349,6 +349,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateQaStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateQaStatusLabel("PASSED"), "Passed");
     assert.equal(formatCreateQaStatusLabel("PASS"), "Passed");
+    assert.equal(formatCreateQaStatusLabel("WARN"), "Warning");
     assert.equal(formatCreateQaStatusLabel("BLOCKED"), "Blocked");
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid");
@@ -1109,6 +1110,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Frame QA ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.visualFrameQa\.status\)/);
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
+    assert.match(comp, /luma \$\{item\.visualFrameQa\.openingLuma\}/);
     assert.match(comp, /data-testid="m811-history-vision-qa"/);
     assert.match(comp, /Viral STEM Vision ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.grokVisionQa\.status\)/);

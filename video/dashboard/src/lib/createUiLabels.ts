@@ -435,7 +435,7 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
   if (!raw) return null;
   const key = raw.toUpperCase();
   if (key === "PASS" || key === "PASSED") return "Passed";
-  if (key === "WARN" || key === "WARNING") return "Warn";
+  if (key === "WARN" || key === "WARNING") return "Warning";
   if (key === "BLOCKED" || key === "BLOCK" || key === "FAIL" || key === "FAILED") {
     return "Blocked";
   }

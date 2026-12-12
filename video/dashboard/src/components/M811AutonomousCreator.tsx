@@ -3096,7 +3096,7 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.visualFrameQa.status) ||
                                   item.visualFrameQa.status}
                                 {item.visualFrameQa.openingLuma !== null
-                                  ? ` · L${item.visualFrameQa.openingLuma}`
+                                  ? ` · luma ${item.visualFrameQa.openingLuma}`
                                   : ""}
                               </span>
                             )}
