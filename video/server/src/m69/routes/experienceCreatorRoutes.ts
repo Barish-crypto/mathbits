@@ -699,7 +699,11 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       return true;
     }
     if (user.role === "viewer") {
-      sendErr("PERMISSION_DENIED", "Viewers cannot trigger autonomous creation", {});
+      sendErr(
+        "PERMISSION_DENIED",
+        "Viewers cannot trigger Viral STEM Create — sign in as owner/admin to press CREATE.",
+        {}
+      );
       return true;
     }
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");
