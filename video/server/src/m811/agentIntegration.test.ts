@@ -830,6 +830,14 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         numberBoard!.scenes[0].visualPrompt,
         /hero magnitude|1[,.]?670|v XÍCH ĐẠO/i
       );
+      const quizBoard = buildCuratedViralStoryboardFallback(
+        "Lightning Hotter Than Sun Quiz",
+        "vi",
+        18
+      );
+      assert.match(quizBoard!.scenes[0].visualPrompt, /quiz prompt:|Sét nóng hơn Mặt Trời\?/i);
+      const mythBoard = buildCuratedViralStoryboardFallback("Chameleon Camouflage Myth", "vi", 18);
+      assert.match(mythBoard!.scenes[0].visualPrompt, /myth bust hook:|Đổi màu để ẩn\? SAI!/i);
       assert.equal(buildViralStoryboardFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new StoryboardAgent();

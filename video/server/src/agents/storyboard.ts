@@ -76,11 +76,21 @@ export function buildCuratedViralStoryboardFallback(
       format === "surprising_number" && i === 0 && curated.statPills[0]
         ? `hero magnitude: ${curated.statPills[0][0]} ${curated.statPills[0][1]}`
         : "";
+    const hookLead = (curated.hookNarration || curated.viralHookLines?.[0] || "").trim();
+    const hookBeat =
+      i === 0 && hookLead
+        ? format === "quiz_reveal"
+          ? `quiz prompt: ${hookLead}`
+          : format === "myth_vs_fact"
+            ? `myth bust hook: ${hookLead}`
+            : ""
+        : "";
     const raw = [
       "bright vertical TikTok still",
       "vivid daylight, high contrast, no black frame",
       `STEM ${format} beat: ${role}`,
       heroPill,
+      hookBeat,
       `diagram archetype: ${curated.diagramType || "concept_map"}`,
       `scene title: ${scene.title}`,
       `cards: ${cards}`,
