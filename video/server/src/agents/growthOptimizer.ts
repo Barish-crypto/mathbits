@@ -70,6 +70,26 @@ export function buildViralFallbackTitle(topic: string, format: GrowthContentForm
   return "";
 }
 
+/**
+ * Prefer curated ≤2s hook as TikTok title when LLM title drifts off the hook.
+ * Non-viral formats return the truncated LLM title (or empty).
+ */
+export function resolveViralGrowthTitle(
+  topic: string,
+  format: GrowthContentFormat | undefined,
+  vi: boolean,
+  llmTitle?: string
+): string {
+  const viralTitle = buildViralFallbackTitle(topic, format, vi);
+  const llm = truncateWordBoundary(String(llmTitle || "").trim(), 70);
+  if (!viralTitle) return llm;
+  const hook = (findCuratedStemSpec(topic)?.hookNarration || "").trim();
+  if (hook && llm && !llm.toLowerCase().includes(hook.toLowerCase().slice(0, 16))) {
+    return truncateWordBoundary(viralTitle, 70);
+  }
+  return llm || truncateWordBoundary(viralTitle, 70);
+}
+
 /** Caption/description seed for viral formats — hook-first for post_ready + TikTok paste. */
 export function buildViralFallbackDescription(
   topic: string,
@@ -167,7 +187,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.5.2";
+  version = "1.5.3";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -232,7 +252,7 @@ Mix niche + broad tags. No spam.`;
             : llmDescription;
         return {
           metadata: {
-            title: truncateWordBoundary(String(meta.title), 70),
+            title: resolveViralGrowthTitle(input.topic, format, vi, String(meta.title)),
             description,
             hashtags: sanitizeHashtags(
               Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : [],

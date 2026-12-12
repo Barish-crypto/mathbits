@@ -51,6 +51,7 @@ import {
   buildViralFallbackDescription,
   buildViralFallbackTitle,
   buildViralThumbnailConcept,
+  resolveViralGrowthTitle,
   sanitizeHashtags,
   truncateWordBoundary,
   viralFormatHashtags,
@@ -766,6 +767,20 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         /230|con số|STEM/i
       );
       assert.equal(buildViralFallbackDescription("Huffman Coding", "explainer", true), "");
+      assert.match(
+        resolveViralGrowthTitle("ISS Microgravity Myth", "myth_vs_fact", true, "Video khoa học về ISS"),
+        /Không trọng lực trên ISS\? SAI!/i
+      );
+      assert.match(
+        resolveViralGrowthTitle(
+          "ISS Microgravity Myth",
+          "myth_vs_fact",
+          true,
+          "Không trọng lực trên ISS? SAI! — xem ngay"
+        ),
+        /Không trọng lực trên ISS\? SAI!/i
+      );
+      assert.equal(resolveViralGrowthTitle("Huffman Coding", "explainer", true, "Huffman Coding 30s"), "Huffman Coding 30s");
       assert.match(buildViralThumbnailConcept("ISS Microgravity Myth", "myth_vs_fact", true), /myth|sự thật|9:16/i);
       assert.match(buildViralThumbnailConcept("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /số sốc|9:16/i);
 
