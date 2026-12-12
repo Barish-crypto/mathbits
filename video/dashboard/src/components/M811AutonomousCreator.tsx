@@ -894,7 +894,7 @@ export function M811AutonomousCreator() {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">SaaS (Mode 3)</span>
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                  {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe{" "}
+                  {revenueStatus?.saas.planName ?? "—"} · Valid 9:16 Stripe{" "}
                   {revenueStatus?.saas.liveChargesEnabled
                     ? "live charges"
                     : "charges off"}
