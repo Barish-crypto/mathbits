@@ -525,6 +525,30 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(quiz.success, true);
       assert.equal(quiz.data!.trends[0].metadata.contentFormat, "quiz_reveal");
       assert.ok(/quiz|đoán|\?/i.test(quiz.data!.trends[0].topic));
+
+      const numberAngles = buildViralTrendAngles(
+        "Neutron Star Teaspoon 110 Mt Number",
+        "vi",
+        "surprising_number"
+      );
+      assert.ok(numberAngles.length >= 3);
+      assert.match(numberAngles[0].topic, /110|thìa|neutron/i);
+      assert.equal(numberAngles[0].metadata.hookStyle, "number");
+      assert.equal(numberAngles[0].metadata.contentFormat, "surprising_number");
+      assert.match(numberAngles[1].topic, /công thức|con số sốc/i);
+
+      const number = await hunter.execute(
+        {
+          topic: "Neutron Star Teaspoon 110 Mt Number",
+          language: "vi",
+          contentFormat: "surprising_number",
+          preferViralFormats: true,
+        },
+        { jobId: "j-th3", workflowId: "w-th3", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(number.success, true);
+      assert.equal(number.data!.trends[0].metadata.contentFormat, "surprising_number");
+      assert.equal(number.data!.trends[0].metadata.hookStyle, "number");
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;

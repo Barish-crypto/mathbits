@@ -62,13 +62,15 @@ export function buildViralTrendAngles(
         topic: hook || (vi ? `Con số sốc về ${seed}` : `Shocking number about ${seed}`),
         source: "viral_curated_bank",
         confidence: 0.93,
-        metadata: { language, domain, hookStyle: "curiosity", contentFormat: effective },
+        metadata: { language, domain, hookStyle: "number", contentFormat: effective },
       },
       {
-        topic: vi ? `Vì sao con số ${seed} phản trực giác?` : `Why the ${seed} number feels wrong`,
+        topic: vi
+          ? `Công thức tạo ra con số sốc: ${seed}`
+          : `The equation behind the shock number: ${seed}`,
         source: "viral_angle_bank",
         confidence: 0.86,
-        metadata: { language, domain, hookStyle: "curiosity", contentFormat: effective },
+        metadata: { language, domain, hookStyle: "number", contentFormat: effective },
       },
       {
         topic: vi ? `${seed} → hệ quả đời thường trong 18s` : `${seed} → everyday payoff in 18s`,
@@ -156,7 +158,7 @@ function normalizeAndRankTrends(items: TrendItem[], fallbackTopic: string, langu
 
 export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOutput> {
   name = "TrendHunterAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 60000;
   maxRetries = 3;
 
@@ -180,10 +182,10 @@ export class TrendHunterAgent extends BaseAgent<TrendHunterInput, TrendHunterOut
       : "";
     const prompt = vi
       ? `Đề xuất 3 góc content TikTok faceless liên quan: "${input.topic}" (lĩnh vực: ${domain}).${viralPromptNote}
-JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
+JSON thuần: {"trends":[{"topic":"góc ngắn","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
 confidence 0.6-0.9. topic phải cụ thể, chính xác về mặt khoa học/kỹ thuật.`
       : `Suggest 3 faceless TikTok content angles for: "${input.topic}" (domain: ${domain}).${viralPromptNote}
-Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
+Pure JSON: {"trends":[{"topic":"short angle","source":"freellm","confidence":0.0,"metadata":{"hookStyle":"curiosity|list|myth|quiz|number|visual_intuition","contentFormat":"myth_vs_fact|quiz_reveal|surprising_number|explainer","whyNow":"..."}}]}
 confidence 0.6-0.9. Make angles specific and technically accurate.`;
 
     const live = await freeAgentChat(prompt, { label: "TrendHunterAgent", requireJson: true });
