@@ -21,13 +21,15 @@ When the user asks for **singularity**, **Safe Fast**, **Safe Dense**, **auto-im
    - Every code change: write/update tests → run `tsc` + targeted tests → commit only after pass.  
    - Kill switch: user says `tạm dừng` / `pause` / `stop singularity` → stop the loop process immediately and confirm.
 4. **Wave protocol**  
-   - Inspect evidence (agents, m811, skills, latest QA/render failures).  
-   - Pick **one** high-impact concrete improvement (or the Dense batch).  
-   - Prefer free/local tools; do not invent metrics or TikTok performance claims.  
+   - Read `C:/Project/video/.evolution/singularity/config.json` first (`armed`, `priorityTargets`, `costPolicy`, `revenuePolicy`).  
+   - Inspect evidence (agents, m811, skills, latest QA/render failures, revenue ledger gaps).  
+   - Pick **one** high-impact concrete improvement (or the Dense batch), preferring `priorityTargets` order.  
+   - Prefer free/local tools; **never** re-enable paid Grok/xAI (`M811_XAI_VISION_PAID`) without explicit user ask.  
+   - Do not invent metrics or TikTok performance / ad revenue claims.  
    - Persist wave notes under `C:/Project/video/.evolution/singularity/` (`config.json`, append-only `waves.jsonl`).  
    - Report: what changed, tests, commit hash, residual risk.
-5. **Meta-target** — Waves may improve Skill 15 itself (this `SKILL.md` / `reference.md` / registry), M8.11 agents, or production gates — still under the same brakes.
-6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, or calling the loop “true singularity.”
+5. **Meta-target** — Waves may improve Skill 15 itself (this `SKILL.md` / `reference.md` / registry), M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
+6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, calling the loop “true singularity,” or spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
 
 ## Role
 

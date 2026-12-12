@@ -135,14 +135,24 @@ Durable state: `C:/Project/video/.evolution/singularity/`
 ### Wave contract (every tick)
 
 ```text
-1. Read .evolution/singularity/config.json (profile, armed, killSwitch)
+1. Read .evolution/singularity/config.json (profile, armed, killSwitch, costPolicy, revenuePolicy, priorityTargets)
 2. If armed=false → no-op and report idle
-3. Inspect target surface (agents | m811 | this skill | QA evidence)
-4. Implement ≤N improvements; never touch trade/
+3. Inspect target surface in priorityTargets order (revenue → viral → free QA → agents → skill 15)
+4. Implement ≤N improvements; never touch trade/; never arm M811_XAI_VISION_PAID without user ask
 5. Tests + tsc must pass; else do not commit; log FAILURE to waves.jsonl
 6. Commit locally with clear message; append SUCCESS wave line
-7. Never push / publish / paid spend
+7. Never push / publish / paid spend; keep a single Safe Fast loop (dedupe PIDs)
 ```
+
+### Cost & revenue brakes (2026-12-12)
+
+| Control | Default |
+|---------|---------|
+| Paid Grok/xAI Vision | **OFF** (key alone must not spend) |
+| Opt-in paid | `M811_XAI_VISION_PAID=1` only after user asks |
+| Free vision | local `layout_qa.json` + optional `LOCAL_VISION_FALLBACK=1` |
+| Revenue Mode | funnel + SaaS credits; Stripe live charges **false** |
+| Funnel URL | `M811_FUNNEL_PRODUCT_URL` / `POST /api/v1/revenue/config` |
 
 ### Kill switch phrases
 
@@ -155,6 +165,7 @@ Durable state: `C:/Project/video/.evolution/singularity/`
 | singularity-lite / Safe Fast / braked auto-improve | true singularity / unbounded self-upgrade |
 | kill switch armed | human no longer needed |
 | 1 improvement/wave verified | recursive capability explosion |
+| paid Grok off / local QA | auto-spend xAI because key exists |
 
 ## Black Hole runbook (quick)
 
