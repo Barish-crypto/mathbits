@@ -21,10 +21,10 @@ export function formatCreateAudioLabel(params: {
     !voiceFellBack &&
     (params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC");
   const base = voiceFellBack
-    ? "Viral STEM Voice fallback · Music Only"
+    ? "Valid 9:16 Voice fallback · Music Only"
     : voice
-      ? "Viral STEM Voice + Music"
-      : "Viral STEM Music Only · No Voice";
+      ? "Valid 9:16 Voice + Music"
+      : "Valid 9:16 Music Only · No Voice";
   const title = (params.trackTitle || "").trim();
   const provider = (params.provider || "").trim();
   if (title && provider) return `${base} — ${title} (${provider})`;

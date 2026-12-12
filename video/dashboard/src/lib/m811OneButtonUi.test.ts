@@ -296,10 +296,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateContentFormatLabel,
     } = await import("./createUiLabels.js");
 
-    assert.equal(formatCreateAudioLabel({}), "Viral STEM Music Only · No Voice");
+    assert.equal(formatCreateAudioLabel({}), "Valid 9:16 Music Only · No Voice");
     assert.equal(
       formatCreateAudioLabel({ audioMode: "voice_and_music" }),
-      "Viral STEM Voice + Music"
+      "Valid 9:16 Voice + Music"
     );
     assert.equal(
       formatCreateAudioLabel({
@@ -307,7 +307,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         trackTitle: "Orbit Pulse",
         provider: "local",
       }),
-      "Viral STEM Voice + Music — Orbit Pulse (local)"
+      "Valid 9:16 Voice + Music — Orbit Pulse (local)"
     );
     assert.equal(
       formatCreateAudioLabel({
@@ -316,7 +316,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         status: "DEGRADED_OPTIONAL_AUDIO",
         trackTitle: "Orbit Pulse",
       }),
-      "Viral STEM Voice fallback · Music Only — Orbit Pulse"
+      "Valid 9:16 Voice fallback · Music Only — Orbit Pulse"
     );
     assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Viral STEM Myth vs Fact");
     assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Viral STEM Quiz Reveal");
@@ -791,7 +791,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
   });
 
-  it("Create idle ready hint names Viral STEM Voice + Music", () => {
+  it("Create idle ready hint names Valid 9:16 Voice + Music", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
     assert.match(comp, /Viral STEM Valid 9:16 ready · press/);
