@@ -272,6 +272,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   ice_vs_water_colder_quiz: ["T = 0°C giống nhau", "Đá 'lạnh hơn' vì ΔH nóng chảy"],
   bats_blind_myth: ["Dơi có mắt + siêu âm", "Echolocation ≠ mù hoàn toàn"],
   salt_boiling_point_quiz: ["ΔT_b = K_b · m", "Muối nâng điểm sôi (nhẹ)"],
+  sneeze_speed_number: ["Hắt xì ≈ 160 km/h", "Phản xạ bảo vệ đường thở"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2673,6 +2674,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Muối = gia vị + bảo quản, không phải 'turbo sôi'",
           "Đậy nắp giảm mất nhiệt → sôi nhanh hơn muối",
           "Đường cũng nâng điểm sôi theo cùng nguyên lý",
+        ],
+      },
+    ],
+  },
+  {
+    id: "sneeze_speed_number",
+    match:
+      /sneeze\s*(?:speed|160)|160\s*km\s*\/?\s*h.*sneeze|h[aắ]t\s*x[iì].*(?:160|t[oố]c\s*[dđ][oộ])|t[oố]c\s*[dđ][oộ]\s*h[aắ]t\s*x[iì]/i,
+    domain: "biology",
+    contentFormat: "surprising_number",
+    diagramType: "concept_map",
+    viralHookLines: ["Hắt xì nhanh cỡ nào?", "≈ 160 km/h ra khỏi mũi!"],
+    hookNarration: "Hắt xì: ≈ 160 km/h!",
+    keyFormula:
+      "KEY: v_sneeze ≈ 50–160 km/h (đo tia hơi + hạt)  |  Phản xạ brainstem bảo vệ đường thở  |  Giọt aerosol lan vài mét",
+    statPills: [["TỐC ĐỘ", "≈ 160 km/h"], ["PHẢN XẠ", "Não thất"], ["TẦM XA", "Vài mét"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: hơi hắt xì ≈ 160 km/h",
+        purpose:
+          "Đo tốc độ dòng khí/hạt khi hắt xì cho thấy cú bắn ngang xe đô thị — đủ mạnh để phun giọt xa.",
+        script:
+          "Hắt xì: ≈ 160 km/h! Một phản xạ ngắn bắn hơi và giọt từ mũi/miệng nhanh ngang xe trong phố!",
+        cards: [
+          "Hook số: v ≈ 50–160 km/h tùy đo",
+          "Nhanh hơn nhiều so với thở bình thường",
+          "Giọt nhỏ bay xa hơn giọt lớn",
+        ],
+      },
+      {
+        title: "2. Cơ chế: phản xạ brainstem + cơ hô hấp",
+        purpose:
+          "Kích thích mũi → tín hiệu lên hành não → cơ hoành, liên sườn, thanh quản co đồng bộ đẩy khí ra.",
+        script:
+          "Ngứa mũi kích hoạt hành não; cơ hoành và lồng ngực co mạnh, thanh môn mở đột ngột — khí bị ép thành tia tốc độ cao!",
+        cards: [
+          "Thụ thể mũi → brainstem",
+          "Cơ hô hấp tạo áp lực dương lớn",
+          "Thanh môn mở = 'van' xả tia hơi",
+        ],
+      },
+      {
+        title: "3. Đời thường: che khuỷu tay, khoảng cách",
+        purpose:
+          "Aerosol có thể mang mầm bệnh; che bằng khuỷu tay/khẩu trang giảm lan và bảo vệ người quanh.",
+        script:
+          "Vì tốc độ cao, hắt xì trần có thể rải giọt vài mét. Che bằng khuỷu tay hoặc khẩu trang — vừa lịch sự vừa khoa học!",
+        cards: [
+          "Che khuỷu tay > che bàn tay (rồi nắm tay nắm)",
+          "Khẩu trang chặn phần lớn giọt lớn",
+          "Phản xạ không tắt được — chỉ kiểm soát hướng",
         ],
       },
     ],

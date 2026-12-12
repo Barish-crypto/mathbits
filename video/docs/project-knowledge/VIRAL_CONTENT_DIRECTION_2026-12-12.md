@@ -31,7 +31,7 @@ Domains covered across the 35 curated specs:
 - **Duration & Pacing**: Fixed **18 seconds** (`agentDurationTargetSec = 18`), split into **3 scenes × 6 seconds** (`curatedStemRegistry.ts`).
 - **Visual Style**: 1080×1920 (9:16), 60 FPS dark-mode animated 2D STEM motion graphics (`viralMotionRenderer.py`). Each scene displays: domain badge, 2-line top hook header (`getViralHookLines`), animated diagram stage (Scene 0: topic archetype → Scene 1: process chain → Scene 2: concept map), 3 metric `statPills`, 3 bullet `conceptCards`, `KEY:` formula footer, and 2-line bottom Vietnamese captions.
 - **Audio / Narration (Safe Fast update)**: Viral curated topics default to `voice_and_music` (Edge TTS `vi-VN-HoaiMyNeural` + ducked BGM + transition SFX). Explainers remain `music_only` unless `M811_AUDIO_MODE` / explicit opt overrides.
-- **Narrative Structure**: Baseline catalog still uses textbook explainer arcs; **36 viral specs** now use format-specific 3-beat boards (`myth_vs_fact` / `quiz_reveal` / `surprising_number`).
+- **Narrative Structure**: Baseline catalog still uses textbook explainer arcs; **37 viral specs** now use format-specific 3-beat boards (`myth_vs_fact` / `quiz_reveal` / `surprising_number`).
 - **Agent Script/Storyboard Pipeline (Safe Fast)**: All 9 agents + M89 exporter are format-aware (Manager 3-beat/~18s, curated script/storyboard/research fallbacks, Growth hashtags, QA viral gates, compact renderer badges).
 
 ### 1.3 Why Current Videos May Underperform *(Hypotheses)*
@@ -81,7 +81,7 @@ Bounded improve loop (2 min/tick, 1 change/wave, test+commit) shipped the follow
 
 | Area | Status |
 |---|---|
-| Viral topic pool | **36** topics (15 myth + 10 quiz + 11 number); viral-first default via `resolveM811PreferViral` |
+| Viral topic pool | **37** topics (15 myth + 10 quiz + 12 number); viral-first default via `resolveM811PreferViral` |
 | 9-agent suite | Format-aware (Manager/Trend/Research/Script/Storyboard/Visual/Video/QA/Growth) |
 | Audio | Viral → `voice_and_music`; TTS +18%; BGM duck 0.16; punchier SFX |
 | Renderer | Compact HUD for myth/quiz/**surprising_number** (CON SỐ SỐC badges) |
