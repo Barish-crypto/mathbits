@@ -469,7 +469,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
-      /Viral STEM pool needed rotation/
+      /Viral STEM pool needed rotation.*for this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
