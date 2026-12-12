@@ -905,7 +905,7 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `Viral STEM credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}${
+                  ? `Viral STEM credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
                         ? " · credit gate on"
                         : " · credit gate off"
