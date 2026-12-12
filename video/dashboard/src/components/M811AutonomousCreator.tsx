@@ -3784,11 +3784,14 @@ export function M811AutonomousCreator() {
       {/* Unified Quick Access Hub — collapsed by default, pure Next.js <Link> cards (zero extra <button> elements) */}
       <section
         data-testid="m811-quick-access-hub"
-        aria-label="Valid 9:16 job routes"
+        aria-label="Valid 9:16 CREATE job routes"
         className="ku-card rounded-2xl overflow-hidden"
       >
         <details className="group">
-          <summary className="list-none cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 px-6 py-4 hover:bg-slate-900/60 transition [&::-webkit-details-marker]:hidden">
+          <summary
+            className="list-none cursor-pointer select-none flex flex-wrap items-center justify-between gap-2 px-6 py-4 hover:bg-slate-900/60 transition [&::-webkit-details-marker]:hidden"
+            title="Valid 9:16 CREATE quick routes — same one-button CREATE flow as / and /create"
+          >
             <div className="flex items-center gap-3">
               <span
                 aria-hidden="true"
@@ -3798,14 +3801,17 @@ export function M811AutonomousCreator() {
               </span>
               <div>
                 <h2 className="text-sm font-semibold uppercase tracking-[0.18em] text-slate-300">
-                  Valid 9:16 job routes
+                  Valid 9:16 CREATE job routes
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Quick links to / and /create — same one-button Valid 9:16 job flow.
+                  Quick links to / and /create — same one-button Valid 9:16 CREATE job flow.
                 </p>
               </div>
             </div>
-            <span className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400">
+            <span
+              className="rounded-full border border-slate-800 bg-slate-900/80 px-3 py-1 text-xs font-mono text-slate-400"
+              title="Count of Valid 9:16 CREATE quick-access routes in this hub"
+            >
               Valid 9:16 · {QUICK_ACCESS_HUB.length} routes
             </span>
           </summary>

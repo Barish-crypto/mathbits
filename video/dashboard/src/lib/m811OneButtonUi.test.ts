@@ -91,7 +91,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Valid 9:16 skills:/);
-    assert.match(comp, /Valid 9:16 job routes/);
+    assert.match(comp, /Valid 9:16 CREATE job routes/);
     assert.match(comp, /Valid 9:16 · \{QUICK_ACCESS_HUB\.length\} routes/);
     assert.match(comp, /Valid 9:16 M8\.8 ·/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
@@ -834,8 +834,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create quick-access section no longer claims legacy studios", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 job routes/);
-    assert.match(comp, /one-button Valid 9:16 job flow/);
+    assert.match(comp, /Valid 9:16 CREATE job routes/);
+    assert.match(comp, /one-button Valid 9:16 CREATE job flow/);
     assert.doesNotMatch(comp, /All Studios & Modules/);
     assert.doesNotMatch(comp, /legacy studios/i);
     const nav = readSrc("lib/navGroups.ts");
@@ -1549,6 +1549,20 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create quick-access hub titles name CREATE route honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-quick-access-hub"/);
+    assert.match(comp, /aria-label="Valid 9:16 CREATE job routes"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE quick routes — same one-button CREATE flow as \/ and \/create/
+    );
+    assert.match(
+      comp,
+      /Count of Valid 9:16 CREATE quick-access routes in this hub/
+    );
   });
 
   it("Create artifact validation and open-link titles name CREATE Valid honesty", () => {
