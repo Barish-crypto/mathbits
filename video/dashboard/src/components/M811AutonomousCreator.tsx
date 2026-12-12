@@ -135,8 +135,11 @@ interface M811AutonomousJob {
   artifacts: M811ArtifactRecord[];
   performance: {
     totalDurationMs: number;
+    stageDurationsMs?: Record<string, number>;
     memoryRssMb: number;
+    heapUsedMb?: number;
     externalPaidApiCalls: number;
+    estimatedPaidCostUsd?: number;
     providerPolicy: string;
   } | null;
   tiktokIntegration?: {
@@ -1386,14 +1389,49 @@ export function M811AutonomousCreator() {
                       </div>
                     )}
                     {currentJob.performance && (
-                      <p className="text-slate-500">
-                        Viral STEM completed in{" "}
-                        {Number.isFinite(currentJob.performance.totalDurationMs)
-                          ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
-                          : "—"}{" "}
-                        · RSS {currentJob.performance.memoryRssMb} MB · Paid APIs:{" "}
-                        {currentJob.performance.externalPaidApiCalls}
-                      </p>
+                      <div
+                        data-testid="m811-create-performance"
+                        className="space-y-1 text-slate-500"
+                      >
+                        <p>
+                          Viral STEM completed in{" "}
+                          {Number.isFinite(currentJob.performance.totalDurationMs)
+                            ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
+                            : "—"}{" "}
+                          · RSS {currentJob.performance.memoryRssMb} MB
+                          {typeof currentJob.performance.heapUsedMb === "number"
+                            ? ` · heap ${currentJob.performance.heapUsedMb} MB`
+                            : ""}{" "}
+                          · Paid APIs: {currentJob.performance.externalPaidApiCalls}
+                          {typeof currentJob.performance.estimatedPaidCostUsd === "number"
+                            ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
+                            : ""}
+                        </p>
+                        <p className="text-[11px] text-slate-500/90">
+                          Viral STEM policy:{" "}
+                          {currentJob.performance.providerPolicy ===
+                          "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
+                            ? "local/free preferred · $0 paid switch"
+                            : currentJob.performance.providerPolicy}
+                        </p>
+                        {currentJob.performance.stageDurationsMs &&
+                          Object.keys(currentJob.performance.stageDurationsMs).length > 0 && (
+                            <p
+                              data-testid="m811-create-stage-durations"
+                              className="font-mono text-[11px] text-slate-500"
+                            >
+                              Viral STEM stages:{" "}
+                              {Object.entries(currentJob.performance.stageDurationsMs)
+                                .sort((a, b) => b[1] - a[1])
+                                .slice(0, 4)
+                                .map(
+                                  ([stage, ms]) =>
+                                    `${stage} ${(Number(ms) / 1000).toFixed(1)}s`
+                                )
+                                .join(" · ")}
+                            </p>
+                          )}
+                      </div>
                     )}
                   </div>
                 )}
