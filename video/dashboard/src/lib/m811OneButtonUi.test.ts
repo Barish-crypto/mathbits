@@ -1526,6 +1526,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create brand pill titles MathBits Valid 9:16 product honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-brand-pill"/);
+    assert.match(
+      comp,
+      /MathBits Valid 9:16 is the CREATE product brand — vertical 9:16 educational reels with Valid artifacts/
+    );
+    assert.match(comp, /Brand: MathBits Valid 9:16/);
+  });
+
   it("Create viral-mix pill titles CREATE lane remaining honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-viral-mix-pill"/);

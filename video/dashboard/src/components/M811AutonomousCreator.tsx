@@ -1330,7 +1330,11 @@ export function M811AutonomousCreator() {
               )}
             </>
           )}
-          <span className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300">
+          <span
+            data-testid="m811-create-brand-pill"
+            className="rounded-full border border-cyan-800/70 bg-cyan-950/50 px-3 py-1 text-cyan-300"
+            title="MathBits Valid 9:16 is the CREATE product brand — vertical 9:16 educational reels with Valid artifacts"
+          >
             Brand: MathBits Valid 9:16
           </span>
         </div>
