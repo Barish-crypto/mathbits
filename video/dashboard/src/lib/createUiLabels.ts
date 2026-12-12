@@ -226,10 +226,10 @@ export function formatCreateSingularityProfileLabel(
   const raw = String(profile || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "safe_fast") return "Safe Fast";
-  if (key === "safe_dense") return "Safe Dense";
-  if (key === "singularity_real") return "Singularity Real";
-  if (key === "maintenance") return "Maintenance";
+  if (key === "safe_fast") return "CREATE Safe Fast";
+  if (key === "safe_dense") return "CREATE Safe Dense";
+  if (key === "singularity_real") return "CREATE Singularity Real";
+  if (key === "maintenance") return "CREATE Maintenance";
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -240,7 +240,7 @@ export function formatCreateSingularityTargetLabel(
   const raw = String(target || "").trim();
   if (!raw) return null;
   const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
-  if (key === "revenue_mode_1_plus_3") return "Revenue Mode 1+3";
+  if (key === "revenue_mode_1_plus_3") return "CREATE Revenue Mode 1+3";
   if (key === "viral_formats_myth_quiz_number") {
     return "CREATE formats (myth / quiz / number)";
   }
@@ -379,10 +379,10 @@ export function formatCreateReleaseDecisionLabel(
   const raw = String(decision || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (key === "APPROVED") return "Approved for release";
-  if (key === "APPROVED_WITH_WARNINGS") return "Approved for release · warnings";
+  if (key === "APPROVED") return "Approved for CREATE release";
+  if (key === "APPROVED_WITH_WARNINGS") return "Approved for CREATE release · warnings";
   if (key === "BLOCKED" || key === "REJECTED" || key === "FAILED") {
-    return "Blocked for release";
+    return "Blocked for CREATE release";
   }
   if (key === "HOLD" || key === "REVIEW") return "Hold for CREATE review";
   return raw.replace(/_/g, " ");
@@ -483,14 +483,14 @@ export function formatCreateVerifierLayerLabel(layer?: string | null): string | 
   const raw = String(layer || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (/GROK_VISION|VISION_QA|VISION/.test(key)) return "Vision QA";
-  if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "Frame QA";
-  if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "Content verifier";
-  if (/LOGIC_AUDIT|LOGIC/.test(key)) return "Logic audit";
-  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "M8.8 quality gate";
-  if (/SUBTITLE/.test(key)) return "Subtitles";
-  if (/AUDIO/.test(key)) return "Audio";
-  if (/TIKTOK|PUBLISH/.test(key)) return "TikTok publish";
+  if (/GROK_VISION|VISION_QA|VISION/.test(key)) return "CREATE Vision QA";
+  if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "CREATE Frame QA";
+  if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "CREATE Content verifier";
+  if (/LOGIC_AUDIT|LOGIC/.test(key)) return "CREATE Logic audit";
+  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "CREATE M8.8 quality gate";
+  if (/SUBTITLE/.test(key)) return "CREATE Subtitles";
+  if (/AUDIO/.test(key)) return "CREATE Audio";
+  if (/TIKTOK|PUBLISH/.test(key)) return "CREATE TikTok publish";
   return raw.replace(/_/g, " ");
 }
 
@@ -499,16 +499,16 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
   const raw = String(status || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase();
-  if (key === "PASS" || key === "PASSED") return "QA passed";
-  if (key === "WARN" || key === "WARNING") return "QA warning";
+  if (key === "PASS" || key === "PASSED") return "CREATE QA passed";
+  if (key === "WARN" || key === "WARNING") return "CREATE QA warning";
   if (key === "BLOCKED" || key === "BLOCK" || key === "FAIL" || key === "FAILED") {
-    return "QA blocked";
+    return "CREATE QA blocked";
   }
-  if (key === "SKIPPED" || key === "SKIP") return "QA skipped";
+  if (key === "SKIPPED" || key === "SKIP") return "CREATE QA skipped";
   if (key === "PENDING" || key === "IN_PROGRESS" || key === "RUNNING") {
-    return "QA in progress";
+    return "CREATE QA in progress";
   }
-  if (key === "N/A" || key === "NA" || key === "NONE") return "QA N/A";
+  if (key === "N/A" || key === "NA" || key === "NONE") return "CREATE QA N/A";
   return raw.replace(/_/g, " ");
 }
 
@@ -517,10 +517,18 @@ export function formatCreateTikTokPrivacyLabel(level?: string | null): string | 
   const raw = String(level || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase().replace(/\s+/g, "_");
-  if (key === "PUBLIC_TO_EVERYONE" || key === "PUBLIC") return "Public to everyone";
-  if (key === "MUTUAL_FOLLOW_FRIENDS" || key === "FRIENDS") return "Friends only";
-  if (key === "FOLLOWER_OF_CREATOR" || key === "FOLLOWERS") return "Followers only";
-  if (key === "SELF_ONLY" || key === "PRIVATE") return "Private (self only)";
+  if (key === "PUBLIC_TO_EVERYONE" || key === "PUBLIC") {
+    return "CREATE public to everyone";
+  }
+  if (key === "MUTUAL_FOLLOW_FRIENDS" || key === "FRIENDS") {
+    return "CREATE friends only";
+  }
+  if (key === "FOLLOWER_OF_CREATOR" || key === "FOLLOWERS") {
+    return "CREATE followers only";
+  }
+  if (key === "SELF_ONLY" || key === "PRIVATE") {
+    return "CREATE private (self only)";
+  }
   return raw.replace(/_/g, " ").toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
@@ -529,9 +537,9 @@ export function formatCreateAudioModeLabel(mode?: string | null): string | null 
   const m = String(mode || "").trim();
   if (!m) return null;
   const key = m.toLowerCase();
-  if (key === "voice_and_music") return "Voice + Music";
-  if (key === "music_only") return "Music Only";
-  if (key === "voice_only") return "Voice Only";
+  if (key === "voice_and_music") return "CREATE Voice + Music";
+  if (key === "music_only") return "CREATE Music Only";
+  if (key === "voice_only") return "CREATE Voice Only";
   return m.replace(/_/g, " ");
 }
 

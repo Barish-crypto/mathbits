@@ -401,22 +401,25 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateAudioStatusLabel("OK"), "CREATE audio ready");
     const { formatCreateAudioModeLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateAudioModeLabel("voice_and_music"), "Voice + Music");
-    assert.equal(formatCreateAudioModeLabel("music_only"), "Music Only");
+    assert.equal(formatCreateAudioModeLabel("voice_and_music"), "CREATE Voice + Music");
+    assert.equal(formatCreateAudioModeLabel("music_only"), "CREATE Music Only");
     const { formatCreateTikTokPrivacyLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateTikTokPrivacyLabel("SELF_ONLY"),
-      "Private (self only)"
+      "CREATE private (self only)"
     );
-    assert.equal(formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"), "Public to everyone");
-    assert.equal(formatCreateTikTokPrivacyLabel("FRIENDS"), "Friends only");
-    assert.equal(formatCreateTikTokPrivacyLabel("FOLLOWERS"), "Followers only");
+    assert.equal(
+      formatCreateTikTokPrivacyLabel("PUBLIC_TO_EVERYONE"),
+      "CREATE public to everyone"
+    );
+    assert.equal(formatCreateTikTokPrivacyLabel("FRIENDS"), "CREATE friends only");
+    assert.equal(formatCreateTikTokPrivacyLabel("FOLLOWERS"), "CREATE followers only");
     const { formatCreateQaStatusLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateQaStatusLabel("PASSED"), "QA passed");
-    assert.equal(formatCreateQaStatusLabel("PASS"), "QA passed");
-    assert.equal(formatCreateQaStatusLabel("WARN"), "QA warning");
-    assert.equal(formatCreateQaStatusLabel("BLOCKED"), "QA blocked");
-    assert.equal(formatCreateQaStatusLabel("PENDING"), "QA in progress");
+    assert.equal(formatCreateQaStatusLabel("PASSED"), "CREATE QA passed");
+    assert.equal(formatCreateQaStatusLabel("PASS"), "CREATE QA passed");
+    assert.equal(formatCreateQaStatusLabel("WARN"), "CREATE QA warning");
+    assert.equal(formatCreateQaStatusLabel("BLOCKED"), "CREATE QA blocked");
+    assert.equal(formatCreateQaStatusLabel("PENDING"), "CREATE QA in progress");
     const { formatCreateJobStateLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateJobStateLabel("SELECTING_TOPIC"), "Selecting CREATE topic");
     assert.equal(formatCreateJobStateLabel("COMPLETED"), "Completed");
@@ -428,21 +431,33 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "Invalid CREATE — not downloadable"
     );
     const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved for release");
+    assert.equal(
+      formatCreateReleaseDecisionLabel("APPROVED"),
+      "Approved for CREATE release"
+    );
     assert.equal(
       formatCreateReleaseDecisionLabel("APPROVED_WITH_WARNINGS"),
-      "Approved for release · warnings"
+      "Approved for CREATE release · warnings"
     );
-    assert.equal(formatCreateReleaseDecisionLabel("BLOCKED"), "Blocked for release");
+    assert.equal(
+      formatCreateReleaseDecisionLabel("BLOCKED"),
+      "Blocked for CREATE release"
+    );
     assert.equal(formatCreateReleaseDecisionLabel("HOLD"), "Hold for CREATE review");
     const { formatCreateArtifactKindLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateArtifactKindLabel("video_mp4"), "CREATE MP4 video");
     assert.equal(formatCreateArtifactKindLabel("cover_image"), "CREATE Cover PNG");
     const { formatCreateVerifierLayerLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateVerifierLayerLabel("GROK_VISION_QA"), "Vision QA");
-    assert.equal(formatCreateVerifierLayerLabel("CONTENT_VERIFIER"), "Content verifier");
-    assert.equal(formatCreateVerifierLayerLabel("QUALITY_GATE"), "M8.8 quality gate");
-    assert.equal(formatCreateVerifierLayerLabel("FRAME_QA"), "Frame QA");
+    assert.equal(formatCreateVerifierLayerLabel("GROK_VISION_QA"), "CREATE Vision QA");
+    assert.equal(
+      formatCreateVerifierLayerLabel("CONTENT_VERIFIER"),
+      "CREATE Content verifier"
+    );
+    assert.equal(
+      formatCreateVerifierLayerLabel("QUALITY_GATE"),
+      "CREATE M8.8 quality gate"
+    );
+    assert.equal(formatCreateVerifierLayerLabel("FRAME_QA"), "CREATE Frame QA");
     const { formatCreateSkillIdLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateSkillIdLabel("algorithm-animator"), "Algorithm Animator");
     assert.equal(formatCreateSkillIdLabel("storyboard_architect"), "Storyboard Architect");
@@ -479,12 +494,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(formatCreateCodecLabel("aac"), "AAC");
     assert.equal(formatCreateCodecLabel("libx265"), "H.265");
     const { formatCreateSingularityProfileLabel } = await import("./createUiLabels.js");
-    assert.equal(formatCreateSingularityProfileLabel("safe_fast"), "Safe Fast");
-    assert.equal(formatCreateSingularityProfileLabel("singularity_real"), "Singularity Real");
+    assert.equal(formatCreateSingularityProfileLabel("safe_fast"), "CREATE Safe Fast");
+    assert.equal(
+      formatCreateSingularityProfileLabel("singularity_real"),
+      "CREATE Singularity Real"
+    );
     const { formatCreateSingularityTargetLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateSingularityTargetLabel("revenue_mode_1_plus_3"),
-      "Revenue Mode 1+3"
+      "CREATE Revenue Mode 1+3"
     );
     assert.equal(
       formatCreateSingularityTargetLabel("viral_formats_myth_quiz_number"),
