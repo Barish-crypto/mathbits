@@ -1284,10 +1284,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE job timestamps — created · updated · completed \(when finished\)/
+      /Valid 9:16 CREATE job timestamps — CREATE created · CREATE updated · CREATE completed \(when finished\)/
     );
     assert.match(comp, /currentJob\.completedAt/);
-    assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
+    assert.match(comp, /CREATE done \$\{formatIso\(currentJob\.completedAt\)\}/);
+    assert.match(comp, /CREATE upd \$\{formatIso\(currentJob\.updatedAt\)\}/);
+    assert.match(comp, /CREATE done \{formatIso\(item\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
     assert.match(comp, /CREATE warnings \$\{currentJob\.quality\.warningCount\}/);
@@ -2233,7 +2235,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(
       comp,
-      /Valid 9:16 CREATE job timestamps — created · updated · completed \(when finished\)/
+      /Valid 9:16 CREATE job timestamps — CREATE created · CREATE updated · CREATE completed \(when finished\)/
     );
   });
 
