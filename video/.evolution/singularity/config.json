@@ -3,18 +3,18 @@
   "profile": "singularity_real",
   "armed": true,
   "softBrakes": false,
-  "intervalSeconds": 180,
+  "intervalSeconds": 90,
   "improvementsPerWave": 4,
-  "ollamaModel": "qwen3.8:27b",
+  "ollamaModel": "qwen2.5-coder:7b",
   "hermes": {
-    "model": "qwen3.8:27b",
+    "model": "qwen2.5-coder:7b",
     "fallbackModel": "qwen2.5-coder:7b",
     "preferCli": false,
     "allowRailsFallback": true,
     "qualityLlamacppModel": "Qwen3.8-27B-UD-Q4_K_M",
     "llamacppBaseUrl": "http://127.0.0.1:18434/v1",
-    "activeQualityChoice": "loop-ollama-27b",
-    "runtimeNote": "Singularity loop pinned to Ollama qwen3.8:27b (user request). Fallback 7b if 27b unloadable. Prefer idle Hermes UI :18434 to free VRAM on GTX 1660. intervalSeconds=180."
+    "activeQualityChoice": "loop-ollama-7b",
+    "runtimeNote": "Singularity loop pinned to Ollama qwen2.5-coder:7b (VRAM-safe on GTX 1660; avoids dual-27B fight with Hermes UI). Fallback stays 7b. Opt-in qwen3.8:27b only when Hermes UI idle / VRAM free. intervalSeconds=90."
   },
   "scope": [
     "C:/Project/video",
@@ -66,6 +66,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T13:52:00.000Z",
-  "notes": "Multi-branch recursion (recursion_branches.json): content_hook_vi → visual_atoms_motion → m811_complexity_uplift → … Success/NOOP×2 advances cursor. Priorities rotated by branch. Loop 27B, interval 180s, softBrakes=false. HARD rails + kill switch kept. No paid Grok."
+  "updatedAt": "2026-12-12T14:18:00.000Z",
+  "notes": "Multi-branch recursion (recursion_branches.json): content_hook_vi → visual_atoms_motion → m811_complexity_uplift → … Success/NOOP×2 advances cursor. Priorities rotated by branch. Loop pinned qwen2.5-coder:7b, interval 90s, softBrakes=false. qwen3.8:27b opt-in when Hermes idle/VRAM free. HARD rails + kill switch kept. No paid Grok."
 }
