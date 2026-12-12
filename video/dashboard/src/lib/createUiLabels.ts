@@ -495,13 +495,13 @@ export function formatCreateQaStatusLabel(status?: string | null): string | null
   const raw = String(status || "").trim();
   if (!raw) return null;
   const key = raw.toUpperCase();
-  if (key === "PASS" || key === "PASSED") return "Passed";
-  if (key === "WARN" || key === "WARNING") return "Warning";
+  if (key === "PASS" || key === "PASSED") return "QA passed";
+  if (key === "WARN" || key === "WARNING") return "QA warning";
   if (key === "BLOCKED" || key === "BLOCK" || key === "FAIL" || key === "FAILED") {
-    return "Blocked";
+    return "QA blocked";
   }
-  if (key === "SKIPPED" || key === "SKIP") return "Skipped";
-  if (key === "N/A" || key === "NA" || key === "NONE") return "N/A";
+  if (key === "SKIPPED" || key === "SKIP") return "QA skipped";
+  if (key === "N/A" || key === "NA" || key === "NONE") return "QA N/A";
   return raw.replace(/_/g, " ");
 }
 
