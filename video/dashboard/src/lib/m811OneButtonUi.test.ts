@@ -1205,6 +1205,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Open published Viral STEM TikTok post/);
     assert.match(comp, /item\.tiktokAutoPublish\.privacyLevel/);
     assert.match(comp, /item\.tiktokAutoPublish\.coverApplied/);
+    assert.match(comp, /Cover applied/);
+    assert.match(comp, /Original MP4 frame/);
+    assert.match(comp, /cover applied/);
+    assert.match(comp, /original MP4 frame/);
     assert.match(comp, /itemVideo\.mediaDetails\.width/);
     assert.match(comp, /itemVideo\.mediaDetails\.fps/);
     assert.match(comp, /formatCreateAudioModeLabel\(itemVideo\?\.mediaDetails\?\.audioMode\)/);

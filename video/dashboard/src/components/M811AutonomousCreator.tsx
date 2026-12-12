@@ -2376,7 +2376,9 @@ export function M811AutonomousCreator() {
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
                           Viral STEM cover:{" "}
-                          {currentJob.tiktokAutoPublish.coverApplied ? "Applied" : "Original MP4"}
+                          {currentJob.tiktokAutoPublish.coverApplied
+                            ? "Cover applied"
+                            : "Original MP4 frame"}
                         </span>
                       </div>
                       <p
@@ -3077,8 +3079,10 @@ export function M811AutonomousCreator() {
                                       ) || item.tiktokAutoPublish.privacyLevel
                                     }`
                                   : ""}
-                                {item.tiktokAutoPublish.coverApplied
-                                  ? " · cover"
+                                {typeof item.tiktokAutoPublish.coverApplied === "boolean"
+                                  ? item.tiktokAutoPublish.coverApplied
+                                    ? " · cover applied"
+                                    : " · original MP4 frame"
                                   : ""}
                               </span>
                             )}
