@@ -1248,6 +1248,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Singularity/);
     assert.match(comp, /formatCreateSingularityProfileLabel/);
     assert.match(comp, /formatCreateSingularityTargetLabel/);
+    assert.match(comp, /loop armed/);
+    assert.match(comp, /loop braked/);
+    assert.match(comp, /priority \$\{singularityStatus\.latestPlan\.score\}/);
     assert.match(comp, /data-testid="m811-revenue-honest-label"/);
     assert.match(comp, /revenueStatus\.honestLabel/);
     assert.match(comp, /funnelClicks/);

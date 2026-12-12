@@ -935,7 +935,8 @@ export function M811AutonomousCreator() {
                   ) ||
                     singularityStatus?.config.profile ||
                     "—"}{" "}
-                  · {singularityStatus?.config.armed ? "armed" : "disarmed"}
+                  ·{" "}
+                  {singularityStatus?.config.armed ? "loop armed" : "loop braked"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
@@ -944,7 +945,7 @@ export function M811AutonomousCreator() {
                       formatCreateSingularityTargetLabel(
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
-                    } (score ${singularityStatus.latestPlan.score})`
+                    } (priority ${singularityStatus.latestPlan.score})`
                   : "Viral STEM closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (
