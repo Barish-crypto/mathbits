@@ -157,6 +157,17 @@ export const TIKTOK_REAUTH_HINTS = [
   "Giữ TIKTOK_CLIENT_KEY / TIKTOK_CLIENT_SECRET khớp app đã authorize",
 ] as const;
 
+function readLegacyTokenFile(filePath: string): LoadedTikTokTokens | null {
+  try {
+    if (!fs.existsSync(filePath)) return null;
+    const raw = fs.readFileSync(filePath, "utf8").trim();
+    if (!isUsableSecret(raw)) return null;
+    return { tokens: { accessToken: raw }, source: "legacy_file", storePath: filePath };
+  } catch {
+    return null;
+  }
+}
+
 export function loadTikTokTokens(overrideStorePath?: string): LoadedTikTokTokens | null {
   if (overrideStorePath?.trim()) {
     const resolved = path.resolve(overrideStorePath.trim());
@@ -164,6 +175,10 @@ export function loadTikTokTokens(overrideStorePath?: string): LoadedTikTokTokens
     if (fromOverride) {
       return { tokens: fromOverride, source: "json_store", storePath: resolved };
     }
+    // Explicit override miss: allow only TIKTOK_TOKEN_FILE legacy (do not read global json store — isolates tests)
+    const legacyOnly = (process.env.TIKTOK_TOKEN_FILE || "").trim();
+    if (legacyOnly) return readLegacyTokenFile(path.resolve(legacyOnly));
+    return null;
   }
 
   const fromEnv = (process.env.TIKTOK_ACCESS_TOKEN || "").trim();
@@ -192,16 +207,8 @@ export function loadTikTokTokens(overrideStorePath?: string): LoadedTikTokTokens
   ].filter((p): p is string => Boolean(p));
 
   for (const filePath of legacyCandidates) {
-    try {
-      if (fs.existsSync(filePath)) {
-        const raw = fs.readFileSync(filePath, "utf8").trim();
-        if (isUsableSecret(raw)) {
-          return { tokens: { accessToken: raw }, source: "legacy_file", storePath: filePath };
-        }
-      }
-    } catch {
-      // ignore unreadable token file
-    }
+    const loaded = readLegacyTokenFile(path.resolve(filePath));
+    if (loaded) return loaded;
   }
   return null;
 }
