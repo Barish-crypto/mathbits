@@ -1226,7 +1226,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
     assert.match(
       comp,
-      /title="Valid 9:16 trending-claimed is a signal only — not verified"/
+      /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
     );
     assert.match(comp, /Valid 9:16 trending:/);
     assert.match(comp, /trendingClaimed/);
@@ -1340,7 +1340,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
     assert.match(
       comp,
-      /title="Valid 9:16 topic flagged as trending-claimed \(signal only — not verified\)"/
+      /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
     );
     assert.match(comp, /Valid 9:16 trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
@@ -1530,6 +1530,21 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create trending-claimed and history rotation titles name CREATE signal honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-trending-claimed"/);
+    assert.match(comp, /data-testid="m811-history-trending-claimed"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified/
+    );
+    assert.match(comp, /data-testid="m811-history-rotation-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE curated pool was fully used — this gallery job rotated to a least-used domain topic/
+    );
   });
 
   it("Create history job-id titles gallery copy honesty", () => {

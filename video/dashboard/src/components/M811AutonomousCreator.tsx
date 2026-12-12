@@ -1641,7 +1641,7 @@ export function M811AutonomousCreator() {
                             ? "ml-2 text-amber-200/90"
                             : "ml-2 text-slate-500"
                         }
-                        title="Valid 9:16 trending-claimed is a signal only — not verified"
+                        title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
                       >
                         · Valid 9:16 trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
@@ -2899,7 +2899,11 @@ export function M811AutonomousCreator() {
                                 </span>
                               )}
                               {item.topicSelection?.rotationUsed && (
-                                <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200">
+                                <span
+                                  data-testid="m811-history-rotation-pill"
+                                  className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200"
+                                  title="Valid 9:16 CREATE curated pool was fully used — this gallery job rotated to a least-used domain topic"
+                                >
                                   Valid 9:16 pool rotated
                                 </span>
                               )}
@@ -2920,7 +2924,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-trending-claimed"
                                   className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                                  title="Valid 9:16 topic flagged as trending-claimed (signal only — not verified)"
+                                  title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
                                 >
                                   Valid 9:16 trending claimed
                                 </span>
