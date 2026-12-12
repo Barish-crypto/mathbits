@@ -162,6 +162,25 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(pass.some((c) => c.checkType === "viral_scene_budget"));
     assert.ok(pass.some((c) => c.checkType === "viral_hook_shape"));
 
+    const numberPass = buildViralFormatQaChecks({
+      contentFormat: "surprising_number",
+      sceneCount: 3,
+      hookText: "Ánh sáng: 7,5 vòng/giây!",
+      audioMode: "voice_and_music",
+      expectedDurationSec: 18,
+    });
+    assert.ok(numberPass.every((c) => c.passed));
+    assert.ok(numberPass.some((c) => c.checkType === "viral_hook_shape" && c.passed));
+
+    const numberFail = buildViralFormatQaChecks({
+      contentFormat: "surprising_number",
+      sceneCount: 3,
+      hookText: "Một sự thật bất ngờ về thiên nhiên",
+      audioMode: "voice_and_music",
+      expectedDurationSec: 18,
+    });
+    assert.ok(numberFail.some((c) => c.checkType === "viral_hook_shape" && !c.passed));
+
     const fail = buildViralFormatQaChecks({
       contentFormat: "quiz_reveal",
       sceneCount: 5,
@@ -482,6 +501,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(seeded.every((c) => c.sources.some((s) => s.startsWith("curated_stem:"))));
       assert.deepEqual(buildCuratedViralResearchClaims("Huffman Coding Compression"), []);
 
+      const numberSeeded = buildCuratedViralResearchClaims("Light Travels Earth 7.5 Laps Number");
+      assert.ok(numberSeeded.length >= 2);
+      assert.ok(
+        numberSeeded.some((c) => /7[,.]?5|299|c\s*≈|vòng/i.test(c.claim)),
+        `Expected light-speed magnitude claim, got: ${numberSeeded.map((c) => c.claim).join(" | ")}`
+      );
+
       const agent = new ResearchAgent();
       const myth = await agent.execute(
         { topic: "ISS Microgravity Myth", language: "vi", contentFormat: "myth_vs_fact" },
@@ -503,6 +529,21 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(
         quiz.data!.claims.some((c) => /chân không|rơi|Galile|cùng lúc|không khí/i.test(c.claim)),
         `ResearchAgent quiz fallback must use curated vacuum-fall facts, got: ${quiz.data!.claims.map((c) => c.claim).join(" | ")}`
+      );
+
+      const number = await agent.execute(
+        {
+          topic: "Honeybee Wingbeat 230 Hz Number",
+          language: "vi",
+          contentFormat: "surprising_number",
+        },
+        { jobId: "j-r3", workflowId: "w-r3", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(number.success, true);
+      assert.ok(number.data!.claims.length >= 2);
+      assert.ok(
+        number.data!.claims.some((c) => /230|Hz|cánh|4[,.]?3\s*ms/i.test(c.claim)),
+        `ResearchAgent number fallback must use curated wingbeat facts, got: ${number.data!.claims.map((c) => c.claim).join(" | ")}`
       );
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;

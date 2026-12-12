@@ -20,7 +20,8 @@ export interface ResearchInput {
 
 /**
  * Prefer curated STEM scene scripts/cards for viral formats so ResearchAgent
- * fallback claims match myth_vs_fact / quiz_reveal scientific beats (not generic niche tips).
+ * fallback claims match myth_vs_fact / quiz_reveal / surprising_number scientific beats
+ * (not generic niche tips).
  */
 export function buildCuratedViralResearchClaims(topic: string): ResearchClaim[] {
   const curated = findCuratedStemSpec(topic);
@@ -123,7 +124,7 @@ export function refineResearchClaims(rawClaims: ResearchClaim[], topic: string):
 
 export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
   name = "ResearchAgent";
-  version = "1.5.0";
+  version = "1.5.1";
   timeoutMs = 120000;
   maxRetries = 3;
 
@@ -132,7 +133,10 @@ export class ResearchAgent extends BaseAgent<ResearchInput, ResearchOutput> {
     const curatedViral = buildCuratedViralResearchClaims(input.topic);
     const formatHint =
       curatedViral.length > 0
-        ? `\nViral STEM format: seed claims must include the misconception/quiz hook, the verified counter-fact with SI units/formula, and one everyday payoff. Prefer quantitative claims over slogans.`
+        ? input.contentFormat === "surprising_number" ||
+          findCuratedStemSpec(input.topic)?.contentFormat === "surprising_number"
+          ? `\nViral STEM format surprising_number: seed claims must open with the shocking magnitude (SI units), include the governing formula, and one everyday-scale payoff. Prefer quantitative claims over slogans.`
+          : `\nViral STEM format: seed claims must include the misconception/quiz hook, the verified counter-fact with SI units/formula, and one everyday payoff. Prefer quantitative claims over slogans.`
         : "";
     const craft = input.promptHints?.researchHint
       ? `\nCraft guidance (sanitized): ${input.promptHints.researchHint.slice(0, 360)}`

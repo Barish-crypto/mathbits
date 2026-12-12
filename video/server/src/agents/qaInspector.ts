@@ -88,14 +88,17 @@ export function buildViralFormatQaChecks(input: {
       format !== "myth_vs_fact" || /SAI|myth|lầm tưởng|không phải|false|wrong/i.test(hook);
     const quizOk =
       format !== "quiz_reveal" || /\?|đoán|quiz|hay|vs|trước|which|bet/i.test(hook);
-    const patternOk = mythOk && quizOk;
+    const numberOk =
+      format !== "surprising_number" ||
+      /\d|×|x10|10\^|%|km\/s|Hz|m\/s/i.test(hook);
+    const patternOk = mythOk && quizOk && numberOk;
     out.push({
       checkType: "viral_hook_shape",
       passed: shortOk && patternOk,
       details:
         shortOk && patternOk
           ? `format=${format} hookWords=${words}`
-          : `viral_hook_shape_fail format=${format} words=${words} mythOk=${mythOk} quizOk=${quizOk}`,
+          : `viral_hook_shape_fail format=${format} words=${words} mythOk=${mythOk} quizOk=${quizOk} numberOk=${numberOk}`,
     });
   }
 
@@ -136,7 +139,7 @@ export interface QAInspectorOutput {
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 60000;
   maxRetries = 1;
 
