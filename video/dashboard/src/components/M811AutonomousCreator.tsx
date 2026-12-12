@@ -891,18 +891,22 @@ export function M811AutonomousCreator() {
                 <span className="font-semibold text-slate-200">Viral STEM SaaS (3)</span>
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
                   {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe{" "}
-                  {revenueStatus?.saas.liveChargesEnabled ? "live" : "off"}
+                  {revenueStatus?.saas.liveChargesEnabled
+                    ? "live charges"
+                    : "charges off"}
                   {revenueStatus
                     ? revenueStatus.saas.stripeConnected
                       ? " · connected"
-                      : " · disconnected"
+                      : " · not connected"
                     : ""}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
                   ? `Viral STEM credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}${
-                      revenueStatus.saas.enforceCredits ? " · enforce on" : " · enforce off"
+                      revenueStatus.saas.enforceCredits
+                        ? " · credit gate on"
+                        : " · credit gate off"
                     }`
                   : "Loading Viral STEM plan credits…"}
               </p>

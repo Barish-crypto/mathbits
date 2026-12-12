@@ -203,7 +203,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Singularity/);
     assert.match(comp, /Need Viral STEM product URL/);
     assert.match(comp, /Viral STEM Stripe/);
-    assert.match(comp, /liveChargesEnabled \? "live" : "off"/);
+    assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
     assert.match(comp, /Viral STEM credits/);
     assert.match(comp, /Viral STEM closed-loop planner idle/);
     assert.match(comp, /Next Viral STEM:/);
@@ -1250,8 +1250,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-revenue-honest-label"/);
     assert.match(comp, /revenueStatus\.honestLabel/);
     assert.match(comp, /funnelClicks/);
-    assert.match(comp, /liveChargesEnabled \? "live" : "off"/);
-    assert.match(comp, /enforceCredits \? " · enforce on" : " · enforce off"/);
+    assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
+    assert.match(comp, /enforceCredits[\s\S]*?credit gate on[\s\S]*?credit gate off/);
     assert.match(comp, /data-testid="m811-singularity-honest-label"/);
     assert.match(comp, /singularityStatus\.config\.honestLabel/);
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
