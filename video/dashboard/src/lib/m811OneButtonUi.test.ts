@@ -65,6 +65,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-cover-preview"/);
     assert.match(comp, /Viral STEM TikTok cover \(cover\.png\)/);
     assert.match(comp, /Viral STEM done:/);
+    assert.match(comp, /data-testid="m811-create-failed-count"/);
+    assert.match(comp, /Viral STEM failed:/);
+    assert.match(comp, /Viral STEM skills:/);
+    assert.match(comp, /Viral STEM M8\.8 ·/);
+    assert.match(comp, /Viral STEM · \$\{currentJob\.state\}/);
+    assert.match(comp, /Viral STEM completed in/);
+    assert.match(comp, /Viral STEM M8\.8 Quality Gate & Audio/);
     assert.match(comp, /data-testid="m811-history"/);
     assert.match(comp, /data-testid="m811-history-details"/);
     assert.match(comp, /<details\b[^>]*data-testid="m811-history-details"[^>]*>/);

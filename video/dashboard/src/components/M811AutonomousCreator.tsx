@@ -933,8 +933,18 @@ export function M811AutonomousCreator() {
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
             Viral STEM done: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
+          <span
+            data-testid="m811-create-failed-count"
+            className={`rounded-full border px-3 py-1 ${
+              (statusData?.totalFailed ?? 0) > 0
+                ? "border-amber-700/70 bg-amber-950/50 text-amber-200"
+                : "border-slate-800 bg-slate-900/75"
+            }`}
+          >
+            Viral STEM failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
+          </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
-            Skills ready: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
+            Viral STEM skills: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
           </span>
           <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
             Viral STEM · Local / Free · $0 Paid APIs
@@ -1070,7 +1080,7 @@ export function M811AutonomousCreator() {
             <div className="flex flex-wrap items-center gap-2">
               {currentJob.quality && (
                 <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  M8.8 · {currentJob.quality.overallScore}/100
+                  Viral STEM M8.8 · {currentJob.quality.overallScore}/100
                 </span>
               )}
               <span
@@ -1082,7 +1092,7 @@ export function M811AutonomousCreator() {
                       : "bg-cyan-950 text-cyan-300 border border-cyan-700/60"
                 }`}
               >
-                {currentJob.state}
+                Viral STEM · {currentJob.state}
               </span>
             </div>
           </div>
@@ -1192,7 +1202,7 @@ export function M811AutonomousCreator() {
                 {currentJob.quality && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-emerald-300">M8.8 Quality Gate & Audio</span>
+                      <span className="font-semibold text-emerald-300">Viral STEM M8.8 Quality Gate & Audio</span>
                       <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
                         {currentJob.quality.releaseDecision} · {currentJob.quality.overallScore}/100
                       </span>
@@ -1258,11 +1268,12 @@ export function M811AutonomousCreator() {
                     )}
                     {currentJob.performance && (
                       <p className="text-slate-500">
-                        Completed in{" "}
+                        Viral STEM completed in{" "}
                         {Number.isFinite(currentJob.performance.totalDurationMs)
                           ? `${(currentJob.performance.totalDurationMs / 1000).toFixed(2)}s`
                           : "—"}{" "}
-                        · RSS {currentJob.performance.memoryRssMb} MB · Paid APIs: {currentJob.performance.externalPaidApiCalls}
+                        · RSS {currentJob.performance.memoryRssMb} MB · Paid APIs:{" "}
+                        {currentJob.performance.externalPaidApiCalls}
                       </p>
                     )}
                   </div>
