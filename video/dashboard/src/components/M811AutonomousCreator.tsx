@@ -1719,7 +1719,7 @@ export function M811AutonomousCreator() {
                                       check.passed ? "text-emerald-400" : "text-amber-300"
                                     }
                                   >
-                                    {check.passed ? "✓" : "!"}
+                                    {check.passed ? "CREATE pass" : "CREATE warn"}
                                   </span>
                                   <span>{check.statement}</span>
                                 </li>
