@@ -551,7 +551,7 @@ export function formatCreateAudioModeLabel(mode?: string | null): string | null 
   if (key === "voice_and_music") return "CREATE Voice + Music";
   if (key === "music_only") return "CREATE Music Only";
   if (key === "voice_only") return "CREATE Voice Only";
-  return m.replace(/_/g, " ");
+  return `CREATE ${m.replace(/_/g, " ")}`;
 }
 
 /** Humanize Create audioSubtitleStatus.status codes for result/history strips. */
@@ -570,7 +570,7 @@ export function formatCreateAudioStatusLabel(status?: string | null): string | n
   if (s === "MISSING" || s === "UNAVAILABLE") {
     return "CREATE audio unavailable";
   }
-  return s.replace(/_/g, " ").toLowerCase();
+  return `CREATE ${s.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize CREATE/status/job-poll HTTP and catch failures for notice strip. */
@@ -831,5 +831,6 @@ export function formatCreateWarningLabel(warning: string): string {
   if (/scene_duration_drift|timing_drift/i.test(w)) {
     return "Valid 9:16 CREATE scene timing drifted slightly from the planned board (job continued).";
   }
-  return w;
+  if (/Valid 9:16 CREATE|\bCREATE\b/i.test(w)) return w;
+  return `Valid 9:16 CREATE warning: ${w}`;
 }

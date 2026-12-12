@@ -788,7 +788,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel("scene_duration_drift ms=120"),
       /Valid 9:16 CREATE scene timing drifted.*\(job continued\)/
     );
-    assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
+    assert.equal(
+      formatCreateWarningLabel("other_warning_keep_raw"),
+      "Valid 9:16 CREATE warning: other_warning_keep_raw"
+    );
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 12 }),
       "Valid 9:16 CREATE pool · 12/39 left"
