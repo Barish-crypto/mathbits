@@ -36,8 +36,8 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/jobs/{id}/resume", tag: "Jobs", summary: "Resume a paused job", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
   { method: "POST", path: "/api/v1/jobs/{id}/cancel", tag: "Jobs", summary: "Cancel an eligible non-terminal job", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
   { method: "POST", path: "/api/v1/jobs/{id}/retry", tag: "Jobs", summary: "Retry an eligible failed or blocked job/stage", auth: "jwt_required", roles: ["admin", "owner"], idempotent: true },
-  { method: "GET", path: "/api/v1/jobs/{id}/video", tag: "Jobs", summary: "Stream authorized verified final MP4 preview (never buffered in RAM)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
-  { method: "GET", path: "/api/v1/jobs/{id}/download", tag: "Jobs", summary: "Download authorized verified final MP4 artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/jobs/{id}/video", tag: "Jobs", summary: "Stream authorized verified Valid 9:16 CREATE final MP4 preview (never buffered in RAM)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/jobs/{id}/download", tag: "Jobs", summary: "Download authorized verified Valid 9:16 CREATE final MP4 artifact", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 
   // Batches (Phase D)
   { method: "GET", path: "/api/v1/batches", tag: "Batches", summary: "List multi-job batches with ownership isolation and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },

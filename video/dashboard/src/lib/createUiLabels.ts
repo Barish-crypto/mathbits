@@ -814,7 +814,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Valid 9:16 CREATE subtitle cues were auto-repaired after visual QA.";
   }
   if (/Standalone offline package export skipped/i.test(w)) {
-    return "Offline package export skipped — Valid 9:16 CREATE MP4 preview is still available.";
+    return "Valid 9:16 CREATE offline package export skipped — Valid CREATE MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
     return "Valid 9:16 CREATE TikTok publish warned — finished without requiring publish.";

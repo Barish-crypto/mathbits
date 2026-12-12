@@ -737,7 +737,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("Standalone offline package export skipped: validation warning"),
-      /Offline package export skipped — Valid 9:16 CREATE MP4 preview is still available/
+      /Valid 9:16 CREATE offline package export skipped — Valid CREATE MP4 preview is still available/
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
