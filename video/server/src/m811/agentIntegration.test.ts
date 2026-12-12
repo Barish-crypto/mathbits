@@ -20,6 +20,10 @@ import {
   buildCuratedViralScriptFallback,
 } from "../agents/scriptwriter.js";
 import {
+  StoryboardAgent,
+  buildCuratedViralStoryboardFallback,
+} from "../agents/storyboard.js";
+import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
   sanitizeHashtags,
@@ -261,6 +265,52 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.equal(quiz.success, true);
       assert.match(quiz.data!.script.hook, /Bi sắt hay lông rơi trước/i);
       assert.ok(/CÙNG LÚC|9\.81|chân không/i.test(quiz.data!.script.body));
+    } finally {
+      if (prev === undefined) delete process.env.AGENT_LLM;
+      else process.env.AGENT_LLM = prev;
+    }
+  });
+
+  it("StoryboardAgent viral fallback uses curated 3-beat myth/quiz scenes", async () => {
+    const prev = process.env.AGENT_LLM;
+    process.env.AGENT_LLM = "off";
+    try {
+      const built = buildCuratedViralStoryboardFallback("ISS Microgravity Myth", "vi", 18);
+      assert.ok(built);
+      assert.equal(built!.scenes.length, 3);
+      assert.match(built!.scenes[0].description, /Myth|myth|Lầm|ISS|trọng lực/i);
+      assert.ok(built!.scenes[0].audioCue.length > 10);
+      assert.equal(buildCuratedViralStoryboardFallback("Huffman Coding Compression", "vi", 18), null);
+
+      const agent = new StoryboardAgent();
+      const myth = await agent.execute(
+        {
+          script: "Không trọng lực trên ISS? SAI! g≈8.69. Follow STEM.",
+          durationTarget: 18,
+          topic: "ISS Microgravity Myth",
+          language: "vi",
+          contentFormat: "myth_vs_fact",
+        },
+        { jobId: "j-sb1", workflowId: "w-sb1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(myth.success, true);
+      assert.equal(myth.data!.storyboard.scenes.length, 3);
+      assert.ok(myth.data!.storyboard.scenes.every((s) => s.visualPrompt.includes("STEM myth_vs_fact") || s.audioCue.length > 0));
+      assert.match(myth.data!.storyboard.scenes.map((s) => s.audioCue).join(" "), /8\.69|rơi tự do|89%/i);
+
+      const quiz = await agent.execute(
+        {
+          script: "Bi sắt hay lông? Cùng lúc. a=g.",
+          durationTarget: 18,
+          topic: "Vacuum Fall Feather vs Hammer Quiz",
+          language: "vi",
+          contentFormat: "quiz_reveal",
+        },
+        { jobId: "j-sb2", workflowId: "w-sb2", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(quiz.success, true);
+      assert.equal(quiz.data!.storyboard.scenes.length, 3);
+      assert.match(quiz.data!.storyboard.scenes.map((s) => `${s.description} ${s.audioCue}`).join(" "), /quiz|CÙNG|9\.81|chân không|Feather|Hammer/i);
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;

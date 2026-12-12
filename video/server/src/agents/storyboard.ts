@@ -13,6 +13,7 @@ import {
   stockSearchQueryFromPrompt,
 } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
+import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
 
 export interface StoryboardInput {
   script: string;
@@ -20,10 +21,62 @@ export interface StoryboardInput {
   topic?: string;
   language?: string;
   sceneCount?: number;
+  /** Optional viral/content format — biases deterministic 3-beat STEM boards. */
+  contentFormat?: CuratedContentFormat;
   /** Optional Prompt Intelligence visual/storyboard hints (M15.2 / M17.1). */
   promptHints?: { visualHint?: string; storyboardHint?: string };
   /** Prior QA self-improve patches for visual/duration lessons. */
   lessonPatches?: string[];
+}
+
+/** Deterministic 3-scene viral STEM board from curated registry (myth/quiz/number). */
+export function buildCuratedViralStoryboardFallback(
+  topic: string | undefined,
+  language: string | undefined,
+  durationTargetSec: number
+): Storyboard | null {
+  if (!topic) return null;
+  const curated = findCuratedStemSpec(topic);
+  if (!curated) return null;
+  const format = curated.contentFormat ?? "explainer";
+  if (format !== "myth_vs_fact" && format !== "quiz_reveal" && format !== "surprising_number") {
+    return null;
+  }
+  const durationTarget = normalizeRequestedDurationSec(durationTargetSec);
+  const roles =
+    format === "quiz_reveal"
+      ? (["quiz bet", "reveal + equation", "everyday payoff"] as const)
+      : format === "myth_vs_fact"
+        ? (["myth bust hook", "mechanism + equation", "everyday payoff"] as const)
+        : (["shocking number hook", "mechanism + equation", "everyday payoff"] as const);
+  const shotTypes = ["close-up", "wide", "medium"] as const;
+  let scenes: SceneSpec[] = curated.scenes.map((scene, i) => {
+    const role = roles[i] ?? "visual";
+    const cards = scene.cards.join(" | ");
+    const raw = [
+      "bright vertical TikTok still",
+      "vivid daylight, high contrast, no black frame",
+      `STEM ${format} beat: ${role}`,
+      `diagram archetype: ${curated.diagramType || "concept_map"}`,
+      `scene title: ${scene.title}`,
+      `cards: ${cards}`,
+      "single clear subject centered, photoreal, no text overlay",
+    ].join(", ");
+    return {
+      sceneNumber: i + 1,
+      description: `${scene.title}: ${scene.purpose}`.slice(0, 160),
+      shotType: shotTypes[i] ?? "medium",
+      durationSec: durationTarget / 3,
+      visualPrompt: enrichVisualPromptForStock(raw, {
+        topic,
+        language,
+        sceneNumber: i + 1,
+      }),
+      audioCue: scene.script,
+    };
+  });
+  scenes = normalizeSceneDurations(scenes, durationTarget);
+  return { scenes, totalDurationSec: durationTarget };
 }
 
 export interface StoryboardOutput {
@@ -34,7 +87,7 @@ export interface StoryboardOutput {
 
 export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput> {
   name = "StoryboardAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -141,8 +194,13 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       }
     }
 
+    const curatedViral = buildCuratedViralStoryboardFallback(
+      input.topic,
+      input.language,
+      durationTarget
+    );
     return {
-      storyboard: this.fallback({ ...input, durationTarget }, sceneCount),
+      storyboard: curatedViral ?? this.fallback({ ...input, durationTarget }, sceneCount),
       promptVersion: PRODUCTION_PROMPT_VERSION,
     };
   }

@@ -515,6 +515,7 @@ export class M811AgentSession {
         topic: params.topic,
         language: params.language,
         sceneCount: params.sceneCount ?? this.managerSceneBudget,
+        contentFormat: formatGuidance.contentFormat,
         promptHints: formatGuidance.storyboardHint
           ? { storyboardHint: formatGuidance.storyboardHint }
           : undefined,
