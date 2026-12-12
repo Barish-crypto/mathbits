@@ -1,7 +1,7 @@
 {
   "mode": "singularity-real",
   "profile": "singularity_real",
-  "armed": true,
+  "armed": false,
   "intervalSeconds": 180,
   "improvementsPerWave": 1,
   "scope": [
@@ -21,6 +21,7 @@
     "unbounded privilege expansion"
   ],
   "priorityTargets": [
+    "viral_visual_atoms_engage",
     "revenue_mode_1_plus_3",
     "viral_formats_myth_quiz_number",
     "free_local_qa_layout",
@@ -52,6 +53,6 @@
   ],
   "honestLabel": "Valid 9:16 CREATE Singularity Real = braked closed-loop auto-improve (NOT unbounded technological singularity)",
   "ownerSkill": "15-supreme-ai-orchestrator",
-  "updatedAt": "2026-12-12T10:15:00.000Z",
-  "notes": "Valid 9:16 CREATE: Upgraded from Safe Fast lite ticks to evidence-ranked wave planning via singularityEngine.ts. Kill switch retained. No paid Grok. No Stripe live charges."
+  "updatedAt": "2026-12-12T11:05:00.000Z",
+  "notes": "Visual Atoms (generate→slice→animate) is top priorityTarget viral_visual_atoms_engage. Loop remains disarmed after kill switch. No paid Grok. No Stripe live charges."
 }

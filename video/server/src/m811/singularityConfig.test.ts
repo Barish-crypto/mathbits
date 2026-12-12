@@ -30,7 +30,7 @@ describe("Skill 15 Singularity config (braked)", () => {
 
     assert.equal(cfg.mode, "singularity-real");
     assert.equal(cfg.profile, "singularity_real");
-    assert.equal(cfg.armed, true);
+    assert.equal(typeof cfg.armed, "boolean"); // kill switch may leave armed=false
     assert.equal(cfg.intervalSeconds, 180);
     assert.equal(cfg.improvementsPerWave, 1);
     assert.equal((cfg as { closedLoop?: { enabled?: boolean } }).closedLoop?.enabled, true);
@@ -39,8 +39,10 @@ describe("Skill 15 Singularity config (braked)", () => {
     assert.ok(cfg.forbidden.includes("C:/Project/trade"));
     assert.ok(cfg.forbidden.includes("paid spend"));
     assert.ok(cfg.forbidden.some((f) => /M811_XAI_VISION_PAID/i.test(f)));
+    assert.ok(cfg.priorityTargets.includes("viral_visual_atoms_engage"));
     assert.ok(cfg.priorityTargets.includes("revenue_mode_1_plus_3"));
     assert.ok(cfg.priorityTargets.includes("free_local_qa_layout"));
+    assert.equal(cfg.priorityTargets[0], "viral_visual_atoms_engage");
     assert.equal(cfg.costPolicy.paidGrokXaiDefault, "off");
     assert.match(cfg.costPolicy.requireExplicitPaidFlag, /M811_XAI_VISION_PAID=1/);
     assert.equal(cfg.costPolicy.preferFreeTools, true);

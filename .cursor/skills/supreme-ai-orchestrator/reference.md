@@ -146,6 +146,18 @@ Engine: `video/server/src/m811/singularityEngine.ts` · CLI: `npx tsx src/m811/s
 7. Never push / publish / paid spend; keep a single loop PID (dedupe)
 ```
 
+### Priority targets (evidence-ranked)
+
+| Target | Owner |
+|--------|-------|
+| `viral_visual_atoms_engage` | `m89/viralVisualAtoms.py` + Scene-1 `concept_map` hook — generate→slice→animate |
+| `revenue_mode_1_plus_3` | funnel + SaaS credits |
+| `viral_formats_myth_quiz_number` | curated myth/quiz/number specs |
+| `free_local_qa_layout` | layout truncation without paid vision |
+| `agent_suite_reliability` / `skill_15_docs_registry` | suite + docs |
+
+Doc: `docs/project-knowledge/VIRAL_VISUAL_ATOMS.md` · kill: `M811_VISUAL_ATOMS=0`
+
 ### Cost & revenue brakes (2026-12-12)
 
 | Control | Default |

@@ -19,6 +19,7 @@ export type SingularityProfile = "safe_fast" | "safe_dense" | "singularity_real"
 
 export type SingularityTargetId =
   | "revenue_mode_1_plus_3"
+  | "viral_visual_atoms_engage"
   | "viral_formats_myth_quiz_number"
   | "free_local_qa_layout"
   | "agent_suite_reliability"
@@ -124,6 +125,7 @@ export function defaultSingularityConfig(): SingularityConfigFile {
       "unbounded privilege expansion",
     ],
     priorityTargets: [
+      "viral_visual_atoms_engage",
       "revenue_mode_1_plus_3",
       "viral_formats_myth_quiz_number",
       "free_local_qa_layout",
@@ -302,6 +304,38 @@ export function collectEvidenceSignals(params?: {
     });
   }
 
+  // Viral Visual Atoms pipeline (generate → slice → animate)
+  const atomsPy = path.join(videoRoot, "server", "src", "m89", "viralVisualAtoms.py");
+  const atomsEnv = (process.env.M811_VISUAL_ATOMS || "1").trim().toLowerCase();
+  if (!fs.existsSync(atomsPy)) {
+    signals.push({
+      id: "visual_atoms_module_missing",
+      target: "viral_visual_atoms_engage",
+      severity: "high",
+      score: 92,
+      detail: "viralVisualAtoms.py missing — Scene-1 mosaic hook cannot run",
+      measured: true,
+    });
+  } else if (atomsEnv === "0" || atomsEnv === "false" || atomsEnv === "off") {
+    signals.push({
+      id: "visual_atoms_disabled",
+      target: "viral_visual_atoms_engage",
+      severity: "medium",
+      score: 58,
+      detail: "M811_VISUAL_ATOMS is off — re-enable for TikTok hook energy on concept_map Scene 1",
+      measured: true,
+    });
+  } else {
+    signals.push({
+      id: "visual_atoms_ready",
+      target: "viral_visual_atoms_engage",
+      severity: "low",
+      score: 12,
+      detail: "Visual atoms module present (generate→slice→animate); recursive waves can harden motion modes",
+      measured: true,
+    });
+  }
+
   // Viral format depth
   const curatedPath = path.join(videoRoot, "server", "src", "m87", "curatedStemRegistry.ts");
   const viral = countViralSpecs(curatedPath);
@@ -378,6 +412,14 @@ const PROPOSALS: Record<
     change:
       "Improve funnel/SaaS monetization plumbing (CTA packaging, config UX, ledger honesty) — do not invent revenue numbers",
     checks: ["npx tsx --test src/m811/revenueMode.test.ts", "npx tsc --noEmit"],
+  },
+  viral_visual_atoms_engage: {
+    change:
+      "Harden Viral Visual Atoms (generate→slice→animate) for TikTok hook energy — modes assemble/cascade/orbit, still free/local",
+    checks: [
+      "npx tsx --test src/m89/viralVisualAtoms.test.ts",
+      "python -m py_compile src/m89/viralVisualAtoms.py src/m89/viralMotionRenderer.py",
+    ],
   },
   viral_formats_myth_quiz_number: {
     change: "Add or balance curated viral specs (myth_vs_fact / quiz_reveal / surprising_number) with hook ≤2s audits",

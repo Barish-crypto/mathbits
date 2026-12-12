@@ -20,6 +20,44 @@ export function resolveExperienceContentFormat(
 ): CuratedContentFormat {
   return findCuratedStemSpec(`${topic} ${title || ""}`)?.contentFormat ?? "explainer";
 }
+
+/** Stable seed for procedural visual atoms (generate → slice → animate). */
+export function hashTopicSeed(topic: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < topic.length; i++) {
+    h ^= topic.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
+/**
+ * Enable Viral Visual Atoms for concept_map Scene-1 hooks.
+ * Env kill: M811_VISUAL_ATOMS=0. Default on for viral formats; off for plain explainer.
+ */
+export function resolveVisualAtomsEnabled(
+  contentFormat: CuratedContentFormat,
+  diagramType: string
+): boolean {
+  const env = (process.env.M811_VISUAL_ATOMS || "1").trim().toLowerCase();
+  if (env === "0" || env === "false" || env === "off") return false;
+  if (env === "force" || env === "always") return true;
+  if (diagramType !== "concept_map") return false;
+  return (
+    contentFormat === "myth_vs_fact" ||
+    contentFormat === "quiz_reveal" ||
+    contentFormat === "surprising_number"
+  );
+}
+
+/** Assemble = mosaic fly-in; cascade = L→R reveal; orbit = assembled parallax. */
+export function resolveVisualAtomsMode(
+  contentFormat: CuratedContentFormat
+): "assemble" | "cascade" | "orbit" {
+  if (contentFormat === "quiz_reveal") return "cascade";
+  if (contentFormat === "surprising_number") return "orbit";
+  return "assemble";
+}
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
 import {
@@ -663,6 +701,16 @@ export async function renderViralMotionVideoOnly(params: {
         resolveCuratedVietnameseTitle(curatedStem) ?? shortTopicLabel,
         locale
       ),
+      // Viral Visual Atoms: generate → slice → animate (Scene 1 concept_map hook)
+      visualAtoms: resolveVisualAtomsEnabled(
+        resolveExperienceContentFormat(experience.topic, experience.title),
+        resolveCuratedDiagramType(curatedStem)
+      ),
+      visualAtomsMode: resolveVisualAtomsMode(
+        resolveExperienceContentFormat(experience.topic, experience.title)
+      ),
+      visualAtomsSeed: hashTopicSeed(experience.topic || experience.title || "mathbits"),
+      accentAlt: theme.accentAlt,
     };
   });
 

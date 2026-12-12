@@ -12,10 +12,15 @@ import os
 import re
 import subprocess
 import sys
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
+
+try:
+    from viralVisualAtoms import render_visual_atoms_into
+except ImportError:  # package-relative when imported as m89.viralMotionRenderer
+    from .viralVisualAtoms import render_visual_atoms_into  # type: ignore
 
 
 def hex_to_rgb(h: str) -> Tuple[int, int, int]:
@@ -3661,7 +3666,59 @@ def draw_concept_stage(
     diag_bot = diag_top + diag_h
     diag_box = (x0 + pad, diag_top, x1 - pad, diag_bot)
     concept_center = str(meta.get("conceptCenter") or "")
-    if scene_role == 1:
+    # Viral Visual Atoms (generate → slice → animate) — Scene 1 hook for concept_map topics.
+    # Opt-out: meta.visualAtoms=false or env M811_VISUAL_ATOMS=0
+    atoms_flag = meta.get("visualAtoms")
+    env_atoms = os.environ.get("M811_VISUAL_ATOMS", "1").strip().lower()
+    atoms_on = (
+        (atoms_flag is not False and atoms_flag != 0 and str(atoms_flag).lower() not in ("0", "false", "off"))
+        if atoms_flag is not None
+        else env_atoms not in ("0", "false", "off")
+    )
+    use_visual_atoms_hook = atoms_on and scene_role == 0 and diagram_type == "concept_map"
+    if use_visual_atoms_hook:
+        try:
+            raw_alt = meta.get("accentAlt")
+            if isinstance(raw_alt, (list, tuple)) and len(raw_alt) >= 3:
+                accent2 = (int(raw_alt[0]), int(raw_alt[1]), int(raw_alt[2]))
+            elif isinstance(raw_alt, str) and raw_alt.strip():
+                accent2 = hex_to_rgb(raw_alt)
+            else:
+                accent2 = (99, 102, 241)
+            mode = str(meta.get("visualAtomsMode") or "assemble")
+            render_visual_atoms_into(
+                draw._image,
+                diag_box,
+                seed=int(meta.get("visualAtomsSeed") or (scene_idx * 97 + 13)),
+                t_norm=t_norm,
+                accent=accent,
+                accent2=accent2,
+                rows=int(meta.get("visualAtomsRows") or 2),
+                cols=int(meta.get("visualAtomsCols") or 3),
+                mode=mode,
+            )
+            # Readable topic chip over the mosaic (scientific label, not invented data)
+            center_lbl = fit_line(concept_center or cards[0], fonts["bold_sm"], max(80, (diag_box[2] - diag_box[0]) - 48))
+            if center_lbl:
+                cx = (diag_box[0] + diag_box[2]) // 2
+                cy = (diag_box[1] + diag_box[3]) // 2
+                bb = draw.textbbox((0, 0), center_lbl, font=fonts["bold_sm"])
+                tw, th = bb[2] - bb[0], bb[3] - bb[1]
+                draw.rounded_rectangle(
+                    [cx - tw // 2 - 18, cy - th // 2 - 12, cx + tw // 2 + 18, cy + th // 2 + 12],
+                    radius=14,
+                    fill=(8, 12, 28),
+                    outline=accent,
+                    width=3,
+                )
+                draw.text((cx - tw // 2, cy - th // 2 - 2), center_lbl, font=fonts["bold_sm"], fill=(255, 255, 255))
+        except Exception:
+            # Fallback to classic concept_map if atoms fail
+            _draw_stem_diagram(
+                draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,
+                concept_nodes=cards, concept_center=concept_center,
+            )
+    elif scene_role == 1:
         _draw_process_flow(draw, diag_box, t, cards, fonts, t_norm=t_norm)
     elif scene_role == 2 and diagram_type != "concept_map":
         _draw_stem_diagram(draw, diag_box, "concept_map", t, t_norm, scene_idx, accent, fonts,

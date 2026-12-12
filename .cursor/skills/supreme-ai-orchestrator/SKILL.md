@@ -23,11 +23,11 @@ When the user asks for **singularity**, **Singularity Real**, **Safe Fast**, **S
 4. **Closed-loop wave protocol (Singularity Real)**  
    - Run `npx tsx src/m811/singularityCli.ts plan` (or `POST /api/v1/singularity/plan`) — engine: `singularityEngine.ts`.  
    - Read `C:/Project/video/.evolution/singularity/config.json` + `latest_plan.json`.  
-   - Evidence sources (local only): revenue ledger gaps, viral format counts, `layout_qa.json` truncations, paid-Grok arm state, Skill 15 docs.  
+   - Evidence sources (local only): Viral Visual Atoms readiness, revenue ledger gaps, viral format counts, `layout_qa.json` truncations, paid-Grok arm state, Skill 15 docs.  
    - **Never invent** TikTok views, Creator Fund $, or AdSense $.  
    - Implement the **selectedTarget** only; prefer free/local tools; **never** arm `M811_XAI_VISION_PAID` without explicit user ask.  
    - Persist outcomes to `plans.jsonl` / `waves.jsonl`. Report: target, score, tests, commit hash, residual risk.
-5. **Meta-target** — Waves may improve Skill 15, M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
+5. **Meta-target** — Waves may improve Skill 15, Viral Visual Atoms (`viral_visual_atoms_engage`: generate→slice→animate), M8.11 agents, Revenue Mode 1+3, viral formats, free local QA, or production gates — still under the same brakes.
 6. **Forbidden** — Auto-widening scope, disabling tests/gates, removing the kill switch, labeling mock/sequential work as real multi-agent autonomy, calling this “unbounded singularity,” or spending on xAI/Grok without `M811_XAI_VISION_PAID=1` user opt-in.
 
 ## Role
