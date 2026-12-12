@@ -15,6 +15,7 @@ import {
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
+  formatCreateSkillIdLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
@@ -40,6 +41,7 @@ export {
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
   formatCreateReleaseDecisionLabel,
+  formatCreateSkillIdLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
@@ -1609,7 +1611,11 @@ export function M811AutonomousCreator() {
                         <strong>Viral STEM skills:</strong>{" "}
                         {currentJob.skillRouting
                           .slice(0, 4)
-                          .map((s) => s.selectedSkillId)
+                          .map(
+                            (s) =>
+                              formatCreateSkillIdLabel(s.selectedSkillId) ||
+                              s.selectedSkillId
+                          )
                           .join(" · ")}
                         {currentJob.skillRouting.length > 4
                           ? ` · +${currentJob.skillRouting.length - 4} more`
@@ -3226,7 +3232,11 @@ export function M811AutonomousCreator() {
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                               title={item.skillRouting
                                 .slice(0, 4)
-                                .map((s) => s.selectedSkillId)
+                                .map(
+                                  (s) =>
+                                    formatCreateSkillIdLabel(s.selectedSkillId) ||
+                                    s.selectedSkillId
+                                )
                                 .join(" · ")}
                             >
                               Viral STEM skills: {item.skillRouting.length}

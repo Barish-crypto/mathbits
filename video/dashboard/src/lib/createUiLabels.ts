@@ -208,6 +208,15 @@ export function formatCreateReleaseDecisionLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize Create skillRouting.selectedSkillId for result/history strips. */
+export function formatCreateSkillIdLabel(skillId?: string | null): string | null {
+  const raw = String(skillId || "").trim();
+  if (!raw) return null;
+  const spaced = raw.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!spaced) return null;
+  return spaced.replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize unifiedVerification.layersRun codes for Create verifier honesty. */
 export function formatCreateVerifierLayerLabel(layer?: string | null): string | null {
   const raw = String(layer || "").trim();

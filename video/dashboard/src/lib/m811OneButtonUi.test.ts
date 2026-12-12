@@ -360,6 +360,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateVerifierLayerLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateVerifierLayerLabel("GROK_VISION_QA"), "Vision QA");
     assert.equal(formatCreateVerifierLayerLabel("CONTENT_VERIFIER"), "Content verifier");
+    const { formatCreateSkillIdLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateSkillIdLabel("algorithm-animator"), "Algorithm Animator");
+    assert.equal(formatCreateSkillIdLabel("storyboard_architect"), "Storyboard Architect");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1090,6 +1093,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateArtifactKindLabel/);
     assert.match(comp, /formatCreateReleaseDecisionLabel/);
     assert.match(comp, /formatCreateVerifierLayerLabel/);
+    assert.match(comp, /formatCreateSkillIdLabel/);
     assert.match(comp, /TikTok allowed|TikTok blocked/);
     assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
     assert.match(comp, /Viral STEM caption:/);
