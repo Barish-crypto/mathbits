@@ -1375,7 +1375,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /Valid 9:16 audio:/);
     assert.match(comp, /data-testid="m811-history-quality-report"/);
-    assert.match(comp, /title="Valid 9:16 job quality report id"/);
+    assert.match(
+      comp,
+      /title="Valid 9:16 CREATE M8\.8 quality report id for this gallery job"/
+    );
     assert.match(comp, /item\.quality\?\.reportId/);
     assert.match(comp, /data-testid="m811-history-concepts"/);
     assert.match(comp, /Valid 9:16 concepts:/);
@@ -1533,6 +1536,18 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create verifier severity and quality report titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE verifier issue severity counts \(High \/ Medium \/ Low\) from unified verification/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE M8\.8 quality report id for this gallery job/
+    );
   });
 
   it("Create download gate titles VALID-only honesty", () => {

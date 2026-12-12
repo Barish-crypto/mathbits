@@ -2199,7 +2199,7 @@ export function M811AutonomousCreator() {
                         <span
                           data-testid="m811-create-verifier-severity-counts"
                           className="font-mono text-[10px] text-slate-400"
-                          title="Valid 9:16 verifier issue severity counts"
+                          title="Valid 9:16 CREATE verifier issue severity counts (High / Medium / Low) from unified verification"
                         >
                           High {currentJob.unifiedVerification.highCount} · Medium{" "}
                           {currentJob.unifiedVerification.mediumCount} · Low{" "}
@@ -3364,7 +3364,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-quality-report"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-slate-500"
-                              title="Valid 9:16 job quality report id"
+                              title="Valid 9:16 CREATE M8.8 quality report id for this gallery job"
                             >
                               QA {item.quality.reportId.slice(0, 12)}
                               {item.quality.reportId.length > 12 ? "…" : ""}
