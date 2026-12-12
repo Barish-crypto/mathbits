@@ -482,8 +482,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(status.summary, /\$0 CREATE paid switch/);
     assert.match(status.summary, /singularity/i);
     assert.match(status.summary, /Idle\/Running\/Maintenance CREATE status|Safe Fast/i);
+    assert.match(status.summary, /CREATE Safe Fast/);
+    assert.match(status.summary, /CREATE High\/Medium\/Low/);
+    assert.match(status.summary, /CREATE domains\/skills\/engines/);
     assert.match(status.summary, /network CREATE honesty/);
     assert.match(status.summary, /active CREATE job/);
+    const createValidated = M69_V1_ROUTE_CATALOG.find(
+      (r) => r.method === "POST" && r.path === "/api/v1/quality/create-validated"
+    );
+    assert.ok(createValidated, "Expected quality create-validated route in OpenAPI catalog");
+    assert.match(createValidated.summary, /Valid 9:16 CREATE workflow/);
+    assert.match(createValidated.summary, /CREATE M8\.8 quality gate/);
+    assert.match(createValidated.summary, /CREATE safe repair/);
+    assert.match(createValidated.summary, /CREATE quality report/);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );

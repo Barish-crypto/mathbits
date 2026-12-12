@@ -174,29 +174,29 @@ export function formatCreateJobStateLabel(state?: string | null): string | null 
   if (!id) return null;
   switch (id) {
     case "IDLE":
-      return "Idle";
+      return "CREATE idle";
     case "QUEUED":
-      return "Queued";
+      return "CREATE queued";
     case "SELECTING_TOPIC":
       return "Selecting CREATE topic";
     case "RESEARCHING":
-      return "Researching";
+      return "CREATE researching";
     case "PLANNING":
-      return "Planning";
+      return "CREATE planning";
     case "GENERATING":
-      return "Generating";
+      return "CREATE generating";
     case "COMPOSING":
-      return "Composing";
+      return "CREATE composing";
     case "VALIDATING":
-      return "Validating";
+      return "CREATE validating";
     case "REPAIRING":
-      return "Repairing";
+      return "CREATE repairing";
     case "RENDERING":
-      return "Rendering";
+      return "CREATE rendering";
     case "EXPORTING":
-      return "Exporting";
+      return "CREATE exporting";
     case "SAVING":
-      return "Saving";
+      return "CREATE saving";
     case "COMPLETED":
       return "Completed";
     case "FAILED":
