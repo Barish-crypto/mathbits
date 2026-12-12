@@ -767,7 +767,7 @@ export function formatCreateWarningLabel(warning: string): string {
     return "Subtitles were auto-repaired so Viral STEM captions stay readable.";
   }
   if (/QA frame extraction/i.test(w)) {
-    return "Frame extraction for Viral STEM visual QA had a soft warning (run continued).";
+    return "Frame extraction for Viral STEM visual QA had a soft warning (job continued).";
   }
   if (/Grok Vision QA/i.test(w)) {
     return w.replace(/^Grok Vision QA\s*/i, "Viral STEM visual QA: ");
@@ -782,16 +782,16 @@ export function formatCreateWarningLabel(warning: string): string {
     return "TikTok publish step warned — Viral STEM create finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
-    return "Viral STEM QA learner saved new checks from this run.";
+    return "Viral STEM QA learner saved new checks from this job.";
   }
   if (/voice_track_missing|narration_track_missing/i.test(w)) {
-    return "Viral STEM narration track was missing — run finished with available audio only.";
+    return "Viral STEM narration track was missing — job finished with available audio only.";
   }
   if (/music_track_missing|no_music_selected/i.test(w)) {
     return "Viral STEM music track was unavailable — Create continued without a licensed bed.";
   }
   if (/scene_duration_drift|timing_drift/i.test(w)) {
-    return "Viral STEM scene timing drifted slightly from the planned board (run continued).";
+    return "Viral STEM scene timing drifted slightly from the planned board (job continued).";
   }
   return w;
 }

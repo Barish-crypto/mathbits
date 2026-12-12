@@ -571,7 +571,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("QA frame extraction before Grok Vision QA warning: boom"),
-      /visual QA had a soft warning/
+      /visual QA had a soft warning \(job continued\)/
     );
     assert.match(
       formatCreateWarningLabel("Grok Vision QA [high] scene-1: blur"),
@@ -586,8 +586,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /without requiring publish/
     );
     assert.match(
+      formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
+      /from this job/
+    );
+    assert.match(
       formatCreateWarningLabel("voice_track_missing after mix"),
-      /narration track was missing/
+      /job finished with available audio only/
     );
     assert.match(
       formatCreateWarningLabel("music_track_missing: none"),
@@ -595,7 +599,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("scene_duration_drift ms=120"),
-      /scene timing drifted/
+      /scene timing drifted.*\(job continued\)/
     );
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
