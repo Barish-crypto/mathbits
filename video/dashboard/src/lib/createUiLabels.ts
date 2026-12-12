@@ -650,7 +650,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM subtitle compound issue could not be auto-repaired — this job stopped before release.";
   }
   if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
-    return "Viral STEM MP4 render/validation failed — press CREATE to retry Voice + Music.";
+    return "Viral STEM MP4 render/validation failed — press CREATE to retry this Valid 9:16 job with Voice + Music.";
   }
   if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
     return "Viral STEM visual QA blocked this job — review findings, then press CREATE for a fresh job.";

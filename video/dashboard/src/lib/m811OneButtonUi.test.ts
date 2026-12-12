@@ -492,7 +492,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),
-      /MP4 render\/validation failed/
+      /MP4 render\/validation failed.*Valid 9:16 job with Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("Grok Vision QA BLOCKED: dark", true, "GROK_VISION_QA_BLOCKED"),
