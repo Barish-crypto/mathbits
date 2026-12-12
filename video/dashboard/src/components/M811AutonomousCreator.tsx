@@ -950,7 +950,7 @@ export function M811AutonomousCreator() {
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
                     } (priority ${singularityStatus.latestPlan.score})`
-                  : "Viral STEM closed-loop planner idle — braked, not unbounded."}
+                  : "Valid 9:16 closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (
                 <p
