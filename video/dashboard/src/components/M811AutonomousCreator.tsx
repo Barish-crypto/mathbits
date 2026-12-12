@@ -1525,7 +1525,7 @@ export function M811AutonomousCreator() {
             </div>
           )}
 
-          {/* Final Result Preview & Verified Artifacts (informational only) */}
+          {/* Final Result Preview & Valid Artifacts (informational only) */}
           {currentJob.state === "COMPLETED" && (
             <div data-testid="m811-final-result" className="space-y-5 border-t border-slate-800/90 pt-5">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
@@ -2446,7 +2446,7 @@ export function M811AutonomousCreator() {
                 </div>
               </div>
 
-              {/* Embedded Verified MP4 Preview */}
+              {/* Embedded Valid MP4 Preview */}
               {videoArtifact && (
                 <div className="rounded-xl border border-slate-800/90 bg-black/60 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">

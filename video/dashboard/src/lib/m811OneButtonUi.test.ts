@@ -61,6 +61,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-system-status"/);
     assert.match(comp, /data-testid="m811-job-progress"/);
     assert.match(comp, /data-testid="m811-final-result"/);
+    assert.match(rawComp, /Final Result Preview & Valid Artifacts/);
+    assert.match(rawComp, /Embedded Valid MP4 Preview/);
+    assert.doesNotMatch(rawComp, /Verified Artifacts|Verified MP4 Preview/);
     assert.match(comp, /data-testid="m811-video-player"/);
     assert.match(comp, /data-testid="m811-cover-preview"/);
     assert.match(comp, /Open Valid Viral STEM TikTok cover \(Valid cover\.png\)/);
