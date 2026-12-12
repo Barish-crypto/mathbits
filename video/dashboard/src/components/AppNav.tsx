@@ -14,8 +14,9 @@ export function AppNav() {
   const pathname = usePathname();
   const navLinks = [...STUDIO_MODULE_NAV, ...MORE_MODULES_NAV];
 
-  // M8.11: Normal user-facing website (/ and /create) keeps ONLY the single CREATE <button>
-  // in the hero — header uses pure <Link> (<a>) with zero competing <button>, <input>, or <select>.
+  // M8.11 Valid 9:16 CREATE: Normal user-facing website (/ and /create) keeps ONLY the single
+  // CREATE <button> in the hero — header uses pure <Link> (<a>) with zero competing
+  // <button>, <input>, or <select> so CREATE stays one-button.
   if (pathname === "/" || pathname === "/create") {
     return (
       <header className="sticky top-0 z-50 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
@@ -30,7 +31,7 @@ export function AppNav() {
                 MathBits
               </div>
               <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-                Valid 9:16 CREATE · M8.11
+                Valid 9:16 CREATE · M8.11 one-button
               </div>
             </div>
           </Link>
@@ -84,7 +85,7 @@ export function AppNav() {
               MathBits
             </div>
             <div className="hidden sm:block mt-0.5 text-[10px] uppercase tracking-[0.18em] text-slate-400">
-              Valid 9:16 CREATE · M8.11
+              Valid 9:16 CREATE · M8.11 one-button
             </div>
           </div>
         </Link>

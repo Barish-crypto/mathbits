@@ -269,7 +269,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
     assert.match(nav, /Valid 9:16/);
     assert.doesNotMatch(nav, /Viral STEM · Zero-Config/);
-    assert.match(nav, /Valid 9:16 CREATE · M8\.11/);
+    assert.match(nav, /Valid 9:16 CREATE · M8\.11 one-button/);
     assert.match(nav, /Valid 9:16 CREATE navigation/);
     assert.match(nav, /Valid 9:16 CREATE/);
     assert.doesNotMatch(nav, /Valid 9:16 job · M8\.11/);
@@ -1721,9 +1721,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create AppNav brand and aria name Valid 9:16 CREATE honesty", () => {
     const nav = readSrc("components/AppNav.tsx");
-    assert.match(nav, /Valid 9:16 CREATE · M8\.11/);
+    assert.match(nav, /Valid 9:16 CREATE · M8\.11 one-button/);
     assert.match(nav, /aria-label="Valid 9:16 CREATE navigation"/);
     assert.match(nav, /Valid 9:16 CREATE/);
+    assert.match(nav, /CREATE stays one-button/);
     assert.doesNotMatch(nav, /Valid 9:16 job · M8\.11/);
     assert.doesNotMatch(nav, /Valid 9:16 job navigation/);
   });
@@ -2170,7 +2171,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-brand-pill"/);
     assert.match(
       comp,
-      /MathBits Valid 9:16 CREATE is the product brand — vertical 9:16 educational reels with Valid artifacts/
+      /MathBits Valid 9:16 CREATE is the product brand — vertical 9:16 educational reels with Valid CREATE artifacts/
     );
     assert.match(comp, /Brand: MathBits Valid 9:16 CREATE/);
   });
