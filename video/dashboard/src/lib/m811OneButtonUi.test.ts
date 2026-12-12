@@ -398,7 +398,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreatePipelineStageLabel("RENDERING"),
-      "Render Valid 9:16 CREATE · 60 FPS · Voice+Music"
+      "Render Valid 9:16 CREATE · 60 FPS · CREATE Voice+Music"
     );
     assert.equal(formatCreatePipelineStageLabel("FAILED"), "Valid 9:16 CREATE failed");
     assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Valid 9:16 CREATE complete");
@@ -888,7 +888,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(stageLabels, /Compose Valid 9:16 CREATE/);
     assert.match(stageLabels, /Valid 9:16 CREATE M8\.8 quality gate/);
     assert.match(stageLabels, /Valid 9:16 CREATE auto-repair/);
-    assert.match(stageLabels, /Render Valid 9:16 CREATE · 60 FPS · Voice\+Music/);
+    assert.match(
+      stageLabels,
+      /Render Valid 9:16 CREATE · 60 FPS · CREATE Voice\+Music/
+    );
     assert.match(stageLabels, /Package Valid 9:16 CREATE/);
     assert.doesNotMatch(stageLabels, /Package Viral STEM experience/);
     assert.match(stageLabels, /Valid 9:16 CREATE frame QA & knowledge/);

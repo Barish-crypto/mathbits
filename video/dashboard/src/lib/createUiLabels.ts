@@ -153,7 +153,7 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "REPAIRING":
       return "Valid 9:16 CREATE auto-repair";
     case "RENDERING":
-      return "Render Valid 9:16 CREATE · 60 FPS · Voice+Music";
+      return "Render Valid 9:16 CREATE · 60 FPS · CREATE Voice+Music";
     case "EXPORTING":
       return "Package Valid 9:16 CREATE";
     case "SAVING":
