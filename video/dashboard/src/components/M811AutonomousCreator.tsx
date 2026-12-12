@@ -1832,6 +1832,38 @@ export function M811AutonomousCreator() {
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">{currentJob.unifiedVerification.summary}</p>
+                      {currentJob.unifiedVerification.issues?.length > 0 && (
+                        <ul
+                          data-testid="m811-create-verifier-issues"
+                          className="space-y-1 text-[11px] text-slate-400"
+                        >
+                          {currentJob.unifiedVerification.issues.slice(0, 2).map((issue, idx) => (
+                            <li key={`uv-issue-${idx}`} className="flex gap-1.5">
+                              <span
+                                className={
+                                  issue.severity === "High"
+                                    ? "shrink-0 text-rose-300"
+                                    : issue.severity === "Medium"
+                                      ? "shrink-0 text-amber-300"
+                                      : "shrink-0 text-slate-400"
+                                }
+                              >
+                                {issue.severity}
+                              </span>
+                              <span>
+                                {issue.message}
+                                {issue.autoRepairable ? " · auto-repairable" : ""}
+                              </span>
+                            </li>
+                          ))}
+                          {currentJob.unifiedVerification.issues.length > 2 && (
+                            <li className="text-slate-500">
+                              +{currentJob.unifiedVerification.issues.length - 2} more Viral STEM
+                              verifier issues
+                            </li>
+                          )}
+                        </ul>
+                      )}
                       {currentJob.unifiedVerification.layersRun?.length > 0 && (
                         <p
                           data-testid="m811-create-verifier-layers"
@@ -1839,6 +1871,14 @@ export function M811AutonomousCreator() {
                         >
                           Viral STEM layers:{" "}
                           {currentJob.unifiedVerification.layersRun.join(" · ")}
+                        </p>
+                      )}
+                      {currentJob.unifiedVerification.checkedAt && (
+                        <p
+                          data-testid="m811-create-verifier-checked-at"
+                          className="font-mono text-[10px] text-slate-600"
+                        >
+                          Viral STEM verified: {formatIso(currentJob.unifiedVerification.checkedAt)}
                         </p>
                       )}
                     </>

@@ -749,6 +749,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
     assert.match(comp, /Viral STEM layers:/);
     assert.match(comp, /layersRun/);
+    assert.match(comp, /data-testid="m811-create-verifier-issues"/);
+    assert.match(comp, /auto-repairable/);
+    assert.match(comp, /more Viral STEM/);
+    assert.match(comp, /verifier issues/);
+    assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
+    assert.match(comp, /Viral STEM verified:/);
     assert.match(comp, /Viral STEM · \{item\.state\}/);
     assert.match(comp, /Viral STEM format:/);
     assert.match(comp, /Viral STEM source:/);
