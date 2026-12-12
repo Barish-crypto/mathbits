@@ -916,7 +916,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       labels,
-      /Viral STEM Create status requires sign-in — refresh the session, then reload \/create to resume job status/
+      /Viral STEM job status requires sign-in — refresh the session, then reload \/create to resume job status/
     );
     assert.match(
       labels,
