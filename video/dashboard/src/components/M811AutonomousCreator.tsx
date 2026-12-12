@@ -1584,7 +1584,7 @@ export function M811AutonomousCreator() {
                 {currentJob.topicSelection && (
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-semibold text-cyan-300">Valid 9:16 job topic & semantics</span>
+                      <span className="font-semibold text-cyan-300">Valid 9:16 CREATE topic & semantics</span>
                       <div className="flex flex-wrap items-center justify-end gap-1.5">
                         <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
                           {formatCreateDomainLabel(currentJob.topicSelection.domain) ||
@@ -2593,7 +2593,7 @@ export function M811AutonomousCreator() {
                         controls
                         playsInline
                         preload="metadata"
-                        aria-label="Valid 9:16 job preview"
+                        aria-label="Valid 9:16 CREATE preview"
                         title="Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only (INVALID never play here)"
                         className="h-full w-full object-cover"
                         src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/video`}
@@ -2649,7 +2649,7 @@ export function M811AutonomousCreator() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-900/50 px-4 py-2.5 text-xs"
               >
                 <span className="text-slate-400">
-                  Valid 9:16 job output
+                  Valid 9:16 CREATE output
                   {videoArtifact
                     ? ` · ${
                         formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
@@ -3754,7 +3754,7 @@ export function M811AutonomousCreator() {
                             className="select-all truncate font-mono text-[10px] text-slate-600"
                             title="Valid 9:16 CREATE gallery job id — select-all to copy for status/download APIs"
                           >
-                            Valid 9:16 job: {item.jobId}
+                            Valid 9:16 CREATE: {item.jobId}
                           </p>
                         </div>
                         {itemVideo ? (

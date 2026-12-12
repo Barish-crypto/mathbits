@@ -200,7 +200,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /max-w-\[240px\]/);
     assert.match(comp, /object-cover/);
     assert.match(comp, /data-testid="m811-output-folder"/);
-    assert.match(comp, /Valid 9:16 job output/);
+    assert.match(comp, /Valid 9:16 CREATE output/);
+    assert.doesNotMatch(comp, /Valid 9:16 job output/);
     assert.match(comp, /Valid 9:16 Valid artifacts/);
     assert.match(comp, /Open Valid 9:16 artifact/);
     assert.doesNotMatch(comp, /Open Valid Valid 9:16 artifact/);
@@ -742,7 +743,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Recent Valid 9:16 CREATE · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Valid 9:16 jobs · Video Gallery/);
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
-    assert.match(comp, /Valid 9:16 job topic & semantics/);
+    assert.match(comp, /Valid 9:16 CREATE topic & semantics/);
+    assert.doesNotMatch(comp, /Valid 9:16 job topic & semantics/);
     assert.match(comp, /Valid 9:16 Run/);
     assert.match(comp, /No Valid 9:16 CREATE jobs yet/);
     assert.doesNotMatch(comp, />No Valid 9:16 jobs yet</);
@@ -1308,7 +1310,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreatePipelineStageLabel\(item\.error\.stage\)/);
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /data-testid="m811-history-job-id"/);
-    assert.match(comp, /Valid 9:16 job: \{item\.jobId\}/);
+    assert.match(comp, /Valid 9:16 CREATE: \{item\.jobId\}/);
+    assert.doesNotMatch(comp, /Valid 9:16 job: \{item\.jobId\}/);
     assert.match(
       comp,
       /title="Valid 9:16 CREATE gallery job id — select-all to copy for status\/download APIs"/
@@ -1507,7 +1510,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE job preview — streams Valid MP4 artifacts only \(INVALID never play here\)/
     );
-    assert.match(comp, /aria-label="Valid 9:16 job preview"/);
+    assert.match(comp, /aria-label="Valid 9:16 CREATE preview"/);
+    assert.doesNotMatch(comp, /aria-label="Valid 9:16 job preview"/);
     assert.match(comp, /Open Valid 9:16 cover PNG/);
     assert.match(comp, /Valid 9:16 paid API calls/);
     assert.match(comp, /memory RSS/);
