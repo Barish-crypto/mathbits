@@ -60,7 +60,7 @@ export function resolveM811AudioMode(params: {
 }
 
 /**
- * MathBits STEM shorts: viral-first topic pool by default.
+ * MathBits Valid 9:16 CREATE shorts: viral-first curated pool by default.
  * explicit false / M811_PREFER_VIRAL=0|false|off turns it off; =1|true|on forces on.
  */
 export function resolveM811PreferViral(params: {

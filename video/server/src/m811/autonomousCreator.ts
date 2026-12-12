@@ -267,11 +267,12 @@ export class M811AutonomousCreatorService {
             to: "FAILED",
             at: now,
             durationMs: 0,
-            detail: "Recovered after backend restart while job was in-flight.",
+            detail:
+              "Valid 9:16 CREATE recovered after backend restart while the CREATE job was in-flight.",
           });
           job.error = {
             code: "RECOVERY_BACKEND_RESTART",
-            message: `Job interrupted during stage ${prev} by backend restart; safe to retry or trigger a new creation.`,
+            message: `Valid 9:16 CREATE interrupted during stage ${prev} by backend restart; press CREATE for a fresh job or retry this CREATE via API.`,
             stage: prev,
             recoverable: true,
           };

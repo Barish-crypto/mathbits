@@ -373,6 +373,11 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(recovered.state, "FAILED");
     assert.equal(recovered.error?.code, "RECOVERY_BACKEND_RESTART");
     assert.equal(recovered.error?.recoverable, true);
+    assert.match(recovered.error?.message || "", /Valid 9:16 CREATE interrupted/i);
+    assert.match(
+      String(recovered.stateHistory?.at(-1)?.detail || ""),
+      /Valid 9:16 CREATE recovered after backend restart/i
+    );
 
     // Safe retry brings recovered job to COMPLETED
     const retried = await rebooted.retryJob("m811_job_crashed_1", "tenant-restart", {
