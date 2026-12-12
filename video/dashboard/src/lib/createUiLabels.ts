@@ -103,12 +103,12 @@ export function formatCreateViralPoolTitle(params: {
   viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
 }): string {
   if (params.viralPoolMode === "curated_rotate") {
-    return "Viral STEM jobs stay in the curated myth/quiz/number pool and rotate when remaining hits 0.";
+    return "Valid 9:16 jobs stay in the curated myth/quiz/number pool and rotate when remaining hits 0.";
   }
   if (params.viralPoolMode === "catalog_exhaust") {
     return "Non-viral jobs use the STEM catalog and fail loudly when the pool is exhausted.";
   }
-  return "Viral STEM topic pool for one-click CREATE jobs.";
+  return "Valid 9:16 topic pool for one-click CREATE jobs.";
 }
 
 /** Amber tone when Create viral pool is low or rotating. */

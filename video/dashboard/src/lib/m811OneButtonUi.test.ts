@@ -602,7 +602,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
-      /Viral STEM jobs stay in the curated myth\/quiz\/number pool and rotate when remaining hits 0/
+      /Valid 9:16 jobs stay in the curated myth\/quiz\/number pool and rotate when remaining hits 0/
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "catalog_exhaust" }),
