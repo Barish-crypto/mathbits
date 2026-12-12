@@ -813,13 +813,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create idle ready hint names Valid 9:16 Voice + Music", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
-    assert.match(comp, /Viral STEM Valid 9:16 ready · press/);
+    assert.match(comp, /Valid 9:16 ready · press/);
     assert.doesNotMatch(comp, /Viral STEM ready · press/);
-    assert.match(comp, /Viral STEM Valid 9:16 job \(Voice \+ Music\)/);
-    assert.match(comp, /Viral STEM Valid 9:16 job completed/);
+    assert.match(comp, /Valid 9:16 job \(Voice \+ Music\)/);
+    assert.match(comp, /Valid 9:16 job completed/);
     assert.doesNotMatch(comp, /Viral STEM completed\n/);
     assert.match(comp, /next myth \/ quiz \/ number/);
-    assert.match(comp, /Last Viral STEM Valid 9:16 job/);
+    assert.match(comp, /Last Valid 9:16 job/);
     assert.doesNotMatch(comp, /Last Viral STEM job(?!s)/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
     assert.match(comp, /to retry Voice \+ Music/);
@@ -856,7 +856,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
-    assert.match(comp, /CREATE Viral STEM Valid 9:16 job with Voice and Music/);
+    assert.match(comp, /CREATE Valid 9:16 job with Voice and Music/);
     assert.doesNotMatch(
       comp,
       /CREATE autonomous educational video \(shortcut: C\)/,
@@ -962,7 +962,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 jobs are paused for maintenance/);
     assert.match(comp, /Maintenance · Valid 9:16 jobs locked/);
-    assert.match(comp, /Starting Viral STEM Valid 9:16 job \(topic → research → render\)/);
+    assert.match(comp, /Starting Valid 9:16 job \(topic → research → render\)/);
     assert.match(comp, /CREATE disabled — Valid 9:16 jobs paused for maintenance/);
     assert.match(comp, /Valid 9:16 jobs paused for maintenance/);
     assert.match(
@@ -1010,10 +1010,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /curated pool was fully used — this job rotated to a least-used domain topic/
     );
     assert.match(comp, /Valid 9:16 pool rotated/);
-    assert.match(comp, /Viral STEM Valid 9:16 running:/);
+    assert.match(comp, /Valid 9:16 running:/);
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
-    assert.match(comp, /Press CREATE for Viral STEM Valid 9:16 job/);
+    assert.match(comp, /Press CREATE for Valid 9:16 job/);
   });
 
   it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {

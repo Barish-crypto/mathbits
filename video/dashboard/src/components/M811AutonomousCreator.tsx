@@ -1014,7 +1014,7 @@ export function M811AutonomousCreator() {
                       ? "CREATE submitting Valid 9:16 job request"
                       : isRunning
                         ? `CREATE running: ${currentStageLabel}`
-                        : "CREATE Viral STEM Valid 9:16 job with Voice and Music (shortcut: C)"
+                        : "CREATE Valid 9:16 job with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
@@ -1024,8 +1024,8 @@ export function M811AutonomousCreator() {
                     : submitting
                       ? "Submitting Valid 9:16 job…"
                       : isRunning
-                        ? `Viral STEM Valid 9:16 running: ${currentStageLabel} (${formattedElapsed})`
-                        : "Press CREATE for Viral STEM Valid 9:16 job · Voice + Music (shortcut: C)"
+                        ? `Valid 9:16 running: ${currentStageLabel} (${formattedElapsed})`
+                        : "Press CREATE for Valid 9:16 job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance
@@ -1058,14 +1058,14 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
                 <span className="text-cyan-200 font-medium">
-                  Starting Viral STEM Valid 9:16 job (topic → research → render)...
+                  Starting Valid 9:16 job (topic → research → render)...
                 </span>
               </>
             ) : isRunning ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
-                  Viral STEM Valid 9:16 running: {currentStageLabel}
+                  Valid 9:16 running: {currentStageLabel}
                   {currentJob?.topicSelection?.selectedTopic
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}
@@ -1088,7 +1088,7 @@ export function M811AutonomousCreator() {
                 <span data-testid="m811-create-ready-hint">
                   {currentJob?.state === "COMPLETED" ? (
                     <>
-                      Viral STEM Valid 9:16 job completed
+                      Valid 9:16 job completed
                       {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
                       <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
@@ -1098,7 +1098,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
-                      Last Viral STEM Valid 9:16 job{" "}
+                      Last Valid 9:16 job{" "}
                       {(
                         formatCreateJobStateLabel(currentJob.state) ||
                         currentJob.state
@@ -1111,11 +1111,11 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <>
-                      Viral STEM Valid 9:16 ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      Valid 9:16 ready · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for Viral STEM Valid 9:16 job (Voice + Music)
+                      for Valid 9:16 job (Voice + Music)
                     </>
                   )}
                 </span>
