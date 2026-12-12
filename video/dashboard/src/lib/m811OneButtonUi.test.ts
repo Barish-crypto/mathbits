@@ -612,11 +612,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
-      /Valid 9:16 jobs stay in the curated myth\/quiz\/number pool and rotate when remaining hits 0/
+      /Valid 9:16 CREATE stays in the curated myth\/quiz\/number pool and rotates when remaining hits 0/
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "catalog_exhaust" }),
-      /Non-viral jobs use the STEM catalog/
+      /Valid 9:16 CREATE uses the broader catalog and fails loudly when topics are exhausted/
     );
     assert.match(formatCreateViralPoolTitle({}), /one-click CREATE jobs/);
     assert.match(
@@ -1524,6 +1524,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create viral-pool title helper names CREATE rotate vs exhaust honesty", () => {
+    const labels = readSrc("lib/createUiLabels.ts");
+    assert.match(
+      labels,
+      /Valid 9:16 CREATE stays in the curated myth\/quiz\/number pool and rotates when remaining hits 0/
+    );
+    assert.match(
+      labels,
+      /Valid 9:16 CREATE uses the broader catalog and fails loudly when topics are exhausted \(no silent rotate\)/
+    );
+    assert.doesNotMatch(labels, /Non-viral jobs use the STEM catalog/);
   });
 
   it("Create prefer-viral-off pill titles CREATE pool honesty", () => {
