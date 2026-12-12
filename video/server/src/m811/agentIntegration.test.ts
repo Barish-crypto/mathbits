@@ -696,6 +696,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         earthSpinSeeded.some((c) => /1[,.]?670|v XÍCH ĐẠO|465/i.test(c.claim)),
         `Expected equator spin pill/magnitude claim, got: ${earthSpinSeeded.map((c) => c.claim).join(" | ")}`
       );
+      const chameleonSeeded = buildCuratedViralResearchClaims("Chameleon Camouflage Myth");
+      assert.ok(
+        chameleonSeeded.some((c) => /ngụy trang|tàng hình|tín hiệu xã hội|Lầm tưởng/i.test(c.claim)),
+        `Expected chameleon scene-1 card claim, got: ${chameleonSeeded.map((c) => c.claim).join(" | ")}`
+      );
+      const lightningQuizSeeded = buildCuratedViralResearchClaims("Lightning Hotter Than Sun Quiz");
+      assert.ok(
+        lightningQuizSeeded.some((c) => /5[,.]?772|Quang cầu|Sét:|đoán/i.test(c.claim)),
+        `Expected lightning quiz scene-1 card claim, got: ${lightningQuizSeeded.map((c) => c.claim).join(" | ")}`
+      );
 
       assert.match(buildViralResearchFormatHint("ISS Microgravity Myth", "myth_vs_fact"), /myth_vs_fact|misconception/i);
       assert.match(buildViralResearchFormatHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal"), /quiz_reveal|A-vs-B|bet/i);

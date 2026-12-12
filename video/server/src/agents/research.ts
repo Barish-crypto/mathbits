@@ -53,6 +53,12 @@ export function buildCuratedViralResearchClaims(topic: string): ResearchClaim[] 
       push(`${label}: ${value}`, 0.91);
     }
   }
+  // Myth/quiz boards: lead with scene-1 tension cards before long scripts.
+  if (format === "myth_vs_fact" || format === "quiz_reveal") {
+    for (const card of curated.scenes[0]?.cards?.slice(0, 2) ?? []) {
+      push(card, 0.91);
+    }
+  }
   for (const scene of curated.scenes.slice(0, 3)) {
     push(scene.script, 0.88);
     for (const card of scene.cards.slice(0, 2)) push(card, 0.84);
