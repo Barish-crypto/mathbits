@@ -1470,7 +1470,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /art\.validationStatus === "VALID"/);
     assert.match(comp, /data-testid="m811-artifact-invalid"/);
     assert.match(comp, /Valid 9:16 Invalid — not downloadable/);
-    assert.match(comp, /Valid 9:16 artifacts must be Valid before download/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
+    );
     assert.doesNotMatch(comp, /title="Viral STEM artifacts must be Valid before download"/);
     assert.match(comp, /formatCreateDedupeNotice/);
     assert.match(comp, /formatCreateStartedNotice/);
@@ -1530,6 +1533,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create download gate titles VALID-only honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked/
+    );
   });
 
   it("Create preview brand chip titles Valid-only stream honesty", () => {

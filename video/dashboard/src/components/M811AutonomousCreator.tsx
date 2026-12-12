@@ -2721,7 +2721,7 @@ export function M811AutonomousCreator() {
                           <span
                             data-testid="m811-artifact-invalid"
                             className="text-[11px] text-rose-300/80"
-                            title="Valid 9:16 artifacts must be Valid before download"
+                            title="Valid 9:16 CREATE downloads require validationStatus=VALID — INVALID artifacts stay blocked"
                           >
                             Valid 9:16 Invalid — not downloadable
                           </span>
