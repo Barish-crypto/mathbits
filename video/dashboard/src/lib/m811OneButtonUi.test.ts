@@ -920,6 +920,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-warnings"/);
     assert.match(comp, /Viral STEM warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
+    assert.match(comp, /data-testid="m811-history-artifacts"/);
+    assert.match(comp, /validationStatus === "VALID"/);
+    assert.match(comp, /validationStatus === "INVALID"/);
+    assert.match(comp, /itemVideo\.mediaDetails\.durationSec/);
+    assert.match(comp, /data-testid="m811-history-no-mp4"/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

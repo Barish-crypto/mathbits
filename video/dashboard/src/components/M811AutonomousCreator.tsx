@@ -2871,10 +2871,41 @@ export function M811AutonomousCreator() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-xs">
                         <div className="min-w-0 space-y-0.5">
-                          <span className="font-mono text-[11px] text-slate-500">
+                          <span
+                            data-testid="m811-history-artifacts"
+                            className="font-mono text-[11px] text-slate-500"
+                            title={
+                              itemVideo?.mediaDetails?.durationSec
+                                ? `Viral STEM MP4 · ${itemVideo.mediaDetails.durationSec}s${
+                                    itemVideo.mediaDetails.videoCodec
+                                      ? ` · ${itemVideo.mediaDetails.videoCodec}`
+                                      : ""
+                                  }${
+                                    itemVideo.mediaDetails.audioCodec
+                                      ? `/${itemVideo.mediaDetails.audioCodec}`
+                                      : ""
+                                  }`
+                                : "Viral STEM Create artifacts"
+                            }
+                          >
                             {item.artifacts.length} Viral STEM artifact
                             {item.artifacts.length === 1 ? "" : "s"}
+                            {item.artifacts.length > 0
+                              ? ` · ${
+                                  item.artifacts.filter((a) => a.validationStatus === "VALID")
+                                    .length
+                                } valid`
+                              : ""}
+                            {item.artifacts.some((a) => a.validationStatus === "INVALID")
+                              ? ` · ${
+                                  item.artifacts.filter((a) => a.validationStatus === "INVALID")
+                                    .length
+                                } invalid`
+                              : ""}
                             {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
+                            {itemVideo?.mediaDetails?.durationSec
+                              ? ` · ${itemVideo.mediaDetails.durationSec}s`
+                              : ""}
                             {typeof item.sceneCount === "number"
                               ? ` · ${item.sceneCount} scenes`
                               : ""}
@@ -2895,9 +2926,17 @@ export function M811AutonomousCreator() {
                             className="inline-flex items-center gap-1 rounded-lg border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-200 hover:bg-cyan-500/20 transition"
                           >
                             Download Viral STEM MP4
+                            {itemVideo.mediaDetails?.durationSec
+                              ? ` · ${itemVideo.mediaDetails.durationSec}s`
+                              : ""}
                           </a>
                         ) : (
-                          <span className="text-[11px] text-slate-500">No Viral STEM MP4</span>
+                          <span
+                            data-testid="m811-history-no-mp4"
+                            className="text-[11px] text-slate-500"
+                          >
+                            No Viral STEM MP4
+                          </span>
                         )}
                       </div>
                     </article>
