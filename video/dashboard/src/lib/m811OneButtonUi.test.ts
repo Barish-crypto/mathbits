@@ -449,6 +449,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateValidationStatusLabel("INVALID"),
       "Invalid CREATE — not downloadable"
     );
+    assert.equal(
+      formatCreateValidationStatusLabel("PENDING_REVIEW"),
+      "CREATE pending review"
+    );
     const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateReleaseDecisionLabel("APPROVED"),
@@ -527,6 +531,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateSingularityProfileLabel("singularity_real"),
       "CREATE Singularity Real"
     );
+    assert.equal(
+      formatCreateSingularityProfileLabel("custom_profile"),
+      "CREATE Custom Profile"
+    );
     const { formatCreateSingularityTargetLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateSingularityTargetLabel("revenue_mode_1_plus_3"),
@@ -543,6 +551,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.equal(
       formatCreateSingularityTargetLabel("free_local_qa_layout"),
       "CREATE free local QA layout"
+    );
+    assert.equal(
+      formatCreateSingularityTargetLabel("custom_target_id"),
+      "CREATE Custom Target Id"
     );
     const { formatCreateMusicProviderLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateMusicProviderLabel("pixabay"), "CREATE Pixabay");

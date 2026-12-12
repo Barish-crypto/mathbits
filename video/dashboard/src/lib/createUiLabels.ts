@@ -217,7 +217,7 @@ export function formatCreateValidationStatusLabel(
   if (!raw) return null;
   if (raw === "VALID") return "Valid CREATE artifact";
   if (raw === "INVALID") return "Invalid CREATE — not downloadable";
-  return raw.replace(/_/g, " ");
+  return `CREATE ${raw.replace(/_/g, " ").toLowerCase()}`;
 }
 
 /** Humanize Create singularity config.profile for the Create strip. */
@@ -231,7 +231,7 @@ export function formatCreateSingularityProfileLabel(
   if (key === "safe_dense") return "CREATE Safe Dense";
   if (key === "singularity_real") return "CREATE Singularity Real";
   if (key === "maintenance") return "CREATE Maintenance";
-  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create singularity latestPlan.selectedTarget ids. */
@@ -249,7 +249,7 @@ export function formatCreateSingularityTargetLabel(
   if (key === "agent_suite_reliability") return "CREATE agent suite reliability";
   if (key === "skill_15_docs_registry") return "CREATE skill docs registry";
   if (key === "cost_control_grok_off") return "CREATE cost control (Grok off)";
-  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+  return `CREATE ${raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())}`;
 }
 
 /** Humanize Create Vision QA finding.category codes. */
