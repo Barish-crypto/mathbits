@@ -1161,7 +1161,7 @@ export function M811AutonomousCreator() {
                 : "border-slate-800 bg-slate-900/75"
             }`}
           >
-            Viral STEM failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
+            Valid 9:16 failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-cancelled-count"
