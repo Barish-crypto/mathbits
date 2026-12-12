@@ -938,7 +938,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /View Valid 9:16 job gallery/);
     assert.doesNotMatch(comp, /View Viral STEM gallery/);
     assert.match(comp, /Viral STEM · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/);
-    assert.match(comp, /Valid Viral STEM jobs with inline MP4 preview/);
+    assert.match(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
+    assert.doesNotMatch(comp, /Valid Viral STEM jobs with inline MP4 preview/);
   });
 
   it("Create applies createDefaults from error.details so pool pills refresh on failure", () => {

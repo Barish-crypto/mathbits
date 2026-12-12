@@ -2694,7 +2694,7 @@ export function M811AutonomousCreator() {
                 Recent Viral STEM Valid 9:16 jobs · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Valid Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
+                Valid 9:16 Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
               {statusData && (
                 <p
