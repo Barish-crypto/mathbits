@@ -1144,12 +1144,16 @@ export function M811AutonomousCreator() {
                       : "Idle"
                   }`}
           </span>
-          <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
+          <span
+            className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
+            title="Lifetime Valid 9:16 completed jobs"
+          >
             Valid 9:16 completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-total-jobs"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
+            title="Lifetime Valid 9:16 jobs (all states)"
           >
             Valid 9:16 total jobs: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
           </span>
@@ -1160,6 +1164,7 @@ export function M811AutonomousCreator() {
                 ? "border-amber-700/70 bg-amber-950/50 text-amber-200"
                 : "border-slate-800 bg-slate-900/75"
             }`}
+            title="Lifetime Valid 9:16 failed jobs"
           >
             Valid 9:16 failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
           </span>
@@ -1170,6 +1175,7 @@ export function M811AutonomousCreator() {
                 ? "border-slate-600 bg-slate-900/90 text-slate-300"
                 : "border-slate-800 bg-slate-900/75"
             }`}
+            title="Lifetime Valid 9:16 cancelled jobs"
           >
             Valid 9:16 cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>

@@ -1520,6 +1520,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create status counters title lifetime totals honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /title="Lifetime Valid 9:16 completed jobs"/);
+    assert.match(comp, /title="Lifetime Valid 9:16 jobs \(all states\)"/);
+    assert.match(comp, /title="Lifetime Valid 9:16 failed jobs"/);
+    assert.match(comp, /title="Lifetime Valid 9:16 cancelled jobs"/);
+  });
+
   it("Create submitting state locks CREATE until request finishes", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /CREATE locked — submitting Valid 9:16 job request/);
