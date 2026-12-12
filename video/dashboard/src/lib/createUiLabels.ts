@@ -684,7 +684,7 @@ export function formatCreateJobErrorMessage(
     return "Valid 9:16 CREATE topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
-    return "Valid 9:16 CREATE M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
+    return "Valid 9:16 CREATE M8.8 quality gate blocked this job's release — no Invalid CREATE MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
     return "Valid 9:16 CREATE subtitle compound issue could not be auto-repaired — this job stopped before release.";
@@ -723,7 +723,7 @@ export function formatCreateJobErrorMessage(
       hay
     )
   ) {
-    return "Valid 9:16 CREATE artifact is missing or Invalid — press CREATE for a fresh job.";
+    return "Valid 9:16 CREATE artifact is missing or Invalid CREATE — press CREATE for a fresh job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
     return "Valid 9:16 CREATE Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";

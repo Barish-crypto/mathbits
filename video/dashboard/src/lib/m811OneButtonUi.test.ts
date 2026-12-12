@@ -659,7 +659,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("gate blocked", true, "QUALITY_GATE_BLOCKED"),
-      /Valid 9:16 CREATE M8\.8 quality gate blocked this job's release.*no Invalid MP4/
+      /Valid 9:16 CREATE M8\.8 quality gate blocked this job's release.*no Invalid CREATE MP4/
     );
     assert.match(
       formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),
@@ -707,7 +707,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
-      /Valid 9:16 CREATE artifact is missing or Invalid — press CREATE for a fresh job/
+      /Valid 9:16 CREATE artifact is missing or Invalid CREATE — press CREATE for a fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
