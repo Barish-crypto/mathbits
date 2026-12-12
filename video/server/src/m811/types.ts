@@ -222,6 +222,8 @@ export interface M811AutonomousJob {
   sceneCount: number;
   audioSubtitleStatus: {
     audioMode?: "music_only" | "voice_and_music";
+    /** Requested mode before render (Create honesty when voice falls back). */
+    requestedAudioMode?: "music_only" | "voice_and_music";
     voiceUsed?: boolean;
     musicTrackTitle?: string | null;
     musicProvider?: string | null;

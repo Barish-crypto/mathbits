@@ -4,11 +4,27 @@ export function formatCreateAudioLabel(params: {
   voiceUsed?: boolean | null;
   trackTitle?: string | null;
   provider?: string | null;
+  /** When Create requested voice but render fell back to music-only. */
+  status?: string | null;
+  requestedAudioMode?: string | null;
 }): string {
   const mode = (params.audioMode || "").trim();
+  const requested = (params.requestedAudioMode || "").trim();
+  const status = (params.status || "").trim();
+  const voiceFellBack =
+    status === "DEGRADED_OPTIONAL_AUDIO" ||
+    (requested === "voice_and_music" &&
+      mode !== "voice_and_music" &&
+      mode !== "VOICE_AND_MUSIC" &&
+      params.voiceUsed !== true);
   const voice =
-    params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC";
-  const base = voice ? "Voice + Music" : "Music Only · No Voice";
+    !voiceFellBack &&
+    (params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC");
+  const base = voiceFellBack
+    ? "Voice fallback · Music Only"
+    : voice
+      ? "Voice + Music"
+      : "Music Only · No Voice";
   const title = (params.trackTitle || "").trim();
   const provider = (params.provider || "").trim();
   if (title && provider) return `${base} — ${title} (${provider})`;

@@ -154,7 +154,19 @@ describe("M8.11 — Zero-Configuration One-Click Autonomous Creator", () => {
     assert.equal(res.job.audioSubtitleStatus.audioMode, "music_only");
     assert.equal(res.job.audioSubtitleStatus.voiceUsed, false);
     assert.equal(res.job.audioSubtitleStatus.narrationTracks, 0);
-    assert.equal(res.job.audioSubtitleStatus.status, "MUSIC_ONLY");
+    // Viral-first Create requests voice; when TTS is unavailable the honest status is degraded.
+    assert.ok(
+      res.job.audioSubtitleStatus.status === "MUSIC_ONLY" ||
+        res.job.audioSubtitleStatus.status === "DEGRADED_OPTIONAL_AUDIO",
+      `unexpected audio status ${res.job.audioSubtitleStatus.status}`
+    );
+    if (res.job.audioSubtitleStatus.requestedAudioMode === "voice_and_music") {
+      assert.equal(res.job.audioSubtitleStatus.status, "DEGRADED_OPTIONAL_AUDIO");
+      assert.ok(
+        res.job.warnings.some((w) => /create_voice_fallback/.test(w)),
+        "Expected create_voice_fallback warning when voice was requested but unused"
+      );
+    }
     assert.ok(res.job.audioSubtitleStatus.musicTrackTitle);
 
     const mp4 = res.job.artifacts.find((a) => a.kind === "video_mp4");

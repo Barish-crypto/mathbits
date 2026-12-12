@@ -169,6 +169,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       }),
       "Voice + Music — Orbit Pulse (local)"
     );
+    assert.equal(
+      formatCreateAudioLabel({
+        requestedAudioMode: "voice_and_music",
+        audioMode: "music_only",
+        status: "DEGRADED_OPTIONAL_AUDIO",
+        trackTitle: "Orbit Pulse",
+      }),
+      "Voice fallback · Music Only — Orbit Pulse"
+    );
     assert.equal(formatCreateContentFormatLabel("myth_vs_fact"), "Myth vs Fact");
     assert.equal(formatCreateContentFormatLabel("quiz_reveal"), "Quiz Reveal");
     assert.equal(

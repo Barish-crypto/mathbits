@@ -93,6 +93,7 @@ interface M811AutonomousJob {
   sceneCount: number;
   audioSubtitleStatus: {
     audioMode?: string;
+    requestedAudioMode?: string;
     voiceUsed?: boolean;
     musicTrackTitle?: string | null;
     musicProvider?: string | null;
@@ -545,6 +546,8 @@ export function M811AutonomousCreator() {
           currentJob.audioSubtitleStatus?.voiceUsed ?? videoArtifact?.mediaDetails?.voiceUsed,
         trackTitle: currentMusic?.title,
         provider: currentMusic?.provider,
+        status: currentJob.audioSubtitleStatus?.status,
+        requestedAudioMode: currentJob.audioSubtitleStatus?.requestedAudioMode,
       })
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
@@ -1418,6 +1421,8 @@ export function M811AutonomousCreator() {
                                 itemVideo?.mediaDetails?.voiceUsed,
                               trackTitle: music.title,
                               provider: music.provider,
+                              status: item.audioSubtitleStatus?.status,
+                              requestedAudioMode: item.audioSubtitleStatus?.requestedAudioMode,
                             })}
                           </span>
                         </div>

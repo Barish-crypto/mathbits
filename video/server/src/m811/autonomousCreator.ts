@@ -1021,10 +1021,22 @@ export class M811AutonomousCreatorService {
         const actualVoiceUsed = Boolean(valMeta.voiceUsed ?? false);
         const actualAudioMode: "music_only" | "voice_and_music" =
           valMeta.audioMode === "voice_and_music" && actualVoiceUsed ? "voice_and_music" : "music_only";
+        job.audioSubtitleStatus.requestedAudioMode = requestedAudioMode;
         job.audioSubtitleStatus.audioMode = actualAudioMode;
         job.audioSubtitleStatus.voiceUsed = actualVoiceUsed;
         job.audioSubtitleStatus.narrationTracks = actualVoiceUsed ? 1 : 0;
-        job.audioSubtitleStatus.status = actualVoiceUsed ? "READY" : "MUSIC_ONLY";
+        const voiceFellBack =
+          requestedAudioMode === "voice_and_music" && actualAudioMode === "music_only";
+        job.audioSubtitleStatus.status = actualVoiceUsed
+          ? "READY"
+          : voiceFellBack
+            ? "DEGRADED_OPTIONAL_AUDIO"
+            : "MUSIC_ONLY";
+        if (voiceFellBack) {
+          job.warnings.push(
+            "create_voice_fallback: requested voice_and_music but render completed music_only (no usable narration track)"
+          );
+        }
         if (typeof valMeta.musicTrackTitle === "string" && valMeta.musicTrackTitle.length > 0) {
           job.audioSubtitleStatus.musicTrackTitle = valMeta.musicTrackTitle;
         }
