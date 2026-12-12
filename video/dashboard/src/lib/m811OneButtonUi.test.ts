@@ -235,7 +235,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM closed-loop planner idle/);
     assert.match(comp, /Next Valid 9:16:/);
     assert.doesNotMatch(comp, /Next Viral STEM:/);
-    assert.match(comp, /Loading Viral STEM funnel/);
+    assert.match(comp, /Loading Valid 9:16 funnel/);
+    assert.doesNotMatch(comp, /Loading Viral STEM funnel/);
     assert.match(comp, /Loading Viral STEM plan credits/);
   });
 
