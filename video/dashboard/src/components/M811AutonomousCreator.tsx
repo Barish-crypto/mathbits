@@ -470,7 +470,7 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
 }
 
 /**
- * M8.11 — Zero-Configuration One-Click Valid 9:16 job UI
+ * M8.11 — Zero-Configuration One-Click Valid 9:16 CREATE UI
  *
  * STRICT ONE-BUTTON CONTRACT:
  *   - Exactly ONE <button> element rendered: "CREATE"
@@ -841,7 +841,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-title"
             className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
           >
-            Valid 9:16 job
+            Valid 9:16 CREATE
           </h1>
           <p
             data-testid="m811-create-hero-copy"
@@ -1042,7 +1042,7 @@ export function M811AutonomousCreator() {
                       ? "CREATE locked — submitting Valid 9:16 job request; C ignored"
                       : isRunning
                         ? `CREATE locked — Valid 9:16 job running (${currentStageLabel}); C ignored; no cancel on /create`
-                        : "CREATE Valid 9:16 job with Voice and Music (shortcut: C)"
+                        : "CREATE Valid 9:16 CREATE job with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
@@ -1053,7 +1053,7 @@ export function M811AutonomousCreator() {
                       ? "Submitting Valid 9:16 job — CREATE locked; C ignored until request finishes…"
                       : isRunning
                         ? `Valid 9:16 job running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
-                        : "Press CREATE for Valid 9:16 job · Voice + Music (shortcut: C)"
+                        : "Press CREATE for a Valid 9:16 CREATE job · Voice + Music (shortcut: C)"
               }
               className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
                 isMaintenance

@@ -65,7 +65,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(rawComp, /Embedded Valid MP4 Preview/);
     assert.match(rawComp, /Video Gallery & Valid 9:16 job History/);
     assert.doesNotMatch(rawComp, /Autonomous Creation History/);
-    assert.match(rawComp, /Zero-Configuration One-Click Valid 9:16 job UI/);
+    assert.match(rawComp, /Zero-Configuration One-Click Valid 9:16 CREATE UI/);
     assert.match(rawComp, /Valid result preview/);
     assert.doesNotMatch(rawComp, /Verified Artifacts|Verified MP4 Preview|verified result preview/i);
     assert.doesNotMatch(rawComp, /One-Click Autonomous Creator UI/);
@@ -771,7 +771,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
     assert.doesNotMatch(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
-    assert.match(comp, /Valid 9:16 job/);
+    assert.match(comp, />\s*Valid 9:16 CREATE\s*</);
+    assert.doesNotMatch(comp, />\s*Valid 9:16 job\s*</);
     assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
     assert.match(comp, /Active \/ Latest Valid 9:16 job/);
@@ -868,7 +869,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
-    assert.match(comp, /CREATE Valid 9:16 job with Voice and Music/);
+    assert.match(comp, /CREATE Valid 9:16 CREATE job with Voice and Music/);
     assert.doesNotMatch(
       comp,
       /CREATE autonomous educational video \(shortcut: C\)/,
@@ -1035,7 +1036,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 running:/);
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
-    assert.match(comp, /Press CREATE for Valid 9:16 job/);
+    assert.match(comp, /Press CREATE for a Valid 9:16 CREATE job/);
   });
 
   it("Create humanizes topic source via formatCreateTopicSourceLabel", () => {
@@ -1561,6 +1562,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /MathBits Valid 9:16 CREATE · M8\.11/);
     assert.doesNotMatch(comp, /MathBits Valid 9:16 job · M8\.11/);
+    assert.match(comp, /data-testid="m811-create-hero-title"/);
+    assert.match(comp, />\s*Valid 9:16 CREATE\s*</);
+    assert.doesNotMatch(comp, />\s*Valid 9:16 job\s*</);
+    assert.match(comp, /Press CREATE for a Valid 9:16 CREATE job/);
     const root = readSrc("app/layout.tsx");
     assert.match(root, /MathBits — Valid 9:16 CREATE/);
     assert.match(root, /one-button Valid 9:16 CREATE/);
