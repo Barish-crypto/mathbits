@@ -2362,9 +2362,34 @@ export function M811AutonomousCreator() {
                                   {item.topicSelection.domain}
                                 </span>
                               )}
+                              {item.semanticTruth?.subdomain && (
+                                <span
+                                  data-testid="m811-history-subdomain"
+                                  className="rounded-full border border-cyan-700/40 bg-cyan-950/40 px-2 py-0.5 text-cyan-200/90"
+                                  title="Viral STEM subdomain"
+                                >
+                                  {item.semanticTruth.subdomain}
+                                </span>
+                              )}
                               {formatCreateContentFormatLabel(item.topicSelection?.contentFormat) && (
                                 <span className="rounded-full border border-violet-700/60 bg-violet-950/40 px-2 py-0.5 text-violet-200">
                                   {formatCreateContentFormatLabel(item.topicSelection?.contentFormat)}
+                                </span>
+                              )}
+                              {formatCreateTopicSourceLabel(
+                                item.topicSelection?.sourcePriorityUsed,
+                              ) && (
+                                <span
+                                  data-testid="m811-history-topic-source"
+                                  className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                                  title={
+                                    item.topicSelection?.sourcePriorityUsed ||
+                                    "Viral STEM topic source"
+                                  }
+                                >
+                                  {formatCreateTopicSourceLabel(
+                                    item.topicSelection?.sourcePriorityUsed,
+                                  )}
                                 </span>
                               )}
                               {item.topicSelection?.rotationUsed && (
@@ -2667,6 +2692,18 @@ export function M811AutonomousCreator() {
                               title="Viral STEM research flagged fabricated citations and withheld them"
                             >
                               Viral STEM citations flagged
+                            </span>
+                          )}
+                          {item.agentExecution?.growthMetadata?.hashtags?.length > 0 && (
+                            <span
+                              data-testid="m811-history-growth-hashtags"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                              title={item.agentExecution.growthMetadata.hashtags
+                                .slice(0, 6)
+                                .join(" ")}
+                            >
+                              Viral STEM hashtags:{" "}
+                              {item.agentExecution.growthMetadata.hashtags.length}
                             </span>
                           )}
                         </div>
