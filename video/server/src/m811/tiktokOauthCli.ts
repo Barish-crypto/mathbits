@@ -96,26 +96,79 @@ function extractCodeFromInput(raw: string, expectedState: string): string {
   throw new Error("Paste the full redirect URL (…?code=…&state=…) or the code alone");
 }
 
+function pasteDropPath(): string {
+  return path.resolve(process.cwd(), "data", ".tiktok_oauth_paste.txt");
+}
+
+/** Prefer file drop (works without TTY); also accept stdin paste when available. */
 function waitForPastedCode(expectedState: string, timeoutMs: number): Promise<string> {
+  const drop = pasteDropPath();
+  fs.mkdirSync(path.dirname(drop), { recursive: true });
+  try {
+    if (fs.existsSync(drop)) fs.unlinkSync(drop);
+  } catch {
+    /* ignore */
+  }
+
   return new Promise((resolve, reject) => {
-    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    let settled = false;
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      clearInterval(poll);
+      try {
+        rl?.close();
+      } catch {
+        /* ignore */
+      }
+      fn();
+    };
+
     const timer = setTimeout(() => {
-      rl.close();
-      reject(new Error(`Timed out waiting for pasted callback URL (${timeoutMs / 1000}s)`));
+      finish(() =>
+        reject(
+          new Error(
+            `Timed out waiting for callback URL (${timeoutMs / 1000}s). Paste full ?code= URL into ${drop}`
+          )
+        )
+      );
     }, timeoutMs);
 
-    console.log("");
-    console.log("[tiktok-oauth] After Authorize, browser opens your Redirect URI.");
-    console.log("[tiktok-oauth] Copy the FULL address bar URL (even if page is 404) and paste it here, then Enter:");
-    rl.question("> ", (answer) => {
-      clearTimeout(timer);
-      rl.close();
+    const tryRaw = (raw: string, source: string) => {
       try {
-        resolve(extractCodeFromInput(answer, expectedState));
+        const code = extractCodeFromInput(raw, expectedState);
+        console.log(`[tiktok-oauth] code accepted from ${source}`);
+        finish(() => resolve(code));
       } catch (e) {
-        reject(e);
+        console.error(`[tiktok-oauth] bad paste (${source}):`, e instanceof Error ? e.message : e);
       }
-    });
+    };
+
+    const poll = setInterval(() => {
+      try {
+        if (!fs.existsSync(drop)) return;
+        const raw = fs.readFileSync(drop, "utf8").trim();
+        if (!raw) return;
+        tryRaw(raw, drop);
+      } catch {
+        /* ignore transient */
+      }
+    }, 500);
+
+    console.log("");
+    console.log("[tiktok-oauth] After Authorize, browser opens Redirect URI (may be 404 — OK).");
+    console.log("[tiktok-oauth] Copy the FULL address bar URL (?code=…&state=…) and either:");
+    console.log(`  1) Save it as one line into: ${drop}`);
+    console.log("  2) Or paste here and press Enter:");
+
+    let rl: readline.Interface | null = null;
+    if (process.stdin.isTTY) {
+      rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+      rl.question("> ", (answer) => tryRaw(answer, "stdin"));
+    } else {
+      console.log("[tiktok-oauth] (no TTY — use the paste file only)");
+    }
   });
 }
 
@@ -194,11 +247,14 @@ async function main(): Promise<void> {
   }
 
   const redirectUri = resolveRedirectUri();
-  if (/github\.io|mathbits-legal|privacy|terms/i.test(redirectUri) && !isLocalRedirect(redirectUri)) {
-    throw new Error(
-      `TIKTOK_REDIRECT_URI is wrong (${redirectUri}). ` +
-        `That field must be the OAuth callback http://127.0.0.1:8787/callback — NOT Privacy/Terms URL. ` +
-        `Fix server/.env and Portal Sandbox → Login Kit → Redirect URI, then Apply changes.`
+  // Portal Sandbox currently registers the GitHub Pages legal URL as Login Kit redirect.
+  // Local 8787 only works AFTER that exact URI is also added + Apply changes on Portal.
+  if (isLocalRedirect(redirectUri)) {
+    console.log(
+      "[tiktok-oauth] NOTE: if TikTok shows redirect_uri error, Portal has NOT registered this localhost URI yet."
+    );
+    console.log(
+      "[tiktok-oauth] Fallback: set TIKTOK_REDIRECT_URI to the EXACT Login Kit Redirect URI shown on Portal (often the GitHub Pages URL), re-run, then paste callback URL."
     );
   }
   const state = crypto.randomBytes(16).toString("hex");
@@ -210,7 +266,7 @@ async function main(): Promise<void> {
   console.log("[tiktok-oauth] token store  =", storePath);
   console.log("[tiktok-oauth] PKCE S256 enabled");
   console.log("[tiktok-oauth] mode =", local ? "local-listener" : "paste-callback-url");
-  console.log("[tiktok-oauth] open this URL, login as sandbox target user, Authorize:");
+  console.log("[tiktok-oauth] open this URL, login as sandbox target user xnct.official, Authorize:");
   console.log(authUrl);
 
   try {
@@ -221,7 +277,7 @@ async function main(): Promise<void> {
 
   const code = local
     ? await waitForOAuthCodeLocal(redirectUri, state, 5 * 60 * 1000)
-    : await waitForPastedCode(state, 5 * 60 * 1000);
+    : await waitForPastedCode(state, 10 * 60 * 1000);
 
   console.log("[tiktok-oauth] code received — exchanging…");
   const tokens = await adapter.exchangeCode(code, redirectUri, { codeVerifier });
