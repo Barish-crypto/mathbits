@@ -2336,7 +2336,7 @@ export function M811AutonomousCreator() {
                     <span className="font-semibold text-slate-200">Viral STEM TikTok Publish</span>
                     {currentJob.tiktokAutoPublish?.published ? (
                       <span className="rounded-full border border-emerald-600/50 bg-emerald-950/60 px-2 py-0.5 text-[10px] font-semibold text-emerald-300">
-                        Viral STEM · PUBLISHED
+                        Viral STEM · Published
                       </span>
                     ) : currentJob.tiktokAutoPublish?.enabled ? (
                       <span
@@ -2347,12 +2347,12 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.tiktokAutoPublish.attempted
-                          ? "Viral STEM · FAILED"
-                          : "Viral STEM · SKIPPED"}
+                          ? "Viral STEM · Failed"
+                          : "Viral STEM · Skipped"}
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM · DISABLED
+                        Viral STEM · Disabled
                       </span>
                     )}
                   </div>
@@ -3051,13 +3051,13 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.tiktokAutoPublish.published
-                                  ? "Viral STEM TikTok · PUBLISHED"
+                                  ? "Viral STEM TikTok · Published"
                                   : item.tiktokAutoPublish.enabled &&
                                       item.tiktokAutoPublish.attempted
-                                    ? "Viral STEM TikTok · FAILED"
+                                    ? "Viral STEM TikTok · Failed"
                                     : item.tiktokAutoPublish.enabled
-                                      ? "Viral STEM TikTok · SKIPPED"
-                                      : "Viral STEM TikTok · DISABLED"}
+                                      ? "Viral STEM TikTok · Skipped"
+                                      : "Viral STEM TikTok · Disabled"}
                                 {item.tiktokAutoPublish.privacyLevel
                                   ? ` · ${
                                       formatCreateTikTokPrivacyLabel(

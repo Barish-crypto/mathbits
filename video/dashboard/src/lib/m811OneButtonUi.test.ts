@@ -1003,7 +1003,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM TikTok caption & hashtags/);
     assert.match(comp, /Viral STEM TikTok Auto-Publish:/);
     assert.match(comp, /Viral STEM verification report unavailable/);
-    assert.match(comp, /Viral STEM · DISABLED/);
+    assert.match(comp, /Viral STEM · Disabled/);
     assert.match(comp, /Viral STEM TikTok auto-publish disabled/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Viral STEM TikTok checked:/);
@@ -1093,10 +1093,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /layers`/);
     assert.match(comp, /issues`/);
     assert.match(comp, /data-testid="m811-history-tiktok"/);
-    assert.match(comp, /Viral STEM TikTok · PUBLISHED/);
-    assert.match(comp, /Viral STEM TikTok · FAILED/);
-    assert.match(comp, /Viral STEM TikTok · SKIPPED/);
-    assert.match(comp, /Viral STEM TikTok · DISABLED/);
+    assert.match(comp, /Viral STEM TikTok · Published/);
+    assert.match(comp, /Viral STEM TikTok · Failed/);
+    assert.match(comp, /Viral STEM TikTok · Skipped/);
+    assert.match(comp, /Viral STEM TikTok · Disabled/);
     assert.match(comp, /item\.tiktokAutoPublish/);
     assert.match(comp, /data-testid="m811-history-music"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
