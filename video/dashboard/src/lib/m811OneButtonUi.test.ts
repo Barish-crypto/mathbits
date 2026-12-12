@@ -801,6 +801,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM agents \{item\.agentExecution\.succeededCount\}/);
     assert.match(comp, /Viral STEM full agent catalog/);
     assert.match(comp, /Viral STEM partial agent catalog/);
+    assert.match(comp, /data-testid="m811-history-language"/);
+    assert.match(comp, /Viral STEM topic language/);
+    assert.match(comp, /data-testid="m811-history-created-at"/);
+    assert.match(comp, /data-testid="m811-history-completed-at"/);
+    assert.match(comp, /Viral STEM completed/);
+    assert.match(comp, /done \{formatIso\(item\.completedAt\)\}/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

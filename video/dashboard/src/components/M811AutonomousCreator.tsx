@@ -2303,7 +2303,31 @@ export function M811AutonomousCreator() {
                                   Viral STEM pool rotated
                                 </span>
                               )}
-                              <span className="text-slate-500">{formatIso(item.createdAt)}</span>
+                              {item.topicSelection?.language && (
+                                <span
+                                  data-testid="m811-history-language"
+                                  className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                                  title="Viral STEM topic language"
+                                >
+                                  {item.topicSelection.language}
+                                </span>
+                              )}
+                              <span
+                                data-testid="m811-history-created-at"
+                                className="text-slate-500"
+                                title="Viral STEM created"
+                              >
+                                {formatIso(item.createdAt)}
+                              </span>
+                              {item.completedAt && (
+                                <span
+                                  data-testid="m811-history-completed-at"
+                                  className="text-slate-500"
+                                  title="Viral STEM completed"
+                                >
+                                  · done {formatIso(item.completedAt)}
+                                </span>
+                              )}
                             </div>
                           </div>
 
