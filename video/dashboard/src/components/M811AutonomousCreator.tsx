@@ -2212,7 +2212,8 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-verifier-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Viral STEM verified: {formatIso(currentJob.unifiedVerification.checkedAt)}
+                          Viral STEM verifier checked:{" "}
+                          {formatIso(currentJob.unifiedVerification.checkedAt)}
                         </p>
                       )}
                     </>
