@@ -747,9 +747,9 @@ export function formatCreateTopicSourceLabel(source?: string | null): string | n
   if (!s) return null;
   if (s === "CONFIGURED_SERIES") return "Valid 9:16 CREATE curated";
   if (s === "AUTONOMOUS_CURATED_CATALOG") return "Valid 9:16 CREATE catalog";
-  if (s === "USER_TOPIC_QUEUE") return "User topic queue";
-  if (s === "SAVED_BACKLOG") return "Saved backlog";
-  if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";
+  if (s === "USER_TOPIC_QUEUE") return "CREATE user topic queue";
+  if (s === "SAVED_BACKLOG") return "CREATE saved backlog";
+  if (s === "BRAND_NICHE_CANDIDATES") return "CREATE brand niche";
   return s.replace(/_/g, " ");
 }
 

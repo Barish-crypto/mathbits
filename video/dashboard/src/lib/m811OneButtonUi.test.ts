@@ -610,7 +610,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Valid 9:16 CREATE curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Valid 9:16 CREATE catalog");
-    assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "User topic queue");
+    assert.equal(formatCreateTopicSourceLabel("USER_TOPIC_QUEUE"), "CREATE user topic queue");
+    assert.equal(formatCreateTopicSourceLabel("SAVED_BACKLOG"), "CREATE saved backlog");
+    assert.equal(formatCreateTopicSourceLabel("BRAND_NICHE_CANDIDATES"), "CREATE brand niche");
     assert.equal(formatCreateTopicSourceLabel(null), null);
     assert.equal(
       formatCreateViralPoolLabel({
