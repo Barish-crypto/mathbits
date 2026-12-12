@@ -2682,7 +2682,7 @@ export function M811AutonomousCreator() {
         </section>
       )}
 
-      {/* Video Gallery & Autonomous Creation History — collapsible <details> (closed by default, zero extra <button> elements) */}
+      {/* Video Gallery & Valid 9:16 job History — collapsible <details> (closed by default, zero extra <button> elements) */}
       <section
         data-testid="m811-history"
         className="ku-card rounded-2xl p-6"
