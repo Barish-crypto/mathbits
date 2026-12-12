@@ -21,6 +21,7 @@ import { readBrandPreference } from "../content/brands/brandSettings.js";
 import { brandTopicCandidates } from "../content/brands/registry.js";
 import { nicheSpokenFacts } from "../content/nicheFacts.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "../agents/manager.js";
 import { isAstronomyOrbitalTopic, isChemistryOrbitalTopic } from "../m85/unitsAndValidation.js";
 import { topicSimilarity } from "../content/topicIntelligence.js";
 import { buildM810SemanticTruth } from "../m810/skillRouter.js";
@@ -32,6 +33,28 @@ import type {
   M811TopicSelectionRecord,
   M811TopicSourcePriority,
 } from "./types.js";
+
+/**
+ * Default audio path for M8.11 renders:
+ * explicit opt > env > viral STEM topic (myth/quiz/number) → voice_and_music > music_only.
+ */
+export function resolveM811AudioMode(params: {
+  explicit?: "music_only" | "voice_and_music" | string | null;
+  topic?: string;
+  envAudioMode?: string | null;
+}): "music_only" | "voice_and_music" {
+  if (params.explicit === "voice_and_music" || params.explicit === "music_only") {
+    return params.explicit;
+  }
+  const envMode = (params.envAudioMode ?? process.env.M811_AUDIO_MODE ?? "").trim();
+  if (envMode === "voice_and_music") return "voice_and_music";
+  if (envMode === "music_only") return "music_only";
+  if (params.topic) {
+    const format = findCuratedStemSpec(params.topic)?.contentFormat;
+    if (isViralContentFormat(format)) return "voice_and_music";
+  }
+  return "music_only";
+}
 
 export interface M811TopicQueueState {
   userQueue: string[];

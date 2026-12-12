@@ -27,7 +27,12 @@ import { buildM810SemanticTruth } from "../m810/skillRouter.js";
 import { getSharedM89ExportManager, type M89UniversalExperienceExporter } from "../m89/index.js";
 import { assertTenantOwnership } from "../m89/security.js";
 import { auditVietnameseSubtitleCues, localizeTopicTitle, repairVietnameseCueBoundaries } from "../m89/videoLocalization.js";
-import { AUTONOMOUS_CURATED_CATALOG, conductAutonomousResearch, selectAutonomousTopic } from "./topicAndResearch.js";
+import {
+  AUTONOMOUS_CURATED_CATALOG,
+  conductAutonomousResearch,
+  resolveM811AudioMode,
+  selectAutonomousTopic,
+} from "./topicAndResearch.js";
 import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
 import { runM31TikTokIntegration } from "./tiktokIntegration.js";
 import { generateTikTokCoverImage, runVisualFrameQa, type M811VisualFrameQaResult } from "./visualFrameQa.js";
@@ -800,13 +805,6 @@ export class M811AutonomousCreatorService {
       if (produceVideo) {
         stageStart = performance.now();
         if (this.checkCancelled(job, stageStart)) return job;
-        this.transition(
-          job,
-          "RENDERING",
-          stageStart,
-          "Rendering real 9:16 vertical MP4 (music-only, no voice) via local FFmpeg & validating with FFprobe"
-        );
-
         recentMusicTracks = [...this.jobs.values()]
           .filter(
             (j) =>
@@ -818,9 +816,20 @@ export class M811AutonomousCreatorService {
           .slice(0, 12)
           .map((j) => String(j.audioSubtitleStatus.musicTrackTitle));
 
-        const requestedAudioMode: "music_only" | "voice_and_music" =
-          opts.audioMode ??
-          (process.env.M811_AUDIO_MODE === "voice_and_music" ? "voice_and_music" : "music_only");
+        const requestedAudioMode = resolveM811AudioMode({
+          explicit: opts.audioMode,
+          topic: job.topicSelection?.selectedTopic,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+        });
+
+        this.transition(
+          job,
+          "RENDERING",
+          stageStart,
+          requestedAudioMode === "voice_and_music"
+            ? "Rendering real 9:16 vertical MP4 (voice_and_music: Edge TTS + ducked BGM) via local FFmpeg & validating with FFprobe"
+            : "Rendering real 9:16 vertical MP4 (music-only, no voice) via local FFmpeg & validating with FFprobe"
+        );
 
         const mp4Export = await this.m810.exportFromJob({
           jobId: job.m810JobId!,

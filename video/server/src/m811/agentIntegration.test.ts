@@ -72,7 +72,12 @@ import {
   cleanGrowthHashtags,
   loadPriorLessonPatches,
 } from "./agentIntegration.js";
-import { AUTONOMOUS_CURATED_CATALOG, VIRAL_CURATED_TOPICS, selectAutonomousTopic } from "./topicAndResearch.js";
+import {
+  AUTONOMOUS_CURATED_CATALOG,
+  VIRAL_CURATED_TOPICS,
+  resolveM811AudioMode,
+  selectAutonomousTopic,
+} from "./topicAndResearch.js";
 
 describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
   it("executes all 9 canonical agents and passes all 5 cross-agent logicAudit checks", async () => {
@@ -250,6 +255,33 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(computeSceneBudget(15), 3);
     assert.equal(computeSceneBudget(30), 4);
     assert.equal(computeSceneBudget(45), 5);
+  });
+
+  it("resolveM811AudioMode defaults voice_and_music for curated viral STEM topics", () => {
+    assert.equal(
+      resolveM811AudioMode({ topic: "ISS Microgravity Myth", envAudioMode: "" }),
+      "voice_and_music"
+    );
+    assert.equal(
+      resolveM811AudioMode({ topic: "Vacuum Fall Feather vs Hammer Quiz", envAudioMode: null }),
+      "voice_and_music"
+    );
+    assert.equal(
+      resolveM811AudioMode({ topic: "Huffman Coding Compression", envAudioMode: "" }),
+      "music_only"
+    );
+    assert.equal(
+      resolveM811AudioMode({
+        explicit: "music_only",
+        topic: "ISS Microgravity Myth",
+        envAudioMode: "voice_and_music",
+      }),
+      "music_only"
+    );
+    assert.equal(
+      resolveM811AudioMode({ topic: "Huffman Coding Compression", envAudioMode: "voice_and_music" }),
+      "voice_and_music"
+    );
   });
 
   it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {

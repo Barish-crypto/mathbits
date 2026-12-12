@@ -690,6 +690,22 @@ export class M811AgentSession {
           : `scriptOk=${scriptOk}, scenes=${sbScenes.length}, duration=${sbDuration}s vs target=${this.durationTargetSec}s`,
     });
 
+    // 4b. Viral STEM 3-beat board (when curated format is myth/quiz/number)
+    const viralFormat = findCuratedStemSpec(this.topic)?.contentFormat;
+    if (isViralContentFormat(viralFormat)) {
+      const threeBeat = sbScenes.length === 3;
+      const budgetOk = this.managerSceneBudget === undefined || this.managerSceneBudget === 3;
+      const durOk = this.durationTargetSec >= 12 && this.durationTargetSec <= 22;
+      const passed = threeBeat && budgetOk && durOk;
+      checks.push({
+        checkId: "viral_3beat_board",
+        passed,
+        details: passed
+          ? `format=${viralFormat} scenes=3 duration=${this.durationTargetSec}s`
+          : `viral_3beat_fail format=${viralFormat} scenes=${sbScenes.length} budget=${this.managerSceneBudget ?? "n/a"} duration=${this.durationTargetSec}s`,
+      });
+    }
+
     // 5. Growth metadata hygiene (checked once GrowthOptimizerAgent has run)
     if (includeGrowthCheck && this.lastGrowthMetadata) {
       const meta = this.lastGrowthMetadata;
