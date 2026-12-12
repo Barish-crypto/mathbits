@@ -2553,7 +2553,7 @@ export function M811AutonomousCreator() {
                           target="_blank"
                           rel="noreferrer"
                           aria-label="Open Viral STEM cover PNG"
-                          title="Open Viral STEM TikTok cover (Valid cover.png)"
+                          title="Open Valid Viral STEM TikTok cover (Valid cover.png)"
                           className="group block w-full aspect-[9/16] overflow-hidden rounded-xl border border-emerald-500/35 bg-slate-950 shadow-lg hover:border-emerald-400/70 transition"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
