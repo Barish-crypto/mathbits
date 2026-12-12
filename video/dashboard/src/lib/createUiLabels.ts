@@ -647,7 +647,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM M8.8 quality gate blocked release — no invalid MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
-    return "Viral STEM subtitle compound issue could not be auto-repaired — CREATE stopped before release.";
+    return "Viral STEM subtitle compound issue could not be auto-repaired — this job stopped before release.";
   }
   if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
     return "Viral STEM MP4 render/validation failed — press CREATE to retry Voice + Music.";

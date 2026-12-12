@@ -500,7 +500,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("subtitle stuck", true, "SUBTITLE_COMPOUND_UNRESOLVED"),
-      /subtitle compound/
+      /subtitle compound.*this job stopped before release/
     );
     assert.match(
       formatCreateJobErrorMessage("restarted", true, "RECOVERY_BACKEND_RESTART"),
