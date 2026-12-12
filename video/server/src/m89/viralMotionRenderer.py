@@ -9514,7 +9514,7 @@ def main() -> None:
     right_safe_x = int(w * (0.915 if is_portrait else 0.955))
     content_w = right_safe_x - pad_x
     content_format = str(spec.get("contentFormat", "explainer"))
-    is_viral_compact = content_format in ("myth_vs_fact", "quiz_reveal")
+    is_viral_compact = content_format in ("myth_vs_fact", "quiz_reveal", "surprising_number")
 
     for frame_idx in range(total_frames):
         t = frame_idx / float(fps)
@@ -9567,6 +9567,16 @@ def main() -> None:
             else:
                 badge_txt = f"  QUY LUẬT  |  {s_idx + 1}/{len(scenes)}  "
                 badge_col = accent
+        elif content_format == "surprising_number":
+            if s_idx == 0:
+                badge_txt = f"  CON SỐ SỐC  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (251, 146, 60)
+            elif s_idx == 1:
+                badge_txt = f"  CƠ CHẾ  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (56, 189, 248)
+            else:
+                badge_txt = f"  ĐỜI THƯỜNG  |  {s_idx + 1}/{len(scenes)}  "
+                badge_col = (52, 211, 153)
         else:
             badge_txt = f"  {domain_badge}  |  {s_idx + 1}/{len(scenes)}  "
         bb = draw.textbbox((0, 0), badge_txt, font=fonts["mono_sm"])
@@ -9598,6 +9608,8 @@ def main() -> None:
                 col = (248, 113, 113) if t_local < 1.4 else (52, 211, 153)
             elif content_format == "quiz_reveal" and s_idx == 0:
                 col = (250, 204, 21)
+            elif content_format == "surprising_number" and s_idx == 0:
+                col = (251, 146, 60)
             else:
                 col = accent
             draw_text_shadow(draw, (pad_x, hook_y + li * int(fonts["hook"].size * 1.16)), hl, fonts["hook"], col, offset=4)

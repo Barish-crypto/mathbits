@@ -239,7 +239,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     for (const spec of CURATED_STEM_REGISTRY) {
       const dt = resolveCuratedDiagramType(spec);
       assert.ok(validTypes.has(dt), `Curated topic ${spec.id} resolved invalid diagramType: ${dt}`);
-      const isViralCompact = spec.contentFormat === "myth_vs_fact" || spec.contentFormat === "quiz_reveal";
+      const isViralCompact =
+        spec.contentFormat === "myth_vs_fact" ||
+        spec.contentFormat === "quiz_reveal" ||
+        spec.contentFormat === "surprising_number";
       if (!isViralCompact) {
         assert.ok(
           !seenDiagramTypes.has(dt),
