@@ -1062,8 +1062,8 @@ export class M811AutonomousCreatorService {
           "RENDERING",
           stageStart,
           requestedAudioMode === "voice_and_music"
-            ? "Rendering real 9:16 vertical MP4 (voice_and_music: Edge TTS + ducked BGM) via local FFmpeg & validating with FFprobe"
-            : "Rendering real 9:16 vertical MP4 (music-only, no voice) via local FFmpeg & validating with FFprobe"
+            ? "Viral STEM rendering 9:16 MP4 (Voice + Music: Edge TTS + ducked BGM) via local FFmpeg & FFprobe"
+            : "Viral STEM rendering 9:16 MP4 (Music Only, no voice) via local FFmpeg & FFprobe"
         );
 
         const mp4Export = await this.m810.exportFromJob({
@@ -1813,7 +1813,14 @@ export class M811AutonomousCreatorService {
         estimatedPaidCostUsd: 0,
       };
       if (job.state !== "FAILED" && job.state !== "CANCELLED" && job.state !== "COMPLETED") {
-        this.transition(job, "FAILED", overallStart, job.error.message);
+        this.transition(
+          job,
+          "FAILED",
+          overallStart,
+          job.error.message.startsWith("Viral STEM")
+            ? job.error.message
+            : `Viral STEM Create failed: ${job.error.message}`
+        );
       } else {
         this.persistStore();
       }

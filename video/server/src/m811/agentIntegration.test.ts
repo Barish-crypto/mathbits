@@ -512,6 +512,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(creatorSrc, /Viral STEM researching & fact-checking/);
     assert.match(creatorSrc, /Viral STEM evaluating mandatory M8\.8/);
     assert.match(creatorSrc, /Viral STEM completed "/);
+    assert.match(creatorSrc, /Viral STEM rendering 9:16 MP4 \(Voice \+ Music/);
+    assert.match(creatorSrc, /Viral STEM Create failed:/);
   });
 
   it("Create jobs list echoes createDefaults and Viral STEM totals", async () => {

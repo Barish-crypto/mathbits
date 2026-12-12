@@ -38,7 +38,7 @@ export function AppNav() {
           <nav
             data-testid="m811-module-nav"
             className="flex flex-wrap items-center gap-x-1 gap-y-1 min-w-0"
-            aria-label="Core Navigation"
+            aria-label="Viral STEM Create Navigation"
           >
             {navLinks.map((l) => {
               const active = isActivePath(pathname, l.href);
@@ -89,7 +89,7 @@ export function AppNav() {
           </div>
         </Link>
 
-        <nav className="flex items-center gap-1 min-w-0" aria-label="Primary">
+        <nav className="flex items-center gap-1 min-w-0" aria-label="Viral STEM Primary Navigation">
           {PRIMARY.map((l) => {
             const active = isActivePath(pathname, l.href);
             return (

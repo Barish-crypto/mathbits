@@ -932,6 +932,7 @@ export function M811AutonomousCreator() {
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}
                   {activeFormatLabel ? ` · ${activeFormatLabel}` : ""}
+                  {currentStageDetail ? ` · ${currentStageDetail}` : ""}
                 </span>
                 <span className="rounded-md border border-cyan-500/30 bg-cyan-950/60 px-2 py-0.5 font-mono text-[11px] text-cyan-300">
                   {formattedElapsed}

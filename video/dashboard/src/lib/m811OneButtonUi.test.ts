@@ -162,6 +162,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(nav, /pathname === "\/" \|\| pathname === "\/create"/);
     assert.match(nav, /Viral STEM · Zero-Config/);
     assert.match(nav, /Viral STEM Creator · M8\.11/);
+    assert.match(nav, /Viral STEM Create Navigation/);
     assert.match(nav, /data-testid="m811-nav-mode-pill"/);
     assert.match(nav, /STUDIO_MODULE_NAV/);
     assert.match(nav, /MORE_MODULES_NAV/);
@@ -613,6 +614,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-rotation-pill"/);
     assert.match(comp, /Viral STEM pool rotated/);
     assert.match(comp, /Viral STEM running:/);
+    assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
     assert.match(comp, /Press CREATE for Viral STEM 9:16/);
   });
 
