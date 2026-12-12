@@ -1487,7 +1487,7 @@ export function M811AutonomousCreator() {
                 {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
-                    ? "CREATE rotates the curated myth / quiz / number pool after recent runs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
+                    ? "CREATE rotates the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
                     : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
