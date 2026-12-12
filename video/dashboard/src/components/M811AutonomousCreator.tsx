@@ -2534,12 +2534,15 @@ export function M811AutonomousCreator() {
                                       ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                       : "border-rose-700/60 bg-rose-950/40 text-rose-300"
                                 }`}
-                                title={
+                                title={[
                                   item.unifiedVerification.layersRun?.length
                                     ? `Viral STEM layers: ${item.unifiedVerification.layersRun.join(" · ")}`
                                     : item.unifiedVerification.summary ||
-                                      "Viral STEM Content Verifier"
-                                }
+                                      "Viral STEM Content Verifier",
+                                  item.unifiedVerification.shouldAutoPublishToTikTok
+                                    ? "TikTok auto-publish allowed"
+                                    : "TikTok auto-publish blocked by verifier",
+                                ].join(" · ")}
                               >
                                 Viral STEM verifier · {item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
@@ -2551,6 +2554,9 @@ export function M811AutonomousCreator() {
                                 {item.unifiedVerification.highCount > 0
                                   ? ` · H${item.unifiedVerification.highCount}`
                                   : ""}
+                                {item.unifiedVerification.shouldAutoPublishToTikTok
+                                  ? " · TT ok"
+                                  : " · TT blocked"}
                               </span>
                             )}
                             {item.tiktokAutoPublish && (
@@ -2741,18 +2747,61 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-music"
                               className="rounded-md border border-violet-800/50 bg-violet-950/30 px-2 py-0.5 text-violet-200/90"
-                              title={
+                              title={[
                                 item.musicAttribution.license
                                   ? `Viral STEM license: ${item.musicAttribution.license}`
-                                  : "Viral STEM music attribution"
-                              }
+                                  : "Viral STEM music attribution",
+                                item.musicAttribution.creditLine || null,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
                             >
                               Viral STEM music: {item.musicAttribution.title}
                               {item.musicAttribution.provider
                                 ? ` · ${item.musicAttribution.provider}`
                                 : ""}
+                              {item.musicAttribution.license
+                                ? ` · ${item.musicAttribution.license}`
+                                : ""}
                             </span>
                           )}
+                          {item.tiktokIntegration?.distribution?.tiktokMetadata?.title && (
+                            <span
+                              data-testid="m811-history-tiktok-caption"
+                              className="rounded-md border border-pink-800/40 bg-pink-950/25 px-2 py-0.5 text-pink-200/90"
+                              title={[
+                                item.tiktokIntegration.distribution.tiktokMetadata.description,
+                                ...(item.tiktokIntegration.distribution.tiktokMetadata.hashtags ||
+                                  []),
+                              ]
+                                .filter(Boolean)
+                                .slice(0, 4)
+                                .join(" · ")}
+                            >
+                              Viral STEM caption:{" "}
+                              {item.tiktokIntegration.distribution.tiktokMetadata.title.length > 28
+                                ? `${item.tiktokIntegration.distribution.tiktokMetadata.title.slice(0, 28)}…`
+                                : item.tiktokIntegration.distribution.tiktokMetadata.title}
+                              {item.tiktokIntegration.distribution.tiktokMetadata.hashtags
+                                ?.length > 0
+                                ? ` · ${item.tiktokIntegration.distribution.tiktokMetadata.hashtags.length}#`
+                                : ""}
+                            </span>
+                          )}
+                          {item.semanticTruth?.normalizedTopic &&
+                            item.semanticTruth.normalizedTopic !==
+                              item.topicSelection?.selectedTopic && (
+                              <span
+                                data-testid="m811-history-normalized"
+                                className="rounded-md border border-cyan-800/40 bg-cyan-950/25 px-2 py-0.5 text-cyan-200/80"
+                                title={item.semanticTruth.normalizedTopic}
+                              >
+                                Viral STEM normalized:{" "}
+                                {item.semanticTruth.normalizedTopic.length > 32
+                                  ? `${item.semanticTruth.normalizedTopic.slice(0, 32)}…`
+                                  : item.semanticTruth.normalizedTopic}
+                              </span>
+                            )}
                           {item.skillRouting?.length > 0 && (
                             <span
                               data-testid="m811-history-skills"
