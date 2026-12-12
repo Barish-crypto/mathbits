@@ -1352,6 +1352,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-singularity-honest-label"/);
     assert.match(comp, /singularityStatus\.config\.honestLabel/);
     assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
+    assert.match(
+      comp,
+      /preferViralFormats is off — jobs may leave the curated myth\/quiz\/number pool/
+    );
     assert.match(comp, /Viral STEM curated pool off/);
     assert.match(comp, /funnelSales/);
     assert.match(comp, /revenue \$/);

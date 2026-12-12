@@ -1249,7 +1249,7 @@ export function M811AutonomousCreator() {
               <span
                 data-testid="m811-create-prefer-viral-off"
                 className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
-                title="Viral STEM preferViralFormats is off — Create may leave the curated myth/quiz/number pool"
+                title="Viral STEM preferViralFormats is off — jobs may leave the curated myth/quiz/number pool"
               >
                 Viral STEM curated pool off
               </span>
