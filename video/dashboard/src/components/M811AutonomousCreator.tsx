@@ -13,6 +13,7 @@ import {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
   formatCreateHttpNotice,
@@ -47,6 +48,7 @@ export {
   formatCreateDedupeNotice,
   formatCreateDomainLabel,
   formatCreateErrorCodeLabel,
+  formatCreateMusicProviderLabel,
   formatCreateSingularityProfileLabel,
   formatCreateSingularityTargetLabel,
   formatCreateHttpNotice,
@@ -437,9 +439,12 @@ function getMusicDisplay(job: M811AutonomousJob, videoArt: M811ArtifactRecord | 
     job.audioSubtitleStatus?.musicProvider ||
     videoArt?.mediaDetails?.musicProvider ||
     "";
+  const providerRaw = rawProvider.trim() || null;
   return {
     title: rawTitle.trim() || null,
-    provider: rawProvider.trim() || null,
+    provider: providerRaw
+      ? formatCreateMusicProviderLabel(providerRaw) || providerRaw
+      : null,
   };
 }
 
@@ -1774,7 +1779,11 @@ export function M811AutonomousCreator() {
                             ? ` · ${currentJob.musicAttribution.author}`
                             : ""}
                           {currentJob.musicAttribution.provider
-                            ? ` · ${currentJob.musicAttribution.provider}`
+                            ? ` · ${
+                                formatCreateMusicProviderLabel(
+                                  currentJob.musicAttribution.provider
+                                ) || currentJob.musicAttribution.provider
+                              }`
                             : ""}
                         </p>
                         <p className="text-violet-200/80">
@@ -3255,7 +3264,11 @@ export function M811AutonomousCreator() {
                             >
                               Viral STEM music: {item.musicAttribution.title}
                               {item.musicAttribution.provider
-                                ? ` · ${item.musicAttribution.provider}`
+                                ? ` · ${
+                                    formatCreateMusicProviderLabel(
+                                      item.musicAttribution.provider
+                                    ) || item.musicAttribution.provider
+                                  }`
                                 : ""}
                               {item.musicAttribution.license
                                 ? ` · ${item.musicAttribution.license}`

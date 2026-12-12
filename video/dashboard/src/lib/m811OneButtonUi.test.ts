@@ -93,6 +93,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
+    assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /Viral STEM music:/);
     assert.match(comp, /Viral STEM license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
@@ -402,6 +403,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateSingularityTargetLabel("cost_control_grok_off"),
       "Cost control (Grok off)"
     );
+    const { formatCreateMusicProviderLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateMusicProviderLabel("pixabay"), "Pixabay");
+    assert.equal(formatCreateMusicProviderLabel("ffmpeg_local"), "Local FFmpeg");
+    assert.equal(formatCreateMusicProviderLabel("incompetech"), "Incompetech");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -1074,6 +1079,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM TikTok · DISABLED/);
     assert.match(comp, /item\.tiktokAutoPublish/);
     assert.match(comp, /data-testid="m811-history-music"/);
+    assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /Viral STEM music: \{item\.musicAttribution\.title\}/);
     assert.match(comp, /Viral STEM music attribution/);
     assert.match(comp, /data-testid="m811-history-skills"/);

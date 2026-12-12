@@ -211,6 +211,28 @@ export function formatCreateSingularityTargetLabel(
   return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+/** Humanize Create musicAttribution.provider / media musicProvider codes. */
+export function formatCreateMusicProviderLabel(
+  provider?: string | null
+): string | null {
+  const raw = String(provider || "").trim();
+  if (!raw) return null;
+  const key = raw.toLowerCase().replace(/[\s-]+/g, "_");
+  if (key === "pixabay") return "Pixabay";
+  if (key === "incompetech") return "Incompetech";
+  if (key === "freepd" || key === "free_pd") return "FreePD";
+  if (key === "freesound") return "Freesound";
+  if (key === "jamendo") return "Jamendo";
+  if (key === "ffmpeg_local" || key === "local" || key === "local_ffmpeg") {
+    return "Local FFmpeg";
+  }
+  if (key === "epidemic" || key === "epidemic_sound") return "Epidemic Sound";
+  if (key === "youtube_audio_library" || key === "yt_audio_library") {
+    return "YouTube Audio Library";
+  }
+  return raw.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 /** Humanize Create media video/audio codec codes for MP4 honesty. */
 export function formatCreateCodecLabel(codec?: string | null): string | null {
   const raw = String(codec || "").trim();
