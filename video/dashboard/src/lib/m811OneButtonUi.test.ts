@@ -1520,6 +1520,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create provider-policy pill titles paid-spend honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Valid 9:16 provider policy controls paid API spend:/);
+    assert.match(
+      comp,
+      /Valid 9:16 provider policy defaults to local\/free preferred with \$0 paid switch until status loads/
+    );
+    assert.match(comp, /local\/free preferred · \$0 paid switch/);
+  });
+
   it("Create SaaS credits line titles credit-gate honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 credit gate is on — CREATE may refuse when credits are exhausted/);

@@ -1245,11 +1245,11 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
             title={
               statusData?.providerPolicy
-                ? `Valid 9:16 policy: ${
+                ? `Valid 9:16 provider policy controls paid API spend: ${
                     formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                     statusData.providerPolicy
                   }`
-                : "Valid 9:16 provider policy"
+                : "Valid 9:16 provider policy defaults to local/free preferred with $0 paid switch until status loads"
             }
           >
             {statusData?.providerPolicy
