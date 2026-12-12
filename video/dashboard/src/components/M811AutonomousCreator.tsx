@@ -1655,8 +1655,8 @@ export function M811AutonomousCreator() {
                       >
                         · Valid 9:16 CREATE trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
-                          ? "claimed"
-                          : "not claimed"}
+                          ? "CREATE claimed"
+                          : "CREATE not claimed"}
                       </span>
                     </p>
                     <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>

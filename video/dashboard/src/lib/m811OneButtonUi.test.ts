@@ -1300,6 +1300,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
     );
     assert.match(comp, /Valid 9:16 CREATE trending:/);
+    assert.match(comp, /CREATE claimed/);
+    assert.match(comp, /CREATE not claimed/);
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
