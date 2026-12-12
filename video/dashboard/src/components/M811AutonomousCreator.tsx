@@ -1829,10 +1829,14 @@ export function M811AutonomousCreator() {
                     <p className="text-slate-400">
                       <strong>Valid 9:16 CREATE models:</strong>{" "}
                       {currentJob.modelsExecuted
-                        .map(
-                          (m) =>
-                            `${formatCreateModelEngineLabel(m.engine) || m.engine}:${m.modelId}`
-                        )
+                        .map((m) => {
+                          const engine =
+                            formatCreateModelEngineLabel(m.engine) || m.engine;
+                          const model = String(m.modelId || "").trim();
+                          return model
+                            ? `${engine} · CREATE model ${model}`
+                            : engine;
+                        })
                         .join(", ") || "—"}
                     </p>
                     {(currentMusic || audioDegraded || currentJob.audioSubtitleStatus) && (
