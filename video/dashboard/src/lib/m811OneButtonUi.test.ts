@@ -230,9 +230,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Need product URL/);
     assert.match(comp, /Product URL set/);
     assert.match(comp, /Valid 9:16 Stripe/);
+    assert.match(comp, /Valid 9:16 credits remaining/);
+    assert.doesNotMatch(comp, /Viral STEM credits remaining/);
     assert.doesNotMatch(comp, /Viral STEM Stripe/);
     assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
-    assert.match(comp, /Viral STEM credits/);
+    assert.match(comp, /Valid 9:16 credits/);
     assert.match(comp, /Viral STEM closed-loop planner idle/);
     assert.match(comp, /Next Valid 9:16:/);
     assert.doesNotMatch(comp, /Next Viral STEM:/);
