@@ -2491,6 +2491,23 @@ export function M811AutonomousCreator() {
                                       : "Viral STEM TikTok · DISABLED"}
                               </span>
                             )}
+                            {item.visualFrameQa && item.visualFrameQa.status !== "SKIPPED" && (
+                              <span
+                                data-testid="m811-history-frame-qa"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.visualFrameQa.status === "PASSED"
+                                    ? "border-cyan-700/60 bg-cyan-950/40 text-cyan-300"
+                                    : "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                }`}
+                                title={
+                                  item.visualFrameQa.openingLuma !== null
+                                    ? `Viral STEM Frame QA opening luma ${item.visualFrameQa.openingLuma}`
+                                    : "Viral STEM Frame QA"
+                                }
+                              >
+                                Viral STEM Frame QA · {item.visualFrameQa.status}
+                              </span>
+                            )}
                             {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
                               <span
                                 data-testid="m811-history-duration"
