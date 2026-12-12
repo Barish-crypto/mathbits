@@ -143,17 +143,44 @@ while ($true) {
         stoppedAt = $now
         lastWaveAt = $now
         terminalHint = "acceptance failed: tsc"
-      }
-      Append-Wave @{
-        ts = $now
-        status = "ACCEPTANCE_FAILED"
-        summary = "plan-apply applied but tsc failed"
-        pid = $PID
-      }
-      exit 1
-    }
+            }
+            Append-Wave @{
+              ts = $now
+              status = "ACCEPTANCE_FAILED"
+              summary = "plan-apply applied but tsc failed"
+              pid = $PID
+            }
+            exit 1
+          }
 
-    $reviewHint = "wave_diffs/LATEST_REVIEW.md"
+          Push-Location $ServerDir
+          $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts 2>&1
+          $testCode = $LASTEXITCODE
+          $testOut = ($testRaw | Out-String)
+          Pop-Location
+          if ($testCode -ne 0) {
+            Write-Output "singularity-loop acceptance failed (fast tests):"
+            Write-Output $testOut
+            Write-Loop @{
+              pid = $null
+              status = "stopped"
+              reason = "acceptance-failed"
+              profile = $cfg.profile
+              startedAt = $startedAt
+              stoppedAt = $now
+              lastWaveAt = $now
+              terminalHint = "acceptance failed: fast tests"
+            }
+            Append-Wave @{
+              ts = $now
+              status = "ACCEPTANCE_FAILED"
+              summary = "plan-apply applied but fast tests failed"
+              pid = $PID
+            }
+            exit 1
+          }
+
+          $reviewHint = "wave_diffs/LATEST_REVIEW.md"
   Append-Wave @{
     ts = $now
     status = "TICK"
