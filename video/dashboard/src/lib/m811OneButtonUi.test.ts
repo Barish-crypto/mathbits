@@ -244,9 +244,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Viral STEM Stripe/);
     assert.match(comp, /liveChargesEnabled[\s\S]*?live charges[\s\S]*?charges off/);
     assert.match(comp, /Valid 9:16 credits/);
-    assert.match(comp, /Valid 9:16 closed-loop planner idle/);
+    assert.match(comp, /Valid 9:16 CREATE closed-loop planner idle/);
     assert.doesNotMatch(comp, /Viral STEM closed-loop planner idle/);
-    assert.match(comp, /Next Valid 9:16:/);
+    assert.match(comp, /Next Valid 9:16 CREATE:/);
     assert.doesNotMatch(comp, /Next Viral STEM:/);
     assert.match(comp, /Loading Valid 9:16 funnel/);
     assert.doesNotMatch(comp, /Loading Viral STEM funnel/);
@@ -831,7 +831,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create idle ready hint names Valid 9:16 Voice + Music", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
-    assert.match(comp, /Valid 9:16 ready · press/);
+    assert.match(comp, /Valid 9:16 CREATE ready · press/);
     assert.doesNotMatch(comp, /Viral STEM ready · press/);
     assert.match(comp, /for Valid 9:16 CREATE \(Voice \+ Music\)/);
     assert.doesNotMatch(comp, /for Valid 9:16 job \(Voice \+ Music\)/);
@@ -906,8 +906,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /json\.data\.deduplicated/);
     assert.match(comp, /systemNotice/);
-    assert.match(comp, /Valid 9:16 notice:/);
-    assert.match(comp, /Valid 9:16 notice:/);
+    assert.match(comp, /Valid 9:16 CREATE notice:/);
+    assert.match(comp, /Valid 9:16 CREATE notice:/);
     assert.match(comp, /prev\?\.tone === "info"/);
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
@@ -918,7 +918,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create status pill uses Valid 9:16 Maintenance label", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16: Maintenance/);
+    assert.match(comp, /Valid 9:16 CREATE: Maintenance/);
     assert.doesNotMatch(comp, /Viral STEM: Maintenance/);
     assert.doesNotMatch(comp, /STATUS: MAINTENANCE/);
   });
@@ -988,7 +988,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       readSrc("lib/createUiLabels.ts"),
       /Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked/
     );
-    assert.match(comp, /Valid 9:16 Maintenance:/);
+    assert.match(comp, /Valid 9:16 CREATE Maintenance:/);
     assert.match(comp, /data-testid="m811-create-loading-hint"/);
     assert.match(comp, /Loading Valid 9:16 CREATE status/);
     assert.match(comp, /CREATE locked — loading Valid 9:16 CREATE status; C ignored/);
@@ -1039,7 +1039,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE curated pool was fully used — this job rotated to a least-used domain topic/
     );
     assert.match(comp, /Valid 9:16 pool rotated/);
-    assert.match(comp, /Valid 9:16 running:/);
+    assert.match(comp, /Valid 9:16 CREATE running:/);
     assert.doesNotMatch(comp, /Viral STEM running:/);
     assert.match(comp, /currentStageDetail \? ` · \$\{currentStageDetail\}`/);
     assert.match(comp, /Press CREATE for a Valid 9:16 CREATE job/);
@@ -1175,9 +1175,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create status pill prefixes Valid 9:16 for idle and running states", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\?\.state\)/);
-    assert.match(comp, /Valid 9:16: \$\{/);
+    assert.match(comp, /Valid 9:16 CREATE: \$\{/);
     assert.doesNotMatch(comp, /`Viral STEM: \$\{/);
-    assert.match(comp, /Next Valid 9:16: \$\{/);
+    assert.match(comp, /Next Valid 9:16 CREATE: \$\{/);
     assert.doesNotMatch(comp, /Next Viral STEM: \$\{/);
     assert.match(comp, /"Idle"/);
     assert.match(comp, /"Running"/);

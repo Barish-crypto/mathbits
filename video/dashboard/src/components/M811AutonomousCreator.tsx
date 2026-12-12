@@ -973,12 +973,12 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {singularityStatus?.latestPlan?.selectedTarget
-                  ? `Next Valid 9:16: ${
+                  ? `Next Valid 9:16 CREATE: ${
                       formatCreateSingularityTargetLabel(
                         singularityStatus.latestPlan.selectedTarget
                       ) || singularityStatus.latestPlan.selectedTarget
                     } (priority ${singularityStatus.latestPlan.score})`
-                  : "Valid 9:16 closed-loop planner idle — braked, not unbounded."}
+                  : "Valid 9:16 CREATE closed-loop planner idle — braked, not unbounded."}
               </p>
               {singularityStatus?.latestPlan?.rationale && (
                 <p
@@ -1009,7 +1009,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-maintenance-banner"
             className="mx-auto max-w-2xl rounded-xl border border-amber-500/50 bg-amber-950/50 px-4 py-3 text-sm text-amber-200"
           >
-            <strong>Valid 9:16 Maintenance:</strong>{" "}
+            <strong>Valid 9:16 CREATE Maintenance:</strong>{" "}
             {statusData?.maintenanceMessage ||
               "Valid 9:16 CREATE is paused for maintenance — one-click CREATE stays locked; C ignored until the system is back."}
           </div>
@@ -1093,7 +1093,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-pulse" />
                 <span className="text-cyan-200 font-medium">
-                  Valid 9:16 running: {currentStageLabel}
+                  Valid 9:16 CREATE running: {currentStageLabel}
                   {currentJob?.topicSelection?.selectedTopic
                     ? ` · ${currentJob.topicSelection.selectedTopic}`
                     : ""}
@@ -1139,7 +1139,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <>
-                      Valid 9:16 ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      Valid 9:16 CREATE ready · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
@@ -1159,14 +1159,14 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "Valid 9:16: Maintenance"
+              ? "Valid 9:16 CREATE: Maintenance"
               : isRunning
-                ? `Valid 9:16: ${
+                ? `Valid 9:16 CREATE: ${
                     formatCreatePipelineStageLabel(currentJob?.state) ||
                     currentJob?.state ||
                     "Running"
                   }`
-                : `Valid 9:16: ${
+                : `Valid 9:16 CREATE: ${
                     String(statusData?.systemState || "IDLE").toUpperCase() === "RUNNING"
                       ? "Running"
                       : "Idle"
@@ -1360,7 +1360,7 @@ export function M811AutonomousCreator() {
           >
             <div className="flex flex-wrap items-start justify-between gap-2">
               <p className="min-w-0 flex-1">
-                <strong>Valid 9:16 notice:</strong>{" "}
+                <strong>Valid 9:16 CREATE notice:</strong>{" "}
                 {systemNotice.message}
               </p>
               <span
