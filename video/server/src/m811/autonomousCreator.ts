@@ -31,6 +31,7 @@ import {
   AUTONOMOUS_CURATED_CATALOG,
   conductAutonomousResearch,
   resolveM811AudioMode,
+  resolveM811PreferViral,
   selectAutonomousTopic,
 } from "./topicAndResearch.js";
 import { deepInspectMp4 } from "../analysis/mp4DeepInspect.js";
@@ -517,12 +518,16 @@ export class M811AutonomousCreatorService {
       const kgProduced = loadProducedTopicsFromKnowledgeGraph(this.storeDir);
       const mergedProduced = [...previouslyProduced, ...kgProduced];
 
+      const preferViralFormats = resolveM811PreferViral({
+        explicit: opts.preferViralFormats,
+        envPreferViral: process.env.M811_PREFER_VIRAL,
+      });
       const selection = selectAutonomousTopic({
         queuePath: this.queuePath,
         producedTopics: mergedProduced,
         topic: opts.topic,
         forceTopic: opts._testForceTopic,
-        preferViralFormats: opts.preferViralFormats,
+        preferViralFormats,
         learningDomainStats: loadLearningDomainStats(this.storeDir),
       });
       job.topicSelection = selection;
@@ -541,6 +546,7 @@ export class M811AutonomousCreatorService {
       await agentSession.runTrendHunter({
         topic: localizedAgentTopic,
         language: agentLanguage,
+        preferViralFormats,
       });
       job.agentExecution = agentSession.buildSummary();
       recordStageDur("SELECTING_TOPIC", stageStart);

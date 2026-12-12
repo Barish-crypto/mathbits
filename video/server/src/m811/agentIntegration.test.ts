@@ -76,6 +76,7 @@ import {
   AUTONOMOUS_CURATED_CATALOG,
   VIRAL_CURATED_TOPICS,
   resolveM811AudioMode,
+  resolveM811PreferViral,
   selectAutonomousTopic,
 } from "./topicAndResearch.js";
 
@@ -282,6 +283,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       resolveM811AudioMode({ topic: "Huffman Coding Compression", envAudioMode: "voice_and_music" }),
       "voice_and_music"
     );
+  });
+
+  it("resolveM811PreferViral defaults viral-first with explicit/env kill switch", () => {
+    assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "" }), true);
+    assert.equal(resolveM811PreferViral({ explicit: undefined, envPreferViral: null }), true);
+    assert.equal(resolveM811PreferViral({ explicit: true, envPreferViral: "0" }), true);
+    assert.equal(resolveM811PreferViral({ explicit: false, envPreferViral: "1" }), false);
+    assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "0" }), false);
+    assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "false" }), false);
+    assert.equal(resolveM811PreferViral({ explicit: null, envPreferViral: "1" }), true);
   });
 
   it("VideoGeneratorAgent resolves viral compose profile voice_and_music + 3-beat SFX", async () => {

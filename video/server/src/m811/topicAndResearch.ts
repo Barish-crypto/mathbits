@@ -56,6 +56,22 @@ export function resolveM811AudioMode(params: {
   return "music_only";
 }
 
+/**
+ * MathBits STEM shorts: viral-first topic pool by default.
+ * explicit false / M811_PREFER_VIRAL=0|false|off turns it off; =1|true|on forces on.
+ */
+export function resolveM811PreferViral(params: {
+  explicit?: boolean | null;
+  envPreferViral?: string | null;
+}): boolean {
+  if (params.explicit === true) return true;
+  if (params.explicit === false) return false;
+  const env = (params.envPreferViral ?? process.env.M811_PREFER_VIRAL ?? "").trim().toLowerCase();
+  if (env === "0" || env === "false" || env === "off" || env === "no") return false;
+  if (env === "1" || env === "true" || env === "on" || env === "yes") return true;
+  return true;
+}
+
 export interface M811TopicQueueState {
   userQueue: string[];
   savedBacklog: string[];
