@@ -933,6 +933,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /Không trọng lực trên ISS\? SAI!/i);
       assert.match(buildViralFallbackTitle("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /230/);
       assert.match(buildViralFallbackTitle("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal", true), /\?|Bi sắt|lông/i);
+      // Curated viral topics still resolve hooks when format arg is omitted.
+      assert.match(buildViralFallbackTitle("Ice Vs Water 0C Colder Quiz", undefined, true), /Đá 0°C lạnh hơn nước\?/i);
+      assert.match(buildViralFallbackTitle("Human Blink 15-20 per Minute Number", undefined, true), /15–20|15-20/i);
       assert.match(
         buildViralFallbackDescription("ISS Microgravity Myth", "myth_vs_fact", true),
         /Không trọng lực trên ISS\? SAI!/i

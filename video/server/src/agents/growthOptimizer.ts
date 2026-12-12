@@ -66,22 +66,23 @@ function isViralGrowthFormat(
 /** Punchy fallback title for viral formats (≤70 chars after truncate). */
 export function buildViralFallbackTitle(topic: string, format: GrowthContentFormat | undefined, vi: boolean): string {
   const curated = findCuratedStemSpec(topic);
+  const effectiveFormat = (format ?? curated?.contentFormat) as GrowthContentFormat | undefined;
   const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
-  if (hook && isViralGrowthFormat(format)) {
+  if (hook && isViralGrowthFormat(effectiveFormat)) {
     // Prefer the ≤2s curated hook as the TikTok title seed (truncate later).
     return hook;
   }
-  if (format === "myth_vs_fact") {
+  if (effectiveFormat === "myth_vs_fact") {
     return vi
       ? `${topic}: lầm tưởng bị lật trong 18s`
       : `${topic}: myth busted in 18s`;
   }
-  if (format === "quiz_reveal") {
+  if (effectiveFormat === "quiz_reveal") {
     return vi
       ? `${topic}: thử thách 2 giây — đáp án bất ngờ`
       : `${topic}: 2-second quiz — surprising reveal`;
   }
-  if (format === "surprising_number") {
+  if (effectiveFormat === "surprising_number") {
     return vi
       ? `${topic}: một con số khiến bạn giật mình`
       : `${topic}: one number that shocks`;
@@ -116,16 +117,17 @@ export function buildViralFallbackDescription(
   vi: boolean,
   scriptLead?: string
 ): string {
-  if (!isViralGrowthFormat(format)) return "";
   const curated = findCuratedStemSpec(topic);
+  const effectiveFormat = (format ?? curated?.contentFormat) as GrowthContentFormat | undefined;
+  if (!isViralGrowthFormat(effectiveFormat)) return "";
   const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
   const curatedPunch = (curated?.viralHookLines?.[1] || "").trim();
   const defaultPunch =
-    format === "myth_vs_fact"
+    effectiveFormat === "myth_vs_fact"
       ? vi
         ? "Lật lầm tưởng STEM trong ≈ 18 giây."
         : "STEM myth busted in ≈ 18s."
-      : format === "quiz_reveal"
+      : effectiveFormat === "quiz_reveal"
         ? vi
           ? "Thử thách 2 giây — đáp án bất ngờ."
           : "2-second quiz — surprising reveal."
