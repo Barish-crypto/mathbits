@@ -1056,7 +1056,7 @@ export function M811AutonomousCreator() {
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
                 <span className="text-cyan-200 font-medium">
-                  Starting Viral STEM Create (topic → research → render)...
+                  Starting Viral STEM Valid 9:16 job (topic → research → render)...
                 </span>
               </>
             ) : isRunning ? (
