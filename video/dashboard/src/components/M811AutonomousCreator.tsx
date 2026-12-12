@@ -1226,7 +1226,7 @@ export function M811AutonomousCreator() {
             <span
               data-testid="m811-create-catalog-count"
               className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
-              title="Valid 9:16 catalog remaining vs total (broader than curated viral pool)"
+              title="Valid 9:16 catalog remaining/total — broader topic inventory than the curated myth/quiz/number pool CREATE prefers"
             >
               Valid 9:16 catalog:{" "}
               <strong className="text-white">

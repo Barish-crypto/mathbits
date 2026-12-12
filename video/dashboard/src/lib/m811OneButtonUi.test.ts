@@ -1053,7 +1053,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-catalog-count"/);
     assert.match(
       comp,
-      /title="Valid 9:16 catalog remaining vs total \(broader than curated viral pool\)"/
+      /title="Valid 9:16 catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers"/
     );
     assert.match(comp, /catalogTotalCount/);
     assert.match(comp, /remainingTopicsCount/);
@@ -1524,6 +1524,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create catalog-count pill titles broader-than-curated honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 catalog remaining\/total — broader topic inventory than the curated myth\/quiz\/number pool CREATE prefers/
+    );
+    assert.match(comp, /data-testid="m811-create-catalog-count"/);
   });
 
   it("Create skills-count pill titles CREATE routing honesty", () => {
