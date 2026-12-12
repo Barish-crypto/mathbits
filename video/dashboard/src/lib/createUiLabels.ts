@@ -140,11 +140,11 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
     case "SELECTING_TOPIC":
       return "Pick Valid 9:16 Viral STEM topic";
     case "RESEARCHING":
-      return "Viral STEM research & fact-check";
+      return "Valid 9:16 research & fact-check";
     case "PLANNING":
-      return "Viral STEM script & skills";
+      return "Valid 9:16 script & skills";
     case "GENERATING":
-      return "Viral STEM simulate & graphics";
+      return "Valid 9:16 simulate & graphics";
     case "COMPOSING":
       return "Compose Viral STEM Valid 9:16 job";
     case "VALIDATING":

@@ -764,9 +764,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /PIPELINE_STAGE_IDS/);
     const stageLabels = readSrc("lib/createUiLabels.ts");
     assert.match(stageLabels, /Pick Valid 9:16 Viral STEM topic/);
-    assert.match(stageLabels, /Viral STEM research & fact-check/);
-    assert.match(stageLabels, /Viral STEM script & skills/);
-    assert.match(stageLabels, /Viral STEM simulate & graphics/);
+    assert.match(stageLabels, /Valid 9:16 research & fact-check/);
+    assert.match(stageLabels, /Valid 9:16 script & skills/);
+    assert.match(stageLabels, /Valid 9:16 simulate & graphics/);
+    assert.doesNotMatch(stageLabels, /Viral STEM research & fact-check/);
+    assert.doesNotMatch(stageLabels, /Viral STEM script & skills/);
+    assert.doesNotMatch(stageLabels, /Viral STEM simulate & graphics/);
     assert.match(stageLabels, /Queue Valid 9:16 Viral STEM job/);
     assert.match(stageLabels, /Compose Viral STEM Valid 9:16 job/);
     assert.match(stageLabels, /Viral STEM M8\.8 quality gate/);
