@@ -822,7 +822,7 @@ export function M811AutonomousCreator() {
     : statusData?.createDefaults?.defaultAudioMode === "voice_and_music" ||
         statusData?.createDefaults?.preferViralFormats !== false
       ? "Valid 9:16 CREATE · CREATE Voice + Music default"
-      : "Music Only · No Voice";
+      : "Valid 9:16 CREATE · CREATE Music Only · No Voice";
   const activeFormatLabel = formatCreateContentFormatLabel(
     currentJob?.topicSelection?.contentFormat
   );
@@ -937,7 +937,7 @@ export function M811AutonomousCreator() {
                 }
               >
                 {revenueStatus
-                  ? `Valid 9:16 CREATE credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
+                  ? `Valid 9:16 CREATE credits remaining ${revenueStatus.saas.creditsRemaining} of ${revenueStatus.saas.creditsPerMonth} · CREATE used ${revenueStatus.saas.creditsUsedThisPeriod} this period${
                       revenueStatus.saas.enforceCredits
                         ? " · CREATE credit gate on"
                         : " · CREATE credit gate off"

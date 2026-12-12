@@ -188,7 +188,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Idempotency-Key/);
     assert.match(comp, /formatCreateAudioLabel/);
     assert.match(comp, /Valid 9:16 CREATE · CREATE Voice \+ Music default/);
+    assert.match(comp, /Valid 9:16 CREATE · CREATE Music Only · No Voice/);
     assert.doesNotMatch(comp, /Viral STEM · Voice \+ Music default/);
+    assert.doesNotMatch(comp, /"Music Only · No Voice"/);
     assert.match(comp, /data-testid="m811-create-audio-pill"/);
     assert.match(comp, /data-testid="m811-create-format-pill"/);
     assert.match(comp, /data-testid="m811-create-viral-pool-pill"/);
