@@ -2688,7 +2688,7 @@ export function M811AutonomousCreator() {
                 Recent Viral STEM Creates · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Verified Viral STEM runs with inline MP4 preview, format + audio labels, and direct downloads.
+                Verified Viral STEM jobs with inline MP4 preview, format + audio labels, and direct downloads.
               </p>
               {statusData && (
                 <p
