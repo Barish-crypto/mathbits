@@ -268,6 +268,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   lightning_hotter_sun_quiz: ["Kênh sét ≈ 30.000 K", "Nóng hơn quang cầu Mặt Trời"],
   chameleon_camouflage_myth: ["Đổi màu ≠ chỉ ngụy trang", "Tín hiệu xã hội + nhiệt + tâm trạng"],
   nerve_signal_speed_number: ["Sợi myelin: tới ≈ 100 m/s", "Nhanh hơn xe trong phố"],
+  human_blink_rate_number: ["Chớp mắt ≈ 15–20 lần/phút", "Phản xạ bảo vệ giác mạc"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2465,6 +2466,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Chèn ép tạm thời: cảm giác kim châm rồi hết",
           "Mất myelin mạn: dẫn truyền kém ổn định",
           "Phản xạ nhanh cần cả tốc độ lẫn khớp nối synapse",
+        ],
+      },
+    ],
+  },
+  {
+    id: "human_blink_rate_number",
+    match:
+      /human\s*blink|blink\s*(?:rate|15|20)|ch[oớ]p\s*m[aắ]t|15\s*[-–]\s*20\s*(?:l[aầ]n|times).*ph[uú]t|blink.*per\s*minute/i,
+    domain: "biology",
+    contentFormat: "surprising_number",
+    diagramType: "concept_map",
+    viralHookLines: ["Chớp mắt bao nhiêu lần?", "≈ 15–20 lần mỗi phút!"],
+    hookNarration: "Chớp mắt: ≈ 15–20/phút!",
+    keyFormula:
+      "KEY: ≈ 15–20 lần/phút lúc nghỉ  |  Mỗi lần ≈ 100–150 ms  |  Phản xạ bảo vệ + bôi trơn giác mạc",
+    statPills: [["TẦN SUẤT", "≈ 15–20/phút"], ["THỜI LƯỢNG", "≈ 0.1–0.15 s"], ["CHỨC NĂNG", "Bôi trơn"]],
+    scenes: [
+      {
+        title: "1. Con số sốc: ≈ 15–20 lần chớp mỗi phút",
+        purpose:
+          "Người lớn khi nghỉ chớp mắt khoảng 15–20 lần/phút — đủ để giữ giác mạc ẩm mà gần như không nhận ra.",
+        script:
+          "Chớp mắt: ≈ 15–20/phút! Bạn gần như không nhận ra, nhưng mỗi phút mí mắt đóng mở cả chục lần để bôi trơn mắt!",
+        cards: [
+          "Hook số: ≈ 15–20 lần/phút (lúc nghỉ)",
+          "Mỗi lần chớp ≈ 100–150 ms",
+          "Màn hình làm giảm tần suất → khô mắt",
+        ],
+      },
+      {
+        title: "2. Cơ chế: phản xạ + tuyến lệ",
+        purpose:
+          "Nhịp chớp kết hợp phản xạ giác mạc và điều khiển trung ương; nước mắt trải đều trên bề mặt mắt.",
+        script:
+          "Chớp mắt là phản xạ bảo vệ: trải nước mắt, quét bụi, và đóng nhanh khi vật lạ đến gần — não điều nhịp theo độ ẩm và tập trung!",
+        cards: [
+          "Phản xạ giác mạc: chạm nhẹ → nhắm ngay",
+          "Nước mắt = bôi trơn + kháng khuẩn nhẹ",
+          "Tập trung nhìn màn hình → chớp ít hơn",
+        ],
+      },
+      {
+        title: "3. Đời thường: quy tắc 20-20-20",
+        purpose:
+          "Cứ 20 phút nhìn xa ≈ 20 feet trong 20 giây giúp giảm mỏi mắt do giảm chớp khi dùng thiết bị.",
+        script:
+          "Ngồi máy tính lâu? Áp dụng 20-20-20: mỗi 20 phút nhìn vật cách ≈ 6 m trong 20 giây — giúp mắt chớp lại đều và đỡ khô!",
+        cards: [
+          "20-20-20: nghỉ nhìn gần định kỳ",
+          "Độ ẩm phòng thấp làm khô mắt nhanh hơn",
+          "Kính/áp lực công việc cũng đổi nhịp chớp",
         ],
       },
     ],
