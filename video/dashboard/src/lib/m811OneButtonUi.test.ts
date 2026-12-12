@@ -1265,8 +1265,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
     assert.match(comp, /Valid 9:16 agents \{item\.agentExecution\.succeededCount\}/);
-    assert.match(comp, /Valid 9:16 full agent catalog/);
-    assert.match(comp, /Valid 9:16 partial agent catalog/);
+    assert.match(comp, /Valid 9:16 CREATE full agent catalog/);
+    assert.match(comp, /Valid 9:16 CREATE partial agent catalog/);
     assert.match(comp, /data-testid="m811-history-language"/);
     assert.match(comp, /Valid 9:16 CREATE topic language/);
     assert.match(comp, /data-testid="m811-history-created-at"/);
@@ -1354,7 +1354,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
-    assert.match(comp, /Valid 9:16 logic audit /);
+    assert.match(comp, /Valid 9:16 CREATE logic audit /);
     assert.match(comp, /needs review/);
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
     assert.match(comp, /Valid 9:16 logic/);
@@ -1399,7 +1399,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 warnings: \{item\.warnings\.length\}/);
     assert.match(comp, /item\.warnings[\s\S]*?\.map\(formatCreateWarningLabel\)/);
     assert.match(comp, /data-testid="m811-history-artifacts"/);
-    assert.match(comp, /Valid 9:16 job artifacts/);
+    assert.match(comp, /Valid 9:16 CREATE job artifacts/);
     assert.match(
       comp,
       /formatCreateValidationStatusLabel\(itemVideo\.validationStatus\)/
@@ -1548,6 +1548,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create history agent/logic/media titles name CREATE honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-agent-execution"/);
+    assert.match(comp, /Valid 9:16 CREATE full agent catalog/);
+    assert.match(comp, /Valid 9:16 CREATE partial agent catalog/);
+    assert.match(comp, /data-testid="m811-history-logic-audit"/);
+    assert.match(comp, /Valid 9:16 CREATE logic audit passed/);
+    assert.match(comp, /Valid 9:16 CREATE logic audit needs review/);
+    assert.match(comp, /data-testid="m811-history-artifacts"/);
+    assert.match(comp, /Valid 9:16 CREATE MP4 sha256:\$\{itemVideo\.sha256/);
+    assert.match(comp, /Valid 9:16 CREATE job artifacts/);
   });
 
   it("Create video-meta and output-path titles name CREATE artifact honesty", () => {

@@ -3020,8 +3020,8 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.agentExecution.allCatalogAgentsExecuted
-                                    ? "Valid 9:16 full agent catalog"
-                                    : "Valid 9:16 partial agent catalog",
+                                    ? "Valid 9:16 CREATE full agent catalog"
+                                    : "Valid 9:16 CREATE partial agent catalog",
                                   item.agentExecution.workflowId
                                     ? `workflow ${item.agentExecution.workflowId}`
                                     : null,
@@ -3052,8 +3052,8 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={
                                   item.agentExecution.logicAudit.passed
-                                    ? "Valid 9:16 logic audit passed"
-                                    : "Valid 9:16 logic audit needs review"
+                                    ? "Valid 9:16 CREATE logic audit passed"
+                                    : "Valid 9:16 CREATE logic audit needs review"
                                 }
                               >
                                 Valid 9:16 logic audit{" "}
@@ -3661,8 +3661,8 @@ export function M811AutonomousCreator() {
                             className="font-mono text-[11px] text-slate-500"
                             title={[
                               itemVideo
-                                ? `Valid 9:16 MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
-                                : "Valid 9:16 job artifacts",
+                                ? `Valid 9:16 CREATE MP4 sha256:${itemVideo.sha256.slice(0, 12)}`
+                                : "Valid 9:16 CREATE job artifacts",
                               itemVideo
                                 ? formatCreateValidationStatusLabel(itemVideo.validationStatus) ||
                                   itemVideo.validationStatus
