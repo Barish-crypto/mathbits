@@ -584,5 +584,6 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /formatCreateJobErrorMessage/);
     assert.match(comp, /no invalid Viral STEM artifact was released/);
+    assert.match(comp, /Viral STEM artifact/);
   });
 });

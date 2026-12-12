@@ -1736,7 +1736,8 @@ export function M811AutonomousCreator() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-800/80 pt-2.5 text-xs">
                         <span className="font-mono text-[11px] text-slate-500">
-                          {item.artifacts.length} verified artifact{item.artifacts.length === 1 ? "" : "s"}
+                          {item.artifacts.length} Viral STEM artifact
+                          {item.artifacts.length === 1 ? "" : "s"}
                           {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
                         </span>
                         {itemVideo ? (
