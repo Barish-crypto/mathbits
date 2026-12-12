@@ -437,13 +437,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/status"
     );
     assert.ok(status, "Expected autonomous-creator status route in OpenAPI catalog");
-    assert.match(status.summary, /Valid 9:16 job/i);
+    assert.match(status.summary, /Valid 9:16 CREATE/i);
     assert.match(status.summary, /createDefaults/);
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
     assert.match(status.summary, /cancelled/i);
     assert.match(status.summary, /total jobs/i);
-    assert.match(status.summary, /Recent Valid 9:16 jobs/);
+    assert.match(status.summary, /Recent Valid 9:16 CREATE/);
     assert.match(status.summary, /recent jobs window/i);
     assert.match(status.summary, /skillsAvailableCount/);
     assert.match(status.summary, /recentHistory/);
@@ -455,8 +455,8 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );
     assert.ok(create, "Expected autonomous-creator create route in OpenAPI catalog");
-    assert.match(create.summary, /Valid 9:16 job/i);
-    assert.match(create.summary, /Valid 9:16 job/);
+    assert.match(create.summary, /Valid 9:16 CREATE/i);
+    assert.match(create.summary, /Valid 9:16 CREATE job/);
     assert.match(create.summary, /voice\+music/i);
     assert.match(create.summary, /createDefaults/);
     assert.match(create.summary, /success and failure/i);
@@ -473,7 +473,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}"
     );
     assert.ok(jobGet);
-    assert.match(jobGet.summary, /Valid 9:16 job/i);
+    assert.match(jobGet.summary, /Valid 9:16 CREATE/i);
     assert.match(jobGet.summary, /music attribution/i);
     assert.match(jobGet.summary, /agentExecution/i);
     assert.match(jobGet.summary, /growth hashtags/i);
@@ -500,13 +500,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
     );
     assert.ok(jobCancel);
-    assert.match(jobCancel.summary, /Valid 9:16 job/i);
+    assert.match(jobCancel.summary, /Valid 9:16 CREATE/i);
     assert.match(jobCancel.summary, /CANCELLED|per-tenant/i);
     const jobRetry = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/retry"
     );
     assert.ok(jobRetry);
-    assert.match(jobRetry.summary, /Valid 9:16 job/i);
+    assert.match(jobRetry.summary, /Valid 9:16 CREATE/i);
     assert.match(jobRetry.summary, /bounded retries|RETRY_LIMIT/i);
     const jobVideo = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}/video"
