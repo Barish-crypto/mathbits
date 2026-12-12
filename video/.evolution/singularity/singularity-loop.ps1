@@ -1,6 +1,6 @@
-﻿# Singularity Real plan→apply loop (closed-loop ticks with reviewable diffs).
+# Singularity Real plan→apply loop (closed-loop ticks with reviewable diffs).
 # Reads config.json; stops when armed=false (kill switch). Hard rails unchanged.
-# Each tick: singularityCli.ts plan-apply → writes wave_diffs/*.md + *.patch.
+# Each tick: snapshot → plan-apply → tsc + fast/smoke tests → optional targeted revert → continue.
 param(
   [string]$VideoRoot = "C:/Project/video",
   [string]$ServerDir = ""
@@ -10,6 +10,7 @@ $singDir = Join-Path $VideoRoot ".evolution/singularity"
 $cfgPath = Join-Path $singDir "config.json"
 $loopPath = Join-Path $singDir "loop.json"
 $wavesPath = Join-Path $singDir "waves.jsonl"
+$checkpointPath = Join-Path $singDir "checkpoint.json"
 if (-not $ServerDir) { $ServerDir = Join-Path $VideoRoot "server" }
 
 function Read-Config {
@@ -30,6 +31,44 @@ function Append-Wave([hashtable]$row) {
   $line = ($row | ConvertTo-Json -Compress -Depth 6)
   $utf8 = New-Object System.Text.UTF8Encoding $false
   [System.IO.File]::AppendAllText($wavesPath, ($line + [Environment]::NewLine), $utf8)
+}
+
+function Write-Checkpoint([hashtable]$obj) {
+  Write-Utf8NoBom $checkpointPath ($obj | ConvertTo-Json -Depth 6)
+}
+
+function Run-Acceptance {
+  Push-Location $ServerDir
+  $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
+  $tscCode = $LASTEXITCODE
+  $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts src/m811/tiktokReadiness.test.ts src/m811/tiktokCoverUpload.test.ts 2>&1
+  $testCode = $LASTEXITCODE
+  Pop-Location
+  if ($tscCode -ne 0) {
+    return [pscustomobject]@{ Ok = $false; Stage = "tsc"; Output = ($tscRaw | Out-String) }
+  }
+  if ($testCode -ne 0) {
+    return [pscustomobject]@{ Ok = $false; Stage = "fast/smoke tests"; Output = ($testRaw | Out-String) }
+  }
+  return [pscustomobject]@{ Ok = $true; Stage = "ok"; Output = "" }
+}
+
+function Get-AttemptedFiles {
+  $p = Join-Path $singDir "latest_apply.json"
+  if (-not (Test-Path $p)) { return @() }
+  try { $d = Get-Content $p -Raw | ConvertFrom-Json } catch { return @() }
+  $files = @()
+  if ($d.PSObject.Properties.Name -contains "attemptedFiles") { $files += $d.attemptedFiles }
+  if ($d.PSObject.Properties.Name -contains "filesChanged") { $files += $d.filesChanged }
+  return $files | Where-Object { $_ } | Select-Object -Unique
+}
+
+function Test-IsKeepFile([string]$file) {
+  if ($file -like "*selfImproveRails.ts") { return $true }
+  if ($file -match "\.(test|spec)\.ts$") { return $true }
+  if ($file -match "(^|/)(README|config)\.(md|json)$") { return $true }
+  if ($file -like "*REVERT_NOTE*") { return $true }
+  return $false
 }
 
 # Dedupe: if another live loop owns loop.json, exit
@@ -115,6 +154,34 @@ while ($true) {
   $interval = [int]($cfg.intervalSeconds)
   if ($interval -lt 0) { $interval = 0 }
 
+  # Snapshot the pre-tick working tree so a bad tick can be partially reverted
+  # without committing/pushing and without losing valid rails/patches.
+  $snapshot = $null
+  $head = $null
+  $dirtyCount = 0
+  Push-Location $ServerDir
+  try {
+    $snapshot = (& git stash create 2>$null | Select-Object -First 1)
+    if (-not $snapshot) { $snapshot = (& git rev-parse HEAD) }
+    $head = (& git rev-parse HEAD)
+    $dirtyCount = @(git status --porcelain).Count
+  } catch {
+    $snapshot = $null
+    $head = $null
+  }
+  Pop-Location
+  if (-not $snapshot) { $snapshot = "HEAD" }
+  Write-Checkpoint @{
+    ts = (Get-Date).ToUniversalTime().ToString("o")
+    head = $head
+    snapshot = $snapshot
+    dirtyCount = $dirtyCount
+    intervalSeconds = $interval
+    improvementsPerWave = $cfg.improvementsPerWave
+    softBrakes = $false
+    model = $env:SINGULARITY_OLLAMA_MODEL
+  }
+
   Push-Location $ServerDir
   try {
     $planOut = & npx --yes tsx src/m811/singularityCli.ts plan-apply 2>&1 | Out-String
@@ -124,86 +191,126 @@ while ($true) {
   Pop-Location
 
   $now = (Get-Date).ToUniversalTime().ToString("o")
+  $acc = Run-Acceptance
+  $recovered = @()
 
-    # Post-apply acceptance: stop the loop instead of keeping a broken working tree.
-    Push-Location $ServerDir
-    $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
-    $tscCode = $LASTEXITCODE
-    $tscOut = ($tscRaw | Out-String)
-    Pop-Location
-    if ($tscCode -ne 0) {
-      Write-Output "singularity-loop acceptance failed (tsc):"
-      Write-Output $tscOut
-      Write-Loop @{
-        pid = $null
-        status = "stopped"
-        reason = "acceptance-failed"
-        profile = $cfg.profile
-        startedAt = $startedAt
-        stoppedAt = $now
-        lastWaveAt = $now
-        terminalHint = "acceptance failed: tsc"
-            }
-            Append-Wave @{
-              ts = $now
-              status = "ACCEPTANCE_FAILED"
-              summary = "plan-apply applied but tsc failed"
-              pid = $PID
-            }
-            exit 1
-          }
+  if (-not $acc.Ok) {
+    Write-Output "singularity-loop acceptance failed ($($acc.Stage)):"
+    Write-Output $acc.Output
 
+    # Try reverting one non-rail attempted file at a time, keeping valid rails/tests/docs.
+    $attempted = @(Get-AttemptedFiles)
+    $nonRails = @($attempted | Where-Object { -not (Test-IsKeepFile $_) })
+    $postBackup = Join-Path $singDir "post_tick_backup"
+    New-Item -ItemType Directory -Force -Path $postBackup | Out-Null
+
+    foreach ($file in $nonRails) {
+      $safe = ($file -replace '[\\/:*?"<>|]', '_')
+      $backup = Join-Path $postBackup $safe
+      try {
+        Copy-Item $file $backup -Force
+        Push-Location $ServerDir
+        & git checkout $snapshot -- $file 2>&1 | Out-Null
+        Pop-Location
+        $acc2 = Run-Acceptance
+        if ($acc2.Ok) {
+          $recovered += $file
+          Write-Output "recovered by reverting $file"
+          break
+        }
+        # Not the culprit; restore the post-tick version and try the next file.
+        Copy-Item $backup $file -Force
+      } catch {
+        Write-Output "recover attempt failed for $file : $($_.Exception.Message)"
+      }
+    }
+
+    if ($recovered.Count -eq 0) {
+      # Conservative fallback: revert all non-rail attempted files, keep rails, retest.
+      foreach ($file in $nonRails) {
+        try {
           Push-Location $ServerDir
-          $testRaw = & npx tsx --test src/m811/singularityConfig.test.ts src/m811/singularityEngine.test.ts src/m811/recursionBranches.test.ts src/m811/recursiveAgentImprove.test.ts src/m811/agentIntegration.test.ts src/m811/revenueMode.test.ts 2>&1
-          $testCode = $LASTEXITCODE
-          $testOut = ($testRaw | Out-String)
+          & git checkout $snapshot -- $file 2>&1 | Out-Null
           Pop-Location
-          if ($testCode -ne 0) {
-            Write-Output "singularity-loop acceptance failed (fast tests):"
-            Write-Output $testOut
-            Write-Loop @{
-              pid = $null
-              status = "stopped"
-              reason = "acceptance-failed"
-              profile = $cfg.profile
-              startedAt = $startedAt
-              stoppedAt = $now
-              lastWaveAt = $now
-              terminalHint = "acceptance failed: fast tests"
-            }
-            Append-Wave @{
-              ts = $now
-              status = "ACCEPTANCE_FAILED"
-              summary = "plan-apply applied but fast tests failed"
-              pid = $PID
-            }
-            exit 1
-          }
+        } catch {
+          Write-Output "fallback revert failed for $file : $($_.Exception.Message)"
+        }
+      }
+      $acc2 = Run-Acceptance
+      if ($acc2.Ok) {
+        $recovered = $nonRails
+        Write-Output "recovered by reverting all non-rail attempted files"
+      } else {
+        Write-Output "singularity-loop acceptance failed after recovery ($($acc2.Stage)):"
+        Write-Output $acc2.Output
+        Write-Loop @{
+          pid = $null
+          status = "stopped"
+          reason = "acceptance-failed"
+          profile = $cfg.profile
+          startedAt = $startedAt
+          stoppedAt = $now
+          lastWaveAt = $now
+          terminalHint = "acceptance failed: $($acc2.Stage) after recovery"
+        }
+        Append-Wave @{
+          ts = $now
+          status = "ACCEPTANCE_FAILED"
+          summary = "plan-apply applied but acceptance failed after recovery; stopped"
+          pid = $PID
+        }
+        exit 1
+      }
+    }
 
-          $reviewHint = "wave_diffs/LATEST_REVIEW.md"
-  Append-Wave @{
-    ts = $now
-    status = "TICK"
-    profile = $cfg.profile
-    summary = "plan→apply tick (review: $reviewHint)"
-    pid = $PID
+    Write-Loop @{
+      pid = $PID
+      status = "running"
+      reason = "recovered-acceptance-failure"
+      profile = $cfg.profile
+      startedAt = $startedAt
+      stoppedAt = $null
+      lastWaveAt = $now
+      intervalSeconds = $cfg.intervalSeconds
+      improvementsPerWave = $cfg.improvementsPerWave
+      softBrakes = $false
+      terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
+      reviewPath = "wave_diffs/LATEST_REVIEW.md"
+    }
+    Append-Wave @{
+      ts = $now
+      status = "RECOVERED"
+      profile = $cfg.profile
+      summary = "reverted for acceptance: $($recovered -join '; ')"
+      pid = $PID
+    }
+    Write-Output "singularity-loop recovered; continuing with $($recovered.Count) reverted file(s)"
+  } else {
+    $reviewHint = "wave_diffs/LATEST_REVIEW.md"
+    Append-Wave @{
+      ts = $now
+      status = "TICK"
+      profile = $cfg.profile
+      summary = "plan→apply tick (review: $reviewHint)"
+      pid = $PID
+    }
+    Write-Loop @{
+      pid = $PID
+      status = "running"
+      reason = "plan-apply-with-wave-diffs"
+      profile = $cfg.profile
+      startedAt = $startedAt
+      stoppedAt = $null
+      lastWaveAt = $now
+      intervalSeconds = $cfg.intervalSeconds
+      improvementsPerWave = $cfg.improvementsPerWave
+      softBrakes = $false
+      terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
+      reviewPath = $reviewHint
+      lastPlanSnippet = $(if ($planOut.Length -gt 240) { $planOut.Substring(0, 240) } else { $planOut })
+    }
+    Write-Output "plan-apply tick ok at $now"
   }
-  Write-Loop @{
-    pid = $PID
-    status = "running"
-    reason = "plan-apply-with-wave-diffs"
-    profile = $cfg.profile
-    startedAt = $startedAt
-    stoppedAt = $null
-    lastWaveAt = $now
-    intervalSeconds = $cfg.intervalSeconds
-    improvementsPerWave = $cfg.improvementsPerWave
-    softBrakes = $false
-    terminalHint = "kill: tạm dừng / pause / stop singularity / stop loop"
-    reviewPath = $reviewHint
-    lastPlanSnippet = $(if ($planOut.Length -gt 240) { $planOut.Substring(0, 240) } else { $planOut })
-  }
-  Write-Output "plan-apply tick ok at $now"
 
   Start-Sleep -Seconds $interval
 }
