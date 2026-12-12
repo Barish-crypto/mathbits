@@ -2713,7 +2713,7 @@ export function M811AutonomousCreator() {
                 Viral STEM · {statusData?.recentHistory.length ?? 0} recent jobs
               </span>
               <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-800/90 bg-slate-900/70 px-3 py-1 text-xs text-slate-300 group-hover:border-cyan-500/40 group-hover:text-cyan-200 transition">
-                <span>View Viral STEM gallery</span>
+                <span>View Valid 9:16 job gallery</span>
                 <span
                   aria-hidden="true"
                   className="inline-block transition-transform duration-200 group-open:rotate-180"
