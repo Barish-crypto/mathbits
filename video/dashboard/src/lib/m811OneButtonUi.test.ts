@@ -516,7 +516,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", true),
-      /Viral STEM pool needed rotation.*for this job/
+      /Valid 9:16 pool needed rotation.*for this job/
     );
     assert.match(
       formatCreateJobErrorMessage("TOPIC_POOL_EXHAUSTED: all done", false),
@@ -528,7 +528,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("MP4 render/validation failed: boom", true, "VIDEO_RENDER_FAILED"),
-      /MP4 render\/validation failed.*Valid 9:16 job with Voice \+ Music/
+      /MP4 render\/validation failed.*Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("Grok Vision QA BLOCKED: dark", true, "GROK_VISION_QA_BLOCKED"),
@@ -548,19 +548,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("limit", true, "M811_RETRY_LIMIT_EXCEEDED"),
-      /Viral STEM job retry limit reached/
+      /Valid 9:16 job retry limit reached/
     );
     assert.match(
       formatCreateJobErrorMessage("gen failed", true, "CORE_GENERATION_FAILED"),
-      /core generation failed.*Valid 9:16 job with Voice \+ Music/
+      /core generation failed.*Voice \+ Music/
     );
     assert.match(
       formatCreateJobErrorMessage("", true, "AUTONOMOUS_EXECUTION_FAILED"),
-      /Viral STEM job failed during pipeline execution/
+      /Valid 9:16 job failed during pipeline execution/
     );
     assert.match(
       formatCreateJobErrorMessage("stage boom", true, "AUTONOMOUS_EXECUTION_FAILED"),
-      /Viral STEM job failed: stage boom/
+      /Valid 9:16 job failed: stage boom/
     );
     assert.match(
       formatCreateJobErrorMessage("nope", true, "M811_RETRY_NOT_ALLOWED"),
@@ -568,19 +568,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("missing", true, "M811_JOB_NOT_FOUND"),
-      /Viral STEM job was not found.*press CREATE for a new job/
+      /Valid 9:16 job was not found.*press CREATE for a new job/
     );
     assert.match(
       formatCreateJobErrorMessage("bad art", true, "M811_VIDEO_NOT_AVAILABLE"),
-      /missing or Invalid — press CREATE for a fresh Valid 9:16 job/
+      /missing or Invalid — press CREATE for a fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("gone", true, "M811_ARTIFACT_INVALID_OR_MISSING"),
-      /fresh Valid 9:16 job/
+      /fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("blocked", true, "UNIFIED_VERIFICATION_BLOCKED"),
-      /Viral STEM Content Verifier blocked release.*fresh job/
+      /Valid 9:16 Content Verifier blocked release.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("export boom", true, "EXPORT_PACKAGE_FAILED"),
@@ -588,7 +588,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("cancelled by request", true, "CANCELLED_BY_REQUEST"),
-      /Viral STEM job was cancelled.*ready for a new job/
+      /Valid 9:16 job was cancelled.*ready for a new job/
     );
     assert.equal(formatCreateTopicSourceLabel("CONFIGURED_SERIES"), "Viral STEM curated");
     assert.equal(formatCreateTopicSourceLabel("AUTONOMOUS_CURATED_CATALOG"), "Viral STEM catalog");
@@ -893,7 +893,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(labels, /ACTIVE_LOCK_DEDUP/);
     assert.match(labels, /IDEMPOTENCY_REPLAY/);
-    assert.match(labels, /Viral STEM Valid 9:16 job is already running/);
+    assert.match(labels, /Valid 9:16 job is already running/);
     assert.match(labels, /existing Valid 9:16 job/);
   });
 

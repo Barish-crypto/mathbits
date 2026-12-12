@@ -639,60 +639,60 @@ export function formatCreateJobErrorMessage(
   const hay = `${c} ${raw}`;
   if (/TOPIC_POOL_EXHAUSTED/i.test(hay)) {
     if (preferViralFormats !== false) {
-      return "Viral STEM pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
+      return "Valid 9:16 pool needed rotation — curated myth / quiz / number topics were already produced for this job.";
     }
     return "Topic pool exhausted — add topics to USER_TOPIC_QUEUE before the next CREATE job.";
   }
   if (/QUALITY_GATE_BLOCKED/i.test(hay) || /MISSING_QUALITY_REPORT/i.test(hay)) {
-    return "Viral STEM M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
+    return "Valid 9:16 M8.8 quality gate blocked this job's release — no Invalid MP4 was published.";
   }
   if (/SUBTITLE_COMPOUND_UNRESOLVED/i.test(hay)) {
-    return "Viral STEM subtitle compound issue could not be auto-repaired — this job stopped before release.";
+    return "Valid 9:16 subtitle compound issue could not be auto-repaired — this job stopped before release.";
   }
   if (/VIDEO_RENDER_FAILED/i.test(hay) || /MP4 render\/validation failed/i.test(raw)) {
-    return "Viral STEM MP4 render/validation failed — press CREATE to retry this Valid 9:16 job with Voice + Music.";
+    return "Valid 9:16 MP4 render/validation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
-    return "Viral STEM visual QA blocked this job — review findings, then press CREATE for a fresh job.";
+    return "Valid 9:16 visual QA blocked this job — review findings, then press CREATE for a fresh job.";
   }
   if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
-    return "Viral STEM recovered after a backend restart — press CREATE to start a fresh job.";
+    return "Valid 9:16 recovered after a backend restart — press CREATE to start a fresh job.";
   }
   if (/AUTONOMOUS_EXECUTION_FAILED/i.test(hay)) {
     return raw
-      ? `Viral STEM job failed: ${raw}`
-      : "Viral STEM job failed during pipeline execution — press CREATE to retry.";
+      ? `Valid 9:16 job failed: ${raw}`
+      : "Valid 9:16 job failed during pipeline execution — press CREATE to retry.";
   }
   if (/M811_TENANT_LOCK_BUSY|TENANT_LOCK_BUSY/i.test(hay)) {
-    return "Another Viral STEM Valid 9:16 job is already running for this account — wait for it to finish, then press CREATE.";
+    return "Another Valid 9:16 job is already running for this account — wait for it to finish, then press CREATE.";
   }
   if (/M811_RETRY_LIMIT_EXCEEDED|RETRY_LIMIT_EXCEEDED/i.test(hay)) {
-    return "Viral STEM job retry limit reached — press CREATE for a fresh job instead of retrying this one.";
+    return "Valid 9:16 job retry limit reached — press CREATE for a fresh job instead of retrying this one.";
   }
   if (/M811_RETRY_NOT_ALLOWED|RETRY_NOT_ALLOWED/i.test(hay)) {
-    return "This Viral STEM job cannot be retried from its current state — press CREATE for a new job.";
+    return "This Valid 9:16 job cannot be retried from its current state — press CREATE for a new job.";
   }
   if (/CORE_GENERATION_FAILED/i.test(hay)) {
-    return "Viral STEM core generation failed — press CREATE to retry this Valid 9:16 job with Voice + Music.";
+    return "Valid 9:16 core generation failed — press CREATE to retry this job with Voice + Music.";
   }
   if (/M811_JOB_NOT_FOUND|JOB_NOT_FOUND/i.test(hay)) {
-    return "Viral STEM job was not found — it may have been removed; press CREATE for a new job.";
+    return "Valid 9:16 job was not found — it may have been removed; press CREATE for a new job.";
   }
   if (
     /M811_ARTIFACT_NOT_FOUND|M811_ARTIFACT_INVALID|M811_ARTIFACT_INVALID_OR_MISSING|M811_VIDEO_NOT_AVAILABLE/i.test(
       hay
     )
   ) {
-    return "Viral STEM artifact is missing or Invalid — press CREATE for a fresh Valid 9:16 job.";
+    return "Valid 9:16 artifact is missing or Invalid — press CREATE for a fresh job.";
   }
   if (/UNIFIED_VERIFICATION_BLOCKED|CONTENT_VERIFIER_BLOCKED/i.test(hay)) {
-    return "Viral STEM Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
+    return "Valid 9:16 Content Verifier blocked release — review verifier issues, then press CREATE for a fresh job.";
   }
   if (/EXPORT_PACKAGE_FAILED|OFFLINE_PACKAGE_FAILED/i.test(hay)) {
-    return "Viral STEM export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
+    return "Valid 9:16 export packaging failed — Valid MP4 preview may still be available; press CREATE to retry this job.";
   }
   if (/CANCELLED_BY_REQUEST|JOB_CANCELLED/i.test(hay) || /^cancelled by request/i.test(raw)) {
-    return "Viral STEM job was cancelled — press CREATE when ready for a new job.";
+    return "Valid 9:16 job was cancelled — press CREATE when ready for a new job.";
   }
   if (!raw) return raw;
   return raw;
