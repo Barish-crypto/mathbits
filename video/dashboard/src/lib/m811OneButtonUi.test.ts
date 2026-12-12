@@ -464,6 +464,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create idle ready hint names Viral STEM Voice + Music", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
+    assert.match(comp, /Viral STEM ready · press/);
     assert.match(comp, /Viral STEM 9:16 \(Voice \+ Music\)/);
     assert.match(comp, /Viral STEM done/);
     assert.match(comp, /next myth \/ quiz \/ number/);
@@ -477,6 +478,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /one-button Viral STEM Voice \+ Music flow/);
     assert.doesNotMatch(comp, /All Studios & Modules/);
     assert.doesNotMatch(comp, /legacy studios/i);
+    const nav = readSrc("lib/navGroups.ts");
+    assert.match(nav, /Viral STEM Home/);
+    assert.match(nav, /Viral STEM Create/);
+    assert.match(nav, /Viral STEM Create Reel/);
+    assert.doesNotMatch(nav, /label: "Create Viral Reel"/);
   });
 
   it("Create ambers audio UI when voice falls back and updates CREATE aria-label", () => {
@@ -496,7 +502,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create failure copy names Viral STEM rerun", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /fresh Viral STEM run/);
+    assert.match(comp, /This Viral STEM failure is recoverable/);
+    assert.match(comp, /fresh run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
   });
 
@@ -688,8 +695,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateJobErrorMessage/);
     assert.match(comp, /currentJob\.error\.code/);
     assert.match(comp, /item\.error\.code/);
-    assert.match(comp, /no invalid Viral STEM artifact was released/);
+    assert.match(comp, /no invalid artifact was released/);
     assert.match(comp, /Viral STEM artifact/);
+    assert.match(comp, /Viral STEM finding/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

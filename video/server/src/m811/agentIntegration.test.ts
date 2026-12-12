@@ -441,6 +441,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(status.summary, /createDefaults/);
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
+    assert.match(status.summary, /cancelled/i);
     const create = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/create"
     );

@@ -959,7 +959,7 @@ export function M811AutonomousCreator() {
                     </>
                   ) : (
                     <>
-                      Ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      Viral STEM ready · press <strong className="text-white">CREATE</strong> or{" "}
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
@@ -1214,8 +1214,8 @@ export function M811AutonomousCreator() {
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
-                  ? "This failure is recoverable. Click CREATE when ready to start a fresh Viral STEM run."
-                  : "Blocked by mandatory safety or M8.8 quality gate — no invalid Viral STEM artifact was released."}
+                  ? "This Viral STEM failure is recoverable. Click CREATE when ready to start a fresh run."
+                  : "Blocked by mandatory Viral STEM safety or M8.8 quality gate — no invalid artifact was released."}
               </p>
             </div>
           )}
@@ -1438,7 +1438,7 @@ export function M811AutonomousCreator() {
                           {currentJob.grokVisionQa.model}
                         </span>
                         <span className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300">
-                          {currentJob.grokVisionQa.findings.length} finding
+                          {currentJob.grokVisionQa.findings.length} Viral STEM finding
                           {currentJob.grokVisionQa.findings.length === 1 ? "" : "s"}
                           {currentJob.grokVisionQa.findings.length > 0
                             ? ` (H:${currentJob.grokVisionQa.highCount} M:${currentJob.grokVisionQa.mediumCount} L:${currentJob.grokVisionQa.lowCount})`

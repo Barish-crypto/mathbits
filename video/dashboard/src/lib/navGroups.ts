@@ -4,16 +4,16 @@ export type NavLink = { href: string; label: string };
 
 /** Primary navigation — only active M8.11 routes. */
 export const PRIMARY: NavLink[] = [
-  { href: "/", label: "Home" },
-  { href: "/create", label: "Create" },
+  { href: "/", label: "Viral STEM Home" },
+  { href: "/create", label: "Viral STEM Create" },
 ];
 
 /** @deprecated alias kept for backwards compatibility. */
 export const DISCOVER: NavLink[] = PRIMARY;
 
 export const STUDIO_MODULE_NAV: NavLink[] = [
-  { href: "/", label: "Home" },
-  { href: "/create", label: "Create" },
+  { href: "/", label: "Viral STEM Home" },
+  { href: "/create", label: "Viral STEM Create" },
 ];
 
 export const MORE_MODULES_NAV: NavLink[] = [];
@@ -38,7 +38,7 @@ export const QUICK_ACCESS_HUB: QuickAccessHubItem[] = [
   },
   {
     href: "/create",
-    label: "Create Viral Reel",
+    label: "Viral STEM Create Reel",
     category: "Pipeline",
     description: "Launch zero-config Viral STEM 9:16 production (Voice + Music default)",
   },
