@@ -1615,6 +1615,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /stripeConnected/);
     assert.match(comp, /data-testid="m811-revenue-next-actions"/);
     assert.match(comp, /revenueStatus\.nextActions/);
+    assert.match(comp, /CREATE next action:/);
+    assert.match(comp, /more CREATE actions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
   });
