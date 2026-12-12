@@ -1550,6 +1550,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create video-meta and output-path titles name CREATE artifact honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-video-meta"/);
+    assert.match(comp, /Valid 9:16 CREATE MP4 sha256:/);
+    assert.match(comp, /data-testid="m811-output-path"/);
+    assert.match(comp, /Valid 9:16 CREATE job \$\{currentJob\.jobId\}/);
+  });
+
   it("Create gallery recent-count and topic-source titles name CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-gallery-recent-count"/);

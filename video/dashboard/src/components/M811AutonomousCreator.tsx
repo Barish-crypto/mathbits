@@ -2518,7 +2518,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-video-meta"
                         className="font-mono text-slate-400"
                         title={[
-                          `Valid 9:16 MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
+                          `Valid 9:16 CREATE MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
                           formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
                             videoArtifact.validationStatus,
                           typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
@@ -2664,8 +2664,8 @@ export function M811AutonomousCreator() {
                   className="font-mono text-cyan-300 break-all"
                   title={
                     videoArtifact
-                      ? `Valid 9:16 job ${currentJob.jobId} · sha256:${videoArtifact.sha256.slice(0, 12)}`
-                      : `Valid 9:16 job ${currentJob.jobId}`
+                      ? `Valid 9:16 CREATE job ${currentJob.jobId} · sha256:${videoArtifact.sha256.slice(0, 12)}`
+                      : `Valid 9:16 CREATE job ${currentJob.jobId}`
                   }
                 >
                   server/data/m811_autonomous/artifacts/{currentJob.jobId}/
