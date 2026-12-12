@@ -1463,7 +1463,7 @@ export function M811AutonomousCreator() {
                   title={`Valid 9:16 CREATE M8.8 ${
                     formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
                     currentJob.quality.releaseDecision
-                  } · warnings ${currentJob.quality.warningCount}`}
+                  } · CREATE warnings ${currentJob.quality.warningCount}`}
                 >
                   Valid 9:16 CREATE M8.8 ·{" "}
                   {formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
@@ -1835,8 +1835,10 @@ export function M811AutonomousCreator() {
                             className="text-[11px] opacity-90"
                           >
                             Valid 9:16 CREATE tracks:{" "}
-                            {currentJob.audioSubtitleStatus.narrationTracks} narration ·{" "}
-                            {currentJob.audioSubtitleStatus.subtitleCues} subtitle cues
+                            {currentJob.audioSubtitleStatus.narrationTracks} CREATE
+                            narration ·{" "}
+                            {currentJob.audioSubtitleStatus.subtitleCues} CREATE
+                            subtitle cues
                             {formatCreateAudioStatusLabel(
                               currentJob.audioSubtitleStatus.status
                             )
@@ -1848,11 +1850,11 @@ export function M811AutonomousCreator() {
                             currentJob.audioSubtitleStatus.audioMode &&
                             currentJob.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                               currentJob.audioSubtitleStatus.audioMode.toLowerCase()
-                              ? ` · requested ${
+                              ? ` · CREATE requested ${
                                   formatCreateAudioModeLabel(
                                     currentJob.audioSubtitleStatus.requestedAudioMode
                                   ) || currentJob.audioSubtitleStatus.requestedAudioMode
-                                } → got ${
+                                } → CREATE got ${
                                   formatCreateAudioModeLabel(
                                     currentJob.audioSubtitleStatus.audioMode
                                   ) || currentJob.audioSubtitleStatus.audioMode
@@ -1869,7 +1871,7 @@ export function M811AutonomousCreator() {
                       >
                         <p>
                           <strong>Valid 9:16 CREATE music:</strong>{" "}
-                          {currentJob.musicAttribution.title || "Untitled"}
+                          {currentJob.musicAttribution.title || "Untitled CREATE track"}
                           {currentJob.musicAttribution.author
                             ? ` · ${currentJob.musicAttribution.author}`
                             : ""}
@@ -3002,9 +3004,9 @@ export function M811AutonomousCreator() {
                                 title={`Valid 9:16 CREATE gallery M8.8 ${
                                   formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
                                   item.quality.releaseDecision
-                                } · warnings ${item.quality.warningCount}${
+                                } · CREATE warnings ${item.quality.warningCount}${
                                   Number.isFinite(item.quality.evidenceCoverage)
-                                    ? ` · evidence ${
+                                    ? ` · CREATE evidence ${
                                         item.quality.evidenceCoverage <= 1
                                           ? Math.round(item.quality.evidenceCoverage * 100)
                                           : Math.round(item.quality.evidenceCoverage)
@@ -3350,7 +3352,7 @@ export function M811AutonomousCreator() {
                               data-testid="m811-history-audio-tracks"
                               className="rounded-md border border-indigo-800/40 bg-indigo-950/30 px-2 py-0.5 text-indigo-200/80"
                               title={[
-                                "Valid 9:16 CREATE narration tracks and subtitle cues",
+                                "Valid 9:16 CREATE narration tracks and CREATE subtitle cues",
                                 formatCreateAudioStatusLabel(
                                   item.audioSubtitleStatus.status
                                 ),
@@ -3358,11 +3360,11 @@ export function M811AutonomousCreator() {
                                 item.audioSubtitleStatus.audioMode &&
                                 item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                                   item.audioSubtitleStatus.audioMode.toLowerCase()
-                                  ? `requested ${
+                                  ? `CREATE requested ${
                                       formatCreateAudioModeLabel(
                                         item.audioSubtitleStatus.requestedAudioMode
                                       ) || item.audioSubtitleStatus.requestedAudioMode
-                                    } → got ${
+                                    } → CREATE got ${
                                       formatCreateAudioModeLabel(
                                         item.audioSubtitleStatus.audioMode
                                       ) || item.audioSubtitleStatus.audioMode
@@ -3373,8 +3375,8 @@ export function M811AutonomousCreator() {
                                 .join(" · ")}
                             >
                               Valid 9:16 CREATE audio:{" "}
-                              {item.audioSubtitleStatus.narrationTracks} narr ·{" "}
-                              {item.audioSubtitleStatus.subtitleCues} cues
+                              {item.audioSubtitleStatus.narrationTracks} CREATE narr ·{" "}
+                              {item.audioSubtitleStatus.subtitleCues} CREATE cues
                               {formatCreateAudioStatusLabel(
                                 item.audioSubtitleStatus.status
                               )
@@ -3386,11 +3388,11 @@ export function M811AutonomousCreator() {
                               item.audioSubtitleStatus.audioMode &&
                               item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
                                 item.audioSubtitleStatus.audioMode.toLowerCase()
-                                ? ` · requested ${
+                                ? ` · CREATE requested ${
                                     formatCreateAudioModeLabel(
                                       item.audioSubtitleStatus.requestedAudioMode
                                     ) || item.audioSubtitleStatus.requestedAudioMode
-                                  } → got ${
+                                  } → CREATE got ${
                                     formatCreateAudioModeLabel(
                                       item.audioSubtitleStatus.audioMode
                                     ) || item.audioSubtitleStatus.audioMode

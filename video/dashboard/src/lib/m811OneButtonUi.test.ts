@@ -1182,6 +1182,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
     assert.match(comp, /Valid 9:16 CREATE M8\.8 ·/);
+    assert.match(comp, /CREATE warnings \$\{currentJob\.quality\.warningCount\}/);
     assert.match(
       comp,
       /formatCreateReleaseDecisionLabel\(currentJob\.quality\.releaseDecision\)/
@@ -1738,7 +1739,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 CREATE audio mode for this gallery job \(Voice\+Music or Music Only\)/
     );
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
-    assert.match(comp, /Valid 9:16 CREATE narration tracks and subtitle cues/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE narration tracks and CREATE subtitle cues/
+    );
+    assert.match(comp, /CREATE narr ·/);
+    assert.match(comp, /CREATE cues/);
+    assert.match(comp, /CREATE requested \$\{/);
+    assert.match(comp, /CREATE got \$\{/);
+    assert.match(comp, /CREATE warnings \$\{item\.quality\.warningCount\}/);
+    assert.match(comp, /CREATE evidence \$\{/);
+    assert.match(comp, /Untitled CREATE track/);
   });
 
   it("Create history vision-qa and paid-policy titles name CREATE honesty", () => {
