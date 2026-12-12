@@ -427,6 +427,11 @@ export function M811AutonomousCreator() {
       const res = await fetch("/api/v1/autonomous-creator/status", { cache: "no-store" });
       if (res.status === 429) {
         pollBackoffUntilRef.current = Date.now() + 5000;
+        setSystemNotice({
+          tone: "info",
+          message:
+            "Viral STEM Create status is rate-limited — pausing polls for a few seconds.",
+        });
         return;
       }
       let json: { success?: boolean; data?: M811StatusPayload; error?: { message?: string } } = {};
@@ -438,12 +443,19 @@ export function M811AutonomousCreator() {
         );
       }
       if (!res.ok || !json.success || !json.data) {
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(
+            "Viral STEM Create status requires sign-in — refresh the session, then reload /create."
+          );
+        }
         if (res.status === 502 || res.status === 503 || res.status === 504) {
           throw new Error(
             `Viral STEM Create status API is temporarily unavailable (HTTP ${res.status}).`
           );
         }
-        throw new Error(json.error?.message || `Status unavailable (HTTP ${res.status})`);
+        throw new Error(
+          json.error?.message || `Viral STEM Create status unavailable (HTTP ${res.status}).`
+        );
       }
       setStatusData(json.data);
       setSystemNotice((prev) => (prev?.tone === "info" ? prev : null));
@@ -477,10 +489,33 @@ export function M811AutonomousCreator() {
         });
         if (res.status === 429) {
           pollBackoffUntilRef.current = Date.now() + 5000;
+          setSystemNotice({
+            tone: "info",
+            message:
+              "Viral STEM Create job poll is rate-limited — pausing for a few seconds.",
+          });
           return;
         }
-        const json = (await res.json()) as { success?: boolean; data?: M811AutonomousJob; error?: { message?: string } };
-        if (!res.ok || !json.success || !json.data) return;
+        let json: { success?: boolean; data?: M811AutonomousJob; error?: { message?: string } } = {};
+        try {
+          json = (await res.json()) as typeof json;
+        } catch {
+          setSystemNotice({
+            tone: "error",
+            message: `Viral STEM Create job poll returned a non-JSON response (HTTP ${res.status}).`,
+          });
+          return;
+        }
+        if (!res.ok || !json.success || !json.data) {
+          if (res.status === 401 || res.status === 403) {
+            setSystemNotice({
+              tone: "error",
+              message:
+                "Viral STEM Create job poll requires sign-in — refresh the session, then reload /create.",
+            });
+          }
+          return;
+        }
         setCurrentJob(json.data);
         setSystemNotice((prev) => (prev?.tone === "info" ? prev : null));
         if (!ACTIVE_STATES.has(json.data.state)) {
@@ -569,12 +604,19 @@ export function M811AutonomousCreator() {
             "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
           );
         }
+        if (res.status === 401 || res.status === 403) {
+          throw new Error(
+            "Viral STEM Create requires sign-in — refresh the session, then press CREATE again."
+          );
+        }
         if (res.status === 502 || res.status === 503 || res.status === 504) {
           throw new Error(
             `Viral STEM Create API is temporarily unavailable (HTTP ${res.status}). Retry CREATE shortly.`
           );
         }
-        throw new Error(json.error?.message || `Creation request failed (HTTP ${res.status})`);
+        throw new Error(
+          json.error?.message || `Viral STEM Create request failed (HTTP ${res.status}).`
+        );
       }
       setCurrentJob(json.data.job);
       if (json.data.createDefaults) {
@@ -593,7 +635,7 @@ export function M811AutonomousCreator() {
               ? "A Viral STEM create is already running — continuing that job (no duplicate started)."
               : reason === "IDEMPOTENCY_REPLAY"
                 ? "Replayed the same CREATE request — showing the existing Viral STEM job."
-                : `Create deduplicated (${reason || "existing job"}).`,
+                : `Viral STEM Create deduplicated (${reason || "existing job"}).`,
         });
       } else {
         setSystemNotice(null);
@@ -1308,7 +1350,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        N/A
+                        Viral STEM · N/A
                       </span>
                     )}
                   </div>
@@ -1362,7 +1404,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        SKIPPED
+                        Viral STEM · SKIPPED
                       </span>
                     )}
                   </div>
@@ -1381,7 +1423,8 @@ export function M811AutonomousCreator() {
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">
-                        {currentJob.grokVisionQa.reviewerSummary || "No summary provided."}
+                        {currentJob.grokVisionQa.reviewerSummary ||
+                          "Viral STEM Vision QA returned no summary."}
                       </p>
                     </>
                   ) : (

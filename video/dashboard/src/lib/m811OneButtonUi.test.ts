@@ -517,6 +517,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /res\.status === 429/);
     assert.match(comp, /CREATE is rate-limited/);
     assert.match(comp, /Viral STEM Create again/);
+    assert.match(comp, /Viral STEM Create status is rate-limited/);
+    assert.match(comp, /Viral STEM Create job poll is rate-limited/);
   });
 
   it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
@@ -524,6 +526,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /res\.status === 502 \|\| res\.status === 503 \|\| res\.status === 504/);
     assert.match(comp, /temporarily unavailable/);
     assert.match(comp, /Retry CREATE shortly/);
+  });
+
+  it("Create maps HTTP 401/403 to Viral STEM sign-in notices", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /res\.status === 401 \|\| res\.status === 403/);
+    assert.match(comp, /Viral STEM Create requires sign-in/);
+    assert.match(comp, /Viral STEM Create status requires sign-in/);
+    assert.match(comp, /Viral STEM Create job poll requires sign-in/);
+    assert.match(comp, /Viral STEM Create request failed/);
+    assert.match(comp, /Viral STEM · N\/A/);
+    assert.match(comp, /Viral STEM · SKIPPED/);
   });
 
   it("Create maintenance and submitting feedback name Viral STEM Create", () => {
