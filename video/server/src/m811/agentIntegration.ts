@@ -752,6 +752,20 @@ export class M811AgentSession {
             ? `titleLen=${meta.title.length}, validUniqueHashtags=${meta.hashtags.length}`
             : `titleLen=${meta.title.length}, hashtags=${meta.hashtags.join(",")}`,
       });
+      // 5b. Viral format hashtag mix (myth/quiz/number STEMViral markers)
+      if (isViralContentFormat(viralFormat)) {
+        const tagAudit = buildViralFormatQaChecks({
+          contentFormat: viralFormat,
+          hashtags: meta.hashtags,
+        }).find((c) => c.checkType === "viral_hashtag_mix");
+        if (tagAudit) {
+          checks.push({
+            checkId: "viral_hashtag_mix",
+            passed: tagAudit.passed,
+            details: tagAudit.details,
+          });
+        }
+      }
     }
 
     // 6. Scientific fact-check (appended when QAInspector detected High-severity scientific issues)

@@ -1270,6 +1270,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         userId: "owner-viral-tag-audit",
         warnings,
       });
+      await session.runManager({
+        topic: "ISS Microgravity Myth",
+        language: "vi",
+        durationTargetSec: 18,
+      });
       await session.runGrowthOptimizer({ topic: "ISS Microgravity Myth", language: "vi" });
       const tags = session.buildSummary().growthMetadata?.hashtags ?? [];
       assert.ok(tags.some((t) => /LamTuongVsSuThat|STEMViral/i.test(t)), `Expected viral myth tags, got ${tags.join(",")}`);
@@ -1277,6 +1282,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         !warnings.some((w) => /Viral hashtag mix/i.test(w)),
         `Unexpected hashtag-mix warning: ${warnings.join(" | ")}`
       );
+      const audit = session.buildSummary().logicAudit;
+      const mix = audit?.checks.find((c) => c.checkId === "viral_hashtag_mix");
+      assert.ok(mix, "Expected viral_hashtag_mix in logic audit after growth");
+      assert.equal(mix!.passed, true, mix!.details);
     } finally {
       if (prev === undefined) delete process.env.AGENT_LLM;
       else process.env.AGENT_LLM = prev;
