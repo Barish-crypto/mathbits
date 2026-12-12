@@ -1580,6 +1580,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
       },
     ],
   },
+  {
+    id: "swallow_spiders_myth",
+    match:
+      /swallow\s*(?:eight|8)\s*spiders|8\s*spiders?\s*(?:a\s*)?year|nu[oố]t\s*8\s*nh[eệ]n|nh[eệ]n.*(?:ng[uủ]|ngủ)|spiders?\s*myth/i,
+    domain: "biology",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Nuốt 8 nhện mỗi năm?", "SAI — tin đồn đô thị!"],
+    hookNarration: "Nuốt 8 nhện/năm? SAI!",
+    keyFormula:
+      "KEY: Không có bằng chứng quan sát/thống kê  |  Nguồn lan truyền: thư điện tử chuỗi thập niên 1990 (tin đồn đô thị)",
+    statPills: [["NGUỒN", "Tin đồn đô thị"], ["BẰNG CHỨNG", "0 nghiên cứu"], ["NHỆN", "Tránh người"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: mỗi người nuốt 8 nhện khi ngủ mỗi năm?",
+        purpose:
+          "Tin đồn lan trên thư điện tử khẳng định con số cố định — không xuất phát từ nghiên cứu sinh học có kiểm chứng.",
+        script:
+          "Nuốt 8 nhện/năm? SAI! Không có khảo sát hay thí nghiệm nào đếm được '8 nhện/người/năm' — đây là tin đồn đô thị trên mạng!",
+        cards: [
+          "Lầm tưởng: con số '8' nghe cụ thể nên dễ tin",
+          "Lan truyền mạnh qua thư điện tử chuỗi thập niên 1990",
+          "Không có bài phản biện chuyên gia xác nhận tần suất đó",
+        ],
+      },
+      {
+        title: "2. Cơ chế: giác quan + hành vi tránh của nhện",
+        purpose:
+          "Nhện cảm nhận rung động và không khí; miệng người thở và cử động — giường không phải nơi săn mồi lý tưởng.",
+        script:
+          "Nhện săn bằng rung động và tránh vật lớn chuyển động. Bạn thở, nuốt nước bọt, trở mình — đó không phải chỗ nhện thích chui vào!",
+        cards: [
+          "Nhiều nhện cảm nhận rung động qua mạng và chân",
+          "Động vật nhỏ thường tránh động vật lớn hơn",
+          "Giường khô thoáng ít phù hợp làm bãi săn",
+        ],
+      },
+      {
+        title: "3. Đời thường: phân biệt tin đồn với bằng chứng",
+        purpose:
+          "Con số cụ thể không thay bằng chứng; hãy kiểm tra nguồn trước khi chia sẻ lầm tưởng khoa học.",
+        script:
+          "Khoa học cần nguồn và phương pháp. Thấy con số tròn trên mạng — hãy hỏi: ai đo, đo thế nào, mẫu bao nhiêu? Đừng nuốt tin đồn như nuốt nhện!",
+        cards: [
+          "Tin đồn đô thị khác dữ liệu đã kiểm chứng",
+          "Con số tròn thường là dấu hiệu tin đồn",
+          "Kiểm tra nguồn trước khi đăng lại",
+        ],
+      },
+    ],
+  },
 
   // ── QUIZ REVEAL VIRAL FORMAT ─────────────────────────────────────────────────────────
   {

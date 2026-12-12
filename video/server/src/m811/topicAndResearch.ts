@@ -677,8 +677,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 24 high-retention short-form STEM viral topics
- * (11 myth_vs_fact + 6 quiz_reveal + 7 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 25 high-retention short-form STEM viral topics
+ * (12 myth_vs_fact + 6 quiz_reveal + 7 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -693,6 +693,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Sugar Hyperactivity Myth", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "nutrition", "myth_vs_fact", "viral"] },
   { topic: "Microwave Radiation Myth", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "waves", "myth_vs_fact", "viral"] },
   { topic: "Tongue Taste Map Myth", domain: "biology", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["biology", "taste", "myth_vs_fact", "viral"] },
+  { topic: "Swallow 8 Spiders a Year Myth", domain: "biology", language: "vi", educationalValue: 0.96, feasibility: 0.98, nicheTags: ["biology", "urban_legend", "myth_vs_fact", "viral"] },
   { topic: "Vacuum Fall Feather vs Hammer Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "gravity", "quiz_reveal", "viral"] },
   { topic: "Paper Fold 42 Times to Moon Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "exponentials", "quiz_reveal", "viral"] },
   { topic: "Birthday Paradox 23 People Quiz", domain: "mathematics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["math", "probability", "quiz_reveal", "viral"] },
