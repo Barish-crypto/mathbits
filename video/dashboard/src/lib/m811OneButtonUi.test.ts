@@ -146,8 +146,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-execution"/);
     assert.match(comp, /Valid 9:16 CREATE agent execution/);
     assert.match(comp, /data-testid="m811-create-agent-catalog"/);
-    assert.match(comp, /Full agent catalog/);
-    assert.match(comp, /Partial agent catalog/);
+    assert.match(comp, /CREATE full agent catalog/);
+    assert.match(comp, /CREATE partial agent catalog/);
     assert.match(comp, /data-testid="m811-create-agent-logic-audit"/);
     assert.match(comp, /Valid 9:16 CREATE logic audit:/);
     assert.match(comp, /data-testid="m811-create-agent-script-hook"/);
@@ -2309,7 +2309,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /agents executed/);
     assert.match(comp, /data-testid="m811-create-agent-failed-count"/);
     assert.match(comp, /Valid 9:16 CREATE agent failures:/);
-    assert.match(comp, /of \{currentJob\.agentExecution\.executedCount\} agents/);
+    assert.match(
+      comp,
+      /of \{currentJob\.agentExecution\.executedCount\} CREATE agents/
+    );
+    assert.match(comp, /CREATE agents executed/);
+    assert.match(comp, /CREATE succeeded/);
+    assert.match(comp, /CREATE failed to fetch/);
+    assert.match(comp, /Every CREATE catalog topic already has a video/);
     assert.match(comp, /Valid 9:16 CREATE logic audit:/);
     assert.match(comp, /Valid 9:16 CREATE script hook:/);
     assert.match(comp, /data-testid="m811-create-agent-script-cta"/);
@@ -2326,7 +2333,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-agent-hashtags"/);
     assert.match(comp, /Valid 9:16 CREATE growth hashtags:/);
     assert.match(comp, /Valid 9:16 CREATE workflow:/);
-    assert.match(comp, /Full agent catalog/);
-    assert.match(comp, /Partial agent catalog/);
+    assert.match(comp, /CREATE full agent catalog/);
+    assert.match(comp, /CREATE partial agent catalog/);
   });
 });

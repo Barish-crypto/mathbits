@@ -613,7 +613,7 @@ export function M811AutonomousCreator() {
         const raw = e instanceof Error ? e.message : String(e);
         const mapped = formatCreateHttpNotice({
           context: "job_poll",
-          raw: raw || "Failed to fetch",
+          raw: raw || "CREATE failed to fetch",
         });
         if (mapped) {
           setSystemNotice((prev) =>
@@ -1550,7 +1550,7 @@ export function M811AutonomousCreator() {
                 /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "CREATE rotates the curated myth / quiz / number pool after recent jobs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Valid 9:16 CREATE."
-                    : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
+                    : "Every CREATE catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
                   : formatCreateJobErrorMessage(
                       currentJob.error.message,
                       statusData?.createDefaults?.preferViralFormats,
@@ -2042,14 +2042,14 @@ export function M811AutonomousCreator() {
                         }`}
                       >
                         {currentJob.agentExecution.allCatalogAgentsExecuted
-                          ? "Full agent catalog"
-                          : "Partial agent catalog"}
+                          ? "CREATE full agent catalog"
+                          : "CREATE partial agent catalog"}
                       </span>
                     </div>
                     <p className="text-slate-200">
                       Valid 9:16 CREATE agents: {currentJob.agentExecution.succeededCount}/
-                      {currentJob.agentExecution.executedCount} succeeded · agents executed{" "}
-                      {currentJob.agentExecution.executedCount}/
+                      {currentJob.agentExecution.executedCount} CREATE succeeded ·{" "}
+                      CREATE agents executed {currentJob.agentExecution.executedCount}/
                       {currentJob.agentExecution.totalCatalogAgents}
                       {typeof currentJob.agentExecution.storyboardSceneCount === "number"
                         ? ` · ${currentJob.agentExecution.storyboardSceneCount} CREATE storyboard scenes`
@@ -2065,7 +2065,7 @@ export function M811AutonomousCreator() {
                         Valid 9:16 CREATE agent failures:{" "}
                         {currentJob.agentExecution.executedCount -
                           currentJob.agentExecution.succeededCount}{" "}
-                        of {currentJob.agentExecution.executedCount} agents
+                        of {currentJob.agentExecution.executedCount} CREATE agents
                       </p>
                     )}
                     {currentJob.agentExecution.logicAudit && (
