@@ -677,8 +677,8 @@ export const AUTONOMOUS_CURATED_CATALOG: ReadonlyArray<CuratedTopicEntry> = [
 ];
 
 /**
- * 38 high-retention short-form STEM viral topics
- * (16 myth_vs_fact + 10 quiz_reveal + 12 surprising_number) backed by CURATED_STEM_REGISTRY.
+ * 39 high-retention short-form STEM viral topics
+ * (16 myth_vs_fact + 11 quiz_reveal + 12 surprising_number) backed by CURATED_STEM_REGISTRY.
  * Prefer via `preferViralFormats` / `resolveM811PreferViral` (viral-first by default).
  */
 export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
@@ -708,6 +708,7 @@ export const VIRAL_CURATED_TOPICS: ReadonlyArray<CuratedTopicEntry> = [
   { topic: "Lightning Hotter Than Sun Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "lightning", "quiz_reveal", "viral"] },
   { topic: "Ice Vs Water 0C Colder Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "thermodynamics", "quiz_reveal", "viral"] },
   { topic: "Salt Water Boiling Point Quiz", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "solutions", "quiz_reveal", "viral"] },
+  { topic: "Metal Feels Colder Than Wood Quiz", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "thermal_conductivity", "quiz_reveal", "viral"] },
   { topic: "Light Travels Earth 7.5 Laps Number", domain: "physics", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["physics", "light", "surprising_number", "viral"] },
   { topic: "Honeybee Wingbeat 230 Hz Number", domain: "biology", language: "vi", educationalValue: 0.97, feasibility: 0.98, nicheTags: ["biology", "insects", "surprising_number", "viral"] },
   { topic: "Human Body 7e27 Atoms Number", domain: "chemistry", language: "vi", educationalValue: 0.98, feasibility: 0.98, nicheTags: ["chemistry", "atoms", "surprising_number", "viral"] },

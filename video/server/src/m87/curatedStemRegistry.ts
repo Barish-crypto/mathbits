@@ -274,6 +274,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   salt_boiling_point_quiz: ["ΔT_b = K_b · m", "Muối nâng điểm sôi (nhẹ)"],
   sneeze_speed_number: ["Hắt xì ≈ 160 km/h", "Phản xạ bảo vệ đường thở"],
   heat_loss_head_myth: ["Mất nhiệt tỷ lệ diện tích", "Đầu ≠ mất hầu hết nhiệt"],
+  metal_colder_wood_quiz: ["Cùng T — dẫn nhiệt khác", "Kim loại rút nhiệt tay nhanh"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2777,6 +2778,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Ưu tiên che vùng đang lộ ra gió",
           "Lớp áo khô + chắn gió quan trọng hơn 'bí mật đầu'",
           "Thành ngữ quân đội ≠ định luật vật lý",
+        ],
+      },
+    ],
+  },
+  {
+    id: "metal_colder_wood_quiz",
+    match:
+      /metal\s*(?:feels?\s*)?colder|colder\s*(?:than\s*)?wood|kim\s*lo[aạ]i\s*l[aạ]nh\s*h[oơ]n\s*g[oỗ]|g[oỗ].*kim\s*lo[aạ]i.*l[aạ]nh|thermal\s*conductivity.*(?:metal|wood)/i,
+    domain: "physics",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Kim loại lạnh hơn gỗ?", "Cùng T — dẫn nhiệt khác!"],
+    hookNarration: "Kim loại lạnh hơn gỗ?",
+    keyFormula:
+      "KEY: T_metal = T_wood (cùng phòng)  |  k_metal >> k_wood  |  Cảm giác lạnh = tốc độ rút nhiệt từ da",
+    statPills: [["T", "Bằng nhau"], ["k KIM LOẠI", "Cao"], ["CẢM GIÁC", "Rút nhiệt nhanh"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Kim loại có lạnh hơn gỗ?",
+        purpose:
+          "Chạm tay nắm cửa kim loại và bàn gỗ cùng phòng — cảm giác khác nhau dù nhiệt kế có thể đọc gần như nhau.",
+        script:
+          "Kim loại lạnh hơn gỗ? Cùng một phòng, tay chạm thép rồi chạm gỗ — cái nào 'buốt' hơn, và vì sao?",
+        cards: [
+          "Nhiệt độ thật khác nhau?",
+          "Hay chỉ cảm giác da khác?",
+          "Bạn đoán: kim loại lạnh hơn / gỗ lạnh hơn / bằng nhau?",
+        ],
+      },
+      {
+        title: "2. Đáp án: cùng nhiệt độ — dẫn nhiệt khác nhau",
+        purpose:
+          "Độ dẫn nhiệt k của kim loại cao hơn gỗ rất nhiều → rút nhiệt từ da nhanh → thụ thể lạnh báo 'lạnh hơn'.",
+        script:
+          "Đáp án: Nhiệt độ bằng nhau! Nhưng kim loại dẫn nhiệt mạnh — rút nhiệt từ tay nhanh nên não báo lạnh hơn gỗ cách nhiệt!",
+        cards: [
+          "Cùng phòng → T gần bằng nhau",
+          "k_metal >> k_wood",
+          "Cảm giác = tốc độ mất nhiệt da, không chỉ số T",
+        ],
+      },
+      {
+        title: "3. Đời thường: tay vịn, sàn gạch, bếp",
+        purpose:
+          "Gạch/đá/kim loại 'lạnh chân' mùa đông cùng lý do; gỗ/thảm cảm giác ấm hơn dù T phòng giống.",
+        script:
+          "Sàn gạch 'lạnh hơn' thảm không phải vì phòng lạnh hơn — vật liệu rút nhiệt chân nhanh hơn. Cảm giác ≠ nhiệt kế!",
+        cards: [
+          "Vật dẫn tốt: cảm giác lạnh/nóng mạnh hơn",
+          "Cách nhiệt: cảm giác 'dịu' hơn",
+          "Nhiệt kế đo T; da đo dòng nhiệt",
         ],
       },
     ],
