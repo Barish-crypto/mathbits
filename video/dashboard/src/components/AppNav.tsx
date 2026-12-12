@@ -64,7 +64,7 @@ export function AppNav() {
             className="hidden xl:inline-flex items-center gap-1.5 rounded-full border border-slate-800 bg-slate-900/70 px-2.5 py-1 text-[11px] text-slate-400 whitespace-nowrap"
           >
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Viral STEM · Zero-Config
+            Viral STEM · Valid 9:16
           </span>
         </div>
       </header>
