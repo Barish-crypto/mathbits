@@ -117,5 +117,26 @@ export function formatCreateWarningLabel(warning: string): string {
   if (/viral_scene_count_mismatch/i.test(w)) {
     return "Viral STEM scene count drifted from the expected 3-beat board.";
   }
+  if (/Subtitle auto-repair/i.test(w)) {
+    return "Subtitles were auto-repaired so Viral STEM captions stay readable.";
+  }
+  if (/QA frame extraction/i.test(w)) {
+    return "Frame extraction for Viral STEM visual QA had a soft warning (run continued).";
+  }
+  if (/Grok Vision QA/i.test(w)) {
+    return w.replace(/^Grok Vision QA\s*/i, "Viral STEM visual QA: ");
+  }
+  if (/Grok auto-repair subtitle/i.test(w)) {
+    return "Viral STEM subtitle cues were auto-repaired after visual QA.";
+  }
+  if (/Standalone offline package export skipped/i.test(w)) {
+    return "Offline package export skipped — Viral STEM MP4 preview is still available.";
+  }
+  if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
+    return "TikTok publish step warned — Viral STEM create finished without requiring publish.";
+  }
+  if (/M8\.11 dynamic QA learner/i.test(w)) {
+    return "Viral STEM QA learner saved new checks from this run.";
+  }
   return w;
 }

@@ -227,6 +227,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
       /3-beat/
     );
+    assert.match(
+      formatCreateWarningLabel("Subtitle auto-repair: cue timing"),
+      /captions stay readable/
+    );
+    assert.match(
+      formatCreateWarningLabel("QA frame extraction before Grok Vision QA warning: boom"),
+      /visual QA had a soft warning/
+    );
+    assert.match(
+      formatCreateWarningLabel("Grok Vision QA [high] scene-1: blur"),
+      /Viral STEM visual QA:/
+    );
+    assert.match(
+      formatCreateWarningLabel("Standalone offline package export skipped: validation warning"),
+      /Offline package export skipped/
+    );
+    assert.match(
+      formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
+      /without requiring publish/
+    );
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
       formatCreateViralPoolLabel({ viralTopicsCount: 39, viralRemainingTopicsCount: 12 }),
