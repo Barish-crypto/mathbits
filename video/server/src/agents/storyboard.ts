@@ -14,6 +14,11 @@ import {
 } from "./agentHelpers.js";
 import { normalizeRequestedDurationSec } from "../pipeline/durationIntegrity.js";
 import { findCuratedStemSpec, type CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import {
+  isViralContentFormat,
+  resolveEffectiveContentFormat,
+  resolveViralDurationTargetSec,
+} from "./manager.js";
 
 export interface StoryboardInput {
   script: string;
@@ -128,13 +133,17 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
   maxRetries = 2;
 
   protected async executeInternal(input: StoryboardInput, ctx: AgentContext): Promise<StoryboardOutput> {
-    const durationTarget = normalizeRequestedDurationSec(input.durationTarget);
-    const viralFormatHint = buildViralStoryboardFormatHint(input.topic, input.contentFormat);
+    const format = resolveEffectiveContentFormat(input.topic, input.contentFormat);
+    const durationTarget = resolveViralDurationTargetSec(input.durationTarget, format);
+    const viralFormatHint = buildViralStoryboardFormatHint(input.topic, format);
     const rawScenes =
       typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount) && input.sceneCount > 0
         ? Math.floor(input.sceneCount)
         : Math.max(3, Math.ceil(durationTarget / 8));
-    const sceneCount = Math.min(Math.max(rawScenes, 2), 8);
+    // Curated viral STEM shorts always lock to the 3-beat board.
+    const sceneCount = isViralContentFormat(format)
+      ? 3
+      : Math.min(Math.max(rawScenes, 2), 8);
     const perScene = Math.round((durationTarget / sceneCount) * 10) / 10;
     let visualHint = input.promptHints?.visualHint || input.promptHints?.storyboardHint;
     if (!visualHint && input.topic) {

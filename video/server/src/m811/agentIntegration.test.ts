@@ -927,6 +927,21 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(myth.data!.storyboard.scenes.every((s) => s.visualPrompt.includes("STEM myth_vs_fact") || s.audioCue.length > 0));
       assert.match(myth.data!.storyboard.scenes.map((s) => s.audioCue).join(" "), /8\.69|rơi tự do|89%/i);
 
+      // Infer viral 3-beat lock when contentFormat/sceneCount omitted on curated topic.
+      const inferred = await agent.execute(
+        {
+          script: "Kim loại lạnh hơn gỗ? Cùng T — dẫn nhiệt khác.",
+          durationTarget: 30,
+          topic: "Metal Feels Colder Than Wood Quiz",
+          language: "vi",
+          sceneCount: 5,
+        },
+        { jobId: "j-sb-inf", workflowId: "w-sb-inf", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(inferred.success, true);
+      assert.equal(inferred.data!.storyboard.scenes.length, 3);
+      assert.equal(inferred.data!.storyboard.totalDurationSec, 18);
+
       const quiz = await agent.execute(
         {
           script: "Bi sắt hay lông? Cùng lúc. a=g.",
