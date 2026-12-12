@@ -47,7 +47,7 @@ describe("Skill 15 Singularity config (hard rails)", () => {
         assert.match(liveModel, /7b/i);
         assert.equal(cfg.intervalSeconds, 90, "live fast loop should be 90s");
     assert.ok(cfg.improvementsPerWave >= 3, `improvementsPerWave=${cfg.improvementsPerWave} should be dense (≥3)`);
-    assert.equal(cfg.improvementsPerWave, 9, "live experimental wave should use 9");
+    assert.equal(cfg.improvementsPerWave, 5, "live wave should use 5");
     assert.equal(cfg.closedLoop?.enabled, true);
     assert.ok((cfg.closedLoop?.scoreThreshold ?? 99) <= 20, "aggressive scoreThreshold ≤20");
     assert.match(cfg.honestLabel, /Valid 9:16 CREATE/i);
