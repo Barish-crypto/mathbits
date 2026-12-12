@@ -566,9 +566,17 @@ export function M811AutonomousCreator() {
       void loadStatus();
     } catch (e) {
       const raw = e instanceof Error ? e.message : String(e);
-      const message = /TOPIC_POOL_EXHAUSTED/i.test(raw)
-        ? "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool; try again shortly."
-        : raw;
+      let message = raw;
+      if (/TOPIC_POOL_EXHAUSTED/i.test(raw)) {
+        message =
+          "Viral STEM pool needs a moment — no fresh unused topic right now. CREATE rotates the curated myth / quiz / number pool; try again shortly.";
+      } else if (/PERMISSION_DENIED|Viewers cannot trigger/i.test(raw)) {
+        message =
+          "This account can view Viral STEM Create but cannot press CREATE — sign in as owner/admin.";
+      } else if (/RESOURCE_UNAVAILABLE|maintenance/i.test(raw)) {
+        message =
+          "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back.";
+      }
       setSystemNotice({
         tone: "error",
         message,

@@ -507,4 +507,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateViralPoolTitle/);
     assert.match(comp, /viralPoolMode: statusData\.createDefaults\.viralPoolMode/);
   });
+
+  it("Create humanizes viewer PERMISSION_DENIED and maintenance RESOURCE_UNAVAILABLE notices", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /PERMISSION_DENIED\|Viewers cannot trigger/);
+    assert.match(comp, /sign in as owner\/admin/);
+    assert.match(comp, /RESOURCE_UNAVAILABLE\|maintenance/);
+  });
 });
