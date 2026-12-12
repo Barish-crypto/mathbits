@@ -653,7 +653,7 @@ export function formatCreateJobErrorMessage(
     return "Viral STEM MP4 render/validation failed — press CREATE to retry Voice + Music.";
   }
   if (/GROK_VISION_QA_BLOCKED/i.test(hay) || /Grok Vision QA BLOCKED/i.test(raw)) {
-    return "Viral STEM visual QA blocked this run — review findings, then press CREATE for a fresh attempt.";
+    return "Viral STEM visual QA blocked this job — review findings, then press CREATE for a fresh job.";
   }
   if (/RECOVERY_BACKEND_RESTART/i.test(hay)) {
     return "Viral STEM Create recovered after a backend restart — press CREATE to continue.";

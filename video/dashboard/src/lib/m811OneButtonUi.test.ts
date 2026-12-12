@@ -485,7 +485,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateJobErrorMessage("Grok Vision QA BLOCKED: dark", true, "GROK_VISION_QA_BLOCKED"),
-      /visual QA blocked/
+      /visual QA blocked this job.*fresh job/
     );
     assert.match(
       formatCreateJobErrorMessage("subtitle stuck", true, "SUBTITLE_COMPOUND_UNRESOLVED"),
