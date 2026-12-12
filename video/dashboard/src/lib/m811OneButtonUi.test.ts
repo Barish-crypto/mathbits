@@ -1007,7 +1007,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create status pill uses Valid 9:16 Maintenance label", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /Valid 9:16 CREATE: Maintenance/);
+    assert.match(comp, /Valid 9:16 CREATE: CREATE Maintenance/);
     assert.doesNotMatch(comp, /Viral STEM: Maintenance/);
     assert.doesNotMatch(comp, /STATUS: MAINTENANCE/);
   });
@@ -1074,7 +1074,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create maintenance and submitting feedback name Valid 9:16 Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 CREATE is paused for maintenance/);
-    assert.match(comp, /Maintenance · Valid 9:16 CREATE locked; C ignored/);
+    assert.match(comp, /CREATE Maintenance · Valid 9:16 CREATE locked; C ignored/);
     assert.match(comp, /Starting Valid 9:16 CREATE \(topic → research → render\) — CREATE locked; C ignored/);
     assert.match(comp, /CREATE locked — Valid 9:16 CREATE paused for maintenance; C ignored/);
     assert.match(comp, /Valid 9:16 CREATE paused for maintenance/);

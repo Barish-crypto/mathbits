@@ -1085,7 +1085,9 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Maintenance · Valid 9:16 CREATE locked; C ignored</span>
+              <span className="text-amber-300">
+                CREATE Maintenance · Valid 9:16 CREATE locked; C ignored
+              </span>
             ) : loadingStatus ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400 animate-pulse" />
@@ -1170,7 +1172,7 @@ export function M811AutonomousCreator() {
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
             {isMaintenance
-              ? "Valid 9:16 CREATE: Maintenance"
+              ? "Valid 9:16 CREATE: CREATE Maintenance"
               : isRunning
                 ? `Valid 9:16 CREATE: ${
                     formatCreatePipelineStageLabel(currentJob?.state) ||
