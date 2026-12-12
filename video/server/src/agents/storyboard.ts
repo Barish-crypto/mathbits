@@ -29,6 +29,25 @@ export interface StoryboardInput {
   lessonPatches?: string[];
 }
 
+/** FreeLLM craft note so live boards keep the curated 3-beat viral structure. */
+export function buildViralStoryboardFormatHint(
+  topic: string | undefined,
+  contentFormat?: CuratedContentFormat
+): string {
+  if (!topic) return "";
+  const format = contentFormat ?? findCuratedStemSpec(topic)?.contentFormat;
+  if (format === "myth_vs_fact") {
+    return `\nViral STEM myth_vs_fact board: exactly 3 scenes — (1) myth bust hook, (2) mechanism + equation, (3) everyday payoff. Vertical 9:16, no text overlay.`;
+  }
+  if (format === "quiz_reveal") {
+    return `\nViral STEM quiz_reveal board: exactly 3 scenes — (1) A-vs-B bet tension, (2) reveal + governing law, (3) general-rule payoff. Vertical 9:16, no text overlay.`;
+  }
+  if (format === "surprising_number") {
+    return `\nViral STEM surprising_number board: exactly 3 scenes — (1) shocking magnitude hero, (2) mechanism + equation, (3) human-scale payoff. Vertical 9:16, no text overlay.`;
+  }
+  return "";
+}
+
 /** Deterministic 3-scene viral STEM board from curated registry (myth/quiz/number). */
 export function buildCuratedViralStoryboardFallback(
   topic: string | undefined,
@@ -87,12 +106,13 @@ export interface StoryboardOutput {
 
 export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput> {
   name = "StoryboardAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 60000;
   maxRetries = 2;
 
   protected async executeInternal(input: StoryboardInput, ctx: AgentContext): Promise<StoryboardOutput> {
     const durationTarget = normalizeRequestedDurationSec(input.durationTarget);
+    const viralFormatHint = buildViralStoryboardFormatHint(input.topic, input.contentFormat);
     const rawScenes =
       typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount) && input.sceneCount > 0
         ? Math.floor(input.sceneCount)
@@ -118,6 +138,7 @@ export class StoryboardAgent extends BaseAgent<StoryboardInput, StoryboardOutput
       .slice(0, 6)
       .join(" | ");
     const craft =
+      viralFormatHint +
       (visualHint ? `\nVisual craft (sanitized): ${visualHint.slice(0, 280)}` : "") +
       (input.promptHints?.storyboardHint &&
       input.promptHints.storyboardHint !== visualHint

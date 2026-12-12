@@ -34,6 +34,7 @@ import {
 import {
   StoryboardAgent,
   buildCuratedViralStoryboardFallback,
+  buildViralStoryboardFormatHint,
 } from "../agents/storyboard.js";
 import {
   QAInspectorAgent,
@@ -736,6 +737,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.match(built!.scenes[0].description, /Myth|myth|Lầm|ISS|trọng lực/i);
       assert.ok(built!.scenes[0].audioCue.length > 10);
       assert.equal(buildCuratedViralStoryboardFallback("Huffman Coding Compression", "vi", 18), null);
+      assert.match(buildViralStoryboardFormatHint("ISS Microgravity Myth", "myth_vs_fact"), /myth bust|exactly 3/i);
+      assert.match(buildViralStoryboardFormatHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal"), /A-vs-B|quiz_reveal/i);
+      assert.match(
+        buildViralStoryboardFormatHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number"),
+        /shocking magnitude|surprising_number/i
+      );
+      assert.equal(buildViralStoryboardFormatHint("Huffman Coding Compression", "explainer"), "");
 
       const agent = new StoryboardAgent();
       const myth = await agent.execute(
