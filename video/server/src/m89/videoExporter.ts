@@ -194,6 +194,24 @@ export interface TransitionSfxOptions {
   contentFormat?: CuratedContentFormat;
 }
 
+/** Format-specific transition chime profile for viral STEM shorts. */
+export function resolveViralTransitionSfxProfile(contentFormat?: CuratedContentFormat): {
+  freqs: number[];
+  volume: number;
+} | null {
+  if (!isViralContentFormat(contentFormat)) return null;
+  if (contentFormat === "quiz_reveal") {
+    // Rising tension → reveal ding
+    return { freqs: [440, 660, 880, 990], volume: 0.3 };
+  }
+  if (contentFormat === "surprising_number") {
+    // Octave punch then bright accents for number beats
+    return { freqs: [392, 784, 523, 880], volume: 0.3 };
+  }
+  // myth_vs_fact (default viral)
+  return { freqs: [520, 880, 660, 740], volume: 0.28 };
+}
+
 /** Slightly faster Edge TTS for viral STEM shorts (TikTok pacing); explainer stays calmer. */
 export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat): number {
   if (isViralContentFormat(contentFormat)) return 18;
@@ -222,19 +240,22 @@ export function buildTransitionSfxFilter(
     cutsMs.push(Math.round(acc * 1000));
   }
   if (!cutsMs.length) return null;
-  const viral = isViralContentFormat(opts?.contentFormat);
-  const viralFreqs = [520, 880, 660, 740];
+  const viralProfile = resolveViralTransitionSfxProfile(opts?.contentFormat);
   const branches: string[] = [];
   const labels: string[] = [];
   cutsMs.forEach((ms, idx) => {
-    const freq = viral ? viralFreqs[idx % viralFreqs.length]! : idx % 2 === 0 ? 740 : 880;
+    const freq = viralProfile
+      ? viralProfile.freqs[idx % viralProfile.freqs.length]!
+      : idx % 2 === 0
+        ? 740
+        : 880;
     const lbl = `[sfx${idx}]`;
     branches.push(
       `sine=frequency=${freq}:sample_rate=48000:duration=0.08,afade=t=in:st=0:d=0.015,afade=t=out:st=0.04:d=0.04,aformat=channel_layouts=stereo,adelay=${ms}|${ms}${lbl}`
     );
     labels.push(lbl);
   });
-  const vol = viral ? 0.28 : 0.22;
+  const vol = viralProfile?.volume ?? 0.22;
   return `${branches.join(";")};${labels.join("")}amix=inputs=${labels.length}:normalize=0,volume=${vol}[sfx]`;
 }
 
