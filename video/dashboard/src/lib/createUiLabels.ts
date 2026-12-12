@@ -761,37 +761,37 @@ export function formatCreateWarningLabel(warning: string): string {
     return "This Valid 9:16 CREATE requested Voice + Music, but finished Music Only (no usable narration track).";
   }
   if (/viral_scene_count_mismatch/i.test(w)) {
-    return "Valid 9:16 scene count drifted from the expected 3-beat board.";
+    return "Valid 9:16 CREATE scene count drifted from the expected 3-beat board.";
   }
   if (/Subtitle auto-repair/i.test(w)) {
-    return "Subtitles were auto-repaired so Valid 9:16 captions stay readable.";
+    return "Subtitles were auto-repaired so Valid 9:16 CREATE captions stay readable.";
   }
   if (/QA frame extraction/i.test(w)) {
-    return "Frame extraction for Valid 9:16 visual QA had a soft warning (job continued).";
+    return "Frame extraction for Valid 9:16 CREATE visual QA had a soft warning (job continued).";
   }
   if (/Grok Vision QA/i.test(w)) {
-    return w.replace(/^Grok Vision QA\s*/i, "Valid 9:16 visual QA: ");
+    return w.replace(/^Grok Vision QA\s*/i, "Valid 9:16 CREATE visual QA: ");
   }
   if (/Grok auto-repair subtitle/i.test(w)) {
-    return "Valid 9:16 subtitle cues were auto-repaired after visual QA.";
+    return "Valid 9:16 CREATE subtitle cues were auto-repaired after visual QA.";
   }
   if (/Standalone offline package export skipped/i.test(w)) {
-    return "Offline package export skipped — Valid 9:16 MP4 preview is still available.";
+    return "Offline package export skipped — Valid 9:16 CREATE MP4 preview is still available.";
   }
   if (/TikTok Auto-Publish/i.test(w) || /M31 TikTok/i.test(w)) {
     return "TikTok publish step warned — Valid 9:16 CREATE finished without requiring publish.";
   }
   if (/M8\.11 dynamic QA learner/i.test(w)) {
-    return "Valid 9:16 QA learner saved new checks from this job.";
+    return "Valid 9:16 CREATE QA learner saved new checks from this job.";
   }
   if (/voice_track_missing|narration_track_missing/i.test(w)) {
-    return "Valid 9:16 narration track was missing — job finished with available audio only.";
+    return "Valid 9:16 CREATE narration track was missing — job finished with available audio only.";
   }
   if (/music_track_missing|no_music_selected/i.test(w)) {
-    return "Valid 9:16 music track was unavailable — this job continued without a licensed bed.";
+    return "Valid 9:16 CREATE music track was unavailable — this job continued without a licensed bed.";
   }
   if (/scene_duration_drift|timing_drift/i.test(w)) {
-    return "Valid 9:16 scene timing drifted slightly from the planned board (job continued).";
+    return "Valid 9:16 CREATE scene timing drifted slightly from the planned board (job continued).";
   }
   return w;
 }

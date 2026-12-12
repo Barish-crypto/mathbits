@@ -638,23 +638,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("viral_scene_count_mismatch format=quiz_reveal expected=3 got=5"),
-      /3-beat/
+      /Valid 9:16 CREATE scene count drifted.*3-beat/
     );
     assert.match(
       formatCreateWarningLabel("Subtitle auto-repair: cue timing"),
-      /captions stay readable/
+      /Valid 9:16 CREATE captions stay readable/
     );
     assert.match(
       formatCreateWarningLabel("QA frame extraction before Grok Vision QA warning: boom"),
-      /visual QA had a soft warning \(job continued\)/
+      /Valid 9:16 CREATE visual QA had a soft warning \(job continued\)/
     );
     assert.match(
       formatCreateWarningLabel("Grok Vision QA [high] scene-1: blur"),
-      /Valid 9:16 visual QA:/
+      /Valid 9:16 CREATE visual QA:/
     );
     assert.match(
       formatCreateWarningLabel("Standalone offline package export skipped: validation warning"),
-      /Offline package export skipped — Valid 9:16 MP4 preview is still available/
+      /Offline package export skipped — Valid 9:16 CREATE MP4 preview is still available/
     );
     assert.match(
       formatCreateWarningLabel("TikTok Auto-Publish: skipped"),
@@ -662,19 +662,19 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateWarningLabel("M8.11 dynamic QA learner: added 2 checks"),
-      /from this job/
+      /Valid 9:16 CREATE QA learner saved new checks from this job/
     );
     assert.match(
       formatCreateWarningLabel("voice_track_missing after mix"),
-      /job finished with available audio only/
+      /Valid 9:16 CREATE narration track was missing.*available audio only/
     );
     assert.match(
       formatCreateWarningLabel("music_track_missing: none"),
-      /music track was unavailable — this job continued without a licensed bed/
+      /Valid 9:16 CREATE music track was unavailable — this job continued without a licensed bed/
     );
     assert.match(
       formatCreateWarningLabel("scene_duration_drift ms=120"),
-      /scene timing drifted.*\(job continued\)/
+      /Valid 9:16 CREATE scene timing drifted.*\(job continued\)/
     );
     assert.equal(formatCreateWarningLabel("other_warning_keep_raw"), "other_warning_keep_raw");
     assert.equal(
