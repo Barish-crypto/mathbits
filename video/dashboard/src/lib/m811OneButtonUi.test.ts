@@ -775,6 +775,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateErrorCodeLabel/);
     assert.match(comp, /Viral STEM error · stage/);
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
+    assert.match(comp, /"Unknown stage"/);
+    assert.match(comp, /"no code"/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /fresh run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);

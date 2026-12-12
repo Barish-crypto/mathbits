@@ -1477,10 +1477,12 @@ export function M811AutonomousCreator() {
                     : "No unused topics left in the catalog (duplicate-safe)"
                   : `Viral STEM failed at ${
                       formatCreatePipelineStageLabel(currentJob.error.stage) ||
-                      currentJob.error.stage
+                      currentJob.error.stage ||
+                      "Unknown stage"
                     } (${
                       formatCreateErrorCodeLabel(currentJob.error.code) ||
-                      currentJob.error.code
+                      currentJob.error.code ||
+                      "no code"
                     })`}
               </div>
               <p>
@@ -1501,10 +1503,12 @@ export function M811AutonomousCreator() {
               >
                 Viral STEM error · stage{" "}
                 {formatCreatePipelineStageLabel(currentJob.error.stage) ||
-                  currentJob.error.stage}{" "}
+                  currentJob.error.stage ||
+                  "Unknown stage"}{" "}
                 · code{" "}
                 {formatCreateErrorCodeLabel(currentJob.error.code) ||
-                  currentJob.error.code}{" "}
+                  currentJob.error.code ||
+                  "no code"}{" "}
                 · {currentJob.error.recoverable ? "recoverable" : "not recoverable"}
               </p>
               <p className="text-xs text-rose-300/80">
