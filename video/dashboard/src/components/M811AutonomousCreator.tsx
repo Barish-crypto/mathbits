@@ -1670,7 +1670,10 @@ export function M811AutonomousCreator() {
                           : "CREATE not claimed"}
                       </span>
                     </p>
-                    <p className="text-slate-400 leading-relaxed">{currentJob.topicSelection.rationale}</p>
+                    <p className="text-slate-400 leading-relaxed">
+                      <strong className="text-slate-300">Valid 9:16 CREATE rationale:</strong>{" "}
+                      {currentJob.topicSelection.rationale}
+                    </p>
                     {currentJob.semanticTruth && (
                       <p className="text-slate-400">
                         <strong>Valid 9:16 CREATE concepts:</strong>{" "}
