@@ -113,7 +113,7 @@ export function classifyTopicDomain(topic: string): TopicDomain {
   if (/\b(math|toán|calculus|integral|derivative|matrix|vector|fourier|fibonacci|prime|geometry|pythagor|probability|bayes|eigen|fractal|equation|đạo hàm|tích phân|ma trận)\b/.test(t)) {
     return "mathematics";
   }
-  if (/\b(physics|vật lý|quantum|relativity|gravity|orbit|black hole|pendulum|wave|optics|thermodynamic|entropy|electromagnet|photon|astronomy|planet|solar|hố đen|lượng tử|quỹ đạo|lightning|sét|equator|xích đạo|ice\s*float|băng\s*nổi|speed\s*of\s*sound|tốc độ âm)\b/.test(t)) {
+  if (/\b(physics|vật lý|quantum|relativity|gravity|orbit|black hole|pendulum|wave|optics|thermodynamic|entropy|electromagnet|photon|astronomy|planet|solar|hố đen|lượng tử|quỹ đạo|lightning|sét|equator|xích đạo|ice\s*float|băng\s*nổi|speed\s*of\s*sound|tốc độ âm|heat\s*loss|mất\s*nhiệt|convection|đối\s*lưu)\b/.test(t)) {
     return "physics_astro";
   }
   if (/\b(biology|sinh học|dna|rna|cell|neuron|evolution|mitosis|enzyme|protein|genetics|immune|ecosystem|tế bào|di truyền|chameleon|tắc\s*kè|nerve|myelin|axon|blood|vein|máu|tĩnh\s*mạch|blink|chớp\s*mắt|bat|bats|dơi|echolocation|siêu\s*âm|sneeze|hắt\s*xì|aerosol|brainstem)\b/.test(t)) {

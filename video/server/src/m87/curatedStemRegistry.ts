@@ -273,6 +273,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   bats_blind_myth: ["Dơi có mắt + siêu âm", "Echolocation ≠ mù hoàn toàn"],
   salt_boiling_point_quiz: ["ΔT_b = K_b · m", "Muối nâng điểm sôi (nhẹ)"],
   sneeze_speed_number: ["Hắt xì ≈ 160 km/h", "Phản xạ bảo vệ đường thở"],
+  heat_loss_head_myth: ["Mất nhiệt tỷ lệ diện tích", "Đầu ≠ mất hầu hết nhiệt"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2725,6 +2726,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "Che khuỷu tay > che bàn tay (rồi nắm tay nắm)",
           "Khẩu trang chặn phần lớn giọt lớn",
           "Phản xạ không tắt được — chỉ kiểm soát hướng",
+        ],
+      },
+    ],
+  },
+  {
+    id: "heat_loss_head_myth",
+    match:
+      /heat\s*(?:loss|escape).*head|lose\s*(?:most\s*)?heat.*head|most\s*heat.*(?:through|via)\s*(?:the\s*)?head|m[aấ]t\s*nhi[eệ]t.*[dđ][aầ]u|[dđ][aầ]u.*m[aấ]t\s*(?:h[aầ]u\s*h[eế]t\s*)?nhi[eệ]t/i,
+    domain: "physics",
+    contentFormat: "myth_vs_fact",
+    diagramType: "concept_map",
+    viralHookLines: ["Mất hầu hết nhiệt qua đầu?", "SAI — tỷ lệ diện tích!"],
+    hookNarration: "Mất nhiệt qua đầu? SAI!",
+    keyFormula:
+      "KEY: Q tăng theo A · ΔT (mất nhiệt tỷ lệ diện tích lộ)  |  Đầu ≈ 7–10% diện tích da  |  Mẹo quân đội cũ đo khi thân đã mặc áo",
+    statPills: [["DIỆN TÍCH ĐẦU", "≈ 7–10%"], ["CƠ CHẾ", "Q ~ A·ΔT"], ["LẦM TƯỞNG", "Hầu hết qua đầu"]],
+    scenes: [
+      {
+        title: "1. Lầm tưởng: đội mũ vì mất gần hết nhiệt qua đầu?",
+        purpose:
+          "Lời khuyên phổ biến từ thử nghiệm cũ khi cơ thể đã mặc áo ấm còn đầu trần — không chứng minh 'hầu hết nhiệt thoát qua đầu'.",
+        script:
+          "Mất nhiệt qua đầu? SAI! Bạn không mất gần hết nhiệt cơ thể qua đầu — mất nhiệt tỷ lệ với diện tích da đang lộ!",
+        cards: [
+          "Lầm tưởng: đầu = lỗ thủng nhiệt chính",
+          "Nguồn gốc: đo khi thân đã ấm, đầu trần",
+          "Đầu chỉ ≈ 7–10% diện tích da",
+        ],
+      },
+      {
+        title: "2. Cơ chế: truyền nhiệt tỷ lệ diện tích lộ",
+        purpose:
+          "Đối lưu/bức xạ da–không khí tăng theo diện tích bề mặt và ΔT; bất kỳ vùng da trần nào cũng mất nhiệt tương tự.",
+        script:
+          "Công thức đơn giản: tốc độ mất nhiệt tỷ lệ diện tích lộ × chênh nhiệt. Tay, chân, thân trần cũng 'thủng' nhiệt như đầu!",
+        cards: [
+          "Q̇ tăng khi A lộ lớn hơn",
+          "ΔT lớn (lạnh) → mất nhanh hơn",
+          "Mũ hữu ích vì đầu thường lộ, không vì 'đặc biệt'",
+        ],
+      },
+      {
+        title: "3. Đời thường: giữ ấm vùng đang lộ",
+        purpose:
+          "Mũ/găng/áo vẫn đúng khi trời lạnh — ưu tiên che chỗ đang trần, không chỉ sùng bái 'mũ cứu mạng'.",
+        script:
+          "Trời lạnh: đội mũ vẫn khôn ngoan vì đầu hay lộ. Nhưng đừng quên găng và cổ — mọi da trần đều mất nhiệt!",
+        cards: [
+          "Ưu tiên che vùng đang lộ ra gió",
+          "Lớp áo khô + chắn gió quan trọng hơn 'bí mật đầu'",
+          "Thành ngữ quân đội ≠ định luật vật lý",
         ],
       },
     ],
