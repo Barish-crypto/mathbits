@@ -1551,6 +1551,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create history TikTok caption title names CREATE metadata honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-history-tiktok-caption"/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok caption metadata:/);
+  });
+
   it("Create history audio pill and tracks titles name CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-history-audio-pill"/);

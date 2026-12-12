@@ -3430,14 +3430,14 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-tiktok-caption"
                               className="rounded-md border border-pink-800/40 bg-pink-950/25 px-2 py-0.5 text-pink-200/90"
-                              title={[
+                              title={`Valid 9:16 CREATE TikTok caption metadata: ${[
                                 item.tiktokIntegration.distribution.tiktokMetadata.description,
                                 ...(item.tiktokIntegration.distribution.tiktokMetadata.hashtags ||
                                   []),
                               ]
                                 .filter(Boolean)
                                 .slice(0, 4)
-                                .join(" · ")}
+                                .join(" · ")}`}
                             >
                               Valid 9:16 caption:{" "}
                               {item.tiktokIntegration.distribution.tiktokMetadata.title.length > 28
