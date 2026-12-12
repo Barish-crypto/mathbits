@@ -902,10 +902,10 @@ export function M811AutonomousCreator() {
             STATUS: {isMaintenance ? "MAINTENANCE" : isRunning ? currentJob?.state : statusData?.systemState ?? "IDLE"}
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
-            Completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
+            Viral STEM done: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
-            Skills Ready: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
+            Skills ready: <strong className="text-white">{statusData?.skillsAvailableCount ?? 17}/17</strong>
           </span>
           <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
             Local / Free Policy · $0 Paid APIs
@@ -1471,14 +1471,14 @@ export function M811AutonomousCreator() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            alt="Ảnh bìa TikTok (cover.png)"
+                            alt="Viral STEM TikTok cover (cover.png)"
                             loading="lazy"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                           />
                         </a>
                         <div className="text-center space-y-0.5">
                           <div className="text-xs font-medium text-emerald-200">
-                            Ảnh bìa TikTok (cover.png)
+                            Viral STEM TikTok cover (cover.png)
                           </div>
                           <div className="font-mono text-[10px] text-slate-400">
                             9:16 · {formatBytes(coverArt.bytes)}
