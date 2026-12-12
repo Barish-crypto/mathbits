@@ -1184,6 +1184,9 @@ export function M811AutonomousCreator() {
                   {currentJob.updatedAt && currentJob.updatedAt !== currentJob.createdAt
                     ? ` · upd ${formatIso(currentJob.updatedAt)}`
                     : ""}
+                  {currentJob.completedAt
+                    ? ` · done ${formatIso(currentJob.completedAt)}`
+                    : ""}
                 </span>
                 {currentJob.topicSelection?.domain && (
                   <span
@@ -1214,8 +1217,19 @@ export function M811AutonomousCreator() {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {currentJob.quality && (
-                <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-3 py-1 text-xs font-semibold text-emerald-300">
-                  Viral STEM M8.8 · {currentJob.quality.overallScore}/100
+                <span
+                  data-testid="m811-create-quality-pill"
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                    /reject|block|fail/i.test(currentJob.quality.releaseDecision)
+                      ? "border-rose-700/60 bg-rose-950/50 text-rose-300"
+                      : /warn|hold|review/i.test(currentJob.quality.releaseDecision)
+                        ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                        : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
+                  }`}
+                  title={`Viral STEM ${currentJob.quality.releaseDecision} · warnings ${currentJob.quality.warningCount}`}
+                >
+                  Viral STEM M8.8 · {currentJob.quality.releaseDecision} ·{" "}
+                  {currentJob.quality.overallScore}/100
                 </span>
               )}
               <span

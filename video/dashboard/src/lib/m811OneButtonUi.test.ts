@@ -711,6 +711,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create started/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(comp, /Viral STEM Create timestamps/);
+    assert.match(comp, /currentJob\.completedAt/);
+    assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
+    assert.match(comp, /data-testid="m811-create-quality-pill"/);
+    assert.match(comp, /Viral STEM M8\.8 · \{currentJob\.quality\.releaseDecision\}/);
   });
 
   it("Create status poll humanizes non-JSON and network failures", () => {
