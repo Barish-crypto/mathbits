@@ -269,6 +269,7 @@ const CURATED_DIAGRAM_LABELS_BY_ID: Record<string, [string, string]> = {
   chameleon_camouflage_myth: ["Đổi màu ≠ chỉ ngụy trang", "Tín hiệu xã hội + nhiệt + tâm trạng"],
   nerve_signal_speed_number: ["Sợi myelin: tới ≈ 100 m/s", "Nhanh hơn xe trong phố"],
   human_blink_rate_number: ["Chớp mắt ≈ 15–20 lần/phút", "Phản xạ bảo vệ giác mạc"],
+  ice_vs_water_colder_quiz: ["T = 0°C giống nhau", "Đá 'lạnh hơn' vì ΔH nóng chảy"],
 };
 
 export function resolveCuratedDiagramLabels(spec: CuratedStemTopicSpec | null): [string, string] | null {
@@ -2517,6 +2518,57 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
           "20-20-20: nghỉ nhìn gần định kỳ",
           "Độ ẩm phòng thấp làm khô mắt nhanh hơn",
           "Kính/áp lực công việc cũng đổi nhịp chớp",
+        ],
+      },
+    ],
+  },
+  {
+    id: "ice_vs_water_colder_quiz",
+    match:
+      /ice\s*vs\s*water|water\s*(?:or\s*)?ice\s*colder|0\s*°?\s*C.*(?:ice|water|đá|nước)|đá\s*(?:hay|vs)\s*nước.*l[aạ]nh|nước\s*0\s*°?\s*C.*đá/i,
+    domain: "physics",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Đá 0°C lạnh hơn nước?", "Cảm giác có — nhiệt độ không!"],
+    hookNarration: "Đá 0°C lạnh hơn nước?",
+    keyFormula:
+      "KEY: T_đá = T_nước = 0°C khi cân bằng  |  Cảm giác lạnh hơn vì đá hấp thụ ΔH_fusion khi tan",
+    statPills: [["T ĐÁ", "0°C"], ["T NƯỚC", "0°C"], ["ΔH FUSION", "≈ 334 J/g"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Đá 0°C có lạnh hơn nước 0°C?",
+        purpose:
+          "Nhiều người nghĩ đá luôn 'lạnh hơn' nước cùng nhiệt độ — cần tách cảm giác da và nhiệt độ nhiệt động lực.",
+        script:
+          "Đá 0°C lạnh hơn nước? Chạm viên đá và nước đá tan cùng 0°C — cái nào khiến tay bạn 'buốt' hơn, và vì sao?",
+        cards: [
+          "Cùng 0°C trên nhiệt kế?",
+          "Hay đá luôn lạnh hơn nước một bậc?",
+          "Bạn đoán: đá lạnh hơn, nước lạnh hơn, hay bằng nhau?",
+        ],
+      },
+      {
+        title: "2. Đáp án: nhiệt độ bằng — cảm giác khác vì nóng chảy",
+        purpose:
+          "Ở cân bằng pha, đá và nước cùng 0°C. Đá lấy nhiệt nóng chảy từ da → rút nhiệt nhanh hơn → cảm giác lạnh hơn.",
+        script:
+          "Đáp án: Nhiệt độ bằng nhau 0°C! Nhưng đá đang tan hút ≈ 334 J mỗi gam từ tay bạn — rút nhiệt nhanh nên cảm giác buốt hơn nước!",
+        cards: [
+          "Cân bằng pha: T_đá = T_nước = 0°C",
+          "ΔH_fusion ≈ 334 J/g — năng lượng tan đá",
+          "Da mất nhiệt nhanh → não báo 'lạnh hơn'",
+        ],
+      },
+      {
+        title: "3. Đời thường: túi đá và đồ uống",
+        purpose:
+          "Túi đá làm lạnh nhanh nhờ nóng chảy; nước đá 0°C làm lạnh chậm hơn khi không còn đá.",
+        script:
+          "Túi đá hạ sốt nhanh vì vừa lạnh vừa tan — hút nhiệt liên tục. Hết đá rồi chỉ còn nước 0°C thì hiệu quả giảm rõ!",
+        cards: [
+          "Có đá: vừa T thấp vừa hút ΔH_fusion",
+          "Hết đá: chỉ còn nước lạnh, hút nhiệt chậm hơn",
+          "Nhiệt độ ≠ cảm giác lạnh trên da",
         ],
       },
     ],
