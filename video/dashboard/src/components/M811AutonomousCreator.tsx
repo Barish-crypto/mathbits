@@ -2466,7 +2466,8 @@ export function M811AutonomousCreator() {
                         className="font-mono text-slate-400"
                         title={[
                           `Viral STEM MP4 sha256:${videoArtifact.sha256.slice(0, 16)}`,
-                          videoArtifact.validationStatus,
+                          formatCreateValidationStatusLabel(videoArtifact.validationStatus) ||
+                            videoArtifact.validationStatus,
                           typeof videoArtifact.mediaDetails?.frameDecoded === "boolean"
                             ? videoArtifact.mediaDetails.frameDecoded
                               ? "frame decoded"
