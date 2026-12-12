@@ -1,11 +1,11 @@
-# Singularity wave apply `wave-2026-12-12T22-43-03-654Z-a1a5a3f0c618d779`
+# Singularity wave apply `wave-2026-12-12T23-24-00-652Z-9677f46974796130`
 
 - **status:** APPLIED
-- **ts:** 2026-12-12T22:43:03.654Z
-- **planTs:** 2026-12-12T22:43:03.644Z
-- **targets:** revenue_mode_1_plus_3, agent_suite_reliability, viral_visual_atoms_engage, tiktok_publish_reliability
-- **patchIds:** recursive-model-gen-135
-- **fingerprint:** 219aa68fa0a335ae
+- **ts:** 2026-12-12T23:24:00.652Z
+- **planTs:** 2026-12-12T23:24:00.650Z
+- **targets:** agent_suite_reliability, viral_formats_myth_quiz_number, viral_visual_atoms_engage, tiktok_publish_reliability, revenue_mode_1_plus_3
+- **patchIds:** recursive-model-gen-146
+- **fingerprint:** 8882c4a8e469ac6c
 - **intelligenceMode:** model
 - **modelAssist.status:** APPLIED
 - **modelAssist.model:** qwen2.5-coder:7b
@@ -14,11 +14,11 @@
 - **modelAssist.detail:** Hermes/Ollama applied 2/3 patch(es) via ollama_adapter
 
 ## Summary
-MODEL gen 135: 2 patch(es) + 5 rail(s) via hermes-ollama/qwen2.5-coder:7b — VisualGeneratorAgent, QAInspectorAgent, VideoGeneratorAgent, GrowthOptimizerAgent | VisualGeneratorAgent: [rail:gen135] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs | VideoGeneratorAgent: [rail:gen135] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | GrowthOptimizerAgent: [rail:gen135] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | suite: injected 7 CONTENT_VISUAL_FORCE rail(s) | branch: revenue_plumbing → skill_docs (improved → advance from revenue_plumbing)
+MODEL gen 146: 2 patch(es) + 10 rail(s) via hermes-ollama/qwen2.5-coder:7b — StoryboardAgent, ManagerAgent, ScriptwriterAgent, GrowthOptimizerAgent, TrendHunterAgent, ResearchAgent, VisualGeneratorAgent, QAInspectorAgent, VideoGeneratorAgent | StoryboardAgent: [rail:gen146] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact | ManagerAgent: [rail:gen146] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact | ScriptwriterAgent: [rail:gen146] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact | GrowthOptimizerAgent: [rail:gen146] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | TrendHunterAgent: [rail:gen146] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact | ResearchAgent: [rail:gen146] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact | branch: storyboard_clarity → qa_layout (improved → advance from storyboard_clarity)
 
 ## Files changed (review these)
-- `video/server/src/m811/revenueMode.ts`
-- `video/server/src/m811/revenueMode.test.ts`
+- `video/server/src/agents/storyboard.ts`
+- `video/server/src/agents/scriptwriter.ts`
 - `video/server/src/agents/selfImproveRails.ts`
 - `video/server/src/m811/agentIntegration.ts`
 
@@ -42,13 +42,14 @@ MODEL gen 135: 2 patch(es) + 5 rail(s) via hermes-ollama/qwen2.5-coder:7b — Vi
 - `video/server/src/m811/tiktokOauthCli.ts`
 - `video/server/src/m811/revenueMode.ts`
 - `video/server/src/m811/revenueMode.test.ts`
+- `video/server/src/m87/curatedStemRegistry.ts`
 
 ## Diff
 See sibling `.patch` file.
 
 ## Revert / acceptance note
-- The 2/3 model patches included one valid rails patch and one invalid `revenueMode` patch.
-- `revenueMode.ts` / `revenueMode.test.ts` were reverted to HEAD: duplicate `SaasPlanId` alias and a 30→40 credit expectation mismatch (tsc/test failed).
-- Valid changes: `selfImproveRails.ts` (gen135 + 7 CONTENT_VISUAL_FORCE rails) and `agentIntegration.ts` (gen135).
-- Acceptance after revert: revenueMode 5/5, agentIntegration 41/41, tsc 0 errors.
-- See `REVERT_NOTE.md` for details.
+- gen146 model patch added duplicate/mutated `language` properties in `storyboard.ts`/`scriptwriter.ts` (tsc TS2300/TS2687 plus downstream `string | undefined` errors); those two files were reverted.
+- The earlier gen145 manager/storyboard duplicate-topic patch was also reverted.
+- Valid gen145/gen146 rails in `selfImproveRails.ts` were kept.
+- After revert: tsc 0, agentIntegration 41/41, revenueMode 5/5, quick suite 25/25.
+- The loop now runs tsc after every tick and stops with `ACCEPTANCE_FAILED` instead of keeping broken code. See `REVERT_NOTE_9.md`.

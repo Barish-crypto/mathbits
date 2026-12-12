@@ -1,34 +1,37 @@
 {
-  "ts": "2026-12-12T22:43:03.654Z",
-  "planTs": "2026-12-12T22:43:03.644Z",
+  "ts": "2026-12-12T23:24:00.652Z",
+  "planTs": "2026-12-12T23:24:00.650Z",
   "targets": [
-    "revenue_mode_1_plus_3",
     "agent_suite_reliability",
+    "viral_formats_myth_quiz_number",
     "viral_visual_atoms_engage",
-    "tiktok_publish_reliability"
+    "tiktok_publish_reliability",
+    "revenue_mode_1_plus_3"
   ],
   "patchIds": [
-    "recursive-model-gen-135"
+    "recursive-model-gen-146"
   ],
   "filesChanged": [
+    "server/src/agents/selfImproveRails.ts"
+  ],
+  "attemptedFiles": [
+    "server/src/agents/storyboard.ts",
+    "server/src/agents/scriptwriter.ts",
     "server/src/agents/selfImproveRails.ts",
     "server/src/m811/agentIntegration.ts"
   ],
-  "attemptedFiles": [
-    "server/src/m811/revenueMode.ts",
-    "server/src/m811/revenueMode.test.ts"
-  ],
   "revertedFiles": [
-    "server/src/m811/revenueMode.ts",
-    "server/src/m811/revenueMode.test.ts"
+    "server/src/agents/storyboard.ts",
+    "server/src/agents/scriptwriter.ts"
   ],
-  "revertReason": "Model patch added a duplicate SaasPlanId alias and changed the free-plan credit expectation from 30 to 40 without changing the code default; tsc/test failed, so the revenueMode patch was reverted to HEAD.",
+  "revertReason": "gen146 model patch added duplicate/mutated 'language' properties in storyboard/scriptwriter interfaces (tsc TS2300/TS2687 and downstream undefined errors); reverted those files. The gen145 manager/storyboard duplicate-topic patch was also reverted earlier. Valid gen145/gen146 rails in selfImproveRails.ts were kept.",
   "acceptance": {
-    "revenueMode": "5/5 pass after revert",
+    "tsc": "0 errors after revert",
     "agentIntegration": "41/41 pass",
-    "tsc": "0 errors",
-    "note": "The 2/3 model patches included one valid rails patch and one invalid revenueMode patch; the invalid patch was reverted before commit."
+    "revenueMode": "5/5 pass",
+    "note": "The 9-agent experiment is still useful for rails/generation, but 7b keeps emitting duplicate interface fields; the loop now runs tsc after each tick and stops with ACCEPTANCE_FAILED instead of keeping broken code."
   },
+  "status": "APPLIED_WITH_REVERT",
   "proposedFiles": [
     "server/src/m89/viralVisualAtoms.py",
     "server/src/m89/viralMotionRenderer.py",
@@ -48,12 +51,13 @@
     "server/src/m811/tiktokAutoPublisher.test.ts",
     "server/src/m811/tiktokOauthCli.ts",
     "server/src/m811/revenueMode.ts",
-    "server/src/m811/revenueMode.test.ts"
+    "server/src/m811/revenueMode.test.ts",
+    "server/src/m87/curatedStemRegistry.ts"
   ],
-  "fingerprint": "219aa68fa0a335ae",
+  "fingerprint": "8882c4a8e469ac6c",
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "status": "APPLIED_WITH_REVERT",
-    "summary": "MODEL gen 135: 2 patch(es) + 5 rail(s) via hermes-ollama/qwen2.5-coder:7b — VisualGeneratorAgent, QAInspectorAgent, VideoGeneratorAgent, GrowthOptimizerAgent | VisualGeneratorAgent: [rail:gen135] VisualGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | QAInspectorAgent: [rail:other] Review pipeline gates and agent inputs | VideoGeneratorAgent: [rail:gen135] VideoGeneratorAgent recursive harden — tests green, no paid Grok, kill switch intact | GrowthOptimizerAgent: [rail:gen135] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | suite: injected 7 CONTENT_VISUAL_FORCE rail(s) | branch: revenue_plumbing → skill_docs (improved → advance from revenue_plumbing) | revenueMode patch reverted (duplicate SaasPlanId + 30→40 mismatch)",
+  "summary": "MODEL gen 146: 2 patch(es) + 10 rail(s) via hermes-ollama/qwen2.5-coder:7b — StoryboardAgent, ManagerAgent, ScriptwriterAgent, GrowthOptimizerAgent, TrendHunterAgent, ResearchAgent, VisualGeneratorAgent, QAInspectorAgent, VideoGeneratorAgent | StoryboardAgent: [rail:gen146] StoryboardAgent recursive harden — tests green, no paid Grok, kill switch intact | ManagerAgent: [rail:gen146] ManagerAgent recursive harden — tests green, no paid Grok, kill switch intact | ScriptwriterAgent: [rail:gen146] ScriptwriterAgent recursive harden — tests green, no paid Grok, kill switch intact | GrowthOptimizerAgent: [rail:gen146] GrowthOptimizerAgent recursive harden — tests green, no paid Grok, kill switch intact | TrendHunterAgent: [rail:gen146] TrendHunterAgent recursive harden — tests green, no paid Grok, kill switch intact | ResearchAgent: [rail:gen146] ResearchAgent recursive harden — tests green, no paid Grok, kill switch intact | branch: storyboard_clarity → qa_layout (improved → advance from storyboard_clarity) | storyboard/scriptwriter duplicate-language patches reverted; gen146 rails in selfImproveRails kept",
   "modelAssist": {
     "status": "APPLIED",
     "provider": "hermes-ollama",
@@ -68,14 +72,14 @@
   },
   "intelligenceMode": "model",
   "branch": {
-    "id": 10,
-    "previous": "revenue_plumbing",
-    "next": "skill_docs",
+    "id": 4,
+    "previous": "storyboard_clarity",
+    "next": "qa_layout",
     "advanced": true,
-    "reason": "improved → advance from revenue_plumbing",
-    "advances": 54
+    "reason": "improved → advance from storyboard_clarity",
+    "advances": 59
   },
-  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T22-43-03-654Z-a1a5a3f0c618d779.patch",
-  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T22-43-03-654Z-a1a5a3f0c618d779.md",
+  "diffPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T23-24-00-652Z-9677f46974796130.patch",
+  "reviewPath": "C:\\Project\\video\\.evolution\\singularity\\wave_diffs\\wave-2026-12-12T23-24-00-652Z-9677f46974796130.md",
   "latestApplyPath": "C:\\Project\\video\\.evolution\\singularity\\latest_apply.json"
 }

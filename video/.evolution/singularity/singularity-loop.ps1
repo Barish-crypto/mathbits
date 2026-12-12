@@ -124,7 +124,36 @@ while ($true) {
   Pop-Location
 
   $now = (Get-Date).ToUniversalTime().ToString("o")
-  $reviewHint = "wave_diffs/LATEST_REVIEW.md"
+
+    # Post-apply acceptance: stop the loop instead of keeping a broken working tree.
+    Push-Location $ServerDir
+    $tscRaw = & npx tsc --noEmit -p tsconfig.json 2>&1
+    $tscCode = $LASTEXITCODE
+    $tscOut = ($tscRaw | Out-String)
+    Pop-Location
+    if ($tscCode -ne 0) {
+      Write-Output "singularity-loop acceptance failed (tsc):"
+      Write-Output $tscOut
+      Write-Loop @{
+        pid = $null
+        status = "stopped"
+        reason = "acceptance-failed"
+        profile = $cfg.profile
+        startedAt = $startedAt
+        stoppedAt = $now
+        lastWaveAt = $now
+        terminalHint = "acceptance failed: tsc"
+      }
+      Append-Wave @{
+        ts = $now
+        status = "ACCEPTANCE_FAILED"
+        summary = "plan-apply applied but tsc failed"
+        pid = $PID
+      }
+      exit 1
+    }
+
+    $reviewHint = "wave_diffs/LATEST_REVIEW.md"
   Append-Wave @{
     ts = $now
     status = "TICK"
