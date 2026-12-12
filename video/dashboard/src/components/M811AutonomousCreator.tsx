@@ -1133,7 +1133,7 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for the next myth / quiz / number
+                      for the next CREATE myth / quiz / number
                     </>
                   ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
                     <>
@@ -1146,7 +1146,7 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      to retry Voice + Music
+                      to retry CREATE Voice + Music
                     </>
                   ) : (
                     <>
@@ -1154,7 +1154,7 @@ export function M811AutonomousCreator() {
                       <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
                         C
                       </kbd>{" "}
-                      for Valid 9:16 CREATE (Voice + Music)
+                      for Valid 9:16 CREATE (CREATE Voice + Music)
                     </>
                   )}
                 </span>

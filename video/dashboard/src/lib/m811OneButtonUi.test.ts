@@ -919,15 +919,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
     assert.match(comp, /Valid 9:16 CREATE ready · press/);
     assert.doesNotMatch(comp, /Viral STEM ready · press/);
-    assert.match(comp, /for Valid 9:16 CREATE \(Voice \+ Music\)/);
+    assert.match(comp, /for Valid 9:16 CREATE \(CREATE Voice \+ Music\)/);
     assert.doesNotMatch(comp, /for Valid 9:16 job \(Voice \+ Music\)/);
     assert.match(comp, /Valid 9:16 CREATE completed/);
     assert.doesNotMatch(comp, /Viral STEM completed\n/);
-    assert.match(comp, /next myth \/ quiz \/ number/);
+    assert.match(comp, /next CREATE myth \/ quiz \/ number/);
     assert.match(comp, /Last Valid 9:16 CREATE/);
     assert.doesNotMatch(comp, /Last Viral STEM job(?!s)/);
     assert.match(comp, /formatCreateJobStateLabel\(currentJob\.state\)/);
-    assert.match(comp, /to retry Voice \+ Music/);
+    assert.match(comp, /to retry CREATE Voice \+ Music/);
   });
 
   it("Create quick-access section no longer claims legacy studios", () => {
