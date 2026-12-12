@@ -1381,14 +1381,19 @@ export function M811AutonomousCreator() {
               className="rounded-xl border border-rose-700/70 bg-rose-950/50 p-4 text-sm text-rose-200 space-y-1"
             >
               <div className="font-semibold">
-                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
+                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
+                /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "Viral STEM pool needs a moment — no fresh unused topic right now"
                     : "No unused topics left in the catalog (duplicate-safe)"
-                  : `Viral STEM failed at ${currentJob.error.stage} (${currentJob.error.code})`}
+                  : `Viral STEM failed at ${
+                      PIPELINE_STAGES.find((s) => s.id === currentJob.error!.stage)?.label ||
+                      currentJob.error.stage
+                    } (${currentJob.error.code})`}
               </div>
               <p>
-                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED")
+                {currentJob.error.message.includes("TOPIC_POOL_EXHAUSTED") ||
+                /TOPIC_POOL_EXHAUSTED/i.test(currentJob.error.code)
                   ? statusData?.createDefaults?.preferViralFormats !== false
                     ? "CREATE rotates the curated myth / quiz / number pool after recent runs. Wait for rotation or try CREATE again shortly — no USER_TOPIC_QUEUE setup required for Viral STEM."
                     : "Every catalog topic already has a video. Add topics to USER_TOPIC_QUEUE before pressing CREATE again."
@@ -1397,6 +1402,13 @@ export function M811AutonomousCreator() {
                       statusData?.createDefaults?.preferViralFormats,
                       currentJob.error.code
                     )}
+              </p>
+              <p
+                data-testid="m811-create-error-meta"
+                className="font-mono text-[11px] text-rose-300/70"
+              >
+                Viral STEM error · stage {currentJob.error.stage} · code {currentJob.error.code} ·{" "}
+                {currentJob.error.recoverable ? "recoverable" : "not recoverable"}
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
@@ -2208,7 +2220,7 @@ export function M811AutonomousCreator() {
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Viral STEM TikTok auto-publish disabled (M811_TIKTOK_AUTO_PUBLISH is off)."}
+                        "Viral STEM TikTok auto-publish disabled (env M811_TIKTOK_AUTO_PUBLISH is off)."}
                     </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (

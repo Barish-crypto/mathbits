@@ -642,6 +642,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
   it("Create failure copy names Viral STEM rerun", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /This Viral STEM failure is recoverable/);
+    assert.match(comp, /data-testid="m811-create-error-meta"/);
+    assert.match(comp, /Viral STEM error · stage/);
+    assert.match(comp, /PIPELINE_STAGES\.find\(\(s\) => s\.id === currentJob\.error!\.stage\)/);
+    assert.match(comp, /env M811_TIKTOK_AUTO_PUBLISH is off/);
     assert.match(comp, /fresh run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
   });
