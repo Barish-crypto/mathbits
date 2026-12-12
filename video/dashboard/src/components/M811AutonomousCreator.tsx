@@ -78,6 +78,8 @@ interface M811AutonomousJob {
     sourcePriorityUsed: string;
     rationale: string;
     trendingClaimed: boolean;
+    /** Viral STEM Create reused a produced curated topic after pool exhaustion. */
+    rotationUsed?: boolean;
   } | null;
   research: {
     establishedFacts: string[];
@@ -967,6 +969,15 @@ export function M811AutonomousCreator() {
                     {activeFormatLabel}
                   </span>
                 )}
+                {currentJob.topicSelection?.rotationUsed && (
+                  <span
+                    data-testid="m811-create-rotation-pill"
+                    className="rounded-full border border-amber-700/70 bg-amber-950/50 px-2.5 py-0.5 text-[11px] text-amber-200"
+                    title="Viral STEM curated pool was fully used — this CREATE rotated to a least-used domain topic"
+                  >
+                    Pool rotated
+                  </span>
+                )}
               </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -1565,6 +1576,11 @@ export function M811AutonomousCreator() {
                               {formatCreateContentFormatLabel(item.topicSelection?.contentFormat) && (
                                 <span className="rounded-full border border-violet-700/60 bg-violet-950/40 px-2 py-0.5 text-violet-200">
                                   {formatCreateContentFormatLabel(item.topicSelection?.contentFormat)}
+                                </span>
+                              )}
+                              {item.topicSelection?.rotationUsed && (
+                                <span className="rounded-full border border-amber-700/60 bg-amber-950/40 px-2 py-0.5 text-amber-200">
+                                  Pool rotated
                                 </span>
                               )}
                               <span className="text-slate-500">{formatIso(item.createdAt)}</span>

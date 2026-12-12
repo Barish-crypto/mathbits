@@ -448,4 +448,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /CREATE rotates the curated myth \/ quiz \/ number pool; try again shortly/
     );
   });
+
+  it("Create surfaces Pool rotated pill when topicSelection.rotationUsed", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /rotationUsed/);
+    assert.match(comp, /data-testid="m811-create-rotation-pill"/);
+    assert.match(comp, /Pool rotated/);
+  });
 });
