@@ -23,7 +23,11 @@ import { resolveDomainTheme } from "./motionGraphics.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
 import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
-import { buildSceneVoiceoverText, buildTransitionSfxFilter } from "./videoExporter.js";
+import {
+  buildSceneVoiceoverText,
+  buildTransitionSfxFilter,
+  resolveViralTtsRatePercent,
+} from "./videoExporter.js";
 
 const PROJECTILE_RE = /projectile|ném xiên|nem xien|free\s*fall|rơi tự do|roi tu do|trajectory|quỹ đạo ném|trọng trường|gravity/i;
 const SORT_RE = /sort|sắp xếp|sap xep/i;
@@ -1081,6 +1085,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     const viralSfx = buildTransitionSfxFilter([6, 6, 6], { contentFormat: "myth_vs_fact" });
     assert.ok(viralSfx && viralSfx.includes("frequency=520") && viralSfx.includes("volume=0.28"));
     assert.ok(sfxFilter && !sfxFilter.includes("frequency=520"));
+    assert.equal(resolveViralTtsRatePercent("myth_vs_fact"), 18);
+    assert.equal(resolveViralTtsRatePercent("surprising_number"), 18);
+    assert.equal(resolveViralTtsRatePercent("explainer"), 12);
+    assert.equal(resolveViralTtsRatePercent(undefined), 12);
     const voPlan = buildSemanticExperiencePlan("ISS Microgravity Myth");
     const voText = buildSceneVoiceoverText(
       { topic: "ISS Microgravity Myth", title: voPlan.title, domain: "astronomy", scenes: voPlan.scenes } as any,

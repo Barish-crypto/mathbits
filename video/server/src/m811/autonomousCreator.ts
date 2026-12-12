@@ -661,8 +661,13 @@ export class M811AutonomousCreatorService {
         }));
         const totalCues = m810Job.experience.scenes.reduce((n, sc) => n + sc.subtitleCues.length, 0);
         const audioStage = m810Job.stages.find((s) => s.stageId === "audio_subtitle_generation");
+        const plannedAudioMode = resolveM811AudioMode({
+          explicit: opts.audioMode,
+          topic: selection.selectedTopic,
+          envAudioMode: process.env.M811_AUDIO_MODE,
+        });
         job.audioSubtitleStatus = {
-          audioMode: "music_only",
+          audioMode: plannedAudioMode,
           voiceUsed: false,
           musicTrackTitle: null,
           musicProvider: null,
@@ -671,7 +676,9 @@ export class M811AutonomousCreatorService {
           status:
             audioStage?.status === "COMPLETED_WITH_WARNING"
               ? "DEGRADED_OPTIONAL_AUDIO"
-              : "MUSIC_ONLY",
+              : plannedAudioMode === "voice_and_music"
+                ? "NOT_GENERATED"
+                : "MUSIC_ONLY",
         };
       }
       job.versionId = m810Job.versionId ?? null;

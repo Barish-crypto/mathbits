@@ -194,6 +194,12 @@ export interface TransitionSfxOptions {
   contentFormat?: CuratedContentFormat;
 }
 
+/** Slightly faster Edge TTS for viral STEM shorts (TikTok pacing); explainer stays calmer. */
+export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat): number {
+  if (isViralContentFormat(contentFormat)) return 18;
+  return 12;
+}
+
 /**
  * Build a local $0 FFmpeg lavfi filter producing subtle crisp transition chimes at each scene boundary.
  * Returns null when there is only 1 scene.
@@ -516,13 +522,14 @@ export async function renderExperienceToMp4(params: {
 
       // Optional free Edge Neural TTS voiceover when audioMode === "voice_and_music"
       let voicePath: string | null = null;
+      const viralFormatForAudio = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
       if (audioMode === "voice_and_music") {
         const voiceText = buildSceneVoiceoverText(experience, locale);
         if (voiceText.length >= 4) {
           const candidateVoicePath = path.join(tempDir, "voiceover_edge.mp3");
           try {
             const ttsRes = await edgeTtsSynthesize(voiceText, candidateVoicePath, locale, {
-              ratePercent: 12,
+              ratePercent: resolveViralTtsRatePercent(viralFormatForAudio),
               writeSubtitles: false,
             });
             if (fs.existsSync(ttsRes.localPath) && fs.statSync(ttsRes.localPath).size > 512) {
@@ -546,7 +553,7 @@ export async function renderExperienceToMp4(params: {
       // M14-aligned loudness normalization (-14 LUFS, -1.5 dBTP) + smooth fade-in / fade-out + apad so short beds never truncate video
       const fadeOutDur = Math.min(0.8, Math.max(0.2, effectiveTotalDurationSec * 0.12));
       const fadeOutSt = Math.max(0.1, Number((effectiveTotalDurationSec - fadeOutDur).toFixed(2)));
-      const viralFormat = findCuratedStemSpec(experience.topic || experience.title)?.contentFormat;
+      const viralFormat = viralFormatForAudio;
       const sfxFilter = buildTransitionSfxFilter(effectiveSceneDurs, { contentFormat: viralFormat });
 
       if (voicePath) {
