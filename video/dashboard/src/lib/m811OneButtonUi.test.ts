@@ -697,14 +697,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
         quiz_reveal: 11,
         surprising_number: 12,
       }),
-      "Viral STEM mix · 16 myth · 11 quiz · 12 number"
+      "Valid 9:16 mix · 16 myth · 11 quiz · 12 number"
     );
     assert.equal(
       formatCreateViralFormatMixLabel(
         { myth_vs_fact: 16, quiz_reveal: 11, surprising_number: 12 },
         { myth_vs_fact: 12, quiz_reveal: 8, surprising_number: 9 }
       ),
-      "Viral STEM mix · 12/16 myth · 8/11 quiz · 9/12 number"
+      "Valid 9:16 mix · 12/16 myth · 8/11 quiz · 9/12 number"
     );
     assert.equal(formatCreateViralFormatMixLabel(null), null);
   });
