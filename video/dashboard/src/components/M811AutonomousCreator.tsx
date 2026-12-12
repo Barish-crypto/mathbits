@@ -2237,7 +2237,10 @@ export function M811AutonomousCreator() {
                           {currentJob.unifiedVerification.lowCount}
                         </span>
                       </div>
-                      <p className="text-slate-400 leading-relaxed">{currentJob.unifiedVerification.summary}</p>
+                      <p className="text-slate-400 leading-relaxed">
+                        <strong className="text-slate-300">Valid 9:16 CREATE verifier:</strong>{" "}
+                        {currentJob.unifiedVerification.summary}
+                      </p>
                       {currentJob.unifiedVerification.issues?.length > 0 && (
                         <ul
                           data-testid="m811-create-verifier-issues"
@@ -2358,8 +2361,9 @@ export function M811AutonomousCreator() {
                         </span>
                       </div>
                       <p className="text-slate-400 leading-relaxed">
+                        <strong className="text-slate-300">Valid 9:16 CREATE Vision QA:</strong>{" "}
                         {currentJob.grokVisionQa.reviewerSummary ||
-                          "Valid 9:16 CREATE Vision QA returned no summary."}
+                          "returned no summary."}
                       </p>
                       {currentJob.grokVisionQa.findings?.length > 0 && (
                         <ul
