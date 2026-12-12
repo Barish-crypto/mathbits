@@ -306,18 +306,18 @@ const ACTIVE_STATES = new Set<M811JobState>([
 ]);
 
 const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
-  { id: "QUEUED", label: "Khởi tạo hàng đợi" },
-  { id: "SELECTING_TOPIC", label: "Chọn chủ đề Viral STEM" },
-  { id: "RESEARCHING", label: "Nghiên cứu & kiểm chứng" },
-  { id: "PLANNING", label: "Lập kịch bản & kỹ năng" },
-  { id: "GENERATING", label: "Mô phỏng & đồ họa" },
-  { id: "COMPOSING", label: "Dựng cảnh 9:16" },
-  { id: "VALIDATING", label: "Kiểm duyệt M8.8" },
-  { id: "REPAIRING", label: "Tự động sửa lỗi" },
-  { id: "RENDERING", label: "Render video 60 FPS" },
-  { id: "EXPORTING", label: "Đóng gói trải nghiệm" },
-  { id: "SAVING", label: "QA khung hình & lưu tri thức" },
-  { id: "COMPLETED", label: "Hoàn tất" },
+  { id: "QUEUED", label: "Queue Viral STEM Create" },
+  { id: "SELECTING_TOPIC", label: "Pick Viral STEM topic" },
+  { id: "RESEARCHING", label: "Research & fact-check" },
+  { id: "PLANNING", label: "Script & skills" },
+  { id: "GENERATING", label: "Simulate & graphics" },
+  { id: "COMPOSING", label: "Compose 9:16 scenes" },
+  { id: "VALIDATING", label: "M8.8 quality gate" },
+  { id: "REPAIRING", label: "Auto-repair" },
+  { id: "RENDERING", label: "Render 60 FPS · Voice+Music" },
+  { id: "EXPORTING", label: "Package experience" },
+  { id: "SAVING", label: "Frame QA & knowledge" },
+  { id: "COMPLETED", label: "Viral STEM complete" },
 ];
 
 function formatBytes(bytes: number): string {

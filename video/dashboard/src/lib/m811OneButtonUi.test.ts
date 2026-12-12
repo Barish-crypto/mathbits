@@ -349,7 +349,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /Voice \+ Music by default/);
-    assert.match(comp, /Chọn chủ đề Viral STEM/);
+    assert.match(comp, /Pick Viral STEM topic/);
+    assert.match(comp, /Render 60 FPS · Voice\+Music/);
+    assert.match(comp, /Viral STEM complete/);
     assert.doesNotMatch(
       comp,
       /label: "Chọn chủ đề STEM"/,
