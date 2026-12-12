@@ -807,6 +807,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-completed-at"/);
     assert.match(comp, /Viral STEM completed/);
     assert.match(comp, /done \{formatIso\(item\.completedAt\)\}/);
+    assert.match(comp, /data-testid="m811-history-quality"/);
+    assert.match(comp, /item\.quality\.releaseDecision/);
+    assert.match(comp, /item\.quality\.warningCount/);
+    assert.match(comp, /Viral STEM \$\{item\.quality\.releaseDecision\}/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

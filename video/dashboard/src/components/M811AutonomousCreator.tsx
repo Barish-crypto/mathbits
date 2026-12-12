@@ -2333,8 +2333,22 @@ export function M811AutonomousCreator() {
 
                           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                             {item.quality && (
-                              <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                                Viral STEM {item.quality.overallScore}/100
+                              <span
+                                data-testid="m811-history-quality"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  /reject|block|fail/i.test(item.quality.releaseDecision)
+                                    ? "border-rose-700/60 bg-rose-950/50 text-rose-300"
+                                    : /warn|hold|review/i.test(item.quality.releaseDecision)
+                                      ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                      : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
+                                }`}
+                                title={`Viral STEM ${item.quality.releaseDecision} · warnings ${item.quality.warningCount}`}
+                              >
+                                Viral STEM {item.quality.releaseDecision} ·{" "}
+                                {item.quality.overallScore}/100
+                                {item.quality.warningCount > 0
+                                  ? ` · ${item.quality.warningCount}w`
+                                  : ""}
                               </span>
                             )}
                             {item.agentExecution && (
