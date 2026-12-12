@@ -579,8 +579,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.match(
       formatCreateViralPoolTitle({ viralPoolMode: "curated_rotate" }),
-      /rotates when remaining hits 0/
+      /Viral STEM jobs stay in the curated myth\/quiz\/number pool and rotate when remaining hits 0/
     );
+    assert.match(
+      formatCreateViralPoolTitle({ viralPoolMode: "catalog_exhaust" }),
+      /Non-viral jobs use the STEM catalog/
+    );
+    assert.match(formatCreateViralPoolTitle({}), /one-click CREATE jobs/);
     assert.match(
       formatCreateWarningLabel(
         "create_voice_fallback: requested voice_and_music but render completed music_only"

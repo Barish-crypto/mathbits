@@ -103,12 +103,12 @@ export function formatCreateViralPoolTitle(params: {
   viralPoolMode?: "curated_rotate" | "catalog_exhaust" | string | null;
 }): string {
   if (params.viralPoolMode === "curated_rotate") {
-    return "Viral STEM Create stays in the curated myth/quiz/number pool and rotates when remaining hits 0.";
+    return "Viral STEM jobs stay in the curated myth/quiz/number pool and rotate when remaining hits 0.";
   }
   if (params.viralPoolMode === "catalog_exhaust") {
-    return "Non-viral Create uses the STEM catalog and fails loudly when the pool is exhausted.";
+    return "Non-viral jobs use the STEM catalog and fail loudly when the pool is exhausted.";
   }
-  return "Viral STEM topic pool for one-click Create.";
+  return "Viral STEM topic pool for one-click CREATE jobs.";
 }
 
 /** Amber tone when Create viral pool is low or rotating. */
