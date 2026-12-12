@@ -341,7 +341,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-ready-hint"/);
     assert.match(comp, /Viral STEM 9:16 \(Voice \+ Music\)/);
-    assert.match(comp, /Viral STEM 9:16 · Voice \+ Music/);
+    assert.match(comp, /Viral STEM done/);
+    assert.match(comp, /next myth \/ quiz \/ number/);
+    assert.match(comp, /Last Viral STEM run/);
+    assert.match(comp, /to retry Voice \+ Music/);
   });
 
   it("Create quick-access section no longer claims legacy studios", () => {

@@ -803,13 +803,42 @@ export function M811AutonomousCreator() {
               </>
             ) : (
               <>
-                <span className="inline-block h-2 w-2 rounded-full bg-emerald-400" />
+                <span
+                  className={`inline-block h-2 w-2 rounded-full ${
+                    currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED"
+                      ? "bg-amber-400"
+                      : "bg-emerald-400"
+                  }`}
+                />
                 <span data-testid="m811-create-ready-hint">
-                  Sẵn sàng · Nhấn <strong className="text-white">CREATE</strong> hoặc phím{" "}
-                  <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
-                    C
-                  </kbd>{" "}
-                  để tạo video Viral STEM 9:16 (Voice + Music)
+                  {currentJob?.state === "COMPLETED" ? (
+                    <>
+                      Viral STEM done
+                      {activeFormatLabel ? ` · ${activeFormatLabel}` : ""} · press{" "}
+                      <strong className="text-white">CREATE</strong> or{" "}
+                      <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
+                        C
+                      </kbd>{" "}
+                      for the next myth / quiz / number
+                    </>
+                  ) : currentJob?.state === "FAILED" || currentJob?.state === "CANCELLED" ? (
+                    <>
+                      Last Viral STEM run {currentJob.state.toLowerCase()} · press{" "}
+                      <strong className="text-white">CREATE</strong> or{" "}
+                      <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
+                        C
+                      </kbd>{" "}
+                      to retry Voice + Music
+                    </>
+                  ) : (
+                    <>
+                      Ready · press <strong className="text-white">CREATE</strong> or{" "}
+                      <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[11px] text-cyan-300">
+                        C
+                      </kbd>{" "}
+                      for Viral STEM 9:16 (Voice + Music)
+                    </>
+                  )}
                 </span>
               </>
             )}
