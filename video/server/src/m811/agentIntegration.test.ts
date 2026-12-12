@@ -476,6 +476,16 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(craft);
       assert.match(craft!, /STEM viral myth_vs_fact/i);
       assert.match(craft!, /myth bust|diagram:/i);
+      const boardCraft = buildViralVisualCraftHint("ISS Microgravity Myth", "myth_vs_fact");
+      assert.match(boardCraft!, /3-beat myth|bust → mechanism/i);
+      assert.match(
+        buildViralVisualCraftHint("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal")!,
+        /3-beat quiz|bet → reveal/i
+      );
+      assert.match(
+        buildViralVisualCraftHint("Neutron Star Teaspoon 110 Mt Number", "surprising_number")!,
+        /3-beat number|magnitude hero/i
+      );
 
       const enriched = applyViralVisualEnrichment(
         [

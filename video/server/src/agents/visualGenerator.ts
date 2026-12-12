@@ -40,24 +40,38 @@ export function buildViralVisualCraftHint(
   if (!isViralContentFormat(format)) return null;
   const diagram = curated?.diagramType || "concept_map";
   const formula = curated?.keyFormula ? curated.keyFormula.replace(/^KEY:\s*/i, "").slice(0, 80) : "";
-  const beat =
-    format === "quiz_reveal"
-      ? sceneNumber === 1
+  // No sceneNumber ⇒ whole-board craft (used as VisualGenerator aggregate hint).
+  // Previously fell through to scene-3 payoff wording for every format.
+  let beat: string;
+  if (sceneNumber == null || !Number.isFinite(sceneNumber)) {
+    beat =
+      format === "quiz_reveal"
+        ? "3-beat quiz: bet → reveal+equation → payoff"
+        : format === "surprising_number"
+          ? "3-beat number: magnitude hero → mechanism → payoff"
+          : "3-beat myth: bust → mechanism+equation → payoff";
+  } else if (format === "quiz_reveal") {
+    beat =
+      sceneNumber === 1
         ? "quiz bet tension freeze-frame"
         : sceneNumber === 2
           ? "reveal + governing equation highlight"
-          : "everyday payoff punch"
-      : format === "surprising_number"
-        ? sceneNumber === 1
-          ? "shocking number hero graphic"
-          : sceneNumber === 2
-            ? "mechanism diagram"
-            : "real-world payoff"
-        : sceneNumber === 1
-          ? "myth bust flash contrast"
-          : sceneNumber === 2
-            ? "mechanism + equation"
-            : "everyday analogy payoff";
+          : "everyday payoff punch";
+  } else if (format === "surprising_number") {
+    beat =
+      sceneNumber === 1
+        ? "shocking number hero graphic"
+        : sceneNumber === 2
+          ? "mechanism diagram"
+          : "real-world payoff";
+  } else {
+    beat =
+      sceneNumber === 1
+        ? "myth bust flash contrast"
+        : sceneNumber === 2
+          ? "mechanism + equation"
+          : "everyday analogy payoff";
+  }
   return [
     `STEM viral ${format}`,
     `beat: ${beat}`,
@@ -105,7 +119,7 @@ function agentVisualLiveEnabled(): boolean {
 
 export class VisualGeneratorAgent extends BaseAgent<VisualGeneratorInput, VisualGeneratorOutput> {
   name = "VisualGeneratorAgent";
-  version = "1.4.0";
+  version = "1.4.1";
   timeoutMs = 120000;
   maxRetries = 2;
 
