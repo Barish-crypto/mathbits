@@ -2267,6 +2267,24 @@ export function M811AutonomousCreator() {
                                 Viral STEM {item.quality.overallScore}/100
                               </span>
                             )}
+                            {item.agentExecution && (
+                              <span
+                                data-testid="m811-history-agent-execution"
+                                className={`rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                                  item.agentExecution.allCatalogAgentsExecuted
+                                    ? "border-sky-700/60 bg-sky-950/50 text-sky-300"
+                                    : "border-amber-700/60 bg-amber-950/40 text-amber-200"
+                                }`}
+                                title={
+                                  item.agentExecution.allCatalogAgentsExecuted
+                                    ? "Viral STEM full agent catalog"
+                                    : "Viral STEM partial agent catalog"
+                                }
+                              >
+                                Viral STEM agents {item.agentExecution.succeededCount}/
+                                {item.agentExecution.executedCount}
+                              </span>
+                            )}
                             {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
                               <span
                                 data-testid="m811-history-duration"

@@ -785,6 +785,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /no invalid artifact was released/);
     assert.match(comp, /Viral STEM artifact/);
     assert.match(comp, /Viral STEM finding/);
+    assert.match(comp, /data-testid="m811-history-agent-execution"/);
+    assert.match(comp, /Viral STEM agents \{item\.agentExecution\.succeededCount\}/);
+    assert.match(comp, /Viral STEM full agent catalog/);
+    assert.match(comp, /Viral STEM partial agent catalog/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
