@@ -2835,7 +2835,7 @@ export function M811AutonomousCreator() {
                         })
                       : "Valid 9:16 CREATE curated pool off"}
                     {" · "}
-                    {`default ${
+                    {`CREATE default ${
                       formatCreateAudioModeLabel(
                         statusData.createDefaults.defaultAudioMode
                       ) || statusData.createDefaults.defaultAudioMode

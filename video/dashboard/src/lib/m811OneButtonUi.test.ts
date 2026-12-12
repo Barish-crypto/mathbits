@@ -1505,6 +1505,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /itemVideo\?\.mediaDetails\?\.frameDecoded/);
     assert.match(comp, /itemVideo\.sha256\.slice\(0, 12\)/);
     assert.match(comp, /data-testid="m811-history-empty-defaults"/);
+    assert.match(comp, /CREATE default \$\{/);
     assert.match(comp, /formatCreateViralPoolLabel/);
     assert.match(comp, /data-testid="m811-cover-meta"/);
     assert.match(comp, /coverArt\.sha256\.slice\(0, 12\)/);
