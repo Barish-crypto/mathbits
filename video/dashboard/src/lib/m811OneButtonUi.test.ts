@@ -1061,7 +1061,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/
     );
     assert.match(comp, /data-testid="m811-create-default-audio"/);
-    assert.match(comp, /title="Valid 9:16 default audio mode from createDefaults"/);
+    assert.match(
+      comp,
+      /title="Valid 9:16 default audio from createDefaults — CREATE requests this mode unless the job falls back"/
+    );
     assert.match(comp, /Valid 9:16 default:/);
     assert.doesNotMatch(comp, /Viral STEM default:/);
     assert.match(
@@ -1518,6 +1521,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /revenueStatus\.nextActions/);
     assert.match(comp, /data-testid="m811-singularity-plan-rationale"/);
     assert.match(comp, /latestPlan\.rationale/);
+  });
+
+  it("Create default-audio pill titles createDefaults honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(
+      comp,
+      /Valid 9:16 default audio from createDefaults — CREATE requests this mode unless the job falls back/
+    );
+    assert.match(comp, /data-testid="m811-create-default-audio"/);
   });
 
   it("Create provider-policy pill titles paid-spend honesty", () => {
