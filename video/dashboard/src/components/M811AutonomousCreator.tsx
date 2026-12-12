@@ -530,9 +530,9 @@ export function M811AutonomousCreator() {
         throw new Error(
           formatCreateHttpNotice({
             context: "status",
-            raw: `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`,
+            raw: `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`,
           }) ||
-            `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}). Retry in a moment.`
+            `Viral STEM Create status returned a non-JSON response (HTTP ${res.status}) — retry job status in a moment.`
         );
       }
       if (!res.ok || !json.success || !json.data) {

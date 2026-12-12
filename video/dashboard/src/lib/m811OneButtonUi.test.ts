@@ -1037,7 +1037,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     const labels = readSrc("lib/createUiLabels.ts");
     assert.match(comp, /formatCreateHttpNotice\(\{ context: "status"/);
-    assert.match(labels, /Viral STEM Create status returned a non-JSON response/);
+    assert.match(
+      labels,
+      /Viral STEM Create status returned a non-JSON response — retry job status in a moment/
+    );
+    assert.match(comp, /retry job status in a moment/);
     assert.match(
       labels,
       /Cannot reach Viral STEM Create status — check the local server is running to resume job status/

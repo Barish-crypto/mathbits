@@ -592,7 +592,7 @@ export function formatCreateHttpNotice(params: {
   if (/Unexpected token|is not valid JSON|non-JSON response/i.test(raw)) {
     if (raw) return raw;
     if (ctx === "status") {
-      return "Viral STEM Create status returned a non-JSON response. Retry in a moment.";
+      return "Viral STEM Create status returned a non-JSON response — retry job status in a moment.";
     }
     if (ctx === "job_poll") {
       return "Viral STEM job poll returned a non-JSON response — retrying this job shortly.";
