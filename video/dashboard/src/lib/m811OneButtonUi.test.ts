@@ -728,7 +728,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-hero-eyebrow"/);
     assert.match(comp, /MathBits Viral STEM · M8\.11/);
     assert.match(comp, /data-testid="m811-create-hero-title"/);
-    assert.match(comp, /Viral STEM · One-Click Create/);
+    assert.match(comp, /Viral STEM · Valid 9:16 job/);
+    assert.doesNotMatch(comp, /Viral STEM · One-Click Create/);
     assert.match(comp, /data-testid="m811-create-hero-copy"/);
     assert.match(comp, /Active \/ Latest Viral STEM Job/);
     assert.doesNotMatch(comp, /Universal Autonomous Education Creator/);

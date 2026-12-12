@@ -841,7 +841,7 @@ export function M811AutonomousCreator() {
             data-testid="m811-create-hero-title"
             className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white"
           >
-            Viral STEM · One-Click Create
+            Viral STEM · Valid 9:16 job
           </h1>
           <p
             data-testid="m811-create-hero-copy"
