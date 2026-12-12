@@ -48,6 +48,7 @@ import {
 } from "../agents/videoGenerator.js";
 import {
   GrowthOptimizerAgent,
+  buildViralFallbackDescription,
   buildViralFallbackTitle,
   buildViralThumbnailConcept,
   sanitizeHashtags,
@@ -747,6 +748,15 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /Không trọng lực trên ISS\? SAI!/i);
       assert.match(buildViralFallbackTitle("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /230/);
       assert.match(buildViralFallbackTitle("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal", true), /\?|Bi sắt|lông/i);
+      assert.match(
+        buildViralFallbackDescription("ISS Microgravity Myth", "myth_vs_fact", true),
+        /Không trọng lực trên ISS\? SAI!/i
+      );
+      assert.match(
+        buildViralFallbackDescription("Honeybee Wingbeat 230 Hz Number", "surprising_number", true),
+        /230|con số|STEM/i
+      );
+      assert.equal(buildViralFallbackDescription("Huffman Coding", "explainer", true), "");
       assert.match(buildViralThumbnailConcept("ISS Microgravity Myth", "myth_vs_fact", true), /myth|sự thật|9:16/i);
       assert.match(buildViralThumbnailConcept("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /số sốc|9:16/i);
 
@@ -762,6 +772,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       );
       assert.equal(myth.success, true);
       assert.match(myth.data!.metadata.title, /Không trọng lực trên ISS\? SAI!|lầm tưởng|18s/i);
+      assert.match(myth.data!.metadata.description, /Không trọng lực trên ISS\? SAI!/i);
       assert.ok(
         myth.data!.metadata.hashtags.some((t) => /LamTuongVsSuThat|SuThatNguoc|STEMViral/i.test(t)),
         `Expected viral myth hashtag, got ${myth.data!.metadata.hashtags.join(",")}`

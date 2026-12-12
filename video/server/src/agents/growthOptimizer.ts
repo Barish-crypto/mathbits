@@ -38,11 +38,17 @@ export function viralFormatHashtags(format: GrowthContentFormat | undefined, vi:
   return [];
 }
 
+function isViralGrowthFormat(
+  format: GrowthContentFormat | undefined
+): format is "myth_vs_fact" | "quiz_reveal" | "surprising_number" {
+  return format === "myth_vs_fact" || format === "quiz_reveal" || format === "surprising_number";
+}
+
 /** Punchy fallback title for viral formats (≤70 chars after truncate). */
 export function buildViralFallbackTitle(topic: string, format: GrowthContentFormat | undefined, vi: boolean): string {
   const curated = findCuratedStemSpec(topic);
   const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
-  if (hook && (format === "myth_vs_fact" || format === "quiz_reveal" || format === "surprising_number")) {
+  if (hook && isViralGrowthFormat(format)) {
     // Prefer the ≤2s curated hook as the TikTok title seed (truncate later).
     return hook;
   }
@@ -62,6 +68,40 @@ export function buildViralFallbackTitle(topic: string, format: GrowthContentForm
       : `${topic}: one number that shocks`;
   }
   return "";
+}
+
+/** Caption/description seed for viral formats — hook-first for post_ready + TikTok paste. */
+export function buildViralFallbackDescription(
+  topic: string,
+  format: GrowthContentFormat | undefined,
+  vi: boolean,
+  scriptLead?: string
+): string {
+  if (!isViralGrowthFormat(format)) return "";
+  const curated = findCuratedStemSpec(topic);
+  const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
+  const punch =
+    format === "myth_vs_fact"
+      ? vi
+        ? "Lật lầm tưởng STEM trong ~18 giây."
+        : "STEM myth busted in ~18s."
+      : format === "quiz_reveal"
+        ? vi
+          ? "Thử thách 2 giây — đáp án bất ngờ."
+          : "2-second quiz — surprising reveal."
+        : vi
+          ? "Một con số khiến bạn nhìn STEM khác đi."
+          : "One number that reframes STEM.";
+  const lead = hook || punch;
+  const rawLead = String(scriptLead || "").replace(/\s+/g, " ").trim();
+  const tail =
+    rawLead && !rawLead.toLowerCase().startsWith(lead.toLowerCase().slice(0, Math.min(12, lead.length)))
+      ? truncateWordBoundary(rawLead, 120)
+      : punch;
+  if (tail && tail.toLowerCase() !== lead.toLowerCase()) {
+    return truncateWordBoundary(`${lead} ${tail}`, 260);
+  }
+  return truncateWordBoundary(lead, 260);
 }
 
 /** Cover/thumbnail brief biased to viral format (single subject, high contrast, no text clutter). */
@@ -127,7 +167,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.5.1";
+  version = "1.5.2";
   timeoutMs = 60000;
   maxRetries = 2;
 
@@ -177,10 +217,23 @@ Mix niche + broad tags. No spam.`;
           : (parsed as Metadata | null);
       if (meta?.title && meta?.description) {
         ctx.logger("info", "GrowthOptimizerAgent used free LLM", { provider: live.provider });
+        const llmDescription = truncateWordBoundary(String(meta.description), 260);
+        const viralDescription = buildViralFallbackDescription(
+          input.topic,
+          format,
+          vi,
+          input.script
+        );
+        // Viral shorts: prefer hook-led caption when LLM drifts off the curated hook.
+        const hook = (findCuratedStemSpec(input.topic)?.hookNarration || "").trim();
+        const description =
+          viralDescription && hook && !llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16))
+            ? viralDescription
+            : llmDescription;
         return {
           metadata: {
             title: truncateWordBoundary(String(meta.title), 70),
-            description: truncateWordBoundary(String(meta.description), 260),
+            description,
             hashtags: sanitizeHashtags(
               Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : [],
               fallbackTags
@@ -207,13 +260,21 @@ Mix niche + broad tags. No spam.`;
       70
     );
     const scriptLead = truncateWordBoundary(input.script, 140);
+    const viralDescription = buildViralFallbackDescription(
+      input.topic,
+      format,
+      vi,
+      input.script
+    );
     return {
       metadata: {
         title,
-        description: truncateWordBoundary(
-          vi ? `${input.topic}. ${scriptLead}` : `${input.topic}. ${scriptLead}`,
-          260
-        ),
+        description: viralDescription
+          ? viralDescription
+          : truncateWordBoundary(
+              vi ? `${input.topic}. ${scriptLead}` : `${input.topic}. ${scriptLead}`,
+              260
+            ),
         hashtags: fallbackTags,
         thumbnailConcept: buildViralThumbnailConcept(input.topic, format, vi),
       },
