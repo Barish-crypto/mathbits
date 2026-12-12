@@ -752,6 +752,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM · \{item\.state\}/);
     assert.match(comp, /Viral STEM format:/);
     assert.match(comp, /Viral STEM source:/);
+    assert.match(comp, /data-testid="m811-create-subdomain"/);
+    assert.match(comp, /Viral STEM subdomain/);
+    assert.match(comp, /data-testid="m811-create-normalized-topic"/);
+    assert.match(comp, /Viral STEM normalized:/);
+    assert.match(comp, /semanticTruth\?\.subdomain/);
     assert.match(comp, /Viral STEM evidence:/);
     assert.match(comp, /Viral STEM warnings:/);
     assert.match(comp, /data-testid="m811-create-quality-counts"/);

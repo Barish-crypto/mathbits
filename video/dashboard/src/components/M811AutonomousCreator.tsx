@@ -1317,13 +1317,34 @@ export function M811AutonomousCreator() {
                   <div className="rounded-xl border border-slate-800/90 bg-slate-900/60 p-4 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-cyan-300">Viral STEM Topic & Semantics</span>
-                      <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
-                        {currentJob.topicSelection.domain}
-                      </span>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5">
+                        <span className="rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] uppercase tracking-wider text-cyan-200">
+                          {currentJob.topicSelection.domain}
+                        </span>
+                        {currentJob.semanticTruth?.subdomain && (
+                          <span
+                            data-testid="m811-create-subdomain"
+                            className="rounded-full border border-slate-700 bg-slate-950/70 px-2 py-0.5 text-[10px] text-slate-300"
+                            title="Viral STEM subdomain"
+                          >
+                            {currentJob.semanticTruth.subdomain}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     <p className="text-slate-100 font-medium text-sm">
                       {currentJob.topicSelection.selectedTopic}
                     </p>
+                    {currentJob.semanticTruth?.normalizedTopic &&
+                      currentJob.semanticTruth.normalizedTopic !==
+                        currentJob.topicSelection.selectedTopic && (
+                        <p
+                          data-testid="m811-create-normalized-topic"
+                          className="text-[11px] text-slate-500"
+                        >
+                          Viral STEM normalized: {currentJob.semanticTruth.normalizedTopic}
+                        </p>
+                      )}
                     {formatCreateContentFormatLabel(currentJob.topicSelection.contentFormat) && (
                       <p className="text-violet-200/90">
                         <strong>Viral STEM format:</strong>{" "}
