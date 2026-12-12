@@ -1757,6 +1757,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
     assert.match(comp, /Valid 9:16 CREATE plan:/);
     assert.match(comp, /Valid 9:16 CREATE rationale:/);
+    assert.match(comp, /Valid 9:16 CREATE verifier:/);
+    assert.match(comp, /Valid 9:16 CREATE Vision QA:/);
   });
 
   it("Create hero and layout metadata name Valid 9:16 CREATE honesty", () => {
