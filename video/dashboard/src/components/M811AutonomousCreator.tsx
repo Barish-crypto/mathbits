@@ -1677,6 +1677,19 @@ export function M811AutonomousCreator() {
                         ? ` · ${currentJob.agentExecution.storyboardSceneCount} storyboard scenes`
                         : ""}
                     </p>
+                    {currentJob.agentExecution.executedCount -
+                      currentJob.agentExecution.succeededCount >
+                      0 && (
+                      <p
+                        data-testid="m811-create-agent-failed-count"
+                        className="text-amber-200/90"
+                      >
+                        Viral STEM agent failures:{" "}
+                        {currentJob.agentExecution.executedCount -
+                          currentJob.agentExecution.succeededCount}{" "}
+                        of {currentJob.agentExecution.executedCount} runs
+                      </p>
+                    )}
                     {currentJob.agentExecution.logicAudit && (
                       <p
                         data-testid="m811-create-agent-logic-audit"
@@ -1700,6 +1713,20 @@ export function M811AutonomousCreator() {
                         Viral STEM script hook:{" "}
                         <span className="text-slate-200">
                           {currentJob.agentExecution.scriptPreview.hook}
+                        </span>
+                        {currentJob.agentExecution.scriptPreview.language
+                          ? ` · ${currentJob.agentExecution.scriptPreview.language}`
+                          : ""}
+                      </p>
+                    )}
+                    {currentJob.agentExecution.scriptPreview?.cta && (
+                      <p
+                        data-testid="m811-create-agent-script-cta"
+                        className="text-slate-400"
+                      >
+                        Viral STEM script CTA:{" "}
+                        <span className="text-slate-200">
+                          {currentJob.agentExecution.scriptPreview.cta}
                         </span>
                       </p>
                     )}
