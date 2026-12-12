@@ -3303,7 +3303,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-quality-report"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-slate-500"
-                              title="Viral STEM quality report id"
+                              title="Viral STEM job quality report id"
                             >
                               QA {item.quality.reportId.slice(0, 12)}
                               {item.quality.reportId.length > 12 ? "…" : ""}

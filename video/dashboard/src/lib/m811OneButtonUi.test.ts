@@ -1223,6 +1223,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /Viral STEM audio:/);
     assert.match(comp, /data-testid="m811-history-quality-report"/);
+    assert.match(comp, /title="Viral STEM job quality report id"/);
     assert.match(comp, /item\.quality\?\.reportId/);
     assert.match(comp, /data-testid="m811-history-concepts"/);
     assert.match(comp, /Viral STEM concepts:/);
