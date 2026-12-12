@@ -556,4 +556,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(layout, /One-click Viral STEM Create/);
     assert.match(layout, /Voice \+ Music/);
   });
+
+  it("Create status pill prefixes Viral STEM for idle and running states", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM: \$\{currentJob\?\.state\}/);
+    assert.match(comp, /Viral STEM: \$\{statusData\?\.systemState \?\? "IDLE"\}/);
+  });
 });

@@ -920,7 +920,11 @@ export function M811AutonomousCreator() {
           className="flex flex-wrap items-center justify-center gap-2.5 text-xs text-slate-300"
         >
           <span className="rounded-full border border-slate-700/90 bg-slate-900/90 px-3 py-1 font-mono text-slate-200">
-            STATUS: {isMaintenance ? "MAINTENANCE" : isRunning ? currentJob?.state : statusData?.systemState ?? "IDLE"}
+            {isMaintenance
+              ? "STATUS: MAINTENANCE"
+              : isRunning
+                ? `Viral STEM: ${currentJob?.state}`
+                : `Viral STEM: ${statusData?.systemState ?? "IDLE"}`}
           </span>
           <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
             Viral STEM done: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>

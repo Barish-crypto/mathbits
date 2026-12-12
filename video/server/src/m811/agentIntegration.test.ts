@@ -437,6 +437,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/status"
     );
     assert.ok(status, "Expected autonomous-creator status route in OpenAPI catalog");
+    assert.match(status.summary, /Viral STEM Create/i);
     assert.match(status.summary, /createDefaults/);
     assert.match(status.summary, /format mix|pool remaining/i);
     assert.match(status.summary, /curated_rotate/);
