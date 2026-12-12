@@ -949,6 +949,22 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       // Curated viral topics still resolve hooks when format arg is omitted.
       assert.match(buildViralFallbackTitle("Ice Vs Water 0C Colder Quiz", undefined, true), /Đá 0°C lạnh hơn nước\?/i);
       assert.match(buildViralFallbackTitle("Human Blink 15-20 per Minute Number", undefined, true), /15–20|15-20/i);
+      // executeInternal also infers format from curated topic (not just helpers).
+      const bats = await growth.execute(
+        {
+          topic: "Bats Blind Myth",
+          script: "Dơi bị mù? SAI! Chúng thấy và dùng siêu âm.",
+          platform: "tiktok",
+          language: "vi",
+        },
+        { jobId: "j-bats", workflowId: "w-bats", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+      );
+      assert.equal(bats.success, true);
+      assert.match(bats.data!.metadata.title, /Dơi bị mù\? SAI!/i);
+      assert.ok(
+        bats.data!.metadata.hashtags.some((t) => /LamTuongVsSuThat|STEMViral/i.test(t)),
+        "expected myth viral hashtags when contentFormat omitted"
+      );
       assert.match(
         buildViralFallbackDescription("ISS Microgravity Myth", "myth_vs_fact", true),
         /Không trọng lực trên ISS\? SAI!/i

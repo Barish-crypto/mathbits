@@ -235,7 +235,10 @@ export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, Growth
     ctx: AgentContext
   ): Promise<GrowthOptimizerOutput> {
     const vi = (input.language || "vi").toLowerCase().startsWith("vi");
-    const format = input.contentFormat ?? "explainer";
+    const curated = findCuratedStemSpec(input.topic);
+    const format = (input.contentFormat ??
+      curated?.contentFormat ??
+      "explainer") as GrowthContentFormat;
     const craft = input.promptHints?.growthHint
       ? `\nCraft guidance (sanitized): ${input.promptHints.growthHint.slice(0, 360)}`
       : "";
