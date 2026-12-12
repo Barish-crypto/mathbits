@@ -470,13 +470,13 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
 }
 
 /**
- * M8.11 — Zero-Configuration One-Click Autonomous Creator UI
+ * M8.11 — Zero-Configuration One-Click Valid 9:16 job UI
  *
  * STRICT ONE-BUTTON CONTRACT:
  *   - Exactly ONE <button> element rendered: "CREATE"
  *   - Zero <input>, <textarea>, <select>, or manual configuration forms
  *   - Zero secondary creation/export/render/publish/retry buttons
- *   - Informational-only status, stage progress, verified result preview, error details, and history
+ *   - Informational-only status, stage progress, Valid result preview, error details, and history
  */
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
