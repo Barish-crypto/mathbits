@@ -718,6 +718,14 @@ export function M811AutonomousCreator() {
   );
   const currentStageLabel =
     PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ?? currentJob?.state ?? "Running";
+  const currentStageDetail = (() => {
+    if (!currentJob?.stateHistory?.length) return null;
+    for (let i = currentJob.stateHistory.length - 1; i >= 0; i -= 1) {
+      const entry = currentJob.stateHistory[i]!;
+      if (entry.to === currentJob.state && entry.detail?.trim()) return entry.detail.trim();
+    }
+    return null;
+  })();
   const formattedElapsed = `${String(Math.floor(elapsedSec / 60)).padStart(2, "0")}:${String(elapsedSec % 60).padStart(2, "0")}`;
   const videoArtifact = getValidVideoArtifact(currentJob);
   const coverArt = getValidCoverArtifact(currentJob);
@@ -1199,6 +1207,15 @@ export function M811AutonomousCreator() {
               );
             })}
           </ol>
+
+          {currentStageDetail && (
+            <p
+              data-testid="m811-create-stage-detail"
+              className="rounded-lg border border-cyan-800/40 bg-cyan-950/25 px-3 py-2 text-xs text-cyan-100/90"
+            >
+              <strong className="text-cyan-200">Viral STEM stage:</strong> {currentStageDetail}
+            </p>
+          )}
 
           {/* Useful Error & Recovery Information */}
           {currentJob.error && (

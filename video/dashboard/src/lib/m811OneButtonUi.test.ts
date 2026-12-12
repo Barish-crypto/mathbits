@@ -459,6 +459,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM frame QA & knowledge/);
     assert.match(comp, /Viral STEM complete/);
     assert.match(comp, /Viral STEM failed at/);
+    assert.match(comp, /data-testid="m811-create-stage-detail"/);
+    assert.match(comp, /Viral STEM stage:/);
+    assert.match(comp, /currentStageDetail/);
     assert.doesNotMatch(
       comp,
       /label: "Chọn chủ đề STEM"/,

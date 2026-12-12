@@ -561,7 +561,12 @@ export class M811AutonomousCreatorService {
     if (idempKey) {
       this.idempotencyIndex.set(`${tenantId}::${idempKey}`, jobId);
     }
-    this.transition(job, "QUEUED", performance.now(), "Creation lock acquired; job queued");
+    this.transition(
+      job,
+      "QUEUED",
+      performance.now(),
+      "Viral STEM Create lock acquired; job queued"
+    );
 
     const runPromise = this.executeJobLifecycle(job, opts).finally(() => {
       this.releaseTenantLock(tenantId, jobId);
@@ -665,7 +670,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 1: SELECTING_TOPIC ──
       let stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "SELECTING_TOPIC", stageStart, "Evaluating autonomous topic sources & deduplicating");
+      this.transition(
+        job,
+        "SELECTING_TOPIC",
+        stageStart,
+        "Viral STEM Create evaluating topic sources & deduplicating"
+      );
 
       const previouslyProduced = [...this.jobs.values()]
         .filter((j) => j.tenantId === job.tenantId && j.jobId !== job.jobId && j.state === "COMPLETED" && j.topicSelection)
@@ -722,7 +732,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 2: RESEARCHING ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "RESEARCHING", stageStart, `Researching & fact-checking "${selection.selectedTopic}"`);
+      this.transition(
+        job,
+        "RESEARCHING",
+        stageStart,
+        `Viral STEM researching & fact-checking "${selection.selectedTopic}"`
+      );
 
       const canonicalSemantic = buildM810SemanticTruth(selection.selectedTopic, selection.language);
       job.semanticTruth = canonicalSemantic;
@@ -738,7 +753,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 3: PLANNING ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "PLANNING", stageStart, "Planning concepts, learning objectives, 17-Skill routing & scenes");
+      this.transition(
+        job,
+        "PLANNING",
+        stageStart,
+        "Viral STEM planning concepts, learning objectives, skills & scenes"
+      );
       const researchSummary =
         agentResearch?.summary || research.establishedFacts.slice(0, 4).join(" ");
       await agentSession.runScriptwriter({
@@ -758,7 +778,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 4 & 5: GENERATING & COMPOSING (delegates directly to M8.10 -> M8.1-M8.8; zero duplicate engines) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "GENERATING", stageStart, "Executing real domain models, visualizations & narration via M8.10");
+      this.transition(
+        job,
+        "GENERATING",
+        stageStart,
+        "Viral STEM executing domain models, visualizations & narration"
+      );
 
       const injectDefect =
         opts._testDefect === "bitcoin_neural_poison" ||
@@ -811,7 +836,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 5: COMPOSING ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "COMPOSING", stageStart, "Recording composed scenes, controller bindings & synchronized timeline");
+      this.transition(
+        job,
+        "COMPOSING",
+        stageStart,
+        "Viral STEM composing 9:16 scenes & synchronized timeline"
+      );
 
       if (m810Job.experience) {
         job.experienceId = m810Job.experience.experienceId;
@@ -858,7 +888,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 6 & 7: VALIDATING & REPAIRING (M8.8 mandatory quality gate) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "VALIDATING", stageStart, "Evaluating mandatory 15-validator M8.8 quality gate");
+      this.transition(
+        job,
+        "VALIDATING",
+        stageStart,
+        "Viral STEM evaluating mandatory M8.8 quality gate"
+      );
 
       const qr = m810Job.qualityReport;
       if (!qr) {
@@ -879,11 +914,16 @@ export class M811AutonomousCreatorService {
           job,
           "REPAIRING",
           repStart,
-          `Applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
+          `Viral STEM applied ${m810Job.repairAppliedCount} bounded safe automatic repair(s) and revalidated`
         );
         recordStageDur("REPAIRING", repStart);
         const revalStart = performance.now();
-        this.transition(job, "VALIDATING", revalStart, "Re-verifying post-repair M8.8 release gate");
+        this.transition(
+          job,
+          "VALIDATING",
+          revalStart,
+          "Viral STEM re-verifying post-repair M8.8 release gate"
+        );
         recordStageDur("REVALIDATING", revalStart);
       } else {
         recordStageDur("VALIDATING", stageStart);
@@ -937,7 +977,12 @@ export class M811AutonomousCreatorService {
           });
           recordStageDur("REPAIRING", repStart);
           const revalStart = performance.now();
-          this.transition(job, "VALIDATING", revalStart, "Re-verifying subtitle cues after auto-repair");
+          this.transition(
+            job,
+            "VALIDATING",
+            revalStart,
+            "Viral STEM re-verifying subtitle cues after auto-repair"
+          );
           recordStageDur("REVALIDATING_SUBTITLES", revalStart);
           if (!postRepairAudit.passed || repair.unresolved.length > 0) {
             throw Object.assign(
@@ -1452,7 +1497,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 9: EXPORTING (interactive standalone offline HTML experience package) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "EXPORTING", stageStart, "Packaging validated standalone interactive experience via M8.9");
+      this.transition(
+        job,
+        "EXPORTING",
+        stageStart,
+        "Viral STEM packaging validated experience"
+      );
 
       const offlineExport = await this.m810.exportFromJob({
         jobId: job.m810JobId!,
@@ -1506,7 +1556,12 @@ export class M811AutonomousCreatorService {
       // ── STAGE 10: SAVING (M31 M14/M15/M28/M29/M30 integration + full provenance bundle) ──
       stageStart = performance.now();
       if (this.checkCancelled(job, stageStart)) return job;
-      this.transition(job, "SAVING", stageStart, "Persisting immutable job artifacts, provenance & version record");
+      this.transition(
+        job,
+        "SAVING",
+        stageStart,
+        "Viral STEM persisting artifacts, provenance & knowledge"
+      );
 
       await agentSession.runGrowthOptimizer({
         topic: localizedAgentTopic,
@@ -1731,7 +1786,12 @@ export class M811AutonomousCreatorService {
         estimatedPaidCostUsd: 0,
       };
 
-      this.transition(job, "COMPLETED", overallStart, `Completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`);
+      this.transition(
+        job,
+        "COMPLETED",
+        overallStart,
+        `Viral STEM completed "${selection.selectedTopic}" with ${collectedArtifacts.length} verified artifacts`
+      );
       return job;
     } catch (err) {
       const e = err as Error & { code?: string; stage?: M811JobState; recoverable?: boolean };

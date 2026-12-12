@@ -507,6 +507,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(creatorSrc, /Viral STEM Create cancelled by request/);
     assert.match(creatorSrc, /Viral STEM Create cancelled while queued/);
     assert.match(creatorSrc, /Viral STEM Create safe retry attempt/);
+    assert.match(creatorSrc, /Viral STEM Create lock acquired/);
+    assert.match(creatorSrc, /Viral STEM Create evaluating topic sources/);
+    assert.match(creatorSrc, /Viral STEM researching & fact-checking/);
+    assert.match(creatorSrc, /Viral STEM evaluating mandatory M8\.8/);
+    assert.match(creatorSrc, /Viral STEM completed "/);
   });
 
   it("Create jobs list echoes createDefaults and Viral STEM totals", async () => {
