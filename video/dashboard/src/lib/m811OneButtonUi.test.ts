@@ -890,7 +890,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       labels,
       /Viral STEM job poll requires sign-in — refresh the session, then reload \/create to resume this job/
     );
-    assert.match(comp, /Viral STEM Create request failed/);
+    assert.match(comp, /Viral STEM job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
     assert.match(comp, /Viral STEM verifier · Not available/);
     assert.match(comp, /Viral STEM Vision QA · Skipped/);
     assert.match(comp, /Viral STEM TikTok · Skipped/);

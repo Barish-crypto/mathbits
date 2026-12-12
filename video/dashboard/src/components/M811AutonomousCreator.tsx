@@ -701,7 +701,8 @@ export function M811AutonomousCreator() {
         const mapped = formatCreateHttpNotice({ context: "create", status: res.status });
         if (mapped) throw new Error(mapped);
         throw new Error(
-          json.error?.message || `Viral STEM Create request failed (HTTP ${res.status}).`
+          json.error?.message ||
+          `Viral STEM job request failed (HTTP ${res.status}) — press CREATE to retry.`
         );
       }
       setCurrentJob(json.data.job);
