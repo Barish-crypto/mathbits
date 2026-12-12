@@ -1176,14 +1176,15 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
             title="Lifetime Valid 9:16 CREATE completed jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 completed: <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
+            Valid 9:16 CREATE completed:{" "}
+            <strong className="text-white">{statusData?.totalCompleted ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-total-jobs"
             className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
             title="Lifetime Valid 9:16 CREATE jobs across all states (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 total jobs: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
+            Valid 9:16 CREATE total: <strong className="text-white">{statusData?.totalJobs ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-failed-count"
@@ -1194,7 +1195,8 @@ export function M811AutonomousCreator() {
             }`}
             title="Lifetime Valid 9:16 CREATE failed jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 failed: <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
+            Valid 9:16 CREATE failed:{" "}
+            <strong className="text-white">{statusData?.totalFailed ?? 0}</strong>
           </span>
           <span
             data-testid="m811-create-cancelled-count"
@@ -1205,7 +1207,7 @@ export function M811AutonomousCreator() {
             }`}
             title="Lifetime Valid 9:16 CREATE cancelled jobs (all-time host total, not just recent gallery)"
           >
-            Valid 9:16 cancelled:{" "}
+            Valid 9:16 CREATE cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
           <span
@@ -1369,7 +1371,7 @@ export function M811AutonomousCreator() {
                     : "shrink-0 text-[11px] text-rose-300/80"
                 }
               >
-                Esc · dismiss Valid 9:16 notice only (does not cancel job)
+                Esc · dismiss Valid 9:16 CREATE notice only (does not cancel job)
               </span>
             </div>
           </div>
@@ -1561,8 +1563,8 @@ export function M811AutonomousCreator() {
               </p>
               <p className="text-xs text-rose-300/80">
                 {currentJob.error.recoverable
-                  ? "This Valid 9:16 failure is recoverable. Click CREATE when ready to start a fresh job."
-                  : "Blocked by mandatory Valid 9:16 safety or M8.8 quality gate — no Invalid artifact was released."}
+                  ? "This Valid 9:16 CREATE failure is recoverable. Click CREATE when ready to start a fresh job."
+                  : "Blocked by mandatory Valid 9:16 CREATE safety or M8.8 quality gate — no Invalid artifact was released."}
               </p>
             </div>
           )}

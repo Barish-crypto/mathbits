@@ -78,16 +78,16 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 TikTok cover \(cover\.png\)/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM TikTok cover/);
     assert.doesNotMatch(comp, /Valid Viral STEM TikTok cover \(cover\.png\)/);
-    assert.match(comp, /Valid 9:16 completed:/);
+    assert.match(comp, /Valid 9:16 CREATE completed:/);
     assert.doesNotMatch(comp, /Viral STEM completed:/);
     assert.match(comp, /data-testid="m811-create-total-jobs"/);
-    assert.match(comp, /Valid 9:16 total jobs:/);
+    assert.match(comp, /Valid 9:16 CREATE total:/);
     assert.doesNotMatch(comp, /Viral STEM total jobs:/);
     assert.match(comp, /data-testid="m811-create-failed-count"/);
-    assert.match(comp, /Valid 9:16 failed:/);
+    assert.match(comp, /Valid 9:16 CREATE failed:/);
     assert.doesNotMatch(comp, /Viral STEM failed:/);
     assert.match(comp, /data-testid="m811-create-cancelled-count"/);
-    assert.match(comp, /Valid 9:16 cancelled:/);
+    assert.match(comp, /Valid 9:16 CREATE cancelled:/);
     assert.doesNotMatch(comp, /Viral STEM cancelled:/);
     assert.match(comp, /totalCancelled/);
     assert.match(comp, /Valid 9:16 skills:/);
@@ -885,8 +885,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Create failure copy names Valid 9:16 rerun", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
-    assert.match(comp, /This Valid 9:16 failure is recoverable/);
-    assert.match(comp, /Blocked by mandatory Valid 9:16 safety or M8\.8 quality gate/);
+    assert.match(comp, /This Valid 9:16 CREATE failure is recoverable/);
+    assert.match(comp, /Blocked by mandatory Valid 9:16 CREATE safety or M8\.8 quality gate/);
     assert.doesNotMatch(comp, /This Viral STEM failure is recoverable/);
     assert.match(comp, /data-testid="m811-create-error-meta"/);
     assert.match(comp, /formatCreateErrorCodeLabel/);
@@ -1127,7 +1127,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /data-testid="m811-create-system-notice"/);
     assert.match(comp, /data-testid="m811-create-notice-esc-hint"/);
-    assert.match(comp, /Esc · dismiss Valid 9:16 notice only \(does not cancel job\)/);
+    assert.match(comp, /Esc · dismiss Valid 9:16 CREATE notice only \(does not cancel job\)/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
     assert.match(
