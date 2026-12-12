@@ -23,9 +23,9 @@ const mono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MathBits — Viral STEM Creator",
+  title: "MathBits — Viral STEM Valid 9:16 job",
   description:
-    "MathBits M8.11: one-button Viral STEM shorts (myth · quiz · surprising number) with Voice + Music, verified simulations, and M8.8 quality gate.",
+    "MathBits M8.11: one-button Viral STEM Valid 9:16 job (myth · quiz · surprising number) with Voice + Music, Valid artifacts, and M8.8 quality gate.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

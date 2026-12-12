@@ -263,9 +263,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
 
   it("Root layout metadata names Viral STEM Voice+Music (not music-only-only)", () => {
     const layout = readSrc("app/layout.tsx");
-    assert.match(layout, /Viral STEM Creator/);
+    assert.match(layout, /Viral STEM Valid 9:16 job/);
     assert.match(layout, /Voice \+ Music/);
     assert.match(layout, /myth · quiz · surprising number/);
+    assert.match(layout, /Valid artifacts/);
+    assert.doesNotMatch(layout, /Viral STEM Creator/);
+    assert.doesNotMatch(layout, /verified simulations/i);
     assert.doesNotMatch(layout, /music-only MP4 studio/i);
   });
 
