@@ -867,6 +867,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateTopicSourceLabel\(\s*item\.topicSelection\?\.sourcePriorityUsed/);
     assert.match(comp, /data-testid="m811-history-growth-hashtags"/);
     assert.match(comp, /Viral STEM hashtags:/);
+    assert.match(comp, /item\.unifiedVerification\.layersRun/);
+    assert.match(comp, /Viral STEM layers:/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {

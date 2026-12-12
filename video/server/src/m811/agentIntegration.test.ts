@@ -465,6 +465,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(jobGet.summary, /music attribution/i);
     assert.match(jobGet.summary, /agentExecution/i);
     assert.match(jobGet.summary, /growth hashtags/i);
+    assert.match(jobGet.summary, /logicAudit/i);
+    assert.match(jobGet.summary, /unifiedVerification|layersRun/i);
+    assert.match(jobGet.summary, /Vision QA/i);
+    assert.match(jobGet.summary, /fabricatedCitations/i);
+    assert.match(jobGet.summary, /trendingClaimed/i);
     assert.match(jobGet.summary, /performance/i);
     assert.match(jobGet.summary, /stage details/i);
     assert.match(jobGet.summary, /research facts/i);

@@ -2505,11 +2505,16 @@ export function M811AutonomousCreator() {
                                       : "border-rose-700/60 bg-rose-950/40 text-rose-300"
                                 }`}
                                 title={
-                                  item.unifiedVerification.summary ||
-                                  "Viral STEM Content Verifier"
+                                  item.unifiedVerification.layersRun?.length
+                                    ? `Viral STEM layers: ${item.unifiedVerification.layersRun.join(" · ")}`
+                                    : item.unifiedVerification.summary ||
+                                      "Viral STEM Content Verifier"
                                 }
                               >
                                 Viral STEM verifier · {item.unifiedVerification.status}
+                                {item.unifiedVerification.layersRun?.length
+                                  ? ` · ${item.unifiedVerification.layersRun.length}L`
+                                  : ""}
                                 {item.unifiedVerification.highCount > 0
                                   ? ` · H${item.unifiedVerification.highCount}`
                                   : ""}
