@@ -75,7 +75,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Open Valid 9:16 CREATE TikTok cover \(Valid cover\.png artifact only\)/
     );
-    assert.match(comp, /Valid 9:16 TikTok cover \(cover\.png\)/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok cover \(cover\.png\)/);
     assert.doesNotMatch(comp, /Open Valid Viral STEM TikTok cover/);
     assert.doesNotMatch(comp, /Valid Viral STEM TikTok cover \(cover\.png\)/);
     assert.match(comp, /Valid 9:16 CREATE completed:/);
@@ -1191,7 +1191,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
     assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 CREATE \(cost control\)/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
-    assert.match(comp, /Valid 9:16 provider:/);
+    assert.match(comp, /Valid 9:16 CREATE provider:/);
     assert.match(
       comp,
       /formatCreateModelEngineLabel\(\s*currentJob\.grokVisionQa\.provider/
@@ -1204,11 +1204,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /grokVisionQa\.findings/);
     assert.match(comp, /formatCreateVisionFindingCategoryLabel/);
     assert.match(comp, /data-testid="m811-create-vision-frames"/);
-    assert.match(comp, /Valid 9:16 frames reviewed:/);
+    assert.match(comp, /Valid 9:16 CREATE frames reviewed:/);
     assert.match(comp, /data-testid="m811-create-vision-error"/);
-    assert.match(comp, /Valid 9:16 Vision QA error:/);
+    assert.match(comp, /Valid 9:16 CREATE Vision QA error:/);
     assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
-    assert.match(comp, /Valid 9:16 Vision QA checked:/);
+    assert.match(comp, /Valid 9:16 CREATE Vision QA checked:/);
     assert.match(comp, /Valid 9:16 CREATE TikTok Publish/);
     assert.match(comp, /off by default for Valid 9:16 CREATE/);
     assert.match(comp, /Valid 9:16 CREATE Frame QA/);
@@ -1228,9 +1228,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 TikTok · Disabled/);
     assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
-    assert.match(comp, /Valid 9:16 TikTok publish checked:/);
-    assert.match(comp, /Valid 9:16 TikTok ID:/);
-    assert.match(comp, /Valid 9:16 TikTok cover:/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok publish checked:/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok ID:/);
+    assert.match(comp, /Valid 9:16 CREATE TikTok cover:/);
     assert.match(comp, /upload attempted/);
     assert.match(comp, /upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
@@ -1296,7 +1296,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.quality\.warningCount/);
     assert.match(comp, /formatCreateReleaseDecisionLabel\(item\.quality\.releaseDecision\)/);
     assert.match(comp, /data-testid="m811-history-paid"/);
-    assert.match(comp, /Valid 9:16 paid API calls: \$0/);
+    assert.match(comp, /Valid 9:16 CREATE paid API calls: \$0/);
     assert.match(comp, /codecs unavailable/);
     assert.match(comp, /externalPaidApiCalls/);
     assert.match(comp, /estimatedPaidCostUsd/);
@@ -1516,7 +1516,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /aria-label="Valid 9:16 CREATE preview"/);
     assert.doesNotMatch(comp, /aria-label="Valid 9:16 job preview"/);
     assert.match(comp, /Open Valid 9:16 cover PNG/);
-    assert.match(comp, /Valid 9:16 paid API calls/);
+    assert.match(comp, /Valid 9:16 CREATE paid API calls/);
     assert.match(comp, /memory RSS/);
     assert.match(comp, /JS heap/);
     assert.match(comp, /formatCreateHttpNotice\(\{\s*context: "job_poll"/);

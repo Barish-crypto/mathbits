@@ -1972,7 +1972,7 @@ export function M811AutonomousCreator() {
                           {typeof currentJob.performance.heapUsedMb === "number"
                             ? ` · JS heap ${currentJob.performance.heapUsedMb} MB`
                             : ""}{" "}
-                          · Valid 9:16 paid API calls:{" "}
+                          · Valid 9:16 CREATE paid API calls:{" "}
                           {currentJob.performance.externalPaidApiCalls}
                           {typeof currentJob.performance.estimatedPaidCostUsd === "number"
                             ? ` · ~$${currentJob.performance.estimatedPaidCostUsd.toFixed(2)}`
@@ -2314,7 +2314,7 @@ export function M811AutonomousCreator() {
                             data-testid="m811-create-vision-provider"
                             className="rounded-md border border-slate-700/80 bg-slate-950/70 px-2 py-0.5 font-mono text-slate-300"
                           >
-                            Valid 9:16 provider:{" "}
+                            Valid 9:16 CREATE provider:{" "}
                             {formatCreateModelEngineLabel(
                               currentJob.grokVisionQa.provider
                             ) || currentJob.grokVisionQa.provider}
@@ -2330,7 +2330,7 @@ export function M811AutonomousCreator() {
                       </div>
                       <p className="text-slate-400 leading-relaxed">
                         {currentJob.grokVisionQa.reviewerSummary ||
-                          "Valid 9:16 Vision QA returned no summary."}
+                          "Valid 9:16 CREATE Vision QA returned no summary."}
                       </p>
                       {currentJob.grokVisionQa.findings?.length > 0 && (
                         <ul
@@ -2376,7 +2376,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-frames"
                           className="font-mono text-[10px] text-slate-500"
                         >
-                          Valid 9:16 frames reviewed:{" "}
+                          Valid 9:16 CREATE frames reviewed:{" "}
                           {currentJob.grokVisionQa.framesReviewed.length}
                         </p>
                       )}
@@ -2385,7 +2385,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-error"
                           className="text-[11px] text-amber-200/90"
                         >
-                          Valid 9:16 Vision QA error: {currentJob.grokVisionQa.error}
+                          Valid 9:16 CREATE Vision QA error: {currentJob.grokVisionQa.error}
                         </p>
                       )}
                       {currentJob.grokVisionQa.checkedAt && (
@@ -2393,7 +2393,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Valid 9:16 Vision QA checked:{" "}
+                          Valid 9:16 CREATE Vision QA checked:{" "}
                           {formatIso(currentJob.grokVisionQa.checkedAt)}
                         </p>
                       )}
@@ -2439,11 +2439,11 @@ export function M811AutonomousCreator() {
                     <div className="space-y-1 text-slate-300">
                       <div className="flex flex-wrap items-center gap-1.5 text-[10px]">
                         <span className="rounded-md border border-emerald-700/50 bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-200">
-                          Valid 9:16 TikTok ID:{" "}
+                          Valid 9:16 CREATE TikTok ID:{" "}
                           {currentJob.tiktokAutoPublish.publishId ?? "—"}
                         </span>
                         <span className="rounded-md border border-cyan-700/50 bg-cyan-950/40 px-2 py-0.5 text-cyan-200">
-                          Valid 9:16 TikTok cover:{" "}
+                          Valid 9:16 CREATE TikTok cover:{" "}
                           {currentJob.tiktokAutoPublish.coverApplied
                             ? "Cover applied"
                             : "Original MP4 frame"}
@@ -2453,7 +2453,7 @@ export function M811AutonomousCreator() {
                         data-testid="m811-create-tiktok-privacy"
                         className="text-[11px] text-slate-400"
                       >
-                        Valid 9:16 privacy:{" "}
+                        Valid 9:16 CREATE privacy:{" "}
                         {formatCreateTikTokPrivacyLabel(
                           currentJob.tiktokAutoPublish.privacyLevel
                         ) || currentJob.tiktokAutoPublish.privacyLevel}
@@ -2466,10 +2466,10 @@ export function M811AutonomousCreator() {
                               target="_blank"
                               rel="noreferrer"
                               className="text-cyan-400 hover:underline"
-                              aria-label="Open published Valid 9:16 TikTok post"
+                              aria-label="Open published Valid 9:16 CREATE TikTok post"
                               title="Open published Valid 9:16 CREATE TikTok post (external)"
                             >
-                              View Valid 9:16 post
+                              View Valid 9:16 CREATE post
                             </a>
                           </>
                         ) : null}
@@ -2478,7 +2478,7 @@ export function M811AutonomousCreator() {
                   ) : currentJob.tiktokAutoPublish?.enabled ? (
                     <p className="text-amber-200/90 leading-relaxed">
                       {currentJob.tiktokAutoPublish.error ||
-                        "Valid 9:16 TikTok publish skipped before upload."}
+                        "Valid 9:16 CREATE TikTok publish skipped before upload."}
                     </p>
                   ) : (
                     <p className="text-slate-500">
@@ -2491,7 +2491,7 @@ export function M811AutonomousCreator() {
                       data-testid="m811-create-tiktok-checked-at"
                       className="font-mono text-[10px] text-slate-600"
                     >
-                      Valid 9:16 TikTok publish checked:{" "}
+                      Valid 9:16 CREATE TikTok publish checked:{" "}
                       {formatIso(currentJob.tiktokAutoPublish.checkedAt)}
                       {currentJob.tiktokAutoPublish.attempted
                         ? " · upload attempted"
@@ -2617,14 +2617,14 @@ export function M811AutonomousCreator() {
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img
                             src={`/api/v1/autonomous-creator/jobs/${encodeURIComponent(currentJob.jobId)}/download?artifactId=${encodeURIComponent(coverArt.artifactId)}`}
-                            alt="Valid 9:16 TikTok cover (cover.png)"
+                            alt="Valid 9:16 CREATE TikTok cover (cover.png)"
                             loading="lazy"
                             className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
                           />
                         </a>
                         <div className="text-center space-y-0.5">
                           <div className="text-xs font-medium text-emerald-200">
-                            Valid 9:16 TikTok cover (cover.png)
+                            Valid 9:16 CREATE TikTok cover (cover.png)
                           </div>
                           <div
                             data-testid="m811-cover-meta"
@@ -3271,12 +3271,12 @@ export function M811AutonomousCreator() {
                                   .join(" · ")}
                               >
                                 {item.performance.externalPaidApiCalls > 0
-                                  ? `Valid 9:16 paid API calls: ${item.performance.externalPaidApiCalls}${
+                                  ? `Valid 9:16 CREATE paid API calls: ${item.performance.externalPaidApiCalls}${
                                       typeof item.performance.estimatedPaidCostUsd === "number"
                                         ? ` · ~$${item.performance.estimatedPaidCostUsd.toFixed(2)}`
                                         : ""
                                     }`
-                                  : "Valid 9:16 paid API calls: $0"}
+                                  : "Valid 9:16 CREATE paid API calls: $0"}
                                 {typeof item.performance.heapUsedMb === "number"
                                   ? ` · JS heap ${item.performance.heapUsedMb} MB`
                                   : ""}
