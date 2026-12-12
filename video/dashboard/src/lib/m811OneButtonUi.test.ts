@@ -1529,6 +1529,23 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /latestPlan\.rationale/);
   });
 
+  it("Create audio pill titles job vs idle vs degraded honesty", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-audio-pill"/);
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE audio degraded — Voice\+Music was requested but this job finished Music Only \(amber\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE audio mode for the active\/latest job \(Voice\+Music or Music Only\)/
+    );
+    assert.match(
+      comp,
+      /Valid 9:16 CREATE audio mode — idle until a job starts; host default shown in the default-audio pill/
+    );
+  });
+
   it("Create active job id and domain titles name CREATE honesty", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(

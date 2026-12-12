@@ -1272,6 +1272,13 @@ export function M811AutonomousCreator() {
           )}
           <span
             data-testid="m811-create-audio-pill"
+            title={
+              audioDegraded
+                ? "Valid 9:16 CREATE audio degraded — Voice+Music was requested but this job finished Music Only (amber)"
+                : currentJob
+                  ? "Valid 9:16 CREATE audio mode for the active/latest job (Voice+Music or Music Only)"
+                  : "Valid 9:16 CREATE audio mode — idle until a job starts; host default shown in the default-audio pill"
+            }
             className={
               audioDegraded
                 ? "rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
