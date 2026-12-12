@@ -3456,7 +3456,7 @@ export function M811AutonomousCreator() {
                             <span
                               data-testid="m811-history-skills"
                               className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
-                              title={item.skillRouting
+                              title={`Valid 9:16 CREATE skill routing: ${item.skillRouting
                                 .slice(0, 6)
                                 .map((s) => {
                                   const skill =
@@ -3465,7 +3465,7 @@ export function M811AutonomousCreator() {
                                   const cap = String(s.requiredCapability || "").trim();
                                   return cap ? `${skill}: ${cap}` : skill;
                                 })
-                                .join(" · ")}
+                                .join(" · ")}`}
                             >
                               Valid 9:16 skills: {item.skillRouting.length}
                             </span>
