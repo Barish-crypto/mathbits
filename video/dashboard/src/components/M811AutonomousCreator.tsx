@@ -834,9 +834,17 @@ export function M811AutonomousCreator() {
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · impressions ${revenueStatus.ledger.funnelImpressions}`
+                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · impressions ${revenueStatus.ledger.funnelImpressions} · clicks ${revenueStatus.ledger.funnelClicks}`
                   : "Loading Viral STEM funnel…"}
               </p>
+              {revenueStatus?.honestLabel && (
+                <p
+                  data-testid="m811-revenue-honest-label"
+                  className="mt-1 text-[10px] text-slate-500"
+                >
+                  {revenueStatus.honestLabel}
+                </p>
+              )}
             </div>
             <div
               data-testid="m811-revenue-saas-card"
@@ -845,12 +853,15 @@ export function M811AutonomousCreator() {
               <div className="flex items-center justify-between gap-2">
                 <span className="font-semibold text-slate-200">Viral STEM SaaS (3)</span>
                 <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
-                  {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe off
+                  {revenueStatus?.saas.planName ?? "—"} · Viral STEM Stripe{" "}
+                  {revenueStatus?.saas.liveChargesEnabled ? "live" : "off"}
                 </span>
               </div>
               <p className="mt-1.5 text-slate-400">
                 {revenueStatus
-                  ? `Viral STEM credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}`
+                  ? `Viral STEM credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}${
+                      revenueStatus.saas.enforceCredits ? " · enforce on" : " · enforce off"
+                    }`
                   : "Loading Viral STEM plan credits…"}
               </p>
             </div>
@@ -870,6 +881,14 @@ export function M811AutonomousCreator() {
                   ? `Next Viral STEM: ${singularityStatus.latestPlan.selectedTarget} (score ${singularityStatus.latestPlan.score})`
                   : "Viral STEM closed-loop planner idle — braked, not unbounded."}
               </p>
+              {singularityStatus?.config.honestLabel && (
+                <p
+                  data-testid="m811-singularity-honest-label"
+                  className="mt-1 text-[10px] text-slate-500"
+                >
+                  {singularityStatus.config.honestLabel}
+                </p>
+              )}
             </div>
           </div>
         </div>
@@ -1127,6 +1146,16 @@ export function M811AutonomousCreator() {
           >
             {activeAudioLabel}
           </span>
+          {statusData?.createDefaults &&
+            statusData.createDefaults.preferViralFormats === false && (
+              <span
+                data-testid="m811-create-prefer-viral-off"
+                className="rounded-full border border-amber-700/70 bg-amber-950/50 px-3 py-1 text-amber-200"
+                title="Viral STEM preferViralFormats is off — Create may leave the curated myth/quiz/number pool"
+              >
+                Viral STEM curated pool off
+              </span>
+            )}
           {statusData?.createDefaults?.preferViralFormats && (
             <>
               <span
@@ -2869,6 +2898,21 @@ export function M811AutonomousCreator() {
                               title="Viral STEM research flagged fabricated citations and withheld them"
                             >
                               Viral STEM citations flagged
+                            </span>
+                          )}
+                          {item.agentExecution?.growthMetadata?.title && (
+                            <span
+                              data-testid="m811-history-growth-title"
+                              className="rounded-md border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
+                              title={
+                                item.agentExecution.growthMetadata.description ||
+                                item.agentExecution.growthMetadata.title
+                              }
+                            >
+                              Viral STEM growth:{" "}
+                              {item.agentExecution.growthMetadata.title.length > 28
+                                ? `${item.agentExecution.growthMetadata.title.slice(0, 28)}…`
+                                : item.agentExecution.growthMetadata.title}
                             </span>
                           )}
                           {item.agentExecution?.growthMetadata?.hashtags?.length > 0 && (

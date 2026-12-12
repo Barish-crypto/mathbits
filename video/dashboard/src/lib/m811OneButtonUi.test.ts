@@ -186,7 +186,8 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /\/api\/v1\/singularity\/status/);
     assert.match(comp, /Viral STEM Singularity/);
     assert.match(comp, /Need Viral STEM product URL/);
-    assert.match(comp, /Viral STEM Stripe off/);
+    assert.match(comp, /Viral STEM Stripe/);
+    assert.match(comp, /liveChargesEnabled \? "live" : "off"/);
     assert.match(comp, /Viral STEM credits/);
     assert.match(comp, /Viral STEM closed-loop planner idle/);
     assert.match(comp, /Next Viral STEM:/);
@@ -946,6 +947,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM caption:/);
     assert.match(comp, /data-testid="m811-history-normalized"/);
     assert.match(comp, /item\.musicAttribution\.creditLine/);
+    assert.match(comp, /data-testid="m811-history-growth-title"/);
+    assert.match(comp, /Viral STEM growth:/);
+    assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
   });
 
   it("Create revenue and singularity strip cards name Viral STEM", () => {
@@ -953,6 +957,15 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Funnel \(1\)/);
     assert.match(comp, /Viral STEM SaaS \(3\)/);
     assert.match(comp, /Viral STEM Singularity/);
+    assert.match(comp, /data-testid="m811-revenue-honest-label"/);
+    assert.match(comp, /revenueStatus\.honestLabel/);
+    assert.match(comp, /funnelClicks/);
+    assert.match(comp, /liveChargesEnabled \? "live" : "off"/);
+    assert.match(comp, /enforceCredits \? " · enforce on" : " · enforce off"/);
+    assert.match(comp, /data-testid="m811-singularity-honest-label"/);
+    assert.match(comp, /singularityStatus\.config\.honestLabel/);
+    assert.match(comp, /data-testid="m811-create-prefer-viral-off"/);
+    assert.match(comp, /Viral STEM curated pool off/);
   });
 
   it("Create surfaces Viral STEM agentExecution summary honesty", () => {
