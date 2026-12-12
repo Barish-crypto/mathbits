@@ -2982,9 +2982,9 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                   title={`Valid 9:16 CREATE topic-selection rationale: ${item.topicSelection.rationale}`}
                                 >
-                                  Valid 9:16 CREATE why:{" "}
-                                  {item.topicSelection.rationale.length > 36
-                                    ? `${item.topicSelection.rationale.slice(0, 36)}…`
+                                  Valid 9:16 CREATE rationale:{" "}
+                                  {item.topicSelection.rationale.length > 28
+                                    ? `${item.topicSelection.rationale.slice(0, 28)}…`
                                     : item.topicSelection.rationale}
                                 </span>
                               )}

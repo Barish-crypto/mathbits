@@ -1637,7 +1637,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE growth:/);
     assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
-    assert.match(comp, /Valid 9:16 CREATE why:/);
+    assert.match(comp, /Valid 9:16 CREATE rationale:/);
     assert.match(comp, /item\.topicSelection\?\.rationale/);
     assert.match(comp, /formatCreateTikTokPrivacyLabel/);
     assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
@@ -2046,7 +2046,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE topic-selection rationale: \$\{item\.topicSelection\.rationale\}/
     );
-    assert.match(comp, /Valid 9:16 CREATE why:/);
+    assert.match(comp, /Valid 9:16 CREATE rationale:/);
   });
 
   it("Create M8.8 quality pill titles name CREATE release-decision honesty", () => {
