@@ -10,7 +10,16 @@ import {
   resolveCuratedDiagramLabels,
   resolveCuratedDiagramType,
   resolveCuratedVietnameseTitle,
+  type CuratedContentFormat,
 } from "../m87/curatedStemRegistry.js";
+
+/** Resolve viral/explainer content format for renderer payload (myth/quiz/number → compact HUD). */
+export function resolveExperienceContentFormat(
+  topic: string,
+  title?: string
+): CuratedContentFormat {
+  return findCuratedStemSpec(`${topic} ${title || ""}`)?.contentFormat ?? "explainer";
+}
 import type { SceneSimulationSnapshot } from "./sceneSimulationStates.js";
 import { resolveDomainTheme, resolveBrandName } from "./motionGraphics.js";
 import {
@@ -658,7 +667,6 @@ export async function renderViralMotionVideoOnly(params: {
   });
 
   const totalDurationSec = Number(sceneDurs.reduce((a, b) => a + b, 0).toFixed(2));
-  const topCuratedStem = findCuratedStemSpec(`${experience.topic} ${experience.title}`);
   const payload = {
     width,
     height,
@@ -670,7 +678,7 @@ export async function renderViralMotionVideoOnly(params: {
     domainBadge: theme.badge,
     visualMode,
     sortMode,
-    contentFormat: topCuratedStem?.contentFormat ?? "explainer",
+    contentFormat: resolveExperienceContentFormat(experience.topic, experience.title),
     brandName,
     hookLines,
     totalDurationSec,

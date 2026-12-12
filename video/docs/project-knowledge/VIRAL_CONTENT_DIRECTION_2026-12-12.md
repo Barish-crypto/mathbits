@@ -30,12 +30,9 @@ Domains covered across the 35 curated specs:
 
 - **Duration & Pacing**: Fixed **18 seconds** (`agentDurationTargetSec = 18`), split into **3 scenes × 6 seconds** (`curatedStemRegistry.ts`).
 - **Visual Style**: 1080×1920 (9:16), 60 FPS dark-mode animated 2D STEM motion graphics (`viralMotionRenderer.py`). Each scene displays: domain badge, 2-line top hook header (`getViralHookLines`), animated diagram stage (Scene 0: topic archetype → Scene 1: process chain → Scene 2: concept map), 3 metric `statPills`, 3 bullet `conceptCards`, `KEY:` formula footer, and 2-line bottom Vietnamese captions.
-- **Audio / Narration**: Default free export is `music_only` (no TTS voiceover; viewers read bottom captions + on-screen cards).
-- **Narrative Structure**: Almost all 35 curated specs follow the exact same **textbook explainer arc**:
-  1. **Scene 1 (0–6s)**: Definition / mechanism setup (e.g., *"Thay vì dùng cố định 8 bit như ASCII, Huffman đếm tần suất..."*, *"Cây Trie chia mỗi từ thành từng ký tự..."*, *"Theo phương trình Bernoulli..."*).
-  2. **Scene 2 (6–12s)**: Core formula / step-by-step rule.
-  3. **Scene 3 (12–18s)**: Real-world applications list.
-- **Agent Script/Storyboard Pipeline**: `M811AgentSession` (`agentIntegration.ts`) passes `loadPriorLessonPatches` (QA/subtitle hygiene lessons) to `ScriptwriterAgent` and `StoryboardAgent`, with no content-format directive (e.g., myth-busting vs. explainer) or explicit 2-second hook length constraint.
+- **Audio / Narration (Safe Fast update)**: Viral curated topics default to `voice_and_music` (Edge TTS `vi-VN-HoaiMyNeural` + ducked BGM + transition SFX). Explainers remain `music_only` unless `M811_AUDIO_MODE` / explicit opt overrides.
+- **Narrative Structure**: Baseline catalog still uses textbook explainer arcs; **18 viral specs** now use format-specific 3-beat boards (`myth_vs_fact` / `quiz_reveal` / `surprising_number`).
+- **Agent Script/Storyboard Pipeline (Safe Fast)**: All 9 agents + M89 exporter are format-aware (Manager 3-beat/~18s, curated script/storyboard/research fallbacks, Growth hashtags, QA viral gates, compact renderer badges).
 
 ### 1.3 Why Current Videos May Underperform *(Hypotheses)*
 
@@ -75,3 +72,19 @@ All three candidates are constrained to **18 seconds (3 × 6s)**, **1080×1920 6
 - **ID**: `iss_microgravity_myth` (`contentFormat: "myth_vs_fact"`, `domain: "astronomy"`, `diagramType: "concept_map"`)
 - **Hook (≤ 2.0s)**: `"Không trọng lực trên ISS? SAI!"` (6 words ≈ 1.9s at 3.2 wps) / Overlay: `"Không trọng lực trên ISS? SAI!"` + `"Trái Đất vẫn hút mạnh tới 89%!"`
 - **Verified Physics**: At ISS altitude \(h \approx 400\text{ km}\) and Earth mean radius \(R \approx 6371\text{ km}\), gravitational acceleration is \(g(h) = g_0 (R / (R + h))^2 \approx 9.81 \times (6371/6771)^2 \approx 8.69\text{ m/s}^2 \approx 88.5\% \approx 89\%\) of surface gravity; orbital speed is \(v \approx 7.66\text{ km/s}\) (27,600 km/h). Weightlessness is continuous free fall (microgravity), not absence of gravity.
+
+---
+
+## 4. Safe Fast Implementation Status (2026-12-12)
+
+Bounded improve loop (2 min/tick, 1 change/wave, test+commit) shipped the following — still killable with **tạm dừng**:
+
+| Area | Status |
+|---|---|
+| Viral topic pool | **18** topics (10 myth + 5 quiz + 3 number); viral-first default via `resolveM811PreferViral` |
+| 9-agent suite | Format-aware (Manager/Trend/Research/Script/Storyboard/Visual/Video/QA/Growth) |
+| Audio | Viral → `voice_and_music`; TTS +18%; BGM duck 0.16; punchier SFX |
+| Renderer | Compact HUD for myth/quiz/**surprising_number** (CON SỐ SỐC badges) |
+| QA | Viral 3-beat / hook-shape / duration / audio gates |
+
+Explicit `preferViralFormats: false` or `M811_PREFER_VIRAL=0` turns viral-first off. Explicit `audioMode: music_only` still wins over topic defaults.

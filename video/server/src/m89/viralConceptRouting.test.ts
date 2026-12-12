@@ -22,7 +22,13 @@ import { M87ExperienceComposerEngine } from "../m87/index.js";
 import { resolveDomainTheme } from "./motionGraphics.js";
 import { buildSemanticExperiencePlan } from "../m87/templatesAndPlanner.js";
 import { localizeMetricLabel, localizeSceneContent, localizeTopicTitle, splitViralVietnameseCues } from "./videoLocalization.js";
-import { getViralHookLines, renderViralMotionVideoOnly, resolveViralVisualMode, shouldUseSimulationStatPills } from "./viralMotionBridge.js";
+import {
+  getViralHookLines,
+  renderViralMotionVideoOnly,
+  resolveExperienceContentFormat,
+  resolveViralVisualMode,
+  shouldUseSimulationStatPills,
+} from "./viralMotionBridge.js";
 import {
   buildSceneVoiceoverText,
   buildTransitionSfxFilter,
@@ -1095,6 +1101,10 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralTtsRatePercent(undefined), 12);
     assert.equal(resolveViralBgmDuckVolume("quiz_reveal"), 0.16);
     assert.equal(resolveViralBgmDuckVolume("explainer"), 0.22);
+    assert.equal(resolveExperienceContentFormat("ISS Microgravity Myth"), "myth_vs_fact");
+    assert.equal(resolveExperienceContentFormat("Vacuum Fall Feather vs Hammer Quiz"), "quiz_reveal");
+    assert.equal(resolveExperienceContentFormat("Honeybee Wingbeat 230 Hz Number"), "surprising_number");
+    assert.equal(resolveExperienceContentFormat("Huffman Coding Compression"), "explainer");
     const voPlan = buildSemanticExperiencePlan("ISS Microgravity Myth");
     const voText = buildSceneVoiceoverText(
       { topic: "ISS Microgravity Myth", title: voPlan.title, domain: "astronomy", scenes: voPlan.scenes } as any,
