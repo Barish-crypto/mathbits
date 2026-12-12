@@ -296,7 +296,7 @@ const ACTIVE_STATES = new Set<M811JobState>([
 
 const PIPELINE_STAGES: ReadonlyArray<{ id: M811JobState; label: string }> = [
   { id: "QUEUED", label: "Khởi tạo hàng đợi" },
-  { id: "SELECTING_TOPIC", label: "Chọn chủ đề STEM" },
+  { id: "SELECTING_TOPIC", label: "Chọn chủ đề Viral STEM" },
   { id: "RESEARCHING", label: "Nghiên cứu & kiểm chứng" },
   { id: "PLANNING", label: "Lập kịch bản & kỹ năng" },
   { id: "GENERATING", label: "Mô phỏng & đồ họa" },
@@ -585,10 +585,13 @@ export function M811AutonomousCreator() {
           <h1 className="ku-display text-3xl sm:text-5xl font-semibold tracking-tight text-white">
             Zero-Configuration Autonomous Creation
           </h1>
-          <p className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90">
-            Click once. The platform autonomously selects a topic, researches and verifies facts, runs real
-            scientific models, validates quality with M8.8, self-repairs safe defects, renders a verified MP4,
-            and saves the complete experience.
+          <p
+            data-testid="m811-create-hero-copy"
+            className="mx-auto max-w-2xl text-sm sm:text-base leading-relaxed text-slate-300/90"
+          >
+            Click once. CREATE picks a Viral STEM topic (myth, quiz, or surprising number), researches and
+            verifies facts, runs real scientific models, validates with M8.8, self-repairs safe defects, then
+            renders a verified 9:16 MP4 with Voice + Music by default.
           </p>
           <div
             data-testid="m811-revenue-strip"

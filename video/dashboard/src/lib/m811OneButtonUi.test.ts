@@ -262,4 +262,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       "History summary must not claim music-only-only metadata"
     );
   });
+
+  it("Create hero and SELECTING_TOPIC stage name Viral STEM formats", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /data-testid="m811-create-hero-copy"/);
+    assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
+    assert.match(comp, /Voice \+ Music by default/);
+    assert.match(comp, /Chọn chủ đề Viral STEM/);
+    assert.doesNotMatch(
+      comp,
+      /label: "Chọn chủ đề STEM"/,
+      "SELECTING_TOPIC must say Viral STEM, not generic STEM"
+    );
+  });
 });
