@@ -1258,8 +1258,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /`Viral STEM: \$\{/);
     assert.match(comp, /Next Valid 9:16 CREATE: \$\{/);
     assert.doesNotMatch(comp, /Next Viral STEM: \$\{/);
-    assert.match(comp, /"Idle"/);
-    assert.match(comp, /"Running"/);
+    assert.match(comp, /"CREATE idle"/);
+    assert.match(comp, /"CREATE running"/);
+    assert.doesNotMatch(comp, /: \$\{[^}]*\? "Running"/);
   });
 
   it("Create verification strip cards name Valid 9:16 verifier, vision QA, and TikTok publish", () => {

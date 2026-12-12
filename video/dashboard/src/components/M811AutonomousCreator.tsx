@@ -791,7 +791,9 @@ export function M811AutonomousCreator() {
     currentJob ? [...currentJob.stateHistory.map((h) => h.to), currentJob.state] : []
   );
   const currentStageLabel =
-    PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ?? currentJob?.state ?? "Running";
+    PIPELINE_STAGES.find((s) => s.id === currentJob?.state)?.label ??
+    currentJob?.state ??
+    "CREATE running";
   const currentStageDetail = (() => {
     if (!currentJob?.stateHistory?.length) return null;
     for (let i = currentJob.stateHistory.length - 1; i >= 0; i -= 1) {
@@ -1172,12 +1174,12 @@ export function M811AutonomousCreator() {
                 ? `Valid 9:16 CREATE: ${
                     formatCreatePipelineStageLabel(currentJob?.state) ||
                     currentJob?.state ||
-                    "Running"
+                    "CREATE running"
                   }`
                 : `Valid 9:16 CREATE: ${
                     String(statusData?.systemState || "IDLE").toUpperCase() === "RUNNING"
-                      ? "Running"
-                      : "Idle"
+                      ? "CREATE running"
+                      : "CREATE idle"
                   }`}
           </span>
           <span
