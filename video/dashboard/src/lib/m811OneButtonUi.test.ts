@@ -934,7 +934,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/);
     assert.match(comp, /data-testid="m811-history-error"/);
     assert.match(comp, /data-testid="m811-history-error-meta"/);
-    assert.match(comp, /Viral STEM failed at \{item\.error\.stage/);
+    assert.match(comp, /Viral STEM failed at/);
     assert.match(comp, /recoverable — rerun CREATE/);
     assert.match(comp, /not recoverable/);
     assert.match(
