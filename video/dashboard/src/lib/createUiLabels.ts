@@ -136,9 +136,9 @@ export function formatCreatePipelineStageLabel(stage?: string | null): string | 
   if (!id) return null;
   switch (id) {
     case "QUEUED":
-      return "Queue Viral STEM job";
+      return "Queue Valid 9:16 Viral STEM job";
     case "SELECTING_TOPIC":
-      return "Pick Viral STEM topic";
+      return "Pick Valid 9:16 Viral STEM topic";
     case "RESEARCHING":
       return "Viral STEM research & fact-check";
     case "PLANNING":
