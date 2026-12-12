@@ -551,6 +551,11 @@ export function M811AutonomousCreator() {
             "CREATE is rate-limited — wait a few seconds, then try Viral STEM Create again."
           );
         }
+        if (res.status === 502 || res.status === 503 || res.status === 504) {
+          throw new Error(
+            `Viral STEM Create API is temporarily unavailable (HTTP ${res.status}). Retry CREATE shortly.`
+          );
+        }
         throw new Error(json.error?.message || `Creation request failed (HTTP ${res.status})`);
       }
       setCurrentJob(json.data.job);

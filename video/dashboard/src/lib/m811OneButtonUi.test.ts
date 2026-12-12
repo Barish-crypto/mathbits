@@ -456,6 +456,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Create again/);
   });
 
+  it("Create maps HTTP 502/503/504 to a temporary Viral STEM API unavailable notice", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /res\.status === 502 \|\| res\.status === 503 \|\| res\.status === 504/);
+    assert.match(comp, /temporarily unavailable/);
+    assert.match(comp, /Retry CREATE shortly/);
+  });
+
   it("Create maintenance and submitting feedback name Viral STEM Create", () => {
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Viral STEM Create is paused for maintenance/);
