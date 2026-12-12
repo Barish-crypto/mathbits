@@ -40,6 +40,7 @@ import {
 import {
   QAInspectorAgent,
   buildViralFormatQaChecks,
+  viralFormatHashtagPattern,
   viralNumberHookHasMagnitude,
 } from "../agents/qaInspector.js";
 import {
@@ -221,6 +222,18 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       hookText: "g ~9.81 m/s²? SAI!",
     });
     assert.ok(tilde.some((c) => c.checkType === "viral_vi_number_hygiene" && !c.passed));
+
+    assert.ok(viralFormatHashtagPattern("myth_vs_fact")!.test("#LamTuongVsSuThat #STEMViral"));
+    const tagPass = buildViralFormatQaChecks({
+      contentFormat: "quiz_reveal",
+      hashtags: ["#ThuThach2Giay", "#STEMViral", "#hocnhanh"],
+    });
+    assert.ok(tagPass.some((c) => c.checkType === "viral_hashtag_mix" && c.passed));
+    const tagFail = buildViralFormatQaChecks({
+      contentFormat: "surprising_number",
+      hashtags: ["#random", "#fyp"],
+    });
+    assert.ok(tagFail.some((c) => c.checkType === "viral_hashtag_mix" && !c.passed));
 
     const agent = new QAInspectorAgent();
     const res = await agent.execute(

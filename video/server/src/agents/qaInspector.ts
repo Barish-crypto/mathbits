@@ -43,6 +43,8 @@ export interface QAInspectorInput {
   hookText?: string;
   /** Preferred audio path for viral shorts. */
   audioMode?: "voice_only" | "music_only" | "voice_and_music" | string;
+  /** Growth/TikTok hashtags — optional viral mix gate. */
+  hashtags?: string[];
 }
 
 /** Surprising-number hooks must show a magnitude (digits, SI unit, or VN scale words). */
@@ -52,6 +54,14 @@ export function viralNumberHookHasMagnitude(hook: string): boolean {
   );
 }
 
+/** Expected format hashtag mix for viral STEM TikTok packaging. */
+export function viralFormatHashtagPattern(format: CuratedContentFormat): RegExp | null {
+  if (format === "myth_vs_fact") return /LamTuongVsSuThat|MythVsFact|STEMViral/i;
+  if (format === "quiz_reveal") return /ThuThach2Giay|TwoSecondQuiz|STEMViral/i;
+  if (format === "surprising_number") return /MotConSo|ShockingNumber|STEMShock|STEMViral/i;
+  return null;
+}
+
 /** Pure viral STEM QA gates — used by QAInspectorAgent + unit tests. */
 export function buildViralFormatQaChecks(input: {
   contentFormat?: CuratedContentFormat;
@@ -59,6 +69,7 @@ export function buildViralFormatQaChecks(input: {
   hookText?: string;
   audioMode?: string;
   expectedDurationSec?: number;
+  hashtags?: string[];
 }): QualityCheckResult[] {
   if (!isViralContentFormat(input.contentFormat)) return [];
   const format = input.contentFormat!;
@@ -133,6 +144,19 @@ export function buildViralFormatQaChecks(input: {
     });
   }
 
+  if (Array.isArray(input.hashtags) && input.hashtags.length > 0) {
+    const pattern = viralFormatHashtagPattern(format);
+    const joined = input.hashtags.map(String).join(" ");
+    const ok = Boolean(pattern && pattern.test(joined));
+    out.push({
+      checkType: "viral_hashtag_mix",
+      passed: ok,
+      details: ok
+        ? `format=${format} hashtag mix ok`
+        : `viral_hashtag_mix_fail format=${format} tags=${joined.slice(0, 120)}`,
+    });
+  }
+
   return out;
 }
 
@@ -144,7 +168,7 @@ export interface QAInspectorOutput {
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.4.2";
+  version = "1.4.3";
   timeoutMs = 60000;
   maxRetries = 1;
 
@@ -204,6 +228,7 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
       hookText: input.hookText,
       audioMode: input.audioMode,
       expectedDurationSec: input.expectedDurationSec,
+      hashtags: input.hashtags,
     })) {
       if (!has(viral.checkType)) results.push(viral);
     }
