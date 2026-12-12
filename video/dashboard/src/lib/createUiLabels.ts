@@ -802,6 +802,37 @@ export function formatCreateTopicSourceLabel(source?: string | null): string | n
   return `CREATE ${s.replace(/_/g, " ").toLowerCase()}`;
 }
 
+/**
+ * Live label for the single CREATE button.
+ * Always starts with CREATE (one-button contract); appends compact state so the
+ * hero control itself shows progress without adding a second button.
+ */
+export function formatCreateButtonLabel(params: {
+  isMaintenance?: boolean;
+  loadingStatus?: boolean;
+  submitting?: boolean;
+  isRunning?: boolean;
+  stageLabel?: string | null;
+  elapsed?: string | null;
+}): string {
+  if (params.isMaintenance) return "CREATE · PAUSED";
+  if (params.loadingStatus) return "CREATE · …";
+  if (params.submitting) return "CREATE · STARTING";
+  if (params.isRunning) {
+    const raw = String(params.stageLabel || "RUNNING").trim();
+    const stage = raw
+      .replace(/^Valid 9:16 CREATE\s*/i, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toUpperCase()
+      .slice(0, 18);
+    const elapsed = String(params.elapsed || "").trim();
+    const stageBit = stage || "RUNNING";
+    return elapsed ? `CREATE · ${stageBit} ${elapsed}` : `CREATE · ${stageBit}`;
+  }
+  return "CREATE";
+}
+
 /** Humanize Create pipeline warnings for the one-button UI strip. */
 export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();

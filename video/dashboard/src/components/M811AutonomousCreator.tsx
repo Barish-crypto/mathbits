@@ -8,6 +8,7 @@ import {
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
+  formatCreateButtonLabel,
   formatCreateCapabilityLabel,
   formatCreateCodecLabel,
   formatCreateContentFormatLabel,
@@ -48,6 +49,7 @@ export {
   formatCreateAudioLabel,
   formatCreateAudioModeLabel,
   formatCreateAudioStatusLabel,
+  formatCreateButtonLabel,
   formatCreateCapabilityLabel,
   formatCreateCodecLabel,
   formatCreateContentFormatLabel,
@@ -1069,7 +1071,11 @@ export function M811AutonomousCreator() {
                         ? `Valid 9:16 CREATE running (${currentStageLabel}, ${formattedElapsed}) — CREATE locked; C ignored; no cancel on /create`
                         : "Press CREATE for a Valid 9:16 CREATE job · CREATE Voice + Music (shortcut: C)"
               }
-              className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-12 py-5 text-xl font-extrabold tracking-[0.22em] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+              className={`relative inline-flex min-w-[260px] sm:min-w-[290px] items-center justify-center rounded-2xl px-10 sm:px-12 py-5 font-extrabold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950 ${
+                submitting || isRunning || loadingStatus || isMaintenance
+                  ? "text-lg tracking-[0.08em]"
+                  : "text-xl tracking-[0.22em]"
+              } ${
                 isMaintenance
                   ? "cursor-not-allowed bg-slate-800 text-slate-400 ring-1 ring-slate-700"
                   : submitting || isRunning
@@ -1077,7 +1083,14 @@ export function M811AutonomousCreator() {
                     : "bg-gradient-to-r from-cyan-400 via-sky-300 to-cyan-400 text-slate-950 ring-1 ring-inset ring-white/50 shadow-[0_14px_40px_rgba(34,211,238,0.34)] hover:-translate-y-0.5 hover:brightness-105 hover:shadow-[0_18px_48px_rgba(34,211,238,0.48)] active:translate-y-0 active:scale-[0.98]"
               }`}
             >
-              CREATE
+              {formatCreateButtonLabel({
+                isMaintenance,
+                loadingStatus,
+                submitting,
+                isRunning,
+                stageLabel: currentStageLabel,
+                elapsed: isRunning ? formattedElapsed : null,
+              })}
             </button>
           </div>
 

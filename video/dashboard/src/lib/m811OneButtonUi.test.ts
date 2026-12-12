@@ -46,7 +46,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const buttonMatches = comp.match(/<button\b/gi) ?? [];
     assert.equal(buttonMatches.length, 1, `Expected EXACTLY 1 <button>, found ${buttonMatches.length}`);
     assert.match(comp, /data-testid="m811-create-button"/);
-    assert.match(comp, />\s*CREATE\s*<\/button>/);
+    // Live CREATE button label (idle CREATE · stateful CREATE · STAGE) — still exactly one button
+    assert.match(comp, /formatCreateButtonLabel\(/);
+    assert.match(comp, /stageLabel:\s*currentStageLabel/);
+    assert.match(comp, /elapsed:\s*isRunning\s*\?\s*formattedElapsed/);
 
     // Zero form/input/selector controls
     assert.doesNotMatch(comp, /<input\b/i);
@@ -324,6 +327,26 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(layout, /Viral STEM Creator/);
     assert.doesNotMatch(layout, /verified simulations/i);
     assert.doesNotMatch(layout, /music-only MP4 studio/i);
+  });
+
+  it("formatCreateButtonLabel keeps CREATE prefix and shows live pipeline state on the one button", async () => {
+    const { formatCreateButtonLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateButtonLabel({}), "CREATE");
+    assert.equal(formatCreateButtonLabel({ isMaintenance: true }), "CREATE · PAUSED");
+    assert.equal(formatCreateButtonLabel({ loadingStatus: true }), "CREATE · …");
+    assert.equal(formatCreateButtonLabel({ submitting: true }), "CREATE · STARTING");
+    assert.equal(
+      formatCreateButtonLabel({
+        isRunning: true,
+        stageLabel: "Render video 60 FPS",
+        elapsed: "01:24",
+      }),
+      "CREATE · RENDER VIDEO 60 FP 01:24"
+    );
+    assert.equal(
+      formatCreateButtonLabel({ isRunning: true, stageLabel: "EXPORTING" }),
+      "CREATE · EXPORTING"
+    );
   });
 
   it("Create audio/format helpers surface viral STEM voice+music and format labels", async () => {
