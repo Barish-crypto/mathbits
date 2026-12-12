@@ -46,11 +46,11 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "POST", path: "/api/v1/batches/{id}/cancel", tag: "Batches", summary: "Cancel eligible Valid 9:16 CREATE jobs in an owned CREATE batch", auth: "jwt_required", roles: ["admin", "owner"] },
 
   // Workflow & Scheduler (Phase E)
-  { method: "GET", path: "/api/v1/workflows/definitions", tag: "Workflows", summary: "List executable M6.2 workflow definitions and reusable subworkflows", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/workflows/definitions/{id}", tag: "Workflows", summary: "Read a specific workflow DAG definition and validation report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/workflows/executions", tag: "Workflows", summary: "List workflow executions filtered by ownership and jobId", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/workflows/executions/{id}", tag: "Workflows", summary: "Inspect workflow execution DAG, node states, dependencies, checkpoints, retries, and trace", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/scheduler", tag: "Scheduler", summary: "Read queue status, resource availability, workers, active allocations, resource pressure, and admission control", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/workflows/definitions", tag: "Workflows", summary: "List executable Valid 9:16 CREATE M6.2 workflow definitions and reusable CREATE subworkflows", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/workflows/definitions/{id}", tag: "Workflows", summary: "Read a specific Valid 9:16 CREATE workflow DAG definition and CREATE validation report", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/workflows/executions", tag: "Workflows", summary: "List Valid 9:16 CREATE workflow executions filtered by ownership and CREATE jobId", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/workflows/executions/{id}", tag: "Workflows", summary: "Inspect Valid 9:16 CREATE workflow execution DAG, node states, dependencies, checkpoints, retries, and CREATE trace", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/scheduler", tag: "Scheduler", summary: "Read Valid 9:16 CREATE queue status, resource availability, workers, active CREATE allocations, resource pressure, and CREATE admission control", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Artifacts (Phase F)
   { method: "GET", path: "/api/v1/artifacts", tag: "Artifacts", summary: "List and search Valid 9:16 CREATE M6.4 artifacts with pagination and owner isolation", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
