@@ -1356,6 +1356,59 @@ export function M811AutonomousCreator() {
                         {activeAudioLabel}
                       </div>
                     )}
+                    {currentJob.musicAttribution && (
+                      <div
+                        data-testid="m811-create-music-attribution"
+                        className="rounded-lg border border-violet-800/50 bg-violet-950/25 px-3 py-2 text-xs text-violet-100 space-y-1"
+                      >
+                        <p>
+                          <strong>Viral STEM music:</strong>{" "}
+                          {currentJob.musicAttribution.title || "Untitled"}
+                          {currentJob.musicAttribution.author
+                            ? ` · ${currentJob.musicAttribution.author}`
+                            : ""}
+                          {currentJob.musicAttribution.provider
+                            ? ` · ${currentJob.musicAttribution.provider}`
+                            : ""}
+                        </p>
+                        <p className="text-violet-200/80">
+                          License: {currentJob.musicAttribution.license || "—"}
+                          {currentJob.musicAttribution.licenseUrl ? (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <a
+                                href={currentJob.musicAttribution.licenseUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-cyan-300 hover:underline"
+                              >
+                                Viral STEM license
+                              </a>
+                            </>
+                          ) : null}
+                          {currentJob.musicAttribution.sourceUrl ? (
+                            <>
+                              {" "}
+                              ·{" "}
+                              <a
+                                href={currentJob.musicAttribution.sourceUrl}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="text-cyan-300 hover:underline"
+                              >
+                                Source
+                              </a>
+                            </>
+                          ) : null}
+                        </p>
+                        {currentJob.musicAttribution.creditLine && (
+                          <p className="select-all text-[11px] text-violet-200/70">
+                            {currentJob.musicAttribution.creditLine}
+                          </p>
+                        )}
+                      </div>
+                    )}
                     {currentJob.visualFrameQa && currentJob.visualFrameQa.status !== "SKIPPED" && (
                       <div
                         className={`rounded-lg border px-3 py-2 text-xs ${
@@ -1869,7 +1922,16 @@ export function M811AutonomousCreator() {
                           <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                             {item.quality && (
                               <span className="rounded-full border border-emerald-700/60 bg-emerald-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                                {item.quality.overallScore}/100
+                                Viral STEM {item.quality.overallScore}/100
+                              </span>
+                            )}
+                            {item.performance && Number.isFinite(item.performance.totalDurationMs) && (
+                              <span
+                                data-testid="m811-history-duration"
+                                className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-400"
+                                title="Viral STEM Create duration"
+                              >
+                                {(item.performance.totalDurationMs / 1000).toFixed(1)}s
                               </span>
                             )}
                             <span

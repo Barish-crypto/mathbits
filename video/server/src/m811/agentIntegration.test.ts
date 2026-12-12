@@ -462,6 +462,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
     assert.ok(jobGet);
     assert.match(jobGet.summary, /Viral STEM Create/i);
+    assert.match(jobGet.summary, /music attribution/i);
+    assert.match(jobGet.summary, /performance/i);
+    assert.match(jobGet.summary, /stage details/i);
     const jobCancel = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "POST" && r.path === "/api/v1/autonomous-creator/jobs/{id}/cancel"
     );
