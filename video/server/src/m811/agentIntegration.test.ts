@@ -354,6 +354,27 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.equal(resolveViralCoverTitle(undefined, ""), "MathBits");
   });
 
+  it("buildViralPostReadyCopy seeds caption with curated hook + viral hashtags", async () => {
+    const { buildViralPostReadyCopy } = await import("./autonomousCreator.js");
+    const myth = buildViralPostReadyCopy({
+      topic: "ISS Microgravity Myth",
+      fallbackTitle: "ISS Microgravity",
+      language: "vi",
+    });
+    assert.match(myth.title, /Không trọng lực trên ISS\? SAI!/i);
+    assert.match(myth.hashtagLine, /LamTuongVsSuThat|#STEMViral|#MathBits/i);
+    assert.match(myth.captionBody, /Không trọng lực/);
+
+    const explicit = buildViralPostReadyCopy({
+      topic: "ISS Microgravity Myth",
+      tiktokTitle: "Custom Title",
+      tiktokHashtags: ["#Custom"],
+      language: "vi",
+    });
+    assert.equal(explicit.title, "Custom Title");
+    assert.match(explicit.hashtagLine, /#Custom/);
+  });
+
   it("auditViralCuratedTopicRegistry: all 20 viral topics resolve curated 3-beat formats", () => {
     const audit = auditViralCuratedTopicRegistry();
     assert.equal(audit.ok, true, `Viral registry failures: ${audit.failures.join("; ")}`);

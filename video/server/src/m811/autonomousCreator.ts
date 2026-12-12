@@ -43,6 +43,9 @@ import {
   runVisualFrameQa,
   type M811VisualFrameQaResult,
 } from "./visualFrameQa.js";
+import { viralFormatHashtags } from "../agents/growthOptimizer.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "../agents/manager.js";
 import { isGrokVisionQaEnabled, runGrokVisionQa, type M811GrokVisionQaResult } from "./grokVisionQa.js";
 import {
   runUnifiedContentVerification,
@@ -80,6 +83,31 @@ export function formatTikTokHashtagsLine(hashtags?: string[] | null): string {
     .filter(Boolean)
     .map((h) => (h.startsWith("#") ? h : `#${h}`));
   return cleaned.length > 0 ? cleaned.join(" ") : "#MathBits";
+}
+
+/** Title + hashtag line for post_ready.txt — prefers curated viral hooks/tags. */
+export function buildViralPostReadyCopy(params: {
+  topic: string;
+  fallbackTitle?: string;
+  tiktokTitle?: string | null;
+  tiktokHashtags?: string[] | null;
+  language?: string;
+}): { title: string; hashtagLine: string; captionBody: string } {
+  const vi = (params.language || "vi").toLowerCase().startsWith("vi");
+  const format = findCuratedStemSpec(params.topic)?.contentFormat;
+  const title =
+    (params.tiktokTitle && params.tiktokTitle.trim()) ||
+    resolveViralCoverTitle(params.topic, params.fallbackTitle);
+  const viralTags = isViralContentFormat(format)
+    ? viralFormatHashtags(format, vi)
+    : [];
+  const tags =
+    params.tiktokHashtags && params.tiktokHashtags.length > 0
+      ? params.tiktokHashtags
+      : [...viralTags, "#MathBits", vi ? "#hocnhanh" : "#learnontiktok"];
+  const hashtagLine = formatTikTokHashtagsLine(tags);
+  const captionBody = `${title}\n${hashtagLine}`;
+  return { title, hashtagLine, captionBody };
 }
 
 export function buildMusicAttribution(input: {
@@ -1481,19 +1509,25 @@ export class M811AutonomousCreatorService {
 
       // Write copy-ready TikTok post bundle (post_ready.txt) right alongside experience.mp4 and cover.png
       const postReadyPath = path.join(jobArtifactDir, "post_ready.txt");
-      const postTitle = localizeTopicTitle(
+      const localizedPostTitle = localizeTopicTitle(
         m810Job.experience?.title || selection.selectedTopic,
         m810Job.experience?.topic || selection.selectedTopic,
         "vi"
       );
       const tiktokMeta = job.tiktokIntegration?.distribution?.tiktokMetadata;
-      const hashLine = formatTikTokHashtagsLine(tiktokMeta?.hashtags);
+      const postCopy = buildViralPostReadyCopy({
+        topic: selection.selectedTopic,
+        fallbackTitle: localizedPostTitle,
+        tiktokTitle: tiktokMeta?.title,
+        tiktokHashtags: tiktokMeta?.hashtags,
+        language: "vi",
+      });
       const captionBody = tiktokMeta?.description
-        ? `${tiktokMeta.description}\n${hashLine}`
-        : `${postTitle} ${hashLine}`;
+        ? `${tiktokMeta.description}\n${postCopy.hashtagLine}`
+        : postCopy.captionBody;
       const captionLines = [
         `=== MATHBITS TIKTOK POST READY ===`,
-        `Chủ đề: ${postTitle} (${selection.domain})`,
+        `Chủ đề: ${postCopy.title} (${selection.domain})`,
         ``,
         `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
         captionBody,
