@@ -1100,6 +1100,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-topic-language"/);
     assert.match(comp, /Viral STEM language:/);
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
+    assert.match(
+      comp,
+      /title="Viral STEM trending-claimed is a signal only — not verified"/
+    );
     assert.match(comp, /Viral STEM trending:/);
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
@@ -1202,6 +1206,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
+    assert.match(
+      comp,
+      /title="Viral STEM topic flagged as trending-claimed \(signal only — not verified\)"/
+    );
     assert.match(comp, /Viral STEM trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);

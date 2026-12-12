@@ -1589,6 +1589,7 @@ export function M811AutonomousCreator() {
                             ? "ml-2 text-amber-200/90"
                             : "ml-2 text-slate-500"
                         }
+                        title="Viral STEM trending-claimed is a signal only — not verified"
                       >
                         · Viral STEM trending:{" "}
                         {currentJob.topicSelection.trendingClaimed
@@ -2867,7 +2868,7 @@ export function M811AutonomousCreator() {
                                 <span
                                   data-testid="m811-history-trending-claimed"
                                   className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
-                                  title="Viral STEM topic was flagged as trending-claimed"
+                                  title="Viral STEM topic flagged as trending-claimed (signal only — not verified)"
                                 >
                                   Viral STEM trending claimed
                                 </span>
