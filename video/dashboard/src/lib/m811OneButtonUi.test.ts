@@ -758,7 +758,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /formatCreateErrorCodeLabel/);
     assert.match(comp, /Viral STEM error · stage/);
     assert.match(comp, /formatCreatePipelineStageLabel\(currentJob\.error\.stage\)/);
-    assert.match(comp, /env M811_TIKTOK_AUTO_PUBLISH is off/);
+    assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /fresh run/);
     assert.doesNotMatch(comp, /fresh autonomous run/);
   });
@@ -823,7 +823,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(labels, /Viral STEM Create status requires sign-in/);
     assert.match(labels, /Viral STEM Create job poll requires sign-in/);
     assert.match(comp, /Viral STEM Create request failed/);
-    assert.match(comp, /Viral STEM · N\/A/);
+    assert.match(comp, /Viral STEM · Not available/);
     assert.match(comp, /Viral STEM · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
     assert.match(comp, /data-testid="m811-create-frame-qa"/);
@@ -1005,7 +1005,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM TikTok Auto-Publish:/);
     assert.match(comp, /Viral STEM verification report unavailable/);
     assert.match(comp, /Viral STEM · Disabled/);
-    assert.match(comp, /Viral STEM TikTok auto-publish disabled/);
+    assert.match(comp, /TikTok auto-publish is off on this Create host/);
     assert.match(comp, /data-testid="m811-create-tiktok-checked-at"/);
     assert.match(comp, /Viral STEM TikTok checked:/);
     assert.match(comp, /not attempted/);

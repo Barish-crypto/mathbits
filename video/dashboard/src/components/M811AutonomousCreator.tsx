@@ -2101,7 +2101,7 @@ export function M811AutonomousCreator() {
                       </span>
                     ) : (
                       <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] text-slate-400">
-                        Viral STEM · N/A
+                        Viral STEM · Not available
                       </span>
                     )}
                   </div>
@@ -2401,7 +2401,7 @@ export function M811AutonomousCreator() {
                   ) : (
                     <p className="text-slate-500">
                       {currentJob.tiktokAutoPublish?.error ||
-                        "Viral STEM TikTok auto-publish disabled (env M811_TIKTOK_AUTO_PUBLISH is off)."}
+                        "Viral STEM TikTok auto-publish is off on this Create host."}
                     </p>
                   )}
                   {currentJob.tiktokAutoPublish?.checkedAt && (
