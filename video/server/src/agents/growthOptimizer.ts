@@ -2,6 +2,7 @@ import { BaseAgent } from "./base.js";
 import { AgentContext, Metadata } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { classifyTopicDomain } from "./trendHunter.js";
+import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
 
 /** Viral STEM short formats that bias TikTok title/hashtag packaging. */
 export type GrowthContentFormat = "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
@@ -39,6 +40,12 @@ export function viralFormatHashtags(format: GrowthContentFormat | undefined, vi:
 
 /** Punchy fallback title for viral formats (≤70 chars after truncate). */
 export function buildViralFallbackTitle(topic: string, format: GrowthContentFormat | undefined, vi: boolean): string {
+  const curated = findCuratedStemSpec(topic);
+  const hook = (curated?.hookNarration || curated?.viralHookLines?.[0] || "").trim();
+  if (hook && (format === "myth_vs_fact" || format === "quiz_reveal" || format === "surprising_number")) {
+    // Prefer the ≤2s curated hook as the TikTok title seed (truncate later).
+    return hook;
+  }
   if (format === "myth_vs_fact") {
     return vi
       ? `${topic}: lầm tưởng bị lật trong 18s`
@@ -93,7 +100,7 @@ export function truncateWordBoundary(text: string, maxLen: number): string {
 
 export class GrowthOptimizerAgent extends BaseAgent<GrowthOptimizerInput, GrowthOptimizerOutput> {
   name = "GrowthOptimizerAgent";
-  version = "1.4.2";
+  version = "1.5.0";
   timeoutMs = 60000;
   maxRetries = 2;
 

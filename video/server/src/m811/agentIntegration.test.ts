@@ -708,7 +708,9 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok(viralFormatHashtags("quiz_reveal", true).includes("#ThuThach2Giay"));
       assert.ok(viralFormatHashtags("surprising_number", true).includes("#MotConSo"));
       assert.ok(viralFormatHashtags("surprising_number", true).includes("#STEMViral"));
-      assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /lầm tưởng/i);
+      assert.match(buildViralFallbackTitle("ISS Microgravity Myth", "myth_vs_fact", true), /Không trọng lực trên ISS\? SAI!/i);
+      assert.match(buildViralFallbackTitle("Honeybee Wingbeat 230 Hz Number", "surprising_number", true), /230/);
+      assert.match(buildViralFallbackTitle("Vacuum Fall Feather vs Hammer Quiz", "quiz_reveal", true), /\?|Bi sắt|lông/i);
 
       const myth = await growth.execute(
         {
@@ -721,7 +723,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         { jobId: "j2b", workflowId: "w2b", userId: "u2", budgetCents: 0, spentCents: 0, logger: () => {} }
       );
       assert.equal(myth.success, true);
-      assert.match(myth.data!.metadata.title, /lầm tưởng|18s/i);
+      assert.match(myth.data!.metadata.title, /Không trọng lực trên ISS\? SAI!|lầm tưởng|18s/i);
       assert.ok(
         myth.data!.metadata.hashtags.some((t) => /LamTuongVsSuThat|SuThatNguoc|STEMViral/i.test(t)),
         `Expected viral myth hashtag, got ${myth.data!.metadata.hashtags.join(",")}`
@@ -738,7 +740,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         { jobId: "j2c", workflowId: "w2c", userId: "u2", budgetCents: 0, spentCents: 0, logger: () => {} }
       );
       assert.equal(quiz.success, true);
-      assert.match(quiz.data!.metadata.title, /thử thách|2 giây|đáp án/i);
+      assert.match(quiz.data!.metadata.title, /Bi sắt|lông|thử thách|2 giây|đáp án|\?/i);
       assert.ok(
         quiz.data!.metadata.hashtags.some((t) => /ThuThach2Giay|DoanDapAn|STEMViral/i.test(t)),
         `Expected viral quiz hashtag, got ${quiz.data!.metadata.hashtags.join(",")}`
