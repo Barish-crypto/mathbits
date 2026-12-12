@@ -335,7 +335,7 @@ export function formatCreateCodecLabel(codec?: string | null): string | null {
   return raw.toUpperCase();
 }
 
-/** Humanize Create artifact mimeType for verified artifact lists. */
+/** Humanize Create artifact mimeType for Valid artifact lists. */
 export function formatCreateMimeTypeLabel(mimeType?: string | null): string | null {
   const raw = String(mimeType || "").trim();
   if (!raw) return null;
@@ -357,7 +357,7 @@ export function formatCreateMimeTypeLabel(mimeType?: string | null): string | nu
   return raw;
 }
 
-/** Humanize Create artifact kind codes for verified artifact lists. */
+/** Humanize Create artifact kind codes for Valid artifact lists. */
 export function formatCreateArtifactKindLabel(kind?: string | null): string | null {
   const raw = String(kind || "").trim();
   if (!raw) return null;
