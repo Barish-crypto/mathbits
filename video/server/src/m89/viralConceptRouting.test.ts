@@ -1106,7 +1106,9 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     assert.equal(resolveViralTtsRatePercent("surprising_number"), 18);
     assert.equal(resolveViralTtsRatePercent("explainer"), 12);
     assert.equal(resolveViralTtsRatePercent(undefined), 12);
-    assert.equal(resolveViralBgmDuckVolume("quiz_reveal"), 0.16);
+    assert.equal(resolveViralBgmDuckVolume("quiz_reveal"), 0.14);
+    assert.equal(resolveViralBgmDuckVolume("surprising_number"), 0.15);
+    assert.equal(resolveViralBgmDuckVolume("myth_vs_fact"), 0.16);
     assert.equal(resolveViralBgmDuckVolume("explainer"), 0.22);
     assert.equal(resolveExperienceContentFormat("ISS Microgravity Myth"), "myth_vs_fact");
     assert.equal(resolveExperienceContentFormat("Vacuum Fall Feather vs Hammer Quiz"), "quiz_reveal");

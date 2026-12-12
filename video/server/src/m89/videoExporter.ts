@@ -220,6 +220,9 @@ export function resolveViralTtsRatePercent(contentFormat?: CuratedContentFormat)
 
 /** Duck BGM under voice — viral formats sit quieter so hooks stay intelligible. */
 export function resolveViralBgmDuckVolume(contentFormat?: CuratedContentFormat): number {
+  if (contentFormat === "quiz_reveal") return 0.14; // quieter under the 2s bet / reveal VO
+  if (contentFormat === "surprising_number") return 0.15;
+  if (contentFormat === "myth_vs_fact") return 0.16;
   if (isViralContentFormat(contentFormat)) return 0.16;
   return 0.22;
 }
