@@ -1738,6 +1738,56 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     ],
   },
   {
+    id: "mirror_left_right_quiz",
+    match:
+      /mirror\s*(?:left|right|flip)|g[uươ]ng\s*[dđ][aả]o|left[\s-]*right\s*flip|tr[aá]i[\s-]*ph[aả]i.*g[uươ]ng/i,
+    domain: "physics",
+    contentFormat: "quiz_reveal",
+    diagramType: "concept_map",
+    viralHookLines: ["Gương đảo trái–phải?", "Hay đảo trước–sau?"],
+    hookNarration: "Gương đảo trái-phải?",
+    keyFormula:
+      "KEY: Gương phẳng đảo trục pháp tuyến (trước↔sau)  |  Trái/phải là hệ quả của phép quay cơ thể + phản xạ",
+    statPills: [["PHẢN XẠ", "i = r"], ["TRỤC ĐẢO", "Trước ↔ Sau"], ["ẢO ẢNH", "Trái/phải"]],
+    scenes: [
+      {
+        title: "1. Thử thách 2 giây: Gương đảo trái–phải hay trên–dưới?",
+        purpose: "Đặt câu hỏi về ảo giác phổ biến khi nhìn chữ viết trong gương.",
+        script:
+          "Gương đảo trái-phải? Giơ tay phải trước gương — tại sao bạn thấy 'tay trái', nhưng đầu vẫn ở trên chứ không bị lộn ngược?",
+        cards: [
+          "Trực giác: gương 'đảo trái phải' vì chữ viết bị ngược",
+          "Nhưng trên–dưới vẫn đúng chỗ — mâu thuẫn?",
+          "Bạn đoán: đảo trái–phải, đảo trên–dưới, hay đảo trước–sau?",
+        ],
+      },
+      {
+        title: "2. Đáp án: đảo TRƯỚC–SAU theo pháp tuyến gương",
+        purpose:
+          "Gương phẳng phản xạ đảo thành phần vuông góc với mặt gương; trục đứng và ngang song song mặt gương được bảo toàn.",
+        script:
+          "Đáp án: gương đảo trước–sau! Điểm trước mặt bạn bị phản xạ ra sau mặt gương; trái/phải chỉ xuất hiện khi bạn quay người để 'khớp' với ảnh!",
+        cards: [
+          "Pháp tuyến gương: tọa độ z → −z (trước↔sau)",
+          "Trục x (ngang) và y (đứng) không bị đảo bởi phản xạ phẳng",
+          "Chữ ngược vì bạn quay tờ giấy (hoặc tưởng tượng quay người) quanh trục đứng",
+        ],
+      },
+      {
+        title: "3. Quy luật: phản xạ i = r và ảnh ảo",
+        purpose:
+          "Ảnh trong gương phẳng là ảnh ảo đối xứng qua mặt gương; khoảng cách ảnh = khoảng cách vật.",
+        script:
+          "Ánh sáng đập vào gương với góc tới bằng góc phản xạ. Ảnh nằm đối xứng sau gương — hiểu trước–sau giúp bạn hết bối rối mỗi lần chỉnh tóc!",
+        cards: [
+          "Định luật phản xạ: góc tới = góc phản xạ",
+          "Ảnh ảo: tia kéo dài giao nhau sau gương",
+          "Gương cầu/lõm mới phóng đại hoặc thu nhỏ ảnh",
+        ],
+      },
+    ],
+  },
+  {
     id: "light_earth_laps_number",
     match: /light\s*travels\s*earth|light\s*earth\s*(?:laps|7[,.]?5)|(?:laps|7[,.]?5)\s*(?:laps\s*)?number|[aá]nh\s*s[aá]ng.*7[,.]?5|light\s*speed\s*number|t[oố]c\s*[dđ][oộ]\s*[aá]nh\s*s[aá]ng.*tr[aá]i\s*[dđ][aấ]t/i,
     domain: "physics",
