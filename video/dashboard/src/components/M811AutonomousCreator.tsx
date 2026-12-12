@@ -2874,7 +2874,7 @@ export function M811AutonomousCreator() {
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 space-y-1">
                             <h3 className="text-sm font-semibold text-white leading-snug">
-                              {item.topicSelection?.selectedTopic ?? "Valid 9:16 Run"}
+                              {item.topicSelection?.selectedTopic ?? "Valid 9:16 CREATE Run"}
                             </h3>
                             <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
                               {item.topicSelection?.domain && (
@@ -2943,7 +2943,7 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-amber-700/50 bg-amber-950/40 px-2 py-0.5 text-amber-200"
                                   title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"
                                 >
-                                  Valid 9:16 trending claimed
+                                  Valid 9:16 CREATE trending claimed
                                 </span>
                               )}
                               {item.topicSelection?.rationale && (
@@ -2952,7 +2952,7 @@ export function M811AutonomousCreator() {
                                   className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-slate-400"
                                   title={`Valid 9:16 CREATE topic-selection rationale: ${item.topicSelection.rationale}`}
                                 >
-                                  Valid 9:16 why:{" "}
+                                  Valid 9:16 CREATE why:{" "}
                                   {item.topicSelection.rationale.length > 36
                                     ? `${item.topicSelection.rationale.slice(0, 36)}…`
                                     : item.topicSelection.rationale}
@@ -3001,7 +3001,7 @@ export function M811AutonomousCreator() {
                                     : ""
                                 }${item.quality.revalidated ? " · revalidated" : ""}`}
                               >
-                                Valid 9:16{" "}
+                                Valid 9:16 CREATE{" "}
                                 {formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
                                   item.quality.releaseDecision}{" "}
                                 ·{" "}
@@ -3040,7 +3040,7 @@ export function M811AutonomousCreator() {
                                   .filter(Boolean)
                                   .join(" · ")}
                               >
-                                Valid 9:16 agents {item.agentExecution.succeededCount}/
+                                Valid 9:16 CREATE agents {item.agentExecution.succeededCount}/
                                 {item.agentExecution.executedCount}
                                 {item.agentExecution.totalCatalogAgents > 0
                                   ? ` · catalog ${item.agentExecution.executedCount}/${item.agentExecution.totalCatalogAgents}`
@@ -3064,7 +3064,7 @@ export function M811AutonomousCreator() {
                                     : "Valid 9:16 CREATE logic audit needs review"
                                 }
                               >
-                                Valid 9:16 logic audit{" "}
+                                Valid 9:16 CREATE logic audit{" "}
                                 {item.agentExecution.logicAudit.passedCount}/
                                 {item.agentExecution.logicAudit.totalChecks}
                                 {item.agentExecution.logicAudit.passed
@@ -3229,7 +3229,7 @@ export function M811AutonomousCreator() {
                                       }`
                                 }
                               >
-                                Valid 9:16 Vision ·{" "}
+                                Valid 9:16 CREATE Vision ·{" "}
                                 {formatCreateQaStatusLabel(item.grokVisionQa.status) ||
                                   item.grokVisionQa.status}
                                 {item.grokVisionQa.highCount > 0
@@ -3295,7 +3295,7 @@ export function M811AutonomousCreator() {
                                 formatCreateJobStateLabel(item.state) || item.state
                               }`}
                             >
-                              Valid 9:16 ·{" "}
+                              Valid 9:16 CREATE ·{" "}
                               {formatCreateJobStateLabel(item.state) || item.state}
                             </span>
                           </div>

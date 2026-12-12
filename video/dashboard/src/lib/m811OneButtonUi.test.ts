@@ -745,7 +745,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Recent Viral STEM Jobs · Video Gallery/);
     assert.match(comp, /Valid 9:16 CREATE topic & semantics/);
     assert.doesNotMatch(comp, /Valid 9:16 job topic & semantics/);
-    assert.match(comp, /Valid 9:16 Run/);
+    assert.match(comp, /Valid 9:16 CREATE Run/);
     assert.match(comp, /No Valid 9:16 CREATE jobs yet/);
     assert.doesNotMatch(comp, />No Valid 9:16 jobs yet</);
     assert.doesNotMatch(comp, /No Viral STEM jobs yet/);
@@ -1281,7 +1281,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 artifact/);
     assert.match(comp, /Valid 9:16 CREATE finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
-    assert.match(comp, /Valid 9:16 agents \{item\.agentExecution\.succeededCount\}/);
+    assert.match(comp, /Valid 9:16 CREATE agents \{item\.agentExecution\.succeededCount\}/);
     assert.match(comp, /Valid 9:16 CREATE full agent catalog/);
     assert.match(comp, /Valid 9:16 CREATE partial agent catalog/);
     assert.match(comp, /data-testid="m811-history-language"/);
@@ -1353,7 +1353,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /luma \$\{item\.visualFrameQa\.openingLuma\}/);
     assert.match(comp, /data-testid="m811-history-vision-qa"/);
-    assert.match(comp, /Valid 9:16 Vision ·/);
+    assert.match(comp, /Valid 9:16 CREATE Vision ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.grokVisionQa\.status\)/);
     assert.match(comp, /item\.grokVisionQa\.highCount/);
     assert.match(comp, /High \$\{item\.grokVisionQa\.highCount\}/);
@@ -1369,13 +1369,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /title="Valid 9:16 CREATE trending-claimed is a topic-selection signal only — not independently verified"/
     );
-    assert.match(comp, /Valid 9:16 trending claimed/);
+    assert.match(comp, /Valid 9:16 CREATE trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
     assert.match(comp, /Valid 9:16 CREATE logic audit /);
     assert.match(comp, /needs review/);
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
-    assert.match(comp, /Valid 9:16 logic/);
+    assert.match(comp, /Valid 9:16 CREATE logic/);
     assert.match(comp, /data-testid="m811-history-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /item\.semanticTruth\?\.subdomain/);
@@ -1458,7 +1458,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Valid 9:16 CREATE growth:/);
     assert.match(comp, /item\.agentExecution\?\.growthMetadata\?\.title/);
     assert.match(comp, /data-testid="m811-history-topic-rationale"/);
-    assert.match(comp, /Valid 9:16 why:/);
+    assert.match(comp, /Valid 9:16 CREATE why:/);
     assert.match(comp, /item\.topicSelection\?\.rationale/);
     assert.match(comp, /formatCreateTikTokPrivacyLabel/);
     assert.match(comp, /data-testid="m811-create-tiktok-privacy"/);
@@ -1834,7 +1834,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 CREATE topic-selection rationale: \$\{item\.topicSelection\.rationale\}/
     );
-    assert.match(comp, /Valid 9:16 why:/);
+    assert.match(comp, /Valid 9:16 CREATE why:/);
   });
 
   it("Create M8.8 quality pill titles name CREATE release-decision honesty", () => {
