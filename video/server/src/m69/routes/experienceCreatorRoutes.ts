@@ -579,6 +579,89 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
     }
   }
 
+  // ── M8.11 Revenue Mode (funnel + SaaS) ──
+  if (path === "/api/v1/revenue/status" && method === "GET") {
+    const { getSharedRevenueMode } = await import("../../m811/revenueMode.js");
+    sendOk(getSharedRevenueMode().getStatus(user.id));
+    return true;
+  }
+
+  if (path === "/api/v1/revenue/config" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot update revenue config", {});
+      return true;
+    }
+    const { getSharedRevenueMode } = await import("../../m811/revenueMode.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const funnel =
+      b.funnel && typeof b.funnel === "object"
+        ? (b.funnel as Record<string, unknown>)
+        : undefined;
+    const saas =
+      b.saas && typeof b.saas === "object" ? (b.saas as Record<string, unknown>) : undefined;
+    const patch: {
+      funnel?: { productUrl?: string; productName?: string; enabled?: boolean };
+      saas?: { enforceCredits?: boolean; enabled?: boolean };
+    } = {};
+    if (funnel) {
+      patch.funnel = {};
+      if (typeof funnel.productUrl === "string") patch.funnel.productUrl = funnel.productUrl.trim().slice(0, 500);
+      if (typeof funnel.productName === "string") patch.funnel.productName = funnel.productName.trim().slice(0, 120);
+      if (typeof funnel.enabled === "boolean") patch.funnel.enabled = funnel.enabled;
+    }
+    if (saas) {
+      patch.saas = {};
+      if (typeof saas.enforceCredits === "boolean") patch.saas.enforceCredits = saas.enforceCredits;
+      if (typeof saas.enabled === "boolean") patch.saas.enabled = saas.enabled;
+    }
+    const cfg = getSharedRevenueMode().updateConfig(patch);
+    sendOk({ config: cfg, status: getSharedRevenueMode().getStatus(user.id) });
+    return true;
+  }
+
+  if (path === "/api/v1/revenue/funnel/sale" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot record funnel sales", {});
+      return true;
+    }
+    const { getSharedRevenueMode } = await import("../../m811/revenueMode.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const amountUsd = typeof b.amountUsd === "number" ? b.amountUsd : Number(b.amountUsd);
+    if (!Number.isFinite(amountUsd) || amountUsd < 0) {
+      sendErr("VALIDATION_ERROR", "amountUsd must be a non-negative number", {});
+      return true;
+    }
+    const event = getSharedRevenueMode().recordFunnelSale({
+      tenantId: user.id,
+      amountUsd,
+      note: typeof b.note === "string" ? b.note.slice(0, 240) : undefined,
+      jobId: typeof b.jobId === "string" ? b.jobId.slice(0, 80) : undefined,
+    });
+    sendOk({ event, status: getSharedRevenueMode().getStatus(user.id) }, { status: 201 });
+    return true;
+  }
+
+  if (path === "/api/v1/revenue/saas/plan" && method === "POST") {
+    if (user.role === "viewer") {
+      sendErr("PERMISSION_DENIED", "Viewers cannot change SaaS plan", {});
+      return true;
+    }
+    const { getSharedRevenueMode } = await import("../../m811/revenueMode.js");
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const planId = typeof b.planId === "string" ? b.planId.trim() : "";
+    if (planId !== "free" && planId !== "starter" && planId !== "pro") {
+      sendErr("VALIDATION_ERROR", 'planId must be "free" | "starter" | "pro"', {});
+      return true;
+    }
+    const tenant = getSharedRevenueMode().setTenantPlan(user.id, planId);
+    sendOk({
+      tenant,
+      warning: "Local ledger only — Stripe live charges are NOT enabled",
+      status: getSharedRevenueMode().getStatus(user.id),
+    });
+    return true;
+  }
+
   // ── M8.11: Zero-Configuration One-Click Autonomous Creator (/api/v1/autonomous-creator/*) ──
   if (path === "/api/v1/autonomous-creator/status" && method === "GET") {
     const { getSharedM811AutonomousCreator } = await import("../../m811/index.js");

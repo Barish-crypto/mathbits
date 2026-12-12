@@ -1193,11 +1193,13 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.ok((customJob.job.research?.establishedFacts.length ?? 0) >= 1);
 
       // 3. End-to-end M8.11 Create with omitted topic preserves autonomous catalog selection
+      // (explicit preferViralFormats:false — factory default is viral-first via resolveM811PreferViral)
       const autoJob = await service.triggerAutonomousCreate({
         tenantId: "tenant-custom-topic",
         ownerId: "owner-custom-topic",
         async: false,
         produceVideo: false,
+        preferViralFormats: false,
       });
       assert.equal(autoJob.job.state, "COMPLETED");
       assert.equal(autoJob.job.topicSelection?.sourcePriorityUsed, "AUTONOMOUS_CURATED_CATALOG");

@@ -120,6 +120,7 @@ Critical scientific errors (skill 12 S0) **block approval**.
 | 3D | procedural_3d / schematic; label limits |
 | Platform redesign | skip unless asked |
 | Singularity | **Safe Fast** (braked); never unbounded |
+| Revenue | **1+3**: funnel digital product + SaaS credits (`m811/revenueMode.ts`); Stripe live charges off until wired |
 
 ## Singularity profiles (Skill 15)
 

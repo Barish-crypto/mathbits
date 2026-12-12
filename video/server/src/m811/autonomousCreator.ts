@@ -65,6 +65,11 @@ import {
 } from "./tiktokAutoPublisher.js";
 import { M811AgentSession } from "./agentIntegration.js";
 import {
+  applyFunnelToPostReady,
+  getSharedRevenueMode,
+  type FunnelCaptionPack,
+} from "./revenueMode.js";
+import {
   loadLearningDomainStats,
   loadProducedTopicsFromKnowledgeGraph,
   recordJobToKnowledgeAndLearning,
@@ -98,7 +103,15 @@ export function buildViralPostReadyCopy(params: {
   tiktokDescription?: string | null;
   tiktokHashtags?: string[] | null;
   language?: string;
-}): { title: string; description: string; hashtagLine: string; captionBody: string } {
+  /** When omitted, loads shared Revenue Mode funnel pack (path 1). */
+  includeFunnelCta?: boolean;
+}): {
+  title: string;
+  description: string;
+  hashtagLine: string;
+  captionBody: string;
+  funnel?: FunnelCaptionPack;
+} {
   const vi = (params.language || "vi").toLowerCase().startsWith("vi");
   const format = findCuratedStemSpec(params.topic)?.contentFormat;
   const growthFormat = (format ?? "explainer") as GrowthContentFormat;
@@ -119,7 +132,7 @@ export function buildViralPostReadyCopy(params: {
     params.tiktokHashtags && params.tiktokHashtags.length > 0
       ? params.tiktokHashtags
       : [...viralTags, "#MathBits", vi ? "#hocnhanh" : "#learnontiktok"];
-  const hashtagLine = formatTikTokHashtagsLine(tags);
+  let hashtagLine = formatTikTokHashtagsLine(tags);
   const viralDescription = buildViralFallbackDescription(
     params.topic,
     growthFormat,
@@ -133,8 +146,16 @@ export function buildViralPostReadyCopy(params: {
     viralDescription && hook && llmDescription && !llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16))
       ? viralDescription
       : viralDescription || llmDescription || title;
-  const captionBody = `${description}\n${hashtagLine}`;
-  return { title, description, hashtagLine, captionBody };
+  let captionBody = `${description}\n${hashtagLine}`;
+
+  let funnel: FunnelCaptionPack | undefined;
+  if (params.includeFunnelCta !== false) {
+    funnel = getSharedRevenueMode().buildFunnelCaptionPack(params.language || "vi");
+    const merged = applyFunnelToPostReady({ captionBody, hashtagLine, pack: funnel });
+    captionBody = merged.captionBody;
+    hashtagLine = merged.hashtagLine;
+  }
+  return { title, description, hashtagLine, captionBody, funnel };
 }
 
 export function buildMusicAttribution(input: {
@@ -561,6 +582,28 @@ export class M811AutonomousCreatorService {
       // Yield one macrotask so async callers observe QUEUED immediately
       if (opts.async !== false) {
         await new Promise((r) => setTimeout(r, 15));
+      }
+
+      // ── Revenue Mode path (3): SaaS render credit ──
+      const credit = getSharedRevenueMode().consumeRenderCredit({
+        tenantId: job.tenantId,
+        jobId: job.jobId,
+      });
+      if (!credit.ok) {
+        const err = new Error(credit.error || "SAAS_CREDITS_EXHAUSTED") as Error & {
+          code?: string;
+          stage?: string;
+          recoverable?: boolean;
+        };
+        err.code = "SAAS_CREDITS_EXHAUSTED";
+        err.stage = "QUEUED";
+        err.recoverable = true;
+        throw err;
+      }
+      if (credit.state.creditsRemaining <= 5) {
+        job.warnings.push(
+          `SaaS credits low: ${credit.state.creditsRemaining} remaining on plan ${credit.state.planId}`
+        );
       }
 
       // ── STAGE 1: SELECTING_TOPIC ──
@@ -1529,6 +1572,7 @@ export class M811AutonomousCreatorService {
         knowledgeAndLearning,
         tiktokIntegration: job.tiktokIntegration ?? null,
         agentExecution: job.agentExecution ?? null,
+        revenue: getSharedRevenueMode().getStatus(job.tenantId),
         warnings: job.warnings,
         versionId: job.versionId,
         savedAt: new Date().toISOString(),
@@ -1549,7 +1593,15 @@ export class M811AutonomousCreatorService {
         tiktokDescription: tiktokMeta?.description,
         tiktokHashtags: tiktokMeta?.hashtags,
         language: "vi",
+        includeFunnelCta: true,
       });
+      // Revenue Mode path (1): funnel impression when caption packaged
+      getSharedRevenueMode().recordFunnelImpression({
+        tenantId: job.tenantId,
+        jobId: job.jobId,
+        topic: selection.selectedTopic,
+      });
+      const revenueStatus = getSharedRevenueMode().getStatus(job.tenantId);
       const captionLines = [
         `=== MATHBITS TIKTOK POST READY ===`,
         `Chủ đề: ${postCopy.title} (${selection.domain})`,
@@ -1557,6 +1609,16 @@ export class M811AutonomousCreatorService {
         `--- CAPTION (COPY ĐĂNG TIKTOK) ---`,
         postCopy.captionBody,
         ...(musicAttribution?.creditLine ? [``, musicAttribution.creditLine] : []),
+        ``,
+        `--- REVENUE FUNNEL (1) ---`,
+        postCopy.funnel?.enabled
+          ? postCopy.funnel.productConfigured
+            ? `Product: ${postCopy.funnel.productName}\nBio hint: ${postCopy.funnel.bioHint}\nTracking URL: ${postCopy.funnel.trackingUrl}`
+            : `Product URL chưa gắn — set M811_FUNNEL_PRODUCT_URL\nBio hint: ${postCopy.funnel.bioHint}`
+          : `Funnel disabled`,
+        ``,
+        `--- SAAS CREDITS (3) ---`,
+        `Plan: ${revenueStatus.saas.planName} · Credits left: ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · Stripe live: ${revenueStatus.saas.liveChargesEnabled}`,
         ``,
         `--- FILES ---`,
         `Video: ${renderedMp4Path || "(none)"}`,

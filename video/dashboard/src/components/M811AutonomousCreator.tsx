@@ -205,6 +205,38 @@ interface M811StatusPayload {
   maintenanceMessage?: string | null;
 }
 
+interface M811RevenueStatus {
+  mode: "funnel+saas";
+  honestLabel: string;
+  funnel: {
+    enabled: boolean;
+    productConfigured: boolean;
+    productName: string;
+    productUrl: string;
+    ctaVi: string;
+  };
+  saas: {
+    enabled: boolean;
+    enforceCredits: boolean;
+    stripeConnected: boolean;
+    liveChargesEnabled: false;
+    planId: string;
+    planName: string;
+    priceUsd: number;
+    creditsRemaining: number;
+    creditsUsedThisPeriod: number;
+    creditsPerMonth: number;
+  };
+  ledger: {
+    funnelImpressions: number;
+    funnelClicks: number;
+    funnelSales: number;
+    funnelRevenueUsdRecorded: number;
+    saasCreditsConsumed: number;
+  };
+  nextActions: string[];
+}
+
 const ACTIVE_STATES = new Set<M811JobState>([
   "QUEUED",
   "SELECTING_TOPIC",
@@ -299,6 +331,7 @@ function hubCategoryTone(category: QuickAccessHubItem["category"]): string {
  */
 export function M811AutonomousCreator() {
   const [statusData, setStatusData] = useState<M811StatusPayload | null>(null);
+  const [revenueStatus, setRevenueStatus] = useState<M811RevenueStatus | null>(null);
   const [currentJob, setCurrentJob] = useState<M811AutonomousJob | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -307,6 +340,17 @@ export function M811AutonomousCreator() {
   const pollTimerRef = useRef<number | null>(null);
   const pollInFlightRef = useRef(false);
   const pollBackoffUntilRef = useRef(0);
+
+  const loadRevenue = useCallback(async () => {
+    try {
+      const res = await fetch("/api/v1/revenue/status", { cache: "no-store" });
+      if (!res.ok) return;
+      const json = (await res.json()) as { success?: boolean; data?: M811RevenueStatus };
+      if (json.success && json.data) setRevenueStatus(json.data);
+    } catch {
+      // Revenue strip is informational — never block Create.
+    }
+  }, []);
 
   const loadStatus = useCallback(async () => {
     try {
@@ -326,12 +370,13 @@ export function M811AutonomousCreator() {
       } else if (json.data.recentHistory.length > 0) {
         setCurrentJob((prev) => prev ?? json.data!.recentHistory[0]!);
       }
+      void loadRevenue();
     } catch (e) {
       setNetworkError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoadingStatus(false);
     }
-  }, []);
+  }, [loadRevenue]);
 
   const pollJob = useCallback(
     async (jobId: string) => {
@@ -475,6 +520,49 @@ export function M811AutonomousCreator() {
             scientific models, validates quality with M8.8, self-repairs safe defects, renders a verified MP4,
             and saves the complete experience.
           </p>
+          <div
+            data-testid="m811-revenue-strip"
+            className="mx-auto grid max-w-3xl grid-cols-1 gap-2 text-left sm:grid-cols-2"
+          >
+            <div
+              data-testid="m811-revenue-funnel-card"
+              className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-200">Funnel (1)</span>
+                <span
+                  className={`rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                    revenueStatus?.funnel.productConfigured
+                      ? "border-emerald-600/50 bg-emerald-950/60 text-emerald-300"
+                      : "border-amber-600/50 bg-amber-950/60 text-amber-300"
+                  }`}
+                >
+                  {revenueStatus?.funnel.productConfigured ? "URL set" : "Need product URL"}
+                </span>
+              </div>
+              <p className="mt-1.5 text-slate-400">
+                {revenueStatus
+                  ? `${revenueStatus.funnel.productName} · sales $${revenueStatus.ledger.funnelRevenueUsdRecorded.toFixed(2)} · impressions ${revenueStatus.ledger.funnelImpressions}`
+                  : "Loading revenue status…"}
+              </p>
+            </div>
+            <div
+              data-testid="m811-revenue-saas-card"
+              className="rounded-xl border border-slate-800/90 bg-slate-950/50 px-3.5 py-3 text-xs"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-semibold text-slate-200">SaaS (3)</span>
+                <span className="rounded-full border border-slate-700 bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-slate-300">
+                  {revenueStatus?.saas.planName ?? "—"} · Stripe off
+                </span>
+              </div>
+              <p className="mt-1.5 text-slate-400">
+                {revenueStatus
+                  ? `Credits ${revenueStatus.saas.creditsRemaining}/${revenueStatus.saas.creditsPerMonth} · used ${revenueStatus.saas.creditsUsedThisPeriod}`
+                  : "Loading plan credits…"}
+              </p>
+            </div>
+          </div>
         </div>
 
         {isMaintenance && (

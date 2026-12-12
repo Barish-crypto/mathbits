@@ -3,6 +3,25 @@ import { AgentContext, Metadata } from "./types.js";
 import { extractJson, freeAgentChat } from "./freeLlmAssist.js";
 import { classifyTopicDomain } from "./trendHunter.js";
 import { findCuratedStemSpec } from "../m87/curatedStemRegistry.js";
+import { getSharedRevenueMode } from "../m811/revenueMode.js";
+
+/** Append Revenue Mode funnel CTA (path 1) to Growth description when enabled. */
+export function appendFunnelCtaToGrowthDescription(
+  description: string,
+  vi: boolean
+): { description: string; extraTags: string[] } {
+  try {
+    const pack = getSharedRevenueMode().buildFunnelCaptionPack(vi ? "vi" : "en");
+    if (!pack.enabled) return { description, extraTags: [] };
+    const already = description.toLowerCase().includes("link in bio") || description.includes("link trong bio");
+    const next = already
+      ? description
+      : truncateWordBoundary(`${description.trim()} ${pack.ctaLine}`.trim(), 280);
+    return { description: next, extraTags: pack.hashtags };
+  } catch {
+    return { description, extraTags: [] };
+  }
+}
 
 /** Viral STEM short formats that bias TikTok title/hashtag packaging. */
 export type GrowthContentFormat = "explainer" | "myth_vs_fact" | "quiz_reveal" | "surprising_number";
@@ -265,12 +284,16 @@ Mix niche + broad tags. No spam.`;
           viralDescription && hook && !llmDescription.toLowerCase().includes(hook.toLowerCase().slice(0, 16))
             ? viralDescription
             : llmDescription;
+        const withFunnel = appendFunnelCtaToGrowthDescription(description, vi);
         return {
           metadata: {
             title: resolveViralGrowthTitle(input.topic, format, vi, String(meta.title)),
-            description,
+            description: withFunnel.description,
             hashtags: sanitizeHashtags(
-              Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : [],
+              [
+                ...(Array.isArray(meta.hashtags) ? meta.hashtags.map(String) : []),
+                ...withFunnel.extraTags,
+              ],
               fallbackTags
             ),
             thumbnailConcept: resolveViralThumbnailConcept(
@@ -304,16 +327,18 @@ Mix niche + broad tags. No spam.`;
       vi,
       input.script
     );
+    const baseDescription = viralDescription
+      ? viralDescription
+      : truncateWordBoundary(
+          vi ? `${input.topic}. ${scriptLead}` : `${input.topic}. ${scriptLead}`,
+          260
+        );
+    const withFunnel = appendFunnelCtaToGrowthDescription(baseDescription, vi);
     return {
       metadata: {
         title,
-        description: viralDescription
-          ? viralDescription
-          : truncateWordBoundary(
-              vi ? `${input.topic}. ${scriptLead}` : `${input.topic}. ${scriptLead}`,
-              260
-            ),
-        hashtags: fallbackTags,
+        description: withFunnel.description,
+        hashtags: sanitizeHashtags([...fallbackTags, ...withFunnel.extraTags], fallbackTags),
         thumbnailConcept: buildViralThumbnailConcept(input.topic, format, vi),
       },
     };
