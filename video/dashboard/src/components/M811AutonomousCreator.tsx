@@ -1722,8 +1722,9 @@ export function M811AutonomousCreator() {
                                 target="_blank"
                                 rel="noreferrer"
                                 className="text-cyan-300 hover:underline"
+                                aria-label="Open Viral STEM music source"
                               >
-                                Source
+                                Viral STEM source
                               </a>
                             </>
                           ) : null}
@@ -3013,6 +3014,20 @@ export function M811AutonomousCreator() {
                                 formatCreateAudioStatusLabel(
                                   item.audioSubtitleStatus.status
                                 ),
+                                item.audioSubtitleStatus.requestedAudioMode &&
+                                item.audioSubtitleStatus.audioMode &&
+                                item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
+                                  item.audioSubtitleStatus.audioMode.toLowerCase()
+                                  ? `requested ${
+                                      formatCreateAudioModeLabel(
+                                        item.audioSubtitleStatus.requestedAudioMode
+                                      ) || item.audioSubtitleStatus.requestedAudioMode
+                                    } → got ${
+                                      formatCreateAudioModeLabel(
+                                        item.audioSubtitleStatus.audioMode
+                                      ) || item.audioSubtitleStatus.audioMode
+                                    }`
+                                  : null,
                               ]
                                 .filter(Boolean)
                                 .join(" · ")}
@@ -3026,6 +3041,20 @@ export function M811AutonomousCreator() {
                                 ? ` · ${formatCreateAudioStatusLabel(
                                     item.audioSubtitleStatus.status
                                   )}`
+                                : ""}
+                              {item.audioSubtitleStatus.requestedAudioMode &&
+                              item.audioSubtitleStatus.audioMode &&
+                              item.audioSubtitleStatus.requestedAudioMode.toLowerCase() !==
+                                item.audioSubtitleStatus.audioMode.toLowerCase()
+                                ? ` · requested ${
+                                    formatCreateAudioModeLabel(
+                                      item.audioSubtitleStatus.requestedAudioMode
+                                    ) || item.audioSubtitleStatus.requestedAudioMode
+                                  } → got ${
+                                    formatCreateAudioModeLabel(
+                                      item.audioSubtitleStatus.audioMode
+                                    ) || item.audioSubtitleStatus.audioMode
+                                  }`
                                 : ""}
                             </span>
                           )}
