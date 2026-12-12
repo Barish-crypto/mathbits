@@ -989,7 +989,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /Valid 9:16 · \{statusData\?\.recentHistory\.length \?\? 0\} recent jobs/
     );
-    assert.match(comp, /Valid 9:16 jobs with inline MP4 preview/);
+    assert.match(comp, /Recent Valid 9:16 jobs with inline MP4 preview/);
     assert.doesNotMatch(comp, /Valid 9:16 Viral STEM jobs with inline MP4 preview/);
   });
 

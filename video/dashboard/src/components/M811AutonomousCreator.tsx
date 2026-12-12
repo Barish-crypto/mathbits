@@ -2700,7 +2700,7 @@ export function M811AutonomousCreator() {
                 Recent Valid 9:16 jobs · Video Gallery
               </h2>
               <p className="text-xs text-slate-500">
-                Valid 9:16 jobs with inline MP4 preview, format + audio labels, and direct downloads.
+                Recent Valid 9:16 jobs with inline MP4 preview, format + audio labels, and Valid-only downloads.
               </p>
               {statusData && (
                 <p
