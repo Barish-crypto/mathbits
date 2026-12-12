@@ -74,19 +74,19 @@ export const M69_V1_ROUTE_CATALOG: M69RouteSpec[] = [
   { method: "GET", path: "/api/v1/analytics", tag: "Analytics", summary: "Read real Valid 9:16 CREATE production analytics aggregated from M6.7.1, M6.7, and M6.8 CREATE metrics", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
 
   // Observability (Phase G)
-  { method: "GET", path: "/api/v1/observability/overview", tag: "Observability", summary: "Read M6.8 system operations overview", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/observability/health", tag: "Observability", summary: "Read system and component health checks with honest measurement status", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/observability/metrics", tag: "Observability", summary: "Read real resource observations, pressure level, and historical metrics (MEASURED/ESTIMATED/UNKNOWN/NOT_AVAILABLE)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/observability/traces", tag: "Observability", summary: "List or inspect distributed job & workflow execution traces", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/observability/logs", tag: "Observability", summary: "Search structured JSONL logs with time/level/component/job/trace filters and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "GET", path: "/api/v1/observability/workers", tag: "Observability", summary: "Read active worker health, capabilities, heartbeats, and leases", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/observability/incidents", tag: "Observability", summary: "List operational incidents and root-cause diagnoses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
-  { method: "POST", path: "/api/v1/observability/incidents/{id}/transition", tag: "Observability", summary: "Transition an incident lifecycle status with resolution evidence", auth: "jwt_required", roles: ["admin", "owner"] },
-  { method: "GET", path: "/api/v1/observability/recovery", tag: "Observability", summary: "Read autonomous recovery history, actions, outcomes, and verification evidence", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/overview", tag: "Observability", summary: "Read Valid 9:16 CREATE M6.8 system operations overview", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/health", tag: "Observability", summary: "Read Valid 9:16 CREATE system and component health checks with honest CREATE measurement status", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/metrics", tag: "Observability", summary: "Read real Valid 9:16 CREATE resource observations, pressure level, and historical CREATE metrics (MEASURED/ESTIMATED/UNKNOWN/NOT_AVAILABLE)", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/traces", tag: "Observability", summary: "List or inspect distributed Valid 9:16 CREATE job & CREATE workflow execution traces", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/logs", tag: "Observability", summary: "Search structured Valid 9:16 CREATE JSONL logs with time/level/component/CREATE job/trace filters and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "GET", path: "/api/v1/observability/workers", tag: "Observability", summary: "Read active Valid 9:16 CREATE worker health, capabilities, heartbeats, and CREATE leases", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/observability/incidents", tag: "Observability", summary: "List Valid 9:16 CREATE operational incidents and root-cause diagnoses with filtering and pagination", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
+  { method: "POST", path: "/api/v1/observability/incidents/{id}/transition", tag: "Observability", summary: "Transition a Valid 9:16 CREATE incident lifecycle status with CREATE resolution evidence", auth: "jwt_required", roles: ["admin", "owner"] },
+  { method: "GET", path: "/api/v1/observability/recovery", tag: "Observability", summary: "Read Valid 9:16 CREATE autonomous recovery history, actions, outcomes, and CREATE verification evidence", auth: "jwt_required", roles: ["admin", "owner", "viewer"], paginated: true },
 
   // Real-time Events (Phase H)
-  { method: "GET", path: "/api/v1/events", tag: "Realtime", summary: "Authenticated polling fallback for real-time platform events (supports ?after= & ?jobId=)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
-  { method: "GET", path: "/api/v1/events/stream", tag: "Realtime", summary: "Authenticated Server-Sent Events (text/event-stream) subscription with Last-Event-ID replay & heartbeats", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
+  { method: "GET", path: "/api/v1/events", tag: "Realtime", summary: "Authenticated polling fallback for real-time Valid 9:16 CREATE platform events (supports ?after= & ?jobId=)", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
+  { method: "GET", path: "/api/v1/events/stream", tag: "Realtime", summary: "Authenticated Valid 9:16 CREATE Server-Sent Events (text/event-stream) subscription with Last-Event-ID replay & CREATE heartbeats", auth: "jwt_required", roles: ["admin", "owner", "viewer"], streaming: true },
 
   // M7.2 Deep Research Intelligence Engine (Phase N)
   { method: "GET", path: "/api/v1/research/providers", tag: "Research", summary: "List research providers, capabilities, access limits, and live availability", auth: "jwt_required", roles: ["admin", "owner", "viewer"] },
