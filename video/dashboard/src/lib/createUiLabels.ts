@@ -21,10 +21,10 @@ export function formatCreateAudioLabel(params: {
     !voiceFellBack &&
     (params.voiceUsed === true || mode === "voice_and_music" || mode === "VOICE_AND_MUSIC");
   const base = voiceFellBack
-    ? "Voice fallback · Music Only"
+    ? "Viral STEM Voice fallback · Music Only"
     : voice
-      ? "Voice + Music"
-      : "Music Only · No Voice";
+      ? "Viral STEM Voice + Music"
+      : "Viral STEM Music Only · No Voice";
   const title = (params.trackTitle || "").trim();
   const provider = (params.provider || "").trim();
   if (title && provider) return `${base} — ${title} (${provider})`;
@@ -37,9 +37,9 @@ export function formatCreateAudioLabel(params: {
 export function formatCreateContentFormatLabel(
   format?: string | null
 ): string | null {
-  if (format === "myth_vs_fact") return "Myth vs Fact";
-  if (format === "quiz_reveal") return "Quiz Reveal";
-  if (format === "surprising_number") return "Surprising Number";
+  if (format === "myth_vs_fact") return "Viral STEM Myth vs Fact";
+  if (format === "quiz_reveal") return "Viral STEM Quiz Reveal";
+  if (format === "surprising_number") return "Viral STEM Surprising Number";
   return null;
 }
 
@@ -151,7 +151,7 @@ export function formatCreateTopicSourceLabel(source?: string | null): string | n
   const s = String(source || "").trim();
   if (!s) return null;
   if (s === "CONFIGURED_SERIES") return "Viral STEM curated";
-  if (s === "AUTONOMOUS_CURATED_CATALOG") return "STEM catalog";
+  if (s === "AUTONOMOUS_CURATED_CATALOG") return "Viral STEM catalog";
   if (s === "USER_TOPIC_QUEUE") return "User topic queue";
   if (s === "SAVED_BACKLOG") return "Saved backlog";
   if (s === "BRAND_NICHE_CANDIDATES") return "Brand niche";
@@ -163,7 +163,7 @@ export function formatCreateWarningLabel(warning: string): string {
   const w = String(warning || "").trim();
   if (!w) return w;
   if (/create_voice_fallback/i.test(w)) {
-    return "Voice was requested, but this run finished Music Only (no usable narration track).";
+    return "Viral STEM Create requested Voice + Music, but this run finished Music Only (no usable narration track).";
   }
   if (/viral_scene_count_mismatch/i.test(w)) {
     return "Viral STEM scene count drifted from the expected 3-beat board.";
