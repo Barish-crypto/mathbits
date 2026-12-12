@@ -1427,21 +1427,43 @@ export function M811AutonomousCreator() {
                         : "—"}{" "}
                       · <strong>Critical:</strong> {currentJob.quality.criticalFailureCount} ·{" "}
                       <strong>Self-repairs:</strong> {currentJob.quality.repairsApplied}
+                      {currentJob.quality.revalidated ? " · revalidated" : ""}
                     </p>
+                    {currentJob.quality.reportId && (
+                      <p
+                        data-testid="m811-create-quality-report-id"
+                        className="font-mono text-[11px] text-slate-500"
+                      >
+                        Viral STEM quality report: {currentJob.quality.reportId}
+                      </p>
+                    )}
                     <p className="text-slate-400">
                       <strong>Viral STEM models:</strong>{" "}
                       {currentJob.modelsExecuted.map((m) => `${m.engine}:${m.modelId}`).join(", ") || "—"}
                     </p>
-                    {(currentMusic || audioDegraded) && (
+                    {(currentMusic || audioDegraded || currentJob.audioSubtitleStatus) && (
                       <div
                         data-testid="m811-create-result-audio"
                         className={
                           audioDegraded
-                            ? "rounded-lg border border-amber-700/50 bg-amber-950/35 px-3 py-2 text-amber-200"
-                            : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200"
+                            ? "rounded-lg border border-amber-700/50 bg-amber-950/35 px-3 py-2 text-amber-200 space-y-1"
+                            : "rounded-lg border border-indigo-800/50 bg-indigo-950/35 px-3 py-2 text-indigo-200 space-y-1"
                         }
                       >
-                        {activeAudioLabel}
+                        <div>{activeAudioLabel || "Viral STEM audio pending"}</div>
+                        {currentJob.audioSubtitleStatus && (
+                          <p
+                            data-testid="m811-create-audio-tracks"
+                            className="text-[11px] opacity-90"
+                          >
+                            Viral STEM tracks:{" "}
+                            {currentJob.audioSubtitleStatus.narrationTracks} narration ·{" "}
+                            {currentJob.audioSubtitleStatus.subtitleCues} subtitle cues
+                            {currentJob.audioSubtitleStatus.status
+                              ? ` · ${currentJob.audioSubtitleStatus.status}`
+                              : ""}
+                          </p>
+                        )}
                       </div>
                     )}
                     {currentJob.musicAttribution && (
