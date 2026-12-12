@@ -571,6 +571,11 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(creatorSrc, /Valid 9:16 CREATE completed "/);
     assert.match(creatorSrc, /Valid 9:16 CREATE rendering 9:16 MP4 \(Voice \+ Music/);
     assert.match(creatorSrc, /Valid 9:16 CREATE failed:/);
+    assert.match(creatorSrc, /M811_RETRY_NOT_ALLOWED: Valid 9:16 CREATE job/);
+    assert.match(creatorSrc, /M811_RETRY_LIMIT_EXCEEDED: Valid 9:16 CREATE job/);
+    assert.match(creatorSrc, /M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job/);
+    assert.match(creatorSrc, /M811_VIDEO_NOT_AVAILABLE: Valid 9:16 CREATE job/);
+    assert.match(creatorSrc, /M811_ARTIFACT_INVALID_OR_MISSING: Valid 9:16 CREATE artifact/);
   });
 
   it("Create jobs list echoes createDefaults and Valid 9:16 CREATE totals", async () => {
@@ -586,6 +591,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.match(routeSrc, /createDefaults: status\.createDefaults/);
     assert.match(routeSrc, /totalCancelled: status\.totalCancelled/);
     assert.match(routeSrc, /Valid 9:16 CREATE job operation failed/);
+    assert.match(routeSrc, /Valid 9:16 CREATE failed/);
     assert.match(routeSrc, /TENANT_LOCK_BUSY/);
   });
 

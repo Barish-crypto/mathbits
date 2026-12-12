@@ -738,7 +738,7 @@ export async function handleExperienceCreatorRoutes(ctx: M69RouteContext): Promi
       const createDefaults = svc.getStatus(user.id).createDefaults;
       sendOk({ ...result, createDefaults }, { status: result.deduplicated ? 200 : 202 });
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Autonomous creation failed";
+      const msg = err instanceof Error ? err.message : "Valid 9:16 CREATE failed";
       const code = /TOPIC_POOL_EXHAUSTED/i.test(msg) ? "TOPIC_POOL_EXHAUSTED" : "INTERNAL_ERROR";
       let createDefaults: unknown;
       try {

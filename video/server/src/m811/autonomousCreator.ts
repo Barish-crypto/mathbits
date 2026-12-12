@@ -406,7 +406,7 @@ export class M811AutonomousCreatorService {
 
   getJob(jobId: string, tenantId: string): M811AutonomousJob {
     const job = this.jobs.get(jobId);
-    if (!job) throw new Error(`M811_JOB_NOT_FOUND: ${jobId}`);
+    if (!job) throw new Error(`M811_JOB_NOT_FOUND: Valid 9:16 CREATE job ${jobId} was not found`);
     assertTenantOwnership({ id: tenantId, role: "owner" }, job.tenantId, "autonomous-job");
     return job;
   }
@@ -414,9 +414,15 @@ export class M811AutonomousCreatorService {
   getJobArtifactFile(jobId: string, artifactId: string, tenantId: string): M811ArtifactRecord {
     const job = this.getJob(jobId, tenantId);
     const art = job.artifacts.find((a) => a.artifactId === artifactId);
-    if (!art) throw new Error(`M811_ARTIFACT_NOT_FOUND: ${artifactId}`);
+    if (!art) {
+      throw new Error(
+        `M811_ARTIFACT_NOT_FOUND: Valid 9:16 CREATE artifact ${artifactId} was not found on this CREATE job`
+      );
+    }
     if (art.validationStatus !== "VALID" || !fs.existsSync(art.filePath)) {
-      throw new Error(`M811_ARTIFACT_INVALID_OR_MISSING: ${artifactId}`);
+      throw new Error(
+        `M811_ARTIFACT_INVALID_OR_MISSING: Valid 9:16 CREATE artifact ${artifactId} is Invalid or missing (download blocked)`
+      );
     }
     return art;
   }
@@ -425,7 +431,9 @@ export class M811AutonomousCreatorService {
     const job = this.getJob(jobId, tenantId);
     const mp4 = job.artifacts.find((a) => a.kind === "video_mp4" && a.validationStatus === "VALID");
     if (!mp4 || !fs.existsSync(mp4.filePath)) {
-      throw new Error(`M811_VIDEO_NOT_AVAILABLE: ${jobId}`);
+      throw new Error(
+        `M811_VIDEO_NOT_AVAILABLE: Valid 9:16 CREATE job ${jobId} has no Valid MP4 for preview/download`
+      );
     }
     return mp4;
   }
@@ -461,7 +469,7 @@ export class M811AutonomousCreatorService {
     const p = this.runningPromises.get(jobId);
     if (p) return p;
     const job = this.jobs.get(jobId);
-    if (!job) throw new Error(`M811_JOB_NOT_FOUND: ${jobId}`);
+    if (!job) throw new Error(`M811_JOB_NOT_FOUND: Valid 9:16 CREATE job ${jobId} was not found`);
     return job;
   }
 
@@ -588,15 +596,21 @@ export class M811AutonomousCreatorService {
   async retryJob(jobId: string, tenantId: string, opts?: { async?: boolean; produceVideo?: boolean }): Promise<M811AutonomousJob> {
     const job = this.getJob(jobId, tenantId);
     if (job.state !== "FAILED") {
-      throw new Error(`M811_RETRY_NOT_ALLOWED: Job ${jobId} is in state ${job.state}, expected FAILED`);
+      throw new Error(
+        `M811_RETRY_NOT_ALLOWED: Valid 9:16 CREATE job ${jobId} is in state ${job.state}, expected FAILED — press CREATE for a fresh job`
+      );
     }
     const priorRetries = job.stateHistory.filter((h) => h.from === "FAILED" && h.to === "QUEUED").length;
     if (priorRetries >= 2) {
-      throw new Error(`M811_RETRY_LIMIT_EXCEEDED: Job ${jobId} already retried ${priorRetries} times`);
+      throw new Error(
+        `M811_RETRY_LIMIT_EXCEEDED: Valid 9:16 CREATE job ${jobId} already retried ${priorRetries} times — press CREATE for a fresh job`
+      );
     }
     const activeId = this.activeJobByTenant.get(tenantId);
     if (activeId && activeId !== jobId) {
-      throw new Error(`M811_TENANT_LOCK_BUSY: Another job (${activeId}) is currently active`);
+      throw new Error(
+        `M811_TENANT_LOCK_BUSY: Another Valid 9:16 CREATE job (${activeId}) is currently active`
+      );
     }
 
     this.activeJobByTenant.set(tenantId, jobId);
