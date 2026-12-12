@@ -538,14 +538,14 @@ export const CURATED_STEM_REGISTRY: ReadonlyArray<CuratedStemTopicSpec> = [
     id: "doppler_effect",
     match: /doppler/i,
     domain: "physics",
-    keyFormula: "KEY: f' = f · (v + v_o) / (v - v_s)  |  Tiến lại gần, ~343 m/s",
+    keyFormula: "KEY: f' = f · (v + v_o) / (v - v_s)  |  Tiến lại gần, ≈ 343 m/s",
     statPills: [["LAO TỚI", "Sóng nén -> Cao"], ["CHẠY XA", "Sóng giãn -> Trầm"], ["VŨ TRỤ", "Dịch đỏ Redshift"]],
     scenes: [
       {
         title: "1. Xe cứu thương lao tới cao vút, chạy qua liền trầm xuống!",
         purpose: "Nguồn phát chuyển động làm nén các mặt sóng phía trước và kéo giãn phía sau.",
         script: "Khi xe cứu thương chạy về phía bạn, các vòng sóng âm bị nén sát lại, tần số tăng cao. Vừa chạy qua, sóng bị giãn ra, tiếng còi trầm hẳn xuống!",
-        cards: ["Nguồn tiến gần: bước sóng λ co ngắn => tần số f tăng (cao)", "Nguồn đi xa: bước sóng λ kéo dài => tần số f giảm (trầm)", "Tốc độ truyền âm trong không khí vẫn giữ ~343 m/s"],
+        cards: ["Nguồn tiến gần: bước sóng λ co ngắn => tần số f tăng (cao)", "Nguồn đi xa: bước sóng λ kéo dài => tần số f giảm (trầm)", "Tốc độ truyền âm trong không khí vẫn giữ ≈ 343 m/s"],
       },
       {
         title: "2. Công thức Doppler & Tiếng nổ siêu thanh Mach 1",

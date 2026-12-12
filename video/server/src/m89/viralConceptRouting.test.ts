@@ -1016,6 +1016,14 @@ describe("M8.9 — viral visual routing never borrows an unrelated visual", () =
     }
   });
 
+  it("doppler curated spec avoids ASCII '~' before 343 m/s (shared with viral sound-speed short)", () => {
+    const spec = CURATED_STEM_REGISTRY.find((s) => s.id === "doppler_effect");
+    assert.ok(spec, "missing doppler_effect");
+    const blob = JSON.stringify(spec);
+    assert.ok(!/~\s*343/.test(blob), "doppler_effect still uses ASCII '~343' (use ≈ 343)");
+    assert.match(blob, /≈\s*343/);
+  });
+
   it("VIRAL FORMATS STATIC AUDIT (24 topics: 11 myth + 6 quiz + 7 number): <=2s hook, zero ASCII '~' before numbers, zero unlocalized English labels, and Skill 12 scientific_fact_check pass", () => {
     const mythSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "myth_vs_fact");
     const quizSpecs = CURATED_STEM_REGISTRY.filter((s) => s.contentFormat === "quiz_reveal");
