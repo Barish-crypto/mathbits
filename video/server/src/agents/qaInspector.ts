@@ -11,6 +11,8 @@ import {
   renderProductionPrompt,
 } from "../prompts/productionPrompts.js";
 import { gateQaIntegrity } from "../prompts/promptQualityGates.js";
+import type { CuratedContentFormat } from "../m87/curatedStemRegistry.js";
+import { isViralContentFormat } from "./manager.js";
 
 export interface QAInspectorInput {
   videoJobId: string;
@@ -33,6 +35,97 @@ export interface QAInspectorInput {
   /** Content Intelligence fail reasons (hook/stats) — folded into QA. */
   contentFailReasons?: string[];
   language?: string;
+  /** Viral STEM format — enables TikTok 3-beat / hook / hygiene gates. */
+  contentFormat?: CuratedContentFormat;
+  /** Storyboard scene count (viral formats must be exactly 3). */
+  sceneCount?: number;
+  /** Opening hook narration / script hook. */
+  hookText?: string;
+  /** Preferred audio path for viral shorts. */
+  audioMode?: "voice_only" | "music_only" | "voice_and_music" | string;
+}
+
+/** Pure viral STEM QA gates — used by QAInspectorAgent + unit tests. */
+export function buildViralFormatQaChecks(input: {
+  contentFormat?: CuratedContentFormat;
+  sceneCount?: number;
+  hookText?: string;
+  audioMode?: string;
+  expectedDurationSec?: number;
+}): QualityCheckResult[] {
+  if (!isViralContentFormat(input.contentFormat)) return [];
+  const format = input.contentFormat!;
+  const out: QualityCheckResult[] = [];
+
+  if (typeof input.sceneCount === "number" && Number.isFinite(input.sceneCount)) {
+    const ok = input.sceneCount === 3;
+    out.push({
+      checkType: "viral_scene_budget",
+      passed: ok,
+      details: ok
+        ? `format=${format} sceneCount=3`
+        : `viral_scene_budget_fail format=${format} sceneCount=${input.sceneCount} expected=3`,
+    });
+  }
+
+  if (typeof input.expectedDurationSec === "number" && Number.isFinite(input.expectedDurationSec)) {
+    const dur = normalizeRequestedDurationSec(input.expectedDurationSec);
+    const ok = dur >= 12 && dur <= 22;
+    out.push({
+      checkType: "viral_duration_window",
+      passed: ok,
+      details: ok
+        ? `format=${format} duration=${dur}s in 12–22s viral window`
+        : `viral_duration_window_fail format=${format} duration=${dur}s (want 12–22s)`,
+    });
+  }
+
+  const hook = String(input.hookText || "").trim();
+  if (hook) {
+    const words = hook.split(/\s+/).filter(Boolean).length;
+    const shortOk = words > 0 && words <= 14;
+    const mythOk =
+      format !== "myth_vs_fact" || /SAI|myth|lầm tưởng|không phải|false|wrong/i.test(hook);
+    const quizOk =
+      format !== "quiz_reveal" || /\?|đoán|quiz|hay|vs|trước|which|bet/i.test(hook);
+    const patternOk = mythOk && quizOk;
+    out.push({
+      checkType: "viral_hook_shape",
+      passed: shortOk && patternOk,
+      details:
+        shortOk && patternOk
+          ? `format=${format} hookWords=${words}`
+          : `viral_hook_shape_fail format=${format} words=${words} mythOk=${mythOk} quizOk=${quizOk}`,
+    });
+  }
+
+  const spoken = `${hook}`.trim();
+  if (spoken && /~\d/.test(spoken)) {
+    out.push({
+      checkType: "viral_vi_number_hygiene",
+      passed: false,
+      details: "ASCII '~' before digits — use ≈ or 'khoảng'",
+    });
+  } else if (spoken) {
+    out.push({
+      checkType: "viral_vi_number_hygiene",
+      passed: true,
+      details: "no ASCII '~' before digits in hook",
+    });
+  }
+
+  if (input.audioMode) {
+    const ok = input.audioMode === "voice_and_music";
+    out.push({
+      checkType: "viral_audio_mode",
+      passed: ok,
+      details: ok
+        ? "audioMode=voice_and_music"
+        : `viral_audio_mode_soft format=${format} audioMode=${input.audioMode} prefer=voice_and_music`,
+    });
+  }
+
+  return out;
 }
 
 export interface QAInspectorOutput {
@@ -43,7 +136,7 @@ export interface QAInspectorOutput {
 
 export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOutput> {
   name = "QAInspectorAgent";
-  version = "1.3.0";
+  version = "1.4.0";
   timeoutMs = 60000;
   maxRetries = 1;
 
@@ -96,6 +189,16 @@ export class QAInspectorAgent extends BaseAgent<QAInspectorInput, QAInspectorOut
 
   private appendIntegrityChecks(input: QAInspectorInput, results: QualityCheckResult[]): void {
     const has = (t: string) => results.some((r) => r.checkType === t);
+
+    for (const viral of buildViralFormatQaChecks({
+      contentFormat: input.contentFormat,
+      sceneCount: input.sceneCount,
+      hookText: input.hookText,
+      audioMode: input.audioMode,
+      expectedDurationSec: input.expectedDurationSec,
+    })) {
+      if (!has(viral.checkType)) results.push(viral);
+    }
 
     if (input.expectedDurationSec != null && !has("duration_target")) {
       const expected = normalizeRequestedDurationSec(input.expectedDurationSec);

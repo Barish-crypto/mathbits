@@ -30,6 +30,10 @@ import {
   buildCuratedViralStoryboardFallback,
 } from "../agents/storyboard.js";
 import {
+  QAInspectorAgent,
+  buildViralFormatQaChecks,
+} from "../agents/qaInspector.js";
+import {
   GrowthOptimizerAgent,
   buildViralFallbackTitle,
   sanitizeHashtags,
@@ -125,6 +129,59 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       else process.env.AGENT_LLM = prevAgentLlm;
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
+  });
+
+  it("QAInspectorAgent viral format gates enforce 3-beat hook/duration/audio", async () => {
+    const pass = buildViralFormatQaChecks({
+      contentFormat: "myth_vs_fact",
+      sceneCount: 3,
+      hookText: "Không trọng lực trên ISS? SAI!",
+      audioMode: "voice_and_music",
+      expectedDurationSec: 18,
+    });
+    assert.ok(pass.every((c) => c.passed));
+    assert.ok(pass.some((c) => c.checkType === "viral_scene_budget"));
+    assert.ok(pass.some((c) => c.checkType === "viral_hook_shape"));
+
+    const fail = buildViralFormatQaChecks({
+      contentFormat: "quiz_reveal",
+      sceneCount: 5,
+      hookText: "Dừng lại vài giây nếu bạn đang vướng chủ đề này trong cuộc sống hàng ngày",
+      audioMode: "music_only",
+      expectedDurationSec: 45,
+    });
+    assert.ok(fail.some((c) => c.checkType === "viral_scene_budget" && !c.passed));
+    assert.ok(fail.some((c) => c.checkType === "viral_duration_window" && !c.passed));
+    assert.ok(fail.some((c) => c.checkType === "viral_hook_shape" && !c.passed));
+    assert.ok(fail.some((c) => c.checkType === "viral_audio_mode" && !c.passed));
+    assert.equal(buildViralFormatQaChecks({ contentFormat: "explainer", sceneCount: 5 }).length, 0);
+
+    const tilde = buildViralFormatQaChecks({
+      contentFormat: "myth_vs_fact",
+      hookText: "g ~9.81 m/s²? SAI!",
+    });
+    assert.ok(tilde.some((c) => c.checkType === "viral_vi_number_hygiene" && !c.passed));
+
+    const agent = new QAInspectorAgent();
+    const res = await agent.execute(
+      {
+        videoJobId: "j-qa1",
+        checks: ["content_score"],
+        productionSuccess: true,
+        contentPassed: true,
+        contentFormat: "myth_vs_fact",
+        sceneCount: 3,
+        hookText: "Không trọng lực trên ISS? SAI!",
+        audioMode: "voice_and_music",
+        expectedDurationSec: 18,
+        actualDurationSec: 18,
+        liveResults: [{ checkType: "pipeline_ok", passed: true, details: "ok" }],
+      },
+      { jobId: "j-qa1", workflowId: "w-qa1", userId: "u", budgetCents: 0, spentCents: 0, logger: () => {} }
+    );
+    assert.equal(res.success, true);
+    assert.ok(res.data!.results.some((r) => r.checkType === "viral_scene_budget" && r.passed));
+    assert.equal(res.data!.passed, true);
   });
 
   it("ManagerAgent locks viral formats to 3-beat ~18s scene budgets", async () => {

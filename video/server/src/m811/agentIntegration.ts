@@ -762,6 +762,7 @@ export class M811AgentSession {
     }
 
     const scientificOk = sciHigh.length === 0;
+    const curatedFormat = findCuratedStemSpec(this.topic)?.contentFormat;
     const res = await this.qaInspector.execute(
       {
         videoJobId: this.ctx.jobId,
@@ -775,6 +776,10 @@ export class M811AgentSession {
         audioPassed: true,
         contentPassed: params.productionSuccess && preGrowthAudit.passed && scientificOk,
         language: params.language,
+        contentFormat: curatedFormat,
+        sceneCount: this.lastStoryboard?.scenes?.length,
+        hookText: this.lastScript?.hook,
+        audioMode: "voice_and_music",
       },
       this.ctx
     );
