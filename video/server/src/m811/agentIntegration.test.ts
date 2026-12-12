@@ -431,6 +431,19 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     );
   });
 
+  it("Create trigger option JSDoc names Valid 9:16 CREATE audio/pool honesty", () => {
+    const typesSrc = fs.readFileSync(path.join(m811Dir, "types.ts"), "utf8");
+    assert.match(
+      typesSrc,
+      /Audio policy for Valid 9:16 CREATE MP4 \(defaults voice_and_music for curated CREATE topics/
+    );
+    assert.match(
+      typesSrc,
+      /prioritize Valid 9:16 CREATE myth\/quiz\/number topics in autonomous selection/
+    );
+    assert.doesNotMatch(typesSrc, /prioritize viral myth_vs_fact \/ quiz_reveal STEM topics/);
+  });
+
   it("OpenAPI Create routes document Valid 9:16 CREATE createDefaults and Voice+Music", async () => {
     const { M69_V1_ROUTE_CATALOG } = await import("../m69/openapi.js");
     const status = M69_V1_ROUTE_CATALOG.find(
