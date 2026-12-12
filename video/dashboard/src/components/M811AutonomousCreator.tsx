@@ -2342,7 +2342,7 @@ export function M811AutonomousCreator() {
                           data-testid="m811-create-vision-checked-at"
                           className="font-mono text-[10px] text-slate-600"
                         >
-                          Viral STEM vision checked:{" "}
+                          Viral STEM Vision QA checked:{" "}
                           {formatIso(currentJob.grokVisionQa.checkedAt)}
                         </p>
                       )}
