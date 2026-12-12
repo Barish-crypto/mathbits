@@ -364,7 +364,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     );
     assert.equal(
       formatCreatePipelineStageLabel("RENDERING"),
-      "Render Viral STEM 60 FPS · Voice+Music"
+      "Render Valid 9:16 Viral STEM · 60 FPS · Voice+Music"
     );
     assert.equal(formatCreatePipelineStageLabel("FAILED"), "Viral STEM job failed");
     assert.equal(formatCreatePipelineStageLabel("COMPLETED"), "Viral STEM job complete");
@@ -771,7 +771,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(stageLabels, /Compose Viral STEM Valid 9:16 job/);
     assert.match(stageLabels, /Viral STEM M8\.8 quality gate/);
     assert.match(stageLabels, /Viral STEM auto-repair/);
-    assert.match(stageLabels, /Render Viral STEM 60 FPS · Voice\+Music/);
+    assert.match(stageLabels, /Render Valid 9:16 Viral STEM · 60 FPS · Voice\+Music/);
     assert.match(stageLabels, /Package Valid 9:16 Viral STEM job/);
     assert.doesNotMatch(stageLabels, /Package Viral STEM experience/);
     assert.match(stageLabels, /Viral STEM frame QA & knowledge/);
