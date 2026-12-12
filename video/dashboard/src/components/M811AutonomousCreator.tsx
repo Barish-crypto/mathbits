@@ -1057,7 +1057,11 @@ export function M811AutonomousCreator() {
             Viral STEM cancelled:{" "}
             <strong className="text-white">{statusData?.totalCancelled ?? 0}</strong>
           </span>
-          <span className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1">
+          <span
+            data-testid="m811-create-skills-count"
+            className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
+            title="Viral STEM skills available on this Create host"
+          >
             Viral STEM skills:{" "}
             <strong className="text-white">
               {statusData?.createDefaults?.skillsAvailableCount ??
@@ -1066,9 +1070,53 @@ export function M811AutonomousCreator() {
               /17
             </strong>
           </span>
-          <span className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300">
-            Viral STEM · Local / Free · $0 Paid APIs
+          {(typeof statusData?.catalogTotalCount === "number" ||
+            typeof statusData?.remainingTopicsCount === "number") && (
+            <span
+              data-testid="m811-create-catalog-count"
+              className="rounded-full border border-slate-800 bg-slate-900/75 px-3 py-1"
+              title="Viral STEM STEM catalog remaining vs total (broader than curated viral pool)"
+            >
+              Viral STEM catalog:{" "}
+              <strong className="text-white">
+                {typeof statusData?.remainingTopicsCount === "number"
+                  ? statusData.remainingTopicsCount
+                  : "—"}
+                /
+                {typeof statusData?.catalogTotalCount === "number"
+                  ? statusData.catalogTotalCount
+                  : "—"}
+              </strong>
+            </span>
+          )}
+          <span
+            data-testid="m811-create-provider-policy"
+            className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
+            title={
+              statusData?.providerPolicy ||
+              "Viral STEM provider policy"
+            }
+          >
+            {statusData?.providerPolicy === "LOCAL_FREE_PREFERRED_NO_PAID_SWITCH"
+              ? "Viral STEM · Local / Free · $0 Paid APIs"
+              : statusData?.providerPolicy
+                ? `Viral STEM · ${statusData.providerPolicy}`
+                : "Viral STEM · Local / Free · $0 Paid APIs"}
           </span>
+          {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
+            <span
+              data-testid="m811-create-default-audio"
+              className="rounded-full border border-indigo-800/50 bg-indigo-950/40 px-3 py-1 text-indigo-300/90"
+              title="Viral STEM Create default audio mode from createDefaults"
+            >
+              Viral STEM default:{" "}
+              {statusData.createDefaults.defaultAudioMode === "voice_and_music"
+                ? "Voice + Music"
+                : statusData.createDefaults.defaultAudioMode === "music_only"
+                  ? "Music Only"
+                  : statusData.createDefaults.defaultAudioMode}
+            </span>
+          )}
           <span
             data-testid="m811-create-audio-pill"
             className={

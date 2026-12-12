@@ -709,6 +709,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       comp,
       /createDefaults\?\.skillsAvailableCount \?\?[\s\S]*?skillsAvailableCount \?\?[\s\S]*?17/
     );
+    assert.match(comp, /data-testid="m811-create-skills-count"/);
+    assert.match(comp, /data-testid="m811-create-catalog-count"/);
+    assert.match(comp, /catalogTotalCount/);
+    assert.match(comp, /remainingTopicsCount/);
+    assert.match(comp, /data-testid="m811-create-provider-policy"/);
+    assert.match(comp, /LOCAL_FREE_PREFERRED_NO_PAID_SWITCH/);
+    assert.match(comp, /data-testid="m811-create-default-audio"/);
+    assert.match(comp, /createDefaults\.defaultAudioMode === "voice_and_music"/);
   });
 
   it("Create viral pool pill uses viralPoolMode label and title", () => {

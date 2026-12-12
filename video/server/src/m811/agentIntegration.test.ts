@@ -459,6 +459,7 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
     assert.ok(jobList);
     assert.match(jobList.summary, /createDefaults echo/i);
     assert.match(jobList.summary, /totals/i);
+    assert.match(jobList.summary, /catalog remaining|skills/i);
     const jobGet = M69_V1_ROUTE_CATALOG.find(
       (r) => r.method === "GET" && r.path === "/api/v1/autonomous-creator/jobs/{id}"
     );
