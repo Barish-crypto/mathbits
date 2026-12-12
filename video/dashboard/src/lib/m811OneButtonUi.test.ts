@@ -1085,6 +1085,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /formatCreateQaStatusLabel\(item\.unifiedVerification\.status\)/
     );
     assert.match(comp, /item\.unifiedVerification\.highCount/);
+    assert.match(comp, /High \$\{item\.unifiedVerification\.highCount\}/);
+    assert.match(comp, /layers`/);
+    assert.match(comp, /issues`/);
     assert.match(comp, /data-testid="m811-history-tiktok"/);
     assert.match(comp, /Viral STEM TikTok · PUBLISHED/);
     assert.match(comp, /Viral STEM TikTok · FAILED/);
@@ -1106,6 +1109,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Viral STEM Vision ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.grokVisionQa\.status\)/);
     assert.match(comp, /item\.grokVisionQa\.highCount/);
+    assert.match(comp, /High \$\{item\.grokVisionQa\.highCount\}/);
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
     assert.match(comp, /Viral STEM citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);

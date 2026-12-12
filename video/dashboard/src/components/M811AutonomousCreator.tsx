@@ -2991,13 +2991,13 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.unifiedVerification.status) ||
                                   item.unifiedVerification.status}
                                 {item.unifiedVerification.layersRun?.length
-                                  ? ` · ${item.unifiedVerification.layersRun.length}L`
+                                  ? ` · ${item.unifiedVerification.layersRun.length} layers`
                                   : ""}
                                 {item.unifiedVerification.issues?.length > 0
-                                  ? ` · ${item.unifiedVerification.issues.length} iss`
+                                  ? ` · ${item.unifiedVerification.issues.length} issues`
                                   : ""}
                                 {item.unifiedVerification.highCount > 0
-                                  ? ` · H${item.unifiedVerification.highCount}`
+                                  ? ` · High ${item.unifiedVerification.highCount}`
                                   : ""}
                                 {item.unifiedVerification.shouldAutoPublishToTikTok
                                   ? " · TikTok ok"
@@ -3120,7 +3120,7 @@ export function M811AutonomousCreator() {
                                 {formatCreateQaStatusLabel(item.grokVisionQa.status) ||
                                   item.grokVisionQa.status}
                                 {item.grokVisionQa.highCount > 0
-                                  ? ` · H${item.grokVisionQa.highCount}`
+                                  ? ` · High ${item.grokVisionQa.highCount}`
                                   : ""}
                               </span>
                             )}
