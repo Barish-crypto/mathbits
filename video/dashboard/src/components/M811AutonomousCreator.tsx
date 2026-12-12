@@ -13,6 +13,7 @@ import {
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
+  formatCreateReleaseDecisionLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
@@ -35,6 +36,7 @@ export {
   formatCreateJobErrorMessage,
   formatCreatePipelineStageLabel,
   formatCreateQaStatusLabel,
+  formatCreateReleaseDecisionLabel,
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
@@ -1334,10 +1336,15 @@ export function M811AutonomousCreator() {
                         ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                         : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                   }`}
-                  title={`Viral STEM ${currentJob.quality.releaseDecision} · warnings ${currentJob.quality.warningCount}`}
+                  title={`Viral STEM ${
+                    formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
+                    currentJob.quality.releaseDecision
+                  } · warnings ${currentJob.quality.warningCount}`}
                 >
-                  Viral STEM M8.8 · {currentJob.quality.releaseDecision} ·{" "}
-                  {currentJob.quality.overallScore}/100
+                  Viral STEM M8.8 ·{" "}
+                  {formatCreateReleaseDecisionLabel(currentJob.quality.releaseDecision) ||
+                    currentJob.quality.releaseDecision}{" "}
+                  · {currentJob.quality.overallScore}/100
                 </span>
               )}
               <span
@@ -1613,7 +1620,10 @@ export function M811AutonomousCreator() {
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-semibold text-emerald-300">Viral STEM M8.8 Quality Gate & Audio</span>
                       <span className="rounded-full border border-emerald-600/40 bg-emerald-950/70 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-300">
-                        {currentJob.quality.releaseDecision} · {currentJob.quality.overallScore}/100
+                        {formatCreateReleaseDecisionLabel(
+                          currentJob.quality.releaseDecision
+                        ) || currentJob.quality.releaseDecision}{" "}
+                        · {currentJob.quality.overallScore}/100
                       </span>
                     </div>
                     <p
@@ -2741,7 +2751,10 @@ export function M811AutonomousCreator() {
                                       ? "border-amber-700/60 bg-amber-950/40 text-amber-200"
                                       : "border-emerald-700/60 bg-emerald-950/60 text-emerald-300"
                                 }`}
-                                title={`Viral STEM ${item.quality.releaseDecision} · warnings ${item.quality.warningCount}${
+                                title={`Viral STEM ${
+                                  formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
+                                  item.quality.releaseDecision
+                                } · warnings ${item.quality.warningCount}${
                                   Number.isFinite(item.quality.evidenceCoverage)
                                     ? ` · evidence ${
                                         item.quality.evidenceCoverage <= 1
@@ -2751,7 +2764,10 @@ export function M811AutonomousCreator() {
                                     : ""
                                 }${item.quality.revalidated ? " · revalidated" : ""}`}
                               >
-                                Viral STEM {item.quality.releaseDecision} ·{" "}
+                                Viral STEM{" "}
+                                {formatCreateReleaseDecisionLabel(item.quality.releaseDecision) ||
+                                  item.quality.releaseDecision}{" "}
+                                ·{" "}
                                 {item.quality.overallScore}/100
                                 {item.quality.warningCount > 0
                                   ? ` · ${item.quality.warningCount}w`
@@ -3401,13 +3417,13 @@ export function M811AutonomousCreator() {
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "VALID")
                                     .length
-                                } valid`
+                                } Valid`
                               : ""}
                             {item.artifacts.some((a) => a.validationStatus === "INVALID")
                               ? ` · ${
                                   item.artifacts.filter((a) => a.validationStatus === "INVALID")
                                     .length
-                                } invalid`
+                                } Invalid`
                               : ""}
                             {itemVideo ? ` · ${formatBytes(itemVideo.bytes)}` : ""}
                             {itemVideo?.mediaDetails?.width && itemVideo?.mediaDetails?.height

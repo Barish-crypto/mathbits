@@ -179,6 +179,20 @@ export function formatCreateValidationStatusLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize M8.8 quality.releaseDecision for Create pills. */
+export function formatCreateReleaseDecisionLabel(
+  decision?: string | null
+): string | null {
+  const raw = String(decision || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase().replace(/\s+/g, "_");
+  if (key === "APPROVED") return "Approved";
+  if (key === "APPROVED_WITH_WARNINGS") return "Approved with warnings";
+  if (key === "BLOCKED" || key === "REJECTED" || key === "FAILED") return "Blocked";
+  if (key === "HOLD" || key === "REVIEW") return "Hold for review";
+  return raw.replace(/_/g, " ");
+}
+
 /** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
 export function formatCreateQaStatusLabel(status?: string | null): string | null {
   const raw = String(status || "").trim();

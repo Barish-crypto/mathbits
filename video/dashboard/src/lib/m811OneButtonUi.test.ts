@@ -347,6 +347,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateValidationStatusLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateValidationStatusLabel("VALID"), "Valid");
     assert.equal(formatCreateValidationStatusLabel("INVALID"), "Invalid");
+    const { formatCreateReleaseDecisionLabel } = await import("./createUiLabels.js");
+    assert.equal(formatCreateReleaseDecisionLabel("APPROVED"), "Approved");
+    assert.equal(
+      formatCreateReleaseDecisionLabel("APPROVED_WITH_WARNINGS"),
+      "Approved with warnings"
+    );
+    assert.equal(formatCreateReleaseDecisionLabel("BLOCKED"), "Blocked");
     assert.match(
       formatCreateHttpNotice({ context: "create", status: 429 }) || "",
       /rate-limited/
@@ -868,7 +875,11 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
-    assert.match(comp, /Viral STEM M8\.8 · \{currentJob\.quality\.releaseDecision\}/);
+    assert.match(comp, /Viral STEM M8\.8 ·/);
+    assert.match(
+      comp,
+      /formatCreateReleaseDecisionLabel\(currentJob\.quality\.releaseDecision\)/
+    );
   });
 
   it("Create status poll humanizes non-JSON and network failures", () => {
@@ -973,7 +984,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-quality"/);
     assert.match(comp, /item\.quality\.releaseDecision/);
     assert.match(comp, /item\.quality\.warningCount/);
-    assert.match(comp, /Viral STEM \$\{item\.quality\.releaseDecision\}/);
+    assert.match(comp, /formatCreateReleaseDecisionLabel\(item\.quality\.releaseDecision\)/);
     assert.match(comp, /data-testid="m811-history-paid"/);
     assert.match(comp, /Viral STEM paid: \$0/);
     assert.match(comp, /externalPaidApiCalls/);
