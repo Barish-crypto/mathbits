@@ -869,6 +869,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
         buildViralFallbackDescription("ISS Microgravity Myth", "myth_vs_fact", true),
         /Không trọng lực trên ISS\? SAI!/i
       );
+      assert.ok(
+        !/~(?=\s*\d)/.test(buildViralFallbackDescription("ISS Microgravity Myth", "myth_vs_fact", true)),
+        "viral fallback description must not use ASCII ~ before numbers"
+      );
       assert.match(
         buildViralFallbackDescription("Honeybee Wingbeat 230 Hz Number", "surprising_number", true),
         /230|con số|STEM/i
@@ -877,6 +881,10 @@ describe("M8.11 — Canonical 9-Agent Integration & Logic", () => {
       assert.match(
         resolveViralGrowthTitle("ISS Microgravity Myth", "myth_vs_fact", true, "Video khoa học về ISS"),
         /Không trọng lực trên ISS\? SAI!/i
+      );
+      assert.match(
+        resolveViralGrowthTitle("Blood Blue Veins Myth", "myth_vs_fact", true, "Video về máu"),
+        /Máu tĩnh mạch xanh\? SAI!/i
       );
       assert.match(
         resolveViralGrowthTitle(

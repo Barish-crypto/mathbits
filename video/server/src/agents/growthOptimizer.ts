@@ -122,8 +122,8 @@ export function buildViralFallbackDescription(
   const punch =
     format === "myth_vs_fact"
       ? vi
-        ? "Lật lầm tưởng STEM trong ~18 giây."
-        : "STEM myth busted in ~18s."
+        ? "Lật lầm tưởng STEM trong ≈ 18 giây."
+        : "STEM myth busted in ≈ 18s."
       : format === "quiz_reveal"
         ? vi
           ? "Thử thách 2 giây — đáp án bất ngờ."
