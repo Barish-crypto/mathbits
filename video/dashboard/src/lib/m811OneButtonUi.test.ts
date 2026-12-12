@@ -105,17 +105,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /requestedAudioMode/);
     assert.match(comp, /requested \$\{/);
     assert.match(comp, /Valid 9:16 license:/);
-    assert.match(comp, /Viral STEM source/);
-    assert.match(comp, /Open Viral STEM music source/);
+    assert.match(comp, /Valid 9:16 source/);
+    assert.match(comp, /Open Valid 9:16 music source/);
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /stageDurationsMs/);
     assert.match(comp, /data-testid="m811-create-music-attribution"/);
     assert.match(comp, /formatCreateMusicProviderLabel/);
     assert.match(comp, /formatCreateMusicLicenseLabel/);
     assert.match(comp, /Valid 9:16 music:/);
-    assert.match(comp, /Viral STEM license/);
+    assert.match(comp, /Valid 9:16 license/);
     assert.match(comp, /data-testid="m811-history-duration"/);
-    assert.match(comp, /Viral STEM job duration/);
+    assert.match(comp, /Valid 9:16 job duration/);
     assert.match(comp, /data-testid="m811-create-research-facts"/);
     assert.match(comp, /Valid 9:16 research facts/);
     assert.match(
@@ -767,7 +767,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.doesNotMatch(comp, /Active \/ Latest Autonomous Job/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Create/);
     assert.doesNotMatch(comp, /Active \/ Latest Viral STEM Job(?!s)/);
-    assert.match(comp, /Viral STEM topic \(myth, quiz, or surprising number\)/);
+    assert.match(comp, /Valid 9:16 topic \(myth, quiz, or surprising number\)/);
     assert.match(comp, /produces a Valid 9:16 job/);
     assert.match(comp, /Voice \+ Music by default/);
     assert.match(comp, /formatCreatePipelineStageLabel/);
@@ -851,9 +851,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /DEGRADED_OPTIONAL_AUDIO/);
     assert.match(comp, /data-testid="m811-create-result-audio"/);
     assert.match(comp, /data-testid="m811-create-audio-tracks"/);
-    assert.match(comp, /Viral STEM tracks:/);
+    assert.match(comp, /Valid 9:16 tracks:/);
     assert.match(comp, /data-testid="m811-create-quality-report-id"/);
-    assert.match(comp, /Viral STEM quality report:/);
+    assert.match(comp, /Valid 9:16 quality report:/);
     assert.match(comp, /data-testid="m811-history-audio-pill"/);
     assert.match(comp, /itemAudioDegraded/);
     assert.match(comp, /CREATE Valid 9:16 job with Voice and Music/);
@@ -908,7 +908,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 pool needs a moment/);
     assert.match(comp, /Jobs rotate the curated myth \/ quiz \/ number pool after recent jobs/);
-    assert.match(comp, /no USER_TOPIC_QUEUE setup required for Viral STEM/);
+    assert.match(comp, /no USER_TOPIC_QUEUE setup required for Valid 9:16/);
     assert.match(
       comp,
       /setSystemNotice\(\(prev\) => \(prev\?\.tone === "info" \? null : prev\)\)/
@@ -951,7 +951,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
       /Valid 9:16 job poll requires sign-in — refresh the session, then reload \/create to resume this job/
     );
     assert.match(comp, /Valid 9:16 job request failed \(HTTP \$\{res\.status\}\) — press CREATE to retry/);
-    assert.match(comp, /Viral STEM verifier · Not available/);
+    assert.match(comp, /Valid 9:16 verifier · Not available/);
     assert.match(comp, /Valid 9:16 Vision QA · Skipped/);
     assert.match(comp, /Valid 9:16 TikTok · Skipped/);
     assert.match(comp, /formatCreateQaStatusLabel/);
@@ -1095,7 +1095,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /Esc · dismiss Valid 9:16 notice/);
     assert.match(comp, /formatCreateStartedNotice/);
     assert.match(comp, /data-testid="m811-create-job-timestamps"/);
-    assert.match(comp, /Viral STEM job timestamps/);
+    assert.match(comp, /Valid 9:16 job timestamps/);
     assert.match(comp, /currentJob\.completedAt/);
     assert.match(comp, /done \$\{formatIso\(currentJob\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-create-quality-pill"/);
@@ -1148,9 +1148,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const comp = readSrc("components/M811AutonomousCreator.tsx");
     assert.match(comp, /Valid 9:16 Content Verifier/);
     assert.match(comp, /Valid 9:16 Vision QA/);
-    assert.match(comp, /Paid Grok\/xAI Vision is off by default for Viral STEM jobs \(cost control\)/);
+    assert.match(comp, /Paid Grok\/xAI Vision is off by default for Valid 9:16 jobs \(cost control\)/);
     assert.match(comp, /data-testid="m811-create-vision-provider"/);
-    assert.match(comp, /Viral STEM provider:/);
+    assert.match(comp, /Valid 9:16 provider:/);
     assert.match(
       comp,
       /formatCreateModelEngineLabel\(\s*currentJob\.grokVisionQa\.provider/
@@ -1163,13 +1163,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /grokVisionQa\.findings/);
     assert.match(comp, /formatCreateVisionFindingCategoryLabel/);
     assert.match(comp, /data-testid="m811-create-vision-frames"/);
-    assert.match(comp, /Viral STEM frames reviewed:/);
+    assert.match(comp, /Valid 9:16 frames reviewed:/);
     assert.match(comp, /data-testid="m811-create-vision-error"/);
     assert.match(comp, /Valid 9:16 Vision QA error:/);
     assert.match(comp, /data-testid="m811-create-vision-checked-at"/);
     assert.match(comp, /Valid 9:16 Vision QA checked:/);
     assert.match(comp, /Valid 9:16 TikTok Publish/);
-    assert.match(comp, /off by default for Viral STEM jobs/);
+    assert.match(comp, /off by default for Valid 9:16 jobs/);
     assert.match(comp, /Valid 9:16 Frame QA/);
     assert.match(comp, /Opening luma .* black-frame check passed/);
     assert.match(comp, /Opening luma unavailable/);
@@ -1193,14 +1193,14 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /upload not attempted/);
     assert.match(comp, /tiktokAutoPublish\?\.checkedAt/);
     assert.match(comp, /data-testid="m811-create-verifier-layers"/);
-    assert.match(comp, /Viral STEM layers:/);
+    assert.match(comp, /Valid 9:16 layers:/);
     assert.match(comp, /layersRun/);
     assert.match(comp, /data-testid="m811-create-verifier-issues"/);
     assert.match(comp, /auto-repairable/);
-    assert.match(comp, /more Viral STEM/);
+    assert.match(comp, /more Valid 9:16/);
     assert.match(comp, /verifier issues/);
     assert.match(comp, /data-testid="m811-create-verifier-checked-at"/);
-    assert.match(comp, /Viral STEM verifier checked:/);
+    assert.match(comp, /Valid 9:16 verifier checked:/);
     assert.match(comp, /formatCreateJobStateLabel\(item\.state\)/);
     assert.match(comp, /Valid 9:16 format:/);
     assert.match(comp, /Valid 9:16 source:/);
@@ -1209,13 +1209,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-create-trending-claimed"/);
     assert.match(
       comp,
-      /title="Viral STEM trending-claimed is a signal only — not verified"/
+      /title="Valid 9:16 trending-claimed is a signal only — not verified"/
     );
-    assert.match(comp, /Viral STEM trending:/);
+    assert.match(comp, /Valid 9:16 trending:/);
     assert.match(comp, /trendingClaimed/);
     assert.match(comp, /data-testid="m811-create-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
-    assert.match(comp, /Viral STEM subdomain/);
+    assert.match(comp, /Valid 9:16 subdomain/);
     assert.match(comp, /data-testid="m811-create-normalized-topic"/);
     assert.match(comp, /Valid 9:16 normalized:/);
     assert.match(comp, /semanticTruth\?\.subdomain/);
@@ -1236,17 +1236,17 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /no Invalid artifact was released/);
     assert.doesNotMatch(comp, /no invalid artifact was released/);
     assert.match(comp, /Viral STEM artifact/);
-    assert.match(comp, /Viral STEM finding/);
+    assert.match(comp, /Valid 9:16 finding/);
     assert.match(comp, /data-testid="m811-history-agent-execution"/);
-    assert.match(comp, /Viral STEM agents \{item\.agentExecution\.succeededCount\}/);
-    assert.match(comp, /Viral STEM full agent catalog/);
-    assert.match(comp, /Viral STEM partial agent catalog/);
+    assert.match(comp, /Valid 9:16 agents \{item\.agentExecution\.succeededCount\}/);
+    assert.match(comp, /Valid 9:16 full agent catalog/);
+    assert.match(comp, /Valid 9:16 partial agent catalog/);
     assert.match(comp, /data-testid="m811-history-language"/);
-    assert.match(comp, /Viral STEM topic language/);
+    assert.match(comp, /Valid 9:16 topic language/);
     assert.match(comp, /data-testid="m811-history-created-at"/);
-    assert.match(comp, /title="Viral STEM job created"/);
+    assert.match(comp, /title="Valid 9:16 job created"/);
     assert.match(comp, /data-testid="m811-history-completed-at"/);
-    assert.match(comp, /title="Viral STEM job completed"/);
+    assert.match(comp, /title="Valid 9:16 job completed"/);
     assert.match(comp, /done \{formatIso\(item\.completedAt\)\}/);
     assert.match(comp, /data-testid="m811-history-quality"/);
     assert.match(comp, /item\.quality\.releaseDecision/);
@@ -1271,10 +1271,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /"Unknown stage"/);
     assert.match(comp, /data-testid="m811-history-job-id"/);
     assert.match(comp, /Viral STEM job: \{item\.jobId\}/);
-    assert.match(comp, /title="Viral STEM job id"/);
+    assert.match(comp, /title="Valid 9:16 job id"/);
     assert.match(comp, /item\.sceneCount/);
     assert.match(comp, /data-testid="m811-history-verifier"/);
-    assert.match(comp, /Viral STEM verifier ·/);
+    assert.match(comp, /Valid 9:16 verifier ·/);
     assert.match(
       comp,
       /formatCreateQaStatusLabel\(item\.unifiedVerification\.status\)/
@@ -1306,42 +1306,42 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /item\.visualFrameQa\.status !== "SKIPPED"/);
     assert.match(comp, /luma \$\{item\.visualFrameQa\.openingLuma\}/);
     assert.match(comp, /data-testid="m811-history-vision-qa"/);
-    assert.match(comp, /Viral STEM Vision ·/);
+    assert.match(comp, /Valid 9:16 Vision ·/);
     assert.match(comp, /formatCreateQaStatusLabel\(item\.grokVisionQa\.status\)/);
     assert.match(comp, /item\.grokVisionQa\.highCount/);
     assert.match(comp, /High \$\{item\.grokVisionQa\.highCount\}/);
     assert.match(comp, /data-testid="m811-history-fabricated-citations"/);
     assert.match(
       comp,
-      /title="Viral STEM research flagged possible fabricated citations and withheld them from this job"/
+      /title="Valid 9:16 research flagged possible fabricated citations and withheld them from this job"/
     );
-    assert.match(comp, /Viral STEM citations flagged/);
+    assert.match(comp, /Valid 9:16 citations flagged/);
     assert.match(comp, /item\.research\?\.fabricatedCitations/);
     assert.match(comp, /data-testid="m811-history-trending-claimed"/);
     assert.match(
       comp,
-      /title="Viral STEM topic flagged as trending-claimed \(signal only — not verified\)"/
+      /title="Valid 9:16 topic flagged as trending-claimed \(signal only — not verified\)"/
     );
-    assert.match(comp, /Viral STEM trending claimed/);
+    assert.match(comp, /Valid 9:16 trending claimed/);
     assert.match(comp, /item\.topicSelection\?\.trendingClaimed/);
     assert.match(comp, /data-testid="m811-history-logic-audit"/);
-    assert.match(comp, /Viral STEM logic audit /);
+    assert.match(comp, /Valid 9:16 logic audit /);
     assert.match(comp, /needs review/);
     assert.match(comp, /item\.agentExecution\?\.logicAudit/);
-    assert.match(comp, /Viral STEM logic/);
+    assert.match(comp, /Valid 9:16 logic/);
     assert.match(comp, /data-testid="m811-history-subdomain"/);
     assert.match(comp, /formatCreateDomainLabel/);
     assert.match(comp, /item\.semanticTruth\?\.subdomain/);
     assert.match(comp, /data-testid="m811-history-topic-source"/);
     assert.match(comp, /formatCreateTopicSourceLabel\(\s*item\.topicSelection\?\.sourcePriorityUsed/);
     assert.match(comp, /data-testid="m811-history-growth-hashtags"/);
-    assert.match(comp, /Viral STEM hashtags:/);
+    assert.match(comp, /Valid 9:16 hashtags:/);
     assert.match(comp, /item\.unifiedVerification\.layersRun/);
-    assert.match(comp, /Viral STEM layers:/);
+    assert.match(comp, /Valid 9:16 layers:/);
     assert.match(comp, /item\.quality\.criticalFailureCount/);
     assert.match(comp, /item\.quality\.repairsApplied/);
     assert.match(comp, /data-testid="m811-history-research"/);
-    assert.match(comp, /Viral STEM research: \{item\.research\.establishedFacts\.length\} facts/);
+    assert.match(comp, /Valid 9:16 research: \{item\.research\.establishedFacts\.length\} facts/);
     assert.match(comp, /item\.quality\.revalidated/);
     assert.match(comp, /Critical failures:/);
     assert.match(comp, /Self-repairs applied:/);
@@ -1355,7 +1355,7 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /data-testid="m811-history-audio-tracks"/);
     assert.match(comp, /Valid 9:16 audio:/);
     assert.match(comp, /data-testid="m811-history-quality-report"/);
-    assert.match(comp, /title="Viral STEM job quality report id"/);
+    assert.match(comp, /title="Valid 9:16 job quality report id"/);
     assert.match(comp, /item\.quality\?\.reportId/);
     assert.match(comp, /data-testid="m811-history-concepts"/);
     assert.match(comp, /Valid 9:16 concepts:/);
