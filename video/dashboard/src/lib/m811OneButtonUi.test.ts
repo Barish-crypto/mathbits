@@ -393,9 +393,9 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const { formatCreateAudioStatusLabel } = await import("./createUiLabels.js");
     assert.equal(
       formatCreateAudioStatusLabel("DEGRADED_OPTIONAL_AUDIO"),
-      "Voice fallback · Music Only"
+      "CREATE Voice fallback · Music Only"
     );
-    assert.equal(formatCreateAudioStatusLabel("OK"), "audio ready");
+    assert.equal(formatCreateAudioStatusLabel("OK"), "CREATE audio ready");
     const { formatCreateAudioModeLabel } = await import("./createUiLabels.js");
     assert.equal(formatCreateAudioModeLabel("voice_and_music"), "Voice + Music");
     assert.equal(formatCreateAudioModeLabel("music_only"), "Music Only");

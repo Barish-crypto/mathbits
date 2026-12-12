@@ -533,16 +533,16 @@ export function formatCreateAudioStatusLabel(status?: string | null): string | n
   const s = String(status || "").trim();
   if (!s) return null;
   if (s === "DEGRADED_OPTIONAL_AUDIO") {
-    return "Voice fallback · Music Only";
+    return "CREATE Voice fallback · Music Only";
   }
   if (s === "OK" || s === "READY" || s === "COMPLETE") {
-    return "audio ready";
+    return "CREATE audio ready";
   }
   if (s === "PENDING" || s === "PROCESSING") {
-    return "audio processing";
+    return "CREATE audio processing";
   }
   if (s === "MISSING" || s === "UNAVAILABLE") {
-    return "audio unavailable";
+    return "CREATE audio unavailable";
   }
   return s.replace(/_/g, " ").toLowerCase();
 }
