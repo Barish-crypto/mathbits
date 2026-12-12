@@ -312,9 +312,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const layout = readSrc("app/layout.tsx");
     assert.match(layout, /MathBits — Valid 9:16 CREATE/);
     assert.match(layout, /one-button Valid 9:16 CREATE/);
-    assert.match(layout, /Voice \+ Music/);
+    assert.match(layout, /CREATE Voice \+ Music/);
     assert.match(layout, /myth · quiz · surprising number/);
-    assert.match(layout, /Valid artifacts/);
+    assert.match(layout, /Valid CREATE artifacts/);
+    assert.match(layout, /CREATE M8\.8 quality gate/);
     assert.doesNotMatch(layout, /Viral STEM Creator/);
     assert.doesNotMatch(layout, /verified simulations/i);
     assert.doesNotMatch(layout, /music-only MP4 studio/i);
@@ -1258,7 +1259,10 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const layout = readSrc("app/create/layout.tsx");
     assert.match(layout, /Valid 9:16 CREATE — MathBits/);
     assert.match(layout, /One-click Valid 9:16 CREATE/);
-    assert.match(layout, /Voice \+ Music/);
+    assert.match(layout, /CREATE Voice \+ Music/);
+    assert.match(layout, /Valid CREATE artifacts/);
+    assert.match(layout, /CREATE M8\.8 quality gate/);
+    assert.match(layout, /zero CREATE configuration/);
     assert.doesNotMatch(layout, /Create — MathBits Viral STEM/);
     assert.doesNotMatch(layout, /Valid 9:16 job — MathBits/);
   });
@@ -1706,9 +1710,13 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     const root = readSrc("app/layout.tsx");
     assert.match(root, /MathBits — Valid 9:16 CREATE/);
     assert.match(root, /one-button Valid 9:16 CREATE/);
+    assert.match(root, /CREATE Voice \+ Music/);
+    assert.match(root, /Valid CREATE artifacts/);
+    assert.match(root, /CREATE M8\.8 quality gate/);
     const createLayout = readSrc("app/create/layout.tsx");
     assert.match(createLayout, /Valid 9:16 CREATE — MathBits/);
     assert.match(createLayout, /One-click Valid 9:16 CREATE/);
+    assert.match(createLayout, /zero CREATE configuration/);
   });
 
   it("Create AppNav brand and aria name Valid 9:16 CREATE honesty", () => {
