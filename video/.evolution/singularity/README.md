@@ -52,7 +52,7 @@ Env override: `SINGULARITY_OLLAMA_MODEL=qwen2.5-coder:7b` (default loop) or `qwe
 | `armed` | `true` | Loop runs |
 | `softBrakes` | `false` | Aggressive closed-loop |
 | `intervalSeconds` | **`90`** | 7b is fast; 60–180s is sane, 90 avoids pile-up |
-| `improvementsPerWave` | `4` | Bounded |
+| `improvementsPerWave` | `9` | Experimental: full 9-agent wave; runner caps at 9, plan targets max 5 |
 | `ollamaModel` / `hermes.model` | **`qwen2.5-coder:7b`** | Loop bridge to 7b |
 | `hermes.fallbackModel` | `qwen2.5-coder:7b` | Same fast model |
 | `hermes.qualityLlamacppModel` | `Qwen3.8-27B-UD-Q4_K_M` | Documents optional Hermes UI 27B pick |

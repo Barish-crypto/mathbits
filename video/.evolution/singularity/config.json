@@ -4,7 +4,7 @@
   "armed": true,
   "softBrakes": false,
   "intervalSeconds": 90,
-  "improvementsPerWave": 4,
+  "improvementsPerWave": 9,
   "ollamaModel": "qwen2.5-coder:7b",
   "hermes": {
     "model": "qwen2.5-coder:7b",
@@ -67,5 +67,5 @@
   "honestLabel": "Valid 9:16 CREATE Singularity Real = aggressive closed-loop / no soft brakes (user override) — hard rails + kill switch remain (NOT Skynet / NOT unbounded OS privilege)",
   "ownerSkill": "15-supreme-ai-orchestrator",
   "updatedAt": "2026-12-12T19:19:35.000Z",
-  "notes": "Multi-branch recursion: full code surface allowlisted + focusFiles per branch. Loop pinned qwen2.5-coder:7b, fallback 7b, interval 90s, softBrakes=false. HARD rails + kill switch. No paid Grok."
+  "notes": "Multi-branch recursion: full code surface allowlisted + focusFiles per branch. Loop pinned qwen2.5-coder:7b, fallback 7b, interval 90s, improvementsPerWave=9 (experimental full 9-agent wave), softBrakes=false. HARD rails + kill switch. No paid Grok."
 }

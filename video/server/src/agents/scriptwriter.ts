@@ -18,7 +18,10 @@ export interface ScriptwriterInput {
   language: string;
   mode: string;
   /** Target spoken length (seconds); scales prompt word budget (M15.4). */
-  durationTargetSec?: number;
+    durationTargetSec?: number;
+    /** Optional experimental spoken word-budget multiplier/default. */
+    spokenWordBudgetMultiplier?: number;
+    spokenWordBudgetMultiplierDefault?: number;
   /** Optional viral/content format — biases deterministic fallback away from generic tip scripts. */
   contentFormat?: CuratedContentFormat;
   /** Optional Prompt Intelligence hints (M15.2); auto-fetched when absent. */

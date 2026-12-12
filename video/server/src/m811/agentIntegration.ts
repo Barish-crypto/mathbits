@@ -7,6 +7,7 @@
  * auditable logical consistency receipts.
  */
 import { AGENT_CATALOG } from "../agents/agentRegistry.js";
+import { RECURSIVE_INTELLIGENCE_GENERATION } from "../agents/selfImproveRails.js";
 import { isValidTopologicalPlan, isViralContentFormat, ManagerAgent } from "../agents/manager.js";
 import { TrendHunterAgent } from "../agents/trendHunter.js";
 import { ResearchAgent } from "../agents/research.js";
@@ -1037,5 +1038,5 @@ export class M811AgentSession {
 
 /** Re-export suite order — Singularity recursive baseline lives in selfImproveRails */
 export { CREATE_SUITE_AGENT_ORDER } from "../agents/selfImproveRails.js";
-export const CREATE_SUITE_RECURSIVE_GENERATION = 136; // singularity recursive baseline
+export const CREATE_SUITE_RECURSIVE_GENERATION = 140; // singularity recursive baseline
 
