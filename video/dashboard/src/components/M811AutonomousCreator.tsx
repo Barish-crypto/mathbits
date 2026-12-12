@@ -724,7 +724,7 @@ export function M811AutonomousCreator() {
           >
             <strong>Maintenance Mode:</strong>{" "}
             {statusData?.maintenanceMessage ||
-              "Hệ thống đang trong chế độ bảo trì. Tạm khóa tạo video mới."}
+              "Viral STEM Create is paused for maintenance — one-click CREATE stays locked until the system is back."}
           </div>
         )}
 
@@ -748,14 +748,14 @@ export function M811AutonomousCreator() {
               aria-busy={submitting || isRunning}
               aria-label={
                 isMaintenance
-                  ? "CREATE disabled during maintenance mode"
+                  ? "CREATE disabled — Viral STEM Create paused for maintenance"
                   : isRunning
                     ? `CREATE running: ${currentStageLabel}`
                     : "CREATE Viral STEM 9:16 video with Voice and Music (shortcut: C)"
               }
               title={
                 isMaintenance
-                  ? "Hệ thống đang bảo trì"
+                  ? "Viral STEM Create paused for maintenance"
                   : isRunning
                     ? `Đang chạy: ${currentStageLabel} (${formattedElapsed})`
                     : "Nhấn để tạo video Viral STEM 9:16 · Voice + Music (phím tắt: C)"
@@ -779,11 +779,13 @@ export function M811AutonomousCreator() {
             className="inline-flex flex-wrap items-center justify-center gap-2 text-xs sm:text-sm text-slate-300/90"
           >
             {isMaintenance ? (
-              <span className="text-amber-300">Đang bảo trì · Tạm khóa tạo video mới</span>
+              <span className="text-amber-300">Maintenance · Viral STEM Create locked</span>
             ) : submitting ? (
               <>
                 <span className="inline-block h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
-                <span className="text-cyan-200 font-medium">Đang khởi tạo phiên sản xuất tự động...</span>
+                <span className="text-cyan-200 font-medium">
+                  Starting Viral STEM Create (topic → research → render)...
+                </span>
               </>
             ) : isRunning ? (
               <>

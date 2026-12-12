@@ -401,4 +401,12 @@ describe("M8.11 — One-Button Zero-Configuration Website UI Acceptance", () => 
     assert.match(comp, /CREATE is rate-limited/);
     assert.match(comp, /Viral STEM Create again/);
   });
+
+  it("Create maintenance and submitting feedback name Viral STEM Create", () => {
+    const comp = readSrc("components/M811AutonomousCreator.tsx");
+    assert.match(comp, /Viral STEM Create is paused for maintenance/);
+    assert.match(comp, /Maintenance · Viral STEM Create locked/);
+    assert.match(comp, /Starting Viral STEM Create \(topic → research → render\)/);
+    assert.match(comp, /CREATE disabled — Viral STEM Create paused for maintenance/);
+  });
 });
