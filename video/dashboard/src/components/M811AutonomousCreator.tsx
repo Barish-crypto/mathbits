@@ -18,6 +18,7 @@ import {
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
+  formatCreateVerifierLayerLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -42,6 +43,7 @@ export {
   formatCreateStartedNotice,
   formatCreateTikTokPrivacyLabel,
   formatCreateValidationStatusLabel,
+  formatCreateVerifierLayerLabel,
   formatCreateTopicSourceLabel,
   formatCreateViralFormatMixLabel,
   formatCreateViralPoolLabel,
@@ -2056,6 +2058,9 @@ export function M811AutonomousCreator() {
                                 {issue.severity}
                               </span>
                               <span>
+                                {issue.layer
+                                  ? `${formatCreateVerifierLayerLabel(issue.layer) || issue.layer}: `
+                                  : ""}
                                 {issue.message}
                                 {issue.autoRepairable ? " · auto-repairable" : ""}
                               </span>
@@ -2075,7 +2080,12 @@ export function M811AutonomousCreator() {
                           className="font-mono text-[10px] text-slate-500"
                         >
                           Viral STEM layers:{" "}
-                          {currentJob.unifiedVerification.layersRun.join(" · ")}
+                          {currentJob.unifiedVerification.layersRun
+                            .map(
+                              (layer) =>
+                                formatCreateVerifierLayerLabel(layer) || layer
+                            )
+                            .join(" · ")}
                         </p>
                       )}
                       {currentJob.unifiedVerification.checkedAt && (
@@ -2851,7 +2861,12 @@ export function M811AutonomousCreator() {
                                 }`}
                                 title={[
                                   item.unifiedVerification.layersRun?.length
-                                    ? `Viral STEM layers: ${item.unifiedVerification.layersRun.join(" · ")}`
+                                    ? `Viral STEM layers: ${item.unifiedVerification.layersRun
+                                        .map(
+                                          (layer) =>
+                                            formatCreateVerifierLayerLabel(layer) || layer
+                                        )
+                                        .join(" · ")}`
                                     : item.unifiedVerification.summary ||
                                       "Viral STEM Content Verifier",
                                   item.unifiedVerification.shouldAutoPublishToTikTok

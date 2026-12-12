@@ -208,6 +208,22 @@ export function formatCreateReleaseDecisionLabel(
   return raw.replace(/_/g, " ");
 }
 
+/** Humanize unifiedVerification.layersRun codes for Create verifier honesty. */
+export function formatCreateVerifierLayerLabel(layer?: string | null): string | null {
+  const raw = String(layer || "").trim();
+  if (!raw) return null;
+  const key = raw.toUpperCase().replace(/\s+/g, "_");
+  if (/GROK_VISION|VISION_QA|VISION/.test(key)) return "Vision QA";
+  if (/FRAME_QA|VISUAL_FRAME|FRAME/.test(key)) return "Frame QA";
+  if (/UNIFIED|CONTENT_VERIFIER|CONTENT/.test(key)) return "Content verifier";
+  if (/LOGIC_AUDIT|LOGIC/.test(key)) return "Logic audit";
+  if (/M8\.?8|QUALITY_GATE|QUALITY/.test(key)) return "M8.8 quality";
+  if (/SUBTITLE/.test(key)) return "Subtitles";
+  if (/AUDIO/.test(key)) return "Audio";
+  if (/TIKTOK|PUBLISH/.test(key)) return "TikTok publish";
+  return raw.replace(/_/g, " ");
+}
+
 /** Humanize Create QA / verifier status codes (PASS, PASSED, WARN, BLOCKED…). */
 export function formatCreateQaStatusLabel(status?: string | null): string | null {
   const raw = String(status || "").trim();
