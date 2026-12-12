@@ -1211,19 +1211,19 @@ export function M811AutonomousCreator() {
             className="rounded-full border border-emerald-800/70 bg-emerald-950/50 px-3 py-1 text-emerald-300"
             title={
               statusData?.providerPolicy
-                ? `Viral STEM policy: ${
+                ? `Valid 9:16 policy: ${
                     formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                     statusData.providerPolicy
                   }`
-                : "Viral STEM provider policy"
+                : "Valid 9:16 provider policy"
             }
           >
             {statusData?.providerPolicy
-              ? `Viral STEM · ${
+              ? `Valid 9:16 · ${
                   formatCreateProviderPolicyLabel(statusData.providerPolicy) ||
                   statusData.providerPolicy
                 }`
-              : "Viral STEM · local/free preferred · $0 paid switch"}
+              : "Valid 9:16 · local/free preferred · $0 paid switch"}
           </span>
           {statusData?.createDefaults?.defaultAudioMode && !currentJob && (
             <span
